@@ -24,6 +24,13 @@ export function createInstrumentIoProcess({ fork, createChannel, onExit }) {
       child.postMessage(null, [port1]);
       return port2;
     },
+    /** A port to a new engine session of the process (DT-114 §8), named `session`, starting the process if it is not running. */
+    connectEngineSession(session) {
+      child ??= start();
+      const { port1, port2 } = createChannel();
+      child.postMessage({ engineSession: session }, [port1]);
+      return port2;
+    },
     /** Ends the I/O process, when Solder quits. */
     stop() {
       child?.kill();

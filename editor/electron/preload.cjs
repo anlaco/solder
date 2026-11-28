@@ -117,6 +117,14 @@ contextBridge.exposeInMainWorld("solder", {
     /** The I/O process ended: `callback()`. A Run waiting for an instrument must fail. */
     alTerminar: (callback) => ipcRenderer.on("io:exited", () => callback()),
   },
+  /**
+   * The engine of this window's Runs (DT-114 §8): `nombre()` answers "v8" or "wasmtime"; `conectar()` asks for a port
+   * to a new engine session, which reaches the page as a window message `{ solderEnginePort: true }`.
+   */
+  engine: {
+    nombre: () => ipcRenderer.invoke("engine:name"),
+    conectar: () => ipcRenderer.send("engine:connect"),
+  },
   /** Projects (DT-099): the Project Explorer window, and File ▸ Create Project... and Open Project... of any window. */
   project: {
     /** The project this window shows: `{ name, text }`; `text` is the `.sdproj`'s text, or null for a blank project. */
@@ -222,3 +230,4 @@ contextBridge.exposeInMainWorld("solder", {
 });
 
 ipcRenderer.on("io:port", (event) => window.postMessage({ solderIoPort: true }, "*", event.ports));
+ipcRenderer.on("engine:port", (event) => window.postMessage({ solderEnginePort: true }, "*", event.ports));

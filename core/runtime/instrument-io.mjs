@@ -5,6 +5,7 @@
 // `io` is Solder's VISA: the addon in Node (native/solder-io-node), or the editor's I/O process through
 // a message port (io-protocol.mjs). Its operations answer VISA's status codes, at once or by a promise.
 
+import { memoryAccess } from "./memory-access.mjs";
 /** VISA's VI_SUCCESS. A positive status is a warning, a negative one an error. */
 const VI_SUCCESS = 0;
 
@@ -26,7 +27,7 @@ const EMPTY = new Uint8Array(0);
  * resource name. Without `io` (an editor with no I/O process yet), a VISA function fails the Run.
  */
 export function createVisaFunctions({ io, host, memory, compilado }) {
-  const writeCount = (address, count) => new DataView(memory.buffer).setUint32(address, count, true);
+  const writeCount = (address, count) => memoryAccess(memory).view().setUint32(address, count, true);
   const { leerCluster, ponerCluster, putBytes, readBytes, functionSource } = host;
   const errorLayout = compilado.disposicionError;
   const resourceLayout = compilado.disposicionVisa;

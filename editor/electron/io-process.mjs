@@ -1,10 +1,12 @@
-// The editor's instrument I/O process (DT-065 §3): an Electron utilityProcess that loads Solder's VISA,
-// native code, so that a fault in it ends this process and not the editor. The main process hands it
-// one message port per Run that talks to instruments; the Run's coordinator asks through it
+// The editor's instrument I/O process (DT-065 §3), also its engine process (DT-114 §8): an Electron utilityProcess
+// that loads Solder's addon, native code, so that a fault in it ends this process and not the editor. The main
+// process hands it one message port per Run that talks to instruments; the Run's coordinator asks through it
 // (core/runtime/io-protocol.mjs). One resource manager serves every Run, as VISA's default one does.
 
+import { Worker } from "node:worker_threads";
+
 import { IO_OPERATIONS, serveSolderIo } from "../../core/runtime/io-protocol.mjs";
-import { loadSolderIo, withLibraryLocator } from "../../native/solder-io-node/solder-io.mjs";
+import { loadEngineAddon, loadSolderIo, withLibraryLocator } from "../../native/solder-io-node/solder-io.mjs";
 import { addonLibraryLocator, handedLibraryFolders } from "./installed-addons.mjs";
 
 /** Solder's VISA and files, or, when this build has no addon, operations that each say so. */
@@ -21,7 +23,8 @@ function solderIoOrMissing() {
 
 const solderIo = solderIoOrMissing();
 
-process.parentPort.on("message", ({ ports }) => {
+process.parentPort.on("message", ({ data, ports }) => {
+  if (data?.engineSession !== undefined) return startEngineSession(data.engineSession, ports[0]);
   for (const port of ports) {
     serveSolderIo(solderIo, {
       onRequest: (listener) => port.on("message", ({ data }) => listener(data)),
@@ -30,3 +33,21 @@ process.parentPort.on("message", ({ ports }) => {
     port.start();
   }
 });
+
+/**
+ * A window's engine session (DT-114 §8): its Runs execute on wasmtime in a worker thread of this process
+ * (engine-session.mjs), whose messages this thread relays, since an Electron port cannot be handed to a worker. The
+ * window's `{ orden: "kill" }` is the abort of last resort: every Run of the session traps and its thread ends.
+ */
+function startEngineSession(session, port) {
+  const worker = new Worker(new URL("./engine-session.mjs", import.meta.url), { workerData: { session } });
+  worker.on("message", (message) => port.postMessage(message));
+  worker.on("error", (error) => port.postMessage({ fin: true, error: `The engine stopped: ${error.message}` }));
+  port.on("message", ({ data }) => {
+    if (data?.orden !== "kill") return worker.postMessage(data);
+    loadEngineAddon().engineKillGroup(session);
+    worker.terminate();
+  });
+  port.on("close", () => worker.terminate());
+  port.start();
+}

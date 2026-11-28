@@ -112,10 +112,13 @@ test("abort para el vi a mitad de una espera y no escribe lo que faltaba", async
     [["k.result", "w.ms"], ["w.result", "a.value"], ["k2.result", "b.value"]],
   );
   const parar = new AbortController();
-  const { fin, llegadas, t0 } = await cronometrar(circuito, {}, { senal: parar.signal });
-  setTimeout(() => parar.abort(), 30);
+  const { fin, llegadas } = await cronometrar(circuito, {}, { senal: parar.signal });
+  // Abort once the Run is inside its wait (what does not wait has been shown), however long it took to start.
+  while (!llegadas.some((l) => l.que === "b")) await new Promise((resolve) => setTimeout(resolve, 1));
+  const abortedAt = performance.now();
+  parar.abort();
   await assert.rejects(fin, (e) => e.abortado === true);
-  assert.ok(performance.now() - t0 < 200, "para en el acto, no a los 2 s");
+  assert.ok(performance.now() - abortedAt < 200, "para en el acto, no a los 2 s");
   assert.deepEqual(llegadas.map((l) => l.que), ["b"]);
 });
 

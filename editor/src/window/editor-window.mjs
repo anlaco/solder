@@ -26,6 +26,7 @@ import * as DV from "../debugging/debug-view.mjs";
 import * as EL from "../debugging/error-list.mjs";
 import { buildDebugPlan, nodeDisplayName } from "../debugging/debug-plan.mjs";
 import { createBrowserPool } from "./browser-pool.mjs";
+import { createEngineRunWorker, runEngineName } from "./engine-run-worker.mjs";
 import * as D from "../block-diagram/diagram-view.mjs";
 import * as DC from "../block-diagram/diagram-clipboard.mjs";
 import * as ED from "../block-diagram/diagram-editing.mjs";
@@ -673,16 +674,18 @@ async function ejecutarOVI({ stepFirst = false } = {}) {
   if (errorRows().length) return openErrorList();
   const c = compilar(g, cat, { name: currentOVIName() });
   if (c.errores) return window.solder?.avisar("The OVI cannot run.", c.errores.map((e) => e.motivo).join("\n"));
+  // On wasmtime the Run goes to an engine session of the I/O process, which has its own pool and Solder's I/O (DT-114 §8).
+  const onWasmtime = (await runEngineName()) === "wasmtime";
   // An OVI that talks to instruments gets a port to the I/O process for this Run (DT-065 §3).
-  const ioPort = c.usesInstrumentIo ? await instrumentIoPort() : null;
+  const ioPort = c.usesInstrumentIo && !onWasmtime ? await instrumentIoPort() : null;
   if (ejecutando) return ioPort?.close();
   const debugging = allowsDebugging(g) ? { plan: (debugPlan = buildDebugPlan(g, c.debugNodes, ctx, inv)), config: DS.controllerConfig(debug, g), stepFirst } : null;
   if (!trabajador) {
-    trabajador = new Worker(new URL("./run-worker.mjs", import.meta.url), { type: "module" });
+    trabajador = onWasmtime ? await createEngineRunWorker() : new Worker(new URL("./run-worker.mjs", import.meta.url), { type: "module" });
     trabajador.onmessage = ({ data }) => alMensaje(data);
   }
-  pool ??= createBrowserPool();
-  const poolPorts = pool.connect();
+  if (!onWasmtime) pool ??= createBrowserPool();
+  const poolPorts = onWasmtime ? [] : pool.connect();
   lanzado = true;
   canal.postMessage({ ejecutando: true });
   window.solder?.runState?.(hierarchyKeys.filter((key) => key !== oviKey));
@@ -709,8 +712,13 @@ function instrumentIoPort() {
   });
 }
 
-// When the I/O process ends, a Run waiting for an instrument fails instead of waiting for ever.
-window.solder?.io?.alTerminar(() => trabajador?.postMessage({ orden: "io-exited" }));
+// When the I/O process ends, a Run waiting for an instrument fails instead of waiting for ever; a Run on wasmtime ran
+// in that process, so it is over, and the next one gets a new engine session.
+window.solder?.io?.alTerminar(async () => {
+  if ((await runEngineName()) !== "wasmtime") return trabajador?.postMessage({ orden: "io-exited" });
+  trabajador = null;
+  if (ejecutando) alMensaje({ fin: true, error: "The engine process stopped." });
+});
 
 /**
  * Abort: el OVI para en el acto, aunque esté esperando. Si en medio segundo el

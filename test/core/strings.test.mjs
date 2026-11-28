@@ -85,20 +85,10 @@ test("un bucle que concatena reutiliza su bufer: la memoria no crece", async () 
     );
   const memoria = async (n) => {
     const c = compilar(hacer(n).g, CAT);
-    // Se mide la cima del montón tras correr, mirando la memoria de la instancia del ejecutor.
-    let cima = null;
-    const original = WebAssembly.instantiate;
-    WebAssembly.instantiate = async (...a) => {
-      const r = await original(...a);
-      cima = () => new DataView(r.instance.exports.memoria.buffer).getInt32(4, true);
-      return r;
-    };
-    try {
-      await ejecutar(c, {});
-    } finally {
-      WebAssembly.instantiate = original;
-    }
-    return cima();
+    // The heap's top after the Run, read from the memory the Run leaves in its state (DT-045), on either engine.
+    const estado = {};
+    await ejecutar(c, {}, { estado });
+    return new DataView(estado.memory.buffer).getInt32(4, true);
   };
   assert.equal(await memoria(1000), await memoria(1), "la cima del montón es la misma con 1 vuelta que con 1000");
 });

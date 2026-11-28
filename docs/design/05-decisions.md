@@ -48,6 +48,10 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [108](#dt-108) | Inf, -Inf and NaN are written in files as the texts "Inf", "-Inf" and "NaN" | Accepted · built |
 | [109](#dt-109) | The Feedback Node: one node in the file and the editor, two halves for the compiler, its memory in the data space | Accepted · built |
 | [110](#dt-110) | A string keeps every byte: valid UTF-8 as text, other bytes as escaped surrogates; '\\' Codes Display shows and reads them as LabVIEW does | Accepted · built |
+| [111](#dt-111) | A Local Variable is one node linked to a control or indicator of its own OVI | Accepted · built |
+| [112](#dt-112) | The Application Builder's basics come right after phase 1; 1.0 has no date | Accepted · not built |
+| [113](#dt-113) | One execution engine, the Solder Runtime in Rust on wasmtime, grown inside Node by bridges | Accepted · stage 0 being built |
+| [114](#dt-114) | The engine addon: wasmtime LTS inside solder-io-node, bridges on the calling thread, the memory wasmtime's and seen by calls in Electron | Accepted · being built |
 
 ## The 34 Red decisions
 
@@ -5837,3 +5841,98 @@ the bridges are ported family by family until none is left. The compiler stays i
    performance comparison with LabVIEW on the same programs (a compute loop, arrays and strings, Value, chart updates).
    1: the editor runs on wasmtime by default. 2 to n: the families ported. Last: with no bridge left, the engine leaves
    Node and is the Solder Runtime's executable; the Application Builder's basics (DT-112) follow.
+
+## DT-114
+
+**The engine of DT-113 is a Rust library, `native/solder-engine`, built on wasmtime 48 (LTS) and linked into the one
+addon Solder already ships, `solder-io-node`. In stage 0 a bridged import calls the JavaScript of today synchronously
+on the same thread that runs the clump, so the shape of a Run (one coordinator, N pool threads) does not change. The
+memory belongs to wasmtime; JavaScript sees it directly in Node and through calls to the addon in Electron.**
+
+- **Status:** Accepted on 2026-11-28 by the developer ("si no afecta al rendimiento me parece bien el Acceso por
+  llamadas"; "hay que asegurar poder compilar todo a un solo release con .exe .deb y appimage como ahora"; "dale me
+  parece bien" to the engine process being the I/O process, one addon, and this DT). It details stage 0 of
+  [DT-113](#dt-113) and builds on [DT-063](#dt-063) §8–11 and [DT-065](#dt-065).
+
+### What was tried first (2026-11-28, a throwaway addon in the scratchpad)
+
+- wasmtime 46 compiles a real module of the compiler (Temperature Monitor: shared memory, 153 atomic instructions,
+  96 imported functions) unchanged.
+- wasmtime 48 inside Node 24.19: an external `ArrayBuffer` over the `SharedMemory`'s base is accepted; an atomic add
+  done by wasm on the main thread and on a `worker_thread` (each with its own `Store` over the same memory) is seen by
+  `Atomics.load` from both; `memory.grow` keeps the base; epoch interruption stops an infinite loop from another
+  thread. A wasm loop calling one JS import a million times: ~320 ns a call, not optimized yet.
+- The same under Electron 40 (`ELECTRON_RUN_AS_NODE`): the external `ArrayBuffer` is refused (`napi` status 22,
+  `napi_no_external_buffers_allowed`: Electron's V8 sandbox); the import calls work (~480 ns).
+- wasmtime's `SharedMemory::new` always maps its own memory (source of wasmtime 50, `runtime/vm/memory/shared_memory.rs`);
+  a custom memory creator is not used for shared memories, so V8 cannot own the memory and lend it to wasmtime.
+- wasmtime's stability tiers (docs.wasmtime.dev, read 2026-11-28): the threads proposal is Tier 2, "supported",
+  missing for Tier 1 only fuzzing and API quality; every release that is a multiple of 12 is an LTS, supported for 24
+  months.
+
+### Decision
+
+1. **Crates.** `native/solder-engine`: the engine, no Node in it: one `Engine` per process (Cranelift, threads,
+   shared memory, epoch interruption; no WASI, no components), a registry of Runs (each a compiled `Module` and its
+   `SharedMemory`, found by id from any thread of the process), and the host functions, each native or a bridge. The
+   imports are linked from the module's own import section, so they cannot drift from `HOST_IMPORTS`.
+   `native/solder-io-node` links it and exposes it to Node next to VISA, files and the Call Library Function Node:
+   one `.node` per platform, so the release still packs one addon (Linux built here, Windows in the virtual machine,
+   `requireReleaseAddons` failing when one is missing or lacks the engine). wasmtime is pinned to an exact LTS version.
+2. **Control passes on one thread.** The JavaScript thread that today instantiates the module (the coordinator, each
+   pool worker) asks the addon instead; wasmtime runs on that thread and a bridged import calls its JavaScript
+   function synchronously, inside the same native call. No thread hop and no threadsafe function. The pool keeps its
+   workers: each instantiates the Run's module over the Run's memory in its own `Store`. Native pool threads come
+   when no bridge needs JavaScript.
+3. **The memory belongs to wasmtime** (its reservation is the module's 65536 pages, so the base never moves). The
+   JavaScript runtime reaches it through one seam, `MemoryAccess`, with three implementations: over a
+   `WebAssembly.Memory` (the V8 engine, unchanged), over an external `ArrayBuffer` of wasmtime's memory (Node), and
+   over calls to the addon (Electron, where external buffers are refused). The V8 engine's speed does not change; in
+   the editor on wasmtime every memory access of a bridge is a call, the price of a bridge while it lasts, measured in
+   the performance comparison. A family whose bridge is too slow is ported to Rust first.
+4. **External waits stay stackless** (DT-063 §8): an import that waits parks its clump (`park_external`) and the
+   coordinator wakes it (`wake_external`). wasmtime's async support and stack switching are not used.
+5. **Abort of last resort is the epoch.** A worker cannot be terminated while wasmtime runs native code on it, so
+   where the editor ended the worker the coordinator increments the engine's epoch, and every clump traps at its next
+   loop back edge or call.
+6. **One error text.** A trap of wasmtime is reported with the text V8 gives for the same trap, so a Run fails with the
+   same words on both engines.
+7. **The switch.** `ejecutar(…, { engine: "v8" | "wasmtime" })`, `SOLDER_ENGINE` for the tests and the command line,
+   and a setting in the editor; V8 by default until wasmtime passes the core's tests. `npm test` runs the core's
+   tests on both engines.
+8. **In the editor the engine runs in the I/O process,** chosen with `SOLDER_ENGINE=wasmtime` or `--engine=wasmtime`
+   while it is experimental (a Solder setting with no LabVIEW counterpart, so not a menu of LabVIEW's). The `utilityProcess` that loads `solder-io-node` (DT-065 §3)
+   becomes the engine process: on wasmtime it coordinates the Run (what `run-worker.mjs` does in the page today) and
+   the page speaks the run worker's protocol to it over a `MessagePort` (DT-113 §1); VISA becomes a call inside the
+   same process.
+
+### Amendment of 2026-11-28: a family ported with every new step, and when the editor changes engine
+
+Decided by the developer the same day ("por cada implementacion de algo nuevo hacemos un refactor a wasmtime"). It
+amends [DT-113](#dt-113) §4 and §6, which said the families are ported alongside the phases without a pace.
+
+1. **Every plan step that brings something new** writes its host code in Rust only (`native/solder-engine`, never a
+   bridge) **and ports one unit of what is still bridged**: the family the step touches, if it touches one (Boy Scout);
+   otherwise the next of this list, by weight in the benchmark: the clocks (`tiempo`), strings (`cad`), the Property
+   Node, arrays (`arr`), paths (`pth`), files and VISA, the Expression Node's `math`. A large family (`cad`) is split
+   and a step ports one part of it.
+2. **A step closes** with the tests green on both engines, `scripts/engine-coverage.mjs` counting more native, and
+   `scripts/engine-benchmark.mjs` measured again and written in the plan.
+3. **Stage 1 of DT-113** (wasmtime the editor's default) comes when the editor on wasmtime, its memory reached by
+   calls, equals or beats V8 in the four programs of `engine-benchmark.mjs`, with the tests green. Until then V8 is the
+   default and wasmtime is asked for with `--engine=wasmtime`.
+4. **Why wasmtime and not V8 as the end** (asked again on 2026-11-28 and kept): a built application is one Rust
+   executable without Electron (DT-103, DT-112), where wasmtime is a library and V8 a large C++ dependency; wasmtime
+   compiles ahead of time, so a control loop runs at one speed from its first turn, as LabVIEW compiles a VI before it
+   runs; native threads and the hardware without processes in between; one engine for the editor and the
+   applications. V8 is faster today only because of the bridges of this stage (2026-11-28 numbers in the plan, §3b 0b).
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| Every core test gives the same result on both engines | `npm test` runs `test/core`, `test/end-to-end` and `test/native` again with `SOLDER_ENGINE=wasmtime` (`scripts/run-tests.mjs`) | **Verified** (2026-11-28: 822 of 822; a test that the engine asked for is the one that runs) |
+| An import's exception reaches the caller as the same object; an import may call the exports again; a trap is a `RuntimeError` in V8's words; an i32 result is taken by ToInt32 | `test/native/engine.test.mjs`, on both engines | **Verified**; the exception's test was shown to fail with its handling removed |
+| A bridged import sees the memory the clump wrote, through each `MemoryAccess` | `npm test` runs the same tests a third time with `SOLDER_ENGINE_MEMORY=calls`, Electron's path; `test/native/engine.test.mjs` compares the calls with a DataView | **Verified** (826 of 826 by calls) |
+| Abort of last resort stops a running clump on wasmtime | `test/native/engine.test.mjs`: an infinite loop killed from another thread; `test/end-to-end/engine-session.test.mjs`: a window's session whose loop never parks ends at once, its pool's sleeping threads woken by `request_abort` in a store of the killer's own | **Verified** |
+| The release packs the engine for Linux and Windows | `requireReleaseAddons` reads each addon for the engine's export | **Verified** for the check; Windows' addon is still to be built from this branch |

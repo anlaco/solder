@@ -12,6 +12,7 @@
 // Measured in LabVIEW 2026 Q3 on Windows: labview-captures/reports/2026-10-26-file-io-behavior.md and
 // 2026-10-29-file-dialogs.md.
 
+import { memoryAccess } from "./memory-access.mjs";
 import { FILE_DIALOG_CODES, READ_MODE } from "../compiler/nodes/files.mjs";
 import { CANCELLING_DIALOGS, deleteConfirmation, fileDialogOf, fileDialogRequest, replaceConfirmation } from "./file-dialogs.mjs";
 import { arrayToSpreadsheetString, endOfLineFor, firstRowOf, readDelimitedRows, rowsToArray, transposeArray } from "./spreadsheet.mjs";
@@ -63,7 +64,7 @@ const AS_I64 = { kind: "int", bits: 64, signed: true };
  * (file-dialogs.mjs). Without `io` (an editor with no I/O process yet), a file function fails the Run.
  */
 export function createFileFunctions({ io, dialogs = CANCELLING_DIALOGS, host, memory, compilado, pathRules }) {
-  const view = () => new DataView(memory.buffer);
+  const view = () => memoryAccess(memory).view();
   const { leerCluster, ponerCluster, putBytes, readBytes, readPath, writePath, functionSource } = host;
   const errorLayout = compilado.disposicionError;
   const readError = (address) => leerCluster(address, errorLayout);

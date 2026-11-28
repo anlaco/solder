@@ -149,16 +149,24 @@ test("un while con stop: el indicador de dentro va en vivo, el stop se lee cada 
   const c = compilar(v.g, CAT);
   const valores = { [v.id.stop]: false };
   const llegadas = [];
-  const t0 = performance.now();
-  setTimeout(() => (valores[v.id.stop] = true), 110);
-  const fin = ejecutar(c, valores, { alEscribir: (n, x) => llegadas.push({ n, x, t: performance.now() - t0 }) });
-  await fin;
+  // Stop is pressed once the panel has shown four turns, not at a time of the wall clock: however long the engine
+  // takes to start under load, the loop has gone round by then (rule 6).
+  const TURNS_BEFORE_STOP = 4;
+  let stopPressedAt = Infinity;
+  const alEscribir = (n, x) => {
+    llegadas.push({ n, x, t: performance.now() });
+    if (n === v.id.cuenta && x === TURNS_BEFORE_STOP - 1 && stopPressedAt === Infinity) {
+      stopPressedAt = performance.now();
+      valores[v.id.stop] = true;
+    }
+  };
+  await ejecutar(c, valores, { alEscribir });
   const cuentas = llegadas.filter((l) => l.n === v.id.cuenta);
   const final = llegadas.filter((l) => l.n === v.id.final);
-  assert.ok(cuentas.length >= 4, `el indicador de dentro se escribe en cada vuelta (${cuentas.length})`);
+  assert.ok(cuentas.length >= TURNS_BEFORE_STOP, `el indicador de dentro se escribe en cada vuelta (${cuentas.length})`);
   assert.deepEqual(cuentas.map((l) => l.x), cuentas.map((_, k) => k), "0, 1, 2…");
   assert.equal(final.length, 1, "el túnel sale una vez");
-  assert.ok(final[0].t >= 100, "y cuando el bucle acaba");
+  assert.ok(final[0].t >= stopPressedAt, "y cuando el bucle acaba, después del Stop");
   assert.equal(final[0].x, cuentas.at(-1).x, "con el valor de la última vuelta");
   assert.equal(valores[v.id.stop], false, "el Stop vuelve solo a FALSE");
 });
@@ -545,10 +553,10 @@ test("dos esperas en el mismo cuerpo se solapan y lo de dentro ve i y el shift r
   });
   const c = compilar(v.g, CAT);
   assert.equal(c.planes.length, 1, "el cuerpo va en un subplan");
-  const t0 = performance.now();
-  assert.deepEqual(await correr(v), { total: 0 + 1 + 2 + 3 });
-  const t = performance.now() - t0;
-  assert.ok(t >= 195 && t < 280, `4 vueltas de máx(50, 30) ms: ~200 ms, no 320 (${t} ms)`);
+  // On the virtual host (DT-061 §6), whose clock jumps to the next deadline: exact, however loaded the machine is.
+  const host = createVirtualHost();
+  assert.deepEqual(await correr(v, {}, { host }), { total: 0 + 1 + 2 + 3 });
+  assert.equal(host.now(), 4 * 50, "4 vueltas de máx(50, 30) ms: 200 ms, no 320");
 });
 
 // ——— Flat y Stacked Sequence ———
@@ -579,14 +587,15 @@ test("una flat sequence corre sus marcos en orden y lo que sale de un marco sale
   const c = compilar(v.g, CAT);
   assert.ok(!c.errores, JSON.stringify(c.errores));
   const nombre = Object.fromEntries(Object.entries(v.id).map(([k, x]) => [x, k]));
-  const t0 = performance.now();
+  // On the virtual host (DT-061 §6): the times are those of the diagram's clock, exact under any load.
+  const host = createVirtualHost();
   const llegadas = [];
-  await ejecutar(c, {}, { alEscribir: (n, x) => llegadas.push({ que: nombre[n], x, t: performance.now() - t0 }) });
+  await ejecutar(c, {}, { host, alEscribir: (n, x) => llegadas.push({ que: nombre[n], x, t: host.now() }) });
   const de = (q) => llegadas.find((l) => l.que === q);
-  assert.ok(de("libre").t < 30, "lo de fuera de la secuencia no la espera");
-  assert.ok(de("fuera").t < 30, `lo que sale del marco 0 sale al acabar ese marco (${de("fuera").t} ms)`);
+  assert.equal(de("libre").t, 0, "lo de fuera de la secuencia no la espera");
+  assert.equal(de("fuera").t, 0, "lo que sale del marco 0 sale al acabar ese marco");
   assert.equal(de("fuera").x, 7);
-  assert.ok(de("dentro").t >= 55, "el marco 2 empieza cuando acaba el 1, con su Wait");
+  assert.equal(de("dentro").t, 60, "el marco 2 empieza cuando acaba el 1, con su Wait");
   assert.equal(de("dentro").x, 8, "y recibe el dato del marco 0");
 });
 

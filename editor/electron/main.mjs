@@ -1298,7 +1298,17 @@ function handleRequests() {
   });
   // A Run that talks to instruments gets its own port to the I/O process (DT-065 §3).
   ipcMain.on("io:connect", (event) => event.sender.postMessage("io:port", null, [instrumentIo.connect()]));
+  // A window whose Runs go to wasmtime gets one engine session of the I/O process (DT-114 §8).
+  ipcMain.handle("engine:name", () => RUN_ENGINE);
+  ipcMain.on("engine:connect", (event) => event.sender.postMessage("engine:port", null, [instrumentIo.connectEngineSession(++lastEngineSession)]));
 }
+
+/**
+ * The engine OVIs run on in the editor (DT-114 §7): V8 in the page, as before, or wasmtime in the engine process, asked
+ * for with `--engine=wasmtime` or `SOLDER_ENGINE=wasmtime` while it is experimental.
+ */
+const RUN_ENGINE = (process.argv.find((argument) => argument.startsWith("--engine="))?.slice("--engine=".length) ?? process.env.SOLDER_ENGINE) === "wasmtime" ? "wasmtime" : "v8";
+let lastEngineSession = 0;
 
 // Solder's VISA runs in a process of its own, so that a fault of its native code does not end the editor.
 // When it ends, every window is told: a Run waiting for an instrument fails instead of hanging.

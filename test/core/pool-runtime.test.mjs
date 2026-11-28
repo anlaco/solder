@@ -6,6 +6,7 @@ import { after, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
+import { engineNamed } from "../../core/runtime/engines.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { HOST_IMPORTS } from "../../core/compiler/host-imports.mjs";
 import { FIRST_COMPILED_FUNCTION, runtimeFunctionIndex } from "../../core/compiler/runtime-functions.mjs";
@@ -249,20 +250,21 @@ test("debugging turned on in the middle of a Run on the pool reaches its nodes a
   assert.ok(values.some((value) => typeof value === "number" && value > 0), `and the values of their outputs: ${values.slice(0, 5)}`);
 });
 
-// An Abort pressed while the Run on the pool was still getting ready (compiling the module for the threads) was lost:
+// An Abort pressed while the Run on the pool was still getting ready (preparing the module for the threads) was lost:
 // the Run listened for it only afterwards, and preparing the Run cleared the abort flag, so the OVI ran to its end.
 // Under load it happened by itself, about one Run in fifty; here the Abort comes exactly in that gap, every time.
 test("Abort pressed while the Run on the pool is getting ready stops it", async () => {
   const abort = new AbortController();
-  const compileModule = WebAssembly.compile;
-  WebAssembly.compile = (bytes) => {
+  const engine = await engineNamed();
+  const prepareForThreads = engine.forThreads;
+  engine.forThreads = (...args) => {
     abort.abort();
-    return compileModule(bytes);
+    return prepareForThreads(...args);
   };
   try {
     await assert.rejects(runOnPool(waitingLoops(4, 1000, 5), {}, { senal: abort.signal }), (error) => error.abortado);
   } finally {
-    WebAssembly.compile = compileModule;
+    engine.forThreads = prepareForThreads;
   }
 });
 

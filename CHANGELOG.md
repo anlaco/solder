@@ -16,6 +16,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   the Structures palette and on every control's and indicator's Create menu, drawn as in LabVIEW, with its menu: Select
   Item, Change To Read or Write, Find, Create, Remove and Rewire, and its label. The editor now bundles the free
   Liberation Sans font, so a local is as wide on every system.
+- A second engine runs OVIs (DT-113, DT-114, experimental): wasmtime inside Solder's addon, with every host function
+  still answered by today's JavaScript. `SOLDER_ENGINE=wasmtime` picks it on the command line and in the editor (or
+  `--engine=wasmtime` for the editor), where the Runs then execute in the I/O process; V8 stays the default. `npm test`
+  runs the tests that run OVIs on both engines.
 
 ## 0.15.3-beta — 2026-11-27
 

@@ -49,11 +49,17 @@ function startRun(g, id, debugState) {
 
 const debugEvents = () => answers.filter((message) => message.debug).map((message) => message.debug);
 
+/** Until the worker reports the VI paused, however long the engine takes to start under load. */
+async function untilPaused() {
+  while (!debugEvents().some((event) => event.paused)) await wait(5);
+}
+
 test("a breakpoint stops the VI in the worker, the page sees the stop and Continue finishes the Run", async () => {
   const { g, id } = chain();
   const state = DS.addBreakpoint(DS.initial(), { node: id.negate });
   const { handler } = startRun(g, id, state);
-  await wait(100);
+  await untilPaused();
+  await wait(50);
   assert.equal(answers.at(-1)?.fin, undefined, "the VI is held");
   const stop = debugEvents().find((event) => event.paused)?.paused;
   assert.equal(stop.node, id.negate);
@@ -70,8 +76,7 @@ test("Pause and Abort work on a running VI and Abort frees a stopped one", async
   const { g, id } = chain();
   const state = DS.addBreakpoint(DS.initial(), { node: id.add });
   const { handler } = startRun(g, id, state);
-  await wait(100);
-  assert.ok(debugEvents().some((event) => event.paused));
+  await untilPaused();
   await globalThis.onmessage({ data: { orden: "abort" } });
   await handler;
   assert.ok(answers.at(-1).fin && answers.at(-1).abortado, JSON.stringify(answers.at(-1)));

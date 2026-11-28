@@ -15,7 +15,9 @@ import {
 } from "../model/paths.mjs";
 import { FUNCIONES } from "../compiler/expression-parser.mjs";
 import { SPREADSHEET_ELEMENTS } from "../compiler/nodes/files.mjs";
-import { MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
+import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
+import { engineNamed } from "./engines.mjs";
+import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { wasmTypeOf } from "../compiler/wasm-types.mjs";
 import { mensaje as mensajeDeError } from "./error-codes.mjs";
 import { aEntero64, cientifica, fraccionaria, noFinito, rellenar, separar } from "./number-text.mjs";
@@ -183,15 +185,16 @@ const millisecondTimer = (host) => millisecondTimerOf(() => host.now());
  */
 function restoreState(estado, bytes, memory) {
   if (!estado?.memory || !sameBytes(estado.bytes, bytes)) return;
-  const missingPages = (estado.memory.byteLength - memory.buffer.byteLength) / PAGE_BYTES;
+  const access = memoryAccess(memory);
+  const missingPages = (estado.memory.byteLength - access.byteLength()) / PAGE_BYTES;
   if (missingPages > 0) memory.grow(missingPages);
-  new Uint8Array(memory.buffer).set(estado.memory);
+  access.setBytes(0, estado.memory);
 }
 
 function saveState(estado, bytes, memory) {
   if (!estado || !memory) return;
   estado.bytes = bytes;
-  estado.memory = new Uint8Array(memory.buffer).slice();
+  estado.memory = memorySnapshot(memoryAccess(memory));
 }
 
 const PAGE_BYTES = 65536;
@@ -225,8 +228,9 @@ export function debugValueReader(compilado, { leerCadena, leerCluster, leerArray
  * thread of a pool makes its own (DT-063 §1); the coordinator too.
  */
 export function createHostFunctions({ compilado, separador = ".", pathRules = hostPathRules(), memory, exports }) {
-  // The memory is looked at again every time, since it may have grown.
-  const memoria = () => new DataView(memory.buffer);
+  // Through the seam of memory-access.mjs, which looks at the memory again every time, since it may have grown.
+  const access = memoryAccess(memory);
+  const memoria = () => access.view();
   // Los clusters (DT-042): campo a campo, según la disposición que da el
   // compilador; sus cadenas, en sus celdas. Un valor de cluster es un objeto con
   // un valor por nombre de campo.
@@ -235,14 +239,9 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
   const putBytes = (cell, bytes) => {
     const block = exports().redimensionar(cell, 4 + bytes.length);
     memoria().setInt32(block, bytes.length, true);
-    new Uint8Array(memory.buffer, block + 4, bytes.length).set(bytes);
+    access.setBytes(block + 4, bytes);
   };
-  const readBytes = (handle) => {
-    const m = memoria();
-    const block = m.getInt32(handle, true);
-    const length = block ? m.getInt32(block, true) : 0;
-    return new Uint8Array(memory.buffer, block + 4, length).slice();
-  };
+  const readBytes = (handle) => access.handleBytes(handle);
   const ponerCadena = (celda, texto) => putBytes(celda, textToBytes(texto));
   const leerCadena = (handle) => bytesToText(readBytes(handle));
   // A cluster's value is a list in cluster order, or a record by name for Solder's own clusters (cluster-values.mjs).
@@ -309,16 +308,11 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     return nestArrayValue(elements, sizes);
   };
   // Las funciones de cadena (DT-042 b): leen los handles de la memoria y dejan su resultado en la celda.
-  const leerCad = (handle) => {
-    const m = memoria();
-    const p = m.getInt32(handle, true);
-    const n = p ? m.getInt32(p, true) : 0;
-    return aBinario(new Uint8Array(memory.buffer, p + 4, n));
-  };
+  const leerCad = (handle) => aBinario(access.handleBytes(handle));
   const escribirCad = (celda, texto) => {
     const p = exports().redimensionar(celda, 4 + texto.length);
     memoria().setInt32(p, texto.length, true);
-    new Uint8Array(memory.buffer, p + 4, texto.length).set(aBytes(texto));
+    access.setBytes(p + 4, aBytes(texto));
   };
   // Las funciones de array de una dimensión con elementos de tamaño fijo: leen los bytes de los
   // elementos de los handles y dejan el resultado en la celda (DT-042 d).
@@ -327,11 +321,15 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     const m = memoria();
     const p = m.getInt32(handle, true);
     const n = p ? m.getInt32(p, true) : 0;
-    return Array.from({ length: n }, (_, k) => new Uint8Array(memory.buffer, p + 8 + k * tam, tam).slice());
+    // One copy of the whole block, then each element out of it: one call where the memory is reached by calls.
+    const elements = access.bytes(p + 8, n * tam);
+    return Array.from({ length: n }, (_, k) => elements.slice(k * tam, (k + 1) * tam));
   };
   const ponerCrudo = (celda, tam, lista) => {
     const d = exports().nuevo_array(celda, lista.length, tam, 0);
-    lista.forEach((b, k) => new Uint8Array(memory.buffer, d + k * tam, tam).set(b));
+    const elements = new Uint8Array(lista.length * tam);
+    lista.forEach((b, k) => elements.set(b, k * tam));
+    access.setBytes(d, elements);
   };
   const valorCrudo = (b, kind) => new DataView(b.buffer)[KINDS[kind]](0, true);
   const acotar = (i, n) => Math.min(Math.max(i, 0), n);
@@ -543,7 +541,7 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     if (tipo === "string") return leerCadena(address);
     if (disposicion) return leerCluster(address, disposicion);
     if (elemento) return leerArray(address, elemento, dims);
-    return deWasm(atomicScalar(memory, address, wasmTypeOf(tipo)), tipo);
+    return deWasm(atomicScalar(access, address, wasmTypeOf(tipo)), tipo);
   };
   const math = { random: Math.random, pow: Math.pow, ...funcionesMath };
   // The path functions (DT-067): a path's block is decoded, the rules of the host applied, and the result written.
@@ -625,6 +623,7 @@ export function windowlessPanel() {
  *   state while it stays loaded (DT-045).
  * - `host`: where time and turns come from (scheduler.mjs); by default the real one. The reference traces
  *   run on `createVirtualHost`, whose clock jumps.
+ * - `engine`: "v8" or "wasmtime", the engine the module runs on (DT-114 §7); by default `SOLDER_ENGINE` in Node, else V8.
  * - `senal`: un AbortSignal; el Abort para el OVI aunque esté esperando, y la
  *   promesa se rechaza con un error `abortado`.
  */
@@ -634,10 +633,12 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const escritos = {};
 
   let ex = null;
-  const memory = new WebAssembly.Memory({ initial: compilado.memoryPages, maximum: MAXIMUM_PAGES, shared: true });
+  const engine = await engineNamed(opciones.engine);
+  const memory = engine.newMemory(compilado.memoryPages);
   const hostFunctions = createHostFunctions({ compilado, separador, pathRules, memory, exports: () => ex });
   const { cad, arr, math, pth, putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
-  const memoria = () => new DataView(memory.buffer);
+  const access = memoryAccess(memory);
+  const memoria = () => access.view();
   // The controls are records of the panel too: at the start of each turn, what the caller changed in
   // `valores` (the editor's messages, in the worker) is written into them, a string, array or cluster
   // under the write lock. A Latch that the diagram read as TRUE goes back to FALSE here, and the
@@ -649,7 +650,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     const { record, tipo, elemento, dims, disposicion } = control;
     const value = control.resourceName ? resourceNameValue(shownValue) : control.task ? emptyTaskNamed(shownValue) : shownValue;
     const address = record + PANEL_RECORD.value;
-    if (tipo !== "string" && !elemento && !disposicion) return storeAtomicScalar(memory, address, wasmTypeOf(tipo), aWasm(value, tipo));
+    if (tipo !== "string" && !elemento && !disposicion) return storeAtomicScalar(access, address, wasmTypeOf(tipo), aWasm(value, tipo));
     ex.write_lock(record + PANEL_RECORD.lock);
     if (control.path) putBytes(address, encodePath(value ?? EMPTY_PATH));
     else if (tipo === "string") ponerCadena(address, value);
@@ -663,7 +664,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const readBackWrittenControls = () => {
     controles.forEach((control, index) => {
       if (!control.writtenByDiagram) return;
-      const writes = Atomics.load(new Int32Array(memory.buffer), (control.record + PANEL_RECORD.version) / 4);
+      const writes = access.load32(control.record + PANEL_RECORD.version);
       if (writes === writesSeenOnControls[index]) return;
       writesSeenOnControls[index] = writes;
       const value = readPanelEntry(control);
@@ -694,7 +695,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     controles.forEach((control, index) => {
       const { nodo, record, mecanica } = control;
       if (mecanica?.startsWith("latch")) {
-        const releases = Atomics.load(new Int32Array(memory.buffer), (record + PANEL_RECORD.released) / 4);
+        const releases = access.load32(record + PANEL_RECORD.released);
         if (releases !== releasesSeen[index]) {
           releasesSeen[index] = releases;
           valores[nodo] = false;
@@ -715,7 +716,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const walkIndicators = () => {
     indicadores.forEach((indicator, index) => {
       const { nodo, record, historyLength } = indicator;
-      const writes = Atomics.load(new Int32Array(memory.buffer), (record + PANEL_RECORD.version) / 4);
+      const writes = access.load32(record + PANEL_RECORD.version);
       if (writes === writesSeen[index]) return;
       const locked = historyLength || indicator.tipo === "string" || indicator.disposicion || indicator.elemento;
       if (locked) ex.read_lock(record + PANEL_RECORD.lock);
@@ -747,7 +748,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
       valores[link.nodo] = value;
       writtenToMemory[index] = value;
       opciones.alEscribirControl?.(link.nodo, value);
-    } else Atomics.add(new Int32Array(memory.buffer), (entry.record + PANEL_RECORD.version) / 4, 1);
+    } else access.add32(entry.record + PANEL_RECORD.version, 1);
     walkIndicators();
     return opciones.alDibujar?.();
   }
@@ -852,8 +853,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   };
   const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
-  const { instance } = await WebAssembly.instantiate(bytes, { ...sharedMemory, tiempo, cad, arr, dep, math, io, pth });
-  ex = instance.exports;
+  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, cad, arr, dep, math, io, pth });
   ex.initialize();
   restoreState(opciones.estado, bytes, ex.memoria);
   // A Run that was aborted left its parked clumps' frames behind: every clump starts afresh.
@@ -865,7 +865,10 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     depurador.activar = (on) => memoria().setInt32(compilado.debugFlag, on ? 1 : 0, true);
     depurador.alConectar?.();
   }
-  if (senal?.aborted) throw abortado();
+  if (senal?.aborted) {
+    engine.endRun(memory);
+    throw abortado();
+  }
   const passOverPanel = () => {
     walkIndicators();
     syncControls();
@@ -877,9 +880,10 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const debuggedFromTheStart = depurador && compilado.debugFlag !== undefined && memoria().getInt32(compilado.debugFlag, true) !== 0;
   if (opciones.poolPorts?.length && !debuggedFromTheStart) {
     try {
-      await runOnPool({ ex, memory, bytes, compilado, separador, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal });
+      await runOnPool({ ex, engine, memory, bytes, compilado, separador, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal });
     } finally {
       saveState(opciones.estado, bytes, ex.memoria);
+      engine.endRun(memory);
       await fileFunctions.closeFilesLeftOpen();
     }
     return escritos;
@@ -892,6 +896,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     }, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (requestTurn = request) });
   } finally {
     saveState(opciones.estado, bytes, ex.memoria);
+    engine.endRun(memory);
     host.close?.();
     await fileFunctions.closeFilesLeftOpen();
   }
@@ -908,23 +913,23 @@ const resourceNameValue = (text) => ({ "resource name": text ?? "", session: 0 }
 const emptyTaskNamed = (text) => ({ name: text ?? "", number: 0, record: 0 });
 
 /** The scalar of WebAssembly type `wasmType` at `address`, read in one atomic load (a thread may be writing it). */
-function atomicScalar(memory, address, wasmType) {
+function atomicScalar(access, address, wasmType) {
   if (wasmType === "i64" || wasmType === "f64") {
-    const bits = Atomics.load(new BigInt64Array(memory.buffer), address / 8);
+    const bits = access.load64(address);
     return wasmType === "i64" ? bits : new Float64Array(new BigInt64Array([bits]).buffer)[0];
   }
-  const bits = Atomics.load(new Int32Array(memory.buffer), address / 4);
+  const bits = access.load32(address);
   return wasmType === "i32" ? bits : new Float32Array(new Int32Array([bits]).buffer)[0];
 }
 
 /** Stores the scalar `value` of WebAssembly type `wasmType` at `address`, in one atomic store. */
-function storeAtomicScalar(memory, address, wasmType, value) {
+function storeAtomicScalar(access, address, wasmType, value) {
   if (wasmType === "i64" || wasmType === "f64") {
     const bits = wasmType === "i64" ? BigInt.asIntN(64, BigInt(value)) : new BigInt64Array(new Float64Array([value]).buffer)[0];
-    return void Atomics.store(new BigInt64Array(memory.buffer), address / 8, bits);
+    return access.store64(address, bits);
   }
   const bits = wasmType === "i32" ? value | 0 : new Int32Array(new Float32Array([value]).buffer)[0];
-  Atomics.store(new Int32Array(memory.buffer), address / 4, bits);
+  access.store32(address, bits);
 }
 
 /** The thread that answers from outside the Run: with one thread, the same one that runs the clumps. */
@@ -1012,14 +1017,19 @@ const DISPLAY_PASS_MS = 16;
  * passes over the panel at the display's pace, and turns Abort and failures into the memory's abort
  * flag. Resolves when every thread is done; rejects when the Run is aborted, deadlocks or fails.
  */
-async function runOnPool({ ex, memory, bytes, compilado, separador, pathRules, ports, externalWaits, onDebugValue, passOverPanel, senal }) {
-  const module = await WebAssembly.compile(bytes);
+async function runOnPool({ ex, engine, memory, bytes, compilado, separador, pathRules, ports, externalWaits, onDebugValue, passOverPanel, senal }) {
+  const forThreads = await engine.forThreads(bytes, memory);
   const threads = ports.length;
   const coordinatorThread = threads;
   let failure = null;
   const fail = (error) => {
     failure ??= error;
-    ex.request_abort();
+    try {
+      ex.request_abort();
+    } catch (trap) {
+      // A Run killed by the abort of last resort (DT-114 §5) traps at every call; its threads were woken by the kill.
+      failure ??= trap;
+    }
   };
   const abortRun = () => ex.request_abort();
   passOverPanel();
@@ -1043,7 +1053,7 @@ async function runOnPool({ ex, memory, bytes, compilado, separador, pathRules, p
           if (data.error) fail(Object.assign(new Error(data.error.message), { abortado: data.error.abortado }));
           resolve();
         };
-        port.postMessage({ start: { module, memory, thread, compilado: { disposicionError: compilado.disposicionError, disposicionVisa: compilado.disposicionVisa, callChain: compilado.callChain, debugNodes: compilado.debugNodes }, separador, pathRules } });
+        port.postMessage({ start: { engine: engine.name, forThreads, thread, compilado: { disposicionError: compilado.disposicionError, disposicionVisa: compilado.disposicionVisa, callChain: compilado.callChain, debugNodes: compilado.debugNodes }, separador, pathRules } });
       }),
   );
   try {
@@ -1055,7 +1065,7 @@ async function runOnPool({ ex, memory, bytes, compilado, separador, pathRules, p
     passOverPanel();
   }
   if (failure) throw failure;
-  const state = Atomics.load(new Int32Array(memory.buffer), (SCHEDULER + HEADER.runState) / 4);
+  const state = memoryAccess(memory).load32(SCHEDULER + HEADER.runState);
   if (state === RUN_STATUS.aborted) throw abortado();
   if (state === RUN_STATUS.deadlock) throw deadlockError(ex, compilado);
 }
@@ -1074,7 +1084,7 @@ const PARK_REASONS = {
 
 /** The error of a Run whose clumps can no longer go on, naming each parked clump and what it waits for. */
 function deadlockError(ex, compilado) {
-  const memory = new DataView(ex.memoria.buffer);
+  const memory = memoryAccess(ex.memoria).view();
   const names = [...compilado.clumps.map((_, index) => `c${index}`), ...compilado.planes.flatMap((plan, p) => plan.map((_, index) => `p${p}c${index}`))];
   const records = memory.getInt32(SCHEDULER + HEADER.clumps, true);
   const parked = names.filter((_, id) => memory.getInt32(records + id * CLUMP_BYTES + CLUMP.state, true) === STATE.parked);

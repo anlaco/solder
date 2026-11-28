@@ -84,3 +84,6 @@ export const withLibraryLocator = (io, locateLibrary) => ({
   ...io,
   callLibrary: (request) => io.callLibrary({ ...request, library: locateLibrary(request.library) }),
 });
+
+/** The addon itself, for the engine (DT-114): wasmtime and its memories, beside Solder's I/O in the same file. */
+export const loadEngineAddon = () => createRequire(import.meta.url)(ADDON_PATH);

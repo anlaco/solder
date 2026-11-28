@@ -3,7 +3,7 @@
 // `--release` builds it optimized, as `npm run dist` needs; without it, the debug build of the tests.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isRunDirectly } from "./entry-point.mjs";
@@ -50,10 +50,22 @@ export function buildNative({ release = false } = {}) {
  */
 const ADDONS_BUILT_ELSEWHERE = [addonFileName("win32", "x64"), memoryBridgeRelativePath("win32", "x64")];
 
-/** Fails when an addon the release packs is missing, since electron-builder would leave it out without a word. */
+/** A name the addon registers only when it carries the engine (DT-114 §1): an older addon lacks it. */
+export const ENGINE_EXPORT_NAME = "engineInstantiate";
+
+/** Whether the addon file at `url` carries the engine, read from its bytes: Windows' cannot be loaded here. */
+export const addonCarriesEngine = (url) => readFileSync(url).includes(Buffer.from(ENGINE_EXPORT_NAME));
+
+/**
+ * Fails when an addon the release packs is missing, since electron-builder would leave it out without a word, or when
+ * one was built before the engine was in it (DT-114 §1): the release would run OVIs on V8 only on that system.
+ */
 export function requireReleaseAddons() {
-  const missing = ADDONS_BUILT_ELSEWHERE.filter((fileName) => !existsSync(new URL(`../native/solder-io-node/${fileName}`, import.meta.url)));
+  const addonUrl = (fileName) => new URL(`../native/solder-io-node/${fileName}`, import.meta.url);
+  const missing = ADDONS_BUILT_ELSEWHERE.filter((fileName) => !existsSync(addonUrl(fileName)));
   if (missing.length) throw new Error(`The release needs ${missing.join(", ")} in native/solder-io-node/ (built in the Windows virtual machine).`);
+  const withoutEngine = [addonFileName(), addonFileName("win32", "x64")].filter((fileName) => !addonCarriesEngine(addonUrl(fileName)));
+  if (withoutEngine.length) throw new Error(`${withoutEngine.join(", ")} has no engine: build it again from this commit (in the Windows virtual machine for Windows).`);
 }
 
 if (isRunDirectly(import.meta.url)) {

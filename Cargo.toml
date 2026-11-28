@@ -1,9 +1,15 @@
 # The hardware host (DT-039 e, DT-065): our own VISA in Rust, and its binding for Node.
 [workspace]
-members = ["native/solder-io", "native/solder-io-node", "native/solder-daq", "native/solder-memory-bridge", "native/nilvaiu"]
+members = ["native/solder-io", "native/solder-engine", "native/solder-io-node", "native/solder-daq", "native/solder-memory-bridge", "native/nilvaiu"]
 resolver = "3"
 
 [workspace.package]
 edition = "2024"
 license = "AGPL-3.0-only"
 publish = false
+
+# The tests build the addon in debug; wasmtime and Cranelift unoptimized compile a module many times slower and make
+# the addon ~200 MB, so the dependencies are optimized and carry no debug information even then (DT-114).
+[profile.dev.package."*"]
+opt-level = 3
+debug = false

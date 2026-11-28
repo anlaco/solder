@@ -363,6 +363,22 @@ Find and Replace).
    its host functions bridged to today's JavaScript, an engine switch, the core's tests on both engines and a
    performance comparison with LabVIEW. From then on, the host code of anything new is Rust only, and the old families
    are ported alongside the phases below until no bridge is left.
+   *2026-11-28, on `feature/rust-engine` (DT-114): stage 0 done in Node, not yet in the editor. `native/solder-engine`
+   (wasmtime 48 LTS) linked into `solder-io-node`; every one of the 96 imports bridged on the calling thread
+   (`core/runtime/engines.mjs`, `ejecutar`'s `engine`, `SOLDER_ENGINE`); `npm test` runs the core, end-to-end and native
+   tests again on wasmtime (823, green twice in a row); `scripts/engine-coverage.mjs` (0 of 96 imports native, 1 of 6
+   pieces of a Run: the scheduler, already WebAssembly); `scripts/engine-benchmark.mjs` against
+   reports/2026-11-28-engine-benchmark-labview.md. The same day the editor's switch (`SOLDER_ENGINE=wasmtime` or
+   `--engine=wasmtime`): the runtime reaches memory through `core/runtime/memory-access.mjs`, by calls in Electron; a
+   window's Runs go to an engine session of the I/O process (`editor/electron/engine-session.mjs`) with its own pool of
+   Node workers; `npm test` runs the OVI tests a third time by calls (826); tried under Xvfb
+   (reports/2026-11-28-engine-editor-try.md: Temperature Monitor ends on the same average as on V8, Stop, Abort and Run
+   again). Release numbers (ms, best of 5; V8 / wasmtime in Node / wasmtime by calls as in the editor): compute loop
+   22 / 48 / 40, strings and arrays 571 / 738 / 863, Value writes 114 / 173 / 253, chart updates 15 / 17.5 / 20;
+   LabVIEW in the VM 87–110, 42–59, 520–640 (panel closed), 23–37. Not done: Windows' addon built from this branch;
+   wasmtime as the editor's default (stage 1, DT-114 amendment: when it equals V8 in the four programs).
+   **From now on every step that brings something new ports one bridged family too (DT-114, amendment of
+   2026-11-28): the one it touches, else the clocks, `cad`, the Property Node, `arr`, `pth`, files and VISA, `math`.***
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

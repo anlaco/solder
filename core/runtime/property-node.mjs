@@ -10,6 +10,8 @@
 // An explicit node of a control's class finds its control by the refnum wired in, a control reference's; it runs as
 // the implicit node does (measured, 2026-11-03-control-reference-run.md and -errors.md).
 
+import { memoryAccess } from "./memory-access.mjs";
+
 /** The record of one row, as the compiler lays it out (compiler.mjs, FORMAT_ROW_BYTES). */
 const ROW_BYTES = 16;
 const ROW_BITS_OFFSET = 4;
@@ -78,7 +80,7 @@ const isInteger = (type) => typeof type === "string" && /^[iu](8|16|32|64)$/.tes
 export function createPropertyNodeFunction({ compilado, host, memory, panel, instr }) {
   const { leerCluster, ponerCluster, leerCadena, ponerCadena, functionSource } = host;
   const errorLayout = compilado.disposicionError;
-  const view = () => new DataView(memory.buffer);
+  const view = () => memoryAccess(memory).view();
 
   function readRowValue(record, type, row) {
     const memoryView = view();

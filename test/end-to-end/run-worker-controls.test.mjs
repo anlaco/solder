@@ -32,10 +32,10 @@ test("a Stop button pressed in the window stops a running loop and is released",
   assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
   sent.length = 0;
   const run = globalThis.onmessage({ data: { orden: "run", clave: "stop", compilado: runnableOVI(compiled), valores: { [vi.id.stop]: false }, separador: "." } });
-  // Let it go round for a while, then press Stop as the window does.
-  await new Promise((resolve) => setTimeout(resolve, 60));
-  const shownBefore = sent.flatMap((message) => (message.escritos && vi.id.turns in message.escritos ? [message.escritos[vi.id.turns]] : []));
-  assert.ok(shownBefore.length > 0 && shownBefore.at(-1) > 0, "the loop was running and the panel showed it");
+  // Let it go round until the panel shows it running (however long the engine takes to start under load), then
+  // press Stop as the window does.
+  const shownTurns = () => sent.flatMap((message) => (message.escritos && vi.id.turns in message.escritos ? [message.escritos[vi.id.turns]] : []));
+  while (!(shownTurns().at(-1) > 0)) await new Promise((resolve) => setTimeout(resolve, 5));
   globalThis.onmessage({ data: { orden: "control", nodo: vi.id.stop, valor: true } });
   await run;
   assert.deepEqual(sent.at(-1), { fin: true }, "the Run ended by itself, not by Abort");

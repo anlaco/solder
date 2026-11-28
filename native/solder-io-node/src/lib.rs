@@ -2,6 +2,10 @@
 //! a Read waiting for its timeout never blocks the JavaScript thread. Statuses are VISA's codes.
 //! The file functions (DT-067) are in `files`; the Call Library Function Node (DT-080) in `library`.
 
+mod engine;
+mod engine_errors;
+mod engine_memory;
+mod engine_values;
 mod files;
 mod library;
 

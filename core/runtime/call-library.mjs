@@ -11,6 +11,7 @@
 // is 7, a file that is not one 12, a library without the function 15, all with the source "Call Library
 // Function Node in <OVI>" and a return value of 0; an empty path calls nothing and gives no error.
 
+import { memoryAccess } from "./memory-access.mjs";
 import { returnsString } from "../model/call-library.mjs";
 import { NOT_A_PATH, PATH_KIND, isEmptyPath, isNotAPath, pathToText } from "../model/paths.mjs";
 
@@ -232,7 +233,7 @@ export function taskOfAnswer(bytes) {
 export function createCallLibraryFunction({ io, host, memory, compilado, pathRules }) {
   const { leerCluster, ponerCluster, putBytes, readBytes, leerArray, ponerArray, readPath, functionSource } = host;
   const errorLayout = compilado.disposicionError;
-  const view = () => new DataView(memory.buffer);
+  const view = () => memoryAccess(memory).view();
   const recordAt = (records, slot) => records + slot * RECORD_BYTES;
   const handleIn = (record) => view().getInt32(record + RECORD_VALUE_OFFSET, true);
   const cellOut = (record) => view().getInt32(record + RECORD_CELL_OFFSET, true);

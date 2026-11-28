@@ -8,6 +8,7 @@
 
 import { NO_DEBUG_VALUE, createHostFunctions, debugValueReader, millisecondTimerOf, sharedClock } from "./runtime.mjs";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
+import { engineNamed } from "./engines.mjs";
 import { VISA_FUNCTION_NAMES } from "./instrument-io.mjs";
 import { FILE_FUNCTION_NAMES } from "./file-io.mjs";
 import { PROPERTY_NODE_FUNCTION_NAMES } from "./property-node.mjs";
@@ -17,23 +18,26 @@ const BLOCKING = 1;
 
 /**
  * Serves the Runs whose ports arrive through `onPort(listener)`. A port gets one message,
- * `{ start: { module, memory, thread, compilado, separador, pathRules } }`, and answers
+ * `{ start: { engine, forThreads, thread, compilado, separador, pathRules } }` (`forThreads`: what the
+ * engine hands a thread to instantiate the module over the Run's memory, engines.mjs), and answers
  * `{ externalWait: { name, clump, args } }` for each external wait of a clump on this thread, then
  * `{ status }` when the Run is over for this thread, or `{ error }` if a clump failed here.
  */
 export function servePoolThread(onPort) {
   onPort((port) => {
-    port.onmessage = ({ data }) => {
+    port.onmessage = async ({ data }) => {
       if (!data.start) return;
       port.onmessage = null;
-      port.postMessage(runThread(data.start, port));
+      const engine = await engineNamed(data.start.engine);
+      port.postMessage(runThread(engine, data.start, port));
       port.close();
     };
   });
 }
 
-function runThread({ module, memory, thread, compilado, separador, pathRules }, port) {
+function runThread(engine, { forThreads, thread, compilado, separador, pathRules }, port) {
   let exports = null;
+  const memory = engine.memoryOnThread(forThreads);
   const host = createHostFunctions({ compilado, separador, pathRules, memory, exports: () => exports });
   const { cad, arr, math, pth } = host;
   // An external wait (a dialog, the debugger, an instrument) parks the clump that asked for it; the
@@ -61,7 +65,7 @@ function runThread({ module, memory, thread, compilado, separador, pathRules }, 
   const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, askCoordinator(name)]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   try {
-    exports = new WebAssembly.Instance(module, { ...sharedMemory, tiempo, cad, arr, math, dep, io, pth }).exports;
+    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, cad, arr, math, dep, io, pth });
     return { status: exports.run_thread(thread, BLOCKING) };
   } catch (error) {
     return { error: { message: error.message, abortado: !!error.abortado } };
