@@ -35,8 +35,8 @@ export function shiftRegisterPair(g, id) {
 }
 
 /** Where a terminal is drawn, for the loose end of a wire that loses it (as deleting a node leaves it). */
-const placeAt = (ctx) => (node, port) => {
-  const terminal = terminales(node, ctx).find((candidate) => candidate.puerto === port);
+const placeAt = (ctx, g) => (node, port) => {
+  const terminal = terminales(node, ctx, undefined, g).find((candidate) => candidate.puerto === port);
   return terminal ? [terminal.x, terminal.y] : [node.x ?? 0, node.y ?? 0];
 };
 
@@ -67,7 +67,7 @@ export function replacedWithFeedbackNode(g, ctx, registerId, repair) {
     nodos: created.g.nodos.map((node) => (node.id === created.id ? { ...node, dentro: pair.left.dentro, config: { ...node.config, initializerLoopsOut: initializerWired ? 1 : 0 } } : node)),
     cables: rewiredToNode(created.g.cables, pair, created.id),
   };
-  return repair(Gr.borrarDejandoCables(placed, [pair.left.id, pair.right.id], placeAt(ctx)));
+  return repair(Gr.borrarDejandoCables(placed, [pair.left.id, pair.right.id], placeAt(ctx, placed)));
 }
 
 // ——— Replace with Shift Register ———
@@ -83,7 +83,7 @@ function isInside(g, scope, structureId) {
 
 /** The wires of the node moved onto the registers `left` and `right`; the initializer's, broken when it came from inside the loop. */
 function rewiredToRegisters(g, ctx, node, loopId, registers) {
-  const place = placeAt(ctx)(node, "initializer");
+  const place = placeAt(ctx, g)(node, "initializer");
   return g.cables.flatMap((wire) => {
     if (wire.a.nodo === node.id && wire.a.puerto === "input") return [{ ...withoutBends(wire), a: { nodo: registers.right, puerto: "value" } }];
     if (wire.de.nodo === node.id) return [{ ...withoutBends(wire), de: { nodo: registers.left, puerto: "value" } }];

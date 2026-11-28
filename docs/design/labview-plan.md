@@ -386,6 +386,19 @@ Find and Replace).
       menus, Select Item, Change To Read/Write, Create ▸ Local Variable, and handing the run the indicators' shown
       values), "Clear indicators when called", a chart of arrays or clusters through a local, locals in the property
       tests. Next: the editor stage of local variables, measured first.*
+      *The same day, the editor stage, measured first (reports/2026-11-28-local-variable-look.md, -menus.md; DT-111 §7):
+      `editor/src/block-diagram/local-variable-{geometry,view,menus}.mjs` (drawn as measured with Liberation Sans,
+      bundled in `editor/src/fonts`, and `editor/src/common/liberation-sans-{advances,width}.mjs`; on the Structures
+      palette; Select Item, Change To Read/Write, Find ▸ Control/Terminal, the type's palette row, Create ▸ on the local,
+      Open Front Panel, Remove and Rewire, Visible Items ▸ Label), Create ▸ Local Variable on every panel object, the
+      Error List rows and the indicators' shown values handed to the Run (`run-values.mjs`). Tests in
+      `test/editor/local-variable{,-menus,-run}.test.mjs`. Tried under Xvfb (reports/2026-11-28-local-variable-solder-try.md),
+      which found a wired local opening the wire's menu, a rename keeping the left edge, the read arrow on the border and a
+      doubled Error List row, all fixed with tests and checked again in the editor. Local variables done 2026-11-28.
+      Not done or unverified: "Numeric" is 67 px (LabVIEW 66: Liberation Sans is not LabVIEW's font); Find ▸ Local
+      Variables and Properties greyed; a local pasted with its control stays linked to the original (LabVIEW unmeasured);
+      a Property Node writing Label:Text does not re-centre locals; the floating layout and saving and reopening not tried
+      by hand. Next: global variables.*
    2. Mathematics ▸ Elementary & Special Functions: trigonometric, exponential and logarithmic, hyperbolic; then the
       special functions.
    3. Array: Reshape, Transpose 2D, Sort 2D, Shuffle, Interleave, Decimate, Interpolate, Threshold, Remove Duplicates,

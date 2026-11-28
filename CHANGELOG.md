@@ -12,7 +12,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - Local variables run in the core (DT-111), as measured in LabVIEW: a local writes its control so that the terminal,
   the panel and the next Run see the new value; it reads an indicator's last value, which a Run does not reset; it
   writes a chart's history; and in a subOVI the local and the terminal share one value. A Boolean with a latch action
-  and a local, a local with no item and an unwired local break the OVI with LabVIEW's messages. Not in the editor yet.
+  and a local, a local with no item and an unwired local break the OVI with LabVIEW's messages. In the editor it is on
+  the Structures palette and on every control's and indicator's Create menu, drawn as in LabVIEW, with its menu: Select
+  Item, Change To Read or Write, Find, Create, Remove and Rewire, and its label. The editor now bundles the free
+  Liberation Sans font, so a local is as wide on every system.
 
 ## 0.15.3-beta — 2026-11-27
 

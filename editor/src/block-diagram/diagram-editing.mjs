@@ -67,7 +67,9 @@ import * as ExpressDialog from "./express-dialog.mjs";
 import * as CL from "./call-library-nodes.mjs";
 import * as CallLibraryDialog from "./call-library-dialog.mjs";
 import * as FB from "./feedback-node-geometry.mjs";
+import * as LV from "./local-variable-geometry.mjs";
 import * as FM from "./feedback-node-menus.mjs";
+import * as LVM from "./local-variable-menus.mjs";
 import * as SM from "./string-menus.mjs";
 import { connectedToMovedOutInitializer, initializersInTheirLoops, isMovedOutInitializerWire } from "./feedback-node-edits.mjs";
 import { insertedFeedbackNode } from "./feedback-node-insertion.mjs";
@@ -90,13 +92,15 @@ const UMBRAL = 3;
 /** Un bloque cogido de la paleta cuelga del cursor por esta esquina. */
 const AGARRE = { x: 4, y: 4 };
 /** The point of a block that hangs from the cursor: Format Into String and Scan From String, their centre (format-scan/31-scan-placed.png). */
-const grabPoint = (block, ctx, config) => {
+const grabPoint = (block, ctx, config, graph) => {
   // A Property Node hangs by its centre, and its size is its rows' (DT-072 §7).
   if (PN.isPropertyNode({ tipo: block }) && config) return PN.propertyNodeGrabPoint(config, ctx.cat, ctx.medir);
   // The Call Library Function Node hangs by its middle (unverified, as the Property Node's).
   if (block === CL.CALL_LIBRARY) return CL.callLibraryGrabPoint({ tipo: block, config });
   // The Feedback Node hangs by its middle too (unverified).
   if (block === FB.FEEDBACK_NODE) return FB.feedbackGrabPoint({ tipo: block, config });
+  // A Local Variable hangs by its middle: from the palette it has no item yet, so it is 29 x 16; from Create it is as wide as its item's label (DT-111 §7).
+  if (LV.isLocalVariable({ tipo: block })) return LV.localVariableGrabPoint({ tipo: block, config }, graph);
   // A control reference hangs by its centre too (reports/2026-11-03-control-references.md Q1).
   if (CR.isControlReference({ tipo: block }) && config) return CR.referenceGrabPoint(config, ctx.medir);
   // So does the OVI Server Reference constant (reports/2026-11-14-vi-server-reference.md "Placed"; unverified how it hangs).
@@ -135,6 +139,19 @@ function duplicateSelection(d, ctx) {
 
 /** The wire that ends at a terminal, if any: its right-click menu is the wire's, not the node's (REPORT.md §A). */
 export const wireAtTerminal = (g, nodo, puerto, dir) => g.cables.find((c) => (dir === "in" ? c.a : c.de).nodo === nodo && (dir === "in" ? c.a : c.de).puerto === puerto);
+
+/**
+ * The wire whose menu a right-click opens, given what is under the mouse (`hovered`, as the window's hit test reports it): a stretch
+ * or a loose end of the wire itself, or a terminal that has a wire. A border node's terminal never answers with the wire's, and nor
+ * does a Local Variable's: its one terminal is its whole box, so the wire's menu would hide the node's own (DT-111 §7, tried in the editor).
+ */
+export function wireForMenu(g, hovered) {
+  if (hovered?.tipo === "tramo" || hovered?.tipo === "suelto") return g.cables.find((wire) => wire.id === hovered.cable);
+  if (hovered?.tipo !== "terminal") return undefined;
+  const node = g.nodos.find((candidate) => candidate.id === hovered.nodo);
+  if (!node || esBorde(node) || LV.isLocalVariable(node)) return undefined;
+  return wireAtTerminal(g, hovered.nodo, hovered.puerto, hovered.dir);
+}
 
 /** Select All (Ctrl+A): every node, and every wire between them. */
 export function selectAll(d) {
@@ -197,7 +214,7 @@ function pullElementOut(d, ctx, p) {
 }
 
 function colocar(d, ctx, p) {
-  const grab = grabPoint(d.accion.bloque, ctx, d.accion.config);
+  const grab = grabPoint(d.accion.bloque, ctx, d.accion.config, d.g);
   let { g, id } = Gr.crearNodo(d.g, ctx.cat, d.accion.bloque, Math.round(p.x - grab.x), Math.round(p.y - grab.y));
   if (d.accion.config) g = Gr.fijarConfig(g, id, d.accion.config);
   // Dropped into an empty Array Constant, the constant types it instead of staying loose (DT-060).
@@ -317,7 +334,7 @@ export function alojar(g, ctx, ids) {
   for (const id of raices) {
     const n = g.nodos.find((k) => k.id === id);
     if (!n || esBorde(n)) continue;
-    const k = caja(n, ctx);
+    const k = caja(n, ctx, undefined, g);
     const destino = estructuraEn(g, ctx, k, Gr.conContenido(g, [id]));
     // En una Flat Sequence cae en el marco que tiene debajo; en las demás, en el que se ve.
     const s = destino && g.nodos.find((x) => x.id === destino);
@@ -414,7 +431,7 @@ function cruzarCables(g, ctx) {
  */
 function afinarTuneles(g0, g1, ctx, de, a) {
   const antes = new Set(g0.nodos.map((n) => n.id));
-  const alto = (n, puerto) => terminales(n, ctx).find((t) => t.puerto === puerto).y;
+  const alto = (n, puerto) => terminales(n, ctx, undefined, g1).find((t) => t.puerto === puerto).y;
   const [nDe, nA] = [g1.nodos.find((n) => n.id === de.nodo), g1.nodos.find((n) => n.id === a.nodo)];
   const nodos = g1.nodos.map((n) => {
     if (antes.has(n.id)) return n;
@@ -498,7 +515,7 @@ function ponerEstructura(d, ctx, a, b) {
   const destino = estructuraEn(g, ctx, { x, y, ancho, alto }, new Set([r.id]));
   if (destino) g = Gr.meter(g, ctx.cat, [r.id], destino);
   const dentro = (n) => {
-    const k = caja(n, ctx);
+    const k = caja(n, ctx, undefined, g);
     return k.x >= x && k.y >= y && k.x + k.ancho <= x + ancho && k.y + k.alto <= y + alto;
   };
   const rodeados = g.nodos.filter((n) => n.id !== r.id && !esBorde(n) && n.dentro === destino && dentro(n)).map((n) => n.id);
@@ -1077,7 +1094,7 @@ export function moverA(d, ctx, p) {
     case "colocar":
       // Una estructura sigue al cursor con su rectángulo; «arrastrado» es que ya se ha alejado de la esquina.
       if (ctx.cat.bloque(accion.bloque).estructura) return { ...d, accion: { ...accion, x: p.x, y: p.y, arrastrado: accion.esquina ? lejos(accion.esquina, p) : true } };
-      return { ...d, accion: { ...accion, x: Math.round(p.x - grabPoint(accion.bloque, ctx, accion.config).x), y: Math.round(p.y - grabPoint(accion.bloque, ctx, accion.config).y), arrastrado: true } };
+      return { ...d, accion: { ...accion, x: Math.round(p.x - grabPoint(accion.bloque, ctx, accion.config, d.g).x), y: Math.round(p.y - grabPoint(accion.bloque, ctx, accion.config, d.g).y), arrastrado: true } };
     case "mover": {
       const [dx, dy] = [Math.round(p.x - accion.x), Math.round(p.y - accion.y)];
       if (!dx && !dy) return d;
@@ -1110,7 +1127,7 @@ export function moverA(d, ctx, p) {
     case "etiqueta": {
       const [dx, dy] = [Math.round(p.x - accion.x), Math.round(p.y - accion.y)];
       if (!dx && !dy) return d;
-      const k = cajaEtiqueta(d.g.nodos.find((n) => n.id === accion.nodo), ctx);
+      const k = cajaEtiqueta(d.g.nodos.find((n) => n.id === accion.nodo), ctx, undefined, d.g);
       return { ...d, g: Gr.fijarSitioEtiqueta(d.g, accion.nodo, "diagrama", k.dx + dx, k.dy + dy), accion: { ...accion, x: accion.x + dx, y: accion.y + dy } };
     }
     case "estirar": {
@@ -1461,7 +1478,7 @@ function commitTyping(d, ctx) {
   if (!e) return d;
   if (CC.isElementId(e.nodo)) return CC.commitElementEdit(d, ctx, e);
   if (e.libre) return commitFreeLabel(d, e);
-  if (e.etiqueta) return { ...d, g: Gr.fijarEtiqueta(d.g, e.nodo, e.texto), edicion: null };
+  if (e.etiqueta) return { ...d, g: LV.withLabelText(d.g, e.nodo, e.texto), edicion: null };
   if (e.marco) return { ...d, g: escribirMarco(d.g, ctx, e.nodo, e.texto), edicion: null };
   // The name of an item of an enum constant, written where the constant is (DT-049): a
   // rename, which reaches the frames of the Cases the enum feeds.
@@ -1568,6 +1585,9 @@ export function orden(d, id, ctx, inv) {
   const repair = (g) => alojar(g, ctx, []);
   const feedbackResult = FM.menuCommand(d, id, ctx, repair) ?? FM.shiftRegisterCommand(d, id, ctx, repair);
   if (feedbackResult) return feedbackResult;
+  // The Local Variable's own rows (local-variable-menus.mjs) and Create ▸ Local Variable on a control's terminal.
+  const localVariableResult = LVM.menuCommand(d, id, ctx) ?? LVM.createLocalCommand(d, id, coger);
+  if (localVariableResult) return localVariableResult;
   // Normal Display and '\' Codes Display of a string object (string-menus.mjs, DT-110).
   const stringResult = SM.menuCommand(d, id);
   if (stringResult) return stringResult;
@@ -1585,7 +1605,7 @@ export function orden(d, id, ctx, inv) {
   if (CLT.isConfigureCommand(d.menu.raiz, id)) return openCallLibraryConfiguration(d, nodo);
   // A polymorphic OVI node: Select Type ▸ and its selector (polymorphic-nodes.mjs).
   if (d.menu.raiz === PolymorphicNodes.MENU_ROOT || d.menu.raiz === PolymorphicNodes.RING_MENU_ROOT) {
-    const polymorphicGraph = PolymorphicNodes.menuCommand(d.g, nodo, id, ctx.cat, terminalPlacer(ctx));
+    const polymorphicGraph = PolymorphicNodes.menuCommand(d.g, nodo, id, ctx.cat, terminalPlacer(ctx, d.g));
     if (polymorphicGraph) return cerrar(polymorphicGraph);
   }
   const ultimo = id.slice(id.lastIndexOf(".") + 1);
@@ -1864,6 +1884,7 @@ function nodeVariants(d, ctx) {
   if (PN.isPropertyNode(n) && ctx) return PNM.nodeVariants(d, ctx);
   if (VSR.isOviServerReference(n)) return VSR.menuVariants(n);
   if (n && FM.isFeedbackMenu(r)) return FM.menuVariants(d, ctx);
+  if (n && LVM.isLocalVariableMenu(r) && ctx) return LVM.menuVariants(d, ctx);
   if (n && (r === PolymorphicNodes.MENU_ROOT || r === PolymorphicNodes.RING_MENU_ROOT) && ctx) return PolymorphicNodes.menuVariants(n, ctx.cat, r === PolymorphicNodes.MENU_ROOT ? PolymorphicNodes.SELECT_TYPE_ROW : r);
   // LabVIEW greys Advanced on the terminals of a VISA resource name (reports/2026-10-26-visa-resource-name-look.md Q5; why is unverified).
   if (r === "context.visa-control-terminal" || r === "context.visa-indicator-terminal") return { desactivados: new Set([`${r}.advanced`]) };
@@ -1920,7 +1941,11 @@ function unbundleVariants(d, ctx, node) {
 }
 
 /** Whether the row `id` of the open menu opens a submenu: one declared in the inventory, or one the diagram fills in (Select Item). */
-export const menuRowHasSubmenu = (d, ctx, inv, id) => inv.tieneContenido(id) || !!variantes(d, ctx, inv).submenus?.has(id);
+export const menuRowHasSubmenu = (d, ctx, inv, id) => {
+  const variants = variantes(d, ctx, inv);
+  // A greyed row opens nothing (measured: an unbound Local Variable's Find).
+  return !variants.desactivados?.has(id) && (inv.tieneContenido(id) || !!variants.submenus?.has(id));
+};
 
 /**
  * The entry of a row of the open menu: the inventory's, or for a row the diagram fills in (the names
@@ -1954,7 +1979,7 @@ function createVariants(d, ctx) {
   if (!node) return {};
   const port = menu.puerto ?? TC.bodyTerminalPort(node);
   const desactivados = port ? new Set() : new Set(CREATE_ROWS_THAT_NEED_A_TERMINAL.map((item) => `${root}.create.${item}`));
-  const terminal = port && terminales(node, ctx).find((t) => t.puerto === port);
+  const terminal = port && terminales(node, ctx, undefined, d.g).find((t) => t.puerto === port);
   const type = terminal && (terminal.dir === "in" ? Gr.tipos(d.g, ctx.cat).entradas : Gr.tipos(d.g, ctx.cat).salidas).get(`${menu.nodo}.${port}`);
   const ocultos = esArray(type) ? new Set() : new Set([`${root}.create.scalar`]);
   return { desactivados, ocultos };
@@ -2059,6 +2084,7 @@ function ownMarks(d, ctx) {
   if (CL.isCallLibraryNode(n)) for (const mark of r === CLT.TERMINAL_MENU_ROOT ? CLT.NAME_FORMAT_MARKS : CL.NAME_FORMAT_MARKS) m.add(mark);
   if (VSR.isOviServerReference(n)) for (const mark of VSR.menuMarks(n)) m.add(mark);
   if (FB.isFeedbackNode(n)) for (const mark of FM.menuMarks(n)) m.add(mark);
+  if (LV.isLocalVariable(n)) for (const mark of LVM.menuMarks(d)) m.add(mark);
   for (const mark of SM.menuMarks(r, n)) m.add(mark);
   if (n.config?.mode) m.add(`${r}.change-mode.${n.config.mode}`);
   if (n.config?.mechanical) m.add(`${r}.mechanical-action.${n.config.mechanical}`);
@@ -2185,11 +2211,12 @@ function selectionToDelete(d) {
 
 /**
  * Where a deleted node leaves the loose end of each wire: at the terminal it had, as drawn. A node
- * with no terminal of that name (it should not happen) leaves it at its corner.
+ * with no terminal of that name (it should not happen) leaves it at its corner. `graph` is the diagram
+ * the nodes are in: a Local Variable's terminal is where its object's label puts the edge (DT-111).
  */
-export function terminalPlacer(ctx) {
+export function terminalPlacer(ctx, graph) {
   return (node, port) => {
-    const terminal = ctx && node.tipo && terminales(node, ctx).find((candidate) => candidate.puerto === port);
+    const terminal = ctx && node.tipo && terminales(node, ctx, undefined, graph).find((candidate) => candidate.puerto === port);
     return terminal ? [terminal.x, terminal.y] : [node.x ?? 0, node.y ?? 0];
   };
 }
@@ -2206,7 +2233,7 @@ export function borrarSeleccion(d, ctx) {
   const { wires, nodes } = selectionToDelete(d);
   if (!wires.length && !nodes.length) return d;
   const withoutWires = wires.length ? Gr.borrar(d.g, wires) : d.g;
-  const g = nodes.length ? Gr.borrarDejandoCables(withoutWires, nodes, terminalPlacer(ctx)) : withoutWires;
+  const g = nodes.length ? Gr.borrarDejandoCables(withoutWires, nodes, terminalPlacer(ctx, d.g)) : withoutWires;
   return { ...d, g, seleccion: [], aviso: null };
 }
 

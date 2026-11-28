@@ -27,10 +27,13 @@ export function cutSelection(d) {
   return fragment ? { fragment, d: borrarConCables(d) } : null;
 }
 
-/** The point at the middle of the boxes of the nodes of a fragment that are not inside another one. */
-function fragmentCentre(fragment, ctx) {
+/**
+ * The point at the middle of the boxes of the nodes of a fragment that are not inside another one. `g` is the diagram the
+ * fragment is pasted into: a Local Variable is as wide as its object's label, which only that diagram holds (DT-111).
+ */
+function fragmentCentre(fragment, ctx, g) {
   const inside = new Set(fragment.nodes.map((n) => n.id));
-  const boxes = fragment.nodes.filter((n) => !inside.has(n.dentro)).map((n) => caja(n, ctx));
+  const boxes = fragment.nodes.filter((n) => !inside.has(n.dentro)).map((n) => caja(n, ctx, undefined, g));
   const [left, right] = [Math.min(...boxes.map((b) => b.x)), Math.max(...boxes.map((b) => b.x + b.ancho))];
   const [top, bottom] = [Math.min(...boxes.map((b) => b.y)), Math.max(...boxes.map((b) => b.y + b.alto))];
   return { x: (left + right) / 2, y: (top + bottom) / 2 };
@@ -47,7 +50,7 @@ function fragmentCentre(fragment, ctx) {
  */
 export function pasteAt(d, ctx, fragment, pointer, memory) {
   const count = repeatCount(memory, pointer);
-  const centre = fragmentCentre(fragment, ctx);
+  const centre = fragmentCentre(fragment, ctx, d.g);
   const [dx, dy] = [Math.round(pointer.x + count * REPEATED_PASTE_STEP - centre.x), Math.round(pointer.y + count * REPEATED_PASTE_STEP - centre.y)];
   const before = new Set(d.g.nodos.map((n) => n.id));
   const pasted = pasteFragment(d.g, fragment, { dx, dy, panelDx: 0, panelDy: 0 });

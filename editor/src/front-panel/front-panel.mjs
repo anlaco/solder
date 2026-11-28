@@ -36,6 +36,7 @@ import { daqNameText, isDaqName } from "../../../core/model/daq-name.mjs";
 import { daqNamePanelMenuRoot, isDaqNamePanelObject } from "../common/daq-name-menus.mjs";
 import { controlForElement, elementMenuRoot, emptyArrayAgain, isEmptyArrayShell, panelArrayFromElement, typeEmptyArray } from "../common/array-typing.mjs";
 import * as Gr from "../../../core/model/graph.mjs";
+import { withLabelText } from "../block-diagram/local-variable-geometry.mjs";
 import { setClusterElements } from "../../../core/model/user-cluster.mjs";
 import { REPEATED_PASTE_STEP } from "../common/paste-memory.mjs";
 import { duplicated } from "./cluster-element-clipboard.mjs";
@@ -1097,7 +1098,7 @@ export function confirmar(p) {
   if (!e) return p;
   // A free label confirmed empty vanishes (measured).
   if (e.libre && e.texto === "") return { ...p, g: e.graphBefore ?? Gr.borrar(p.g, [e.nodo]), edicion: null, seleccion: [] };
-  if (!e.valor) return { ...p, g: Gr.fijarEtiqueta(p.g, e.nodo, e.texto), edicion: null };
+  if (!e.valor) return { ...p, g: withLabelText(p.g, e.nodo, e.texto), edicion: null };
   // A control shows 6 significant digits: reading back the text it showed would round its value.
   if (e.texto === e.shown) return { ...p, edicion: null };
   // Un elemento de un array: se lleva a su tipo; lo que no vale lo deja como estaba.

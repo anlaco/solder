@@ -1099,7 +1099,7 @@ export function linkedControlType(g, cat, node) {
  * The type a Local Variable carries: its object's (DT-111). A Waveform Chart's local carries one point, a DBL (measured,
  * reports/2026-11-28-local-variable-behavior.md Q8); a chart of arrays or clusters through a local is not measured.
  */
-function localVariableType(g, cat, node) {
+export function localVariableType(g, cat, node) {
   const object = linkedObject(g, node);
   if (!object) return undefined;
   return object.tipo === "waveform-chart" ? DBL : panelObjectType(cat, object);

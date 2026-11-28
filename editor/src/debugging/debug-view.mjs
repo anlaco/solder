@@ -144,7 +144,7 @@ export function overlay(state, graph, context, resolved, options) {
       marks += `<div class="dep-bp-cable${item.enabled ? "" : " apagado"}" data-breakpoint="${item.number}" style="left:${px(point.x - radius)};top:${px(point.y - radius)};width:${px(WIRE_BREAKPOINT_DIAMETER)};height:${px(WIRE_BREAKPOINT_DIAMETER)}">${item.number}</div>`;
     } else if (item.kind === "breakpoint" && item.node) {
       const node = graph.nodos.find((candidate) => candidate.id === item.node);
-      if (node) marks += frame(D.caja(node, context), `dep-bp-nodo${item.enabled ? "" : " apagado"}`, NODE_BREAKPOINT_FRAME, `data-breakpoint="${item.number}"`);
+      if (node) marks += frame(D.caja(node, context, undefined, graph), `dep-bp-nodo${item.enabled ? "" : " apagado"}`, NODE_BREAKPOINT_FRAME, `data-breakpoint="${item.number}"`);
     }
   }
 
@@ -154,7 +154,7 @@ export function overlay(state, graph, context, resolved, options) {
   // The node the OVI stopped at: inverse video and the marching frame (§4, 74).
   else if (pausedAt) {
     const node = graph.nodos.find((candidate) => candidate.id === pausedAt.node);
-    if (node) marks += frame(D.caja(node, context), "dep-detenido", 0, `data-detenido="${pausedAt.node}"`);
+    if (node) marks += frame(D.caja(node, context, undefined, graph), "dep-detenido", 0, `data-detenido="${pausedAt.node}"`);
     const wire = pausedAt.wire && graph.cables.find((candidate) => candidate.id === pausedAt.wire);
     const path = wire && pathOf(wire);
     if (path) marks += `<polyline class="dep-detenido-cable" points="${path.map(([x, y]) => `${x},${y}`).join(" ")}" data-detenido-cable="${esc(pausedAt.wire)}"/>`;
@@ -162,7 +162,7 @@ export function overlay(state, graph, context, resolved, options) {
 
   // Show Error: the marching frame, 1 px outside the object (§5, 93).
   if (errorFocus) {
-    const box = errorFocus.node ? (() => { const node = graph.nodos.find((candidate) => candidate.id === errorFocus.node); return node && D.caja(node, context); })() : null;
+    const box = errorFocus.node ? (() => { const node = graph.nodos.find((candidate) => candidate.id === errorFocus.node); return node && D.caja(node, context, undefined, graph); })() : null;
     if (box) marks += frame(box, "dep-marquesina", 1, `data-error-focus="${esc(errorFocus.node)}"`);
     const wire = errorFocus.wire && graph.cables.find((candidate) => candidate.id === errorFocus.wire);
     const path = wire && pathOf(wire);

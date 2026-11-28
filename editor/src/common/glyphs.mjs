@@ -1807,6 +1807,20 @@ const marcaI = (x, y) => lleno(x + 3.2, y + 1.6, x + 4.8, y + 2.4, "#0000ff") + 
 const pestana = (x, y) => caja(x, y, x + 12, y + 5, PAPER, 1.2, "#555") + poligono([[x + 2.5, y + 2.5], [x + 5, y + 1], [x + 5, y + 4]], "#555") + poligono([[x + 9.5, y + 2.5], [x + 7, y + 1], [x + 7, y + 4]], "#555");
 const hoja = (relleno) => caja(5.5, 12.5, 42.5, 42.5, relleno, 1.6, "#333") + pestana(18, 9.5);
 
+/**
+ * The palette icon of the Local Variable, drawn anew from its measures in LabVIEW 2026 Q3 (reports/2026-11-28-local-variable-look.md
+ * Q1): 22 x 18 px, a 1 px black frame, a #f0f0f0 inside, a black right arrow about 4 x 7 and a black 8 x 8 house. LabVIEW's pixels
+ * are drawn at the palette's 1.5 scale and centred in the 48 px cell.
+ */
+function localVariableIcon() {
+  const [width, height, scale] = [22, 18, 1.5];
+  const inside = "#f0f0f0";
+  const roof = poligono([[14, 5], [16, 5], [19, 8], [18, 8], [18, 13], [12, 13], [12, 8], [11, 8]], "#000");
+  const arrow = poligono([[4, 5.5], [4, 12.5], [8, 9]], "#000");
+  const picture = lleno(0, 0, width, height, "#000") + lleno(1, 1, width - 1, height - 1, inside) + arrow + roof + lleno(14, 10, 16, 13, inside);
+  return `<g transform="translate(${f((48 - width * scale) / 2)} ${f((48 - height * scale) / 2)}) scale(${scale})">${picture}</g>`;
+}
+
 Object.assign(FUNCIONES, {
   "for-loop":
     svg48(
@@ -1859,8 +1873,7 @@ Object.assign(FUNCIONES, {
       caja(6, 6, 42, 42, PAPER, 2.6, "#000") + caja(18, 10, 30, 38, PAPER, 1.4, "#000") +
         poligono([[34, 14], [40, 20], [34, 26]], "#000") + texto48(12, 33, "?!", 7, INK, 700) + texto48(36, 34, "?!", 7, INK, 700),
     ),
-  "local-variable":
-    svg48(caja(6, 18, 42, 34, "#f0f0f0", 1.6, "#222") + poligono([[10, 21], [18, 26], [10, 31]], "#000") + poligono([[22, 31], [22, 25], [27, 21], [32, 25], [32, 31]], "#000")),
+  "local-variable": svg48(localVariableIcon()),
   "global-variable":
     svg48(
       caja(6, 18, 42, 34, "#f0f0f0", 1.6, "#222") + poligono([[10, 21], [18, 26], [10, 31]], "#000") +

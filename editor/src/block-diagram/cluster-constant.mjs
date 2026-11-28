@@ -77,7 +77,7 @@ export function absorbDropped(d, ctx, id, point) {
   const node = nodeOf(d.g, id);
   const cluster = canBeElement(node) && clusterHolding(d.g, point, [id]);
   if (!cluster) return null;
-  const box = caja(node, ctx);
+  const box = caja(node, ctx, undefined, d.g);
   const element = asElement(cluster, node, { x: point.x - Math.floor(box.ancho / 2), y: point.y - Math.floor(box.alto / 2) });
   const g = withElements(Gr.borrar(d.g, [id]), ctx, cluster.id, [...elementsOf(cluster), element]);
   const elementId = `${cluster.id}.elements.${elementsOf(cluster).length}`;
@@ -102,17 +102,17 @@ export function absorbDragged(d, ctx, ids = d.seleccion) {
   const placed = ids
     .map((id) => nodeOf(d.g, id))
     .filter((node) => canBeElement(node))
-    .map((node) => ({ node, cluster: clusterHolding(d.g, center(caja(node, ctx)), [...draggedClusters, node.id]) }))
+    .map((node) => ({ node, cluster: clusterHolding(d.g, center(caja(node, ctx, undefined, d.g)), [...draggedClusters, node.id]) }))
     .filter((entry) => entry.cluster);
   if (!placed.length) return null;
   const terminalPlace = (node, port) => {
-    const terminal = terminales(node, ctx).find((candidate) => candidate.puerto === port);
+    const terminal = terminales(node, ctx, undefined, d.g).find((candidate) => candidate.puerto === port);
     return terminal ? [terminal.x, terminal.y] : [node.x, node.y];
   };
   let g = d.g;
   let last;
   for (const { node, cluster } of placed) {
-    const element = asElement(nodeOf(g, cluster.id), node, caja(node, ctx));
+    const element = asElement(nodeOf(g, cluster.id), node, caja(node, ctx, undefined, d.g));
     const without = Gr.borrarDejandoCables(g, [node.id], terminalPlace);
     g = withElements(without, ctx, cluster.id, [...elementsOf(nodeOf(without, cluster.id)), element]);
     last = `${cluster.id}.elements.${elementsOf(nodeOf(g, cluster.id)).length - 1}`;

@@ -5742,9 +5742,29 @@ top-level OVI, the object's record in the panel memory (DT-063 §10); in a subOV
    - a local with nothing wired: "Local Variable '<OVI>': This variable is not connected to anything." (Q7).
    `core/model/local-variable.mjs` finds them, for the compiler and the Error List alike.
 5. **Order.** Nothing orders a local against its object's terminal but the wires and structures, as in LabVIEW (Q9).
-6. **Not in this decision:** "Clear indicators when called" (a VI property), the editor (look, menus, Select Item,
-   Change To Read/Write, Create ▸ Local Variable), measured in a later stage as the Feedback Node's was, and global
-   variables.
+6. **Not in this decision:** "Clear indicators when called" (a VI property) and global variables.
+7. **The editor** (amended on 2026-11-28 by the developer, from `reports/2026-11-28-local-variable-look.md` and
+   `-local-variable-menus.md`):
+   - **Drawn as measured:** 16 px tall, fill #ffffff, a black 8 × 8 house, an arrow and the linked object's label in the
+     type's colour (DBL #ff7f00, integers #0000ff, Boolean #007f00, string and mixed cluster #ff00ff, error cluster
+     #7f7f00); a writing local has a 1 px border and its arrow on the left, a reading one a 2 px border and its arrow on
+     the right; the width is the text's advance plus 24 px, never cut. With no item, or an item no longer on the panel,
+     it is 29 × 16, black, with "?". It follows its object's label and type at once (they are read, never copied).
+   - **The text's font** is not one Windows names; Solder uses **Liberation Sans** (SIL Open Font License), bundled with
+     the editor so that a local is as wide on every system, at 11.7 px: its capitals are 8.1 px tall (measured 8) and
+     its widths are within 0.7 px a text on average of the nine measured.
+   - **Placed** from Structures (row 5, column 2) or with Create ▸ Local Variable on a control's or indicator's terminal
+     or panel object: it hangs from the cursor and drops centred on the next click, always as a writing local; from the
+     panel the Block Diagram comes forward first.
+   - **Its menu** is LabVIEW's. Built: Visible Items ▸ Label (hidden by default; its text is the OVI's file name),
+     Find ▸ Control and Terminal, Select Item ▸ (the panel's labelled controls and indicators, sorted by character code,
+     the linked one ticked), Change To Read / Change To Write and a change of item (the centre stays; a wire that no
+     longer fits is left broken), the palette row of its type, Create ▸ Constant, Control and Indicator (wired beside
+     it), Open Front Panel and Remove and Rewire. Greyed with their reason: Find ▸ Local Variables (no Search Results
+     window yet), Properties (no Object Properties dialog yet), Channel Writer..., All Controls and Indicators, All
+     Constants, Help, Examples, and the rows Solder has for no node yet.
+   - **The Error List** shows §4's errors with the OVI's name, and a Run hands the core the value each indicator a local
+     reads is showing (§2).
 
 ### How it is verified
 

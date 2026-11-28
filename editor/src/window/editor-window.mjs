@@ -29,6 +29,7 @@ import { createBrowserPool } from "./browser-pool.mjs";
 import * as D from "../block-diagram/diagram-view.mjs";
 import * as DC from "../block-diagram/diagram-clipboard.mjs";
 import * as ED from "../block-diagram/diagram-editing.mjs";
+import * as LVM from "../block-diagram/local-variable-menus.mjs";
 import { DAQ_NAME_DROPDOWN_MENU } from "../common/daq-name-menus.mjs";
 import * as UN from "../block-diagram/unbundle-by-name.mjs";
 import { followWiredClusters } from "../../../core/model/wired-clusters.mjs";
@@ -245,7 +246,7 @@ function setHierarchyKeys(keys) {
  * modified, as in LabVIEW (labview-captures/broken-wires/REPORT.md §2).
  */
 function rebuildHierarchy(g) {
-  const placeOfOldTerminal = ED.terminalPlacer(ctx);
+  const placeOfOldTerminal = ED.terminalPlacer(ctx, g);
   const result = buildHierarchy({ rootKey: oviKey, rootGraph: g, texts: subOVITexts, baseCatalog, readOVI: Q.leer, oviLibRoot });
   cat = result.catalog;
   ctx = D.contexto(cat, glifos, separador, medirMenu);
@@ -510,7 +511,7 @@ function appendSeries(charts, series) {
   }, charts ?? {});
 }
 
-const valoresDeControles = (g) => Object.fromEntries(g.nodos.filter(RV.isControl).map((n) => [n.id, CV.startValue(n)]));
+const valoresDeControles = (g) => RV.controlValues(g);
 
 /**
  * A caller that calls this OVI runs: LabVIEW reserves the subVI, whose windows are in run mode and refuse every edit,
@@ -687,7 +688,7 @@ async function ejecutarOVI({ stepFirst = false } = {}) {
   window.solder?.runState?.(hierarchyKeys.filter((key) => key !== oviKey));
   modoRun(true);
   const transferred = ioPort ? [...poolPorts, ioPort] : poolPorts;
-  trabajador.postMessage({ orden: "run", clave: oviKey, compilado: runnableOVI(c), depuracion: debugging, valores: valoresDeControles(g), separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id), poolPorts, ioPort }, transferred);
+  trabajador.postMessage({ orden: "run", clave: oviKey, compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores), separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id), poolPorts, ioPort }, transferred);
 }
 
 /**
@@ -784,6 +785,23 @@ const ORDENES_CONTEXTUALES = {
   "disconnect-from-type-def": (nodeId) => disconnectFromTypeDefinition(nodeId),
   "auto-update-from-type-def": (nodeId) => toggleAutoUpdate(nodeId),
 };
+
+// ——— The Local Variable's menus that reach the other window (DT-111 §7) ———
+
+/**
+ * What the Local Variable's Find ▸ Control, Open Front Panel and Create ▸ Local Variable (from the panel) do: the other window of
+ * the OVI comes forward (as Ctrl+E brings it) and is told what to do there, over the channel both share.
+ */
+function carryOutLocalVariableRequest(request) {
+  confirmarEscritura();
+  if (request.kind === "find-control") canal.postMessage({ selectObject: request.object });
+  if (request.kind === "create-local") canal.postMessage({ pickUpLocal: request.config });
+  window.solder?.alternarVentana();
+}
+
+/** The Front Panel selects the object `id` (Find ▸ Control of a local); the Block Diagram takes the local that hangs from the cursor. */
+const selectObjectInPanel = (id) => conPanel && cambiarPanel({ ...pan, seleccion: [id], menu: null, accion: null });
+const pickUpLocalOnDiagram = (config) => conDiagrama && cambiarDiagrama(ED.coger({ ...dia, menu: null }, "local-variable", config));
 
 // ——— Type definitions (DT-096, DT-104 stage a2) ———
 
@@ -1034,8 +1052,8 @@ function errorRows() {
   const problems = hierarchyProblems();
   const problemsKey = JSON.stringify(problems);
   if (errorRowsCache.graph === g && errorRowsCache.hierarchy === problemsKey) return errorRowsCache.rows;
-  const compiled = compilar(g, cat);
-  const rows = EL.collect({ graph: g, catalog: cat, resolved: Gr.tipos(g, cat), hierarchyErrors: problems, compileErrors: compiled.errores ?? [], inventory: inv });
+  const compiled = compilar(g, cat, { name: currentOVIName() });
+  const rows = EL.collect({ graph: g, catalog: cat, resolved: Gr.tipos(g, cat), hierarchyErrors: problems, compileErrors: compiled.errores ?? [], inventory: inv, oviName: ctx.oviName });
   errorRowsCache = { graph: g, hierarchy: problemsKey, rows };
   return rows;
 }
@@ -1305,7 +1323,7 @@ async function pegar() {
 function borrarLoSeleccionado() {
   if (ejecutando) return;
   if (conDiagrama) return cambiarDiagrama(ED.borrarSeleccion(dia, ctx));
-  cambiarPanel(P.borrarSeleccion(pan, ED.terminalPlacer(ctx)));
+  cambiarPanel(P.borrarSeleccion(pan, ED.terminalPlacer(ctx, pan.g)));
 }
 
 /** Edit ▸ Remove Broken Wires (Ctrl+B): all of them, or those in the selection. */
@@ -1640,6 +1658,8 @@ canal.onmessage = ({ data }) => {
   if (data.debugEvent) return applyDebugEvent(data.debugEvent, true);
   if (data.workerMessage) return lanzado && trabajador.postMessage(data.workerMessage);
   if (data.showTool) return conDiagrama && (data.showTool === "debug-window" ? openDebugWindow() : openErrorList());
+  if (data.selectObject) return selectObjectInPanel(data.selectObject);
+  if (data.pickUpLocal) return pickUpLocalOnDiagram(data.pickUpLocal);
   // Lo que ya se tiene no es un paso nuevo: la respuesta a una ventana recién abierta, por ejemplo.
   if (data.valores) return mostrarValores(data.valores, data.series);
   if ("ejecutando" in data) return modoRun(data.ejecutando);
@@ -1709,6 +1729,8 @@ function pintar({ chromeChanged = true } = {}) {
   valuePainter.painted();
   ctx.panelSize = tamanoDelLienzo();
   ctx.panelStyle = panelStyle;
+  // The name a Local Variable's label shows (DT-111).
+  ctx.oviName = currentOVIName();
   const resueltos = Gr.tipos(grafo(), cat);
   // A chart whose wire changed has lost its history (REPORT §4).
   const charts = GS.reconciledCharts(pan.charts, grafo(), resueltos);
@@ -1818,7 +1840,7 @@ function settleEdit(before, view) {
   const shared = (g) => (conPanel ? graphs.fold(g) : g);
   const pruned = pruneConnector(shared(view.g), cat);
   const followed = followWiredClusters(pruned, cat);
-  const g = PolymorphicNodes.settlePolymorphicNodes(shared(before.g), followed, cat, ED.terminalPlacer(ctx));
+  const g = PolymorphicNodes.settlePolymorphicNodes(shared(before.g), followed, cat, ED.terminalPlacer(ctx, shared(before.g)));
   if (g === shared(view.g)) return view;
   return { ...view, g: conPanel ? graphs.unfold(g) : g };
 }
@@ -1943,13 +1965,8 @@ function objetivoPanel(el) {
   return { tipo: "fondo" };
 }
 
-/** The wire under the pointer: a segment of it, its loose end, or the terminal of a node it ends at (not a structure's border). */
-function cableBajoElRaton(sobreElRaton) {
-  if (sobreElRaton?.tipo === "tramo" || sobreElRaton?.tipo === "suelto") return dia.g.cables.find((c) => c.id === sobreElRaton.cable);
-  if (sobreElRaton?.tipo !== "terminal") return undefined;
-  const node = dia.g.nodos.find((n) => n.id === sobreElRaton.nodo);
-  return node && !D.esBorde(node) ? ED.wireAtTerminal(dia.g, sobreElRaton.nodo, sobreElRaton.puerto, sobreElRaton.dir) : undefined;
-}
+/** The wire under the pointer: see `ED.wireForMenu`. */
+const cableBajoElRaton = (sobreElRaton) => ED.wireForMenu(dia.g, sobreElRaton);
 
 /** The node of what is under the mouse, if it is a node, one of its terminals or one of its stretch handles (they lie on a structure's border band, which answers with its menu). */
 const nodoDe = (o) => (o?.tipo === "terminal" || o?.tipo === "marco" || o?.tipo === "asa" ? o.nodo : o?.tipo === "nodo" ? o.id : null);
@@ -2509,6 +2526,12 @@ addEventListener("click", (ev) => {
     if (!esHueco(e)) {
       // A row greyed by the context (no terminal under the cursor) does nothing.
       if (fila.classList.contains("desactivado")) return;
+      // The Local Variable's rows that bring the other window forward come before the orders found by a row's last word.
+      const localVariableRequest = LVM.windowRequest(actual, id);
+      if (localVariableRequest) {
+        cambiarActual({ ...actual, menu: null });
+        return carryOutLocalVariableRequest(localVariableRequest);
+      }
       const orden = ORDENES_CONTEXTUALES[ultimo(id)] ?? DEBUG_CONTEXT_ORDERS[ultimo(id)];
       if (orden) {
         cambiarActual({ ...actual, menu: null });

@@ -26,6 +26,8 @@ import * as CLT from "./call-library-terminal-menu.mjs";
 import * as FB from "./feedback-node-geometry.mjs";
 import * as SM from "./string-menus.mjs";
 import { feedbackBody } from "./feedback-node-view.mjs";
+import * as LV from "./local-variable-geometry.mjs";
+import { localVariableBody } from "./local-variable-view.mjs";
 import * as FileNodes from "./file-nodes.mjs";
 import * as ExpressNodes from "./express-nodes.mjs";
 import * as SpreadsheetNodes from "./spreadsheet-nodes.mjs";
@@ -561,19 +563,24 @@ function profundidad(g, n) {
  * numeric-terminales-icono.png.
  */
 function etiquetaPorDefecto(n, ctx) {
+  // A Local Variable's label sits above it, 19 px in (measured, reports/2026-11-28-local-variable-look.md Q7).
+  if (LV.isLocalVariable(n)) return () => [LV.LABEL_OFFSET.x, LV.LABEL_OFFSET.y];
   const salida = ctx.cat.puertos(n).out.length > 0;
   return (k, tam) => [salida ? -(tam.ancho + HUECO_ETIQUETA) : k.ancho + HUECO_ETIQUETA, (k.alto - tam.alto) / 2];
 }
 
-/** La caja de la etiqueta de un nodo en el diagrama, o nada si no tiene. */
-export function cajaEtiqueta(n, ctx, edicion) {
+/** La caja de la etiqueta de un nodo en el diagrama, o nada si no tiene. `g` es el diagrama del nodo (el de un Local Variable cuelga de su objeto). */
+export function cajaEtiqueta(n, ctx, edicion, g) {
   // A free label is its own text: it has no label apart from it (DT-085).
   if (!n.label || isFreeLabel(n)) return null;
-  return Et.caja(n, "diagrama", caja(n, ctx, edicion), etiquetaPorDefecto(n, ctx), ctx.medir, edicion);
+  return Et.caja(n, "diagrama", caja(n, ctx, edicion, g), etiquetaPorDefecto(n, ctx), ctx.medir, edicion);
 }
 
-/** La caja de un nodo: su posición es la esquina de la tinta de su icono. */
-export function caja(n, ctx, edicion) {
+/**
+ * La caja de un nodo: su posición es la esquina de la tinta de su icono. `g`, el diagrama en que está, sólo lo necesita un Local
+ * Variable, cuyo ancho es el de la etiqueta de su objeto (DT-111); sin él se mide como un local sin objeto.
+ */
+export function caja(n, ctx, edicion, g) {
   if (isFreeLabel(n)) return FL.box(n, "diagrama", ctx.medir, edicion);
   if (isClusterConstant(n)) return clusterBox(n);
   if (esEstructura(n, ctx)) return { x: n.x, y: n.y, ancho: n.tam.ancho, alto: n.tam.alto };
@@ -590,6 +597,7 @@ export function caja(n, ctx, edicion) {
   if (PN.isPropertyNode(n)) return { x: n.x, y: n.y, ...PN.propertyNodeSize(n, ctx.cat, ctx.medir) };
   if (CL.isCallLibraryNode(n)) return { x: n.x, y: n.y, ...CL.callLibrarySize(n) };
   if (FB.isFeedbackNode(n)) return { x: n.x, y: n.y, ...FB.feedbackSize(n) };
+  if (LV.isLocalVariable(n)) return { x: n.x, y: n.y, ...LV.localVariableSize(n, g) };
   if (CR.isControlReference(n)) return { x: n.x, y: n.y, ...CR.referenceSize(n, ctx.medir) };
   if (VSR.isOviServerReference(n)) return { x: n.x, y: n.y, ...VSR.size(n, ctx.medir) };
   if (FileNodes.isFileNode(n)) return { x: n.x, y: n.y, ...FileNodes.fileNodeSize() };
@@ -704,7 +712,7 @@ function feedbackBodyState(n, g, ctx) {
  * donde sale el cable mientras se tira de él, como en LabVIEW.
  */
 export function terminales(n, ctx, edicion, g) {
-  const k = caja(n, ctx, edicion);
+  const k = caja(n, ctx, edicion, g);
   if (isClusterConstant(n)) return [outputTerminal(n, "")];
   if (isSubOVI(n)) return terminalesSubOVI(n, k, ctx);
   if (FN.isFormatNode(n, ctx.cat)) return FN.formatNodeTerminals(n, k, ctx.cat);
@@ -715,6 +723,7 @@ export function terminales(n, ctx, edicion, g) {
   if (PN.isPropertyNode(n)) return PN.propertyNodeTerminals(n, k, ctx.cat);
   if (CL.isCallLibraryNode(n)) return CL.callLibraryTerminals(n, k);
   if (FB.isFeedbackNode(n)) return FB.feedbackTerminals(n, k, feedbackLoopBox(n, g, ctx));
+  if (LV.isLocalVariable(n)) return LV.localVariableTerminals(n, k);
   if (CR.isControlReference(n)) return CR.referenceTerminals(n, k);
   if (VSR.isOviServerReference(n)) return VSR.terminals(n, k);
   if (FileNodes.isFileNode(n)) return FileNodes.fileNodeTerminals(n, k, ctx.cat);
@@ -1037,7 +1046,7 @@ export function contenido(d0, ctx, resueltos) {
   const nodos = g.nodos.filter((n) => !esEstructura(n, ctx)).map((n) => nodo(n, d, ctx, resueltos, elegidos.has(n.id))).join("");
   const etiquetas = g.nodos
     .filter((n) => n.label && !isFreeLabel(n) && labelShown(n))
-    .map((n) => Et.pintar(n, cajaEtiqueta(n, ctx, edicion), { edicion, elegida: elegidos.has(`${n.id}#etiqueta`) }))
+    .map((n) => Et.pintar(n, cajaEtiqueta(n, ctx, edicion, g), { edicion, elegida: elegidos.has(`${n.id}#etiqueta`) }))
     .join("");
   let rect = "";
   if (accion?.tipo === "rectangulo") {
@@ -1052,14 +1061,14 @@ export function contenido(d0, ctx, resueltos) {
       fantasma = `<div class="rectangulo-estructura" style="left:${px(x)};top:${px(y)};width:${px(Math.abs(accion.x - accion.esquina.x))};height:${px(Math.abs(accion.y - accion.esquina.y))}"></div>`;
     }
   } else if (accion?.tipo === "colocar" && accion.x !== undefined) {
-    const n = { id: "fantasma", tipo: accion.bloque, x: accion.x, y: accion.y, ...(isSubOVI({ tipo: accion.bloque }) || PN.isPropertyNode({ tipo: accion.bloque }) || CR.isControlReference({ tipo: accion.bloque }) || VSR.isOviServerReference({ tipo: accion.bloque }) ? { config: accion.config } : {}) };
+    const n = { id: "fantasma", tipo: accion.bloque, x: accion.x, y: accion.y, ...(isSubOVI({ tipo: accion.bloque }) || PN.isPropertyNode({ tipo: accion.bloque }) || CR.isControlReference({ tipo: accion.bloque }) || VSR.isOviServerReference({ tipo: accion.bloque }) || LV.isLocalVariable({ tipo: accion.bloque }) ? { config: accion.config } : {}) };
     fantasma = `<div class="fantasma">${nodo(n, { g, seleccion: [] }, ctx, null, false)}</div>`;
   }
   const lista = d.lista ? listaAbierta(d, ctx, resueltos) : "";
   const aviso = d.aviso ? `<div class="aviso" style="left:${px(d.aviso.x + 8)};top:${px(d.aviso.y + 8)}">${esc(d.aviso.texto)}</div>` : "";
   const pistas = sobre ? pistasTerminales(g.nodos.find((n) => n.id === sobre.nodo), d, ctx, resueltos) : "";
   // Reorder Controls In Cluster... darkens all of this and draws the cluster over it (cluster-constant-reorder-view.mjs).
-  const reordenando = d.reorder ? reorderLayerHtml(g, d.reorder, { cat: ctx.cat, drawNode: (n) => nodo(n, { ...d, seleccion: [], sobre: null, accion: null }, ctx, resueltos, false), boxOf: (n) => caja(n, ctx) }) : "";
+  const reordenando = d.reorder ? reorderLayerHtml(g, d.reorder, { cat: ctx.cat, drawNode: (n) => nodo(n, { ...d, seleccion: [], sobre: null, accion: null }, ctx, resueltos, false), boxOf: (n) => caja(n, ctx, undefined, g) }) : "";
   // Las cuñas de coerción y las pistas de los terminales, encima de los nodos.
   return `${estructuras}<svg class="cables">${cables}</svg>${tuneles}${locales.cajas}${nodos}${etiquetas}<svg class="cables encima">${cunas}${pistas}${nuevo}</svg>${reordenando}${rect}${fantasma}${lista}${aviso}`;
 }
@@ -1326,7 +1335,7 @@ function visaConstant(n, ctx, edicion) {
 }
 
 function nodo(n, d, ctx, resueltos, elegido) {
-  const k = caja(n, ctx, d.edicion);
+  const k = caja(n, ctx, d.edicion, d.completo ?? d.g);
   const c = CONSTANTES[n.tipo];
   let cuerpo;
   if (isFreeLabel(n)) {
@@ -1400,6 +1409,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-formato">${CL.callLibraryBody(n, k)}</div>`;
   } else if (FB.isFeedbackNode(n)) {
     cuerpo = `<div class="glifo-formato">${feedbackBody(n, k, resueltos, feedbackBodyState(n, d.completo ?? d.g, ctx))}</div>`;
+  } else if (LV.isLocalVariable(n)) {
+    cuerpo = `<div class="glifo-formato">${localVariableBody(n, k, d.completo ?? d.g, ctx.cat)}</div>`;
   } else if (CR.isControlReference(n)) {
     const graph = d.completo ?? d.g;
     cuerpo = `<div class="glifo-formato">${CR.referenceBody(graph, ctx.cat, n, k)}</div>${PN.labelAbove(graph, n.config?.link)}`;
@@ -1463,7 +1474,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
   }
   // Invert: un circulito en el terminal invertido.
   const invertidas = new Set(n.config?.inverted ?? []);
-  const circulos = terminales(n, ctx, d.edicion)
+  const circulos = terminales(n, ctx, d.edicion, d.completo ?? d.g)
     .filter((t) => invertidas.has(t.puerto))
     .map((t) => `<div class="invertida" style="left:${px(t.x - k.x + (t.dir === "in" ? -1.8 : 1.8) - 1.8)};top:${px(t.y - k.y - 1.8)}"></div>`)
     .join("");
@@ -1773,8 +1784,8 @@ function vistaTerminales(n, k, g, ctx, resueltos) {
 }
 
 /** What a rectangle must touch to select a node: its box, and for a polymorphic node showing its selector, the ring too. */
-function selectableBox(n, ctx) {
-  const box = caja(n, ctx);
+function selectableBox(n, ctx, g) {
+  const box = caja(n, ctx, undefined, g);
   if (!PolymorphicNodes.selectorShown(n, ctx.cat)) return box;
   const bounds = PolymorphicNodes.nodeBounds(n, ctx.cat, ctx.medir);
   return { x: box.x + bounds.x, y: box.y + bounds.y, ancho: bounds.ancho, alto: bounds.alto };
@@ -1787,7 +1798,7 @@ export function dentroDe(g0, ctx, r) {
   const [y0, y1] = [Math.min(r.y0, r.y1), Math.max(r.y0, r.y1)];
   return g.nodos
     .filter((n) => {
-      const k = selectableBox(n, ctx);
+      const k = selectableBox(n, ctx, g0);
       // Una estructura se elige rodeándola entera: tocar su interior es seleccionar lo que hay dentro.
       if (esEstructura(n, ctx)) return k.x >= x0 && k.x + k.ancho <= x1 && k.y >= y0 && k.y + k.alto <= y1;
       return k.x < x1 && k.x + k.ancho > x0 && k.y < y1 && k.y + k.alto > y0;
@@ -1852,6 +1863,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (CL.isCallLibraryNode(n)) return CLT.isParameterPort(puerto) ? CLT.TERMINAL_MENU_ROOT : CL.MENU_ROOT;
   // The Feedback Node has one menu for the whole node and its terminals (reports/2026-11-26-feedback-node-behavior.md Q10).
   if (FB.isFeedbackNode(n)) return FB.MENU_ROOT;
+  if (LV.isLocalVariable(n)) return LV.MENU_ROOT;
   // The control reference constant (reports/2026-11-03-control-references.md Q3).
   if (CR.isControlReference(n)) return "context.control-reference";
   // The OVI Server Reference constant (reports/2026-11-14-vi-server-reference.md "Menu").

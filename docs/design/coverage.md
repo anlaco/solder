@@ -24,7 +24,7 @@
 | Area | Covered | |
 |------|---------|---|
 | Language and types | 14 / 25 (56 %) | `██████░░░░` |
-| Structures | 10 / 22 (45 %) | `█████░░░░░` |
+| Structures | 11 / 22 (50 %) | `█████░░░░░` |
 | Execution | 8 / 15 (53 %) | `█████░░░░░` |
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
@@ -32,10 +32,10 @@
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 14 / 30 (47 %) | `█████░░░░░` |
-| Functions palette | 215 / 563 (38 %) | `████░░░░░░` |
+| Functions palette | 216 / 563 (38 %) | `████░░░░░░` |
 | Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 229 / 669 (34 %) | `███░░░░░░░` |
-| Right-click menus | 755 / 2791 (27 %) | `███░░░░░░░` |
+| Right-click menus | 791 / 2813 (28 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -89,7 +89,7 @@
 - [ ] Diagram Disable and Conditional Disable
 - [ ] In Place Element Structure
 - [x] Feedback Node
-- [ ] Local variables
+- [x] Local variables
 - [ ] Global variables
 - [ ] Structure auto-grow
 
@@ -274,7 +274,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Subpalette | Covered | |
 |------------|---------|---|
-| Programming ▸ Structures | 5 / 16 (31 %) | `███░░░░░░░` |
+| Programming ▸ Structures | 6 / 16 (38 %) | `████░░░░░░` |
 | Programming ▸ Array | 17 / 34 (50 %) | `█████░░░░░` |
 | Programming ▸ Cluster, Class, & Variant | 5 / 19 (26 %) | `███░░░░░░░` |
 | Programming ▸ Numeric | 71 / 92 (77 %) | `████████░░` |
@@ -358,5 +358,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 755 / 2791 (27 %) | `███░░░░░░░` |
+| Every right-click menu captured | 791 / 2813 (28 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

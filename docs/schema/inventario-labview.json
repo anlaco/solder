@@ -677,6 +677,9 @@
     "feedback-initialize-on-load": {
       "desc": "the Feedback Node's Initialize On Compile Or Load, which initializes it once when the OVI is compiled or loaded; it is not built yet, and the Show Initializer row, which exists only while the initializer is hidden, waits with it",
       "ref": "design/05-decisions.md DT-109"
+    },
+    "search-results-window": {
+      "desc": "the Search Results window, which lists where a variable or a text is found"
     }
   },
   "entradas": [
@@ -5986,10 +5989,10 @@
     {
       "id": "palette.functions.programming.structures.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Reads or writes a panel control or indicator from another point of the diagram.",
-      "necesita": "variables-y-feedback",
-      "captura": "structures/paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/local-variable.test.mjs::the Local Variable is placeable from Structures and a dropped one writes and has no item",
+      "captura": "local-variable-look/palette-structures.png",
+      "bloque": "local-variable"
     },
     {
       "id": "palette.functions.programming.structures.global-variable",
@@ -17252,10 +17255,9 @@
     {
       "id": "context.ring-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Creates a local variable of the control.",
-      "necesita": "variables-y-feedback",
-      "captura": "property-node-panel/pc2.png"
+      "estado": "built",
+      "captura": "property-node-panel/pc2.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.ring-control.create.reference",
@@ -17613,10 +17615,9 @@
     {
       "id": "context.ring-indicator.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Creates a local variable of the control.",
-      "necesita": "variables-y-feedback",
-      "captura": "property-node-panel/pc2.png"
+      "estado": "built",
+      "captura": "property-node-panel/pc2.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.ring-indicator.create.reference",
@@ -18295,11 +18296,10 @@
     {
       "id": "context.numeric-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Creates a local variable of the control.",
-      "necesita": "variables-y-feedback",
+      "estado": "built",
       "captura": "property-node-panel/m2.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.numeric-control.create.reference",
@@ -18652,11 +18652,10 @@
     {
       "id": "context.numeric-indicator.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Creates a local variable of the control.",
-      "necesita": "variables-y-feedback",
+      "estado": "built",
       "captura": "property-node-panel/ind-c.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.numeric-indicator.create.reference",
@@ -18962,10 +18961,9 @@
     {
       "id": "context.boolean-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Creates a local variable of the control.",
-      "necesita": "variables-y-feedback",
-      "captura": "property-node-panel/pc2.png"
+      "estado": "built",
+      "captura": "property-node-panel/pc2.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.boolean-control.create.reference",
@@ -19248,17 +19246,15 @@
     {
       "id": "context.cluster-control.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates objects related to the cluster.",
-      "necesita": "menus-contextuales",
-      "separado": true
+      "estado": "built",
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.cluster-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the cluster.",
-      "necesita": "variables-y-feedback"
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.cluster-control.create.reference",
@@ -20032,11 +20028,10 @@
     {
       "id": "context.boolean-control-terminal.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Creates a local variable of the control.",
-      "necesita": "variables-y-feedback",
+      "estado": "built",
       "captura": "property-node-panel/bool-b.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.boolean-control-terminal.create.reference",
@@ -20269,10 +20264,9 @@
     {
       "id": "context.boolean-indicator.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Creates a local variable of the control.",
-      "necesita": "variables-y-feedback",
-      "captura": "property-node-panel/pc2.png"
+      "estado": "built",
+      "captura": "property-node-panel/pc2.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.boolean-indicator.create.reference",
@@ -20506,10 +20500,9 @@
     {
       "id": "context.numeric-panel-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Creates a local variable of the control.",
-      "necesita": "variables-y-feedback",
-      "captura": "property-node-panel/pc2.png"
+      "estado": "built",
+      "captura": "property-node-panel/pc2.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.numeric-panel-control.create.reference",
@@ -24135,19 +24128,17 @@
     {
       "id": "context.waveform-chart.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates related objects: a local variable, a reference, a property node.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "graphs/10-chart-menu.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.waveform-chart.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the object.",
-      "necesita": "menus-contextuales",
-      "captura": "graphs/16-chart-menu-create.png"
+      "estado": "built",
+      "captura": "graphs/16-chart-menu-create.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.waveform-chart.create.reference",
@@ -24749,19 +24740,17 @@
     {
       "id": "context.waveform-graph.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates related objects: a local variable, a reference, a property node.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "graphs/30-graph-menu.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.waveform-graph.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the object.",
-      "necesita": "menus-contextuales",
-      "captura": "graphs/16-chart-menu-create.png"
+      "estado": "built",
+      "captura": "graphs/16-chart-menu-create.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.waveform-graph.create.reference",
@@ -25364,19 +25353,17 @@
     {
       "id": "context.xy-graph.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates related objects: a local variable, a reference, a property node.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "graphs/40-xy-menu.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.xy-graph.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the object.",
-      "necesita": "menus-contextuales",
-      "captura": "graphs/16-chart-menu-create.png"
+      "estado": "built",
+      "captura": "graphs/16-chart-menu-create.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.xy-graph.create.reference",
@@ -29194,18 +29181,16 @@
     {
       "id": "context.visa-control.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates objects related to the control.",
-      "necesita": "menus-contextuales",
-      "captura": "visa/resource-name-pm-cr-z.png"
+      "estado": "built",
+      "captura": "visa/resource-name-pm-cr-z.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.visa-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the control.",
-      "necesita": "variables-y-feedback",
-      "captura": "visa/resource-name-pm-cr-z.png"
+      "estado": "built",
+      "captura": "visa/resource-name-pm-cr-z.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.visa-control.create.reference",
@@ -29778,11 +29763,10 @@
     {
       "id": "context.visa-control-terminal.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the object.",
-      "necesita": "variables-y-feedback",
+      "estado": "built",
       "captura": "visa/resource-name-tm-cr-z2.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.visa-control-terminal.create.reference",
@@ -30317,11 +30301,10 @@
     {
       "id": "context.visa-indicator-terminal.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the object.",
-      "necesita": "variables-y-feedback",
+      "estado": "built",
       "captura": "visa/resource-name-tm-cr-z2.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.visa-indicator-terminal.create.reference",
@@ -30852,11 +30835,10 @@
     {
       "id": "context.daq-name-control-terminal.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Makes a local variable of the object.",
-      "necesita": "variables-y-feedback",
+      "estado": "built",
       "captura": "visa/resource-name-tm2z.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.daq-name-control-terminal.create.reference",
@@ -31090,11 +31072,10 @@
     {
       "id": "context.daq-name-indicator-terminal.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Makes a local variable of the object.",
-      "necesita": "variables-y-feedback",
+      "estado": "built",
       "captura": "visa/resource-name-tm2z.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.daq-name-indicator-terminal.create.reference",
@@ -31291,19 +31272,17 @@
     {
       "id": "context.daq-task-name-control.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates objects related to the control.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "daqname-menus/m1.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.daq-task-name-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the control.",
-      "necesita": "variables-y-feedback",
-      "captura": "daqname-menus/m1.png"
+      "estado": "built",
+      "captura": "daqname-menus/m1.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.daq-task-name-control.create.reference",
@@ -31611,19 +31590,17 @@
     {
       "id": "context.daq-name-control.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates objects related to the control.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "daqname-menus/m2.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.daq-name-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the control.",
-      "necesita": "variables-y-feedback",
-      "captura": "daqname-menus/m2.png"
+      "estado": "built",
+      "captura": "daqname-menus/m2.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.daq-name-control.create.reference",
@@ -33194,19 +33171,17 @@
     {
       "id": "context.path-control.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates objects related to the control.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "file-io/path/menu-ctl-subs-x2.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.path-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "A local variable of the control.",
-      "necesita": "variables-y-feedback",
-      "captura": "file-io/path/menu-ctl-subs-x2.png"
+      "estado": "built",
+      "captura": "file-io/path/menu-ctl-subs-x2.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.path-control.create.reference",
@@ -35145,6 +35120,205 @@
       "separado": true
     },
     {
+      "id": "context.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::the right-click menu of a Local Variable has LabVIEW's rows in order, for write, read and no item",
+      "captura": "local-variable-look/menu-local.png"
+    },
+    {
+      "id": "context.local-variable.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Visible Items Label shows the OVI's name above the node and hides it again",
+      "captura": "local-variable-look/menu-local-visible-items.png"
+    },
+    {
+      "id": "context.local-variable.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Visible Items Label shows the OVI's name above the node and hides it again",
+      "captura": "local-variable-look/label-shown-4x.png"
+    },
+    {
+      "id": "context.local-variable.find",
+      "etiqueta": "Find",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Find Terminal selects the terminal and its label; Find Control and Open Front Panel ask the other window",
+      "captura": "local-variable-menus/menu-find.png"
+    },
+    {
+      "id": "context.local-variable.find.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Find Terminal selects the terminal and its label; Find Control and Open Front Panel ask the other window",
+      "captura": "local-variable-menus/find-control-panel-selected.png"
+    },
+    {
+      "id": "context.local-variable.find.terminal",
+      "etiqueta": "Terminal",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Find Terminal selects the terminal and its label; Find Control and Open Front Panel ask the other window",
+      "captura": "local-variable-menus/find-terminal-diagram-selected-4x.png"
+    },
+    {
+      "id": "context.local-variable.find.local-variables",
+      "etiqueta": "Local Variables",
+      "estado": "todo",
+      "labview": "Lists the local variables of the same item in a Search Results window.",
+      "necesita": "search-results-window",
+      "captura": "local-variable-menus/find-local-variables-search-results.png"
+    },
+    {
+      "id": "context.local-variable.select-item",
+      "etiqueta": "Select Item",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Select Item lists the labelled objects by character code, ticks the linked one and relinks about the centre",
+      "captura": "local-variable-look/menu-local-select-item.png"
+    },
+    {
+      "id": "context.local-variable.change-to-read",
+      "etiqueta": "Change To Read",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Change To Read and Change To Write flip the direction about the centre, leave the wire and are one step of undo",
+      "captura": "local-variable-look/menu-local.png"
+    },
+    {
+      "id": "context.local-variable.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the help of the node.",
+      "necesita": "ayuda-contextual",
+      "captura": "local-variable-look/menu-local.png"
+    },
+    {
+      "id": "context.local-variable.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Looks for examples that use the node.",
+      "necesita": "ejemplos",
+      "captura": "local-variable-look/menu-local.png"
+    },
+    {
+      "id": "context.local-variable.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the node's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "local-variable-look/menu-local.png"
+    },
+    {
+      "id": "context.local-variable.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::the right-click menu of a Local Variable has LabVIEW's rows in order, for write, read and no item",
+      "captura": "local-variable-look/menu-local.png",
+      "separado": true
+    },
+    {
+      "id": "context.local-variable.disable-breakpoint",
+      "etiqueta": "Disable Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::the right-click menu of a Local Variable has LabVIEW's rows in order, for write, read and no item",
+      "captura": "local-variable-look/menu-local.png"
+    },
+    {
+      "id": "context.local-variable.type-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette of the type of the item: Boolean Palette, String Palette, or Cluster, Class, & Variant Palette.",
+      "necesita": "menus-contextuales",
+      "captura": "local-variable-menus/numeric-palette-submenu.png",
+      "separado": true
+    },
+    {
+      "id": "context.local-variable.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Constant, Control and Indicator on a Local Variable make the object, wired beside it",
+      "captura": "local-variable-menus/create-submenu-bound-write.png"
+    },
+    {
+      "id": "context.local-variable.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Constant, Control and Indicator on a Local Variable make the object, wired beside it",
+      "captura": "local-variable-menus/create-submenu-bound-write.png"
+    },
+    {
+      "id": "context.local-variable.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Constant, Control and Indicator on a Local Variable make the object, wired beside it",
+      "captura": "local-variable-menus/create-control-on-write-local.png"
+    },
+    {
+      "id": "context.local-variable.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Constant, Control and Indicator on a Local Variable make the object, wired beside it",
+      "captura": "local-variable-menus/create-indicator-on-read-local.png"
+    },
+    {
+      "id": "context.local-variable.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Makes a Channel Writer wired to the terminal.",
+      "necesita": "canales",
+      "captura": "local-variable-menus/create-submenu-bound-write.png"
+    },
+    {
+      "id": "context.local-variable.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "todo",
+      "labview": "Creates a control or indicator for the terminal; a local has only one.",
+      "necesita": "menus-contextuales",
+      "captura": "local-variable-menus/create-submenu-bound-write.png",
+      "separado": true
+    },
+    {
+      "id": "context.local-variable.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "todo",
+      "labview": "Creates a constant for every unwired input.",
+      "necesita": "menus-contextuales",
+      "captura": "local-variable-menus/create-submenu-bound-write.png"
+    },
+    {
+      "id": "context.local-variable.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the node with another one from any palette, keeping the wires that fit.",
+      "necesita": "menus-contextuales",
+      "captura": "local-variable-look/menu-local.png",
+      "separado": true
+    },
+    {
+      "id": "context.local-variable.open-front-panel",
+      "etiqueta": "Open Front Panel",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Find Terminal selects the terminal and its label; Find Control and Open Front Panel ask the other window",
+      "captura": "local-variable-look/menu-local.png",
+      "separado": true
+    },
+    {
+      "id": "context.local-variable.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Remove and Rewire removes the local and its wire and a wired constant, and keeps a control's terminal",
+      "captura": "local-variable-look/menu-local.png",
+      "separado": true
+    },
+    {
+      "id": "context.local-variable.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the Object Properties dialog of the node: its label and its position.",
+      "necesita": "propiedades",
+      "captura": "local-variable-menus/object-properties-local.png",
+      "separado": true
+    },
+    {
       "id": "context.string-control",
       "etiqueta": "String Control",
       "estado": "built",
@@ -35268,19 +35442,17 @@
     {
       "id": "context.string-control.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates objects related to this one.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "string-menus/ctl-panel-normal.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.string-control.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Local Variable, in Create.",
-      "necesita": "menus-contextuales",
-      "captura": "string-menus/ctl-panel-normal.png"
+      "estado": "built",
+      "captura": "string-menus/ctl-panel-normal.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.string-control.create.reference",
@@ -35655,19 +35827,17 @@
     {
       "id": "context.string-indicator.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates objects related to this one.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "string-menus/ind-panel-normal.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.string-indicator.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Local Variable, in Create.",
-      "necesita": "menus-contextuales",
-      "captura": "string-menus/ind-panel-normal.png"
+      "estado": "built",
+      "captura": "string-menus/ind-panel-normal.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.string-indicator.create.reference",
@@ -36034,10 +36204,9 @@
     {
       "id": "context.string-control-terminal.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates objects related to this one.",
-      "necesita": "menus-contextuales",
-      "captura": "string-menus/ctl-term.png"
+      "estado": "built",
+      "captura": "string-menus/ctl-term.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.string-control-terminal.create.constant",
@@ -36066,11 +36235,10 @@
     {
       "id": "context.string-control-terminal.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Local Variable, in Create.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "string-menus/ctl-term.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.string-control-terminal.create.reference",
@@ -36301,10 +36469,9 @@
     {
       "id": "context.string-indicator-terminal.create",
       "etiqueta": "Create",
-      "estado": "todo",
-      "labview": "Creates objects related to this one.",
-      "necesita": "menus-contextuales",
-      "captura": "string-menus/ind-term.png"
+      "estado": "built",
+      "captura": "string-menus/ind-term.png",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.string-indicator-terminal.create.constant",
@@ -36333,11 +36500,10 @@
     {
       "id": "context.string-indicator-terminal.create.local-variable",
       "etiqueta": "Local Variable",
-      "estado": "todo",
-      "labview": "Local Variable, in Create.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
       "captura": "string-menus/ind-term.png",
-      "separado": true
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
     },
     {
       "id": "context.string-indicator-terminal.create.reference",

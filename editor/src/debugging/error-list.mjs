@@ -9,6 +9,11 @@
 
 import * as Gr from "../../../core/model/graph.mjs";
 import { nodeDisplayName } from "./debug-plan.mjs";
+import { localVariableProblems } from "../../../core/model/local-variable.mjs";
+import { mechanicalAction } from "../../../core/compiler/panel-io.mjs";
+
+/** The name of an OVI not saved yet, which a local's error quotes as LabVIEW quotes "Untitled 1". */
+const UNTITLED_OVI_NAME = "Untitled 1";
 
 export const GROUP_TITLE = "Block Diagram Errors";
 /** The errors of panel objects, such as an empty Array, go in a group of their own (array-typing stage 1). */
@@ -57,19 +62,37 @@ function hierarchyRow(problem, index) {
 }
 
 /**
+ * The rows of what an OVI's locals break (DT-111 §4), with LabVIEW's words and the OVI's name; a latched Boolean's under
+ * Front Panel Errors. Their nodes are not listed again from the compiler's errors, which say the same.
+ */
+function localVariableRows(graph, catalog, oviName) {
+  const problems = localVariableProblems(graph, {
+    oviName: oviName ?? UNTITLED_OVI_NAME,
+    mechanicalActionOf: (object) => mechanicalAction(catalog, object),
+    isWired: (local) => graph.cables.some((wire) => wire.de.nodo === local.id || wire.a.nodo === local.id),
+  });
+  return problems.map(({ node, text, details, onPanel }, index) => ({ id: `local.${index}.${node}`, text, details, target: { node }, ...(onPanel && { group: PANEL_GROUP_TITLE }) }));
+}
+
+/**
  * The rows of the error list of an OVI: `{ id, text, details, target }`, where `target` is the object
  * Show Error frames: `{ node }`, `{ wire }` or nothing.
  */
-export function collect({ graph, catalog, resolved, hierarchyErrors = [], compileErrors = [], inventory }) {
+export function collect({ graph, catalog, resolved, hierarchyErrors = [], compileErrors = [], inventory, oviName }) {
   const rows = [];
   const nameOf = (nodeId) => nodeDisplayName(graph.nodos.find((node) => node.id === nodeId) ?? { tipo: "node" }, inventory);
   const listedNodes = new Set();
 
   for (const problem of hierarchyErrors) rows.push(hierarchyRow(problem, rows.length));
+  for (const row of localVariableRows(graph, catalog, oviName)) {
+    listedNodes.add(row.target.node);
+    rows.push(row);
+  }
 
   const wired = new Set(graph.cables.map((wire) => `${wire.a.nodo}.${wire.a.puerto}`));
   for (const node of graph.nodos) {
-    if (catalog.bloque(node.tipo).panel) continue;
+    // A node already listed (a local with nothing wired has its own row) is not listed again by the generic one.
+    if (catalog.bloque(node.tipo).panel || listedNodes.has(node.id)) continue;
     const missing = catalog.puertos(node).in.some((port) => Gr.requerido(graph, node, port) && !wired.has(`${node.id}.${port.name}`));
     if (!missing) continue;
     listedNodes.add(node.id);
@@ -89,6 +112,8 @@ export function collect({ graph, catalog, resolved, hierarchyErrors = [], compil
     rows.push({ id: `node.${nodeId}`, text: `${nameOf(nodeId)}: Contains unwired or bad terminal`, details: UNWIRED_DETAILS, target: { node: nodeId } });
   }
 
+  // A local with no item that is wired to an indicator also gets the wire's "type cannot be determined" row. LabVIEW lists "No item with
+  // this name" plus a wire message of its own (behavior report Q7d, whose text was cut): kept until that text is measured.
   for (const wire of graph.cables) {
     const reason = resolved.cables.get(wire.id)?.roto;
     if (reason) rows.push({ id: `wire.${wire.id}`, text: `Wire: ${reason}`, details: LOOSE_WIRE_DETAILS[reason] ?? `${reason} ${BROKEN_WIRE_DETAILS}`, target: { wire: wire.id } });

@@ -354,7 +354,7 @@ test("the ring's Data Operations and Create rows work as the numeric's", () => {
   const [property] = made.g.nodos.filter((n) => n.tipo === "property-node");
   // The class is the numeric's: a Ring's own properties were not catalogued (unverified).
   assert.equal(property.config.link, nodeOf(ring.d, ring.id).name);
-  assert.equal(INV.resolver(`${root}.create.local-variable`).estado, "todo");
+  assert.equal(INV.resolver(`${root}.create.local-variable`).estado, "built", "Create ▸ Local Variable is done for every control (DT-111)");
 });
 
 test("operate mode opens the list of the ring's items and a pick sets its value", () => {
