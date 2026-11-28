@@ -13,7 +13,8 @@
 
 import { bundlePorts, rowsClusterType, unbundlePorts } from "./cluster-node-ports.mjs";
 import { connectorPattern, connectorTerminals } from "./connector.mjs";
-import { LINKED_CONTROL_TYPE, isImplicit, loadProperties } from "./property-node.mjs";
+import { LINKED_CONTROL_TYPE, PROPERTY_NODE, isImplicit, loadProperties } from "./property-node.mjs";
+import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variable.mjs";
 import { callLibraryPorts } from "./call-library.mjs";
 import { isDaqTask } from "./daq-name.mjs";
 import { FEEDBACK_STORE, feedbackTypeHints, withFeedbackHalves, withNodeTerminals, wiredTerminals } from "./feedback-node.mjs";
@@ -46,6 +47,8 @@ export function cargarCatalogo(datos, propertiesData) {
       if (b[dir] === "dynamic:property-rows") return (properties?.ports(nodo) ?? { in: [{ name: "error-in", label: "error in (no error)", type: "error", default: 0 }], out: [{ name: "error-out", label: "error out", type: "error" }] })[dir].map((p) => ({ ...p, dir }));
       // The Call Library Function Node: path, error, the return value and a row per parameter (DT-080).
       if (b[dir] === "dynamic:call-library") return callLibraryPorts(nodo)[dir].map((p) => ({ ...p, dir }));
+      // A Local Variable: its one terminal, an input when it writes and an output when it reads (DT-111).
+      if (b[dir] === "dynamic:local-variable") return localVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
       // Bundle and Unbundle: one row per element of the wired cluster's copied type (DT-098, cluster-node-ports.mjs).
       if (b[dir] === "dynamic:bundle-rows") return bundlePorts(nodo, dir).map((p) => ({ ...p, dir }));
       if (b[dir] === "dynamic:unbundle-rows") return unbundlePorts(nodo, dir).map((p) => ({ ...p, dir }));
@@ -1092,6 +1095,16 @@ export function linkedControlType(g, cat, node) {
   return linked && panelObjectType(cat, linked);
 }
 
+/**
+ * The type a Local Variable carries: its object's (DT-111). A Waveform Chart's local carries one point, a DBL (measured,
+ * reports/2026-11-28-local-variable-behavior.md Q8); a chart of arrays or clusters through a local is not measured.
+ */
+function localVariableType(g, cat, node) {
+  const object = linkedObject(g, node);
+  if (!object) return undefined;
+  return object.tipo === "waveform-chart" ? DBL : panelObjectType(cat, object);
+}
+
 /** The type of the value a panel control or indicator holds. */
 export function panelObjectType(cat, panelObject) {
   const block = cat.bloque(panelObject.tipo);
@@ -1209,7 +1222,7 @@ function resolverTipos(g, cat, pistas) {
       for (const p of [...outs, ...ins]) if (p.type?.var) vars[p.type.var] = tipoConfig;
     }
     // A Property Node linked to a control: its Value rows carry the control's type (DT-072).
-    if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = linkedControlType(g, cat, n) ?? referencedDataType(n);
+    if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = n.tipo === LOCAL_VARIABLE ? localVariableType(g, cat, n) : linkedControlType(g, cat, n) ?? referencedDataType(n);
     for (const p of ins) {
       const c = llegaA.get(`${n.id}.${p.name}`);
       if (c && !enCiclo.has(c.de.nodo)) ligar(p.type, salidas.get(`${c.de.nodo}.${c.de.puerto}`), vars);
@@ -1258,7 +1271,7 @@ function resolverTipos(g, cat, pistas) {
       return;
     }
     // An explicit Property Node of a control's class takes the strict refnum it is wired and hands it on.
-    if (b["type-from"] === "link" && !isImplicit(n) && n.config?.class !== "Instr") {
+    if (n.tipo === PROPERTY_NODE && !isImplicit(n) && n.config?.class !== "Instr") {
       const strict = strictRefnum(n.config?.class, vars[LINKED_CONTROL_TYPE]);
       entradas.set(`${n.id}.reference`, strict);
       salidas.set(`${n.id}.reference-out`, strict);

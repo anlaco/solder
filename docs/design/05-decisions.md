@@ -5700,3 +5700,57 @@ constant, control and indicator can show their value in '\' Codes Display, as La
 | A byte that is not UTF-8 stays one byte through a constant, a control, Concatenate, String Length and an indicator | `test/core/strings.test.mjs` | Built (2026-11-27) |
 | Typing `*IDN?\n` in '\' Codes gives a line feed; a control, an indicator and a constant show and read codes; the menus, their ticks and the display rows; saved and read back, valid against the schema | `test/editor/string-codes-display.test.mjs` | Built (2026-11-27) |
 | A file of version 10 opens as version 11 unchanged | `test/end-to-end/format-versions.test.mjs` | Built (2026-11-27) |
+
+## DT-111
+
+**A Local Variable is one node, `local-variable`, linked to a control or indicator of its own OVI by the object's node
+name and set to read or write. It reads and writes the very data the object's terminal reads and writes: in the
+top-level OVI, the object's record in the panel memory (DT-063 §10); in a subOVI, the instance's storage of that object.**
+
+- **Status:** Accepted on 2026-11-28 by the developer, from the measurements of the same day
+  (`labview-captures/reports/2026-11-28-local-variable-behavior.md`). Step 1.1 of DT-105's order.
+- **Why:** LabVIEW's local writes a control so that its terminal, its panel and the next Run see the new value (Q1), and
+  reads an indicator's last value, never reset at the start of a Run (Q2). In a subVI the local and the terminal share
+  one value: 8 written to the local of a connector input is what its terminal reads, whatever the caller wired (Q4).
+  The panel memory already holds each object of the top-level OVI with its lock, so a local is a second door to it.
+
+### Decision
+
+1. **The node.** `local-variable`, config `link` (the panel object's node name, as an implicit Property Node's, DT-072;
+   `null` while no item is selected) and `write` (`true` for Write, LabVIEW's default for a local placed from the
+   palette). A writing local has one input `value`, a reading one one output `value`, of the linked object's type
+   (`type-from: link`). It links only a whole object (Select Item offers no cluster element, Q5). A new kind of node, as
+   the Feedback Node was (DT-109): the format's version stays.
+2. **Top-level OVI.** A read of a control's local is the read of its terminal (one atomic load, or a copy under the read
+   lock). A write to a control's local stores into the control's record (a lock where the value is by reference, as an
+   indicator's write) and counts the write; the runtime, walking the panel, sends the value to the editor as a control
+   the diagram changed, and keeps it as the control's value for the next Run (Q1c). An indicator read by a local has its
+   record filled with the value its panel shows before the Run starts (Q2: not reset); a write to an indicator's local is
+   the write of its terminal, so a chart's local appends to its history (Q8). A chart's local reads the last value written
+   (Q8: a scalar of the chart's element type).
+3. **SubOVIs.** A connector input's local reads and writes the input's slot of the instance, so the terminal and its
+   locals see one value; an unwired input still takes its default at each call (Q4). Any other object with a local, and
+   a connector indicator read by one, gets a cell of the instance's data space, which keeps its value from one call to the
+   next (LabVIEW's "Clear indicators when called" is off by default, Q2); a control's cell starts at its default, a
+   scalar as the module's data and a string, array or cluster at its first access, under its lock. A scalar is one atomic
+   load or store and anything else is copied under a reader-writer lock, since two clumps of one call may reach it at
+   once; a read never hands on the place itself, which a later write would change under it.
+4. **Errors**, with LabVIEW's words for the item and our own for the details:
+   - a Boolean with a Latch mechanical action and a local, read or write, is a Front Panel error: "Boolean '<label>':
+     Boolean latch action is incompatible with local variables" (Q6; Switch actions are allowed);
+   - a local with no item, or whose item is not on the panel: "Local Variable '<OVI>': No item with this name" (Q7);
+   - a local with nothing wired: "Local Variable '<OVI>': This variable is not connected to anything." (Q7).
+   `core/model/local-variable.mjs` finds them, for the compiler and the Error List alike.
+5. **Order.** Nothing orders a local against its object's terminal but the wires and structures, as in LabVIEW (Q9).
+6. **Not in this decision:** "Clear indicators when called" (a VI property), the editor (look, menus, Select Item,
+   Change To Read/Write, Create ▸ Local Variable), measured in a later stage as the Feedback Node's was, and global
+   variables.
+
+### How it is verified
+
+| What | Test | State |
+|------|------|-------|
+| Q1, Q2, Q3, Q5, Q8 on the top-level OVI, on one thread and on the pool | `test/core/local-variable.test.mjs` | Built (2026-11-28) |
+| Q4 in a subOVI: wired and unwired inputs, a value kept between calls, defaults, a string never changed under its reader | `test/core/local-variable.test.mjs` | Built (2026-11-28) |
+| The three errors and their texts | `test/core/local-variable.test.mjs` | Built (2026-11-28) |
+| Saved and read back, valid against the schema | `test/core/local-variable.test.mjs` | Built (2026-11-28) |

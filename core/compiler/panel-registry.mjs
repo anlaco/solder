@@ -11,7 +11,7 @@ import { clusterLayout } from "./wasm-types.mjs";
 import { recordBytes, slotBytes } from "./panel-memory.mjs";
 
 export function createPanelRegistry(ovi) {
-  const { cat, module, asSubOVI, g, porId, indicadores } = ovi;
+  const { cat, module, asSubOVI, g, porId, controles, indicadores } = ovi;
 
   // The panel's records, by node id (DT-063 §10): made when a control or a wired indicator is emitted, or
   // earlier by a Property Node linked to it (DT-072), which may come first and may link an unwired indicator.
@@ -24,14 +24,35 @@ export function createPanelRegistry(ovi) {
     }
     return panelRecords.get(id);
   }
-  /** An indicator of the top-level OVI, listed once for the host to walk; returns its record. */
-  function registerIndicator(id, type, logicalType, historyLength = null) {
+  /**
+   * An indicator of the top-level OVI, listed once for the host to walk; returns its record. `readByLocal` marks one a
+   * Local Variable reads (DT-111), whose record the host fills with the value the panel shows before the Run.
+   */
+  function registerIndicator(id, type, logicalType, historyLength = null, { readByLocal = false } = {}) {
     const { record, slot } = panelRecordOf(id, type, historyLength);
-    if (!indicadores.some((indicator) => indicator.nodo === id)) {
+    let entry = indicadores.find((indicator) => indicator.nodo === id);
+    if (!entry) {
       const n = porId.get(id);
-      indicadores.push({ nodo: id, name: n.name, tipo: type, record, ...(historyLength && { historyLength, slot }), ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...taskPanelData(logicalType) });
+      entry = { nodo: id, name: n.name, tipo: type, record, ...(historyLength && { historyLength, slot }), ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...taskPanelData(logicalType) };
+      indicadores.push(entry);
     }
+    if (readByLocal) entry.readByLocal = true;
     return { record, slot };
+  }
+  /**
+   * A control of the top-level OVI, listed once for the host to write what the editor sends into its record; returns the
+   * record. `writtenByDiagram` marks a control a Local Variable writes (DT-111), whose record the host also reads back.
+   */
+  function registerControl(id, type, logicalType, { writtenByDiagram = false } = {}) {
+    const { record } = panelRecordOf(id, type);
+    let entry = controles.find((control) => control.nodo === id);
+    if (!entry) {
+      const n = porId.get(id);
+      entry = { nodo: id, name: n.name, tipo: type, mecanica: mechanicalAction(cat, n), record, ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...taskPanelData(logicalType) };
+      controles.push(entry);
+    }
+    if (writtenByDiagram) entry.writtenByDiagram = true;
+    return record;
   }
   /**
    * The panel control or indicator named `linkName`, as the host reaches it: a control gets its record here, and an
@@ -62,5 +83,5 @@ export function createPanelRegistry(ovi) {
     return module.controlReferences.push(linkPanelObject(linkName));
   }
 
-  return { panelRecords, panelRecordOf, registerIndicator, linkPanelObject, registerPropertyNode, registerCallLibrary, registerControlReference };
+  return { panelRecords, panelRecordOf, registerControl, registerIndicator, linkPanelObject, registerPropertyNode, registerCallLibrary, registerControlReference };
 }

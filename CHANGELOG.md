@@ -9,6 +9,11 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Local variables run in the core (DT-111), as measured in LabVIEW: a local writes its control so that the terminal,
+  the panel and the next Run see the new value; it reads an indicator's last value, which a Run does not reset; it
+  writes a chart's history; and in a subOVI the local and the terminal share one value. A Boolean with a latch action
+  and a local, a local with no item and an unwired local break the OVI with LabVIEW's messages. Not in the editor yet.
+
 ## 0.15.3-beta — 2026-11-27
 
 - The Feedback Node runs (DT-109), as measured in LabVIEW: its initializer, its delay, its enable terminal, the memory

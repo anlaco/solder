@@ -71,7 +71,7 @@ export function subOVIControl(node, slot) {
 }
 
 /** The instructions that leave the value `value` of type `t`, as a constant of the module. */
-function defaultValueCode(node, t, value) {
+export function defaultValueCode(node, t, value) {
   if (t === "string") return [ins("i32.const", node.cadena(String(value ?? "")))];
   if (esArray(t)) return [ins("i32.const", node.arrayConstante(t, value ?? []))];
   if (esCluster(t)) {

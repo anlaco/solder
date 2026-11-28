@@ -372,6 +372,20 @@ Find and Replace).
       `test/editor/feedback-node.test.mjs` and `feedback-node-insertion.test.mjs`. Feedback Node done 2026-11-26.
       Unverified: the forward closing wire's x, the above/below threshold, "Move Initializer One Loop In" seen greyed
       once after one Move Out. Next: local variables.*
+      *2026-11-28, issue #23 parked by the developer: `::SOCKET` works with the reporter's N5182A since 0.15.3 (the
+      rest was a typo in their constant); `::INSTR` does not. Their capture shows the portmapper answering (core channel
+      on 1018) and no answer on 1018 to Solder's `create_link`, which works against `tools/visa-bench` (a third-party
+      VXI-11 server) and matches NI-VISA's calls there. Waiting for the 1018 hex dump and the same capture with LabVIEW.
+      Also open: Open gives up connecting after 2 s (a sleeping Wi-Fi peer fails it); NI-VISA's patience unmeasured.*
+      *2026-11-28: local variables' run-time behavior measured (reports/2026-11-28-local-variable-behavior.md) and their
+      core built (DT-111): `core/model/local-variable.mjs` (the node, its ports and LabVIEW's three errors),
+      `core/compiler/local-variables.mjs` (top-level OVI: the panel records; the runtime reads back a control a local
+      wrote and fills an indicator a local reads with its shown value), `core/compiler/subovi-panel.mjs` (subOVIs: the
+      terminal and its locals share one storage, atomic or under a lock, copied on read). Tests in
+      `test/core/local-variable.test.mjs`, each shown to fail with its piece removed. Not done: the editor stage (look,
+      menus, Select Item, Change To Read/Write, Create ▸ Local Variable, and handing the run the indicators' shown
+      values), "Clear indicators when called", a chart of arrays or clusters through a local, locals in the property
+      tests. Next: the editor stage of local variables, measured first.*
    2. Mathematics ▸ Elementary & Special Functions: trigonometric, exponential and logarithmic, hyperbolic; then the
       special functions.
    3. Array: Reshape, Transpose 2D, Sort 2D, Shuffle, Interleave, Decimate, Interpolate, Threshold, Remove Duplicates,

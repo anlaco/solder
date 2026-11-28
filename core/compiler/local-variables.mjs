@@ -1,0 +1,101 @@
+// The Local Variable (DT-111): a second door to the value of one control or indicator of the OVI. In the top-level OVI
+// that value is the object's record in the panel memory (DT-063 §10); in a subOVI, the instance's storage of it. Part of
+// compileOVI (compile-ovi.mjs): `ovi` is the state of the OVI being compiled, shared by its parts.
+
+import { linkedObject, localVariableProblems, localsOf, writesItsObject } from "../model/local-variable.mjs";
+import { createSubOVIPanel, readShared, writeShared } from "./subovi-panel.mjs";
+import { DEFAULT_CHART_HISTORY, PANEL_RECORD } from "./panel-memory.mjs";
+import { mechanicalAction, readControl, writeIndicator } from "./panel-io.mjs";
+import { PANEL_CONTROLS } from "./node-kinds.mjs";
+import { ins } from "./instructions.mjs";
+import { atomicLoad } from "./memory-ops.mjs";
+import { wasmTypeOf } from "./wasm-types.mjs";
+
+const CHART = "waveform-chart";
+/** The name LabVIEW gives a VI not saved yet, which a local's error quotes when the OVI has no name. */
+const UNTITLED_OVI_NAME = "Untitled 1";
+
+/**
+ * What breaks OVI `g` because of its locals (DT-111 §4), as the compiler's errors. They come before the type errors: a
+ * local with no item leaves its wire untyped, which would hide why.
+ */
+export function localVariableErrors(g, cat, oviName) {
+  const problems = localVariableProblems(g, {
+    oviName: oviName ?? UNTITLED_OVI_NAME,
+    mechanicalActionOf: (object) => mechanicalAction(cat, object),
+    isWired: (local) => g.cables.some((wire) => wire.de.nodo === local.id || wire.a.nodo === local.id),
+  });
+  return problems.map((problem) => ({ nodo: problem.node, motivo: problem.text }));
+}
+
+export function createLocalVariables(ovi) {
+  const { g } = ovi;
+
+  /** The panel object a local links; the compiler refuses a local with none before it emits anything. */
+  function objectOf(local) {
+    const object = linkedObject(g, local);
+    if (!object) throw new Error(`Local Variable "${local.name}" names no control or indicator of the panel.`);
+    return object;
+  }
+  const historyOf = (object) => (object.tipo === CHART ? (object.config?.historyLength ?? DEFAULT_CHART_HISTORY) : null);
+
+  /**
+   * A local of the top-level OVI. A control's local reads as its terminal does, and writes into its record, which the
+   * host reads back and shows (Q1). An indicator's local writes as its terminal does, a chart's into its history (Q8),
+   * and reads the record the host filled with the shown value before the Run (Q2), or a chart's last write.
+   */
+  function emitTopLevelLocal(e) {
+    const local = e.nodo;
+    const object = objectOf(local);
+    const isControl = PANEL_CONTROLS.includes(object.tipo);
+    const writes = writesItsObject(local);
+    const type = writes ? e.tIn(0) : e.tOut(0);
+    const logicalType = writes ? e.logicalTIn(0) : e.logicalTOut(0);
+    if (isControl) {
+      const record = ovi.registerControl(object.id, type, logicalType, { writtenByDiagram: writes });
+      if (writes) return writeIndicator(record, ovi.panelRecordOf(object.id, type).slot, type, e.entrada(0), e.temporal);
+      return readControl({ ...e, nodo: object, controlRecord: record });
+    }
+    const historyLength = historyOf(object);
+    const { record, slot } = ovi.registerIndicator(object.id, type, logicalType, historyLength, { readByLocal: !writes });
+    if (writes) return writeIndicator(record, slot, type, e.entrada(0), e.temporal, historyLength);
+    if (historyLength) return readLastChartPoint(record, slot, type, historyLength);
+    return readControl({ ...e, nodo: object, controlRecord: record });
+  }
+
+  // In a subOVI, the objects a local reaches keep the value their terminal and their locals share (subovi-panel.mjs).
+  const reachedByLocals = new Set(localsOf(g).map((local) => linkedObject(g, local)?.id).filter(Boolean));
+  const subOVIPanel = createSubOVIPanel(ovi);
+  const subOVIStorage = (object, type) => subOVIPanel.storageOf(object, type, ovi.asSubOVI.get(object.name));
+
+  /** A local of a subOVI: it reads and writes the storage its object's terminal shares (Q4). */
+  function emitSubOVILocal(e) {
+    const object = objectOf(e.nodo);
+    if (writesItsObject(e.nodo)) return writeShared(subOVIStorage(object, e.tIn(0)), e.entrada(0), e);
+    return readShared(subOVIStorage(object, e.tOut(0)), e);
+  }
+
+  return {
+    emitLocalVariable: (e) => (ovi.asSubOVI ? emitSubOVILocal(e) : emitTopLevelLocal(e)),
+    /** Whether a local of this subOVI reaches panel object `id`, whose terminal then goes through the shared storage. */
+    reachedByLocal: (id) => reachedByLocals.has(id),
+    /** A subOVI control's terminal, reached by a local: its shared value. */
+    readSubOVIObject: (e) => readShared(subOVIStorage(e.nodo, e.tOut(0)), e),
+    /** A subOVI indicator's terminal, reached by a local: written into its shared value, the caller's slot if it has one. */
+    writeSubOVIObject: (e) => writeShared(subOVIStorage(e.nodo, e.tIn(0)), e.entrada(0), e),
+  };
+}
+
+/**
+ * A chart's last point: the slot of its last write in the ring, `(writes − 1) mod history` (Q8: a chart's local reads
+ * the last value written, a scalar). A chart with no write yet reads its first slot, zero.
+ */
+function readLastChartPoint(record, slot, type, historyLength) {
+  const at = (offset) => [ins("i32.const", record + offset)];
+  const lastSlot = [
+    ...at(PANEL_RECORD.version), ins("i32.atomic.load"), ins("i32.const", historyLength - 1), ins("i32.add"),
+    ins("i32.const", historyLength), ins("i32.rem_u"), ins("i32.const", slot), ins("i32.mul"),
+    ins("i32.const", record + PANEL_RECORD.value), ins("i32.add"),
+  ];
+  return [...lastSlot, ...atomicLoad(wasmTypeOf(type))];
+}

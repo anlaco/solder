@@ -3,14 +3,14 @@
 // calls another's functions through it, when they are called.
 
 import { importIndex } from "./host-imports.mjs";
-import { FILE_FUNCTIONS, PANEL_CONTROLS, RESOURCE_NAME_PANEL_OBJECTS, VISA_FUNCTIONS, daqTaskCoercion, escalar } from "./node-kinds.mjs";
+import { FILE_FUNCTIONS, PANEL_CONTROLS, VISA_FUNCTIONS, daqTaskCoercion, escalar } from "./node-kinds.mjs";
 import { callMemory } from "./runtime-functions.mjs";
 import { arrayElement, dimensionSize, elementCount, isByReference, reserveArray } from "./memory-ops.mjs";
-import { panelDataOf, taskPanelData } from "./panel-data.mjs";
 import { ERROR_FIELDS, constantOf } from "./constants.mjs";
 import { callSubOVI, storeInSlot, subOVIControl } from "./subovi-calls.mjs";
-import { mechanicalAction, writeIndicator } from "./panel-io.mjs";
-import { PATH, dimensionsOf, esArray } from "../model/types.mjs";
+import { writeIndicator } from "./panel-io.mjs";
+import { LOCAL_VARIABLE } from "../model/local-variable.mjs";
+import { dimensionsOf, esArray } from "../model/types.mjs";
 import { ins } from "./instructions.mjs";
 import { convertValue, wasmTypeOf } from "./wasm-types.mjs";
 import { i32 } from "./linear-memory.mjs";
@@ -18,10 +18,12 @@ import { DEFAULT_CHART_HISTORY } from "./panel-memory.mjs";
 import { NODE_EMITTERS } from "./node-table.mjs";
 import { FEEDBACK_NODE } from "../model/feedback-node.mjs";
 
+/** The panel blocks that are indicators: what reaches their terminal is written, never read. */
+const INDICATOR_BLOCKS = new Set(["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "waveform-chart", "waveform-graph", "xy-graph"]);
+
 export function createNodeEmission(ovi) {
-  const { cat, module, asSubOVI, chainIndex, g, logicalTypes, resueltos, calls, porId, llegaA, clumpDe, nuevaCelda, cadena, arrayConstante, clusterConstante, autoErrores, valor, controles, errores, automaticos, bufer } = ovi;
+  const { cat, module, asSubOVI, chainIndex, g, logicalTypes, resueltos, calls, porId, llegaA, clumpDe, nuevaCelda, cadena, arrayConstante, clusterConstante, autoErrores, valor, errores, automaticos, bufer } = ovi;
   const debugHook = (...args) => ovi.debugHook(...args);
-  const panelRecordOf = (...args) => ovi.panelRecordOf(...args);
   const registerCallLibrary = (...args) => ovi.registerCallLibrary(...args);
   const registerControlReference = (...args) => ovi.registerControlReference(...args);
   const registerIndicator = (...args) => ovi.registerIndicator(...args);
@@ -115,34 +117,41 @@ export function createNodeEmission(ovi) {
     valor.set(`${id}.${puerto}`, v);
   }
 
-  function emitirNodo(id, k) {
-    const { n, entradas, salidas, tIn, tOut, logicalTIn, logicalTOut, nuevoLocal, entrada, cableada, nombre } = contexto(id, k);
-    const tiposNodo = [...entradas.map((_, i) => tIn(i)), ...salidas.map((_, j) => tOut(j))];
-    if (tiposNodo.some((t) => !escalar(t))) return errores.push({ nodo: id, motivo: `"${nombre}" carries a type the compiler cannot emit yet.` });
-    // Un indicador sin cable no se escribe: conserva su valor, como en LabVIEW.
-    if (["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "waveform-chart", "waveform-graph", "xy-graph"].includes(n.tipo)) {
-      if (!llegaA.has(`${id}.value`)) return;
-      // In a subOVI, a connector indicator leaves its value in its slot for the caller; any other one, nowhere.
-      if (asSubOVI) {
-        const slot = asSubOVI.get(n.name);
-        if (slot) k.cuerpo.push(...storeInSlot(tIn(0), slot, entrada(0), nuevoLocal));
-        return;
-      }
-      const historyLength = n.tipo === "waveform-chart" ? (n.config?.historyLength ?? DEFAULT_CHART_HISTORY) : null;
-      const { record, slot } = registerIndicator(id, tIn(0), logicalTIn(0), historyLength);
-      k.cuerpo.push(...writeIndicator(record, slot, tIn(0), entrada(0), nuevoLocal, historyLength), ...debugHook(id, []));
+  /**
+   * A wired indicator: in the top-level OVI, written into its record of the panel. In a subOVI, a connector indicator
+   * leaves its value in its slot for the caller and any other one goes nowhere, unless a local reaches it, which shares
+   * its value (DT-111 §3).
+   */
+  function emitIndicator(id, k, { n, tIn, logicalTIn, entrada, nuevoLocal }) {
+    if (asSubOVI && ovi.reachedByLocal(id)) {
+      k.cuerpo.push(...ovi.writeSubOVIObject({ nodo: n, tIn, entrada, temporal: nuevoLocal, bufer, celda: nuevaCelda, cadena, arrayConstante, clusterConstante }));
       return;
     }
+    if (asSubOVI) {
+      const slot = asSubOVI.get(n.name);
+      if (slot) k.cuerpo.push(...storeInSlot(tIn(0), slot, entrada(0), nuevoLocal));
+      return;
+    }
+    const historyLength = n.tipo === "waveform-chart" ? (n.config?.historyLength ?? DEFAULT_CHART_HISTORY) : null;
+    const { record, slot } = registerIndicator(id, tIn(0), logicalTIn(0), historyLength);
+    k.cuerpo.push(...writeIndicator(record, slot, tIn(0), entrada(0), nuevoLocal, historyLength), ...debugHook(id, []));
+  }
+
+  function emitirNodo(id, k) {
+    const { n, entradas, salidas, tIn, tOut, logicalTIn, logicalTOut, nuevoLocal, entrada, cableada, nombre } = contexto(id, k);
+    const isIndicator = INDICATOR_BLOCKS.has(n.tipo);
+    // An indicator with no wire is not written: it keeps its value, as in LabVIEW, and its type may be unknown (a chart's).
+    if (isIndicator && !llegaA.has(`${id}.value`)) return;
+    const tiposNodo = [...entradas.map((_, i) => tIn(i)), ...salidas.map((_, j) => tOut(j))];
+    if (tiposNodo.some((t) => !escalar(t))) return errores.push({ nodo: id, motivo: `"${nombre}" carries a type the compiler cannot emit yet.` });
+    if (isIndicator) return emitIndicator(id, k, { n, tIn, logicalTIn, entrada, nuevoLocal });
     // VISA and the file functions are served by the same I/O (the editor's I/O process).
     // VISA's Property Node too (DT-072 §5).
     if (VISA_FUNCTIONS.has(n.tipo) || FILE_FUNCTIONS.has(n.tipo) || (n.tipo === "property-node" && n.config?.class === "Instr") || n.tipo === "call-library") module.usesInstrumentIo = true;
-    const emitir = n.tipo === "subvi" ? (e) => callSubOVI(e, calls.get(id)) : n.tipo === FEEDBACK_NODE ? ovi.emitFeedbackRead : asSubOVI && PANEL_CONTROLS.includes(n.tipo) ? (e) => subOVIControl(e, asSubOVI.get(n.name)) : NODE_EMITTERS[n.tipo];
+    const emitir = n.tipo === "subvi" ? (e) => callSubOVI(e, calls.get(id)) : n.tipo === FEEDBACK_NODE ? ovi.emitFeedbackRead : n.tipo === LOCAL_VARIABLE ? ovi.emitLocalVariable : asSubOVI && PANEL_CONTROLS.includes(n.tipo) ? (ovi.reachedByLocal(id) ? ovi.readSubOVIObject : (e) => subOVIControl(e, asSubOVI.get(n.name))) : NODE_EMITTERS[n.tipo];
     if (!emitir) return errores.push({ nodo: id, motivo: `The compiler cannot emit "${nombre}" (${n.tipo}) yet.` });
-    const e = { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, temporal: nuevoLocal, indice: controles.length, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, registerPropertyNode, registerCallLibrary, registerControlReference };
-    if (!asSubOVI && PANEL_CONTROLS.includes(n.tipo)) {
-      e.controlRecord = panelRecordOf(id, tOut(0)).record;
-      controles.push({ nodo: id, name: n.name, tipo: tOut(0), mecanica: mechanicalAction(cat, n), record: e.controlRecord, ...panelDataOf(tOut(0), logicalTOut(0)), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalTOut(0) === PATH && { path: true }), ...taskPanelData(logicalTOut(0)) });
-    }
+    const e = { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, registerPropertyNode, registerCallLibrary, registerControlReference };
+    if (!asSubOVI && PANEL_CONTROLS.includes(n.tipo)) e.controlRecord = ovi.registerControl(id, tOut(0), logicalTOut(0));
     try {
       const b = cat.bloque(n.tipo);
       const ie = entradas.findIndex((p) => p.name === "error-in");

@@ -19,7 +19,7 @@ const LONG_FILES = { "node-table.mjs": 549, "pool-scheduler.mjs": 635, "stackles
 /** Functions over the limit at the end of the split, by `file::name`, with their lines then. */
 const LONG_FUNCTIONS = {
   "case-structure.mjs::emitirCase": 157,
-  "compile-ovi.mjs::compileOVI": 187,
+  "compile-ovi.mjs::compileOVI": 174,
   "compiler.mjs::assemble": 77,
   "expression-parser.mjs::analizar": 102,
   "expression-parser.mjs::atomo": 36,
@@ -27,7 +27,7 @@ const LONG_FUNCTIONS = {
   "loop-structures.mjs::emitirEstructura": 143,
   "memory-ops.mjs::copyValueTo": 32,
   "node-emission.mjs::contexto": 56,
-  "node-emission.mjs::emitirNodo": 48,
+  "node-emission.mjs::emitirNodo": 35,
   "nodes/arrays.mjs::buildArray2d": 35,
   "nodes/arrays.mjs::indexArray2d": 40,
   "nodes/call-library.mjs::callLibrary": 76,

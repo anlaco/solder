@@ -48,3 +48,15 @@ export function readClusterFields(node, fields) {
   }
   return reads;
 }
+
+/** The bytes of scalar `value` of type `type` as the memory holds it, little-endian: what a place starts with. */
+export function scalarBytes(type, value) {
+  const wasmType = wasmTypeOf(type);
+  const bytes = new Uint8Array(wasmType === "f64" || wasmType === "i64" ? 8 : 4);
+  const view = new DataView(bytes.buffer);
+  if (wasmType === "f64") view.setFloat64(0, Number(value ?? 0), true);
+  else if (wasmType === "f32") view.setFloat32(0, Number(value ?? 0), true);
+  else if (wasmType === "i64") view.setBigInt64(0, BigInt(Math.trunc(Number(value ?? 0))), true);
+  else view.setInt32(0, type === "boolean" ? (value ? 1 : 0) : Number(value ?? 0) | 0, true);
+  return bytes;
+}

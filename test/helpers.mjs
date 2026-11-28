@@ -60,6 +60,14 @@ export function buildOVI(cat, steps) {
       vi.id[name] = r.id;
       for (const n of vi.g.nodos.filter((k) => k.dentro === r.id)) vi.id[`${name}:${{ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "N", "case-selector": "sel" }[n.tipo]}`] = n.id;
     },
+    /** The frames of a Case or a sequence, as Gr.fijarMarcos takes them (a sequence: `[{ de: 0 }, {}, {}]`, three frames). */
+    frames(structure, frames) {
+      vi.g = Gr.fijarMarcos(vi.g, cat, vi.id[structure], frames);
+    },
+    /** The node name the graph gave the node built as `name`, which a Property Node or a Local Variable links. */
+    nodeName(name) {
+      return vi.g.nodos.find((node) => node.id === vi.id[name]).name;
+    },
     /** Moves the node or structure `name` into the structure `structure`. */
     inside(name, structure) {
       vi.g = Gr.meter(vi.g, cat, [vi.id[name]], vi.id[structure]);

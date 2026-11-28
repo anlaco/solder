@@ -657,7 +657,40 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     else ponerArray(address, elemento, value, dims);
     ex.write_unlock(record + PANEL_RECORD.lock);
   };
+  // A control a Local Variable writes (DT-111): what the diagram wrote is read back from its record, kept as the
+  // control's value (LabVIEW's next Run reads it, reports/2026-11-28-local-variable-behavior.md Q1) and shown.
+  const writesSeenOnControls = controles.map(() => 0);
+  const readBackWrittenControls = () => {
+    controles.forEach((control, index) => {
+      if (!control.writtenByDiagram) return;
+      const writes = Atomics.load(new Int32Array(memory.buffer), (control.record + PANEL_RECORD.version) / 4);
+      if (writes === writesSeenOnControls[index]) return;
+      writesSeenOnControls[index] = writes;
+      const value = readPanelEntry(control);
+      valores[control.nodo] = value;
+      writtenToMemory[index] = value;
+      opciones.alEscribirControl?.(control.nodo, value);
+    });
+  };
+  /** The value in a control's or indicator's record, a string, array or cluster under the read lock. */
+  function readPanelEntry(entry) {
+    const locked = entry.tipo === "string" || entry.disposicion || entry.elemento;
+    if (locked) ex.read_lock(entry.record + PANEL_RECORD.lock);
+    const value = readValue(entry.record + PANEL_RECORD.value, entry);
+    if (locked) ex.read_unlock(entry.record + PANEL_RECORD.lock);
+    return value;
+  }
+  /**
+   * An indicator a Local Variable reads starts the Run holding what its panel shows (DT-111: LabVIEW does not reset it,
+   * Q2), when the caller hands that value with the controls'; a chart's history is not handed, and starts empty.
+   */
+  const fillIndicatorsReadByLocals = () => {
+    for (const indicator of indicadores) {
+      if (indicator.readByLocal && !indicator.historyLength && indicator.nodo in valores) writeControl(indicator, valores[indicator.nodo]);
+    }
+  };
   const syncControls = () => {
+    readBackWrittenControls();
     controles.forEach((control, index) => {
       const { nodo, record, mecanica } = control;
       if (mecanica?.startsWith("latch")) {
@@ -705,14 +738,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // caller to draw it (the command line) it does not wait. The rest of a control's properties are the panel's
   // state, answered by the caller's `panel` (the editor) or, without one, by a panel with no window.
   const panelEntryOf = (link) => (link.control ? controles : indicadores).find((entry) => entry.nodo === link.nodo);
-  function readPanelValue(link) {
-    const entry = panelEntryOf(link);
-    const locked = entry.tipo === "string" || entry.disposicion || entry.elemento;
-    if (locked) ex.read_lock(entry.record + PANEL_RECORD.lock);
-    const value = readValue(entry.record + PANEL_RECORD.value, entry);
-    if (locked) ex.read_unlock(entry.record + PANEL_RECORD.lock);
-    return value;
-  }
+  const readPanelValue = (link) => readPanelEntry(panelEntryOf(link));
   function writePanelValue(link, value) {
     const entry = panelEntryOf(link);
     writeControl(entry, value);
@@ -834,6 +860,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   for (const frame of compilado.frames ?? []) memoria().setInt32(frame, 0, true);
   // A Feedback Node with its initializer on the node initializes on the first call of each Run (DT-109).
   for (const flag of compilado.firstCallFlags ?? []) memoria().setInt32(flag, 0, true);
+  fillIndicatorsReadByLocals();
   if (depurador && compilado.debugFlag !== undefined) {
     depurador.activar = (on) => memoria().setInt32(compilado.debugFlag, on ? 1 : 0, true);
     depurador.alConectar?.();

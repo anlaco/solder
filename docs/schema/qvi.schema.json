@@ -620,8 +620,12 @@
               "type": "string"
             },
             "link": {
-              "description": "For property-node: the name of the panel control an implicit node is linked to (never its label); null for a node with a reference wired. For control-reference: the name of the panel control the reference points at.",
+              "description": "For property-node: the name of the panel control an implicit node is linked to (never its label); null for a node with a reference wired. For control-reference: the name of the panel control the reference points at. For local-variable: the name of the panel control or indicator it reads or writes (DT-111); null while no item is selected.",
               "type": ["string", "null"]
+            },
+            "write": {
+              "description": "For local-variable: true when it writes its control or indicator, false when it reads it (DT-111). LabVIEW's default, for a local placed from the palette, is to write.",
+              "type": "boolean"
             },
             "rows": {
               "description": "For property-node: its rows top to bottom, each a property id (LabVIEW's long name, `Label:Text`) read or written; an empty id is a row whose property is not chosen yet (the VISA Property Node fresh from the palette), which keeps the OVI from running.",
