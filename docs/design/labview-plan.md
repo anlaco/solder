@@ -359,6 +359,10 @@ Find and Replace).
       *Done on 2026-11-26. Version set in `package.json` and the CHANGELOG on 2026-11-25; tagged `v0.15.0-beta` on
       `main` with the docked control editor's fix, tests green (1930), published as a pre-release with the packages,
       the DAQ add-on and `latest.yml` / `latest-linux.yml` (the AppImage's blockmap is embedded in it).*
+0b. **One engine in Rust (DT-113, decided 2026-11-28), next:** stage 0, wasmtime inside Node running every OVI with
+   its host functions bridged to today's JavaScript, an engine switch, the core's tests on both engines and a
+   performance comparison with LabVIEW. From then on, the host code of anything new is Rust only, and the old families
+   are ported alongside the phases below until no bridge is left.
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;
@@ -410,6 +414,10 @@ Find and Replace).
       conversions, Format Date/Time String, Elapsed Time, High Resolution Relative Seconds.
    7. Errors: General Error Handler, Find First Error, Error Ring, automatic error handling; Run Continuously.
    8. Core 1, lesson by lesson: list what it still misses and close it.
+1b. **Application Builder, the basics** (DT-112, decided 2026-11-28; when DT-113's engine has no bridge left): a build specification that turns an OVI into a
+   desktop application, one executable of the Solder Runtime (DT-103: Rust, wasmtime) showing the OVI's front panel in a
+   window of its own and running it, on Windows and Linux, with no editor installed. *Milestone: an OVI of phase 1
+   (acquisition or control with polling loops) built and run as an application on both systems.*
 2. **Concurrency and events** (≈ 130). *Milestone: Core 2's lessons 1 to 3.*
    1. Queue Operations (9), then Notifier Operations, Occurrences, Semaphore, Rendezvous, Synchronize Data Flow.
    2. The Event Structure: panel events, timeout, Value Change; dynamic registration, user events, Flush Event Queue.
@@ -436,7 +444,8 @@ Find and Replace).
 6. **Mathematics and Signal Processing** (≈ 870), as OVIs of `ovi.lib` written in Solder: statistics, linear algebra,
    fitting and interpolation, filters, FFT and windows, Point By Point, the rest.
 7. **The rest:** Report Generation, Graphics & Sound, Express VIs, Connectivity (Python and Database first), VI
-   Scripting, Application Builder with the Solder Runtime (DT-103).
+   Scripting, and the rest of the Application Builder and the Solder Runtime (DT-103: the web server and remote panels,
+   the viewer-only executable, installers, shared and packed libraries).
 
 ### Before DT-105
 

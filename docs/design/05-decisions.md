@@ -5774,3 +5774,66 @@ top-level OVI, the object's record in the panel memory (DT-063 §10); in a subOV
 | Q4 in a subOVI: wired and unwired inputs, a value kept between calls, defaults, a string never changed under its reader | `test/core/local-variable.test.mjs` | Built (2026-11-28) |
 | The three errors and their texts | `test/core/local-variable.test.mjs` | Built (2026-11-28) |
 | Saved and read back, valid against the schema | `test/core/local-variable.test.mjs` | Built (2026-11-28) |
+
+## DT-112
+
+**The Application Builder's basics come right after phase 1 of DT-105: an OVI built into a desktop application, the
+Solder Runtime's executable running it and showing its front panel in a window of its own. Version 1.0 has no date:
+Solder stays in beta until it is ready.**
+
+- **Status:** Accepted on 2026-11-28 by the developer ("vamos a adelantar application builder pero ya sacaremos la
+  versión 1 más adelante… freecad ha estado muchos años en fase beta"; "después de la 1, lo básico, una aplicación de
+  escritorio"). Amends DT-105's order, which had the Application Builder last, in phase 7.
+- **Why:** the goal is that Solder makes final applications, and an application is delivered as an executable that runs
+  without the editor. With phase 1, acquisition and control programs with polling loops can already be applications;
+  the Runtime built for them is also the base of ANLACO's own instruments, programmed in Solder.
+
+### Decision
+
+1. **Phase 1b of DT-105** (amended by DT-113: when the engine has no bridge left): a build specification (Build Specifications ▸ New ▸
+   Application, as LabVIEW's, measured when it is built) that makes one executable of the Solder Runtime (DT-103) for
+   Windows and Linux. It runs the compiled OVI in wasmtime and shows the OVI's front panel, the editor's own HTML/CSS
+   (DT-058), in its own window. Instrument I/O, files and the native libraries come from Rust in the Runtime.
+2. **Not in 1b**, kept for phase 7: the web server and remote access from a browser, the viewer-only executable, the
+   installer, shared and packed libraries, and the rest of DT-103.
+3. **Version 1.0** is not tied to a phase or a date. Releases stay `0.MINOR.PATCH-beta` (DT-062) until the developer
+   decides Solder is ready; until then the format stays frozen as DT-055 says.
+
+## DT-113
+
+**Solder has one execution engine, the Solder Runtime in Rust on wasmtime, for the editor, the tests and the built
+applications alike. It is reached by messages and grown inside Node first: from stage 0 on, every OVI the editor and
+the tests run executes in wasmtime, each host function is either native Rust or a bridge to today's JavaScript, and
+the bridges are ported family by family until none is left. The compiler stays in JavaScript, in the editor.**
+
+- **Status:** Accepted on 2026-11-28 by the developer ("a partir de ya todo lo nuevo corre en el nuevo host Rust… ir
+  aumentando el porcentaje de host en Rust wasmtime y reduciendo el de V8 hasta que solo quede core en Rust; entonces
+  podremos sacar la Application Builder sin problemas"; the compiler's place was left to the main session, which keeps
+  it in JavaScript). Revisits [DT-039](#dt-039) §3 (the editor ran OVIs in its own worker) and makes DT-103's Runtime
+  the editor's engine too; amends [DT-112](#dt-112): the Application Builder's basics come when no bridge is left.
+- **Why:** two hosts, JavaScript in the editor and Rust in the applications, would mean every host function written
+  twice and programs that run in the editor and fail as applications. LabVIEW runs a VI on one engine in the
+  development environment and in its Run-Time Engine, and with LabVIEW Real-Time the editor shows and debugs a VI that
+  runs on another machine by messages (*from memory, not measured*): one engine reached by messages is that shape. The
+  engine in its own process also keeps the editor alive when an OVI's native code fails.
+
+### Decision
+
+1. **One engine, one protocol.** The messages between the editor and its run worker (`editor/src/window/run-worker.mjs`:
+   run, control, abort, answers, debugging; written values, chart series, dialogs, debug events, end) become the
+   engine's protocol, versioned, JSON for control and binary for large data, at the display's pace. The editor, a built
+   application's window and, later, a remote browser are its three clients.
+2. **The engine owns the panel's state** (values and properties): a Property Node asks the engine, never a client, and
+   every client draws what the engine says.
+3. **Grown inside Node (the strangler).** A napi addon (`native/`, as solder-io's) embeds wasmtime and runs the compiled
+   module. Each import of the module (today about 55: `tiempo`, `cad`, `arr`, `dep`, `math`, `io`, `pth`), the clump
+   scheduler, the pool and the panel walk is native Rust or a bridge to the JavaScript that does it now. A script counts
+   native against bridged, as the coverage script counts what is built.
+4. **The rule from stage 0 on:** host code for anything new is written in Rust only. The JavaScript runtime stays as a
+   reference while bridges remain: the core's tests run on both engines, and a difference is a failing test.
+5. **The compiler stays in JavaScript.** It runs in the editor; the engine only executes wasm, as LabVIEW's Run-Time
+   Engine does not compile. A built application carries its compiled module.
+6. **Stages.** 0: the addon runs real OVIs with every import bridged, an engine switch, the core's tests on both, and a
+   performance comparison with LabVIEW on the same programs (a compute loop, arrays and strings, Value, chart updates).
+   1: the editor runs on wasmtime by default. 2 to n: the families ported. Last: with no bridge left, the engine leaves
+   Node and is the Solder Runtime's executable; the Application Builder's basics (DT-112) follow.
