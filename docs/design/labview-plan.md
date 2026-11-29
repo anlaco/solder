@@ -428,8 +428,11 @@ Find and Replace).
       `global_write`, `global_init`), `native/solder-engine/src/globals.rs` and `native_imports.rs` (the store, the
       first imports answered in Rust), `core/runtime/global-store.mjs` (V8 through the addon
       or the I/O process). Tests in `test/core/global-variable.test.mjs` on both engines. Not done: the editor stage
-      (measured first), forgetting a global when nothing uses it, clones, globals in the property tests, and the clocks'
-      port that DT-114's rule asks of this step (left for a decision: the virtual host's clock).*
+      (measured first), forgetting a global when nothing uses it, clones, globals in the property tests. The family
+      DT-114's rule asks of this step, the clocks (`tiempo.reloj`, `ahora`, `reloj_real`), is in Rust
+      (`native/solder-engine/src/clocks.rs`, DT-116 §10): the host's clock is told through two cells of the
+      scheduler's header (`core/runtime/run-clock.mjs`, `watchTime` on the virtual host), tested in
+      `test/core/clocks.test.mjs`; engine coverage 6 of 99.*
    2. Mathematics ▸ Elementary & Special Functions: trigonometric, exponential and logarithmic, hyperbolic; then the
       special functions.
    3. Array: Reshape, Transpose 2D, Sort 2D, Shuffle, Interleave, Decimate, Interpolate, Threshold, Remove Duplicates,

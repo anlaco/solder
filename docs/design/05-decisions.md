@@ -6048,7 +6048,18 @@ from the global's saved defaults and dropped when nothing in memory uses it.**
    "Global N"; closing a global's panel while something uses it offers Save / Defer Decision / Cancel; the node's menu
    as measured (stage 1 Q8).
 10. **The family ported with this step** (DT-114, amendment §1): globals touch no bridged family, so the clocks
-    (`tiempo`) go to Rust with it.
+    (`tiempo`: `reloj`, `ahora`, `reloj_real`) go to Rust with it; its dialogs (`error_automatico`, `dialogo_error`)
+    stay bridged, they need the editor. The module's scheduler sets its deadlines with `ahora` and JavaScript arms its
+    timer against the host's clock, so Rust's clock must be the host's. Two F64 cells of the scheduler's header say
+    which: `clockOrigin` and `virtualNow` (`pool-scheduler.mjs`), written by the runtime as each Run starts.
+    - **Real clock:** `virtualNow` is NaN and Rust gives the time since the epoch, monotonic within the process, less
+      `clockOrigin`: `performance.timeOrigin` on one thread (so it is `performance.now()`), 0 on a pool (the shared
+      clock of its threads).
+    - **Virtual clock** (`createVirtualHost`, DT-061 §6): the host tells the runtime of every change of its time
+      (`watchTime`) and the runtime writes it into `virtualNow`, which `reloj` and `ahora` give; `reloj_real`, which
+      times a loop's budget, stays real, as it was on V8.
+    - V8 keeps its JavaScript clocks; the cells are read only by Rust, and by a page's own clocks when a WebApp
+      bridges them (DT-115).
 
 ### How it is verified
 
@@ -6061,3 +6072,4 @@ from the global's saved defaults and dropped when nothing in memory uses it.**
 | A store that answers later (a page's, through the I/O process) parks the clump and wakes it | The same tests, with a store of promises | **Verified** on V8; the I/O process itself not tried |
 | A missing item, a missing global and an unwired node give §8's errors | The same tests | **Verified** |
 | A file of version 11 opens unchanged | `test/end-to-end/format-versions.test.mjs` | **Verified** |
+| On wasmtime the clocks are Rust's and follow the host's: one thread's real clock is `performance.now()`, a virtual host's time is exact | `test/core/clocks.test.mjs` and every test of times on the virtual host, on wasmtime; each shown to fail with its cell ignored | **Verified** (2026-11-29); a pool's epoch clock against its threads' not compared |

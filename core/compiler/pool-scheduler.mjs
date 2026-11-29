@@ -39,8 +39,7 @@ export const HEADER = {
   externalWaits: 52, // clumps waiting for an answer from outside the Run
   workEpoch: 56, // raised whenever there is new work or a new earliest deadline; threads sleep on it
   idleThreads: 60,
-  timerLock: 64,
-  timerCount: 68,
+  timerLock: 64, timerCount: 68,
   timerHeap: 72,
   timerSequence: 76,
   subOVILockLock: 80, // guards every subOVI lock's waiters
@@ -48,6 +47,7 @@ export const HEADER = {
   oneClumpAtATime: 88,
   runningClumps: 92,
   lockCount: 96,
+  clockOrigin: 104, virtualNow: 112, // F64s: the clock of Rust's `tiempo` (DT-116 §10, run-clock.mjs, clocks.rs)
 };
 
 // ——— A clump's record ———

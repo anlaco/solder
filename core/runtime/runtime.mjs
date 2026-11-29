@@ -28,6 +28,7 @@ import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../com
 import { elementValueIn } from "../model/cluster-values.mjs";
 import { bytesToText, textToBytes } from "../model/string-bytes.mjs";
 import { SCHEDULER } from "../compiler/linear-memory.mjs";
+import { publishRunClock } from "./run-clock.mjs";
 import { PANEL_RECORD } from "../compiler/panel-memory.mjs";
 import { VISA_FUNCTION_NAMES, createVisaFunctions } from "./instrument-io.mjs";
 import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalStoreFor } from "./global-store.mjs";
@@ -884,7 +885,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // Highlight Execution runs one clump at a time. Debugging turned on later reaches the pool's threads,
   // which send their nodes and values here.
   const debuggedFromTheStart = depurador && compilado.debugFlag !== undefined && memoria().getInt32(compilado.debugFlag, true) !== 0;
-  if (opciones.poolPorts?.length && !debuggedFromTheStart) {
+  const onPool = !!opciones.poolPorts?.length && !debuggedFromTheStart;
+  const stopClock = publishRunClock({ host, onPool, memoryView: memoria });
+  if (onPool) {
     try {
       await runOnPool({ ex, engine, memory, bytes, compilado, separador, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal });
     } finally {
@@ -901,6 +904,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
       opciones.alAcabarTurno?.();
     }, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (requestTurn = request) });
   } finally {
+    stopClock();
     saveState(opciones.estado, bytes, ex.memoria);
     engine.endRun(memory);
     host.close?.();

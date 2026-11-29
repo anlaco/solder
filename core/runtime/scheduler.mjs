@@ -38,7 +38,7 @@ const NO_DEADLINE = Infinity;
  *   starts until the started ones have ended or wait for a subplan (Highlight Execution, DT-047);
  *   `onTurnEnd` is called when the clumps of a turn have parked or ended, and when the Run ends
  *   (the panel's writes are sent then, DT-061 §4); `onTrace` hears every start, resume, park and end.
- * @typedef {{ now(): number, setTimer(at: number, wake: () => void): unknown, clearTimer(timer: unknown): void, soon(turn: () => void): void }} Host
+ * @typedef {{ now(): number, setTimer(at: number, wake: () => void): unknown, clearTimer(timer: unknown): void, soon(turn: () => void): void, watchTime?(watcher: (now: number) => void): () => void }} Host
  * @typedef {{ event: "start" | "resume" | "park" | "end", clump: string, thread: number, at: number, reason?: string }} TraceEvent
  * @typedef {{ name?: string, deps?: number[], run: (context: ClumpContext) => unknown }} ClumpSpec
  */
@@ -363,7 +363,7 @@ export function createVirtualHost({ start = 0 } = {}) {
     } else if (timers.size) {
       const earliest = [...timers].reduce((first, timer) => (timer.at < first.at ? timer : first));
       timers.delete(earliest);
-      now = Math.max(now, earliest.at);
+      moveTo(Math.max(now, earliest.at));
       earliest.wake();
     } else return;
     pump();
@@ -374,10 +374,21 @@ export function createVirtualHost({ start = 0 } = {}) {
     setImmediate(step);
   };
 
+  // Who is told of every change of the time: a Run on wasmtime, whose clocks Rust reads from its memory (DT-116 §10).
+  const watchers = new Set();
+  const moveTo = (time) => {
+    now = time;
+    for (const watcher of watchers) watcher(now);
+  };
+
   return {
     now: () => now,
-    spend: (milliseconds) => {
-      now += milliseconds;
+    spend: (milliseconds) => moveTo(now + milliseconds),
+    /** Calls `watcher(now)` at once and on every change of the time; gives what stops it. */
+    watchTime: (watcher) => {
+      watchers.add(watcher);
+      watcher(now);
+      return () => watchers.delete(watcher);
     },
     soon: (turn) => {
       turns.push(turn);

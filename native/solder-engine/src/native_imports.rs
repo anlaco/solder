@@ -1,13 +1,21 @@
 //! The imports the engine answers in Rust (DT-113 §3), defined in the linker in place of a bridge. Each one reaches the
 //! Run's memory directly and, where it needs a block of the module's own, asks the module for it through the exported
-//! `redimensionar` (`core/compiler/linear-memory.mjs`), as the JavaScript host does.
+//! `redimensionar` (`core/compiler/linear-memory.mjs`), as the JavaScript host does. The `tiempo` module's dialogs stay
+//! bridged: they need the editor.
 
 use wasmtime::{Caller, Error, Linker, SharedMemory};
 
-use crate::globals;
+use crate::{clocks, globals};
 
-/// The imports answered here, by module and name: the store of globals (DT-116 §4).
-pub const NATIVE_IMPORTS: &[(&str, &str)] = &[("glb", "global_read"), ("glb", "global_write"), ("glb", "global_init")];
+/// The imports answered here, by module and name: the store of globals (DT-116 §4) and the clocks (§10).
+pub const NATIVE_IMPORTS: &[(&str, &str)] = &[
+    ("glb", "global_read"),
+    ("glb", "global_write"),
+    ("glb", "global_init"),
+    ("tiempo", "reloj"),
+    ("tiempo", "ahora"),
+    ("tiempo", "reloj_real"),
+];
 
 /// What a store-of-globals import answers when it is done (`core/compiler/global-variables.mjs`).
 const ANSWERED: i32 = 0;
@@ -35,6 +43,9 @@ pub fn define<H: 'static>(linker: &mut Linker<H>, module: &str, name: &str, memo
             globals::init(slot as u32, &block_bytes(&memory, cell)?);
             Ok(ANSWERED)
         })?,
+        "reloj" => linker.func_wrap(module, name, move || clocks::millisecond_timer(&memory))?,
+        "ahora" => linker.func_wrap(module, name, move || clocks::now(&memory))?,
+        "reloj_real" => linker.func_wrap(module, name, move || clocks::real_clock(&memory))?,
         _ => return Err(Error::msg(format!("{module}.{name} is not an import the engine answers in Rust"))),
     };
     Ok(())

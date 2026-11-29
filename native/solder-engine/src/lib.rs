@@ -4,8 +4,9 @@
 //!
 //! Each function the module imports is either native (Rust, in this crate) or a bridge to the host that embeds the
 //! engine: in stage 0 every one was a bridge, answered by the JavaScript runtime of today ([`Host`]); the store of
-//! globals (DT-116) is the first answered in Rust.
+//! globals and the clocks (DT-116) are the first answered in Rust.
 
+mod clocks;
 pub mod globals;
 mod native_imports;
 mod registry;
