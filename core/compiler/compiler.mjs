@@ -87,6 +87,7 @@ function newModule() {
     // where each call to it writes the chain index of its caller; the top-level OVI has no cell.
     callChain: [],
     firstCallFlags: [], // DT-109: the flags of the Feedback Nodes that initialize on the first call, cleared every Run
+    globalItems: [], // DT-116: each item of a global the module uses, with the cell where the runtime writes its slot
   };
   module.bufer = dataSpaceReserver(module);
   // DT-047: the host writes 1 here while debugging; the hooks read it after each node.
@@ -177,5 +178,5 @@ function assemble(module, vi) {
     ],
   };
   const plan = (lista) => lista.map((k) => ({ deps: [...k.deps], largo: k.largo }));
-  return { bytes: codificar(modulo), memoryPages: modulo.memoria.paginas, modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, propertyNodes: module.propertyNodes, callLibraries: module.callLibraries, controlReferences: module.controlReferences, frames, firstCallFlags: module.firstCallFlags };
+  return { bytes: codificar(modulo), memoryPages: modulo.memoria.paginas, modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, propertyNodes: module.propertyNodes, callLibraries: module.callLibraries, controlReferences: module.controlReferences, frames, firstCallFlags: module.firstCallFlags, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
 }

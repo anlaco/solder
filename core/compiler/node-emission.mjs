@@ -10,6 +10,7 @@ import { ERROR_FIELDS, constantOf } from "./constants.mjs";
 import { callSubOVI, storeInSlot, subOVIControl } from "./subovi-calls.mjs";
 import { writeIndicator } from "./panel-io.mjs";
 import { LOCAL_VARIABLE } from "../model/local-variable.mjs";
+import { GLOBAL_VARIABLE } from "../model/global-variable.mjs";
 import { dimensionsOf, esArray } from "../model/types.mjs";
 import { ins } from "./instructions.mjs";
 import { convertValue, wasmTypeOf } from "./wasm-types.mjs";
@@ -148,7 +149,7 @@ export function createNodeEmission(ovi) {
     // VISA and the file functions are served by the same I/O (the editor's I/O process).
     // VISA's Property Node too (DT-072 §5).
     if (VISA_FUNCTIONS.has(n.tipo) || FILE_FUNCTIONS.has(n.tipo) || (n.tipo === "property-node" && n.config?.class === "Instr") || n.tipo === "call-library") module.usesInstrumentIo = true;
-    const emitir = n.tipo === "subvi" ? (e) => callSubOVI(e, calls.get(id)) : n.tipo === FEEDBACK_NODE ? ovi.emitFeedbackRead : n.tipo === LOCAL_VARIABLE ? ovi.emitLocalVariable : asSubOVI && PANEL_CONTROLS.includes(n.tipo) ? (ovi.reachedByLocal(id) ? ovi.readSubOVIObject : (e) => subOVIControl(e, asSubOVI.get(n.name))) : NODE_EMITTERS[n.tipo];
+    const emitir = n.tipo === "subvi" ? (e) => callSubOVI(e, calls.get(id)) : n.tipo === FEEDBACK_NODE ? ovi.emitFeedbackRead : n.tipo === LOCAL_VARIABLE ? ovi.emitLocalVariable : n.tipo === GLOBAL_VARIABLE ? ovi.emitGlobalVariable : asSubOVI && PANEL_CONTROLS.includes(n.tipo) ? (ovi.reachedByLocal(id) ? ovi.readSubOVIObject : (e) => subOVIControl(e, asSubOVI.get(n.name))) : NODE_EMITTERS[n.tipo];
     if (!emitir) return errores.push({ nodo: id, motivo: `The compiler cannot emit "${nombre}" (${n.tipo}) yet.` });
     const e = { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, registerPropertyNode, registerCallLibrary, registerControlReference };
     if (!asSubOVI && PANEL_CONTROLS.includes(n.tipo)) e.controlRecord = ovi.registerControl(id, tOut(0), logicalTOut(0));

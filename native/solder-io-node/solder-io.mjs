@@ -72,6 +72,13 @@ export function loadSolderIo() {
       const asBytes = (buffer) => new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength).slice();
       return { status: answer.status, returned: asBytes(answer.returned), arguments: answer.arguments.map(asBytes) };
     },
+    // The store of globals (DT-116): its bytes as a Uint8Array, which a message port carries.
+    globalRead: (slot) => {
+      const buffer = addon.globalRead(slot);
+      return buffer == null ? null : new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength).slice();
+    },
+    globalWrite: (slot, bytes) => addon.globalWrite(slot, asBuffer(bytes)),
+    globalInit: (slot, bytes) => addon.globalInit(slot, asBuffer(bytes)),
   };
   return solderIo;
 }

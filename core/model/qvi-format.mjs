@@ -28,7 +28,7 @@ import { checkScalarValue, specialNumbersAsText, valueFromFile } from "./constan
 const freeLabelToFile = (n, place, inside, frame) => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto });
 const freeLabelSize = (label) => (label.width === undefined ? undefined : limpio({ ancho: label.width, alto: label.height }));
 
-export const VERSION = 11;
+export const VERSION = 12;
 
 /** Solder's own numbering of 4-2-2-4's cells in version 1: 0–3 the left column down, 4–7 the middle, 8–11 the right column down. */
 const VERSION_1_PATTERN = "4-2-2-4";
@@ -104,12 +104,15 @@ const withControlObjectsVersion = (vi) => ({ ...vi, solder: 10 });
 /** Version 10 → 11 (DT-110): a string object may say `"display": "codes"`, '\\' Codes Display. Optional: nothing to change. */
 const withDisplayStylesVersion = (vi) => ({ ...vi, solder: 11 });
 
+/** Version 11 → 12 (DT-116): an `.ovi` may say `"kind": "global"`, a global. Optional: nothing to change. */
+const withGlobalsVersion = (vi) => ({ ...vi, solder: 12 });
+
 /**
  * The format is frozen from 0.4.0-beta on (DT-055, spec/02 §4.1): a change to it raises VERSION and adds here the
  * function that turns a file of the version before into one of the new version, so every file a released Solder
  * saved still opens. `MIGRATIONS[n - 1]` migrates version n to n + 1.
  */
-export const MIGRATIONS = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion];
+export const MIGRATIONS = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion];
 
 /** A file of an older version brought up to `version`, one migration after another. */
 export function migrar(vi, migrations = MIGRATIONS, version = VERSION) {
@@ -516,7 +519,7 @@ export function leer(datos, cat) {
     if (codos) c.codos = codos;
     return c;
   });
-  const extra = limpio({ meta: vi.meta, capabilities: vi.capabilities, connector: vi.connector, execution: vi.execution });
+  const extra = limpio({ kind: vi.kind, meta: vi.meta, capabilities: vi.capabilities, connector: vi.connector, execution: vi.execution });
   g = { ...g, cables, siguiente: g.siguiente + cables.length };
   if (Object.keys(extra).length) g.vi = extra;
   // The windows are the main process's (editor/electron/window-layout.mjs); the graph only carries them to the next save.

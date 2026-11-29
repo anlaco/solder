@@ -15,6 +15,7 @@ import { bundlePorts, rowsClusterType, unbundlePorts } from "./cluster-node-port
 import { connectorPattern, connectorTerminals } from "./connector.mjs";
 import { LINKED_CONTROL_TYPE, PROPERTY_NODE, isImplicit, loadProperties } from "./property-node.mjs";
 import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variable.mjs";
+import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.mjs";
 import { callLibraryPorts } from "./call-library.mjs";
 import { isDaqTask } from "./daq-name.mjs";
 import { FEEDBACK_STORE, feedbackTypeHints, withFeedbackHalves, withNodeTerminals, wiredTerminals } from "./feedback-node.mjs";
@@ -49,6 +50,8 @@ export function cargarCatalogo(datos, propertiesData) {
       if (b[dir] === "dynamic:call-library") return callLibraryPorts(nodo)[dir].map((p) => ({ ...p, dir }));
       // A Local Variable: its one terminal, an input when it writes and an output when it reads (DT-111).
       if (b[dir] === "dynamic:local-variable") return localVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
+      // A Global Variable: the same, its type the item's in its global (DT-116).
+      if (b[dir] === "dynamic:global-variable") return globalVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
       // Bundle and Unbundle: one row per element of the wired cluster's copied type (DT-098, cluster-node-ports.mjs).
       if (b[dir] === "dynamic:bundle-rows") return bundlePorts(nodo, dir).map((p) => ({ ...p, dir }));
       if (b[dir] === "dynamic:unbundle-rows") return unbundlePorts(nodo, dir).map((p) => ({ ...p, dir }));
@@ -145,9 +148,10 @@ function withTypeOfConfig(port, nodo) {
  * The catalog seen from one OVI of a hierarchy (DT-045): the same blocks, and
  * the ports of each `subvi` node taken from the connector of the OVI it calls.
  * `findSubOVI(relativePath)` gives that OVI as `{ g, cat }`, or `null`; without
- * it, a `subvi` node has no ports.
+ * it, a `subvi` node has no ports. `findGlobal(relativePath)` gives a global a Global Variable links (DT-116) the same
+ * way, without counting a missing one as a missing subOVI.
  */
-export function conSubOVIs(cat, findSubOVI) {
+export function conSubOVIs(cat, findSubOVI, findGlobal = findSubOVI) {
   /** The OVI a `subvi` node calls: the OVI, or for a polymorphic OVI the instance it calls now (DT-074); null if not loaded. */
   const calleeOf = (nodo) => {
     const callee = findSubOVI(nodo.config?.vi);
@@ -170,7 +174,7 @@ export function conSubOVIs(cat, findSubOVI) {
     if (!p) throw new Error(`"${nodo.tipo}" has no ${dir === "in" ? "input" : "output"} port "${nombrePuerto}"`);
     return p;
   };
-  return { ...cat, puertos, puerto, findSubOVI, calleeOf, polymorphicOf };
+  return { ...cat, puertos, puerto, findSubOVI, findGlobal, calleeOf, polymorphicOf };
 }
 
 const connectorPortsCache = new WeakMap();
@@ -1105,6 +1109,23 @@ export function localVariableType(g, cat, node) {
   return object.tipo === "waveform-chart" ? DBL : panelObjectType(cat, object);
 }
 
+/**
+ * The type a node linked to a panel object carries: a local's object, a global's item, a Property Node's control or,
+ * with a reference wired, the data type `dataTypeOfReference(node)` gives.
+ */
+function linkedType(g, cat, node, dataTypeOfReference) {
+  if (node.tipo === LOCAL_VARIABLE) return localVariableType(g, cat, node);
+  if (node.tipo === GLOBAL_VARIABLE) return globalVariableType(cat, node);
+  return linkedControlType(g, cat, node) ?? dataTypeOfReference(node);
+}
+
+/** The type a Global Variable carries: its item's, in the global it links (DT-116); undefined while either is missing. */
+export function globalVariableType(cat, node) {
+  const global = cat.findGlobal?.(node.config?.global);
+  const object = global && itemObject(global, node.config?.item);
+  return object && panelObjectType(global.cat, object);
+}
+
 /** The type of the value a panel control or indicator holds. */
 export function panelObjectType(cat, panelObject) {
   const block = cat.bloque(panelObject.tipo);
@@ -1222,7 +1243,7 @@ function resolverTipos(g, cat, pistas) {
       for (const p of [...outs, ...ins]) if (p.type?.var) vars[p.type.var] = tipoConfig;
     }
     // A Property Node linked to a control: its Value rows carry the control's type (DT-072).
-    if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = n.tipo === LOCAL_VARIABLE ? localVariableType(g, cat, n) : linkedControlType(g, cat, n) ?? referencedDataType(n);
+    if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = linkedType(g, cat, n, referencedDataType);
     for (const p of ins) {
       const c = llegaA.get(`${n.id}.${p.name}`);
       if (c && !enCiclo.has(c.de.nodo)) ligar(p.type, salidas.get(`${c.de.nodo}.${c.de.puerto}`), vars);

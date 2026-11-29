@@ -30,6 +30,7 @@ import { bytesToText, textToBytes } from "../model/string-bytes.mjs";
 import { SCHEDULER } from "../compiler/linear-memory.mjs";
 import { PANEL_RECORD } from "../compiler/panel-memory.mjs";
 import { VISA_FUNCTION_NAMES, createVisaFunctions } from "./instrument-io.mjs";
+import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalStoreFor } from "./global-store.mjs";
 import { FILE_FUNCTION_NAMES, createFileFunctions } from "./file-io.mjs";
 import { PROPERTY_NODE_FUNCTION_NAMES, createPropertyNodeFunction } from "./property-node.mjs";
 import { CALL_LIBRARY_FUNCTION_NAMES, createCallLibraryFunction } from "./call-library.mjs";
@@ -827,7 +828,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const fileFunctions = createFileFunctions({ io: opciones.io, dialogs: opciones.dialogs, host: hostFunctions, memory, compilado, pathRules });
   const propertyNodeFunction = createPropertyNodeFunction({ compilado, host: hostFunctions, memory, panel: runPanel(), instr: { session: instrSession, io: instrIo } });
   const callLibraryFunction = createCallLibraryFunction({ io: opciones.io, host: hostFunctions, memory, compilado, pathRules });
-  const externalWaits = { error_automatico: automaticErrorDialog, dialogo_error: errorHandlerDialog, ...visaFunctions, ...fileFunctions, ...propertyNodeFunction, ...callLibraryFunction };
+  const globalStore = compilado.globalItems?.length ? await globalStoreFor(opciones) : null;
+  const globalFunctions = globalStore ? createGlobalFunctions({ store: globalStore, host: hostFunctions }) : {};
+  const externalWaits = { error_automatico: automaticErrorDialog, dialogo_error: errorHandlerDialog, ...visaFunctions, ...fileFunctions, ...propertyNodeFunction, ...callLibraryFunction, ...globalFunctions };
   // Debugging (DT-047): the hooks the compiled OVI calls while the debug flag is set.
   const readDebugValue = debugValueReader(compilado, { leerCadena, leerCluster, leerArray });
   const valorDepurado = (nodo, salida, valor) => {
@@ -852,14 +855,17 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     dialogo_error: (...args) => parkOn(errorHandlerDialog(...args)),
   };
   const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
+  const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
-  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, cad, arr, dep, math, io, pth });
+  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, cad, arr, dep, math, io, pth, glb });
   ex.initialize();
   restoreState(opciones.estado, bytes, ex.memoria);
   // A Run that was aborted left its parked clumps' frames behind: every clump starts afresh.
   for (const frame of compilado.frames ?? []) memoria().setInt32(frame, 0, true);
   // A Feedback Node with its initializer on the node initializes on the first call of each Run (DT-109).
   for (const flag of compilado.firstCallFlags ?? []) memoria().setInt32(flag, 0, true);
+  // Each item of a global this Run uses finds its slot in the store of globals, which keeps its value (DT-116 §3).
+  await bindGlobalItems(globalStore, compilado.globalItems, memoria);
   fillIndicatorsReadByLocals();
   if (depurador && compilado.debugFlag !== undefined) {
     depurador.activar = (on) => memoria().setInt32(compilado.debugFlag, on ? 1 : 0, true);

@@ -53,6 +53,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [113](#dt-113) | One execution engine, the Solder Runtime in Rust on wasmtime, grown inside Node by bridges | Accepted · stage 0 being built |
 | [114](#dt-114) | The engine addon: wasmtime LTS inside solder-io-node, bridges on the calling thread, the memory wasmtime's and seen by calls in Electron | Accepted · being built |
 | [115](#dt-115) | The way to a WebApp stays open: the host functions without the system in a Rust crate that also compiles to WebAssembly | Accepted · not built |
+| [116](#dt-116) | A Global Variable is an `.ovi` of kind global, read and written by item label; its values live in the engine's store of globals, in Rust | Accepted · not built |
 
 ## The 34 Red decisions
 
@@ -5993,3 +5994,70 @@ JavaScript.**
 |-----------|-----------|--------|
 | `solder-pure` compiles to WebAssembly | A test that builds the crate for `wasm32-unknown-unknown`, added with the first ported family | **Unverified** (the crate does not exist yet) |
 | `solder-pure` depends on no system crate | The same build: `std::fs`, threads and system clocks do not link for that target | **Unverified** |
+
+## DT-116
+
+**A global is an `.ovi` of kind `global`: a front panel with no block diagram. A `global-variable` node links to one by
+its path and to one of its panel objects by the object's label, and reads or writes it. The values of every global
+live in the engine's store of globals (Rust, `native/solder-engine`), shared by every Run, subOVI and clone, loaded
+from the global's saved defaults and dropped when nothing in memory uses it.**
+
+- **Status:** Accepted on 2026-11-29 by the developer ("Sí, apruébala"), from the measurements of the same day
+  (`labview-captures/reports/2026-11-29-global-variable-behavior.md`, `-global-variable-errors-races.md`) · **not
+  built**. Step 1.1 of DT-105's order; the host code is new, so it is Rust only ([DT-114](#dt-114), amendment §1).
+- **Why:** in LabVIEW a global written by one VI is read by another VI that is not its caller, by a subVI and by
+  reentrant clones alike (stage 1 Q3, stage 2 Q5), and keeps its value from one Run to the next while it stays in memory
+  (Q5). Two Runs in Solder have separate memories ([DT-063](#dt-063)), so the value cannot live in a module's memory: it
+  lives in the engine, which every Run of the process reaches.
+
+### Decision
+
+1. **The file.** An `.ovi` with `"kind": "global"` holds a front panel and no block diagram (format version 12; a file
+   of version 11 opens unchanged, with no kind, as a standard OVI). It has no connector pane and no Run: its window's
+   corner shows the global's icon, a globe, whose menu is Global Properties, Edit Icon..., Set Icon to OVI Name | Find
+   All Instances (stage 2 Q6). LabVIEW's `VIType` is 3 for a global, 1 for a standard VI (stage 1 Q1).
+2. **The node.** `global-variable`, config `global` (the global's path, relative to the caller's file as a subOVI's;
+   `null` for a node with an untitled global of its own), `item` (the **label** of a top-level panel object, control or
+   indicator, `null` while none is chosen) and `write` (`true`, LabVIEW's default for a new node, stage 1 Q7). A writing
+   node has one input `value`, a reading one one output `value`, of the item's type. The item is found by its label at
+   compile time: a renamed or deleted item is no longer found, as LabVIEW does not follow a rename (stage 2 Q1c), unlike
+   a local (DT-111). Select Item lists every top-level object, controls and indicators, sorted by character code (stage
+   1 Q2).
+3. **The store.** `native/solder-engine` keeps one store per process, keyed by the global's file and the item: a scalar
+   as an atomic cell; a string, array or cluster as its flattened bytes under a reader-writer lock, copied into the
+   reading Run's memory on read and out of the writing Run's on write, so a read is never torn (stage 2 Q4: no torn read
+   in about 25000). A read-modify-write is not atomic: two loops that increment a global lose updates, as LabVIEW's do
+   (stage 2 Q3: 10019 to 18085 of 20000).
+4. **Each engine reaches it** through two imports of the module, a read and a write of one item. On wasmtime they are
+   native calls. On V8, still the editor's default engine, they are requests to the process that holds the engine, as
+   VISA's are today (`core/runtime/io-protocol.mjs`), the clump parked while it waits; in Node the addon is called at once.
+   The store is not written twice in JavaScript (DT-113 §4).
+5. **Its life.** A global enters the store with its saved **default** values, never its saved current ones (stage 1
+   Q4), when the first OVI that uses it is loaded, or its front panel is opened; it leaves when nothing in memory uses it
+   (Q5: the value was back to the default once no reference was left), and its next load starts from the defaults again.
+   It is not reset when a Run starts (Q5). In `solder run` it lives as long as the process.
+6. **Writes do not modify the global:** no asterisk, no Save prompt (stage 1 Q6). An open global's front panel shows its
+   values live, as a client of the engine (DT-113 §2).
+7. **Latch is allowed** in a global and a read does not reset it (stage 2 Q2), unlike a local's error (DT-111 §4).
+8. **Errors**, with LabVIEW's words for the item and our own for the details: "Global Variable '<file>': This variable
+   is not connected to anything." (an unbound node names its untitled global, "Global N"); "Global Variable '<file>': No
+   item with this name"; "Global Variable '<file>': Global OVI is missing" (LabVIEW's "Global VI is missing", in Solder's word, DT-071;
+   the caller opens with no dialog, broken, stage 2 Q1d). A caller that holds an untitled global cannot be saved until the global is named.
+9. **The editor**, built after the core and measured first: File ▸ New ▸ Global Variable (New dialog, Other Files);
+   Structures, row 5, column 3; a new node is unbound, writing, shown with "?", and Open Front Panel gives it an untitled
+   "Global N"; closing a global's panel while something uses it offers Save / Defer Decision / Cancel; the node's menu
+   as measured (stage 1 Q8).
+10. **The family ported with this step** (DT-114, amendment §1): globals touch no bridged family, so the clocks
+    (`tiempo`) go to Rust with it.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| Two Runs and a subOVI see one value; a Run on V8 and one on wasmtime share the store | `test/core/global-variable.test.mjs`, on both engines and by calls | **Verified** (2026-11-29); clones not tested |
+| A global loads with its defaults and is not reset at Run start | The same tests | **Verified**; being dropped with its last user is the editor's (`global_forget`, Rust test only) |
+| Scalars, strings, arrays and a cluster with a string go through whole | The same tests; shown to fail with the string's bytes not copied | **Verified** |
+| Two incrementing loops on the pool may lose updates and never fail | The same tests, on the pool | **Verified**; a torn read is excluded by the store's lock, not by a test |
+| A store that answers later (a page's, through the I/O process) parks the clump and wakes it | The same tests, with a store of promises | **Verified** on V8; the I/O process itself not tried |
+| A missing item, a missing global and an unwired node give §8's errors | The same tests | **Verified** |
+| A file of version 11 opens unchanged | `test/end-to-end/format-versions.test.mjs` | **Verified** |

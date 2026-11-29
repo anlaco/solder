@@ -6,6 +6,7 @@
 // The same code serves a worker of the editor and one of Node: each gives `servePoolThread` a way
 // to hear the ports the coordinator connects to it, once per Run.
 
+import { GLOBAL_FUNCTION_NAMES } from "./global-store.mjs";
 import { NO_DEBUG_VALUE, createHostFunctions, debugValueReader, millisecondTimerOf, sharedClock } from "./runtime.mjs";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
 import { engineNamed } from "./engines.mjs";
@@ -63,9 +64,11 @@ function runThread(engine, { forThreads, thread, compilado, separador, pathRules
   };
   const dep = { valor_i32: sendDebugValue, valor_i64: sendDebugValue, valor_f32: sendDebugValue, valor_f64: sendDebugValue, nodo: askCoordinator("debugger_node") };
   const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, askCoordinator(name)]));
+  // The store of globals (DT-116 §4): the coordinator reaches it on V8; on wasmtime the engine answers in Rust first.
+  const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, askCoordinator(name)]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   try {
-    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, cad, arr, math, dep, io, pth });
+    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, cad, arr, math, dep, io, pth, glb });
     return { status: exports.run_thread(thread, BLOCKING) };
   } catch (error) {
     return { error: { message: error.message, abortado: !!error.abortado } };

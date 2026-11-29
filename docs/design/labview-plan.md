@@ -421,6 +421,15 @@ Find and Replace).
       Variables and Properties greyed; a local pasted with its control stays linked to the original (LabVIEW unmeasured);
       a Property Node writing Label:Text does not re-centre locals; the floating layout and saving and reopening not tried
       by hand. Next: global variables.*
+      *2026-11-29: global variables measured (reports/2026-11-29-global-variable-behavior.md, -errors-races.md) and
+      their core built (DT-116): `core/model/global-variable.mjs` (the node, its item by label, LabVIEW's three errors;
+      `.ovi` format 12 with `"kind": "global"`), `core/compiler/flat-values.mjs` (any value flattened into a string
+      block and read back, compiled into the module), `core/compiler/global-variables.mjs` (`glb.global_read`,
+      `global_write`, `global_init`), `native/solder-engine/src/globals.rs` and `native_imports.rs` (the store, the
+      first imports answered in Rust), `core/runtime/global-store.mjs` (V8 through the addon
+      or the I/O process). Tests in `test/core/global-variable.test.mjs` on both engines. Not done: the editor stage
+      (measured first), forgetting a global when nothing uses it, clones, globals in the property tests, and the clocks'
+      port that DT-114's rule asks of this step (left for a decision: the virtual host's clock).*
    2. Mathematics ▸ Elementary & Special Functions: trigonometric, exponential and logarithmic, hyperbolic; then the
       special functions.
    3. Array: Reshape, Transpose 2D, Sort 2D, Shuffle, Interleave, Decimate, Interpolate, Threshold, Remove Duplicates,

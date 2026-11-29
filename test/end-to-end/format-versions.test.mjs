@@ -84,9 +84,15 @@ test("an .ovi of version 9 opens as version 10 with nothing else changed", () =>
 
 // DT-110: version 11 lets a string object say `"display": "codes"`; without it the object is in Normal Display.
 test("an .ovi of version 10 opens as version 11 with nothing else changed", () => {
-  assert.equal(VERSION, 11);
   const version10 = { solder: 10, "front-panel": [{ name: "s", role: "control", type: "string", default: "*IDN?\n" }] };
-  assert.deepEqual(migrar(version10), { ...version10, solder: 11 });
+  assert.deepEqual(migrar(version10, MIGRATIONS, 11), { ...version10, solder: 11 });
+});
+
+// DT-116: version 12 lets an .ovi say `"kind": "global"`; without it the OVI is a standard one.
+test("an .ovi of version 11 opens as version 12 with nothing else changed", () => {
+  assert.equal(VERSION, 12);
+  const version11 = { solder: 11, "front-panel": [{ name: "g", role: "control", type: "dbl", default: 3 }] };
+  assert.deepEqual(migrar(version11), { ...version11, solder: 12 });
 });
 
 test("a .sdp and a .sdproj of version 1 open unchanged and are saved as version 2; version 3 is refused", async () => {

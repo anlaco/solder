@@ -20,6 +20,7 @@
 // caller itself is being read (its wires end on those ports).
 
 import { conSubOVIs } from "./graph.mjs";
+import { GLOBAL_VARIABLE } from "./global-variable.mjs";
 import { isPolymorphicPath } from "./polymorphic.mjs";
 import { missingTypeDefinitionReason, typeDefinitionInstances } from "./type-definition.mjs";
 
@@ -62,7 +63,10 @@ export function loadHierarchy(rootKey, baseCatalog, { resolvePath, loadOVI, load
       if (!typeDefinitions.get(definitionKey)) errors.push({ vi: oviKey, motivo: missingTypeDefinitionReason(node.label?.text), node: node.name });
     }
   };
-  const load = (key, callerKey) => {
+  // A global a Global Variable links (DT-116): loaded as any OVI, but a missing one is the node's error ("Global OVI is
+  // missing", core/model/global-variable.mjs), not the hierarchy's.
+  const loadGlobal = (key, callerKey) => (ovis.has(key) ? ovis.get(key) : load(key, callerKey, { missingIsTheCallersError: true }));
+  const load = (key, callerKey, { missingIsTheCallersError = false } = {}) => {
     if (ovis.has(key)) return ovis.get(key);
     if (isPolymorphicPath(key)) return loadPolymorphicOVI(key, callerKey);
     if (loading.has(key)) {
@@ -70,15 +74,17 @@ export function loadHierarchy(rootKey, baseCatalog, { resolvePath, loadOVI, load
       return null;
     }
     loading.add(key);
-    const cat = conSubOVIs(baseCatalog, (relativePath) => load(resolvePath(key, relativePath), key));
+    const findGlobal = (relativePath) => (relativePath == null ? null : loadGlobal(resolvePath(key, relativePath), key));
+    const cat = conSubOVIs(baseCatalog, (relativePath) => load(resolvePath(key, relativePath), key), findGlobal);
     const g = loadOVI(key, cat);
     if (!g) {
       loading.delete(key);
-      fail(callerKey ?? key, `The OVI "${key}" cannot be found.`);
+      if (!missingIsTheCallersError) fail(callerKey ?? key, `The OVI "${key}" cannot be found.`);
       return null;
     }
-    // Subvi nodes whose ports nobody asked for while reading (no wires) are loaded too.
+    // Subvi and global nodes whose ports nobody asked for while reading (no wires) are loaded too.
     for (const node of g.nodos.filter((n) => n.tipo === "subvi")) cat.findSubOVI(node.config?.vi);
+    for (const node of g.nodos.filter((n) => n.tipo === GLOBAL_VARIABLE)) cat.findGlobal(node.config?.global);
     loadTypeDefinitionsOf(key, g);
     loading.delete(key);
     const entry = { key, g, cat };

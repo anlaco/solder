@@ -3,8 +3,11 @@
 //! each thread of a pool instantiates the same module over the same memory in a [`Store`] of its own.
 //!
 //! Each function the module imports is either native (Rust, in this crate) or a bridge to the host that embeds the
-//! engine: in stage 0 every one is a bridge, answered by the JavaScript runtime of today ([`Host`]).
+//! engine: in stage 0 every one was a bridge, answered by the JavaScript runtime of today ([`Host`]); the store of
+//! globals (DT-116) is the first answered in Rust.
 
+pub mod globals;
+mod native_imports;
 mod registry;
 mod traps;
 
@@ -20,8 +23,7 @@ pub use registry::{compile, forget_memory, memory, new_memory, registry_generati
 pub use traps::{v8_trap_text, TrapText};
 pub use wasmtime::{Error, Func, SharedMemory, ValType};
 
-/// The imports answered in Rust, by module and name. Stage 0 of DT-113 has none: every import is a bridge.
-pub const NATIVE_IMPORTS: &[(&str, &str)] = &[];
+pub use native_imports::NATIVE_IMPORTS;
 
 static ENGINE: LazyLock<Engine> = LazyLock::new(|| {
     let mut config = Config::new();
@@ -88,6 +90,9 @@ pub fn instantiate<H: Host>(module: &Module, memory: &SharedMemory, host: H, kil
         match import.ty() {
             ExternType::Memory(_) => {
                 linker.define(&store, import.module(), import.name(), memory.clone())?;
+            }
+            ExternType::Func(_) if native_imports::is_native(import.module(), import.name()) => {
+                native_imports::define(&mut linker, import.module(), import.name(), memory.clone())?;
             }
             ExternType::Func(signature) => {
                 let params: Vec<ValType> = signature.params().collect();

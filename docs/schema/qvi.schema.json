@@ -13,7 +13,12 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 11
+      "maximum": 12
+    },
+
+    "kind": {
+      "description": "What kind of OVI the file holds (DT-116): \"global\" for a global, a front panel whose objects Global Variable nodes read and write, with no block diagram to run (its block-diagram stays empty). Without it, a standard OVI.",
+      "enum": ["global"]
     },
 
     "meta": {

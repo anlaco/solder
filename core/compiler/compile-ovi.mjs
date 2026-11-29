@@ -20,6 +20,7 @@ import { createDebugHooks } from "./debug-hooks.mjs";
 import { createPanelRegistry } from "./panel-registry.mjs";
 import { createFeedbackNodes } from "./feedback-nodes.mjs";
 import { createLocalVariables, localVariableErrors } from "./local-variables.mjs";
+import { createGlobalVariables, globalVariableErrors } from "./global-variables.mjs";
 import { withFeedbackHalves, wiredTerminals } from "../model/feedback-node.mjs";
 
 /** The resolved types of an OVI with each terminal's type as it is laid out in memory (`inMemory`). */
@@ -46,8 +47,8 @@ export function compileOVI(withDecorations, cat, module, asSubOVI, instanceKey, 
   // panel, look at the types as the graph has them.
   const logicalTypes = tipos(g, cat);
   const resueltos = laidOutInMemory(logicalTypes);
-  const localErrors = localVariableErrors(g, cat, module.callChain[chainIndex]?.name);
-  if (localErrors.length) return { errores: localErrors };
+  const variableErrors = [...localVariableErrors(g, cat, module.callChain[chainIndex]?.name), ...globalVariableErrors(g, cat)];
+  if (variableErrors.length) return { errores: variableErrors };
   if (!ejecutable(g, cat, resueltos)) return { errores: whyNotRunnable(g, cat, resueltos) };
   // The subOVIs first, each into its own instance, before this OVI claims the zero zone (DT-045).
   const calls = new Map(); // subvi node id → compiled instance
@@ -196,7 +197,7 @@ export function compileOVI(withDecorations, cat, module, asSubOVI, instanceKey, 
   Object.assign(ovi, createPanelRegistry(ovi));
   Object.assign(ovi, createDebugHooks(ovi));
   Object.assign(ovi, createFeedbackNodes(ovi));
-  Object.assign(ovi, createLocalVariables(ovi));
+  Object.assign(ovi, createLocalVariables(ovi), createGlobalVariables(ovi));
   Object.assign(ovi, createNodeEmission(ovi));
   Object.assign(ovi, createLoopStructures(ovi));
   Object.assign(ovi, createCaseStructure(ovi));

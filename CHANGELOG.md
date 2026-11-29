@@ -9,6 +9,11 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Global variables run in the core (DT-116), as measured in LabVIEW: a global is an `.ovi` of kind global (format
+  version 12), and a Global Variable node reads or writes one of its controls or indicators by label. Its value is one
+  for every Run, subOVI and clone, starts at the global's saved default and is not reset when a Run starts; it is kept
+  by the engine's store of globals, in Rust, and moved as flat bytes the module makes itself. An unwired node, an item
+  that is not there and a missing global break the OVI with LabVIEW's messages. Not in the editor yet.
 - Local variables run in the core (DT-111), as measured in LabVIEW: a local writes its control so that the terminal,
   the panel and the next Run see the new value; it reads an indicator's last value, which a Run does not reset; it
   writes a chart's history; and in a subOVI the local and the terminal share one value. A Boolean with a latch action

@@ -106,10 +106,16 @@ export const HOST_IMPORTS = [
   { modulo: "pth", nombre: "array_to_path", params: ["i32", "i32", "i32"], results: [] },
   { modulo: "pth", nombre: "path_is_empty", params: ["i32"], results: ["i32"] },
   { modulo: "pth", nombre: "paths_equal", params: ["i32", "i32"], results: ["i32"] },
+  // The store of globals (DT-116): an item's slot and the cell of a string block holding its flat value
+  // (flat-values.mjs). Read gives GLOBAL_ABSENT while the store has no value for it; init keeps a value only then.
+  ...["global_read", "global_write", "global_init"].map((nombre) => ({ modulo: "glb", nombre, params: ["i32", "i32"], results: ["i32"] })),
 ];
 
 /** The index of the import named `name`, as a `call` names it. */
 export const importIndex = (name) => HOST_IMPORTS.findIndex((hostImport) => hostImport.nombre === name);
 
-/** The imports that may park the clump that calls them (DT-063 §8): the dialogs, the debugger, VISA and files, which wait for the outside. */
-export const PARKING_IMPORT_INDICES = ["nodo", "error_automatico", "dialogo_error", "visa_open", "visa_write", "visa_read", "visa_close", "file_open", "file_close", "file_write_text", "file_read_text", "file_size", "file_delete", "file_write_spreadsheet", "file_read_spreadsheet", "file_dialog", "property_node", "call_library"].map(importIndex);
+/**
+ * The imports that may park the clump that calls them (DT-063 §8): the dialogs, the debugger, VISA and files, which wait
+ * for the outside; and the store of globals, which a page's engine reaches through the I/O process (DT-116 §4).
+ */
+export const PARKING_IMPORT_INDICES = ["nodo", "error_automatico", "dialogo_error", "visa_open", "visa_write", "visa_read", "visa_close", "file_open", "file_close", "file_write_text", "file_read_text", "file_size", "file_delete", "file_write_spreadsheet", "file_read_spreadsheet", "file_dialog", "property_node", "call_library", "global_read", "global_write", "global_init"].map(importIndex);
