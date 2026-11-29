@@ -378,7 +378,9 @@ Find and Replace).
    LabVIEW in the VM 87–110, 42–59, 520–640 (panel closed), 23–37. Not done: Windows' addon built from this branch;
    wasmtime as the editor's default (stage 1, DT-114 amendment: when it equals V8 in the four programs).
    **From now on every step that brings something new ports one bridged family too (DT-114, amendment of
-   2026-11-28): the one it touches, else the clocks, `cad`, the Property Node, `arr`, `pth`, files and VISA, `math`.***
+   2026-11-28): the one it touches, else the clocks, `cad`, the Property Node, `arr`, `pth`, files and VISA, `math`.
+   A family that needs no operating system goes into `native/solder-pure`, which also compiles to WebAssembly, and
+   reaches the module's memory through one trait (DT-115, 2026-11-29).***
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

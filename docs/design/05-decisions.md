@@ -52,6 +52,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [112](#dt-112) | The Application Builder's basics come right after phase 1; 1.0 has no date | Accepted · not built |
 | [113](#dt-113) | One execution engine, the Solder Runtime in Rust on wasmtime, grown inside Node by bridges | Accepted · stage 0 being built |
 | [114](#dt-114) | The engine addon: wasmtime LTS inside solder-io-node, bridges on the calling thread, the memory wasmtime's and seen by calls in Electron | Accepted · being built |
+| [115](#dt-115) | The way to a WebApp stays open: the host functions without the system in a Rust crate that also compiles to WebAssembly | Accepted · not built |
 
 ## The 34 Red decisions
 
@@ -5247,6 +5248,8 @@ front panel the editor draws, shown in its own window and reachable from any bro
   the industrial reference.
 - **Revisits:** [DT-039](#dt-039) §3 ("wasmtime leaves the project") **for compiled applications only**: the editor
   keeps running OVIs in its worker until something else is decided (Open d).
+- **Amended by** [DT-113](#dt-113) (the editor runs on the same engine, closing Open d), [DT-114](#dt-114) §4 (waits
+  stay stackless, no fibers) and [DT-115](#dt-115) (a WebApp kept as a later target).
 
 ### Why
 
@@ -5273,7 +5276,8 @@ front panel the editor draws, shown in its own window and reachable from any bro
    what a compiled application *is*; a web engine appears only as the window's content (§4).
 2. **wasmtime runs the compiled `.wasm`.** Compared on 2026-11-20 with WAMR and with a runtime of our own:
    - wasmtime: Rust like the Runtime; asynchronous host functions that suspend the guest's stack on a fiber, the
-     equivalent of the JSPI the core relies on (DT-039 d), so the compiler's output need not change; epoch
+     equivalent of the JSPI the core relied on (DT-039 d) (*not used:* DT-114 §4 keeps external waits stackless, so
+     neither JSPI nor fibers are needed); epoch
      interruption for Abort; ahead-of-time compilation; shared memory and threads for the clump pool (DT-061); the
      Bytecode Alliance's reference runtime. Costs 10–20 MB and does not reach microcontrollers.
    - WAMR: tiny (≈100 KB–1 MB), runs on ESP32 and Zephyr, but its asynchronous suspension and threads are less mature.
@@ -5347,6 +5351,8 @@ c. **Several clients at once.** One operates and the others watch, as LabVIEW's 
    decided explicitly.
 d. **One execution engine.** If the editor runs OVIs in V8 and applications in wasmtime, they will drift. Either the
    editor's Run also goes through the Rust host with wasmtime, or a test battery runs on both (rule 5).
+   **Closed by [DT-113](#dt-113) (2026-11-28):** the editor's Run goes through the Rust engine on wasmtime too, and
+   while bridges remain `npm test` runs the core's tests on both engines.
 e. **Safe state.** A heartbeat between client and Runtime; losing the network or unplugging the tablet takes the bench
    to a defined safe state; an emergency stop never depends on a remote panel (that is hardware).
 f. **Data rate.** A chart at kHz is not sent value by value: the Runtime batches and decimates to the screen's refresh
@@ -5940,3 +5946,50 @@ amends [DT-113](#dt-113) §4 and §6, which said the families are ported alongsi
 | A bridged import sees the memory the clump wrote, through each `MemoryAccess` | `npm test` runs the same tests a third time with `SOLDER_ENGINE_MEMORY=calls`, Electron's path; `test/native/engine.test.mjs` compares the calls with a DataView | **Verified** (826 of 826 by calls) |
 | Abort of last resort stops a running clump on wasmtime | `test/native/engine.test.mjs`: an infinite loop killed from another thread; `test/end-to-end/engine-session.test.mjs`: a window's session whose loop never parks ends at once, its pool's sleeping threads woken by `request_abort` in a store of the killer's own | **Verified** |
 | The release packs the engine for Linux and Windows | `requireReleaseAddons` reads each addon for the engine's export | **Verified** for the check; Windows' addon is still to be built from this branch |
+
+## DT-115
+
+**Solder keeps open a later build target, the WebApp: the OVI's `.wasm` runs in the user's browser, with the same
+HTML/CSS front panel. Nothing of it is built now. What keeps the way open is one rule for the Rust host of DT-113: the
+host functions that need no operating system live in a crate of their own that also compiles to WebAssembly, and reach
+the OVI's memory only through one interface, so the browser can run the same Rust code instead of a second host in
+JavaScript.**
+
+- **Status:** Accepted on 2026-11-29 by the developer ("Sí, escríbelo", to the proposal of the main session) · **not
+  built**. It comes from a conversation the developer had the same day in a cloud session, which saw only `main` and not
+  `feature/rust-engine`; most of what it concluded was already decided by [DT-113](#dt-113) and [DT-114](#dt-114), and
+  this DT keeps only what was new. Adds to [DT-103](#dt-103) a fourth way of delivering an OVI, after the desktop window,
+  the remote browser and the remote viewer.
+- **Why:** with DT-113 the JavaScript host leaves the project once no bridge is left. A WebApp would then have nobody to
+  answer the OVI's imports in a browser, and a second host in JavaScript is the "every host function written twice"
+  that DT-113 exists to avoid. Rust code without the operating system compiles to `wasm32-unknown-unknown`, so the same
+  source can serve both. The panel already is HTML/CSS ([DT-058](#dt-058)) and talks to the engine by messages
+  (DT-113 §1), so it needs nothing new; that is also why the editor's interface stays in the DOM, with a `<canvas>`
+  only inside a control that draws much (graphs, a future 3D picture), never for the whole interface.
+
+### Decision
+
+1. **The pure families in a crate apart.** When the first family is ported to Rust (DT-114, amendment §1), the host
+   functions that touch no file, thread, clock of the system or device (strings and Format/Scan, arrays, numeric
+   conversions, the Expression Node's `math`, the error cluster's texts) go into `native/solder-pure`, with no
+   dependency on wasmtime, Node or `std::fs`/`std::thread`/`std::time`. `native/solder-engine` links it and exposes its
+   functions as imports. Everything that needs the system (files, VISA, DAQ, the Call Library Function Node, the clocks,
+   the pool) stays in `solder-engine`.
+2. **One door to the OVI's memory.** A pure function never holds a raw pointer into the module's memory: it reads and
+   writes through one trait (named when it is written, as `MemoryAccess` in JavaScript, DT-114 §3), implemented over
+   wasmtime's `SharedMemory` natively and, in the browser, over whatever the WebApp decides.
+3. **The `.wasm` of an OVI stays standard WebAssembly:** shared memory and atomics, no WASI, no components, no
+   wasmtime extension (as DT-114 §1 already says), and external waits stackless (DT-114 §4), so a browser's worker runs
+   it with `Atomics.wait` and needs neither JSPI nor fibers.
+4. **What the WebApp is, left for when it is built:** how the pure crate's `wasm32` build meets the OVI's memory (a
+   companion module whose own stack and heap need a place of their own, since a Rust module keeps them in its linear
+   memory), how Abort works without wasmtime's epoch, how hardware nodes show (greyed out, or broken with a reason), and
+   which build specification makes it. It comes after the Application Builder's basics ([DT-112](#dt-112)); it has no
+   date and is not in DT-105's phases.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| `solder-pure` compiles to WebAssembly | A test that builds the crate for `wasm32-unknown-unknown`, added with the first ported family | **Unverified** (the crate does not exist yet) |
+| `solder-pure` depends on no system crate | The same build: `std::fs`, threads and system clocks do not link for that target | **Unverified** |
