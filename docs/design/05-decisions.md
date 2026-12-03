@@ -48,6 +48,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [108](#dt-108) | Inf, -Inf and NaN are written in files as the texts "Inf", "-Inf" and "NaN" | Accepted · built |
 | [109](#dt-109) | The Feedback Node: one node in the file and the editor, two halves for the compiler, its memory in the data space | Accepted · built |
 | [110](#dt-110) | A string keeps every byte: valid UTF-8 as text, other bytes as escaped surrogates; '\\' Codes Display shows and reads them as LabVIEW does | Accepted · built |
+| [117](#dt-117) | Contributors sign a CLA: they keep their copyright and give anlaco a licence to use and relicense their code | Accepted · built |
 
 ## The 34 Red decisions
 
@@ -5837,3 +5838,33 @@ the bridges are ported family by family until none is left. The compiler stays i
    performance comparison with LabVIEW on the same programs (a compute loop, arrays and strings, Value, chart updates).
    1: the editor runs on wasmtime by default. 2 to n: the families ported. Last: with no bridge left, the engine leaves
    Node and is the Solder Runtime's executable; the Application Builder's basics (DT-112) follow.
+
+## DT-117
+
+**Every contributor signs a Contributor License Agreement (`CLA.md`) once, before their first pull request is merged.
+They keep the copyright in their code and give anlaco a perpetual, irrevocable licence to use it, sublicense it and
+license it under any terms, proprietary ones included, besides a patent licence. Solder stays AGPL-3.0-only, and anlaco
+always keeps it available under an OSI-approved licence. A GitHub Action signs and checks it.**
+
+- **Status:** Accepted on 2026-12-03 by the developer ("que la gente que colabore me dé los derechos sobre su código";
+  of the options put to them, a broad licence over copyright assignment or a DCO, signed through a GitHub Action over
+  cla-assistant.io or a document alone). Numbered 117 because DT-114 to DT-116 are taken on `feature/rust-engine`.
+- **Why:** anlaco holds every line of Solder today (256 commits, no outside pull request), which leaves it free to offer
+  the Solder Runtime and built applications (DT-103, DT-112) under other terms than the AGPL. Code from others under
+  the AGPL alone would end that. A licence that allows relicensing keeps it with less to ask of contributors than an
+  assignment: moral rights cannot be transferred in the EU, and an assignment puts more people off. A DCO only certifies
+  the right to contribute under the AGPL and gives no relicensing. The Action keeps the signatures in this repository,
+  with no third-party service.
+- **Unverified:** the CLA's wording is our own and has not been reviewed by a lawyer.
+
+### Decision
+
+1. **`CLA.md`**, version 1.0: a copyright licence, the right to license under other terms, a patent licence that ends
+   for whoever sues over Solder's patents, what the contributor states, moral rights left with the author and not
+   asserted, no warranty. A change of its terms is a new version, signed again.
+2. **Signing:** `.github/workflows/cla.yml` runs `contributor-assistant/github-action` v2.6.1, pinned by commit, on
+   `pull_request_target` and on comments. A pull request whose authors have not all signed fails its CLA check; the
+   author signs by commenting the exact sign phrase. Signatures go to `signatures/cla.json` on the unprotected
+   `cla-signatures` branch, so `main` gets no bot commits. anlaco and the bots are on the allow list.
+3. **`CONTRIBUTING.md`** says this and the project's rules in short. `test/scripts/cla.test.mjs` fails when the phrase
+   the documents give and the one the workflow waits for differ.
