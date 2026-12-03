@@ -453,11 +453,33 @@ Find and Replace).
       Defer Decision throwing, Runs with no store and the Error List naming 'untitled:N': fixed with tests and tried again
       (R read 3, then what W wrote, not reset at Run start). That second trial found an untitled global's edits never
       reaching its caller (Select Item greyed): fixed with a test and tried again on 2026-12-03 (reports/2026-12-03-untitled-global-retry.md: Select Item lists new items at once, a rename breaks the node, saving after Defer Decision writes both files). Not done or
-      unverified: a global's open panel showing its values live and a global dropped with its last user (DT-116 §5, §6,
-      next); the Structures palette's row 5 (Solder puts Global at column 2, LabVIEW at 3 after an unidentified box: the
+      unverified: the Structures palette's row 5 (Solder puts Global at column 2, LabVIEW at 3 after an unidentified box: the
       palette's columns to be measured again); a label committed with Enter keeps its newline (LabVIEW's Enter in a
       label unmeasured); Find ▸ Global Definition and Global References; a global in a project; the corner number of a
       saved global; dragging a global's file onto a diagram.*
+      *2026-12-03: a global's open panel live and a global forgotten with its last user (DT-116 §5, §6, amendment of
+      2026-12-03), measured first (reports/2026-12-03-global-panel-store.md): the flat form's JavaScript codec
+      (`core/runtime/flat-value-codec.mjs`, the developer's choice over a wasm module of the panel), checked byte for byte
+      against the compiled one by `test/core/flat-value-codec.test.mjs` (2000 random types); the panel as a client of the
+      store over the I/O process (`editor/src/window/global-panel-{store,link}.mjs`), copying an item's bytes only when its
+      count of changes moved (`globalChanges`, in Rust); `editor/electron/global-memory.mjs` forgets a global as soon as
+      nothing in memory refers to it. The codec's property test found a cluster control with an array inside losing the
+      array at Run start (`ponerCluster`): fixed, `test/core/clusters.test.mjs`. Tried under Xvfb
+      (reports/2026-12-03-global-live-editor-try.md): typed values reach a running caller, writes show on the open panel,
+      reopened after a write shows it, forgotten when everything closes, kept by an open panel; Reinitialize Values to
+      Default while a caller runs did nothing, fixed (and Make Current Values Default greyed then). Global variables
+      done. Not done or unverified: Undo after a typed value; a hidden docked tab's panel does not repaint; a global
+      saved under a new name keeps its values only through its open panel. Found, not mine to fix here: the wasmtime run
+      of `test/end-to-end/reference-traces.test.mjs` ("two loops whose waits end together alternate", issue #1) fails
+      about 1 in 6 on the virtual host, already at `ab4eeed`. Next: the For Loop's conditional terminal.*
+      *2026-12-03: the For Loop's conditional terminal (DT-118, accepted), measured first
+      (reports/2026-12-03-for-loop-conditional-run.md, -look.md): core (`setConditionalTerminal` in graph.mjs; the
+      compiler's `loopsAgain`; format version 13 `"conditional": true`; LabVIEW's two errors), tests in
+      `test/core/for-loop-conditional.test.mjs` and a property placement; editor (Visible Items ▸ Conditional Terminal,
+      greyed while wired; the terminal 36 px from the box corner; N's glyph; Error List rows),
+      `test/editor/for-loop-conditional.test.mjs`. Tried under Xvfb (-editor-try.md): as LabVIEW but the place, 5 px
+      off, fixed and not tried again. Not done or unverified: the run arrow while unwired; N's pixels; shrinking. Next:
+      concatenating and conditional tunnels.*
    2. Mathematics ▸ Elementary & Special Functions: trigonometric, exponential and logarithmic, hyperbolic; then the
       special functions.
    3. Array: Reshape, Transpose 2D, Sort 2D, Shuffle, Interleave, Decimate, Interpolate, Threshold, Remove Duplicates,

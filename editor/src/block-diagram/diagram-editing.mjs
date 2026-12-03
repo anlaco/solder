@@ -288,6 +288,15 @@ function estructuraEn(g, ctx, k, excluir) {
 }
 
 /**
+ * Where a loop's conditional terminal sits: a While's as it always did, a For's at its own measured distance from the
+ * bottom right corner, which it keeps when the loop is resized (reports/2026-12-03-for-loop-conditional-look.md Q2, Q5).
+ */
+function conditionTerminalPlace(loop) {
+  const inset = loop.tipo === "for-loop" ? MEDIDAS_ESTRUCTURA.condicionDelFor : MEDIDAS_ESTRUCTURA.sobreElPie;
+  return [loop.x + loop.tam.ancho - inset, loop.y + loop.tam.alto - inset];
+}
+
+/**
  * Pone los nodos del borde de cada estructura en su sitio: «i» y la condición
  * abajo, a 10 px de la izquierda y a 26 de la derecha; «N» en la esquina; los
  * túneles y los shift registers pegados a su lado, a la altura que tengan
@@ -306,7 +315,7 @@ export function fijarBordes(g, cat) {
     const y = Math.min(Math.max(n.y, s.y + banda), s.y + alto - banda - h);
     const [x1, y1] = {
       "loop-iteration": [s.x + M.izquierdaI, s.y + alto - M.sobreElPie],
-      "loop-condition": [s.x + ancho - M.sobreElPie, s.y + alto - M.sobreElPie],
+      "loop-condition": conditionTerminalPlace(s),
       "loop-count": [s.x, s.y],
       "tunnel-in": [s.x, y],
       "tunnel-out": [s.x + ancho - w, y],
@@ -1625,6 +1634,8 @@ export function orden(d, id, ctx, inv) {
   const unbundleResult = unbundleCommand(d, id, ctx);
   if (unbundleResult) return unbundleResult;
   if (id.endsWith(".visible-items.terminals")) return cerrar(Gr.alternarTerminales(d.g, nodo));
+  // Visible Items ▸ Conditional Terminal of a For Loop adds or removes the terminal; it is greyed while wired, so a pick never loses a wire.
+  if (id.endsWith(".visible-items.conditional-terminal")) return cerrar(toggleConditionalTerminal(d.g, ctx.cat, nodo));
   if (id.endsWith(".view-as-icon")) return cerrar(Gr.alternarIcono(d.g, nodo));
   if (id.endsWith(".invert")) return cerrar(Gr.alternarInvertida(d.g, nodo, puerto ?? "result"));
   if (id.endsWith(".add-input")) return cerrar(Gr.anadirEntrada(d.g, ctx.cat, nodo, puerto));
@@ -1739,6 +1750,15 @@ function unbundleCommand(d, id, ctx) {
   return null;
 }
 
+/** The For Loop `loopId` with its conditional terminal added, or removed if it has one, in place at the bottom right. */
+function toggleConditionalTerminal(g, cat, loopId) {
+  const toggled = Gr.setConditionalTerminal(g, cat, loopId, !Gr.conditionalTerminalOf(g, loopId));
+  return fijarBordes(toggled, cat);
+}
+
+/** Whether a wire ends or starts at the node. */
+const isWiredNode = (g, nodeId) => g.cables.some((wire) => wire.de.nodo === nodeId || wire.a.nodo === nodeId);
+
 /** El terminal de condición de un While, o el nodo mismo si ya lo es. */
 const condicionDe = (g, id) => {
   const n = g.nodos.find((k) => k.id === id);
@@ -1850,6 +1870,11 @@ function nodeVariants(d, ctx) {
   const fila = (...ids) => new Set(ids.map((i) => `${r}.${i}`));
   // The palette row of an Express OVI is named after its palette: "Timing Palette" (measured).
   if (n && ExpressNodes.isExpressMenu(r) && ctx) return { rotulos: new Map([[`${r}.palette`, `${ctx.cat.bloque(n.tipo).express.palette} Palette`]]) };
+  // A For Loop's Conditional Terminal row stays ticked and greyed while the terminal has a wire (look report Q4).
+  if (n?.tipo === "for-loop") {
+    const condition = Gr.conditionalTerminalOf(d.g, n.id);
+    if (condition && isWiredNode(d.g, condition.id)) return { desactivados: fila("visible-items.conditional-terminal") };
+  }
   if (n && esCase(n)) {
     const ms = marcosDe(n);
     const m = ms[activoDe(n)];
@@ -2117,6 +2142,7 @@ function ownMarks(d, ctx) {
     m.add(`${r}.auto-grow`);
     m.add(`${r}.visible-items.iteration-terminal`);
   }
+  if (n.tipo === "for-loop" && Gr.conditionalTerminalOf(d.g, n.id)) m.add(`${r}.visible-items.conditional-terminal`);
   if (esCase(n) || esSecuencia(n)) m.add(`${r}.auto-grow`);
   if (esCase(n) && n.config?.caseInsensitive) m.add(`${r}.case-insensitive-match`);
   if (n.tipo === "case-tunnel-out" && n.config?.["use-default"]) m.add(`${r}.use-default-if-unwired`);

@@ -36,6 +36,7 @@ import { GLOBAL_KIND, GLOBAL_VARIABLE, isGlobalText, placedGlobalConfig } from "
 import { unknownGlobalKeys } from "../block-diagram/global-variable-geometry.mjs";
 import { runReachesIoProcess } from "./run-io.mjs";
 import { globalMenuVariant } from "./global-window.mjs";
+import { globalPanelItems, startGlobalPanelLink } from "./global-panel-link.mjs";
 import { DAQ_NAME_DROPDOWN_MENU } from "../common/daq-name-menus.mjs";
 import * as UN from "../block-diagram/unbundle-by-name.mjs";
 import { followWiredClusters } from "../../../core/model/wired-clusters.mjs";
@@ -843,6 +844,14 @@ async function openGlobalOfNode(nodeId) {
   pintar();
 }
 
+// ——— A global's open front panel (DT-116 §6) ———
+
+/** A global's panel shows its items' values live and writes what is typed there into the store of globals. */
+const globalPanel = esGlobal && window.solder?.io
+  ? startGlobalPanelLink({ connectPort: instrumentIoPort, globalKey: () => oviKey, itemsOf: () => globalPanelItems(pan.g, cat), show: setControlFromRun })
+  : null;
+if (globalPanel) window.solder.io.alTerminar(globalPanel.ioExited);
+
 // ——— Type definitions (DT-096, DT-104 stage a2) ———
 
 /** The kind Make Type Def. gives: a Type Def., not strict (measured: the ring reads Type Def., Context Help "[non-strict]"). */
@@ -1378,11 +1387,23 @@ const seleccionarTodo = () => ejecutando || (conDiagrama ? cambiarDiagrama(ED.se
  * panel with something selected, only the selected objects; otherwise every one.
  */
 function changeDefaults(operation) {
-  if (ejecutando) return;
-  confirmarEscritura();
   const ids = conPanel && pan.seleccion.length ? PC.selectedObjects(pan) : undefined;
+  if (ejecutando) return reinitializeGlobalWhileCallerRuns(operation, ids);
+  confirmarEscritura();
   if (conDiagrama) cambiarDiagrama({ ...dia, g: operation(dia.g, ids) });
   else cambiarPanel({ ...pan, g: operation(pan.g, ids) });
+}
+
+/**
+ * A global's panel while a caller runs: Reinitialize Values to Default puts the defaults on the panel as values, not as
+ * an edit, and into the store, where the caller reads them (reports/2026-12-03-global-panel-store.md Q5: not modified).
+ * Make Current Values Default is greyed then (Q1), and any other window in Run mode changes nothing.
+ */
+function reinitializeGlobalWhileCallerRuns(operation, ids) {
+  if (!esGlobal || !reservado || operation !== CV.reinitializeToDefault) return;
+  pan = { ...pan, g: operation(pan.g, ids) };
+  globalPanel?.panelChanged();
+  pintar();
 }
 
 function deshacerPaso() {
@@ -1835,7 +1856,7 @@ function dockedChromeModel() {
 /** What a menu of the bar greys, renames and lists, from what this window knows now: the Edit menu's state and the project's. */
 function menuBarVariant(id) {
   const apply = esEditorControl ? applyMenuVariant(id, editedObjectsOf(grafo(), cat).length > 0 && applying.hasChanges(cat, grafo(), controlKind, controlText)) : {};
-  const global = esGlobal ? globalMenuVariant(id) : {};
+  const global = esGlobal ? globalMenuVariant(id, { callerRuns: reservado }) : {};
   return DV.mergeVariants(DV.mergeVariants(DV.mergeVariants(id === EM.editMenuId(nombre) ? variantesDelMenuEdit() : {}, PM.projectMenuVariant(inv, nombre, id, { inProject, windowRows })), apply), global);
 }
 
@@ -1920,6 +1941,7 @@ function cambiarPanel(nuevo) {
     learnPlacedDefinitions();
   }
   mandarControles(pan.g);
+  globalPanel?.panelChanged();
   pintar();
 }
 

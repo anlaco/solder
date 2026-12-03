@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 12
+      "maximum": 13
     },
 
     "kind": {
@@ -735,8 +735,14 @@
         "name": { "$ref": "#/$defs/name" },
         "kind": { "type": "string", "enum": ["while-loop", "for-loop", "case-structure", "flat-sequence", "stacked-sequence"] },
 
+        "conditional": {
+          "description": "for-loop: it has a conditional terminal, wired as `structure.condition`, which stops it before N (DT-118, version 13). Left out when it has none.",
+          "type": "boolean",
+          "const": true
+        },
+
         "condition-mode": {
-          "description": "while-loop: cuándo para. De fábrica, `stop-if-true` (y no se escribe); la otra, `continue-if-true`. La condición y la cuenta de un for-loop se cablean: `estructura.condition`, `estructura.N` (DT-041).",
+          "description": "while-loop, and a for-loop with `conditional`: cuándo para. De fábrica, `stop-if-true` (y no se escribe); la otra, `continue-if-true`. La condición y la cuenta de un for-loop se cablean: `estructura.condition`, `estructura.N` (DT-041).",
           "type": "string",
           "enum": ["stop-if-true", "continue-if-true"]
         },
@@ -825,6 +831,10 @@
           "then": { "properties": { "kind": { "const": "case-structure" } } }
         },
         {
+          "if": { "required": ["conditional"] },
+          "then": { "properties": { "kind": { "const": "for-loop" } } }
+        },
+        {
           "if": { "properties": { "kind": { "const": "case-structure" } }, "required": ["kind"] },
           "then": {
             "required": ["frames"],
@@ -846,10 +856,10 @@
               "if": { "properties": { "kind": { "const": "for-loop" } }, "required": ["kind"] },
               "then": {
                 "required": ["body"],
+                "dependentRequired": { "condition-mode": ["conditional"] },
                 "not": { "anyOf": [
                   { "required": ["frames"] },
-                  { "required": ["selector"] },
-                  { "required": ["condition-mode"] }
+                  { "required": ["selector"] }
                 ] }
               }
             }

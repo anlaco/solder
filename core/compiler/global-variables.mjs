@@ -29,12 +29,18 @@ export function globalVariableErrors(g, cat) {
 }
 
 /**
+ * The name of an item in the store of globals: its global's key, its label and its type. An open front panel of the
+ * global finds its items' slots by the same names (editor/src/window/global-panel-store.mjs).
+ */
+export const globalItemSignature = (globalKey, item, type) => JSON.stringify([globalKey, item, type]);
+
+/**
  * The cell of the item `item` of the global `globalKey`, of type `type`, shared by every node of the module that uses
  * it. The type is part of the item's identity in the store, so a Run compiled against an older layout of the global
  * never reads bytes laid out for another type.
  */
 function slotCellOf(module, globalKey, item, type) {
-  const signature = JSON.stringify([globalKey, item, type]);
+  const signature = globalItemSignature(globalKey, item, type);
   const known = module.globalItems.find((entry) => entry.signature === signature);
   if (known) return known.slotCell;
   const slotCell = module.bufer(SLOT_CELL_BYTES, SLOT_CELL_BYTES);

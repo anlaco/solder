@@ -64,6 +64,15 @@ test("un control de cluster, con otro cluster dentro, llega igual a un indicador
   assert.deepEqual(await correr(v, { c: { a: -7, p: { x: 1.25, ok: false, nombre: "hola" }, z: 123456789012 } }), { r: valor });
 });
 
+test("a cluster control with arrays inside, of numbers, strings and clusters, reaches an indicator whole", async () => {
+  // Found on 2026-12-03 by the flat-value codec's property test: the panel's value of an array element was written as a
+  // number over the array's handle, so the diagram saw an empty array.
+  const T = { cluster: [{ name: "n", type: "i32" }, { name: "values", type: { array: "i16" } }, { name: "names", type: { array: "string" } }, { name: "points", type: { array: PUNTO } }, { name: "grid", type: { array: "number", dims: 2 } }] };
+  const v = vi([["c", "cluster-control", { type: T }], ["r", "cluster-indicator", { type: T }]], [["c.result", "r.value"]]);
+  const valor = [7, [5, -6], ["a", "bc"], [[1.5, true, "p"]], [[1, 2], [3, 4]]];
+  assert.deepEqual(await correr(v, { c: valor }), { r: valor });
+});
+
 test("un shift register de cluster acumula con su propia copia", async () => {
   const T = { cluster: [{ name: "n", type: "i32" }, { name: "s", type: "string" }] };
   const v = vi(

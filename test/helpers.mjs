@@ -60,6 +60,11 @@ export function buildOVI(cat, steps) {
       vi.id[name] = r.id;
       for (const n of vi.g.nodos.filter((k) => k.dentro === r.id)) vi.id[`${name}:${{ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "N", "case-selector": "sel" }[n.tipo]}`] = n.id;
     },
+    /** Adds the conditional terminal of the For Loop `loop` (DT-118), named "loop:stop" as a While Loop's. */
+    conditional(loop) {
+      vi.g = Gr.setConditionalTerminal(vi.g, cat, vi.id[loop], true);
+      vi.id[`${loop}:stop`] = Gr.conditionalTerminalOf(vi.g, vi.id[loop]).id;
+    },
     /** The frames of a Case or a sequence, as Gr.fijarMarcos takes them (a sequence: `[{ de: 0 }, {}, {}]`, three frames). */
     frames(structure, frames) {
       vi.g = Gr.fijarMarcos(vi.g, cat, vi.id[structure], frames);

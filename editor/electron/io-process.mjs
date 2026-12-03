@@ -25,6 +25,8 @@ const solderIo = solderIoOrMissing();
 
 process.parentPort.on("message", ({ data, ports }) => {
   if (data?.engineSession !== undefined) return startEngineSession(data.engineSession, ports[0]);
+  // The editor's word that these globals left memory (DT-116 §5); a key that is not a global's forgets nothing.
+  if (data?.forgetGlobals) return data.forgetGlobals.forEach((key) => solderIo.globalForget?.(key));
   for (const port of ports) {
     serveSolderIo(solderIo, {
       onRequest: (listener) => port.on("message", ({ data }) => listener(data)),

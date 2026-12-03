@@ -90,9 +90,15 @@ test("an .ovi of version 10 opens as version 11 with nothing else changed", () =
 
 // DT-116: version 12 lets an .ovi say `"kind": "global"`; without it the OVI is a standard one.
 test("an .ovi of version 11 opens as version 12 with nothing else changed", () => {
-  assert.equal(VERSION, 12);
   const version11 = { solder: 11, "front-panel": [{ name: "g", role: "control", type: "dbl", default: 3 }] };
-  assert.deepEqual(migrar(version11), { ...version11, solder: 12 });
+  assert.deepEqual(migrar(version11, MIGRATIONS, 12), { ...version11, solder: 12 });
+});
+
+// DT-118: version 13 lets a For Loop say `"conditional": true`; without it the loop has no conditional terminal.
+test("an .ovi of version 12 opens as version 13 with nothing else changed", () => {
+  assert.equal(VERSION, 13);
+  const version12 = { solder: 12, "block-diagram": { nodes: [], wires: [], structures: [{ name: "For Loop", kind: "for-loop" }] } };
+  assert.deepEqual(migrar(version12), { ...version12, solder: 13 });
 });
 
 test("a .sdp and a .sdproj of version 1 open unchanged and are saved as version 2; version 3 is refused", async () => {

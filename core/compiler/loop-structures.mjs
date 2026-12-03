@@ -171,8 +171,7 @@ export function createLoopStructures(ovi) {
       ins("local.get", presupuesto), ins("i32.const", 1), ins("i32.sub"), ins("local.tee", presupuesto), ins("i32.const", 0), ins("i32.le_s"),
       ins("if"), callScheduler("yield_point"), ins("local.set", presupuesto), ins("end"),
     );
-    if (n !== null) c.push(ins("local.get", i), ins("local.get", n), ins("i32.lt_s"), ins("br_if", 0));
-    else c.push(ins("local.get", parada), ins("i32.eqz"), ins("br_if", 0));
+    c.push(...loopsAgain(n, i, parada, de("loop-condition").length > 0), ins("br_if", 0));
     c.push(ins("end"), ins("end"));
     // Al acabar: lo que sale por el borde.
     for (const t of salidas) {
@@ -193,4 +192,16 @@ export function createLoopStructures(ovi) {
   }
 
   return { emitirEstructura };
+}
+
+/**
+ * Whether the loop turns again, left on the stack: a While while its condition does not stop it; a For while i < N
+ * and, with a conditional terminal, its condition does not stop it either. The condition is read at the end of each
+ * iteration, so the one that stops still runs (reports/2026-12-03-for-loop-conditional-run.md Q1, Q3).
+ */
+function loopsAgain(count, iteration, stop, hasCondition) {
+  const notStopped = [ins("local.get", stop), ins("i32.eqz")];
+  if (count === null) return notStopped;
+  const belowCount = [ins("local.get", iteration), ins("local.get", count), ins("i32.lt_s")];
+  return hasCondition ? [...belowCount, ...notStopped, ins("i32.and")] : belowCount;
 }

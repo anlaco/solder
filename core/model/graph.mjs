@@ -433,7 +433,7 @@ export function crearEstructura(g, cat, tipo, x, y, ancho, alto) {
   let r = crearNodo(g, cat, tipo, x, y);
   const id = r.id;
   r = { g: cambiarNodo(r.g, id, (n) => ({ ...n, tam: { ancho, alto } })), id };
-  const sitio = { "loop-iteration": [x + 8, y + alto - 24], "loop-condition": [x + ancho - 24, y + alto - 24], "loop-count": [x + 8, y + 8], "case-selector": [x, y + alto / 2] };
+  const sitio = { "loop-iteration": [x + 8, y + alto - 24], "loop-condition": [x + ancho - CONDITION_INSET, y + alto - CONDITION_INSET], "loop-count": [x + 8, y + 8], "case-selector": [x, y + alto / 2] };
   let g2 = r.g;
   for (const t of b.terminales ?? []) {
     const k = crearNodo(g2, cat, t, ...sitio[t]);
@@ -441,6 +441,27 @@ export function crearEstructura(g, cat, tipo, x, y, ancho, alto) {
   }
   return { g: g2, id };
 }
+
+/** The conditional terminal of the loop `loopId`, or undefined: a While Loop always has one, a For Loop when added. */
+export const conditionalTerminalOf = (g, loopId) => g.nodos.find((node) => node.dentro === loopId && node.tipo === "loop-condition");
+
+/**
+ * The For Loop `forId` with its conditional terminal (`on`) or without it, as its border's Conditional Terminal row
+ * toggles it in LabVIEW (reports/2026-12-03-for-loop-conditional-run.md). Added, it sits at the bottom right inside
+ * the loop, Stop if True, unwired; removed, its wires go with it.
+ */
+export function setConditionalTerminal(g, cat, forId, on) {
+  const terminal = conditionalTerminalOf(g, forId);
+  if (!on) return terminal ? borrar(g, [terminal.id]) : g;
+  if (terminal) return g;
+  const loop = nodoDe(g, forId);
+  const { ancho, alto } = loop.tam;
+  const created = crearNodo(g, cat, "loop-condition", loop.x + ancho - CONDITION_INSET, loop.y + alto - CONDITION_INSET);
+  return cambiarNodo(created.g, created.id, (node) => ({ ...node, dentro: forId }));
+}
+
+/** How far a new conditional terminal sits from a loop's bottom right corner, as crearEstructura places a While's. */
+const CONDITION_INSET = 24;
 
 /**
  * Mete nodos en el cuerpo de una estructura, o los saca al diagrama con

@@ -10,8 +10,8 @@ export const IO_OPERATIONS = [
   "open", "write", "read", "close", "attributes", "changeAttributes", "bytesAtPort",
   "fileOpen", "fileClose", "fileWrite", "fileWriteLines", "fileRead", "fileReadLine", "fileReadLines", "fileSize", "fileMoveToEnd", "fileDelete", "fileName",
   "callLibrary",
-  // The store of globals (DT-116 §4), which a page's Runs on V8 reach here.
-  "globalSlot", "globalRead", "globalWrite", "globalInit",
+  // The store of globals (DT-116 §4), which a page's Runs on V8 reach here, and an open global's front panel (§6).
+  "globalSlot", "globalRead", "globalWrite", "globalInit", "globalChanges",
 ];
 
 /**

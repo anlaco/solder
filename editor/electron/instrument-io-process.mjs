@@ -31,6 +31,13 @@ export function createInstrumentIoProcess({ fork, createChannel, onExit }) {
       child.postMessage({ engineSession: session }, [port1]);
       return port2;
     },
+    /**
+     * The globals whose keys are `keys` left memory (DT-116 §5): their store forgets their values. Nothing to do while
+     * the process is not running, since a new one starts with an empty store.
+     */
+    forgetGlobals(keys) {
+      if (child && keys.length) child.postMessage({ forgetGlobals: keys });
+    },
     /** Ends the I/O process, when Solder quits. */
     stop() {
       child?.kill();

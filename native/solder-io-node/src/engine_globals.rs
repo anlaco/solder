@@ -30,6 +30,14 @@ pub fn global_init(slot: u32, bytes: Buffer) -> bool {
     globals::init(slot, &bytes)
 }
 
+/// How many times the item has changed, which an open front panel of the global compares before reading it; null for
+/// a slot that does not exist. A count past 2^53 would lose its last digits as a JavaScript number, a change missed
+/// only if exactly that many came between two looks.
+#[napi]
+pub fn global_changes(slot: u32) -> Option<f64> {
+    globals::changes(slot).map(|count| count as f64)
+}
+
 /// Every item of the global `global_key` loses its value.
 #[napi]
 pub fn global_forget(global_key: String) {

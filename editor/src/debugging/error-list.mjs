@@ -36,6 +36,15 @@ export const WARNING_DETAILS = {
 
 /** What the Details box says of an unwired input (own words: the capture only fixes what it means). */
 export const UNWIRED_DETAILS = "A required input of this function is not wired, or is wired in a way it cannot accept. Open the Context Help window to see which connections the function needs.";
+/**
+ * What the Details box says of a For Loop's unwired N and conditional terminal (own words; the rows' texts are LabVIEW's,
+ * reports/2026-12-03-for-loop-conditional-run.md Q5, Q7, which the compiler gives).
+ */
+export const FOR_LOOP_TERMINAL_DETAILS = {
+  "loop-count": "This For Loop does not know how many times to run. Wire a number to N, or wire an array to the loop so each of its elements is one iteration.",
+  "loop-condition": "The conditional terminal needs a Boolean to say when the loop stops. Wire one to it, or remove the terminal with Visible Items > Conditional Terminal on the loop's border.",
+};
+
 /** What the Details box says of an array with no element yet (own words; DT-060). */
 export const UNDEFINED_ARRAY_DETAILS = {
   constant: "This array constant has no element, so its type is undefined. Drop a constant inside it to give it one.",
@@ -110,6 +119,12 @@ export function collect({ graph, catalog, resolved, hierarchyErrors = [], compil
     const missing = catalog.puertos(node).in.some((port) => Gr.requerido(graph, node, port) && !wired.has(`${node.id}.${port.name}`));
     if (!missing) continue;
     listedNodes.add(node.id);
+    // A For Loop's N and conditional terminal say what the compiler says, not the general words (it names them, as LabVIEW does).
+    const forLoopProblem = compileErrors.find((error) => error.nodo === node.id && error.motivo.startsWith("For Loop:") && FOR_LOOP_TERMINAL_DETAILS[node.tipo]);
+    if (forLoopProblem) {
+      rows.push({ id: `node.${node.id}`, text: forLoopProblem.motivo, details: FOR_LOOP_TERMINAL_DETAILS[node.tipo], target: { node: node.id } });
+      continue;
+    }
     rows.push({ id: `node.${node.id}`, text: `${nameOf(node.id)}: Contains unwired or bad terminal`, details: UNWIRED_DETAILS, target: { node: node.id } });
   }
 

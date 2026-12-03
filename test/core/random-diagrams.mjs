@@ -59,6 +59,7 @@ export const PLACEMENTS = [
   { name: "beside two Waits", structure: null, waits: true },
   { name: "in a For Loop", structure: "for-loop", waits: false },
   { name: "in a For Loop that is a subplan", structure: "for-loop", waits: true },
+  { name: "in a For Loop of N 5 that its conditional terminal stops at once", structure: "for-loop", waits: false, conditional: true },
   { name: "in a Case", structure: "case-structure", waits: false },
   { name: "in a Case that is a subplan", structure: "case-structure", waits: true },
 ];
@@ -73,14 +74,14 @@ const STRUCTURE = "structure";
  * with the node and port it shows.
  */
 export function buildDiagram(diagram, placement, cat) {
-  const { structure, waits } = placement;
+  const { structure, waits, conditional = false } = placement;
   const inside = structure ? STRUCTURE : undefined;
   const frame = structure === "case-structure" ? TRUE_FRAME : undefined;
   const isBoolean = booleanOutputs(diagram, cat);
   const shown = [];
   const outputTunnels = [];
   const vi = buildOVI(cat, (b) => {
-    if (structure) runOnce(b, structure);
+    if (structure) runOnce(b, structure, conditional);
     // What a node inside reads a control from: the control's own output, or its input tunnel's.
     const controlOutput = new Map();
     for (const control of diagram.controls) {
@@ -118,11 +119,16 @@ function booleanOutputs(diagram, cat) {
 }
 
 /** The structure, set to run its contents once: a For Loop of one turn, or a Case whose selector is TRUE. */
-function runOnce(b, structure) {
+/** Makes the structure run its body once: N = 1, or N = 5 and a conditional terminal TRUE (Stop if True, DT-118). */
+function runOnce(b, structure, conditional) {
   b.loop(STRUCTURE, structure);
   if (structure === "for-loop") {
-    b.node("one turn", "num-const", { value: 1 });
+    b.node("one turn", "num-const", { value: conditional ? 5 : 1 });
     b.wire("one turn.result", `${STRUCTURE}:N.count`);
+    if (!conditional) return;
+    b.conditional(STRUCTURE);
+    b.node("stop at once", "bool-const", { value: true });
+    b.wire("stop at once.result", `${STRUCTURE}:stop.stop`);
   } else {
     b.node("chosen", "bool-const", { value: true });
     b.wire("chosen.result", `${STRUCTURE}:sel.selector`);

@@ -6,12 +6,24 @@
 //! global's default again, as LabVIEW does with a global that left memory (stage 1 Q5).
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, RwLock};
 
-/// One item's value, `None` until a Run gives one.
+/// One item's value, `None` until a Run gives one, and how many times it has changed: an open front panel of the global
+/// asks for the count at the display's pace and copies the bytes only when it moved (DT-116 §6).
 #[derive(Default)]
 struct Slot {
     value: RwLock<Option<Vec<u8>>>,
+    changes: AtomicU64,
+}
+
+impl Slot {
+    /// Sets the value under its write lock and counts the change before the lock is released, so a reader that sees the
+    /// new count never reads the old bytes.
+    fn set(&self, value: &mut Option<Vec<u8>>, new_value: Option<Vec<u8>>) {
+        *value = new_value;
+        self.changes.fetch_add(1, Ordering::Release);
+    }
 }
 
 #[derive(Default)]
@@ -64,8 +76,14 @@ pub fn read_with<T>(number: u32, with: impl FnOnce(&[u8]) -> T) -> Option<T> {
 /// The item's value becomes `bytes`.
 pub fn write(number: u32, bytes: &[u8]) {
     if let Some(slot) = slot(number) {
-        *slot.value.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(bytes.to_vec());
+        let mut value = slot.value.write().unwrap_or_else(|poisoned| poisoned.into_inner());
+        slot.set(&mut value, Some(bytes.to_vec()));
     }
+}
+
+/// How many times the item has changed (written, given its default or forgotten); `None` when the slot does not exist.
+pub fn changes(number: u32) -> Option<u64> {
+    slot(number).map(|slot| slot.changes.load(Ordering::Acquire))
 }
 
 /// The item's value becomes `bytes` only if it has none yet; whether it did. Two Runs that both find no value give
@@ -76,7 +94,7 @@ pub fn init(number: u32, bytes: &[u8]) -> bool {
     if value.is_some() {
         return false;
     }
-    *value = Some(bytes.to_vec());
+    slot.set(&mut value, Some(bytes.to_vec()));
     true
 }
 
@@ -85,7 +103,8 @@ pub fn forget(global_key: &str) {
     let numbers = store().by_global.get(global_key).cloned().unwrap_or_default();
     for number in numbers {
         if let Some(slot) = slot(number) {
-            *slot.value.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+            let mut value = slot.value.write().unwrap_or_else(|poisoned| poisoned.into_inner());
+            slot.set(&mut value, None);
         }
     }
 }
@@ -106,5 +125,18 @@ mod tests {
         assert_eq!(read_with(number, |bytes| bytes.len()), Some(1));
         forget("test/G.ovi");
         assert_eq!(read(number), None);
+    }
+
+    #[test]
+    fn every_change_of_an_item_is_counted_and_a_refused_init_is_not() {
+        let number = slot_of("test/Changes.ovi", "test-signature-changes");
+        assert_eq!(changes(number), Some(0));
+        init(number, &[1]);
+        init(number, &[2]);
+        assert_eq!(changes(number), Some(1));
+        write(number, &[3]);
+        forget("test/Changes.ovi");
+        assert_eq!(changes(number), Some(3));
+        assert_eq!(changes(u32::MAX), None);
     }
 }

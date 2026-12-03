@@ -1602,6 +1602,20 @@ export const TERMINAL_CUENTA = fijo(
   "terminal-bucle",
 );
 
+/**
+ * The count terminal while the For Loop has a conditional terminal (DT-118): a smaller "N" and, at its lower right, a small
+ * box with a red dot (labview-captures/forcond-look/N-before-after.png, reports/2026-12-03-for-loop-conditional-look.md Q2;
+ * the pixels are drawn anew, not copied, and the exact ones are unverified).
+ */
+const PIXELES_N_PEQUENA = { 3: [3, 6], 4: [3, 4, 6], 5: [3, 4, 6], 6: [3, 5, 6], 7: [3, 5, 6], 8: [3, 6] };
+export const TERMINAL_CUENTA_CONDICIONAL = fijo(
+  16,
+  16,
+  `${marcoCaja("#0000ff", 2)}<path d="${Object.entries(PIXELES_N_PEQUENA).flatMap(([y, xs]) => xs.map((x) => `M${x},${y}h1v1h-1z`)).join("")}" fill="#0000ff"/>` +
+    `<rect x="8.5" y="8.5" width="5" height="5" fill="#ffffff" stroke="#000000" stroke-width="1"/><rect x="10" y="10" width="2" height="2" fill="#ff0000"/>`,
+  "terminal-bucle",
+);
+
 /** Los píxeles de la flecha circular de Continue if True, por fila (structures/condicion-continuar.png). */
 const PIXELES_CONTINUAR = { 3: [6, 7, 8], 4: [5, 9], 5: [4], 6: [3, 11], 7: [3, 10, 11, 12], 8: [3, 9, 10, 11, 12, 13], 9: [3, 11], 10: [4, 10], 11: [5, 9], 12: [6, 7, 8] };
 

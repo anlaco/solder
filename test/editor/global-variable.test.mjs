@@ -173,6 +173,12 @@ test("a global's File menu says Global Properties and its Window menu greys Show
   assert.equal(globalMenuVariant("window.front-panel.menu.edit").desactivados.size, 0);
 });
 
+test("while a caller runs, a global's Edit menu greys Make Current Values Default and keeps Reinitialize (2026-12-03 Q1, Q5)", () => {
+  const edit = globalMenuVariant("window.front-panel.menu.edit", { callerRuns: true });
+  assert.deepEqual([...edit.desactivados], ["window.front-panel.menu.edit.make-selected-values-default"]);
+  assert.equal(globalMenuVariant("window.front-panel.menu.file", { callerRuns: true }).desactivados.size, 0);
+});
+
 // ——— Placing a saved global (window report stage 5) ———
 
 test("Select an OVI... on a global places a writing Global Variable on its first item in creation order, not by name", async () => {

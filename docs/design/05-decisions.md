@@ -53,7 +53,8 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [113](#dt-113) | One execution engine, the Solder Runtime in Rust on wasmtime, grown inside Node by bridges | Accepted · stage 0 being built |
 | [114](#dt-114) | The engine addon: wasmtime LTS inside solder-io-node, bridges on the calling thread, the memory wasmtime's and seen by calls in Electron | Accepted · being built |
 | [115](#dt-115) | The way to a WebApp stays open: the host functions without the system in a Rust crate that also compiles to WebAssembly | Accepted · not built |
-| [116](#dt-116) | A Global Variable is an `.ovi` of kind global, read and written by item label; its values live in the engine's store of globals, in Rust | Accepted · not built |
+| [116](#dt-116) | A Global Variable is an `.ovi` of kind global, read and written by item label; its values live in the engine's store of globals, in Rust | Accepted · built |
+| [118](#dt-118) | The For Loop may have a conditional terminal: it stops at N, at an indexed input's end or when its condition stops it, read after each iteration | Accepted · built |
 
 ## The 34 Red decisions
 
@@ -6005,7 +6006,8 @@ from the global's saved defaults and dropped when nothing in memory uses it.**
 - **Status:** Accepted on 2026-11-29 by the developer ("Sí, apruébala"), from the measurements of the same day
   (`labview-captures/reports/2026-11-29-global-variable-behavior.md`, `-global-variable-errors-races.md`) · core
   built 2026-11-29; editor (§9) built 2026-11-30 from `2026-11-30-global-variable-look.md` and `-global-variable-window.md`;
-  a global's open panel showing its values live (§6) and a global dropped with its last user (§5) not built. Step 1.1 of DT-105's order; the host code is new, so it is Rust only ([DT-114](#dt-114), amendment §1).
+  a global's open panel showing its values live (§6) and a global dropped with its last user (§5) built 2026-12-03
+  (amendment of 2026-12-03). Step 1.1 of DT-105's order; the host code is new, so it is Rust only ([DT-114](#dt-114), amendment §1).
 - **Why:** in LabVIEW a global written by one VI is read by another VI that is not its caller, by a subVI and by
   reentrant clones alike (stage 1 Q3, stage 2 Q5), and keeps its value from one Run to the next while it stays in memory
   (Q5). Two Runs in Solder have separate memories ([DT-063](#dt-063)), so the value cannot live in a module's memory: it
@@ -6078,3 +6080,76 @@ from the global's saved defaults and dropped when nothing in memory uses it.**
 | A global's window is a Front Panel alone, "Global N", Ctrl+E and Ctrl+T doing nothing | `test/editor/ovi-registry.test.mjs`, `global-variable.test.mjs` | **Verified** |
 | A caller of an untitled global saves it first and follows its file; Save As moves the global's relative path | `test/editor/unsaved-definitions.test.mjs`, `ovi-paths.test.mjs` | **Verified** |
 | On wasmtime the clocks are Rust's and follow the host's: one thread's real clock is `performance.now()`, a virtual host's time is exact | `test/core/clocks.test.mjs` and every test of times on the virtual host, on wasmtime; each shown to fail with its cell ignored | **Verified** (2026-11-29); a pool's epoch clock against its threads' not compared |
+| An item whose type the compiled flattening and the JavaScript codec lay out differently is found | `test/core/flat-value-codec.test.mjs`: random types and values, byte for byte both ways, 2000 tried; shown to fail with an I8 element read unsigned | **Verified** (2026-12-03) |
+| An open global's panel shows what Runs write, copies bytes only when the count of changes moved, writes what is typed, never overwrites the store before its first look, and keeps a value typed while a look waits | `test/editor/global-panel-store.test.mjs`; the last shown to fail without its guard | **Verified** (2026-12-03) |
+| A global leaves memory when no entry and no open OVI's hierarchy refers to it, and not before | `test/editor/global-memory.test.mjs`; the store's count of changes in `globals.rs`'s Rust test | **Verified** (2026-12-03) |
+
+### Amendment of 2026-12-03: the open panel as a client of the store, and when a global leaves memory
+
+Measured the same day (`labview-captures/reports/2026-12-03-global-panel-store.md`); the codec chosen by the developer
+("Dale A", after a table of both ways: a codec in JavaScript or a wasm module of the panel).
+
+1. **The flat form has a JavaScript codec** (`core/runtime/flat-value-codec.mjs`) beside the compiled one
+   (`core/compiler/flat-values.mjs`), for clients that show values: an open global's panel now, and the Solder Runtime's
+   HTML panels later, which receive binary data from the engine (DT-113 §1). The compiled flattening is the reference;
+   a property test runs random types through both and fails at the first byte that differs.
+2. **An open global's panel is a client of the store** (`editor/src/window/global-panel-store.mjs`,
+   `global-panel-link.mjs`): over a port to the I/O process it looks at each item every 50 ms (LabVIEW's pace
+   unmeasured), asking only the item's count of changes (`globalChanges`, a counter per slot in `globals.rs`, raised
+   under the slot's write lock) and copying its bytes when the count moved. An item with no value gets the panel's,
+   as a global enters memory when its panel opens (Q2, §5); one with a value is shown (Q2: opened after a write, the
+   panel shows 11, not its default 3). What is typed or operated there, Reinitialize Values to Default included, is
+   written into the store and a running caller reads it on its next read (Q1, Q5); it never marks the global modified
+   (Q1). Nothing is written before the panel's first look, so opening a panel never overwrites what a Run wrote.
+   While a caller runs, the global's panel is locked as a running OVI's (it already was: a caller's Run reserves its
+   hierarchy); Reinitialize Values to Default still writes the defaults, as values, not as an edit, and Make Current
+   Values Default is greyed (Q1, Q5).
+3. **A global leaves memory at once** when no entry of the registry (open, or closed with Defer Decision) and no open
+   OVI's hierarchy refers to it (`editor/electron/global-memory.mjs`): LabVIEW unloaded it as soon as its last panel
+   closed (Q4; the one to two minutes of 2026-11-29 Q5 were ActiveX references), and an open panel alone keeps it
+   (Q3). The main process tells the I/O process the keys that left, and its store forgets them.
+4. **Found on the way and fixed:** a cluster control with an array inside lost the array when a Run started (the
+   runtime wrote the panel's value of the array as a number over its handle; `test/core/clusters.test.mjs`).
+5. **Not done:** Undo of a typed value and the store (unmeasured); a global saved under a new key starts its items from the values its panel
+   shows, while a caller's next Run follows the new key (LabVIEW unmeasured).
+
+## DT-118
+
+**A For Loop may have a conditional terminal, added and removed by its border's Visible Items ▸ Conditional Terminal.
+With one, the loop turns min(N, the length of each auto-indexed input, the first iteration whose condition stops it)
+times; the condition is read at the end of each iteration, so the iteration that stops runs. N stays required.**
+
+- **Status:** Accepted on 2026-12-03 (proposed the same day, from the measurements of the same day
+  (`labview-captures/reports/2026-12-03-for-loop-conditional-run.md`, `-for-loop-conditional-look.md`)) · core and
+  editor built 2026-12-03, tried in the editor (`-for-loop-conditional-editor-try.md`). Step 1.1 of DT-105's order. Numbered 118 because DT-117 is on `main`.
+- **Why:** LabVIEW's For Loop stops early this way (run report Q1–Q8), and Solder's While Loop already has the same
+  terminal, so the model, the compiler and the editor reuse it rather than add a second kind.
+
+### Decision
+
+1. **The model.** The terminal is the While Loop's `loop-condition` node, inside the For Loop, with the same modes
+   (Stop if True by default, Continue if True). `setConditionalTerminal(g, cat, forId, on)` adds it unwired or removes
+   it with its wires; `conditionalTerminalOf` finds it.
+2. **The file.** A For Loop that has it says `"conditional": true` (format version 13); its mode and its wire are
+   written as a While Loop's (`condition-mode`, `<loop>.condition`). A file of version 12 opens unchanged.
+3. **The compiler.** A For Loop turns again while i < N and, with the terminal, while its condition does not stop it;
+   N ≤ 0 runs nothing, so the condition's code never runs then (Q2). Output tunnels hold only the iterations that ran
+   and a Last Value tunnel the last one's value, or the default when none ran (Q8).
+4. **Errors**, with LabVIEW's words: "For Loop: Conditional terminal is not wired" (Q7) and, for an unwired N with no
+   indexed input, conditional terminal or not, "For Loop: N is not wired, and there are no indexing inputs." (Q5; this
+   replaces Solder's general words for that case).
+5. **The editor** (look report): the row is in Visible Items ▸, checked while the terminal exists and greyed while it
+   is wired (it cannot be removed then, Q4); the terminal is 16 × 16 and ends 15 px before the frame's right and
+   bottom lines, 36 px from the loop's box corner, and keeps that place on resize (Q2, Q5); it is drawn and menued as the While Loop's (Q3); the N terminal
+   shows a smaller "N" with a stop mark at its lower right while the terminal exists (Q2).
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| Iterations are the minimum of N, the indexed inputs and the stopping iteration, which runs; N ≤ 0 runs none; Continue if True | `test/core/for-loop-conditional.test.mjs`; half of it shown to fail with the condition ignored | **Verified** (2026-12-03) |
+| An unwired terminal and an unwired N give LabVIEW's words | The same tests | **Verified** |
+| The file keeps the terminal, its mode and wire, valid against `qvi.schema.json`; version 12 opens unchanged | The same tests, `test/end-to-end/format-versions.test.mjs` | **Verified** |
+| Random diagrams compute the same inside a For Loop its conditional terminal stops at once | `test/core/compiler-properties.test.mjs`, placement of its own (500 diagrams tried) | **Verified**; it does not check where the loop stops |
+| The Visible Items row is unchecked, ticked, greyed while wired; adding and removing are one undo step each; the terminal's place and its keeping on resize; N's glyph; the Error List rows | `test/editor/for-loop-conditional.test.mjs`; each shown to fail with its piece removed | **Verified** (2026-12-03); the place's 36 px not tried again by hand |
+

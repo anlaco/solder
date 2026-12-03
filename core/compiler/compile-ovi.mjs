@@ -207,6 +207,16 @@ export function compileOVI(withDecorations, cat, module, asSubOVI, instanceKey, 
   return { clumps, controles, indicadores };
 }
 
+/**
+ * LabVIEW's Error List words for a For Loop's unwired terminal (reports/2026-12-03-for-loop-conditional-run.md Q5, Q7),
+ * or undefined for any other node. A While Loop's unwired condition keeps the general words: LabVIEW's are unmeasured.
+ */
+function forLoopTerminalProblem(g, node) {
+  if (node.tipo === "loop-count") return "For Loop: N is not wired, and there are no indexing inputs.";
+  const isForLoopCondition = node.tipo === "loop-condition" && g.nodos.find((loop) => loop.id === node.dentro)?.tipo === "for-loop";
+  return isForLoopCondition ? "For Loop: Conditional terminal is not wired" : undefined;
+}
+
 /** Why an OVI that `ejecutable` refuses cannot run: its broken wires, required inputs left unwired and untyped arrays. */
 function whyNotRunnable(g, cat, resueltos) {
   const errores = [...resueltos.cables.entries()].filter(([, c]) => c.roto).map(([id, c]) => ({ cable: id, motivo: c.roto }));
@@ -214,7 +224,7 @@ function whyNotRunnable(g, cat, resueltos) {
   for (const n of g.nodos) {
     if (cat.bloque(n.tipo).panel) continue;
     for (const p of cat.puertos(n).in) {
-      if (requerido(g, n, p) && !llegan.has(`${n.id}.${p.name}`)) errores.push({ nodo: n.id, motivo: `"${n.label?.text ?? n.name}" is missing a wire on its input "${p.label ?? p.name}".` });
+      if (requerido(g, n, p) && !llegan.has(`${n.id}.${p.name}`)) errores.push({ nodo: n.id, motivo: forLoopTerminalProblem(g, n) ?? `"${n.label?.text ?? n.name}" is missing a wire on its input "${p.label ?? p.name}".` });
     }
   }
   // DT-060: an array with no element has no type to emit, nor has whatever receives it.

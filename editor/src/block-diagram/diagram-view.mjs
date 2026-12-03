@@ -340,6 +340,11 @@ export const MEDIDAS_ESTRUCTURA = {
   terminal: 16, // «i», «N» y la condición
   izquierdaI: 10, // de la izquierda del bucle a «i»
   sobreElPie: 26, // de arriba de «i» y de la condición al pie del bucle
+  // The conditional terminal of a For Loop: its top left is this far from the loop's box's bottom right corner, both
+  // ways. LabVIEW's 16 × 16 box ends 15 px before the frame's black line (reports/2026-12-03-for-loop-conditional-
+  // look.md Q2, Q5), and that line is 5 px inside the box, before the two shadow lines: 5 + 15 + 16 = 36. Tried in the
+  // editor against LabVIEW's crop on the same loop (reports/2026-12-03-for-loop-conditional-editor-try.md).
+  condicionDelFor: 36,
   asa: 6, // las asas de estirar: cuadritos azules de 6 × 6 metidos en las esquinas y en el centro de los lados
 };
 /** Tamaño de cada nodo del borde de una estructura. */
@@ -1706,7 +1711,7 @@ function glifoBorde(n, resueltos, g) {
   const color = (tipo) => aspecto(tipo ?? "number").color;
   switch (n.tipo) {
     case "loop-iteration": return G.TERMINAL_ITERACION;
-    case "loop-count": return G.TERMINAL_CUENTA;
+    case "loop-count": return g && Gr.conditionalTerminalOf(g, n.dentro) ? G.TERMINAL_CUENTA_CONDICIONAL : G.TERMINAL_CUENTA;
     case "loop-condition": return G.terminalCondicion(n.config?.mode ?? "stop-if-true");
     case "case-selector": {
       // Verde sin cablear; con un cable, el color de lo que lleva (un decimal pasa a entero: azul).

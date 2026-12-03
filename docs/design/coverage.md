@@ -24,7 +24,7 @@
 | Area | Covered | |
 |------|---------|---|
 | Language and types | 14 / 25 (56 %) | `██████░░░░` |
-| Structures | 11 / 22 (50 %) | `█████░░░░░` |
+| Structures | 13 / 22 (59 %) | `██████░░░░` |
 | Execution | 8 / 15 (53 %) | `█████░░░░░` |
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
@@ -35,7 +35,7 @@
 | Functions palette | 217 / 563 (39 %) | `████░░░░░░` |
 | Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 230 / 669 (34 %) | `███░░░░░░░` |
-| Right-click menus | 801 / 2837 (28 %) | `███░░░░░░░` |
+| Right-click menus | 802 / 2837 (28 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -72,7 +72,7 @@
 
 - [x] While Loop, with Stop if True and Continue if True
 - [x] For Loop, with its count terminal
-- [ ] For Loop with a conditional terminal
+- [x] For Loop with a conditional terminal
 - [ ] Parallel For Loop iterations
 - [x] Shift registers
 - [ ] Stacked shift registers (several elements)
@@ -90,7 +90,7 @@
 - [ ] In Place Element Structure
 - [x] Feedback Node
 - [x] Local variables
-- [ ] Global variables
+- [x] Global variables
 - [ ] Structure auto-grow
 
 ### Execution
@@ -358,5 +358,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 801 / 2837 (28 %) | `███░░░░░░░` |
+| Every right-click menu captured | 802 / 2837 (28 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

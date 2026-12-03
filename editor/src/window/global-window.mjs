@@ -16,8 +16,18 @@ const MENU = "window.front-panel.menu";
 const GREYED_ROWS = [`${MENU}.window.show-block-diagram`, `${MENU}.window.tile-left-and-right`, `${MENU}.window.tile-up-and-down`];
 const RENAMED_ROWS = new Map([[`${MENU}.file.vi-properties`, "Global Properties"]]);
 
-/** The variant (as the menus merge them, debug-view.mjs `mergeVariants`) of the menu `menuId` of a global's window. */
-export function globalMenuVariant(menuId) {
+/**
+ * While a caller runs, the global's panel is locked as a running OVI's: Make Current Values Default is greyed, and
+ * Reinitialize Values to Default stays, writing the defaults into the store (reports/2026-12-03-global-panel-store.md Q1, Q5).
+ */
+const GREYED_WHILE_A_CALLER_RUNS = [`${MENU}.edit.make-selected-values-default`];
+
+/**
+ * The variant (as the menus merge them, debug-view.mjs `mergeVariants`) of the menu `menuId` of a global's window;
+ * `callerRuns`, whether an OVI that uses the global is running.
+ */
+export function globalMenuVariant(menuId, { callerRuns = false } = {}) {
   const inMenu = (rowId) => rowId.startsWith(`${menuId}.`) && !rowId.slice(menuId.length + 1).includes(".");
-  return { desactivados: new Set(GREYED_ROWS.filter(inMenu)), rotulos: new Map([...RENAMED_ROWS].filter(([rowId]) => inMenu(rowId))) };
+  const greyed = callerRuns ? [...GREYED_ROWS, ...GREYED_WHILE_A_CALLER_RUNS] : GREYED_ROWS;
+  return { desactivados: new Set(greyed.filter(inMenu)), rotulos: new Map([...RENAMED_ROWS].filter(([rowId]) => inMenu(rowId))) };
 }

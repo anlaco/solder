@@ -27,7 +27,7 @@ export function globalVariablePorts(node, direction) {
 export const globalsOf = (graph) => graph.nodos.filter((node) => node.tipo === GLOBAL_VARIABLE);
 
 /** The top-level panel objects of global `{ g, cat }`: its controls and indicators, never a cluster's elements (Q2). */
-const panelObjectsOf = ({ g, cat }) => g.nodos.filter((node) => cat.bloque(node.tipo)?.panel && node.label?.text !== undefined);
+export const panelObjectsOf = ({ g, cat }) => g.nodos.filter((node) => cat.bloque(node.tipo)?.panel && node.label?.text !== undefined);
 
 /** The panel object of global `global` whose label is `item`, or undefined (a renamed item is not followed, stage 2 Q1c). */
 export const itemObject = (global, item) => (item == null ? undefined : panelObjectsOf(global).find((node) => node.label.text === item));

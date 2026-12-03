@@ -21262,9 +21262,8 @@
     {
       "id": "context.for-loop.visible-items",
       "etiqueta": "Visible Items",
-      "estado": "todo",
-      "labview": "Which parts of the structure are shown.",
-      "necesita": "etiquetas",
+      "estado": "built",
+      "prueba": "test/editor/for-loop-conditional.test.mjs::the_conditional_terminal_row_is_ticked_and_greyed_while_wired",
       "captura": "structures/menu-for-loop.png"
     },
     {
@@ -21286,9 +21285,8 @@
     {
       "id": "context.for-loop.visible-items.conditional-terminal",
       "etiqueta": "Conditional Terminal",
-      "estado": "todo",
-      "labview": "Adds a conditional terminal to the For Loop, to stop it before reaching the count.",
-      "necesita": "diagrama",
+      "estado": "built",
+      "prueba": "test/editor/for-loop-conditional.test.mjs::the_conditional_terminal_row_is_ticked_and_greyed_while_wired",
       "captura": "structures/menu-for-loop.png",
       "separado": true
     },

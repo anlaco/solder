@@ -9,6 +9,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- The For Loop's conditional terminal (DT-118), as measured in LabVIEW: Visible Items ▸ Conditional Terminal on the
+  loop's border adds it, and the loop stops at N, at the end of an indexed input or after the iteration whose condition
+  stops it, whichever comes first; Stop if True or Continue if True, and N's terminal shows it. An unwired terminal
+  and an unwired N break the OVI with LabVIEW's messages. OVIs are saved as format version 13.
 - Global variables run in the core (DT-116), as measured in LabVIEW: a global is an `.ovi` of kind global (format
   version 12), and a Global Variable node reads or writes one of its controls or indicators by label. Its value is one
   for every Run, subOVI and clone, starts at the global's saved default and is not reset when a Run starts; it is kept
@@ -18,7 +22,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   on the Structures palette, drawn as in LabVIEW (its globe, its item, black when the item is gone, faded when the
   global's file is missing), with its menu: Select Item, Change To Read or Write, Create, Open Front Panel (a new
   untitled global for a node with none), Remove and Rewire, and its label. Select an OVI... on a global places a node
-  writing its first item. An OVI that uses an untitled global asks to save it first, and then follows its file.
+  writing its first item. An OVI that uses an untitled global asks to save it first, and then follows its file. A
+  global's open Front Panel shows its values live while OVIs write them, and what is typed there is what the OVIs read;
+  a global forgets its values and starts again from its defaults once nothing open uses it.
+- Fixed: a cluster control with an array inside lost the array when the OVI ran, so the diagram saw it empty.
 - Local variables run in the core (DT-111), as measured in LabVIEW: a local writes its control so that the terminal,
   the panel and the next Run see the new value; it reads an indicator's last value, which a Run does not reset; it
   writes a chart's history; and in a subOVI the local and the terminal share one value. A Boolean with a latch action

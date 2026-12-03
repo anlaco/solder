@@ -17,7 +17,7 @@
 // and `registro.right` inside and `bucle.registro` outside, and `bucle.i`,
 // `bucle.condition` and `bucle.N` for the loop's terminals.
 
-import { ambitoDe, crearEstructura, crearNodo, esSuelto, marcoDe, nuevo } from "./graph.mjs";
+import { ambitoDe, crearEstructura, crearNodo, esSuelto, marcoDe, nuevo, setConditionalTerminal } from "./graph.mjs";
 import { DEFAULT_PATTERN } from "./connector-patterns.mjs";
 import { FREE_LABEL, isFreeLabel } from "./free-label.mjs";
 import { storedClusterConfig, withDerivedCluster } from "./user-cluster.mjs";
@@ -28,7 +28,7 @@ import { checkScalarValue, specialNumbersAsText, valueFromFile } from "./constan
 const freeLabelToFile = (n, place, inside, frame) => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto });
 const freeLabelSize = (label) => (label.width === undefined ? undefined : limpio({ ancho: label.width, alto: label.height }));
 
-export const VERSION = 12;
+export const VERSION = 13;
 
 /** Solder's own numbering of 4-2-2-4's cells in version 1: 0–3 the left column down, 4–7 the middle, 8–11 the right column down. */
 const VERSION_1_PATTERN = "4-2-2-4";
@@ -107,12 +107,15 @@ const withDisplayStylesVersion = (vi) => ({ ...vi, solder: 11 });
 /** Version 11 → 12 (DT-116): an `.ovi` may say `"kind": "global"`, a global. Optional: nothing to change. */
 const withGlobalsVersion = (vi) => ({ ...vi, solder: 12 });
 
+/** Version 12 → 13 (DT-118): a For Loop may say `"conditional": true`, its conditional terminal. Optional: nothing to change. */
+const withConditionalForLoopsVersion = (vi) => ({ ...vi, solder: 13 });
+
 /**
  * The format is frozen from 0.4.0-beta on (DT-055, spec/02 §4.1): a change to it raises VERSION and adds here the
  * function that turns a file of the version before into one of the new version, so every file a released Solder
  * saved still opens. `MIGRATIONS[n - 1]` migrates version n to n + 1.
  */
-export const MIGRATIONS = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion];
+export const MIGRATIONS = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion];
 
 /** A file of an older version brought up to `version`, one migration after another. */
 export function migrar(vi, migrations = MIGRATIONS, version = VERSION) {
@@ -227,12 +230,15 @@ export function escribir(g, cat) {
         .map((k) => limpio({ name: k.name, dir: k.tipo === "tunnel-in" ? "in" : "out", indexed: k.config?.indexado || undefined, "use-default": k.config?.["use-default"] || undefined }));
       const registros = hijos.filter((k) => k.tipo === "shift-register-left").map((k) => ({ name: k.name }));
       const modo = hijos.find((k) => k.tipo === "loop-condition")?.config?.mode;
+      // A For Loop's conditional terminal is optional, so the file says when it has one (DT-118).
+      const conditional = n.tipo === "for-loop" && hijos.some((k) => k.tipo === "loop-condition");
       const caso = n.tipo === "case-structure";
       const secuencia = n.tipo === "flat-sequence" || n.tipo === "stacked-sequence";
       ambito(n.dentro, n.marco).structures.push(
         limpio({
           name: n.name,
           kind: n.tipo,
+          conditional: conditional || undefined,
           "condition-mode": modo && modo !== "stop-if-true" ? modo : undefined,
           "case-insensitive": (caso && n.config?.caseInsensitive) || undefined,
           tunnels: tunnels.length ? tunnels : undefined,
@@ -424,6 +430,7 @@ export function leer(datos, cat) {
       const r = crearEstructura(g, cat, e.kind, d.x ?? 0, d.y ?? 0, d.w ?? 200, d.h ?? 150);
       g = r.g;
       cambiar(r.id, (n) => limpio({ ...n, name: e.name, dentro, marco, label: d.label ? { text: d.label.text } : undefined, etiqueta: d["label-offset"] }));
+      if (e.conditional && e.kind === "for-loop") g = setConditionalTerminal(g, cat, r.id, true);
       const caso = e.kind === "case-structure";
       const conMarcos = caso || e.kind === "flat-sequence" || e.kind === "stacked-sequence";
       if (conMarcos) {

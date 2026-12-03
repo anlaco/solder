@@ -9,7 +9,7 @@
 // gates other than what is imported into it (DT-039, decision 4). The editor's
 // worker and the command line, in Node, use it the same way.
 
-import { NUMERICOS, flattenArrayValue, nestArrayValue, representacion } from "../model/types.mjs";
+import { NUMERICOS, flattenArrayValue, nestArrayValue } from "../model/types.mjs";
 import {
   EMPTY_PATH, arrayOfStringsToPath, buildPath, decodePath, encodePath, hostPathRules, isEmptyPath, pathFromText, pathToArrayOfStrings, pathToText, pathsEqual, stripPath,
 } from "../model/paths.mjs";
@@ -19,6 +19,7 @@ import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
 import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { wasmTypeOf } from "../compiler/wasm-types.mjs";
+import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { mensaje as mensajeDeError } from "./error-codes.mjs";
 import { aEntero64, cientifica, fraccionaria, noFinito, rellenar, separar } from "./number-text.mjs";
 import { formatIntoString, scanFromString } from "./format-string.mjs";
@@ -135,16 +136,6 @@ export const CADENAS = {
   },
 };
 
-/** El valor de un control, en la forma que espera el módulo. */
-function aWasm(v, tipo) {
-  if (tipo === "boolean") return v ? 1 : 0;
-  const vt = wasmTypeOf(tipo);
-  // A BigInt is kept as it is: through a JavaScript number an I64 would lose its last digits.
-  if (vt === "i64") return typeof v === "bigint" ? BigInt.asIntN(64, v) : BigInt(Math.round(Number(v ?? 0)));
-  if (vt === "i32") return Math.round(Number(v ?? 0)) | 0;
-  return Number(v ?? 0);
-}
-
 /** The bytes before an array's elements in its block: the size of each dimension, up to two (DT-044). */
 const ARRAY_HEADER_BYTES = 8;
 /** The DataView methods that read and write each integer element. */
@@ -152,15 +143,6 @@ const INTEGER_ACCESSORS = {
   i8: ["getInt8", "setInt8"], i16: ["getInt16", "setInt16"], i32: ["getInt32", "setInt32"], i64: ["getBigInt64", "setBigInt64"],
   u8: ["getUint8", "setInt8"], u16: ["getUint16", "setInt16"], u32: ["getUint32", "setInt32"], u64: ["getBigUint64", "setBigInt64"],
 };
-
-/** Lo que escribe el módulo en un indicador, como número de JavaScript o booleano. */
-function deWasm(v, tipo) {
-  if (tipo === "boolean") return v !== 0;
-  const r = representacion(tipo);
-  if (typeof v === "bigint") return Number(r === "u64" ? BigInt.asUintN(64, v) : v);
-  if (r === "u32") return v >>> 0;
-  return NUMERICOS[r]?.entero ? v | 0 : v;
-}
 
 /** Las funciones del Expression Node que el compilador importa. */
 const funcionesMath = Object.fromEntries(
@@ -252,6 +234,8 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
       const x = elementValueIn(v, index, c.nombre);
       const a = dir + c.off;
       if (c.disposicion) ponerCluster(a, c.disposicion, x);
+      // An array element's place holds its handle, as readClusterField reads it: never a number.
+      else if (c.array) ponerArray(a, c.array.elemento, x, c.array.dims);
       else if (c.tipo === "string") ponerCadena(a, x);
       else {
         const m = memoria();
