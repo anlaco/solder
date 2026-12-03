@@ -26,11 +26,12 @@ function partir(x) {
 }
 
 /**
- * Las funciones de la ayuda contextual del Expression Node, con su número de
- * argumentos. `wasm`, la instrucción que la calcula; sin ella, `js`, que el
- * compilador importa del módulo `math`. Comprobados en LabVIEW: sinc(x) =
- * sin(x)/x; int redondea al par; intrz trunca; mod y rem truncan los dos, como
- * `%`; getexp y getman parten en base 2 (-2.5 → 1 y -1.25).
+ * The functions of the Expression Node's context help, with their number of arguments. `wasm` is the instruction that
+ * computes one; without it the runtime library computes it inside the module, correctly rounded (`fn_<name>`,
+ * native/solder-library/src/math_exports.rs, DT-123), and `js` is the reference the tests and `evaluar` use; `host`
+ * names the import of what only the computer gives (a random number). Measured in LabVIEW: sinc(x) = sin(x)/x; int
+ * rounds to even; intrz truncates; mod and rem both truncate, as `%`; getexp and getman split in base 2 (-2.5 → 1 and
+ * -1.25).
  */
 export const FUNCIONES = {
   abs: { args: 1, wasm: "f64.abs" },
@@ -59,7 +60,7 @@ export const FUNCIONES = {
   max: { args: 2, wasm: "f64.max" },
   min: { args: 2, wasm: "f64.min" },
   mod: { args: 2, js: (x, y) => x % y },
-  rand: { args: 0, js: Math.random },
+  rand: { args: 0, host: "random", js: Math.random },
   rem: { args: 2, js: (x, y) => x % y },
   sec: { args: 1, js: (x) => 1 / Math.cos(x) },
   sign: { args: 1, js: Math.sign },

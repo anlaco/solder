@@ -6278,6 +6278,7 @@ numbers— is computed inside the module, in WebAssembly, on whatever engine run
 - The algorithm of the mathematical functions: **correctly rounded** (as CORE-MATH computes them), chosen by the main
   session on the developer's standing rule of the most powerful option nearest LabVIEW: the closest to the true value
   and so, presumably, to LabVIEW's (unverified). V8's fdlibm and Rust's `libm` each miss the last digit somewhere.
+  Built by [DT-123](#dt-123).
 - Whether a library compiled to WebAssembly is joined or the functions are emitted by the compiler: decided per family.
 
 ## DT-121
@@ -6357,3 +6358,46 @@ reads its files so that no number is rounded.**
    tags Inf and NaN, so it comes back a BigInt.
 5. **Ring items** keep their values as numbers, as the schema has them; a ring compares them with a BigInt value by
    its number (`holdsValue`).
+
+## DT-123
+
+**The mathematical functions a compiled OVI calls are CORE-MATH's, correctly rounded, compiled from its C sources into
+Solder's runtime library with wasi-sdk's clang.**
+
+- **Status:** Accepted on 2026-12-03 by the developer ("Si dale", to installing wasi-sdk and compiling CORE-MATH, the
+  main session's recommendation over porting CORE-MATH to Rust by hand or using Rust's `libm`). Built the same day.
+- **Why:** [DT-120](#dt-120) chose correct rounding: the result is the double nearest to the exact value, the same on
+  every engine and the closest to any other correct implementation. CORE-MATH (Inria, MIT) is the reference
+  implementation of it; it is C, and nothing in pure Rust covers these functions (Rust's `libm` has only `cbrt`
+  correctly rounded). Rust has no C compiler for wasm32; wasi-sdk is the WebAssembly project's own clang with C's
+  headers.
+
+### Decision
+
+1. **The sources** of the 19 functions used (acos, acosh, asin, asinh, atan, atanh, cos, cosh, exp, expm1, log, log1p,
+   log10, log2, sin, sinh, tan, tanh, pow) are vendored unchanged in `native/solder-library/core-math/`, upstream
+   commit `85430b3e` as `core-math-sys` 1.4.0 vendors it, with their licence.
+2. **The build** (`native/solder-library/build.rs`) compiles them with wasi-sdk's clang (`WASI_SDK_PATH`, by default
+   `~/.local/share/wasi-sdk`; wasi-sdk 34 was installed there on 2026-12-03) for `wasm32-wasip1`, whose objects are
+   plain wasm32, and for the host with its own compiler so the library's tests run. Only who rebuilds the library
+   needs wasi-sdk: its bytes are committed (DT-121).
+3. **No C library in the module.** WebAssembly rounds to nearest and keeps no exception flags: `core-math/wasm/fenv.h`
+   gives the other modes and flags values the branches never meet, and `core-math/wasm/libc.c` the few functions
+   named (the rounding mode is always to nearest; pow's report of a worst case its proofs exclude traps). `fma` and
+   `round` come from Rust's `compiler_builtins`, and the 128-bit integer helpers too.
+4. **The exports** (`src/math_exports.rs`) are named as the imports they replace (`fn_<name>`, `fn_pow` for `**`);
+   the compiler calls them through the library (`callRuntimeLibrary`). `fn_pow` gives NaN for a NaN in either
+   argument (NaN ** 0 included) and for (±1) ** ±Inf, where C's pow gives 1, as LabVIEW does (measured for the
+   Expression Node and Power Of X, `labview-captures/reports/2026-12-03-pow-edges.md`). cot, csc and sec are reciprocals of the
+   correctly rounded tan, sin and cos (rounded twice); sinc is sin(x)/x; mod and rem are `fmod`, exact; getexp and
+   getman split the double's bits (the JavaScript split gave a mantissa of 0 for the largest double). Only `random`
+   stays an import: its entropy is the computer's.
+5. **Tested** by `test/core/math-library.test.mjs` against `test/core/exact-math.mjs`, a reference in 400-bit BigInt
+   fixed point independent of CORE-MATH and V8: every result is the nearest double, on both engines; V8's Math is
+   shown to miss it on some arguments, and a non-correctly-rounded sinh put in for a moment fails the test.
+
+### Open
+
+- The library's static data (228 KB, mostly CORE-MATH's tables) is joined whole into any module that calls any
+  library function, a path function included; joining only the data of the functions reached would make those modules
+  smaller.

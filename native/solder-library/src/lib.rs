@@ -7,6 +7,7 @@
 
 extern crate alloc;
 
+pub mod math_exports;
 pub mod memory;
 pub mod paths;
 pub mod text;

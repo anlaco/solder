@@ -9,6 +9,11 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- The Expression Node's mathematical functions (sin, cos, tan, their inverses and hyperbolic forms, exp, expm1, ln,
+  lnp1, log, log2, cot, csc, sec, sinc, getexp, getman, mod, rem, sign) and `**` are computed inside the compiled OVI,
+  correctly rounded: each result is the double nearest to the exact value, the same on every engine (DT-123). They
+  were JavaScript's, which misses the last digit on some arguments. getexp and getman of the largest double gave a
+  mantissa of 0, and NaN ** 0 gave 1 where LabVIEW gives NaN.
 - An I64 or U64 keeps every digit outside the compiled OVI (DT-122): indicators, arrays and clusters showed values
   past 2⁵³ rounded (an I64 9007199254740993 as …992, the largest U64 as 18446744073709552000), typing into a 64-bit
   control or constant rounded them too, and a U64 array constant past I64's range was compiled as 0. A 64-bit value is

@@ -4,6 +4,7 @@
 // the module (DT-120) is no import any more: it is counted apart, as done. `--json` prints the counts as JSON, for a
 // test or another script.
 
+import { FUNCIONES } from "../core/compiler/expression-parser.mjs";
 import { HOST_IMPORTS } from "../core/compiler/host-imports.mjs";
 import { ARRAY_FUNCTION_NAMES } from "../core/compiler/array-functions.mjs";
 import { RUNTIME_LIBRARY } from "../core/compiler/library/runtime-library.mjs";
@@ -30,6 +31,8 @@ const PATH_FUNCTIONS = ["build_path", "strip_path", "path_to_string", "string_to
 const MOVED_INSIDE = {
   arr: ARRAY_FUNCTION_NAMES.filter((name) => name.startsWith("a_")),
   pth: PATH_FUNCTIONS.filter((name) => RUNTIME_LIBRARY.exports.has(name)),
+  // The Expression Node's functions and x ** y, the former `fn_<name>` and `pow` imports (DT-123).
+  math: [...Object.entries(FUNCIONES).filter(([, f]) => f.js && !f.host).map(([name]) => `fn_${name}`), "pow"],
 };
 
 /** Every import and every piece, native or bridged, with the counts by family; what moved inside counts as done. */

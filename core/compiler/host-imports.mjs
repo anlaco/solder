@@ -5,7 +5,6 @@
 // order is the module's import section, so a function's index is its position here. The field names (`modulo`,
 // `nombre`, `params`, `results`) are read by the encoder and the runtime, so they stay.
 
-import { FUNCIONES } from "./expression-parser.mjs";
 
 /**
  * What the module imports from its host, always in this order: the string, array and math functions
@@ -35,12 +34,8 @@ export const HOST_IMPORTS = [
   ...["dec", "hex", "oct"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "f64", "i32", "i32"], results: [] })),
   ...["frac", "exp", "eng"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "f64", "i32", "i32", "i32"], results: [] })),
   ...["leer_dec", "leer_hex", "leer_oct", "leer_frac"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "i32"], results: ["f64"] })),
+  // A random number, from the computer; the mathematical functions are the runtime library's (DT-123).
   { modulo: "math", nombre: "random", params: [], results: ["f64"] },
-  { modulo: "math", nombre: "pow", params: ["f64", "f64"], results: ["f64"] },
-  // The Expression Node's functions that WebAssembly lacks, with their number of arguments.
-  ...Object.entries(FUNCIONES)
-    .filter(([, f]) => f.js)
-    .map(([nombre, f]) => ({ modulo: "math", nombre: `fn_${nombre}`, params: Array(f.args).fill("f64"), results: ["f64"] })),
   // The millisecond timer (U32), the Run's clock for timers (the host's, virtual in the reference
   // traces) and the real clock in milliseconds for the budget of a loop's iterations. The waits,
   // yields, subplans and subOVI turns are the module's own scheduler (pool-scheduler.mjs).

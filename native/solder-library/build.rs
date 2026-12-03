@@ -1,0 +1,39 @@
+//! Compiles the CORE-MATH functions (core-math/, DT-123) into the library. For wasm32 with wasi-sdk's clang, found at
+//! `WASI_SDK_PATH` or `~/.local/share/wasi-sdk`, with WASI's headers and core-math/wasm/; for the host, with the
+//! host's C compiler, so the library's own tests run.
+
+use std::path::{Path, PathBuf};
+
+const FUNCTIONS: [&str; 19] = [
+    "acos", "acosh", "asin", "asinh", "atan", "atanh", "cos", "cosh", "exp", "expm1", "log", "log1p", "log10", "log2",
+    "sin", "sinh", "tan", "tanh", "pow",
+];
+
+fn wasi_sdk() -> PathBuf {
+    std::env::var_os("WASI_SDK_PATH").map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(std::env::var_os("HOME").expect("HOME is set")).join(".local/share/wasi-sdk")
+    })
+}
+
+fn main() {
+    let sources = Path::new("core-math");
+    println!("cargo:rerun-if-changed={}", sources.display());
+    println!("cargo:rerun-if-env-changed=WASI_SDK_PATH");
+    let mut build = cc::Build::new();
+    for function in FUNCTIONS {
+        build.file(sources.join("binary64").join(function).join(format!("{function}.c")));
+    }
+    build.opt_level(2).warnings(false).flag_if_supported("-Wno-ignored-pragmas");
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("wasm32") {
+        let sdk = wasi_sdk();
+        build
+            .compiler(sdk.join("bin/clang"))
+            .archiver(sdk.join("bin/llvm-ar"))
+            .include(sources.join("wasm"))
+            // WASI's headers refuse any other target; the objects are plain wasm32 all the same, and call nothing of
+            // WASI (core-math/wasm/libc.c gives them the little of C's library they name).
+            .flag("--target=wasm32-wasip1")
+            .file(sources.join("wasm/libc.c"));
+    }
+    build.compile("core-math");
+}

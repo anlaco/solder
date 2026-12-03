@@ -5,7 +5,7 @@
 // Each emitter takes the node's emitting context (`node`, compile-ovi's `e`) and returns its instructions.
 
 import { constantOf } from "../constants.mjs";
-import { importIndex } from "../host-imports.mjs";
+import { callRuntimeLibrary } from "../runtime-functions.mjs";
 import { ins } from "../instructions.mjs";
 import { convertValue, integerConstant, isFloat, isSigned, narrowInteger, wasmTypeOf } from "../wasm-types.mjs";
 
@@ -79,7 +79,7 @@ function integerQuotientAndRemainder(node) {
 export function scaleByPowerOf2(node) {
   const type = node.tOut(0);
   const wasmType = wasmTypeOf(type);
-  if (isFloat(type)) return [...node.entrada(1), ins("f64.const", 2), ...node.entrada(0), ins("f64.convert_i32_s"), ins("call", importIndex("pow")), ...convertValue("number", type), ins(`${wasmType}.mul`)];
+  if (isFloat(type)) return [...node.entrada(1), ins("f64.const", 2), ...node.entrada(0), ins("f64.convert_i32_s"), callRuntimeLibrary("fn_pow"), ...convertValue("number", type), ins(`${wasmType}.mul`)];
   return integerScaleByPowerOf2(node, type, wasmType);
 }
 

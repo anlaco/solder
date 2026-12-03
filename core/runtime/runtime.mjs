@@ -11,7 +11,6 @@
 
 import { NUMERICOS, flattenArrayValue, nestArrayValue } from "../model/types.mjs";
 import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.mjs";
-import { FUNCIONES } from "../compiler/expression-parser.mjs";
 import { SPREADSHEET_ELEMENTS } from "../compiler/nodes/files.mjs";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
 import { engineNamed } from "./engines.mjs";
@@ -142,12 +141,6 @@ const INTEGER_ACCESSORS = {
   u8: ["getUint8", "setInt8"], u16: ["getUint16", "setInt16"], u32: ["getUint32", "setInt32"], u64: ["getBigUint64", "setBigInt64"],
 };
 
-/** Las funciones del Expression Node que el compilador importa. */
-const funcionesMath = Object.fromEntries(
-  Object.entries(FUNCIONES)
-    .filter(([, f]) => f.js)
-    .map(([n, f]) => [`fn_${n}`, f.js]),
-);
 
 /** The error an OVI that was aborted ends with: not a fault of the OVI. */
 export const abortado = abortedError;
@@ -452,7 +445,8 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     if (elemento) return leerArray(address, elemento, dims);
     return deWasm(atomicScalar(access, address, wasmTypeOf(tipo)), tipo);
   };
-  const math = { random: Math.random, pow: Math.pow, ...funcionesMath };
+  // Only a random number comes from the host: the mathematical functions are inside the module (DT-123).
+  const math = { random: Math.random };
   // A path's block, as the panel and the file functions read and write it (DT-067); the path functions themselves are
   // computed inside the module, by the runtime library (DT-121).
   const readPath = (handle) => decodePath(readBytes(handle));
