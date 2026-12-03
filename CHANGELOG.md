@@ -9,6 +9,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Decimal, Hexadecimal and Octal String To Number read an integer exactly, as LabVIEW does: the number went through a
+  double and an I64 or U64 past 2⁵³ lost its last digits. Decimal saturates in the output's range and an unsigned output
+  takes no minus sign; hexadecimal and octal read a bit pattern (FFFFFFFF into an I32 is −1), the largest value when the
+  digits do not fit, and now take a minus sign, which negates modulo the width.
 - String Subset, Replace Substring, Search and Replace String (without regular expressions), To Upper Case, To Lower
   Case, Reverse String, Rotate String, Trim Whitespace and the comparison of strings (in Comparison functions and in a
   Case selector) are computed inside the compiled OVI by the runtime library (DT-120), and so is Number/String

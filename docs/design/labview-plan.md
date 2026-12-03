@@ -400,7 +400,8 @@ Find and Replace).
    reverse, rotate, trim, comparison) in the library, `native/solder-library/src/string_exports.rs`; Search and Replace's
    offset past comes back in a cell instead of `extra`. Then number to text and back (`number_exports.rs`, the
    exact decimal digits in `decimal.rs` without `core::fmt`, whose `dyn Write` would need the library's table joined);
-   the system's decimal separator is a datum of the Run in the scheduler's header. Next in `cad`: spreadsheet strings,
+   the system's decimal separator is a datum of the Run in the scheduler's header. The integer readers read exactly
+   (`read_integer`, measured rules, DT-122 §4). Next in `cad`: spreadsheet strings,
    then Format Into String and Scan From String.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;

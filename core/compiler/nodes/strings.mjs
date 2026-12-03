@@ -6,7 +6,7 @@
 import { esEntero } from "../../model/types.mjs";
 import { i32Const, ins, localGet } from "../instructions.mjs";
 import { callByName, callMemory, callRuntimeLibrary } from "../runtime-functions.mjs";
-import { bitWidth, convertValue } from "../wasm-types.mjs";
+import { bitWidth, convertValue, isSigned } from "../wasm-types.mjs";
 
 /** A string block is `[length I32][bytes]` (linear-memory.mjs). */
 const STRING_LENGTH_BYTES = 4;
@@ -73,6 +73,7 @@ export function numberToFloatString(node, functionName) {
  * is the last). When there is no number, the output is default and offset past number is offset.
  */
 export function stringToNumber(node, functionName, first) {
+  if (esEntero(node.tOut(1)) && READER_RADIX[functionName]) return integerFromString(node, functionName, first);
   // The library leaves offset past number in a cell of its own (DT-120).
   const [number, offsetPastCell] = [node.temporal("f64"), node.celda()];
   const type = node.tOut(1);
@@ -83,6 +84,28 @@ export function stringToNumber(node, functionName, first) {
     localGet(number), ...convertValue("number", type),
     // A NaN means no number was read: then default.
     localGet(number), localGet(number), ins("f64.ne"), ins("select"),
+  ];
+}
+
+/** The radix each integer reader reads in (Decimal, Hexadecimal and Octal String To Number). */
+const READER_RADIX = { read_decimal: 10, read_hexadecimal: 16, read_octal: 8 };
+
+/**
+ * Decimal/Hexadecimal/Octal String To Number into an integer: read exactly, as the output's type (measured,
+ * labview-captures/reports/2026-12-04-read-integers.md), never through a double, which loses digits past 2^53. The
+ * library gives the value's bits as an I64 and leaves offset past number and whether there was a number in cells.
+ */
+function integerFromString(node, functionName, first) {
+  const type = node.tOut(1);
+  const [value, offsetPastCell, foundCell] = [node.temporal("i64"), node.celda(), node.celda()];
+  return [
+    i32Const(offsetPastCell), i32Const(foundCell), ...node.entrada(first), ...node.entrada(first + 1),
+    i32Const(READER_RADIX[functionName]), i32Const(bitWidth(type)), i32Const(isSigned(type) ? 1 : 0),
+    callRuntimeLibrary("read_integer"), ins("local.set", value),
+    i32Const(offsetPastCell), ins("i32.load"),
+    localGet(value), ...convertValue("i64", type),
+    ...node.entrada(first + 2), ...convertValue(node.tIn(first + 2), type),
+    i32Const(foundCell), ins("i32.load"), ins("select"),
   ];
 }
 

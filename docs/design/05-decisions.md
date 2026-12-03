@@ -6353,10 +6353,13 @@ reads its files so that no number is rounded.**
    goes through the same two functions. A DBL is never written with an integer's many digits unless it holds that
    integer exactly, so it reads back as the same double. Rust's `serde_json` and Python's `json` read these numbers
    exactly too; a JavaScript tool with a plain `JSON.parse` rounds them, and is the one to change.
-4. **JSON elsewhere.** `BigInt.prototype.toJSON` writes the decimal text, as MDN suggests, so the editor's many
+4. **Reading text.** Decimal, Hexadecimal and Octal String To Number into an integer read it exactly in the runtime
+   library (`read_integer`), never through a double, with LabVIEW's rules for saturation, bit patterns and signs
+   (measured, `labview-captures/reports/2026-12-04-read-integers.md`; `test/core/read-integers.test.mjs`).
+5. **JSON elsewhere.** `BigInt.prototype.toJSON` writes the decimal text, as MDN suggests, so the editor's many
    comparisons of graphs by their JSON text keep working; it never reaches a file. The clipboard tags a BigInt, as it
    tags Inf and NaN, so it comes back a BigInt.
-5. **Ring items** keep their values as numbers, as the schema has them; a ring compares them with a BigInt value by
+6. **Ring items** keep their values as numbers, as the schema has them; a ring compares them with a BigInt value by
    its number (`holdsValue`).
 
 ## DT-123

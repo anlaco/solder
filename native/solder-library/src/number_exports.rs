@@ -232,3 +232,87 @@ pub unsafe extern "C" fn read_octal(offset_past_cell: u32, string: u32, offset: 
 pub unsafe extern "C" fn read_fract_exp(offset_past_cell: u32, string: u32, offset: i32) -> f64 {
     unsafe { read_number(offset_past_cell, string, offset, read_fract_exp_text) }
 }
+
+// ——— Into an integer, exactly (measured, labview-captures/reports/2026-12-04-read-integers.md) ———
+
+/// An integer type: its width in bits and whether it is signed.
+#[derive(Clone, Copy)]
+struct IntegerType {
+    bits: u32,
+    signed: bool,
+}
+
+impl IntegerType {
+    fn lowest(self) -> i128 {
+        if self.signed { -(1i128 << (self.bits - 1)) } else { 0 }
+    }
+
+    fn highest(self) -> i128 {
+        if self.signed { (1i128 << (self.bits - 1)) - 1 } else { (1i128 << self.bits) - 1 }
+    }
+
+    /// The low `bits` of `pattern` read as this type: a signed one sign-extends.
+    fn reinterpreted(self, pattern: u128) -> i128 {
+        let low = pattern & ((1u128 << self.bits) - 1);
+        if self.signed && low >> (self.bits - 1) == 1 { low as i128 - (1i128 << self.bits) } else { low as i128 }
+    }
+}
+
+/// The digits of `radix` at `at`: their value (saturated far past any 64-bit value) and where they end.
+fn digits_value(bytes: &[u8], at: usize, radix: u32) -> (u128, usize) {
+    let end = at + bytes[at..].iter().take_while(|byte| (**byte as char).is_digit(radix)).count();
+    let value = bytes[at..end].iter().fold(0u128, |value, &digit| {
+        value.saturating_mul(u128::from(radix)).saturating_add(u128::from((digit as char).to_digit(radix).unwrap_or(0)))
+    });
+    (value, end)
+}
+
+/// A decimal integer: saturated in the type's range; an unsigned type takes no minus sign (measured: "-1" into a U64 is
+/// no number); a plus sign is taken (unverified).
+fn decimal_integer(bytes: &[u8], at: usize, integer: IntegerType) -> Option<(usize, i128)> {
+    let negative = bytes.get(at) == Some(&b'-');
+    if negative && !integer.signed {
+        return None;
+    }
+    let digits_start = optional_sign(bytes, at);
+    let (magnitude, end) = digits_value(bytes, digits_start, 10);
+    let value = if negative { -(magnitude.min(u128::from(u64::MAX)) as i128) } else { magnitude.min(u128::from(u64::MAX)) as i128 };
+    (end > digits_start).then(|| (end, value.clamp(integer.lowest(), integer.highest())))
+}
+
+/// Hexadecimal or octal digits as a bit pattern: what fits the type's width is read as the type (FFFFFFFF into an
+/// I32 is −1), more saturates to the type's largest value; a minus sign negates modulo 2^width (measured into U64;
+/// into a signed type, and past the width with a sign, unverified).
+fn bit_pattern_integer(bytes: &[u8], at: usize, radix: u32, integer: IntegerType) -> Option<(usize, i128)> {
+    let negative = bytes.get(at) == Some(&b'-');
+    let digits_start = at + usize::from(negative);
+    let (magnitude, end) = digits_value(bytes, digits_start, radix);
+    if end == digits_start {
+        return None;
+    }
+    if magnitude >> integer.bits != 0 {
+        return Some((end, integer.highest()));
+    }
+    let pattern = if negative { (1u128 << integer.bits).wrapping_sub(magnitude) } else { magnitude };
+    Some((end, integer.reinterpreted(pattern)))
+}
+
+/// Decimal (radix 10), Hexadecimal (16) or Octal (8) String To Number into an integer of `bits` bits, `signed` or not:
+/// gives its bits as an I64 (a U64's as they are), writes the offset past it into `offset_past_cell` and 1 into
+/// `found_cell` when there was a number (0, the offset kept, when not: then the output is default).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn read_integer(offset_past_cell: u32, found_cell: u32, string: u32, offset: i32, radix: i32, bits: i32, signed: i32) -> i64 {
+    let bytes = unsafe { block_bytes(string) };
+    let integer = IntegerType { bits: bits as u32, signed: signed != 0 };
+    let start = offset.max(0) as usize;
+    let found = (start <= bytes.len()).then(|| skip_whitespace(bytes, start)).and_then(|at| match radix {
+        10 => decimal_integer(bytes, at, integer),
+        _ => bit_pattern_integer(bytes, at, radix as u32, integer),
+    });
+    let (past, value) = found.unwrap_or((start, 0));
+    unsafe {
+        *(offset_past_cell as usize as *mut i32) = past as i32;
+        *(found_cell as usize as *mut i32) = i32::from(found.is_some());
+    }
+    value as i64
+}
