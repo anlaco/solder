@@ -18,7 +18,6 @@ import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { wasmTypeOf } from "../compiler/wasm-types.mjs";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { mensaje as mensajeDeError } from "./error-codes.mjs";
-import { aEntero64, cientifica, fraccionaria, noFinito, rellenar, separar } from "./number-text.mjs";
 import { formatIntoString, scanFromString } from "./format-string.mjs";
 import { arrayToSpreadsheetString, endOfLineFor, spreadsheetStringToArray } from "./spreadsheet.mjs";
 import { abortedError, createRealHost } from "./scheduler.mjs";
@@ -36,17 +35,15 @@ import { CALL_LIBRARY_FUNCTION_NAMES, createCallLibraryFunction } from "./call-l
 
 /** The size of one row record of Format Into String and Scan From String in memory (the compiler's FORMAT_ROW_BYTES). */
 const FORMAT_ROW_BYTES = 16;
-// Strings travel as "binary strings" (one character per byte, see CADENAS); the
+// Strings travel as "binary strings" (one character per byte); the
 // format engine works on text, so UTF-8 is decoded on the way in and encoded out, every byte kept (DT-110).
 const decodificar = (binaria) => bytesToText(Uint8Array.from(binaria, (c) => c.charCodeAt(0)));
 const codificar = (texto) => aBinario(textToBytes(texto));
 
 
-// ——— Funciones de cadena que dependen del formato de LabVIEW (DT-042 b) ———
+// ——— Strings for the functions still in JavaScript: Format/Scan and spreadsheet strings (DT-042 b) ———
 //
-// Una cadena de LabVIEW son bytes, así que aquí van como «cadenas binarias»: un
-// carácter de JavaScript por byte. Todo lo de abajo está medido en LabVIEW 2026
-// Q3 (labview-captures/string/prueba-*.png) salvo lo que dice «sin comprobar».
+// A LabVIEW string is bytes, so here it travels as a "binary string": one JavaScript character per byte.
 
 const aBinario = (u8) => {
   let r = "";
@@ -54,36 +51,6 @@ const aBinario = (u8) => {
   return r;
 };
 const aBytes = (b) => Uint8Array.from(b, (c) => c.charCodeAt(0));
-
-export const CADENAS = {
-  dec: (x, w) => rellenar(aEntero64(x).toString(), w),
-  hex: (x, w, bits) => rellenar(BigInt.asUintN(bits, aEntero64(x)).toString(16).toUpperCase(), w, "0"),
-  oct: (x, w, bits) => rellenar(BigInt.asUintN(bits, aEntero64(x)).toString(8), w, "0"),
-  frac: (x, w, p, sep) => rellenar(Number.isFinite(x) ? separar(fraccionaria(x, Math.max(0, p)), sep) : noFinito(x), w),
-  exp: (x, w, p, sep) => rellenar(Number.isFinite(x) ? separar(cientifica(x, Math.max(0, p), false), sep) : noFinito(x), w),
-  eng: (x, w, p, sep) => rellenar(Number.isFinite(x) ? separar(cientifica(x, Math.max(0, p), true), sep) : noFinito(x), w),
-  /** Leer un número desde `off`: { valor, pasado }; valor NaN si no hay ninguno. */
-  leer(s, off, patron) {
-    const m = patron.exec(s.slice(Math.max(0, off)));
-    return m ? { texto: m[1], pasado: Math.max(0, off) + m[0].length } : { texto: null, pasado: Math.max(0, off) };
-  },
-  leerDec(s, off) {
-    const r = CADENAS.leer(s, off, /^[ \t\r\n]*([+-]?\d+)/);
-    return { valor: r.texto === null ? NaN : Number(r.texto), pasado: r.pasado };
-  },
-  leerHex(s, off) {
-    const r = CADENAS.leer(s, off, /^[ \t\r\n]*([0-9A-Fa-f]+)/);
-    return { valor: r.texto === null ? NaN : parseInt(r.texto, 16), pasado: r.pasado };
-  },
-  leerOct(s, off) {
-    const r = CADENAS.leer(s, off, /^[ \t\r\n]*([0-7]+)/);
-    return { valor: r.texto === null ? NaN : parseInt(r.texto, 8), pasado: r.pasado };
-  },
-  leerFrac(s, off) {
-    const r = CADENAS.leer(s, off, /^[ \t\r\n]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[+-]?inf)/i);
-    return { valor: r.texto === null ? NaN : /inf/i.test(r.texto) ? (r.texto[0] === "-" ? -Infinity : Infinity) : Number(r.texto), pasado: r.pasado };
-  },
-};
 
 /** The bytes before an array's elements in its block: the size of each dimension, up to two (DT-044). */
 const ARRAY_HEADER_BYTES = 8;
@@ -243,18 +210,9 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     memoria().setInt32(p, texto.length, true);
     access.setBytes(p + 4, aBytes(texto));
   };
-  let extra = 0;
-  // The string functions on bytes alone are the runtime library's, inside the module (DT-120).
-  const cad = {
-    extra: () => extra,
-    dec: (c, x, w, bits) => escribirCad(c, CADENAS.dec(x, w, bits)),
-    hex: (c, x, w, bits) => escribirCad(c, CADENAS.hex(x, w, bits)),
-    oct: (c, x, w, bits) => escribirCad(c, CADENAS.oct(x, w, bits)),
-    // use system decimal point? da el separador del sistema; si no, el punto.
-    frac: (c, x, w, p, sis) => escribirCad(c, CADENAS.frac(x, w, p, sis ? separador : ".")),
-    exp: (c, x, w, p, sis) => escribirCad(c, CADENAS.exp(x, w, p, sis ? separador : ".")),
-    eng: (c, x, w, p, sis) => escribirCad(c, CADENAS.eng(x, w, p, sis ? separador : ".")),
-  };
+  // The string functions on bytes alone and Number/String Conversion are the runtime library's, inside the module
+  // (DT-120); what is left here are Format/Scan and the spreadsheet strings.
+  const cad = {};
   // Format Into String and Scan From String (spec/04 Rule 21j): rows of FORMAT_ROW_BYTES, see the compiler.
   const ROW_KINDS = ["float", "signed", "unsigned", "bool", "string"];
   const readRows = (address, count) =>
@@ -364,12 +322,6 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     const array = spreadsheetStringToArray({ format: textOf(format), text: textOf(text), element: spreadsheetElementOf(elementCode), delimiter: textOf(delimiter), dimensions });
     writeSpreadsheetArray(cell, elementCode, dimensions, array);
   };
-  for (const [nombre, f] of [["leer_dec", CADENAS.leerDec], ["leer_hex", CADENAS.leerHex], ["leer_oct", CADENAS.leerOct], ["leer_frac", CADENAS.leerFrac]])
-    cad[nombre] = (s, o) => {
-      const r = f(leerCad(s), o);
-      extra = r.pasado;
-      return r.valor;
-    };
   /** The value of type `type` at `address` of the memory: a scalar, a string's or array's handle, or a cluster. */
   const readValue = (address, indicator) => {
     const { tipo, elemento, dims, disposicion } = indicator;
@@ -678,6 +630,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   ex.initialize();
   // Which system's path rules the runtime library reads them with: a datum of the Run (DT-120 §3).
   memoria().setInt32(SCHEDULER + HEADER.pathRules, pathRules === "windows" ? 1 : 0, true);
+  memoria().setInt32(SCHEDULER + HEADER.decimalSeparator, separador.codePointAt(0), true);
   restoreState(opciones.estado, bytes, ex.memoria);
   // A Run that was aborted left its parked clumps' frames behind: every clump starts afresh.
   for (const frame of compilado.frames ?? []) memoria().setInt32(frame, 0, true);

@@ -71,17 +71,17 @@ export const NODE_EMITTERS = {
   "spreadsheet-string-to-array": (e) => spreadsheetCall(e, "spreadsheet_to_array", [0, 1, 3], e.tOut(0)),
   "scan-from-string": (e) => scanFromString(e),
   "search-and-replace-string": (e) => searchAndReplace(e),
-  // Number/String Conversion. El número llega como f64 y el anfitrión lo formatea (DT-042 b).
-  "number-to-decimal-string": (e) => numberToString(e, "dec"),
-  "number-to-hexadecimal-string": (e) => numberToString(e, "hex"),
-  "number-to-octal-string": (e) => numberToString(e, "oct"),
-  "number-to-fractional-string": (e) => numberToFloatString(e, "frac"),
-  "number-to-exponential-string": (e) => numberToFloatString(e, "exp"),
-  "number-to-engineering-string": (e) => numberToFloatString(e, "eng"),
-  "decimal-string-to-number": (e) => stringToNumber(e, "leer_dec", 0),
-  "hexadecimal-string-to-number": (e) => stringToNumber(e, "leer_hex", 0),
-  "octal-string-to-number": (e) => stringToNumber(e, "leer_oct", 0),
-  "fract-exp-string-to-number": (e) => stringToNumber(e, "leer_frac", 1),
+  // Number/String Conversion: the number arrives as an F64 and the runtime library writes it (DT-120).
+  "number-to-decimal-string": (e) => numberToString(e, "number_to_decimal"),
+  "number-to-hexadecimal-string": (e) => numberToString(e, "number_to_hexadecimal"),
+  "number-to-octal-string": (e) => numberToString(e, "number_to_octal"),
+  "number-to-fractional-string": (e) => numberToFloatString(e, "number_to_fractional"),
+  "number-to-exponential-string": (e) => numberToFloatString(e, "number_to_exponential"),
+  "number-to-engineering-string": (e) => numberToFloatString(e, "number_to_engineering"),
+  "decimal-string-to-number": (e) => stringToNumber(e, "read_decimal", 0),
+  "hexadecimal-string-to-number": (e) => stringToNumber(e, "read_hexadecimal", 0),
+  "octal-string-to-number": (e) => stringToNumber(e, "read_octal", 0),
+  "fract-exp-string-to-number": (e) => stringToNumber(e, "read_fract_exp", 1),
   // Las constantes de cadena fijas de la paleta String.
   ...Object.fromEntries(
     ["empty-string-constant", "space-constant", "tab-constant", "carriage-return-constant", "line-feed-constant", "end-of-line-constant"].map((n) => [n, (e) => [ins("i32.const", e.cadena(e.cat.bloque(n).value))]]),

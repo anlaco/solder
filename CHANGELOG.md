@@ -11,7 +11,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 - String Subset, Replace Substring, Search and Replace String (without regular expressions), To Upper Case, To Lower
   Case, Reverse String, Rotate String, Trim Whitespace and the comparison of strings (in Comparison functions and in a
-  Case selector) are computed inside the compiled OVI by the runtime library (DT-120).
+  Case selector) are computed inside the compiled OVI by the runtime library (DT-120), and so is Number/String
+  Conversion: Number To Decimal, Hexadecimal, Octal, Fractional, Exponential and Engineering String, and Decimal,
+  Hexadecimal, Octal and Fract/Exp String To Number.
 - The Expression Node's mathematical functions (sin, cos, tan, their inverses and hyperbolic forms, exp, expm1, ln,
   lnp1, log, log2, cot, csc, sec, sinc, getexp, getman, mod, rem, sign) and `**` are computed inside the compiled OVI,
   correctly rounded: each result is the double nearest to the exact value, the same on every engine (DT-123). They

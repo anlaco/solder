@@ -4,7 +4,6 @@
 // Each emitter takes the node's emitting context (`node`, compile-ovi's `e`) and returns its instructions.
 
 import { esEntero } from "../../model/types.mjs";
-import { importIndex } from "../host-imports.mjs";
 import { i32Const, ins, localGet } from "../instructions.mjs";
 import { callByName, callMemory, callRuntimeLibrary } from "../runtime-functions.mjs";
 import { bitWidth, convertValue } from "../wasm-types.mjs";
@@ -57,29 +56,29 @@ export function searchAndReplace(node) {
 }
 
 /** Number To Decimal/Hexadecimal/Octal String: the number (as f64), the width and the bits of its type. */
-export function numberToString(node, importName) {
+export function numberToString(node, functionName) {
   const cell = node.celda();
   const type = node.tIn(0);
-  return [i32Const(cell), ...node.entrada(0), ...convertValue(type, "number"), ...node.entrada(1), i32Const(esEntero(type) ? bitWidth(type) : FLOAT_BITS), ins("call", importIndex(importName)), i32Const(cell)];
+  return [i32Const(cell), ...node.entrada(0), ...convertValue(type, "number"), ...node.entrada(1), i32Const(esEntero(type) ? bitWidth(type) : FLOAT_BITS), callRuntimeLibrary(functionName), i32Const(cell)];
 }
 
 /** Number To Fractional/Exponential/Engineering String: the number, the width, the precision and Use System Decimal Point. */
-export function numberToFloatString(node, importName) {
+export function numberToFloatString(node, functionName) {
   const cell = node.celda();
-  return [i32Const(cell), ...node.entrada(1), ...convertValue(node.tIn(1), "number"), ...node.entrada(2), ...node.entrada(3), ...node.entrada(0), ins("call", importIndex(importName)), i32Const(cell)];
+  return [i32Const(cell), ...node.entrada(1), ...convertValue(node.tIn(1), "number"), ...node.entrada(2), ...node.entrada(3), ...node.entrada(0), callRuntimeLibrary(functionName), i32Const(cell)];
 }
 
 /**
  * Decimal/Hexadecimal/Octal/Fract-Exp String To Number: `first` is the position of string among the inputs (default
  * is the last). When there is no number, the output is default and offset past number is offset.
  */
-export function stringToNumber(node, importName, first) {
-  const [number, offsetPast] = [node.temporal("f64"), node.temporal("i32")];
+export function stringToNumber(node, functionName, first) {
+  // The library leaves offset past number in a cell of its own (DT-120).
+  const [number, offsetPastCell] = [node.temporal("f64"), node.celda()];
   const type = node.tOut(1);
   return [
-    ...node.entrada(first), ...node.entrada(first + 1), ins("call", importIndex(importName)), ins("local.set", number),
-    ins("call", importIndex("extra")), ins("local.set", offsetPast),
-    localGet(offsetPast),
+    i32Const(offsetPastCell), ...node.entrada(first), ...node.entrada(first + 1), callRuntimeLibrary(functionName), ins("local.set", number),
+    i32Const(offsetPastCell), ins("i32.load"),
     ...node.entrada(first + 2), ...convertValue(node.tIn(first + 2), type),
     localGet(number), ...convertValue("number", type),
     // A NaN means no number was read: then default.

@@ -33,7 +33,9 @@ const MOVED_INSIDE = {
   pth: PATH_FUNCTIONS.filter((name) => RUNTIME_LIBRARY.exports.has(name)),
   // The Expression Node's functions and x ** y, the former `fn_<name>` and `pow` imports (DT-123).
   // The string functions on bytes alone (native/solder-library/src/string_exports.rs).
-  cad: ["sub", "reemplazar", "mayus", "minus", "invertir", "rotar", "recortar", "buscar", "cmp", "cmp_ci"],
+  // and Number/String Conversion (number_exports.rs), whose offsets past come back in cells instead of `extra`.
+  cad: ["sub", "reemplazar", "mayus", "minus", "invertir", "rotar", "recortar", "buscar", "cmp", "cmp_ci", "extra",
+    "dec", "hex", "oct", "frac", "exp", "eng", "leer_dec", "leer_hex", "leer_oct", "leer_frac"],
   math: [...Object.entries(FUNCIONES).filter(([, f]) => f.js && !f.host).map(([name]) => `fn_${name}`), "pow"],
 };
 

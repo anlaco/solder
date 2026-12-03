@@ -13,9 +13,8 @@
  */
 export const HOST_IMPORTS = [
   // The string functions that depend on LabVIEW's format, in JavaScript over the same memory (DT-042 b): they take
-  // handles and the cell where they leave their result. Those that work on bytes alone are the runtime library's
-  // (native/solder-library/src/string_exports.rs, DT-120). `extra` gives the offset past the number a `leer_*` read.
-  { modulo: "cad", nombre: "extra", params: [], results: ["i32"] },
+  // handles and the cell where they leave their result. Those on bytes alone and Number/String Conversion are the
+  // runtime library's (native/solder-library/src/string_exports.rs and number_exports.rs, DT-120).
   // Format Into String and Scan From String (spec/04 Rule 21j): the rows go through a buffer of
   // FORMAT_ROW_BYTES per row; the host writes the result and the error cluster.
   { modulo: "cad", nombre: "formatear", params: Array(9).fill("i32"), results: [] },
@@ -24,10 +23,6 @@ export const HOST_IMPORTS = [
   { modulo: "cad", nombre: "array_to_spreadsheet", params: Array(6).fill("i32"), results: [] },
   { modulo: "cad", nombre: "spreadsheet_to_array", params: Array(6).fill("i32"), results: [] },
   { modulo: "cad", nombre: "escanear", params: Array(10).fill("i32"), results: ["i32"] },
-  // The cell, the number, the width and its type's bits (a negative hexadecimal is its two's complement).
-  ...["dec", "hex", "oct"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "f64", "i32", "i32"], results: [] })),
-  ...["frac", "exp", "eng"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "f64", "i32", "i32", "i32"], results: [] })),
-  ...["leer_dec", "leer_hex", "leer_oct", "leer_frac"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "i32"], results: ["f64"] })),
   // A random number, from the computer; the mathematical functions are the runtime library's (DT-123).
   { modulo: "math", nombre: "random", params: [], results: ["f64"] },
   // The millisecond timer (U32), the Run's clock for timers (the host's, virtual in the reference

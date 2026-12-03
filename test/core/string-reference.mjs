@@ -2,6 +2,8 @@
 // the reference test/core/string-library.test.mjs checks the library against. A string is a "binary string" here: one
 // JavaScript character per byte. Measured in LabVIEW 2026 Q3 (labview-captures/string/) unless a comment says otherwise.
 
+import { aEntero64, cientifica, fraccionaria, noFinito, rellenar, separar } from "../../core/runtime/number-text.mjs";
+
 export const STRINGS = {
   /** String Subset. */
   sub: (s, off, len) => (off < 0 && (off = 0), off >= s.length || len < 0 ? "" : s.substr(off, len)),
@@ -51,4 +53,35 @@ export const STRINGS = {
   cmp: (a, b) => (a < b ? -1 : a > b ? 1 : 0),
   /** The same, ignoring ASCII case (Case Insensitive Match; non-ASCII letters unverified). */
   cmpCaseInsensitive: (a, b) => STRINGS.cmp(STRINGS.minus(a), STRINGS.minus(b)),
+};
+
+/** Number/String Conversion as JavaScript computed it, the reference of test/core/number-library.test.mjs. */
+export const NUMBERS = {
+  dec: (x, w) => rellenar(aEntero64(x).toString(), w),
+  hex: (x, w, bits) => rellenar(BigInt.asUintN(bits, aEntero64(x)).toString(16).toUpperCase(), w, "0"),
+  oct: (x, w, bits) => rellenar(BigInt.asUintN(bits, aEntero64(x)).toString(8), w, "0"),
+  frac: (x, w, p, sep) => rellenar(Number.isFinite(x) ? separar(fraccionaria(x, Math.max(0, p)), sep) : noFinito(x), w),
+  exp: (x, w, p, sep) => rellenar(Number.isFinite(x) ? separar(cientifica(x, Math.max(0, p), false), sep) : noFinito(x), w),
+  eng: (x, w, p, sep) => rellenar(Number.isFinite(x) ? separar(cientifica(x, Math.max(0, p), true), sep) : noFinito(x), w),
+  /** Leer un número desde `off`: { valor, pasado }; valor NaN si no hay ninguno. */
+  leer(s, off, patron) {
+    const m = patron.exec(s.slice(Math.max(0, off)));
+    return m ? { texto: m[1], pasado: Math.max(0, off) + m[0].length } : { texto: null, pasado: Math.max(0, off) };
+  },
+  leerDec(s, off) {
+    const r = NUMBERS.leer(s, off, /^[ \t\r\n]*([+-]?\d+)/);
+    return { valor: r.texto === null ? NaN : Number(r.texto), pasado: r.pasado };
+  },
+  leerHex(s, off) {
+    const r = NUMBERS.leer(s, off, /^[ \t\r\n]*([0-9A-Fa-f]+)/);
+    return { valor: r.texto === null ? NaN : parseInt(r.texto, 16), pasado: r.pasado };
+  },
+  leerOct(s, off) {
+    const r = NUMBERS.leer(s, off, /^[ \t\r\n]*([0-7]+)/);
+    return { valor: r.texto === null ? NaN : parseInt(r.texto, 8), pasado: r.pasado };
+  },
+  leerFrac(s, off) {
+    const r = NUMBERS.leer(s, off, /^[ \t\r\n]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[+-]?inf)/i);
+    return { valor: r.texto === null ? NaN : /inf/i.test(r.texto) ? (r.texto[0] === "-" ? -Infinity : Infinity) : Number(r.texto), pasado: r.pasado };
+  },
 };

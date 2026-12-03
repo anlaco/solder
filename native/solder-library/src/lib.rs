@@ -7,11 +7,14 @@
 
 extern crate alloc;
 
+pub mod decimal;
 pub mod math_exports;
 pub mod memory;
 pub mod paths;
 pub mod text;
 
+#[cfg(target_arch = "wasm32")]
+pub mod number_exports;
 #[cfg(target_arch = "wasm32")]
 pub mod path_exports;
 #[cfg(target_arch = "wasm32")]
