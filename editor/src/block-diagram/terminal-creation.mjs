@@ -16,6 +16,7 @@ import { daqNameText, isDaqName } from "../../../core/model/daq-name.mjs";
 import { esCluster, esError } from "../../../core/model/types.mjs";
 import { withElementsOfType } from "./cluster-from-type.mjs";
 import { isLocalVariable, localText } from "./local-variable-geometry.mjs";
+import { isGlobalVariable } from "./global-variable-geometry.mjs";
 
 /**
  * Gap in px between a new constant and the node it is wired to (from the right
@@ -23,12 +24,13 @@ import { isLocalVariable, localText } from "./local-variable-geometry.mjs";
  * measured on Add, Quotient & Remainder and And; 8 px on Index Array's index,
  * String Length, Array Size, Unbundle and Simple Error Handler
  * (create-constant-on-*-result.png). Why those two differ is unknown, so the
- * blocks that were not measured use the 16 of the first group (unverified). A Local Variable's is 8 too (reports/2026-11-28-local-variable-look.md
+ * blocks that were not measured use the 16 of the first group (unverified). A Local Variable's is 8 too, and a Global Variable's is
+ * taken from it (unverified) (reports/2026-11-28-local-variable-look.md
  * Q5; a control or indicator made on it uses the 16 above, which was not measured there). A subOVI call is 8 too: the constant's
  * right edge ends 9 px (pixels counted inclusively) left of the node's border, with an 8 px wire between
  * (reports/2026-11-16-create-constant.md, Placement); a wide constant grows to the left, so it never covers the node.
  */
-export const CONSTANT_GAP_BY_BLOCK = { "index-array": 8, "string-length": 8, "array-size": 8, unbundle: 8, "simple-error-handler": 8, subvi: 8, "local-variable": 8 };
+export const CONSTANT_GAP_BY_BLOCK = { "index-array": 8, "string-length": 8, "array-size": 8, unbundle: 8, "simple-error-handler": 8, subvi: 8, "local-variable": 8, "global-variable": 8 };
 export const DEFAULT_CONSTANT_GAP = 16;
 
 /** The gap of a new control or indicator, measured on Add only (create-control-on-x-diagram-result.png). */
@@ -101,12 +103,13 @@ export const borderTerminalPort = (node, ctx) => (node.tipo.startsWith("loop-") 
 /**
  * The terminal a Create row means when the menu was opened on a node's body: a control reference is all terminal, so
  * its body is its one terminal (seen: its Create ▸ Constant, Control and Indicator are enabled, reports/2026-11-03-
- * control-references.md Q3); so is a Local Variable's (its menu's Create rows act on its one terminal, look report Q5);
+ * control-references.md Q3); so is a Local Variable's (its menu's Create rows act on its one terminal, look report Q5) and a
+ * Global Variable's (reports/2026-11-30-global-variable-look.md Q3: a constant made on it joins its left border);
  * so is a DAQ name constant's, whose menu has Create ▸ (reports/2026-11-06-daqmx-types.md); and a
  * Bundle's body stands for its output cluster (reports/2026-11-17-bundle-unbundle.md Q6). Other nodes have none.
  */
 export const bodyTerminalPort = (node) => BODY_TERMINAL[node?.tipo];
-const BODY_TERMINAL = { "control-reference": "reference", "daq-name-constant": "result", bundle: "result", "local-variable": "value" };
+const BODY_TERMINAL = { "control-reference": "reference", "daq-name-constant": "result", bundle: "result", "local-variable": "value", "global-variable": "value" };
 
 /**
  * The panel object that an input terminal of a subOVI call stands for (the selected instance's, for a polymorphic
@@ -198,7 +201,8 @@ export function createForTerminal(g, ctx, { nodo, puerto, kind, panelSize, stack
   const scope = scopeOfTerminal(g, ctx.cat, node, terminal);
   // A terminal with no name (a control reference constant's) gives the object the label it is born with (unverified).
   // A Local Variable's gives the label of its item, made unique as any new label is ("Text 2", measured: look report Q5).
-  const itemLabel = isLocalVariable(node) ? localText(g, node) : undefined;
+  // A Global Variable's gives its item's label too (unverified: taken from the local's).
+  const itemLabel = isLocalVariable(node) ? localText(g, node) : isGlobalVariable(node) ? node.config?.item ?? undefined : undefined;
   const label = special?.label ?? (itemLabel || terminal.etiqueta || defaultLabel(block));
   let created = createOnTerminal(g, ctx.cat, { terminal: { nodo, puerto, dir: terminal.dir }, type, kind, x: 0, y: 0, panelX: slot.x, panelY: slot.y, label, scope, configOverride: special?.configOverride, source });
   if (created.motivo) return created;

@@ -28,6 +28,8 @@ import * as SM from "./string-menus.mjs";
 import { feedbackBody } from "./feedback-node-view.mjs";
 import * as LV from "./local-variable-geometry.mjs";
 import { localVariableBody } from "./local-variable-view.mjs";
+import * as GV from "./global-variable-geometry.mjs";
+import { globalVariableBody } from "./global-variable-view.mjs";
 import * as FileNodes from "./file-nodes.mjs";
 import * as ExpressNodes from "./express-nodes.mjs";
 import * as SpreadsheetNodes from "./spreadsheet-nodes.mjs";
@@ -565,6 +567,8 @@ function profundidad(g, n) {
 function etiquetaPorDefecto(n, ctx) {
   // A Local Variable's label sits above it, 19 px in (measured, reports/2026-11-28-local-variable-look.md Q7).
   if (LV.isLocalVariable(n)) return () => [LV.LABEL_OFFSET.x, LV.LABEL_OFFSET.y];
+  // A Global Variable's sits above its left edge (measured: ink from x + 1 to the node's top − 3, reports/2026-11-30-global-variable-look.md Q6).
+  if (GV.isGlobalVariable(n)) return () => [GV.LABEL_OFFSET.x, GV.LABEL_OFFSET.y];
   const salida = ctx.cat.puertos(n).out.length > 0;
   return (k, tam) => [salida ? -(tam.ancho + HUECO_ETIQUETA) : k.ancho + HUECO_ETIQUETA, (k.alto - tam.alto) / 2];
 }
@@ -598,6 +602,7 @@ export function caja(n, ctx, edicion, g) {
   if (CL.isCallLibraryNode(n)) return { x: n.x, y: n.y, ...CL.callLibrarySize(n) };
   if (FB.isFeedbackNode(n)) return { x: n.x, y: n.y, ...FB.feedbackSize(n) };
   if (LV.isLocalVariable(n)) return { x: n.x, y: n.y, ...LV.localVariableSize(n, g) };
+  if (GV.isGlobalVariable(n)) return { x: n.x, y: n.y, ...GV.globalVariableSize(n) };
   if (CR.isControlReference(n)) return { x: n.x, y: n.y, ...CR.referenceSize(n, ctx.medir) };
   if (VSR.isOviServerReference(n)) return { x: n.x, y: n.y, ...VSR.size(n, ctx.medir) };
   if (FileNodes.isFileNode(n)) return { x: n.x, y: n.y, ...FileNodes.fileNodeSize() };
@@ -724,6 +729,7 @@ export function terminales(n, ctx, edicion, g) {
   if (CL.isCallLibraryNode(n)) return CL.callLibraryTerminals(n, k);
   if (FB.isFeedbackNode(n)) return FB.feedbackTerminals(n, k, feedbackLoopBox(n, g, ctx));
   if (LV.isLocalVariable(n)) return LV.localVariableTerminals(n, k);
+  if (GV.isGlobalVariable(n)) return GV.globalVariableTerminals(n, k);
   if (CR.isControlReference(n)) return CR.referenceTerminals(n, k);
   if (VSR.isOviServerReference(n)) return VSR.terminals(n, k);
   if (FileNodes.isFileNode(n)) return FileNodes.fileNodeTerminals(n, k, ctx.cat);
@@ -1061,7 +1067,7 @@ export function contenido(d0, ctx, resueltos) {
       fantasma = `<div class="rectangulo-estructura" style="left:${px(x)};top:${px(y)};width:${px(Math.abs(accion.x - accion.esquina.x))};height:${px(Math.abs(accion.y - accion.esquina.y))}"></div>`;
     }
   } else if (accion?.tipo === "colocar" && accion.x !== undefined) {
-    const n = { id: "fantasma", tipo: accion.bloque, x: accion.x, y: accion.y, ...(isSubOVI({ tipo: accion.bloque }) || PN.isPropertyNode({ tipo: accion.bloque }) || CR.isControlReference({ tipo: accion.bloque }) || VSR.isOviServerReference({ tipo: accion.bloque }) || LV.isLocalVariable({ tipo: accion.bloque }) ? { config: accion.config } : {}) };
+    const n = { id: "fantasma", tipo: accion.bloque, x: accion.x, y: accion.y, ...(isSubOVI({ tipo: accion.bloque }) || PN.isPropertyNode({ tipo: accion.bloque }) || CR.isControlReference({ tipo: accion.bloque }) || VSR.isOviServerReference({ tipo: accion.bloque }) || LV.isLocalVariable({ tipo: accion.bloque }) || GV.isGlobalVariable({ tipo: accion.bloque }) ? { config: accion.config } : {}) };
     fantasma = `<div class="fantasma">${nodo(n, { g, seleccion: [] }, ctx, null, false)}</div>`;
   }
   const lista = d.lista ? listaAbierta(d, ctx, resueltos) : "";
@@ -1411,6 +1417,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-formato">${feedbackBody(n, k, resueltos, feedbackBodyState(n, d.completo ?? d.g, ctx))}</div>`;
   } else if (LV.isLocalVariable(n)) {
     cuerpo = `<div class="glifo-formato">${localVariableBody(n, k, d.completo ?? d.g, ctx.cat)}</div>`;
+  } else if (GV.isGlobalVariable(n)) {
+    cuerpo = `<div class="glifo-formato">${globalVariableBody(n, k, ctx.cat)}</div>`;
   } else if (CR.isControlReference(n)) {
     const graph = d.completo ?? d.g;
     cuerpo = `<div class="glifo-formato">${CR.referenceBody(graph, ctx.cat, n, k)}</div>${PN.labelAbove(graph, n.config?.link)}`;
@@ -1864,6 +1872,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   // The Feedback Node has one menu for the whole node and its terminals (reports/2026-11-26-feedback-node-behavior.md Q10).
   if (FB.isFeedbackNode(n)) return FB.MENU_ROOT;
   if (LV.isLocalVariable(n)) return LV.MENU_ROOT;
+  if (GV.isGlobalVariable(n)) return GV.MENU_ROOT;
   // The control reference constant (reports/2026-11-03-control-references.md Q3).
   if (CR.isControlReference(n)) return "context.control-reference";
   // The OVI Server Reference constant (reports/2026-11-14-vi-server-reference.md "Menu").

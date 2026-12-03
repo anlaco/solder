@@ -11,6 +11,7 @@
 
 import { OVI_EXTENSIONS, isOviLibPath, oviLibPathFor, resolveOviLibPath } from "../../../core/model/ovi-lib.mjs";
 import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../../core/model/polymorphic.mjs";
+import { GLOBAL_VARIABLE } from "../../../core/model/global-variable.mjs";
 
 const WINDOWS_DRIVE = /^[A-Za-z]:\//;
 
@@ -172,10 +173,14 @@ const hasTypeDefinitionPath = (holder) => typeof holder?.typedef?.path === "stri
 function rebasedConfig(node, fromKey, toKey) {
   let config = node.config;
   if (isSubOVINode(node)) config = { ...config, vi: rebaseStoredPath(config.vi, fromKey, toKey) };
+  if (isLinkedGlobalNode(node)) config = { ...config, global: rebaseStoredPath(config.global, fromKey, toKey) };
   if (hasTypeDefinitionPath(config)) config = { ...config, typedef: { ...config.typedef, path: rebaseStoredPath(config.typedef.path, fromKey, toKey) } };
-  const moved = config.vi !== node.config?.vi || config.typedef?.path !== node.config?.typedef?.path;
+  const moved = config.vi !== node.config?.vi || config.global !== node.config?.global || config.typedef?.path !== node.config?.typedef?.path;
   return moved ? config : node.config;
 }
+
+/** A Global Variable linked to a global's file (DT-116 §2: its path is stored as a subOVI's; `null` for an untitled global). */
+const isLinkedGlobalNode = (node) => node.tipo === GLOBAL_VARIABLE && typeof node.config?.global === "string";
 
 /** The graph of an OVI with the subOVI and type definition paths of its nodes rebased from one location to another. */
 export function rebaseGraph(g, fromKey, toKey) {
@@ -208,6 +213,24 @@ export function relinkTypeDefinition(g, fromKey, toKey, oviKey) {
   return changed ? { ...g, nodos } : g;
 }
 
+/**
+ * `g` with every Global Variable that links the global at `fromKey` linking it at `toKey`, stored as a subOVI's path:
+ * relative to the OVI's file, or as it is while the OVI has none (DT-116 §2). The same graph when none linked it.
+ */
+export function relinkGlobal(g, fromKey, toKey, oviKey) {
+  const stored = isSavedKey(oviKey) && isSavedKey(toKey) ? relativeBetween(directoryOf(oviKey), toKey) : toKey;
+  let changed = false;
+  const nodos = g.nodos.map((node) => {
+    if (!isLinkedGlobalNode(node) || resolveRelative(oviKey, node.config.global) !== fromKey) return node;
+    changed = true;
+    return { ...node, config: { ...node.config, global: stored } };
+  });
+  return changed ? { ...g, nodos } : g;
+}
+
+/** `g` following the file an untitled type definition or global (`fromKey`) was saved as, `toKey`. */
+export const relinkUntitledFile = (g, fromKey, toKey, oviKey) => relinkGlobal(relinkTypeDefinition(g, fromKey, toKey, oviKey), fromKey, toKey, oviKey);
+
 /** Calls `visit` with every object of a file that holds a type definition link: front-panel items and node configurations. */
 function eachFileTypeDefinitionHolder(value, visit) {
   if (Array.isArray(value)) return value.forEach((item) => eachFileTypeDefinitionHolder(item, visit));
@@ -238,6 +261,21 @@ export function subOVIPathsInFile(file) {
   return paths;
 }
 
+/** Calls `visit` with every Global Variable of an `.ovi` as an object that links a global's file (DT-116 §2). */
+function eachFileGlobalNode(value, visit) {
+  if (Array.isArray(value)) return value.forEach((item) => eachFileGlobalNode(item, visit));
+  if (!value || typeof value !== "object") return;
+  if (value.type === GLOBAL_VARIABLE && typeof value.config?.global === "string") visit(value);
+  for (const inner of Object.values(value)) eachFileGlobalNode(inner, visit);
+}
+
+/** The paths an `.ovi` (as an object) stores for the globals its Global Variables link, in the order they appear. */
+export function globalPathsInFile(file) {
+  const paths = [];
+  eachFileGlobalNode(file["block-diagram"], (node) => paths.push(node.config.global));
+  return paths;
+}
+
 /** The text of a `.qvi` with its subOVI paths rebased, formatted as the writer does (core/model/qvi-format.mjs). */
 export function rebaseText(text, fromKey, toKey) {
   const file = JSON.parse(text);
@@ -253,6 +291,12 @@ export function rebaseText(text, fromKey, toKey) {
     const vi = rebaseStoredPath(node.config.vi, fromKey, toKey);
     if (vi === node.config.vi) return;
     node.config.vi = vi;
+    changed = true;
+  });
+  eachFileGlobalNode(file["block-diagram"], (node) => {
+    const global = rebaseStoredPath(node.config.global, fromKey, toKey);
+    if (global === node.config.global) return;
+    node.config.global = global;
     changed = true;
   });
   return changed ? `${JSON.stringify(file, null, 2)}\n` : text;
@@ -274,6 +318,21 @@ export function relinkTypeDefinitionText(text, fromKey, toKey) {
   return changed ? `${JSON.stringify(file, null, 2)}\n` : text;
 }
 
+/** The text of an `.ovi` whose Global Variables that link the untitled global `fromKey` link its file at `toKey` (DT-116 §8). */
+export function relinkGlobalText(text, fromKey, toKey) {
+  const file = JSON.parse(text);
+  let changed = false;
+  eachFileGlobalNode(file["block-diagram"], (node) => {
+    if (node.config.global !== fromKey) return;
+    node.config.global = toKey;
+    changed = true;
+  });
+  return changed ? `${JSON.stringify(file, null, 2)}\n` : text;
+}
+
+/** The text of an `.ovi` that follows the file an untitled type definition or global (`fromKey`) was saved as, `toKey`. */
+export const relinkUntitledFileText = (text, fromKey, toKey) => relinkGlobalText(relinkTypeDefinitionText(text, fromKey, toKey), fromKey, toKey);
+
 /** A `.sdp` with the paths of its instances rebased (they are stored relative to the `.sdp`, like a caller's subOVIs). */
 function rebasePolymorphicText(file, text, fromKey, toKey) {
   let changed = false;
@@ -293,7 +352,7 @@ function rebasePolymorphicText(file, text, fromKey, toKey) {
  */
 export function storedCalleePaths(key, file) {
   if (isPolymorphicPath(key)) return Array.isArray(file.instances) ? file.instances.map((instance) => instance?.ovi).filter((path) => typeof path === "string") : [];
-  return [...subOVIPathsInFile(file), ...typeDefinitionPathsInFile(file)];
+  return [...subOVIPathsInFile(file), ...globalPathsInFile(file), ...typeDefinitionPathsInFile(file)];
 }
 
 /**

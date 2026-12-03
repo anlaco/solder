@@ -5997,10 +5997,10 @@
     {
       "id": "palette.functions.programming.structures.global-variable",
       "etiqueta": "Global Variable",
-      "estado": "todo",
-      "labview": "Reads or writes a variable shared by several VIs.",
-      "necesita": "variables-y-feedback",
-      "captura": "structures/paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/global-variable.test.mjs::the Global Variable is placeable from Structures and a dropped one writes, has no item and is 32 x 16",
+      "captura": "global-variable-look/palette-icon-10x.png",
+      "bloque": "global-variable"
     },
     {
       "id": "palette.functions.programming.structures.decorations",
@@ -34282,10 +34282,9 @@
     {
       "id": "dialog.new.global-variable",
       "etiqueta": "Global Variable",
-      "estado": "todo",
-      "labview": "Creates a new global variable, a panel whose values every OVI shares.",
-      "necesita": "variables-y-feedback",
-      "captura": "polymorphic-window/new2.png"
+      "estado": "built",
+      "prueba": "test/editor/new-dialog.test.mjs::the New dialog's Other Files lists Custom Control and Type Definition and Add to project follows the project",
+      "captura": "global-variable-window/new-dialog.png"
     },
     {
       "id": "dialog.new.interface",
@@ -35316,6 +35315,196 @@
       "labview": "Opens the Object Properties dialog of the node: its label and its position.",
       "necesita": "propiedades",
       "captura": "local-variable-menus/object-properties-local.png",
+      "separado": true
+    },
+    {
+      "id": "context.global-variable",
+      "etiqueta": "Global Variable",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::the right-click menu of a Global Variable has LabVIEW's rows in order, for write, read and no global"
+    },
+    {
+      "id": "context.global-variable.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Visible Items Label shows the node's label and hides it again"
+    },
+    {
+      "id": "context.global-variable.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Visible Items Label shows the node's label and hides it again"
+    },
+    {
+      "id": "context.global-variable.find",
+      "etiqueta": "Find",
+      "estado": "todo",
+      "labview": "Finds the global's front panel or the nodes that use it.",
+      "necesita": "search-results-window"
+    },
+    {
+      "id": "context.global-variable.find.global-definition",
+      "etiqueta": "Global Definition",
+      "estado": "todo",
+      "labview": "Opens the global's front panel with the item selected.",
+      "necesita": "search-results-window"
+    },
+    {
+      "id": "context.global-variable.find.global-references",
+      "etiqueta": "Global References",
+      "estado": "todo",
+      "labview": "Lists every Global Variable of the same item in a Search Results window.",
+      "necesita": "search-results-window"
+    },
+    {
+      "id": "context.global-variable.select-item",
+      "etiqueta": "Select Item",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Select Item lists the global's items by character code, ticks the linked one and relinks about the centre"
+    },
+    {
+      "id": "context.global-variable.change-to-read",
+      "etiqueta": "Change To Read",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Change To Read and Change To Write flip the direction and leave the wire"
+    },
+    {
+      "id": "context.global-variable.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the help of the node.",
+      "necesita": "ayuda-contextual"
+    },
+    {
+      "id": "context.global-variable.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Looks for examples that use the node.",
+      "necesita": "ejemplos"
+    },
+    {
+      "id": "context.global-variable.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the node's description and tip strip.",
+      "necesita": "descripciones"
+    },
+    {
+      "id": "context.global-variable.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::the right-click menu of a Global Variable has LabVIEW's rows in order, for write, read and no global",
+      "separado": true
+    },
+    {
+      "id": "context.global-variable.disable-breakpoint",
+      "etiqueta": "Disable Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::the right-click menu of a Global Variable has LabVIEW's rows in order, for write, read and no global"
+    },
+    {
+      "id": "context.global-variable.type-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette of the item's type.",
+      "necesita": "menus-contextuales",
+      "separado": true
+    },
+    {
+      "id": "context.global-variable.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Create Constant, Control and Indicator on a Global Variable make the object, wired beside it"
+    },
+    {
+      "id": "context.global-variable.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Create Constant, Control and Indicator on a Global Variable make the object, wired beside it"
+    },
+    {
+      "id": "context.global-variable.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Create Constant, Control and Indicator on a Global Variable make the object, wired beside it"
+    },
+    {
+      "id": "context.global-variable.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Create Constant, Control and Indicator on a Global Variable make the object, wired beside it"
+    },
+    {
+      "id": "context.global-variable.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Makes a Channel Writer wired to the terminal.",
+      "necesita": "canales"
+    },
+    {
+      "id": "context.global-variable.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "todo",
+      "labview": "Creates a control or indicator for the terminal.",
+      "necesita": "menus-contextuales",
+      "separado": true
+    },
+    {
+      "id": "context.global-variable.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "todo",
+      "labview": "Creates a constant for every unwired input.",
+      "necesita": "menus-contextuales"
+    },
+    {
+      "id": "context.global-variable.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the node with another one from any palette, keeping the wires that fit.",
+      "necesita": "menus-contextuales",
+      "separado": true
+    },
+    {
+      "id": "context.global-variable.relink-to-subovi",
+      "etiqueta": "Relink To SubOVI",
+      "estado": "todo",
+      "labview": "Relinks a node to the OVI it names; greyed on a Global Variable.",
+      "necesita": "menus-contextuales",
+      "separado": true
+    },
+    {
+      "id": "context.global-variable.open-front-panel",
+      "etiqueta": "Open Front Panel",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Open Front Panel asks the window for the global's front panel"
+    },
+    {
+      "id": "context.global-variable.show-ovi-hierarchy",
+      "etiqueta": "Show OVI Hierarchy",
+      "estado": "todo",
+      "labview": "Shows the global in the OVI Hierarchy window.",
+      "necesita": "jerarquia-de-vis"
+    },
+    {
+      "id": "context.global-variable.explore",
+      "etiqueta": "Explore...",
+      "estado": "todo",
+      "labview": "Shows where the global is in the project.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.global-variable.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "built",
+      "prueba": "test/editor/global-variable-menus.test.mjs::Remove and Rewire removes the node, its wire and a wired constant",
+      "separado": true
+    },
+    {
+      "id": "context.global-variable.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the Object Properties dialog of the node.",
+      "necesita": "propiedades",
       "separado": true
     },
     {

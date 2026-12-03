@@ -10,6 +10,7 @@
 import * as Gr from "../../../core/model/graph.mjs";
 import { nodeDisplayName } from "./debug-plan.mjs";
 import { localVariableProblems } from "../../../core/model/local-variable.mjs";
+import { globalVariableProblems } from "../../../core/model/global-variable.mjs";
 import { mechanicalAction } from "../../../core/compiler/panel-io.mjs";
 
 /** The name of an OVI not saved yet, which a local's error quotes as LabVIEW quotes "Untitled 1". */
@@ -75,16 +76,29 @@ function localVariableRows(graph, catalog, oviName) {
 }
 
 /**
- * The rows of the error list of an OVI: `{ id, text, details, target }`, where `target` is the object
- * Show Error frames: `{ node }`, `{ wire }` or nothing.
+ * The rows of what an OVI's Global Variables break (DT-116 §8), with LabVIEW's words: unwired, a missing global, an item
+ * not found. Like a local's, their nodes are not listed again from the compiler's errors.
  */
-export function collect({ graph, catalog, resolved, hierarchyErrors = [], compileErrors = [], inventory, oviName }) {
+function globalVariableRows(graph, catalog, untitledGlobalName) {
+  const problems = globalVariableProblems(graph, {
+    globalOf: (node) => catalog.findGlobal?.(node.config?.global) ?? null,
+    isWired: (node) => graph.cables.some((wire) => wire.de.nodo === node.id || wire.a.nodo === node.id),
+    untitledName: untitledGlobalName,
+  });
+  return problems.map(({ node, text, details }, index) => ({ id: `global.${index}.${node}`, text, details, target: { node } }));
+}
+
+/**
+ * The rows of the error list of an OVI: `{ id, text, details, target }`, where `target` is the object
+ * Show Error frames: `{ node }`, `{ wire }` or nothing. `untitledGlobalName(key)` names an untitled global ("Global 3").
+ */
+export function collect({ graph, catalog, resolved, hierarchyErrors = [], compileErrors = [], inventory, oviName, untitledGlobalName }) {
   const rows = [];
   const nameOf = (nodeId) => nodeDisplayName(graph.nodos.find((node) => node.id === nodeId) ?? { tipo: "node" }, inventory);
   const listedNodes = new Set();
 
   for (const problem of hierarchyErrors) rows.push(hierarchyRow(problem, rows.length));
-  for (const row of localVariableRows(graph, catalog, oviName)) {
+  for (const row of [...localVariableRows(graph, catalog, oviName), ...globalVariableRows(graph, catalog, untitledGlobalName)]) {
     listedNodes.add(row.target.node);
     rows.push(row);
   }

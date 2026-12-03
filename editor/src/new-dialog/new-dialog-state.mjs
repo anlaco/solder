@@ -13,13 +13,15 @@ export const CREATIONS = Object.freeze({
   POLYMORPHIC_OVI: "polymorphic-ovi",
   CUSTOM_CONTROL: "custom-control",
   TYPE_DEFINITION: "type-definition",
+  GLOBAL_VARIABLE: "global-variable",
 });
 
-// Other Files, in LabVIEW's order (DT-107, measured in LabVIEW 2026 Q3). Only Custom Control and Type Definition are done.
+// Other Files, in LabVIEW's order (DT-107, measured in LabVIEW 2026 Q3). Custom Control, Global Variable (DT-116) and
+// Type Definition are done.
 const OTHER_FILES = [
   { id: "class", label: "Class", description: "" },
   { id: CREATIONS.CUSTOM_CONTROL, label: "Custom Control", description: "Creates a new custom control: a control of your own look, saved as an .octl file; set its ring to Type Def. to make a type definition." },
-  { id: "global-variable", label: "Global Variable", description: "" },
+  { id: CREATIONS.GLOBAL_VARIABLE, label: "Global Variable", description: "Creates a new global: a front panel whose controls and indicators any OVI can read and write with a Global Variable node, the same values for all of them." },
   { id: "interface", label: "Interface", description: "" },
   { id: "library", label: "Library", description: "" },
   { id: "run-time-menu", label: "Run-Time Menu", description: "" },

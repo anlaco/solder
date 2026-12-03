@@ -158,3 +158,28 @@ test("the type definitions an OVI follows are read with its hierarchy and rebase
   const graph = { nodos: [{ id: 1, tipo: "cluster-control", config: { typedef: { path: "defs/PointTD.octl", strict: false } } }] };
   assert.equal(Paths.rebaseGraph(graph, "/ovis/main.ovi", "/ovis/sub/main.ovi").nodos[0].config.typedef.path, "../defs/PointTD.octl");
 });
+
+test("the globals an OVI's Global Variables link are read with its hierarchy and rebased by Save As (DT-116 §2)", async () => {
+  const globalNode = (global) => ({ name: "w", type: "global-variable", config: { global, item: "g", write: true } });
+  const file = { solder: 12, "front-panel": [], "block-diagram": { nodes: [globalNode("globals/G.ovi"), globalNode(null)] } };
+  assert.deepEqual(Paths.globalPathsInFile(file), ["globals/G.ovi"], "an untitled global has no file");
+  const files = { "/ovis/globals/G.ovi": '{"solder":12,"kind":"global"}' };
+  const { texts, missing } = await Paths.readHierarchyTexts("/ovis/main.ovi", JSON.stringify(file), async (key) => files[key] ?? null);
+  assert.deepEqual(Object.keys(texts), ["/ovis/globals/G.ovi"]);
+  assert.deepEqual(missing, []);
+  const rebased = JSON.parse(Paths.rebaseText(JSON.stringify(file), "/ovis/main.ovi", "/ovis/sub/main.ovi"));
+  assert.deepEqual(Paths.globalPathsInFile(rebased), ["../globals/G.ovi"]);
+  const graph = { nodos: [{ id: 1, tipo: "global-variable", config: { global: "globals/G.ovi", item: "g", write: true } }, { id: 2, tipo: "global-variable", config: { global: null, item: null, write: true } }] };
+  const moved = Paths.rebaseGraph(graph, "/ovis/main.ovi", "/ovis/sub/main.ovi");
+  assert.equal(moved.nodos[0].config.global, "../globals/G.ovi");
+  assert.equal(moved.nodos[1], graph.nodos[1], "an untitled global's node is left as it is");
+});
+
+test("Global Variables that link an untitled global follow its file once saved, relative to their OVI (DT-116 §8)", () => {
+  const graph = { nodos: [{ id: 1, tipo: "global-variable", config: { global: "untitled:5", item: "g", write: true } }, { id: 2, tipo: "global-variable", config: { global: "untitled:6", item: "g", write: true } }] };
+  const relinked = Paths.relinkUntitledFile(graph, "untitled:5", "/home/ana/globals/G.ovi", "/home/ana/main.ovi");
+  assert.equal(relinked.nodos[0].config.global, "globals/G.ovi");
+  assert.equal(relinked.nodos[1], graph.nodos[1]);
+  assert.equal(Paths.relinkUntitledFile(graph, "untitled:5", "/home/ana/G.ovi", Paths.untitledKey(1)).nodos[0].config.global, "/home/ana/G.ovi", "an untitled caller stores the file as it is");
+  assert.equal(Paths.relinkUntitledFile(graph, "untitled:9", "/x.ovi", "/home/ana/main.ovi"), graph);
+});

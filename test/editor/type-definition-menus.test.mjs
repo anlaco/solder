@@ -125,9 +125,9 @@ test("saving the untitled control moves its instances' links to the file", () =>
   assert.equal(untitledCaller.nodos.find((node) => node.config?.typedef).config.typedef.path, "/work/ctl/TDa.octl", "absolute while the OVI has no file");
   const main = source("editor/electron/main.mjs");
   assert.match(main, /broadcast\("ovi:saved", \{ id: entry\.id, key: pathKey\(target\), from, follow: FOLLOW\.check \}\)/);
-  assert.match(main, /if \(!entry\.path\) return \(await writeControl\(\{ entry, windows: \{\} \}, owner, entry\.current, false\)\) !== null;/, "a deferred untitled control asks where");
+  assert.match(main, /if \(!entry\.path\) return \(await \(entry\.kind === ENTRY_KINDS\.GLOBAL \? writeOVI : writeControl\)\(\{ entry, windows: \{\} \}, owner, entry\.current, false\)\) !== null;/, "a deferred untitled control asks where");
   const page = source("editor/src/window/editor-window.mjs");
-  assert.match(page, /if \(from && from !== key && hierarchyKeys\.includes\(from\)\) return followSavedTypeDefinition\(from, key, follow\);/);
+  assert.match(page, /if \(from && from !== key && hierarchyKeys\.includes\(from\)\) return followSavedUntitledFile\(from, key, follow\);/);
 });
 
 test("the control editor's window takes part in the Window menu and Open Type Def. sends nothing back to the page", () => {

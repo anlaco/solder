@@ -10,6 +10,7 @@
 
 import * as G from "../common/glyphs.mjs";
 import { reorderToolbarHtml } from "../front-panel/cluster-reorder-view.mjs";
+import { hidesToolbarItem } from "./global-window.mjs";
 import { esHueco, nombreVeredicto, ultimo } from "../common/labview-inventory.mjs";
 import { PALETTE_FOOT_ENTRIES, PALETTE_TITLE_ENTRIES, paletteElements } from "../common/palette-elements.mjs";
 import { CODIGOS, explicar } from "../../../core/runtime/error-codes.mjs";
@@ -261,6 +262,8 @@ function elementoBarra(inv, e, sitio, extra) {
   // Show Warnings is on and the OVI has warnings (warnings-frame-stops §A2; which wins when both apply is unverified).
   const shown = n === "list-warnings" ? extra.conAvisos && !extra.editandoTexto : extra.editandoTexto;
   if (sitio.alEscribir && !shown) sitio = { ...sitio, oculto: true };
+  // A global's toolbar leaves the places of Run, Abort, Pause and Search empty (global-window.mjs).
+  if (extra.global && hidesToolbarItem(n)) sitio = { ...sitio, oculto: true };
   if (extra.ejecutando && AL_EDITAR.includes(n)) sitio = { ...sitio, oculto: true };
   const pos = sitio.left !== undefined ? `left:${px(sitio.left)}` : `right:${px(sitio.right)}`;
   const ancho = sitio.ancho !== null ? `;width:${px(sitio.ancho)}` : "";
@@ -306,7 +309,8 @@ const scrolledLayer = (content, origin) => `<div class="capa-desplazada" style="
  * `editandoTexto`, `conectorGlifo`, the connector pane drawn with its assigned cells,
  * `numeroOVI`, the number on the OVI's icon, `propiedades`, the OVI Properties dialog, and `panelStyle`, the style
  * the Front Panel is drawn in, `origin`, the point of the canvas at the top left of its visible area, and `reorder`,
- * the state of Reorder Controls In Cluster... while it is on (front-panel/cluster-reorder.mjs).
+ * the state of Reorder Controls In Cluster... while it is on (front-panel/cluster-reorder.mjs), and `global`,
+ * `{ number }` for the window of a global (DT-116 §1).
  */
 export function ventana(inv, nombre, estado, extra = {}) {
   const { lienzo = "", encima = "", origin = NO_SCROLL } = extra;
@@ -327,11 +331,12 @@ export function ventana(inv, nombre, estado, extra = {}) {
 
   const iconos = [];
   let x = 1.3;
+  // A global has no connector pane: its corner is one box with the globe, where the icon always is (global-window.mjs).
   if (nombre === "front-panel") {
-    iconos.push(icono(inv, `${pre}.connector-pane`, x, extra.conectorGlifo ?? G.CONNECTOR_PANE));
+    if (!extra.global) iconos.push(icono(inv, `${pre}.connector-pane`, x, extra.conectorGlifo ?? G.CONNECTOR_PANE));
     x += M.pasoIcono;
   }
-  iconos.push(icono(inv, `${pre}.icon`, x, G.iconoOVI(extra.numeroOVI)));
+  iconos.push(icono(inv, `${pre}.icon`, x, extra.global ? G.globalIcon(extra.global.number) : G.iconoOVI(extra.numeroOVI)));
 
   // The project and target the OVI is open in ("NewVI14.lvproj/My Computer", reports/2026-11-19-project-new-vi.md Q1), in a
   // box as wide as its text; an OVI in no project shows nothing there (reports/2026-11-24-typedef-mark-and-footer.md Q3, Q4).

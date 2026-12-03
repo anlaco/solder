@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld("solder", {
   /** Opens the windows of the OVI at an absolute path (a subOVI), or brings them forward if it is already open. */
   abrirRuta: (ruta) => ipcRenderer.invoke("ovi:open-path", ruta),
   makeTypeDefinition: (text) => ipcRenderer.invoke("typedef:make", text),
+  newGlobalForNode: (text) => ipcRenderer.invoke("global:new-for-node", text),
   /** File ▸ Apply Changes of the control editor: its `.octl` text is published, and the OVIs that follow it apply it. */
   applyControl: (text) => ipcRenderer.send("typedef:apply", text),
   /** The name of the type definition at a key ("Control N" for an untitled one), or null when it is not in memory. */

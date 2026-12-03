@@ -244,6 +244,23 @@ export function iconoOVI(numero) {
 }
 
 /**
+ * The icon in a global's corner (DT-116 §1, reports/2026-11-30-global-variable-window.md Q1): a globe in the 32 px frame
+ * of an OVI's icon, with the global's number in its lower right corner ("1" for G.vi, "2" and "3" for Global 2 and 3;
+ * what the number means for a saved global is unverified). Drawn anew, in the node's black and cyan.
+ */
+export function globalIcon(number) {
+  const meridian = `<ellipse cx="15" cy="14" rx="4.5" ry="10" fill="none" stroke="#000" stroke-width="1.2"/>`;
+  const parallels = linea(5.5, 10, 24.5, 10, 1.2, "#000") + linea(5.5, 18, 24.5, 18, 1.2, "#000");
+  return svg(
+    lleno(0, 0, 32, 32, PAPER) +
+      caja(0.5, 0.5, 31.5, 31.5, "none", 1) +
+      `<circle cx="15" cy="14" r="10" fill="#00ccff" stroke="#000" stroke-width="1.4"/>` + meridian + parallels +
+      (number === undefined ? "" : `<text x="29" y="30" text-anchor="end" font-size="9" fill="${INK}">${number}</text>`),
+    "0 0 32 32",
+  );
+}
+
+/**
  * The icon of a polymorphic OVI that brings none of its own (DT-074): the frame of an OVI icon with two overlapping
  * cards of different colours, one per instance it chooses from. Drawn anew; the colours echo the terminal colours of
  * the types a polymorphic OVI usually tells apart (numbers and text).
@@ -1821,6 +1838,22 @@ function localVariableIcon() {
   return `<g transform="translate(${f((48 - width * scale) / 2)} ${f((48 - height * scale) / 2)}) scale(${scale})">${picture}</g>`;
 }
 
+/** The black globe of the Global Variable's palette icon (reports/2026-11-30-global-variable-look.md Q1), row by row: K is black. */
+const PALETTE_GLOBE = ["...KKKK...", "..K....K..", ".KKKK.K.K.", "KKKKKK.KKK", "KKKKKK.KKK", "K..KK...KK", "K..KKK.K.K", ".K..KK..K.", "..K..K.K..", "...KKKK..."];
+
+/**
+ * The palette icon of the Global Variable, drawn anew from its measures in LabVIEW 2026 Q3 (reports/2026-11-30-global-variable-look.md
+ * Q1): 32 x 18 px, a 1 px black frame, a #f0f0f0 inside, a black right arrow 4 x 7 from column 4 and a black 10 x 10 globe at (10, 4),
+ * only black and grey. At the palette's 1.5 scale it fills the 48 px cell's width.
+ */
+function globalVariableIcon() {
+  const [width, height, scale, globeLeft, globeTop] = [32, 18, 1.5, 10, 4];
+  const arrow = poligono([[4, 5.5], [4, 12.5], [8, 9]], "#000");
+  const globe = PALETTE_GLOBE.flatMap((pattern, row) => [...pattern.matchAll(/K+/g)].map((run) => lleno(globeLeft + run.index, globeTop + row, globeLeft + run.index + run[0].length, globeTop + row + 1, "#000"))).join("");
+  const picture = lleno(0, 0, width, height, "#000") + lleno(1, 1, width - 1, height - 1, "#f0f0f0") + arrow + globe;
+  return `<g transform="translate(${f((48 - width * scale) / 2)} ${f((48 - height * scale) / 2)}) scale(${scale})">${picture}</g>`;
+}
+
 Object.assign(FUNCIONES, {
   "for-loop":
     svg48(
@@ -1874,11 +1907,7 @@ Object.assign(FUNCIONES, {
         poligono([[34, 14], [40, 20], [34, 26]], "#000") + texto48(12, 33, "?!", 7, INK, 700) + texto48(36, 34, "?!", 7, INK, 700),
     ),
   "local-variable": svg48(localVariableIcon()),
-  "global-variable":
-    svg48(
-      caja(6, 18, 42, 34, "#f0f0f0", 1.6, "#222") + poligono([[10, 21], [18, 26], [10, 31]], "#000") +
-        `<circle cx="30" cy="26" r="6" fill="#555"/>` + linea(24, 26, 36, 26, 1, "#fff") + linea(30, 20, 30, 32, 1, "#fff"),
-    ),
+  "global-variable": svg48(globalVariableIcon()),
   "feedback-node":
     svg48(caja(6, 17, 42, 31, NODE_FILL, 2.2, "#000") + linea(14, 24, 36, 24, 3, "#000") + poligono([[10, 24], [19, 19], [19, 29]], "#000")),
 });

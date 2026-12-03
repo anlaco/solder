@@ -32,10 +32,10 @@
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 14 / 30 (47 %) | `█████░░░░░` |
-| Functions palette | 216 / 563 (38 %) | `████░░░░░░` |
+| Functions palette | 217 / 563 (39 %) | `████░░░░░░` |
 | Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
-| Windows and dialogs | 229 / 669 (34 %) | `███░░░░░░░` |
-| Right-click menus | 791 / 2813 (28 %) | `███░░░░░░░` |
+| Windows and dialogs | 230 / 669 (34 %) | `███░░░░░░░` |
+| Right-click menus | 801 / 2837 (28 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -274,7 +274,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Subpalette | Covered | |
 |------------|---------|---|
-| Programming ▸ Structures | 6 / 16 (38 %) | `████░░░░░░` |
+| Programming ▸ Structures | 7 / 16 (44 %) | `████░░░░░░` |
 | Programming ▸ Array | 17 / 34 (50 %) | `█████░░░░░` |
 | Programming ▸ Cluster, Class, & Variant | 5 / 19 (26 %) | `███░░░░░░░` |
 | Programming ▸ Numeric | 71 / 92 (77 %) | `████████░░` |
@@ -347,7 +347,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Getting Started | 8 / 51 (16 %) | `██░░░░░░░░` |
 | Polymorphic OVI | 22 / 42 (52 %) | `█████░░░░░` |
 | Edit Instance Name | 2 / 3 (67 %) | `███████░░░` |
-| New | 9 / 21 (43 %) | `████░░░░░░` |
+| New | 10 / 21 (48 %) | `█████░░░░░` |
 | Create Project | 5 / 26 (19 %) | `██░░░░░░░░` |
 | Open Items | 2 / 4 (50 %) | `█████░░░░░` |
 | Object Properties | 2 / 4 (50 %) | `█████░░░░░` |
@@ -358,5 +358,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 791 / 2813 (28 %) | `███░░░░░░░` |
+| Every right-click menu captured | 801 / 2837 (28 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

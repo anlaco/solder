@@ -6,7 +6,7 @@
 //
 // Pure: the main process gives the questions, the saving and the waiting, so the order is tested without Electron.
 
-import { isUntitledKey, typeDefinitionPathsInFile } from "../src/common/ovi-paths.mjs";
+import { globalPathsInFile, isUntitledKey, typeDefinitionPathsInFile } from "../src/common/ovi-paths.mjs";
 
 /** A box with no title, Yes (the default) and Cancel (measured). */
 export const NEW_FILES_BUTTONS = ["Yes", "Cancel"];
@@ -16,7 +16,10 @@ export const newUnsavedFilesText = (ownerName) => ({
   detail: "Do you want to save the new, unsaved files?",
 });
 
-/** The untitled keys of the type definitions an OVI's text follows, each once, in the order they appear. */
+/**
+ * The untitled keys of the type definitions an OVI's text follows and of the globals its Global Variables link (DT-116
+ * §8: a caller of an untitled global cannot be saved before it), each once, in the order they appear.
+ */
 export function untitledDefinitionsOf(text) {
   let file;
   try {
@@ -25,7 +28,7 @@ export function untitledDefinitionsOf(text) {
     return [];
   }
   if (!file || typeof file !== "object" || file["solder-polymorphic"] !== undefined) return [];
-  return [...new Set(typeDefinitionPathsInFile(file).filter(isUntitledKey))];
+  return [...new Set([...typeDefinitionPathsInFile(file), ...globalPathsInFile(file)].filter(isUntitledKey))];
 }
 
 /**
@@ -50,7 +53,7 @@ export async function saveUntitledDefinitionsFirst(text, { ownerName, ask, saveD
 
 /**
  * Waiting for an entry's text to come to a state: the page of an OVI reports each edit, and following a saved type
- * definition is one (editor-window.mjs `followSavedTypeDefinition`). `changed(entry)` is called on every report;
+ * definition or global is one (editor-window.mjs `followSavedUntitledFile`). `changed(entry)` is called on every report;
  * `until(entry, accepts, timeoutMs)` resolves true once `accepts(entry.current)`, false when the time is over.
  */
 export function createTextWaiters() {

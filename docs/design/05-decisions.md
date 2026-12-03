@@ -6003,8 +6003,9 @@ live in the engine's store of globals (Rust, `native/solder-engine`), shared by 
 from the global's saved defaults and dropped when nothing in memory uses it.**
 
 - **Status:** Accepted on 2026-11-29 by the developer ("Sí, apruébala"), from the measurements of the same day
-  (`labview-captures/reports/2026-11-29-global-variable-behavior.md`, `-global-variable-errors-races.md`) · **not
-  built**. Step 1.1 of DT-105's order; the host code is new, so it is Rust only ([DT-114](#dt-114), amendment §1).
+  (`labview-captures/reports/2026-11-29-global-variable-behavior.md`, `-global-variable-errors-races.md`) · core
+  built 2026-11-29; editor (§9) built 2026-11-30 from `2026-11-30-global-variable-look.md` and `-global-variable-window.md`;
+  a global's open panel showing its values live (§6) and a global dropped with its last user (§5) not built. Step 1.1 of DT-105's order; the host code is new, so it is Rust only ([DT-114](#dt-114), amendment §1).
 - **Why:** in LabVIEW a global written by one VI is read by another VI that is not its caller, by a subVI and by
   reentrant clones alike (stage 1 Q3, stage 2 Q5), and keeps its value from one Run to the next while it stays in memory
   (Q5). Two Runs in Solder have separate memories ([DT-063](#dt-063)), so the value cannot live in a module's memory: it
@@ -6072,4 +6073,8 @@ from the global's saved defaults and dropped when nothing in memory uses it.**
 | A store that answers later (a page's, through the I/O process) parks the clump and wakes it | The same tests, with a store of promises | **Verified** on V8; the I/O process itself not tried |
 | A missing item, a missing global and an unwired node give §8's errors | The same tests | **Verified** |
 | A file of version 11 opens unchanged | `test/end-to-end/format-versions.test.mjs` | **Verified** |
+| The node is drawn as measured (width = text + 27, globe, colours by type, black for a missing item, faded for a missing file) | `test/editor/global-variable.test.mjs`, shown to fail with the local's width rule and a 7 px arrow | **Verified** (2026-11-30) |
+| Its menu has LabVIEW's rows; Select Item lists the global's items by character code | `test/editor/global-variable-menus.test.mjs` | **Verified** |
+| A global's window is a Front Panel alone, "Global N", Ctrl+E and Ctrl+T doing nothing | `test/editor/ovi-registry.test.mjs`, `global-variable.test.mjs` | **Verified** |
+| A caller of an untitled global saves it first and follows its file; Save As moves the global's relative path | `test/editor/unsaved-definitions.test.mjs`, `ovi-paths.test.mjs` | **Verified** |
 | On wasmtime the clocks are Rust's and follow the host's: one thread's real clock is `performance.now()`, a virtual host's time is exact | `test/core/clocks.test.mjs` and every test of times on the virtual host, on wasmtime; each shown to fail with its cell ignored | **Verified** (2026-11-29); a pool's epoch clock against its threads' not compared |

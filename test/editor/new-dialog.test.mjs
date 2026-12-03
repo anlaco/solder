@@ -21,7 +21,7 @@ test("the New dialog lists LabVIEW's tree and creates a blank OVI or a polymorph
   assert.deepEqual(itemsDrawn(html), [
     ["folder", "OVI", false], ["item", "Blank OVI", false], ["item", "Malleable OVI", true], ["item", "Polymorphic OVI", false],
     ["folder", "From Template", true], ["folder", "Project", true], ["item", "Empty Project", true], ["folder", "Other Files", false],
-    ["item", "Class", true], ["item", "Custom Control", false], ["item", "Global Variable", true], ["item", "Interface", true],
+    ["item", "Class", true], ["item", "Custom Control", false], ["item", "Global Variable", false], ["item", "Interface", true],
     ["item", "Library", true], ["item", "Run-Time Menu", true], ["item", "Type Definition", false], ["item", "XControl", true],
   ]);
   for (const text of ["Create New", "Description", "Add to project", ">OK<", ">Cancel<", ">Help<"]) assert.ok(html.includes(text), text);
@@ -97,11 +97,14 @@ test("the New dialog's Other Files lists Custom Control and Type Definition and 
   state = State.select(state, INV, "type-definition", anchor);
   assert.equal(State.acceptedCreation(state), State.CREATIONS.TYPE_DEFINITION);
   assert.match(draw(state), /every copy of it follows/);
+  state = State.select(state, INV, "global-variable", anchor);
+  assert.equal(State.acceptedCreation(state), State.CREATIONS.GLOBAL_VARIABLE, "a global (DT-116 §1)");
+  assert.match(draw(state), /read and write with a Global Variable node/);
   state = State.select(state, INV, "class", anchor);
-  assert.equal(state.selected, "type-definition", "Class is not done: the selection stays");
+  assert.equal(state.selected, "global-variable", "Class is not done: the selection stays");
   assert.equal(state.abierta.id, "dialog.new.class");
   assert.equal(State.select(inProject, INV, "shared-variable", anchor).abierta.id, "dialog.new.shared-variable");
-  for (const id of ["custom-control", "type-definition", "add-to-project", "other-files"]) assert.equal(INV.entrada(`dialog.new.${id}`).estado, "built", id);
+  for (const id of ["custom-control", "global-variable", "type-definition", "add-to-project", "other-files"]) assert.equal(INV.entrada(`dialog.new.${id}`).estado, "built", id);
   // The page sends the tick with OK.
   const page = readFileSync(path.join(RAIZ, "editor/src/new-dialog/new-dialog.mjs"), "utf8");
   assert.match(page, /aceptar\(creation, state\.addToProject\)/);

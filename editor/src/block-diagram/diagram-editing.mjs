@@ -70,6 +70,8 @@ import * as FB from "./feedback-node-geometry.mjs";
 import * as LV from "./local-variable-geometry.mjs";
 import * as FM from "./feedback-node-menus.mjs";
 import * as LVM from "./local-variable-menus.mjs";
+import * as GV from "./global-variable-geometry.mjs";
+import * as GVM from "./global-variable-menus.mjs";
 import * as SM from "./string-menus.mjs";
 import { connectedToMovedOutInitializer, initializersInTheirLoops, isMovedOutInitializerWire } from "./feedback-node-edits.mjs";
 import { insertedFeedbackNode } from "./feedback-node-insertion.mjs";
@@ -101,6 +103,8 @@ const grabPoint = (block, ctx, config, graph) => {
   if (block === FB.FEEDBACK_NODE) return FB.feedbackGrabPoint({ tipo: block, config });
   // A Local Variable hangs by its middle: from the palette it has no item yet, so it is 29 x 16; from Create it is as wide as its item's label (DT-111 §7).
   if (LV.isLocalVariable({ tipo: block })) return LV.localVariableGrabPoint({ tipo: block, config }, graph);
+  // A Global Variable too: from the palette it has no item, 32 x 16 (DT-116 §9).
+  if (GV.isGlobalVariable({ tipo: block })) return GV.globalVariableGrabPoint({ tipo: block, config });
   // A control reference hangs by its centre too (reports/2026-11-03-control-references.md Q1).
   if (CR.isControlReference({ tipo: block }) && config) return CR.referenceGrabPoint(config, ctx.medir);
   // So does the OVI Server Reference constant (reports/2026-11-14-vi-server-reference.md "Placed"; unverified how it hangs).
@@ -149,7 +153,7 @@ export function wireForMenu(g, hovered) {
   if (hovered?.tipo === "tramo" || hovered?.tipo === "suelto") return g.cables.find((wire) => wire.id === hovered.cable);
   if (hovered?.tipo !== "terminal") return undefined;
   const node = g.nodos.find((candidate) => candidate.id === hovered.nodo);
-  if (!node || esBorde(node) || LV.isLocalVariable(node)) return undefined;
+  if (!node || esBorde(node) || LV.isLocalVariable(node) || GV.isGlobalVariable(node)) return undefined;
   return wireAtTerminal(g, hovered.nodo, hovered.puerto, hovered.dir);
 }
 
@@ -1588,6 +1592,9 @@ export function orden(d, id, ctx, inv) {
   // The Local Variable's own rows (local-variable-menus.mjs) and Create ▸ Local Variable on a control's terminal.
   const localVariableResult = LVM.menuCommand(d, id, ctx) ?? LVM.createLocalCommand(d, id, coger);
   if (localVariableResult) return localVariableResult;
+  // The Global Variable's own rows (global-variable-menus.mjs).
+  const globalVariableResult = GVM.menuCommand(d, id, ctx);
+  if (globalVariableResult) return globalVariableResult;
   // Normal Display and '\' Codes Display of a string object (string-menus.mjs, DT-110).
   const stringResult = SM.menuCommand(d, id);
   if (stringResult) return stringResult;
@@ -1885,6 +1892,7 @@ function nodeVariants(d, ctx) {
   if (VSR.isOviServerReference(n)) return VSR.menuVariants(n);
   if (n && FM.isFeedbackMenu(r)) return FM.menuVariants(d, ctx);
   if (n && LVM.isLocalVariableMenu(r) && ctx) return LVM.menuVariants(d, ctx);
+  if (n && GVM.isGlobalVariableMenu(r) && ctx) return GVM.menuVariants(d, ctx);
   if (n && (r === PolymorphicNodes.MENU_ROOT || r === PolymorphicNodes.RING_MENU_ROOT) && ctx) return PolymorphicNodes.menuVariants(n, ctx.cat, r === PolymorphicNodes.MENU_ROOT ? PolymorphicNodes.SELECT_TYPE_ROW : r);
   // LabVIEW greys Advanced on the terminals of a VISA resource name (reports/2026-10-26-visa-resource-name-look.md Q5; why is unverified).
   if (r === "context.visa-control-terminal" || r === "context.visa-indicator-terminal") return { desactivados: new Set([`${r}.advanced`]) };
@@ -2085,6 +2093,7 @@ function ownMarks(d, ctx) {
   if (VSR.isOviServerReference(n)) for (const mark of VSR.menuMarks(n)) m.add(mark);
   if (FB.isFeedbackNode(n)) for (const mark of FM.menuMarks(n)) m.add(mark);
   if (LV.isLocalVariable(n)) for (const mark of LVM.menuMarks(d)) m.add(mark);
+  if (GV.isGlobalVariable(n)) for (const mark of GVM.menuMarks(d)) m.add(mark);
   for (const mark of SM.menuMarks(r, n)) m.add(mark);
   if (n.config?.mode) m.add(`${r}.change-mode.${n.config.mode}`);
   if (n.config?.mechanical) m.add(`${r}.mechanical-action.${n.config.mechanical}`);

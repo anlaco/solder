@@ -220,7 +220,7 @@ test("what the OVIs read of a control being edited is its published text: Apply 
   assert.match(main, /announceEdit\(entry, FOLLOW\.apply\)/);
   assert.match(main, /broadcast\("ovi:saved", \{ id: entry\.id, key: pathKey\(target\), from, follow: FOLLOW\.check \}\)/);
   assert.match(main, /if \(editChangesCallers\(open\.entry\) && changesWhatCallersSee\(previous, text\)\) announceEdit\(open\.entry\);/);
-  assert.match(main, /if \(!entry\.path && entry\.kind !== ENTRY_KINDS\.CONTROL\) return;/, "an untitled definition is followed by its key, so it is announced");
+  assert.match(main, /if \(!entry\.path && !LINKED_WHILE_UNTITLED\.has\(entry\.kind\)\) return;/, "an untitled definition is followed by its key, so it is announced");
 });
 
 test("a definition saved and not applied breaks the instances that differ until Apply updates them", () => {

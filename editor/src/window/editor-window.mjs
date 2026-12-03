@@ -31,6 +31,11 @@ import * as D from "../block-diagram/diagram-view.mjs";
 import * as DC from "../block-diagram/diagram-clipboard.mjs";
 import * as ED from "../block-diagram/diagram-editing.mjs";
 import * as LVM from "../block-diagram/local-variable-menus.mjs";
+import * as GVM from "../block-diagram/global-variable-menus.mjs";
+import { GLOBAL_KIND, GLOBAL_VARIABLE, isGlobalText, placedGlobalConfig } from "../../../core/model/global-variable.mjs";
+import { unknownGlobalKeys } from "../block-diagram/global-variable-geometry.mjs";
+import { runReachesIoProcess } from "./run-io.mjs";
+import { globalMenuVariant } from "./global-window.mjs";
 import { DAQ_NAME_DROPDOWN_MENU } from "../common/daq-name-menus.mjs";
 import * as UN from "../block-diagram/unbundle-by-name.mjs";
 import { followWiredClusters } from "../../../core/model/wired-clusters.mjs";
@@ -113,6 +118,10 @@ const glifos = D.glifosPorBloque(inv);
 const conDiagrama = nombre === "block-diagram";
 const esEditorControl = nombre === "control-editor";
 const conPanel = nombre === "front-panel" || esEditorControl;
+/** A global (DT-116 §1): this page is its Front Panel, the only window it has. */
+const esGlobal = oviInfo.kind === GLOBAL_KIND;
+/** The number in a global's corner: its "Global N" while untitled, 1 for a saved one (measured on G.vi, window report Q1; its meaning unverified). */
+const globalCorner = esGlobal ? { number: oviInfo.untitledNumber ?? 1 } : undefined;
 
 /** ¿Está instalada esta fuente? `document.fonts.check` no sirve para las del sistema. */
 function existe(fuente) {
@@ -148,7 +157,8 @@ let estado = E.inicial();
 // and the cursor shown there.
 let lastPointer = null;
 let lastPanelCursor = null;
-let dia = ED.inicial();
+// A new global starts as one: the text it is saved with says so (DT-116 §1).
+let dia = esGlobal ? { ...ED.inicial(), g: { ...Gr.nuevo(), vi: { kind: GLOBAL_KIND } } } : ED.inicial();
 let pan = P.inicial(dia.g);
 let historial = H.nuevo(dia.g);
 
@@ -305,7 +315,7 @@ showOVINameInPageTitle();
 /** Some OVI was saved, here or elsewhere (preload `alGuardar`). */
 function alGuardarOtroOVI({ id, key, from, follow }) {
   if (id !== oviInfo.id) {
-    if (from && from !== key && hierarchyKeys.includes(from)) return followSavedTypeDefinition(from, key, follow);
+    if (from && from !== key && hierarchyKeys.includes(from)) return followSavedUntitledFile(from, key, follow);
     if (hierarchyKeys.includes(key)) refrescarJerarquia({ follow });
     return;
   }
@@ -319,11 +329,14 @@ function alGuardarOtroOVI({ id, key, from, follow }) {
 }
 window.solder?.alGuardar(alGuardarOtroOVI);
 
-/** An untitled type definition this OVI follows was saved: its objects now follow the file, an edit of this OVI (DT-104). */
-async function followSavedTypeDefinition(fromKey, toKey, follow) {
+/**
+ * An untitled type definition this OVI follows (DT-104), or an untitled global its Global Variables link (DT-116 §8), was
+ * saved: they now follow the file, an edit of this OVI.
+ */
+async function followSavedUntitledFile(fromKey, toKey, follow) {
   // Both windows hear of the save; the Front Panel makes the edit and sends it, with the new texts, to the Block Diagram.
   if (nombre !== "front-panel") return;
-  const g = Paths.relinkTypeDefinition(grafo(), fromKey, toKey, oviKey);
+  const g = Paths.relinkUntitledFile(grafo(), fromKey, toKey, oviKey);
   if (g === grafo()) return refrescarJerarquia({ follow });
   const relinked = await withHierarchyTextsOf(g);
   setGraphAndRest(follow ? followTypeDefinitions(relinked, { apply: follow === FOLLOW.apply }) : relinked, "relink-type-def");
@@ -676,8 +689,8 @@ async function ejecutarOVI({ stepFirst = false } = {}) {
   if (c.errores) return window.solder?.avisar("The OVI cannot run.", c.errores.map((e) => e.motivo).join("\n"));
   // On wasmtime the Run goes to an engine session of the I/O process, which has its own pool and Solder's I/O (DT-114 §8).
   const onWasmtime = (await runEngineName()) === "wasmtime";
-  // An OVI that talks to instruments gets a port to the I/O process for this Run (DT-065 §3).
-  const ioPort = c.usesInstrumentIo && !onWasmtime ? await instrumentIoPort() : null;
+  // An OVI that talks to instruments, or uses globals, whose store the I/O process holds (DT-116 §4), gets a port to it for this Run (DT-065 §3).
+  const ioPort = runReachesIoProcess(c) && !onWasmtime ? await instrumentIoPort() : null;
   if (ejecutando) return ioPort?.close();
   const debugging = allowsDebugging(g) ? { plan: (debugPlan = buildDebugPlan(g, c.debugNodes, ctx, inv)), config: DS.controllerConfig(debug, g), stepFirst } : null;
   if (!trabajador) {
@@ -810,6 +823,25 @@ function carryOutLocalVariableRequest(request) {
 /** The Front Panel selects the object `id` (Find ▸ Control of a local); the Block Diagram takes the local that hangs from the cursor. */
 const selectObjectInPanel = (id) => conPanel && cambiarPanel({ ...pan, seleccion: [id], menu: null, accion: null });
 const pickUpLocalOnDiagram = (config) => conDiagrama && cambiarDiagrama(ED.coger({ ...dia, menu: null }, "local-variable", config));
+
+// ——— The Global Variable's Open Front Panel (DT-116 §9) ———
+
+/** The "Global N" of each untitled global this window made for a node, by its key: the Error List names it so. */
+const untitledGlobalNames = new Map();
+
+/**
+ * Open Front Panel on a Global Variable: its global's window, from memory when it is open. A node with no global gets a
+ * new untitled "Global N", which it links by its key until the global is saved (window report Q6): an edit of this OVI.
+ */
+async function openGlobalOfNode(nodeId) {
+  const path = grafo().nodos.find((candidate) => candidate.id === nodeId)?.config?.global;
+  if (typeof path === "string") return window.solder?.abrirRuta(Paths.resolveRelative(oviKey, path, oviLibRoot));
+  if (!window.solder?.newGlobalForNode) return;
+  const { key, name } = await window.solder.newGlobalForNode(Q.aTexto({ ...Gr.nuevo(), vi: { kind: GLOBAL_KIND } }, baseCatalog));
+  untitledGlobalNames.set(key, name);
+  setGraphAndRest(await withHierarchyTextsOf(Gr.fijarConfig(grafo(), nodeId, { global: key })), "new-global");
+  pintar();
+}
 
 // ——— Type definitions (DT-096, DT-104 stage a2) ———
 
@@ -1061,7 +1093,7 @@ function errorRows() {
   const problemsKey = JSON.stringify(problems);
   if (errorRowsCache.graph === g && errorRowsCache.hierarchy === problemsKey) return errorRowsCache.rows;
   const compiled = compilar(g, cat, { name: currentOVIName() });
-  const rows = EL.collect({ graph: g, catalog: cat, resolved: Gr.tipos(g, cat), hierarchyErrors: problems, compileErrors: compiled.errores ?? [], inventory: inv, oviName: ctx.oviName });
+  const rows = EL.collect({ graph: g, catalog: cat, resolved: Gr.tipos(g, cat), hierarchyErrors: problems, compileErrors: compiled.errores ?? [], inventory: inv, oviName: ctx.oviName, untitledGlobalName: (key) => untitledGlobalNames.get(key) });
   errorRowsCache = { graph: g, hierarchy: problemsKey, rows };
   return rows;
 }
@@ -1498,13 +1530,22 @@ async function seleccionarOVI() {
   if (isControlPath(absolutePath)) return carryConstantOfDefinition(absolutePath);
   const { texts } = await window.solder.textosDeOVI(absolutePath);
   const g = learnCallee(texts);
+  const storedPath = Paths.storedPathFor(oviKey, absolutePath, oviLibRoot);
   let config;
   try {
-    config = SN.placedConfig(Paths.storedPathFor(oviKey, absolutePath, oviLibRoot), texts[absolutePath]);
+    // A global becomes a Global Variable writing its first item (DT-116 §9, window report stage 5), not a subOVI.
+    if (isGlobalText(texts[absolutePath])) return carryGlobalNode(g, placedGlobalConfig(storedPath, { g: Q.leer(texts[absolutePath], baseCatalog), cat: baseCatalog }));
+    config = SN.placedConfig(storedPath, texts[absolutePath]);
   } catch (error) {
     return window.solder.error(error.message);
   }
   dia = ED.coger({ ...dia, g }, "subvi", config);
+  pintar();
+}
+
+/** The Global Variable `config` hangs from the cursor until a click drops it; `g` is the diagram over its new hierarchy. */
+function carryGlobalNode(g, config) {
+  dia = ED.coger({ ...dia, g }, GLOBAL_VARIABLE, config);
   pintar();
 }
 
@@ -1539,12 +1580,13 @@ async function selectControl() {
 }
 
 /**
- * An object linked to a definition the hierarchy has not read (a chosen control just dropped, a pasted one) makes the
- * hierarchy load it, so that the object follows it as any instance does. Each key is asked once.
+ * An object linked to a definition the hierarchy has not read (a chosen control just dropped, a pasted one), or a Global
+ * Variable linked to a global it has not read (DT-116), makes the hierarchy load it. Each key is asked once.
  */
 const askedDefinitionKeys = new Set();
 function learnPlacedDefinitions() {
-  const unknown = unknownDefinitionKeys(grafo(), hierarchyKeys, oviKey, oviLibRoot).filter((key) => !askedDefinitionKeys.has(key));
+  const unknownKeys = [...unknownDefinitionKeys(grafo(), hierarchyKeys, oviKey, oviLibRoot), ...unknownGlobalKeys(grafo(), hierarchyKeys, oviKey, oviLibRoot)];
+  const unknown = unknownKeys.filter((key) => !askedDefinitionKeys.has(key));
   if (!unknown.length) return;
   for (const key of unknown) askedDefinitionKeys.add(key);
   refrescarJerarquia();
@@ -1744,7 +1786,7 @@ function pintar({ chromeChanged = true } = {}) {
   const charts = GS.reconciledCharts(pan.charts, grafo(), resueltos);
   if (charts !== pan.charts) pan = { ...pan, charts };
   const floating = floatingWindows();
-  const extra = { toolbar: toolbarButtons(), resaltando: debug.highlight.on && ejecutando, flotantes: floating.windows, runRoto: !Gr.ejecutable(grafo(), cat, resueltos) || hierarchyProblems().length > 0, ejecutando, conAvisos: !ejecutando && EL.showsWarningButton(warningRows(), errorList.showWarnings), dialogo: dialogoError, numeroOVI: oviInfo.untitledNumber ?? undefined, applicationInstance: projectInstance ?? undefined, controlTypeLabel: esEditorControl ? KIND_TITLES[controlKind] : undefined, propiedades: (propiedades ? VP.view(inv, propiedades) : "") + dibujarDialogoModal() };
+  const extra = { toolbar: toolbarButtons(), resaltando: debug.highlight.on && ejecutando, flotantes: floating.windows, runRoto: !Gr.ejecutable(grafo(), cat, resueltos) || hierarchyProblems().length > 0, ejecutando, conAvisos: !ejecutando && EL.showsWarningButton(warningRows(), errorList.showWarnings), dialogo: dialogoError, numeroOVI: oviInfo.untitledNumber ?? undefined, global: globalCorner, applicationInstance: projectInstance ?? undefined, controlTypeLabel: esEditorControl ? KIND_TITLES[controlKind] : undefined, propiedades: (propiedades ? VP.view(inv, propiedades) : "") + dibujarDialogoModal() };
   if (conDiagrama) {
     extra.lienzo = D.contenido({ ...dia, debug: DV.canvasView(debug, dia.g, ejecutando) }, ctx, resueltos) + DV.overlay(debug, dia.g, ctx, resueltos, { now: Date.now(), separator: separador, running: ejecutando, pausedAt: debug.run.paused, errorFocus });
     extra.encima = (dia.menu ? D.menuContextual(inv, dia.menu, ED.marcados(dia, ctx), medirMenu, DV.mergeVariants(ED.variantes(dia, ctx, inv), DV.menuVariants(debug, dia.g, resueltos, dia.menu)), windowSize()) : "") + floating.popup;
@@ -1793,7 +1835,8 @@ function dockedChromeModel() {
 /** What a menu of the bar greys, renames and lists, from what this window knows now: the Edit menu's state and the project's. */
 function menuBarVariant(id) {
   const apply = esEditorControl ? applyMenuVariant(id, editedObjectsOf(grafo(), cat).length > 0 && applying.hasChanges(cat, grafo(), controlKind, controlText)) : {};
-  return DV.mergeVariants(DV.mergeVariants(id === EM.editMenuId(nombre) ? variantesDelMenuEdit() : {}, PM.projectMenuVariant(inv, nombre, id, { inProject, windowRows })), apply);
+  const global = esGlobal ? globalMenuVariant(id) : {};
+  return DV.mergeVariants(DV.mergeVariants(DV.mergeVariants(id === EM.editMenuId(nombre) ? variantesDelMenuEdit() : {}, PM.projectMenuVariant(inv, nombre, id, { inProject, windowRows })), apply), global);
 }
 
 /** A row of the menu bar: what is done is done; a hole is explained at `where`. Clicked here, or chosen in the docked window's menu. */
@@ -2539,6 +2582,11 @@ addEventListener("click", (ev) => {
       if (localVariableRequest) {
         cambiarActual({ ...actual, menu: null });
         return carryOutLocalVariableRequest(localVariableRequest);
+      }
+      const globalVariableRequest = GVM.windowRequest(actual, id);
+      if (globalVariableRequest) {
+        cambiarActual({ ...actual, menu: null });
+        return openGlobalOfNode(globalVariableRequest.node);
       }
       const orden = ORDENES_CONTEXTUALES[ultimo(id)] ?? DEBUG_CONTEXT_ORDERS[ultimo(id)];
       if (orden) {

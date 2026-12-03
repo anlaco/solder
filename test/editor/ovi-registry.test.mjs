@@ -63,3 +63,22 @@ test("an Untitled number is never given again, even after its VI closes", () => 
   registry.close(first.id);
   assert.equal(oviName(registry.open().entry), "Untitled 2");
 });
+
+test("a global is a Front Panel alone, numbered Global N from its own count; one made for a node is unsaved from the start (DT-116 §1)", async () => {
+  const { ENTRY_KINDS, hasOviWindows, windowKindsOf } = await import("../../editor/electron/ovi-registry.mjs");
+  const registry = createRegistry();
+  registry.open();
+  const first = registry.open({ kind: ENTRY_KINDS.GLOBAL }).entry;
+  const second = registry.open({ kind: ENTRY_KINDS.GLOBAL }).entry;
+  assert.deepEqual([oviName(first), oviName(second), oviName(registry.open().entry)], ["Global 1", "Global 2", "Untitled 2"], "window report Q4, Q6");
+  assert.deepEqual(windowKindsOf(first), ["front-panel"]);
+  assert.equal(hasOviWindows(first), false, "Ctrl+E and Ctrl+T do nothing (Q2, Q3)");
+  recordChange(first, "empty");
+  assert.equal(isDirty(first), false, "a new empty global closes with no question (Q5)");
+  assert.equal(windowTitle(first, "front-panel"), "Global 1 Front Panel");
+  second.unsavedFromStart = true;
+  recordChange(second, "empty");
+  assert.equal(isDirty(second), true, "made by Open Front Panel on a node, it asks (Q6)");
+  recordSave(second, "/work/G.ovi", "empty");
+  assert.equal(isDirty(second), false);
+});

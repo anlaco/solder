@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 import { app, BaseWindow, BrowserWindow, dialog, ipcMain, Menu, MessageChannelMain, protocol, screen, utilityProcess, webContents } from "electron";
 import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../core/model/polymorphic.mjs";
 import { CONTROL_FILE_EXTENSION, isControlPath, kindOfText } from "../../core/model/type-definition.mjs";
-import { OVI_EXTENSIONS, isOVIFile, isUntitledKey, pathKey, polymorphicSavePathFor, polymorphicSaveProposal, readHierarchyTexts, rebaseText, relinkTypeDefinitionText, saveAsProposal, savePathFor, untitledKey, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
+import { isGlobalText } from "../../core/model/global-variable.mjs";
+import { OVI_EXTENSIONS, isOVIFile, isUntitledKey, pathKey, polymorphicSavePathFor, polymorphicSaveProposal, readHierarchyTexts, rebaseText, relinkUntitledFileText, saveAsProposal, savePathFor, untitledKey, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
 import { CLOSE_ALL_BUTTONS, CLOSE_ANSWERS, CLOSE_BUTTONS, CLOSE_BUTTON_ANSWERS, closeAllDialogText, closeAllOrder, closeDialogText, confirmCloseAll } from "./close-flow.mjs";
 import { EXIT_ANSWERS, EXIT_BUTTONS, EXIT_BUTTON_ANSWERS, confirmExit, exitDialogText } from "./exit-flow.mjs";
 import { moveOVIFile, rebaserFor } from "./ovi-file-rename.mjs";
@@ -214,14 +215,17 @@ const readOVIText = memoryFirstReader(registry, readTextOrNull);
 /**
  * Tells the other windows that an OVI's content changed in memory, so its callers redraw and run it as it is now. For a
  * type definition, `follow` (type-definition-publishing.mjs) says whether its instances apply what it says or only check
- * it. An untitled type definition is followed by its untitled key, so it is announced too.
+ * it. An untitled type definition, and an untitled global (DT-116), are linked by their untitled keys, so they are
+ * announced too (tried in the editor: a deferred Global 1's new item never reached its node's Select Item).
  */
 function announceEdit(entry, follow) {
-  if (!entry.path && entry.kind !== ENTRY_KINDS.CONTROL) return;
+  if (!entry.path && !LINKED_WHILE_UNTITLED.has(entry.kind)) return;
   for (const contents of webContents.getAllWebContents()) {
     if (!contents.isDestroyed() && oviOfContents.get(contents.id)?.entry.id !== entry.id) contents.send("ovi:edited", { id: entry.id, key: keyOf(entry), follow });
   }
 }
+/** The kinds of entry that callers link by their untitled key before they have a file. */
+const LINKED_WHILE_UNTITLED = new Set([ENTRY_KINDS.CONTROL, ENTRY_KINDS.GLOBAL]);
 /** Open OVI id → `{ entry, windows: { kind: PageWindow or BrowserWindow }, closing, calls }`; `calls`, the keys its hierarchy calls. */
 const openOVIs = new Map();
 /**
@@ -429,7 +433,7 @@ function boundsForOvi(entry) {
 
 /** What a Save writes of the windows: the bounds of each, hidden or not, unmaximized, and how far it is scrolled. */
 const windowsToSave = (open) =>
-  Object.fromEntries(WINDOW_KINDS.filter((kind) => !open.windows[kind].isDestroyed()).map((kind) => [kind, windowRecord(open.windows[kind].getNormalBounds(), open.origins[kind])]));
+  Object.fromEntries(WINDOW_KINDS.filter((kind) => open.windows[kind] && !open.windows[kind].isDestroyed()).map((kind) => [kind, windowRecord(open.windows[kind].getNormalBounds(), open.origins[kind])]));
 
 function openOviWindows(entry) {
   const bounds = boundsForOvi(entry);
@@ -437,8 +441,8 @@ function openOviWindows(entry) {
   const origins = Object.fromEntries(WINDOW_KINDS.map((kind) => [kind, saved?.[kind]?.origin ?? null]));
   const open = { entry, windows: {}, origins, closing: false, activations: {} };
   openOVIs.set(entry.id, open);
-  // The Block Diagram is created first so that the Front Panel is shown over it.
-  for (const kind of [...WINDOW_KINDS].reverse()) {
+  // The Block Diagram is created first so that the Front Panel is shown over it; a global has only its Front Panel (DT-116 §1).
+  for (const kind of [...windowKindsOf(entry)].reverse()) {
     const window = createWindow(entry, kind, bounds[kind]);
     open.windows[kind] = window;
     open.activations[kind] = ++windowActivations;
@@ -450,7 +454,7 @@ function openOviWindows(entry) {
   // Both are shown once loaded, the Front Panel last so that it is in front.
   const loaded = (window) => new Promise((resolve) => window.once("ready-to-show", resolve));
   Promise.all(Object.values(open.windows).map(loaded)).then(() => {
-    open.windows["block-diagram"].showBehind();
+    open.windows["block-diagram"]?.showBehind();
     panel.show();
     gettingStarted?.hide();
   });
@@ -471,7 +475,7 @@ function openOviWindows(entry) {
     else showGettingStarted();
   });
   // Closing the diagram only hides it, as in LabVIEW; Window ▸ Show Block Diagram (Ctrl+E) shows it again.
-  open.windows["block-diagram"].on("close", (event) => {
+  open.windows["block-diagram"]?.on("close", (event) => {
     if (open.closing || quitting) return;
     event.preventDefault();
     open.windows["block-diagram"].hide();
@@ -499,8 +503,8 @@ function forgetDeferred(entry) {
 
 /** Saves a deferred entry, which has no windows: its text as its windows last reported it, where it is saved. */
 async function saveDeferred(entry, owner) {
-  // An untitled type definition has no file yet: it asks where, as its editor's Save does.
-  if (!entry.path) return (await writeControl({ entry, windows: {} }, owner, entry.current, false)) !== null;
+  // An untitled type definition or global has no file yet: it asks where, as its window's Save does.
+  if (!entry.path) return (await (entry.kind === ENTRY_KINDS.GLOBAL ? writeOVI : writeControl)({ entry, windows: {} }, owner, entry.current, false)) !== null;
   const following = entry.kind === ENTRY_KINDS.OVI ? await saveDefinitionsItFollows({ entry, windows: {} }, owner, entry.current) : entry.current;
   if (following === null) return false;
   const text = rebaseText(following, keyOf(entry), pathKey(entry.path));
@@ -606,8 +610,15 @@ async function exitApplication() {
   app.quit();
 }
 
-/** What a file opens as: a `.sdp` is a polymorphic OVI, an `.octl` a control of a type definition (DT-104), anything else an OVI. */
-const kindOfFile = (filePath) => (isPolymorphicPath(filePath) ? ENTRY_KINDS.POLYMORPHIC : isControlPath(filePath) ? ENTRY_KINDS.CONTROL : ENTRY_KINDS.OVI);
+/**
+ * What a file opens as: a `.sdp` is a polymorphic OVI, an `.octl` a control of a type definition (DT-104), an OVI whose
+ * text says `"kind": "global"` a global (DT-116 §1), anything else an OVI.
+ */
+function kindOfFile(filePath, text) {
+  if (isPolymorphicPath(filePath)) return ENTRY_KINDS.POLYMORPHIC;
+  if (isControlPath(filePath)) return ENTRY_KINDS.CONTROL;
+  return isGlobalText(text) ? ENTRY_KINDS.GLOBAL : ENTRY_KINDS.OVI;
+}
 
 /** Opens an OVI from disk in its own windows, or brings its windows forward if it is already open; a `.sdproj` opens its Project Explorer. */
 async function openPath(filePath, owner) {
@@ -659,7 +670,7 @@ async function openPathIn(filePath, project, owner) {
     dialog.showMessageBox(owner, { type: "error", message: "The OVI cannot be opened.", detail: error.message });
     return;
   }
-  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath) });
+  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text) });
   noteControlKind(entry, text);
   if (project) Object.assign(entry, { project: project.id, instance: project.instance, projectFolder: project.folder });
   rememberRecentFile(filePath);
@@ -668,7 +679,7 @@ async function openPathIn(filePath, project, owner) {
 
 async function openFirstFile(filePath) {
   const text = await readFile(filePath, "utf8");
-  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath) });
+  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text) });
   noteControlKind(entry, text);
   rememberRecentFile(filePath);
   return openWindows(entry);
@@ -779,12 +790,28 @@ function openNewPolymorphic() {
   return openWindows(entry);
 }
 
+/**
+ * A new untitled global, "Global N" (DT-116 §1): File ▸ New... ▸ Other Files ▸ Global Variable makes one that is unsaved
+ * only once edited (window report Q4, Q5); Open Front Panel on a Global Variable with no global (`forNode`) one that is
+ * unsaved from the start, which its node links by its key (Q6). A global made in a project is not put in it yet
+ * (`_project`; LabVIEW's Add to project for a global is unmeasured).
+ */
+function openNewGlobal(_project, { forNode = false, text = null } = {}) {
+  const { entry } = registry.open({ kind: ENTRY_KINDS.GLOBAL, initialText: text });
+  // The node's caller reads the global at once, before its window reports (memory-first.mjs).
+  if (text !== null) recordChange(entry, text);
+  if (forNode) entry.unsavedFromStart = true;
+  openWindows(entry);
+  return keyOf(entry);
+}
+
 // ——— The New dialog (File ▸ New...) ———
 
 /** What each creation of the New dialog opens. */
 const NEW_DIALOG_CREATIONS = {
   "blank-ovi": openNewOVI,
   "polymorphic-ovi": openNewPolymorphic,
+  "global-variable": openNewGlobal,
   "custom-control": (project) => openNewControl({ way: NEW_CONTROL_WAYS.CUSTOM_CONTROL, project }),
   "type-definition": (project) => openNewControl({ way: NEW_CONTROL_WAYS.TYPE_DEFINITION, project }),
 };
@@ -906,13 +933,15 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
     const proposal = polymorphic ? polymorphicSaveProposal(target, oviName(entry)) : saveAsProposal(target, oviName(entry));
     // A new OVI of a saved project is first saved in the project's folder (measured: reports/2026-11-19-project-new-vi.md Q3).
     const defaultPath = !target && entry.projectFolder ? path.join(entry.projectFolder, proposal) : proposal;
-    const result = await dialog.showSaveDialog(owner, { title: "Save As", defaultPath, filters: polymorphic ? POLYMORPHIC_FILTERS : FILTERS });
+    const result = await dialog.showSaveDialog(owner, { title: oviSaveTitle(entry, target), defaultPath, filters: polymorphic ? POLYMORPHIC_FILTERS : FILTERS });
     if (result.canceled || !result.filePath) return null;
     target = polymorphic ? polymorphicSavePathFor(result.filePath) : savePathFor(result.filePath);
   }
   const rebased = rebaseText(polymorphic ? text : withWindows(text, windowsToSave(open)), keyOf(entry), pathKey(target));
   await writeFile(target, rebased);
   const moved = target !== entry.path;
+  // The nodes that linked an untitled global by its key follow its file (DT-116 §8), as a type definition's objects do.
+  const untitledGlobalKey = entry.kind === ENTRY_KINDS.GLOBAL && !entry.path ? keyOf(entry) : undefined;
   const wasNewInProject = entry.project !== undefined && !entry.path;
   recordSave(entry, target, rebased);
   if (wasNewInProject) projects.newOVISettled(entry.project, entry.id, target);
@@ -921,10 +950,13 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
   rememberRecentFile(target);
   setTitles(open);
   // The callers of this OVI that are open must see its new connector.
-  broadcast("ovi:saved", { id: entry.id, key: pathKey(target) });
+  broadcast("ovi:saved", { id: entry.id, key: pathKey(target), ...(untitledGlobalKey && { from: untitledGlobalKey }) });
   projects.filesChanged();
   return rebased;
 }
+
+/** The title of an OVI's save dialog: LabVIEW's "Name the VI (Global 1)" for an untitled global (behavior report Q1), else Save As. */
+const oviSaveTitle = (entry, target) => (entry.kind === ENTRY_KINDS.GLOBAL && !target ? `Name the OVI (${oviName(entry)})` : "Save As");
 
 /** How long an OVI's page may take to follow the type definitions just saved: one edit, reported at once. */
 const FOLLOW_SAVED_TIMEOUT_MS = 5000;
@@ -950,7 +982,8 @@ function saveDefinitionsItFollows(open, owner, text) {
   const saveDefinition = async (key) => {
     const definition = inMemoryWithKey(key);
     if (!definition) return null;
-    return (await writeControl(definition, owner, definition.entry.current, false)) === null ? null : keyOf(definition.entry);
+    const write = definition.entry.kind === ENTRY_KINDS.GLOBAL ? writeOVI : writeControl;
+    return (await write(definition, owner, definition.entry.current, false)) === null ? null : keyOf(definition.entry);
   };
   const followedByPage = async () => {
     const followed = await textWaiters.until(open.entry, (current) => untitledDefinitionsOf(current).length === 0, FOLLOW_SAVED_TIMEOUT_MS);
@@ -959,7 +992,7 @@ function saveDefinitionsItFollows(open, owner, text) {
     return null;
   };
   const followSaved = (followed, moves) =>
-    hasPage(open) ? followedByPage() : moves.reduce((relinked, [from, to]) => relinkTypeDefinitionText(relinked, from, to), followed);
+    hasPage(open) ? followedByPage() : moves.reduce((relinked, [from, to]) => relinkUntitledFileText(relinked, from, to), followed);
   return saveUntitledDefinitionsFirst(text, { ownerName: oviName(open.entry), ask, saveDefinition, followSaved });
 }
 
@@ -1008,6 +1041,8 @@ async function writeControl(open, owner, text, saveAs) {
 
 /** Points the window style at the OVI's current file and sends what is there. */
 async function restyle(open) {
+  // An entry with no windows (a global or a type definition closed with Defer Decision, saved from its caller) watches no style.
+  if (!open.stopWatchingStyle) return;
   open.stopWatchingStyle();
   watchStyleOf(open);
   const text = await readWindowStyle(open.entry.path);
@@ -1148,6 +1183,11 @@ function handleRequests() {
   });
   // Make Type Def.: the object's .octl text in, the untitled key its object follows out (DT-104 stage a2).
   ipcMain.handle("typedef:make", (_event, text) => makeTypeDefinition(text));
+  // Open Front Panel on a Global Variable with no global: a new "Global N" with the empty global's text, linked by its key.
+  ipcMain.handle("global:new-for-node", (_event, text) => {
+    const key = openNewGlobal(null, { forNode: true, text });
+    return { key, name: oviName(registry.list().find((entry) => keyOf(entry) === key)) };
+  });
   // File ▸ Apply Changes of the control editor: its text is published and its instances apply it (DT-104 stage b).
   ipcMain.on("typedef:apply", (event, text) => {
     const { entry } = openOf(event);

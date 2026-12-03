@@ -171,6 +171,11 @@ rules. Next: step 4, release 0.15.0-beta.*
 Feedback Node built (DT-109): its core, then its editor (look, palette, menu, Properties, automatic insertion, Replace
 with Shift Register and back), each measured first. Next: local variables.*
 
+*2026-11-30 (on `feature/rust-engine`): local variables done (2026-11-28); global variables' core (2026-11-29, with the
+clocks ported to Rust) and their editor stage (2026-11-30): the node, the global's window, File ▸ New ▸ Global
+Variable, Open Front Panel and Select an OVI... on a global, all measured first. Next: a global's open panel showing its
+values live and leaving memory with its last user (DT-116 §5, §6), then the For Loop's conditional terminal.*
+
 *2026-11-22: type definitions' stage (a2) done for the panel cluster: Make Type Def. links it to an untitled "Control N"
 kept in memory, Open Type Def. opens its editor, the linked instance's menu, links moved when it is saved. Next: (a2b),
 the constants, then (a3).*
@@ -433,6 +438,26 @@ Find and Replace).
       (`native/solder-engine/src/clocks.rs`, DT-116 §10): the host's clock is told through two cells of the
       scheduler's header (`core/runtime/run-clock.mjs`, `watchTime` on the virtual host), tested in
       `test/core/clocks.test.mjs`; engine coverage 6 of 99.*
+      *2026-11-30: the editor stage of global variables (DT-116 §9), measured first
+      (reports/2026-11-30-global-variable-look.md, -window.md): the node (`editor/src/block-diagram/global-variable-{geometry,
+      view,menus}.mjs`: width = text + 27, the globe black and cyan, black when its item is gone, faded when its file is
+      missing; on the Structures palette; its menu with Select Item, Change To Read/Write, Create, Open Front Panel, Remove
+      and Rewire, Label), the shared menu edits (`variable-menu-edits.mjs`), the Error List rows; a global's window
+      (`ENTRY_KINDS.GLOBAL` in `ovi-registry.mjs`: a Front Panel alone, "Global N", `editor/src/window/global-window.mjs`:
+      the toolbar's gap, the globe corner, Global Properties, Show Block Diagram greyed); File ▸ New ▸ Global Variable;
+      Open Front Panel on a node with none makes an untitled global, which its caller saves first and then follows
+      (`unsaved-files.mjs`, `relinkUntitledFile`); Select an OVI... on a global places a node writing its first item;
+      globals read with the hierarchy and moved by Save As; a Run with globals gets its port to the I/O process, which holds
+      their store (`run-io.mjs`). Tests in `test/editor/global-variable{,-menus}.test.mjs` and the registry, paths and
+      unsaved-files tests. Tried under Xvfb (reports/2026-11-30-global-variable-editor-try.md), which found the save after
+      Defer Decision throwing, Runs with no store and the Error List naming 'untitled:N': fixed with tests and tried again
+      (R read 3, then what W wrote, not reset at Run start). That second trial found an untitled global's edits never
+      reaching its caller (Select Item greyed): fixed with a test and tried again on 2026-12-03 (reports/2026-12-03-untitled-global-retry.md: Select Item lists new items at once, a rename breaks the node, saving after Defer Decision writes both files). Not done or
+      unverified: a global's open panel showing its values live and a global dropped with its last user (DT-116 §5, §6,
+      next); the Structures palette's row 5 (Solder puts Global at column 2, LabVIEW at 3 after an unidentified box: the
+      palette's columns to be measured again); a label committed with Enter keeps its newline (LabVIEW's Enter in a
+      label unmeasured); Find ▸ Global Definition and Global References; a global in a project; the corner number of a
+      saved global; dragging a global's file onto a diagram.*
    2. Mathematics ▸ Elementary & Special Functions: trigonometric, exponential and logarithmic, hyperbolic; then the
       special functions.
    3. Array: Reshape, Transpose 2D, Sort 2D, Shuffle, Interleave, Decimate, Interpolate, Threshold, Remove Duplicates,

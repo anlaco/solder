@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { createSaveGuard, createTextWaiters, newUnsavedFilesText, saveUntitledDefinitionsFirst, untitledDefinitionsOf } from "../../editor/electron/unsaved-files.mjs";
-import { rebaseText, relinkTypeDefinitionText, typeDefinitionPathsInFile } from "../../editor/src/common/ovi-paths.mjs";
+import { globalPathsInFile, rebaseText, relinkGlobalText, relinkTypeDefinitionText, relinkUntitledFileText, typeDefinitionPathsInFile } from "../../editor/src/common/ovi-paths.mjs";
 
 /** An `.ovi` text with a panel cluster and a constant that follow the given type definition paths. */
 const oviFollowing = (panelPath, constantPath) =>
@@ -134,4 +134,31 @@ test("Ctrl+S pressed again while a save is asking does not stack another questio
   await assert.rejects(failing, /disk full/);
   assert.equal(await guard.runOnce(entry, async () => "again"), "again", "a failed save does not lock the OVI");
   assert.match(readFileSync(new URL("../../editor/electron/main.mjs", import.meta.url), "utf8"), /function writeOVI\(open, owner, text, saveAs\) \{\n  return saveGuard\.runOnce\(open\.entry, /, "every save goes through the guard");
+});
+
+test("an untitled global a Global Variable links is a new unsaved file too, and the caller follows its saved file (DT-116 §8)", async () => {
+  const caller = `${JSON.stringify({ "front-panel": [], "block-diagram": { nodes: [{ name: "w", type: "global-variable", config: { global: "untitled:9", item: "g", write: true } }] } }, null, 2)}\n`;
+  assert.deepEqual(untitledDefinitionsOf(caller), ["untitled:9"]);
+  const saved = [];
+  const text = await saveUntitledDefinitionsFirst(caller, {
+    ownerName: "Caller.ovi",
+    ask: async () => true,
+    saveDefinition: async (key) => (saved.push(key), "/work/G.ovi"),
+    followSaved: (followed, moves) => moves.reduce((relinked, [from, to]) => relinkUntitledFileText(relinked, from, to), followed),
+  });
+  assert.deepEqual(saved, ["untitled:9"]);
+  assert.deepEqual(globalPathsInFile(JSON.parse(rebaseText(text, "/work/Caller.ovi", "/work/Caller.ovi"))), ["G.ovi"], "relative to the caller once written");
+  assert.equal(relinkGlobalText(caller, "untitled:1", "/work/H.ovi"), caller, "another global's key changes nothing");
+});
+
+test("an untitled global saved from its caller after Defer Decision has no windows, so its save restyles nothing (tried in the editor: it threw)", () => {
+  const main = readFileSync(new URL("../../editor/electron/main.mjs", import.meta.url), "utf8");
+  assert.match(main, /async function restyle\(open\) \{\n(.*\n)*?  if \(!open\.stopWatchingStyle\) return;\n  open\.stopWatchingStyle\(\);/);
+  assert.match(main, /const write = definition\.entry\.kind === ENTRY_KINDS\.GLOBAL \? writeOVI : writeControl;/, "a global is saved as an OVI");
+});
+
+test("an untitled global's edits reach the callers that link it by its key (tried in the editor: Select Item stayed greyed)", () => {
+  const main = readFileSync(new URL("../../editor/electron/main.mjs", import.meta.url), "utf8");
+  assert.match(main, /const LINKED_WHILE_UNTITLED = new Set\(\[ENTRY_KINDS\.CONTROL, ENTRY_KINDS\.GLOBAL\]\);/);
+  assert.match(main, /if \(!entry\.path && !LINKED_WHILE_UNTITLED\.has\(entry\.kind\)\) return;/);
 });

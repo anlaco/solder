@@ -273,8 +273,8 @@ test("File Open takes a sdp and Open Polymorphic OVI on a node opens its window"
   const main = readFileSync(path.join(RAIZ, "editor/electron/main.mjs"), "utf8");
   assert.match(main, /title: "Open", properties: \["openFile"\], filters: OPEN_FILTERS/, "the Open dialog lists .sdp");
   assert.match(main, /const OPEN_FILTERS = \[\{ name: "All Solder files", extensions: \[\.\.\.OVI_EXTENSIONS, POLYMORPHIC_EXTENSION, PROJECT_EXTENSION, CONTROL_FILE_EXTENSION\]/);
-  assert.match(main, /kind: kindOfFile\(filePath\)/, "a .sdp opens as a polymorphic OVI, an .octl as a control (DT-104)");
-  assert.match(main, /const kindOfFile = \(filePath\) => \(isPolymorphicPath\(filePath\) \? ENTRY_KINDS\.POLYMORPHIC : isControlPath\(filePath\) \? ENTRY_KINDS\.CONTROL : ENTRY_KINDS\.OVI\)/);
+  assert.match(main, /kind: kindOfFile\(filePath, text\)/, "a .sdp opens as a polymorphic OVI, an .octl as a control (DT-104)");
+  assert.match(main, /if \(isPolymorphicPath\(filePath\)\) return ENTRY_KINDS\.POLYMORPHIC;\n  if \(isControlPath\(filePath\)\) return ENTRY_KINDS\.CONTROL;/);
   assert.match(main, /new-dialog:accept/);
   // The row is done in the node's menu, and the editor window sends the .sdp's own file to the main process.
   assert.equal(INV.entrada("context.polymorphic-subvi.open-polymorphic-ovi").estado, "built");
@@ -304,7 +304,7 @@ test("a saved sdp refreshes the callers that have it open, and the window reads 
   assert.match(page, /if \(hierarchyKeys\.includes\(key\)\) refrescarJerarquia\(\{ follow \}\)/);
   // writeOVI tells every page which key was saved, the .sdp's included, docked or floating (DT-101).
   const main = readFileSync(path.join(RAIZ, "editor/electron/main.mjs"), "utf8");
-  assert.match(main, /broadcast\("ovi:saved", \{ id: entry\.id, key: pathKey\(target\) \}\)/);
+  assert.match(main, /broadcast\("ovi:saved", \{ id: entry\.id, key: pathKey\(target\)(, \.\.\.\(untitledGlobalKey && \{ from: untitledGlobalKey \}\))? \}\)/);
 });
 
 // ——— Line breaks in the selector name (reports/2026-11-15-poly-selector.md §4) ———

@@ -41,21 +41,28 @@ export const selectableItems = (global) =>
 /** The name LabVIEW gives an untitled global, which an unbound node's error quotes (stage 2 Q1a). */
 const UNTITLED_GLOBAL_NAME = "Global 1";
 
-/** A global's name as LabVIEW's Error List quotes it: its file name. */
-const globalName = (path) => (path == null ? UNTITLED_GLOBAL_NAME : String(path).split(/[\\/]/).pop());
+/** Whether a node's global is still untitled: none yet, or an editor's untitled key ("untitled:N"), with no file. */
+const isUntitledGlobal = (path) => path == null || String(path).startsWith("untitled:");
+
+/** A global's name as LabVIEW's Error List quotes it: its file name, or its "Global N" while untitled. */
+const globalName = (path, untitledName) => (isUntitledGlobal(path) ? (untitledName?.(path) ?? UNTITLED_GLOBAL_NAME) : String(path).split(/[\\/]/).pop());
 
 /**
  * What breaks an OVI because of its global nodes, as LabVIEW's Error List words each item (stage 2 Q1), with details in
  * our own words: `{ node, text, details }`. `globalOf(node)` gives the node's global as `{ g, cat }`, or null when its
- * file is missing; `isWired(node)` whether its terminal has a wire.
+ * file is missing; `isWired(node)` whether its terminal has a wire; `untitledName(key)`, where the editor knows it, the
+ * "Global N" of an untitled global. A node with no item yet owns an untitled global in LabVIEW and has only the first
+ * error (stage 2 Q1a; tried in the editor, which added "No item with this name").
+ * @param {any} graph
+ * @param {{ globalOf: (node: any) => any, isWired: (node: any) => boolean, untitledName?: (key: string) => string | undefined }} options
  */
-export function globalVariableProblems(graph, { globalOf, isWired }) {
+export function globalVariableProblems(graph, { globalOf, isWired, untitledName = undefined }) {
   const problems = [];
   for (const node of globalsOf(graph)) {
     const path = node.config?.global ?? null;
-    const prefix = `Global Variable '${globalName(path)}'`;
+    const prefix = `Global Variable '${globalName(path, untitledName)}'`;
     if (!isWired(node)) problems.push({ node: node.id, text: `${prefix}: This variable is not connected to anything.`, details: UNWIRED_DETAILS });
-    if (path == null) continue;
+    if (path == null || node.config?.item == null) continue;
     const global = globalOf(node);
     if (!global) problems.push({ node: node.id, text: `${prefix}: Global OVI is missing`, details: MISSING_DETAILS });
     else if (!itemObject(global, node.config?.item)) problems.push({ node: node.id, text: `${prefix}: No item with this name`, details: NO_ITEM_DETAILS });
@@ -66,3 +73,22 @@ export function globalVariableProblems(graph, { globalOf, isWired }) {
 const UNWIRED_DETAILS = "Nothing is wired to this global variable, so it does no work. Wire its terminal or delete it.";
 const NO_ITEM_DETAILS = "This global variable names no control or indicator of its global. Choose one with Select Item.";
 const MISSING_DETAILS = "The global this node uses was not found where the OVI keeps it: it was moved, renamed or deleted.";
+
+/** Whether the text of an `.ovi` is a global's (DT-116 §1); a text that is not JSON is not. */
+export function isGlobalText(text) {
+  try {
+    return JSON.parse(text)?.kind === GLOBAL_KIND;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The item a node placed from the global's file links: its first top-level object in creation order, or null for a
+ * global with none (measured: Select a VI... on G.vi gave "g", not "arr", the first by name; reports/2026-11-30-global-
+ * variable-window.md stage 5).
+ */
+export const firstItem = (global) => panelObjectsOf(global)[0]?.label.text ?? null;
+
+/** The config of a node placed from a global's file (`storedPath`, as the caller stores it): writing its first item (stage 5). */
+export const placedGlobalConfig = (storedPath, global) => ({ global: storedPath, item: firstItem(global), write: true });

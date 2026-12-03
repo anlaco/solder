@@ -45,8 +45,6 @@ test("the Local Variable is placeable from Structures and a dropped one writes a
   assert.equal(entry.bloque, "local-variable");
   const sites = celdasSubpaleta(INV, STRUCTURES).sitios;
   assert.ok(sites.some((site) => site.e.id === ENTRY), "it is in the folder's grid");
-  const global = INV.entrada(`${STRUCTURES}.global-variable`);
-  assert.equal(esHueco(global), true, "Global Variable stays greyed");
   const dropped = ED.pulsar(ED.moverA(ED.coger(ED.inicial(), entry.bloque), CTX, { x: 100, y: 100 }), CTX, { tipo: "fondo" }, { x: 100, y: 100 });
   const placed = dropped.g.nodos[0];
   assert.equal(placed.tipo, "local-variable");

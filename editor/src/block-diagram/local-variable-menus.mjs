@@ -15,7 +15,7 @@
 import * as Gr from "../../../core/model/graph.mjs";
 import { isFreeLabel } from "../../../core/model/free-label.mjs";
 import { LOCAL_VARIABLE, linkedObject, writesItsObject } from "../../../core/model/local-variable.mjs";
-import { esArray, esCluster } from "../../../core/model/types.mjs";
+import { byCharacterCode, flippedDirection, paletteLabel, removedAndRewired, toggledLabel } from "./variable-menu-edits.mjs";
 import { MENU_ROOT, isLocalVariable, keepLocalsCentred } from "./local-variable-geometry.mjs";
 
 const row = (name) => `${MENU_ROOT}.${name}`;
@@ -23,16 +23,6 @@ const SELECT_ITEM_ROW = row("select-item");
 const nodeOf = (graph, id) => graph.nodos.find((candidate) => candidate.id === id);
 
 export const isLocalVariableMenu = (root) => root === MENU_ROOT;
-
-/** The palette row is named after the type of the object (measured: Numeric also for a DBL array, Boolean, String, and the cluster's own). */
-const CLUSTER_PALETTE = "Cluster, Class, & Variant Palette";
-const SCALAR_PALETTES = new Map([["boolean", "Boolean Palette"], ["string", "String Palette"]]);
-
-function paletteLabel(type) {
-  const element = esArray(type) ? type.array : type;
-  if (esCluster(element)) return CLUSTER_PALETTE;
-  return SCALAR_PALETTES.get(element) ?? "Numeric Palette";
-}
 
 // ——— Select Item ▸ ———
 
@@ -42,7 +32,7 @@ function paletteLabel(type) {
  */
 export function selectableObjects(graph) {
   const labelled = graph.nodos.filter((node) => node.panel && !isFreeLabel(node) && node.inside === undefined && node.label?.text);
-  return labelled.sort((first, second) => (first.label.text < second.label.text ? -1 : first.label.text > second.label.text ? 1 : 0));
+  return labelled.sort((first, second) => byCharacterCode(first.label.text, second.label.text));
 }
 
 const selectItemRows = (graph) => selectableObjects(graph).map((object) => ({ id: `${SELECT_ITEM_ROW}.${object.name}`, etiqueta: object.label.text, estado: "built" }));
@@ -82,36 +72,6 @@ export function menuMarks(d) {
 
 // ——— Edits ———
 
-/**
- * Visible Items ▸ Label: hidden by default; shown, its text is the OVI's file name (look report Q7, `ovi-name` from the window). The
- * label is the node's own, drawn and moved as any other, so hiding it takes the text with it.
- */
-function toggledLabel(graph, nodeId, oviName) {
-  const toggled = (node) => {
-    if (node.label) return Object.fromEntries(Object.entries(node).filter(([key]) => key !== "label" && key !== "etiqueta"));
-    return { ...node, label: { text: oviName } };
-  };
-  return { ...graph, nodos: graph.nodos.map((node) => (node.id === nodeId ? toggled(node) : node)) };
-}
-
-/** Change To Read / Write: the other direction, the same centre; the wire stays where it is and the typing marks it broken (Q1). */
-const flippedDirection = (graph, nodeId) => Gr.fijarConfig(graph, nodeId, { write: !writesItsObject(nodeOf(graph, nodeId)) });
-
-/** A constant is a block of the catalog whose name says so (`num-const`, `str-const`, `cluster-constant`, `const`...). */
-const isConstantNode = (node) => node.tipo === "const" || /-(const|constant)$/.test(node.tipo);
-
-/**
- * Remove and Rewire (Q10): the local and its wire go, and a constant wired to it goes too; a control's terminal stays. A constant
- * that also feeds something else stays: what LabVIEW does there was not measured.
- */
-function removedAndRewired(graph, nodeId) {
-  const wires = graph.cables.filter((wire) => wire.de.nodo === nodeId || wire.a.nodo === nodeId);
-  const others = wires.map((wire) => (wire.de.nodo === nodeId ? wire.a.nodo : wire.de.nodo));
-  const feedsOnlyThis = (id) => graph.cables.every((wire) => (wire.de.nodo !== id && wire.a.nodo !== id) || wires.includes(wire));
-  const constants = others.filter((id) => id && nodeOf(graph, id) && isConstantNode(nodeOf(graph, id)) && feedsOnlyThis(id));
-  return Gr.borrar(graph, [nodeId, ...new Set(constants)]);
-}
-
 /** Find ▸ Terminal: the object's terminal and its label are selected on the diagram (Q3). */
 function terminalSelected(d, object) {
   return { ...d, menu: null, accion: null, edicion: null, seleccion: [object.id, ...(object.label ? [`${object.id}#etiqueta`] : [])] };
@@ -126,6 +86,7 @@ export function menuCommand(d, id, ctx) {
   if (!isLocalVariable(node) || !id.startsWith(`${MENU_ROOT}.`)) return null;
   const closed = (g) => ({ ...d, g, menu: null });
   const object = linkedObject(d.g, node);
+  // Label is hidden by default; shown, its text is the OVI's file name (look report Q7, `oviName` from the window).
   if (id === row("visible-items.label")) return closed(toggledLabel(d.g, node.id, ctx?.oviName ?? ""));
   if (id === row("change-to-read")) return closed(flippedDirection(d.g, node.id));
   if (id === row("remove-and-rewire")) return { ...closed(removedAndRewired(d.g, node.id)), seleccion: [] };
