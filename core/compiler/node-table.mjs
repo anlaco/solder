@@ -6,7 +6,7 @@ import { bundle, bundleByName, clusterConstant, unbundle, unbundleByName } from 
 import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.mjs";
 import { OVI_CLASS, refnumOfClass } from "../model/ovi-server-reference.mjs";
 import { importIndex } from "./host-imports.mjs";
-import { callMemory, callScheduler } from "./runtime-functions.mjs";
+import { callByName, callMemory, callScheduler, runtimeFunctionIndex } from "./runtime-functions.mjs";
 import { arrayElement, copyValue, copyValueTo, loadElement, storeElement } from "./memory-ops.mjs";
 import { ERROR_FIELDS, constantOf } from "./constants.mjs";
 import { callStringFunction, characterTest, concatenateStrings, numberToFloatString, numberToString, stringToNumber } from "./nodes/strings.mjs";
@@ -96,7 +96,7 @@ export const NODE_EMITTERS = {
   ...Object.fromEntries(
     ["empty-string-constant", "space-constant", "tab-constant", "carriage-return-constant", "line-feed-constant", "end-of-line-constant"].map((n) => [n, (e) => [ins("i32.const", e.cadena(e.cat.bloque(n).value))]]),
   ),
-  "empty-string-path": (e) => (e.logicalTIn(0) === PATH ? [...e.entrada(0), ins("call", importIndex("path_is_empty"))] : [...e.entrada(0), callMemory("longitud"), ins("i32.eqz")]),
+  "empty-string-path": (e) => (e.logicalTIn(0) === PATH ? [...e.entrada(0), callByName("path_is_empty")] : [...e.entrada(0), callMemory("longitud"), ins("i32.eqz")]),
   "decimal-digit": (e) => characterTest(e, (c) => [localGet(c), i32Const(48), ins("i32.sub"), i32Const(10), ins("i32.lt_u")]),
   "octal-digit": (e) => characterTest(e, (c) => [localGet(c), i32Const(48), ins("i32.sub"), i32Const(8), ins("i32.lt_u")]),
   "hex-digit": (e) => characterTest(e, (c) => [
@@ -216,18 +216,18 @@ export const NODE_EMITTERS = {
   "build-path": (e) => {
     const cell = e.celda();
     const nameIsPath = e.logicalTIn(1) === PATH ? 1 : 0;
-    return [i32Const(cell), ...e.entrada(0), ...e.entrada(1), i32Const(nameIsPath), ins("call", importIndex("build_path")), i32Const(cell)];
+    return [i32Const(cell), ...e.entrada(0), ...e.entrada(1), i32Const(nameIsPath), callByName("build_path"), i32Const(cell)];
   },
   "strip-path": (e) => {
     const [strippedCell, nameCell] = [e.celda(), e.celda()];
-    return [i32Const(strippedCell), i32Const(nameCell), ...e.entrada(0), ins("call", importIndex("strip_path")), i32Const(strippedCell), i32Const(nameCell)];
+    return [i32Const(strippedCell), i32Const(nameCell), ...e.entrada(0), callByName("strip_path"), i32Const(strippedCell), i32Const(nameCell)];
   },
   "path-to-string": (e) => callStringFunction(e, "path_to_string", [0]),
   "string-to-path": (e) => callStringFunction(e, "string_to_path", [0]),
-  "path-type": (e) => [...e.entrada(0), ins("call", importIndex("path_kind"))],
+  "path-type": (e) => [...e.entrada(0), callByName("path_kind")],
   "path-to-array-of-strings": (e) => {
     const [arrayCell, relative] = [e.celda(), e.temporal("i32")];
-    return [i32Const(arrayCell), ...e.entrada(0), ins("call", importIndex("path_to_array")), ins("local.set", relative), i32Const(arrayCell), ins("local.get", relative)];
+    return [i32Const(arrayCell), ...e.entrada(0), callByName("path_to_array"), ins("local.set", relative), i32Const(arrayCell), ins("local.get", relative)];
   },
   "array-of-strings-to-path": (e) => callStringFunction(e, "array_to_path", [0, 1]),
   "simple-error-handler": (e) => {
@@ -393,7 +393,7 @@ export const NODE_EMITTERS = {
       g(r),
     ];
   },
-  // Las que cambian el array en sitio ajeno: JavaScript sobre los bytes de los elementos (nada de cadenas ni clusters).
+  // A new array from another: the module's array functions over the elements' bytes (no strings or clusters yet).
   "replace-array-subset": (e) => callArrayFunction(e, "a_reemplazar", "Replace Array Subset", [() => e.entrada(1), () => asArray(e, 2)]),
   "insert-into-array": (e) => callArrayFunction(e, "a_insertar", "Insert Into Array", [() => (e.cableada(1) ? e.entrada(1) : [ins("i32.const", 0)]), () => asArray(e, 2), () => [ins("i32.const", e.cableada(1) ? 1 : 0)]]),
   "delete-from-array": (e) => {
@@ -403,7 +403,7 @@ export const NODE_EMITTERS = {
     return [
       ins("i32.const", c1), ins("i32.const", c2), ...e.entrada(0), ins("i32.const", arrayElement(t).tam),
       ...(e.cableada(2) ? e.entrada(2) : [ins("i32.const", 0)]), ...(e.cableada(1) ? e.entrada(1) : [ins("i32.const", 1)]),
-      ins("i32.const", e.cableada(2) ? 1 : 0), ins("call", importIndex("a_borrar")), ins("i32.const", c1), ins("i32.const", c2),
+      ins("i32.const", e.cableada(2) ? 1 : 0), ins("call", runtimeFunctionIndex("a_borrar")), ins("i32.const", c1), ins("i32.const", c2),
     ];
   },
   "sort-1d-array": (e) => callArrayFunction(e, "a_ordenar", "Sort 1D Array", [() => [ins("i32.const", loadKindOf(e.tOut(0).array))]]),
@@ -412,7 +412,7 @@ export const NODE_EMITTERS = {
     const t = e.tOut(0).array;
     refuseElementsByReference(t, "Split 1D Array");
     const [c1, c2] = [e.celda(), e.celda()];
-    return [ins("i32.const", c1), ins("i32.const", c2), ...e.entrada(0), ins("i32.const", arrayElement(t).tam), ...e.entrada(1), ins("call", importIndex("a_partir")), ins("i32.const", c1), ins("i32.const", c2)];
+    return [ins("i32.const", c1), ins("i32.const", c2), ...e.entrada(0), ins("i32.const", arrayElement(t).tam), ...e.entrada(1), ins("call", runtimeFunctionIndex("a_partir")), ins("i32.const", c1), ins("i32.const", c2)];
   },
   "increment-array-element": (e) => addToArrayElement(e, 1),
   "decrement-array-element": (e) => addToArrayElement(e, -1),
@@ -522,7 +522,7 @@ export const NODE_EMITTERS = {
   "max-and-min": maxAndMin,
   "in-range-and-coerce": inRangeAndCoerce,
   "not-a-number-path-refnum": (e) => {
-    if (e.logicalTIn(0) === PATH) return [...e.entrada(0), ins("call", importIndex("path_kind")), i32Const(PATH_KIND.NOT_A_PATH), ins("i32.eq")];
+    if (e.logicalTIn(0) === PATH) return [...e.entrada(0), callByName("path_kind"), i32Const(PATH_KIND.NOT_A_PATH), ins("i32.eq")];
     // Not A Refnum is 0, a file's and a control reference's alike (measured, reports/2026-11-03-control-reference-run.md Q5).
     if (e.logicalTIn(0) === FILE_REFNUM || esRefnum(e.logicalTIn(0))) return [...e.entrada(0), ins("i32.eqz")];
     if (!isFloat(e.tIn(0))) return [ins("i32.const", 0)];

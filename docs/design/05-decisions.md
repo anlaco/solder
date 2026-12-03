@@ -49,13 +49,15 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [109](#dt-109) | The Feedback Node: one node in the file and the editor, two halves for the compiler, its memory in the data space | Accepted · built |
 | [110](#dt-110) | A string keeps every byte: valid UTF-8 as text, other bytes as escaped surrogates; '\\' Codes Display shows and reads them as LabVIEW does | Accepted · built |
 | [111](#dt-111) | A Local Variable is one node linked to a control or indicator of its own OVI | Accepted · built |
-| [112](#dt-112) | The Application Builder's basics come right after phase 1; 1.0 has no date | Accepted · not built |
+| [112](#dt-112) | The Application Builder's basics come right after phase 1; 1.0 has no date | Accepted · being built |
 | [113](#dt-113) | One execution engine, the Solder Runtime in Rust on wasmtime, grown inside Node by bridges | Accepted · stage 0 being built |
 | [114](#dt-114) | The engine addon: wasmtime LTS inside solder-io-node, bridges on the calling thread, the memory wasmtime's and seen by calls in Electron | Accepted · being built |
-| [115](#dt-115) | The way to a WebApp stays open: the host functions without the system in a Rust crate that also compiles to WebAssembly | Accepted · not built |
+| [115](#dt-115) | The way to a WebApp stays open: the host functions without the system in a Rust crate that also compiles to WebAssembly | Accepted · being built |
 | [116](#dt-116) | A Global Variable is an `.ovi` of kind global, read and written by item label; its values live in the engine's store of globals, in Rust | Accepted · built |
 | [118](#dt-118) | The For Loop may have a conditional terminal: it stops at N, at an indexed input's end or when its condition stops it, read after each iteration | Accepted · built |
 | [119](#dt-119) | A loop's output tunnel: Last Value, Indexing or Concatenating, and Conditional on top of any of them | Accepted · built |
+| [120](#dt-120) | A compiled OVI leaves its module only for hardware, the computer and the user; everything else is computed inside, in WebAssembly | Accepted · being built |
+| [121](#dt-121) | Solder's runtime library: Rust compiled to `wasm32`, joined function by function into each module by our encoder | Accepted · being built |
 
 ## The 34 Red decisions
 
@@ -564,6 +566,10 @@ e. **Pending, no captures yet:** how LabVIEW draws a node, a constant
 **The core —format, graph, compiler and `check`— is written in JavaScript, and
 the compiled VI runs in the page's own WebAssembly engine. Rust is left
 only for the hardware host.**
+
+*Revisited by [DT-113](#dt-113) (one engine, the Solder Runtime in Rust on wasmtime) and sharpened by
+[DT-120](#dt-120): the compiled OVI computes everything inside its module and leaves it only for hardware, the computer
+and the user.*
 
 - **Status:** Accepted on 2026-09-30. **Being implemented**: `core/` has the
   graph, the types, reading and writing of the `.qvi`, the compiler to
@@ -1234,6 +1240,9 @@ e. The data space lives as long as the module instance lives. For an uninitializ
    LabVIEW, the instance will have to survive between Runs.
 
 ### Update 2026-10-01: the String functions (M3)
+
+*Amended by [DT-120](#dt-120) (2026-12-03): these JavaScript imports, and the array ones of the update of 2026-10-02,
+are a bridge while they last; they move inside the module.*
 
 The string functions that depend on LabVIEW's format are, as consequence b says,
 **JavaScript imports** (module `cad` of the `.wasm`) that read
@@ -5841,14 +5850,17 @@ the bridges are ported family by family until none is left. The compiler stays i
 3. **Grown inside Node (the strangler).** A napi addon (`native/`, as solder-io's) embeds wasmtime and runs the compiled
    module. Each import of the module (today about 55: `tiempo`, `cad`, `arr`, `dep`, `math`, `io`, `pth`), the clump
    scheduler, the pool and the panel walk is native Rust or a bridge to the JavaScript that does it now. A script counts
-   native against bridged, as the coverage script counts what is built.
+   native against bridged, as the coverage script counts what is built. *Amended by [DT-120](#dt-120): `cad`, `arr`,
+   `math` and `pth` are not ported to Rust but computed inside the module; only what talks to hardware, the computer or
+   the user stays an import.*
 4. **The rule from stage 0 on:** host code for anything new is written in Rust only. The JavaScript runtime stays as a
    reference while bridges remain: the core's tests run on both engines, and a difference is a failing test.
 5. **The compiler stays in JavaScript.** It runs in the editor; the engine only executes wasm, as LabVIEW's Run-Time
    Engine does not compile. A built application carries its compiled module.
 6. **Stages.** 0: the addon runs real OVIs with every import bridged, an engine switch, the core's tests on both, and a
    performance comparison with LabVIEW on the same programs (a compute loop, arrays and strings, Value, chart updates).
-   1: the editor runs on wasmtime by default. 2 to n: the families ported. Last: with no bridge left, the engine leaves
+   1: the editor runs on wasmtime by default. 2 to n: the families ported (or, by [DT-120](#dt-120), moved inside the
+   module). Last: with no bridge left, the engine leaves
    Node and is the Solder Runtime's executable; the Application Builder's basics (DT-112) follow.
 
 ## DT-114
@@ -5924,7 +5936,8 @@ amends [DT-113](#dt-113) §4 and §6, which said the families are ported alongsi
    bridge) **and ports one unit of what is still bridged**: the family the step touches, if it touches one (Boy Scout);
    otherwise the next of this list, by weight in the benchmark: the clocks (`tiempo`), strings (`cad`), the Property
    Node, arrays (`arr`), paths (`pth`), files and VISA, the Expression Node's `math`. A large family (`cad`) is split
-   and a step ports one part of it.
+   and a step ports one part of it. *Amended by [DT-120](#dt-120): `cad`, `arr`, `pth` and `math` are moved inside the
+   module, not ported to Rust; the clocks, the dialogs, the debugger, the Property Node, files and VISA are ported.*
 2. **A step closes** with the tests green on both engines, `scripts/engine-coverage.mjs` counting more native, and
    `scripts/engine-benchmark.mjs` measured again and written in the plan.
 3. **Stage 1 of DT-113** (wasmtime the editor's default) comes when the editor on wasmtime, its memory reached by
@@ -5972,7 +5985,8 @@ JavaScript.**
 
 ### Decision
 
-1. **The pure families in a crate apart.** When the first family is ported to Rust (DT-114, amendment §1), the host
+1. *Replaced by [DT-120](#dt-120): there is no pure crate; these functions are computed inside the module.*
+   **The pure families in a crate apart.** When the first family is ported to Rust (DT-114, amendment §1), the host
    functions that touch no file, thread, clock of the system or device (strings and Format/Scan, arrays, numeric
    conversions, the Expression Node's `math`, the error cluster's texts) go into `native/solder-pure`, with no
    dependency on wasmtime, Node or `std::fs`/`std::thread`/`std::time`. `native/solder-engine` links it and exposes its
@@ -6198,3 +6212,109 @@ Conditional: a Boolean terminal that makes the tunnel take an iteration's value 
 | The file keeps modes and the condition's wire, valid against `qvi.schema.json`, and reads them back | The same file | **Verified** |
 | The Tunnel Mode rows and their ticks; one undo step each; the 9 × 18 tunnel and the condition's place, following the tunnel and the loop; removing leaves a loose broken wire; glyphs; the Error List row | `test/editor/loop-tunnel-modes.test.mjs`; each piece shown to fail when removed (but the undo one) | **Verified** (2026-12-03); glyph pixels read from 8× crops, not measured |
 | Concatenating with Conditional's glyph; Concatenating on an input tunnel; the scalar case's error text | — | **Unverified** |
+
+## DT-120
+
+**What Solder compiles leaves its module only to talk to hardware, to the computer it runs on or to the user.
+Everything a computer would just compute —mathematics, strings and Format/Scan, arrays, paths, conversions, random
+numbers— is computed inside the module, in WebAssembly, on whatever engine runs it.**
+
+- **Status:** Accepted on 2026-12-03 by the developer ("la idea es que algo compilado por solder solo salga al
+  exterior del host para hablar con hardware o interaccionar con el PC o el usuario… que todo lo que de normal lo haría
+  un ordenador aquí lo haga wasmtime"), when porting the `math` imports to Rust showed that a Rust library and V8's
+  `Math` differ in the last digit (reports in the conversation: `exp(1)`, `2**2.5`, `log10(π)`, `tanh(0.52)`; none of
+  V8, Rust's `libm` and glibc rounds correctly every time). **Being built:** `arr` moved inside on 2026-12-03
+  (`core/compiler/array-functions.mjs`, written as WebAssembly by hand; `test/core/array-functions.test.mjs` checks it
+  against a reference on both engines), `pth` the same day by the runtime library ([DT-121](#dt-121)). Amends [DT-113](#dt-113) §3 and §6,
+  [DT-114](#dt-114)'s amendment of 2026-11-28 §1 and [DT-115](#dt-115) §1 and §4; extends [DT-039](#dt-039)'s "pure
+  WebAssembly" and replaces [DT-042](#dt-042) (b)'s string and array functions in JavaScript.
+- **Why:** WebAssembly's instructions give the same bits on every engine and system, so a function computed inside the
+  module gives the same result in V8, in wasmtime, on Linux, on Windows and in a built application, by construction.
+  A host function gives what its library gives, which differs between libraries (the case that started this) and
+  must be written and kept in every host. Inside, a function also costs no crossing of the boundary, and the Solder
+  Runtime is left with only what needs the outside.
+
+### Decision
+
+0. **The rule in the developer's words** (2026-12-03, the same conversation): "por lo general algo generado se ejecute
+   directamente en wasmtime si no tiene UI. Y lo que no se puede ejecutar en el host ya se saca fuera". What follows
+   applies it.
+1. **The boundary.** A module imports a function only for:
+   - **hardware**: VISA, DAQ, the Call Library Function Node;
+   - **the computer**: files and their dialogs, the clocks and waits that need the host's time, the store of globals
+     shared by every Run of the process;
+   - **the user**: dialogs, the debugger, the panel and its Property Nodes.
+
+   Everything else is computed by the module.
+2. **What moves inside**, family by family: `math` (Random Number, Power, the Expression Node's functions), `cad`
+   (strings, number to text and back, Format Into String, Scan From String, spreadsheet strings), `arr` and `pth` (the
+   path rules; which system's rules apply is a datum of the Run).
+3. **What the computer gives is a datum, not a call.** What depends on the computer but is fixed for a Run —the
+   decimal separator, which system's path rules apply, the seed of the random numbers— is written by the host into
+   the module's memory when the Run starts, as the clock's origin already is (`core/runtime/run-clock.mjs`). Random
+   Number is a generator inside the module, seeded that way.
+4. **How a function gets inside** is chosen per family, in its own DT: emitted by the compiler as WebAssembly, as the
+   clump scheduler is (`core/compiler/pool-scheduler.mjs`), or taken from a library already compiled to WebAssembly
+   and joined into the module by Solder's own encoder, which renumbers its functions, memory and constant tables
+   (rule 4 of CLAUDE.md: our own encoder, no interpreter). A module holds only the functions its OVI uses.
+5. **The host keeps the rest, in Rust.** The imports left (the clocks, the dialogs, the debugger, `io`, `glb`) are
+   answered in Rust by the Solder Runtime ([DT-113](#dt-113)), as before.
+6. **Counting.** `scripts/engine-coverage.mjs` counts an import that is gone, moved inside, as done; the bridges left
+   are only the imports of point 1.
+
+### Amendments to earlier decisions
+
+- **DT-113 §3 and §6:** the families `cad`, `arr`, `math` and `pth` are no longer ported to Rust: they leave the host
+  and go into the module. "No bridge left" means the imports of point 1 answered in Rust and the rest inside the
+  module.
+- **DT-114, amendment of 2026-11-28, §1:** the unit a step brings is moving a family inside (the four of point 2) or
+  porting to Rust one of the imports that stay (the dialogs, the debugger, `io`).
+- **DT-115 §1:** there is no `native/solder-pure` crate; what it was to hold is computed by the module. **§4:** a
+  WebApp needs no companion module for pure functions, only for what point 1 leaves to its host.
+- **DT-042 (b):** the string and array functions in JavaScript are a bridge while they last, not the design.
+
+### Open
+
+- The algorithm of the mathematical functions: **correctly rounded** (as CORE-MATH computes them), chosen by the main
+  session on the developer's standing rule of the most powerful option nearest LabVIEW: the closest to the true value
+  and so, presumably, to LabVIEW's (unverified). V8's fdlibm and Rust's `libm` each miss the last digit somewhere.
+- Whether a library compiled to WebAssembly is joined or the functions are emitted by the compiler: decided per family.
+
+## DT-121
+
+**What a compiled OVI computes inside its module ([DT-120](#dt-120)) and is too large to write as WebAssembly by hand
+—paths, Format/Scan and number to text, spreadsheet strings, the mathematical functions— is written in Rust as
+Solder's runtime library, compiled once to `wasm32`, and joined function by function into each module by Solder's own
+encoder.**
+
+- **Status:** Accepted on 2026-12-03 by the developer ("Si", to installing the `wasm32` target and going this way, with
+  "en un futuro si vemos que queremos hacerlo instrucción a instrucción… se podrá"); the design below is the main
+  session's. **Being built:** the pipeline and `pth` on 2026-12-03: `native/solder-library` (paths in Rust, its own
+  allocator over the module's heap), `scripts/build-library.mjs`, `core/compiler/library-join.mjs` and
+  `library-calls.mjs`; `test/core/path-library.test.mjs` checks it against `core/model/paths.mjs` on both engines and
+  both systems' rules, and `test/scripts/runtime-library.test.mjs` that the committed bytes are what the crate builds.
+  The library's table (core's formatting, address-taken by panic messages a trap never formats) is not joined: a
+  joined function that calls through it is refused.
+- **Why:** writing these by hand, instruction by instruction, as `arr` was (`core/compiler/array-functions.mjs`), is
+  slow and hard to read for code of hundreds of lines; Rust is written with types, loops and tests, and LLVM optimizes
+  it. At run time nothing changes: the functions are WebAssembly inside the module, the same bits on every engine.
+
+### Decision
+
+1. **The library** is a `no_std` Rust crate, `native/solder-library`, built for `wasm32-unknown-unknown` with LTO, its
+   memory imported, its static data at a fixed address and a panic that traps. Its exports are the functions a module
+   may call, each with a fixed signature over the module's memory (cells and handles, as the imports had).
+2. **Its bytes travel with the compiler**, committed as a generated JavaScript module, so building and testing Solder
+   needs no Rust `wasm32` target; `npm run build:library` makes them again, and a test checks the committed bytes are
+   what the crate builds where the target is installed.
+3. **Joining** (`core/compiler/library-join.mjs`): the compiler decodes the library once, takes the functions an OVI
+   calls and every function they reach, renumbers their calls, globals and types into the module's, and places the
+   library's table entries and static data where the library expects them: a fixed region of the memory map after the
+   scheduler's header, reserved in every module, filled by the module's passive data only when used.
+4. **The library's stack** is one per thread of the pool: its stack pointer starts at 0 in every instance, and a call
+   into the library first gives the thread a stack from the heap if it has none.
+5. **What it calls of the module** (the allocator, `redimensionar`, `nuevo_array`) it imports by name, and the join
+   wires those imports to the module's own functions.
+6. **Interchangeable by function.** Each function has a fixed signature and a test against a reference; a function may
+   be rewritten by hand in the compiler (as `arr`'s are), or the other way round, without its callers changing. Rust
+   for what is large; by hand what is small and called often, decided function by function.

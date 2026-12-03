@@ -9,6 +9,14 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Sort 1D Array sorts U32 and U64 arrays by their unsigned value and puts NaN after every number, as LabVIEW does;
+  values of 2³¹ and more sorted before the small ones.
+- The path functions (Build Path, Strip Path, Path To String, String To Path, Path Type, Path to Array of Strings,
+  Array of Strings to Path, Empty Path? and Equal? on paths) are computed inside the compiled OVI by Solder's runtime
+  library, written in Rust and compiled to WebAssembly (DT-121).
+- The array functions Replace Array Subset, Insert Into Array, Delete From Array, Sort 1D Array, Rotate 1D Array,
+  Split 1D Array and Increment/Decrement Array Element are computed inside the compiled OVI, in WebAssembly, no longer
+  by the host (DT-120).
 - Concatenating and Conditional tunnels (DT-119), as measured in LabVIEW: a loop's output tunnel can be Last Value,
   Indexing or Concatenating, which joins the arrays of every iteration (the rows of 2D arrays, the shorter ones padded),
   and any of the three can be Conditional, taking an iteration's value only when its condition is true. An unwired

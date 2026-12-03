@@ -1,0 +1,32 @@
+// The calls of a module's own functions into Solder's runtime library (DT-121), resolved when the module is assembled:
+// a call names the library function (`callRuntimeLibrary`, runtime-functions.mjs), and here the functions called are joined
+// after the module's own, each call given its index.
+
+import { joinLibrary } from "./library-join.mjs";
+import { RUNTIME_LIBRARY } from "./library/runtime-library.mjs";
+import { runtimeFunctionIndex } from "./runtime-functions.mjs";
+
+const isLibraryCall = (instruction) => instruction.op === "call" && typeof instruction.arg === "object";
+
+/** The names of the library functions the bodies call, each once, in the order first called. */
+function calledNames(bodies) {
+  const names = new Set();
+  for (const body of bodies) for (const instruction of body.cuerpo) if (isLibraryCall(instruction)) names.add(instruction.arg.library);
+  return [...names];
+}
+
+/**
+ * Joins the library functions `bodies` call, the first at function index `firstIndex`, and rewrites those calls to
+ * their indices. `globals` gets the library's stack pointer when a joined function uses it; `typeIndex(params,
+ * results)` gives a type of the module. Gives the joined functions, their data and the type of a call by its index.
+ */
+export function joinLibraryCalls(bodies, { firstIndex, globals, typeIndex }) {
+  const names = calledNames(bodies);
+  if (!names.length) return { functions: [], data: [], typeAt: () => undefined };
+  const stackPointerGlobal = globals.push("i32") - 1;
+  const joined = joinLibrary(RUNTIME_LIBRARY, names, { firstIndex, runtimeFunctionIndex, stackPointerGlobal, typeIndex });
+  for (const body of bodies) {
+    body.cuerpo = body.cuerpo.map((instruction) => (isLibraryCall(instruction) ? { op: "call", arg: joined.indexOf(instruction.arg.library) } : instruction));
+  }
+  return { functions: joined.functions, data: joined.data, typeAt: (index) => joined.functions[index - firstIndex] };
+}

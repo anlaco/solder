@@ -7,7 +7,8 @@
 //   LISTAS (8)       la cabeza de la lista libre de cada clase de tamaño (32 × I32)
 //   HEAP_LOCK (136)  the lock of the heap, since the threads of a pool share it (DT-063 §2)
 //   SCHEDULER (144)  the header of the Run's scheduler (pool-scheduler.mjs, DT-063 §9)
-//   CELDAS (272)     el data space: una celda (I32) por cada búfer de un nodo; la
+//   LIBRARY_BASE (272) the runtime library's static data (DT-121, library/runtime-library.mjs), when it has any
+//   CELDAS           el data space: una celda (I32) por cada búfer de un nodo; la
 //                    celda es el *handle* y guarda la dirección del bloque
 //   …                las constantes (zona estática, que no se escribe nunca)
 //   …                el montón
@@ -18,14 +19,18 @@
 // Las funciones de aquí se emiten en cada módulo, antes que las del OVI.
 
 import { textToBytes } from "../model/string-bytes.mjs";
+import { LIBRARY_BASE } from "./library-join.mjs";
+import { LIBRARY_END } from "./library/runtime-library.mjs";
 
 export const CIMA = 4;
 export const LISTAS = 8;
 export const HEAP_LOCK = LISTAS + 32 * 4;
 export const SCHEDULER = HEAP_LOCK + 8;
 export const SCHEDULER_HEADER_BYTES = 128;
+// The runtime library's data follows the scheduler's header, at the address it was built for (DT-121).
+if (SCHEDULER + SCHEDULER_HEADER_BYTES !== LIBRARY_BASE) throw new Error("the runtime library is built for a memory map with another header");
 // The data space starts 8-aligned, so a cell aligned inside it is aligned in memory, as atomics need.
-export const CELDAS = SCHEDULER + SCHEDULER_HEADER_BYTES;
+export const CELDAS = LIBRARY_END;
 
 // The states of a lock (Drepper, "Futexes Are Tricky", mutex 3): only an unlock that finds someone
 // waiting pays for a notify.

@@ -46,7 +46,7 @@ export const HEADER = {
   subOVILocks: 84, // address of the lock records, one for each subOVI instance that serves one call at a time
   oneClumpAtATime: 88,
   runningClumps: 92,
-  lockCount: 96,
+  lockCount: 96, pathRules: 100, // pathRules: 1 for Windows' path rules, 0 for POSIX's, read by the runtime library (DT-120 §3)
   clockOrigin: 104, virtualNow: 112, // F64s: the clock of Rust's `tiempo` (DT-116 §10, run-clock.mjs, clocks.rs)
 };
 

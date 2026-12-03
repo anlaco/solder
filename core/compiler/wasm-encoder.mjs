@@ -157,6 +157,19 @@ function instruccion({ op, arg }) {
   return cod;
 }
 
+/** A function's body with its size: its locals grouped by consecutive type, then its code. */
+function encodeBody(f) {
+  // A function of the runtime library comes already encoded, its locals included (library-join.mjs, DT-121).
+  if (f.rawBody) return [...uleb(f.rawBody.length), ...f.rawBody];
+  const grupos = [];
+  for (const t of f.locales) {
+    if (grupos.length && grupos.at(-1)[1] === t) grupos.at(-1)[0]++;
+    else grupos.push([1, t]);
+  }
+  const cuerpo = [...vector(grupos.map(([n, t]) => [...uleb(n), TIPOS_VALOR[t]])), ...f.cuerpo.flatMap(instruccion), 0x0b];
+  return [...uleb(cuerpo.length), ...cuerpo];
+}
+
 /** El módulo en binario, listo para `WebAssembly.instantiate`. */
 export function codificar(m) {
   const tipos = m.tipos.map((t) => [0x60, ...vector(t.params.map((p) => [TIPOS_VALOR[p]])), ...vector(t.results.map((r) => [TIPOS_VALOR[r]]))]);
@@ -182,16 +195,7 @@ export function codificar(m) {
   const elementos = m.tabla?.length ? [ACTIVE_SEGMENT, 0x41, 0x00, 0x0b, ...vector(m.tabla.map((funcion) => uleb(funcion)))] : null;
   const datos = (m.datos ?? []).map((d) =>
     m.datosPasivos ? [PASSIVE_SEGMENT, ...uleb(d.bytes.length), ...d.bytes] : [ACTIVE_SEGMENT, 0x41, ...sleb(d.desde), 0x0b, ...uleb(d.bytes.length), ...d.bytes]);
-  const codigo = m.funciones.map((f) => {
-    // Los locales se agrupan por tipo consecutivo.
-    const grupos = [];
-    for (const t of f.locales) {
-      if (grupos.length && grupos.at(-1)[1] === t) grupos.at(-1)[0]++;
-      else grupos.push([1, t]);
-    }
-    const cuerpo = [...vector(grupos.map(([n, t]) => [...uleb(n), TIPOS_VALOR[t]])), ...f.cuerpo.flatMap(instruccion), 0x0b];
-    return [...uleb(cuerpo.length), ...cuerpo];
-  });
+  const codigo = m.funciones.map(encodeBody);
   return new Uint8Array([
     0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
     ...seccion(1, vector(tipos)),
@@ -219,6 +223,7 @@ export function wat(m) {
   if (memoria?.importada) lineas.push(`  (import "${memoria.importada.modulo}" "${memoria.importada.nombre}" (memory ${memoria.paginas} ${memoria.maximo}${memoria.compartida ? " shared" : ""}))`);
   (m.globales ?? []).forEach((t, i) => lineas.push(`  (global (;${i};) (mut ${t}) (${t}.const 0))`));
   m.funciones.forEach((f, i) => {
+    if (f.rawBody) return lineas.push(`  (func (;${m.importaciones.length + i};) (type ${f.tipo}) (; ${f.nombre ?? "runtime library"}: ${f.rawBody.length} bytes already encoded ;))`);
     lineas.push(`  (func (;${m.importaciones.length + i};) (type ${f.tipo})${f.locales.length ? ` (local ${f.locales.join(" ")})` : ""}`);
     for (const ins of f.cuerpo) lineas.push(`    ${ins.op}${ins.arg !== undefined ? ` ${ins.arg}` : ""}`);
     lineas.push("  )");

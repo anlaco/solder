@@ -6,7 +6,7 @@
 import { esEntero } from "../../model/types.mjs";
 import { importIndex } from "../host-imports.mjs";
 import { i32Const, ins, localGet } from "../instructions.mjs";
-import { callMemory } from "../runtime-functions.mjs";
+import { callByName, callMemory } from "../runtime-functions.mjs";
 import { bitWidth, convertValue } from "../wasm-types.mjs";
 
 /** A string block is `[length I32][bytes]` (linear-memory.mjs). */
@@ -37,7 +37,7 @@ export function concatenateStrings(node) {
 /** A string function of the host: it leaves its result in the node's cell, and the cell's handle on the stack. */
 export function callStringFunction(node, importName, inputs) {
   const cell = node.celda();
-  return [i32Const(cell), ...inputs.flatMap((input) => node.entrada(input)), ins("call", importIndex(importName)), i32Const(cell)];
+  return [i32Const(cell), ...inputs.flatMap((input) => node.entrada(input)), callByName(importName), i32Const(cell)];
 }
 
 /** Number To Decimal/Hexadecimal/Octal String: the number (as f64), the width and the bits of its type. */

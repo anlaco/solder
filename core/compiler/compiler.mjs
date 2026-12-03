@@ -20,6 +20,7 @@
 // enters, like LabVIEW's coercion dot. Whatever the compiler cannot emit yet is
 // returned as an error, with its node; nothing is emitted halfway.
 
+import { joinLibraryCalls } from "./library-calls.mjs";
 import { orden, tipos } from "../model/graph.mjs";
 import { HOST_IMPORTS } from "./host-imports.mjs";
 import { CLUMP_TYPE, FIRST_COMPILED_FUNCTION, MAXIMUM_PAGES, pagesFor, PARK_PRIMITIVES, RUNTIME_FUNCTIONS, runtimeFunctionIndex, SHARED_MEMORY_IMPORT, THREAD_GLOBALS } from "./runtime-functions.mjs";
@@ -102,6 +103,17 @@ function newModule() {
  */
 export const runnableOVI = ({ modulo: _moduleTree, ...runnable }) => runnable;
 
+/**
+ * The function that writes the module's data. The memory is the host's, shared by every thread of the Run, so the data
+ * is passive and this function writes it, once per Run, before any clump (DT-063 §1).
+ */
+const initializeFunction = (datos) => ({
+  params: [],
+  results: [],
+  locales: [],
+  cuerpo: datos.flatMap(({ desde, bytes }, segment) => [ins("i32.const", desde), ins("i32.const", 0), ins("i32.const", bytes.length), ins("memory.init", segment)]),
+});
+
 /** The module with the top-level OVI `vi`, its subOVIs, the memory functions and the scheduler, ready to instantiate. */
 function assemble(module, vi) {
   const { clumps, controles, indicadores } = vi;
@@ -121,10 +133,12 @@ function assemble(module, vi) {
   // data space, so it is reserved before the static zone is placed behind it.
   const bodies = [...directFunctions, ...clumps, ...planes.flat()].map((k) => ({ params: [], results: [], locales: k.locales, cuerpo: k.cuerpo }));
   const allFunctions = [...RUNTIME_FUNCTIONS, ...bodies];
+  // The runtime library's functions the OVI calls go after its own (DT-121).
+  const library = joinLibraryCalls(bodies, { firstIndex: HOST_IMPORTS.length + allFunctions.length, globals: globales, typeIndex: tipo });
   const { functions: stackless, frames } = makeStackless(allFunctions, {
     importCount: HOST_IMPORTS.length,
     parkPrimitives: PARK_PRIMITIVES,
-    typeOfCall: (index) => (index < HOST_IMPORTS.length ? HOST_IMPORTS[index] : allFunctions[index - HOST_IMPORTS.length]),
+    typeOfCall: (index) => (index < HOST_IMPORTS.length ? HOST_IMPORTS[index] : (allFunctions[index - HOST_IMPORTS.length] ?? library.typeAt(index))),
     allocateFrame: (bytes) => module.bufer(bytes, 8),
     parkingGlobal: THREAD_GLOBALS.parking,
     resumeValueGlobal: THREAD_GLOBALS.resumeValue,
@@ -148,22 +162,15 @@ function assemble(module, vi) {
     datos.push({ desde: libre, bytes }, { desde: celda, bytes: i32(libre) });
     libre = (libre + bytes.length + 3) & ~3;
   }
-  datos.push(...datosFijos, ...schedulerTables);
+  datos.push(...datosFijos, ...schedulerTables, ...library.data);
   const heapStart = (libre + 7) & ~7;
   datos.push({ desde: CIMA, bytes: i32(heapStart) });
   const firstClumpFunction = FIRST_COMPILED_FUNCTION + directFunctions.length;
-  // The memory is the host's, shared by every thread of the Run, so the data is passive and this
-  // function writes it, once per Run, before any clump (DT-063 §1).
-  const initialize = {
-    params: [],
-    results: [],
-    locales: [],
-    cuerpo: datos.flatMap(({ desde, bytes }, segment) => [ins("i32.const", desde), ins("i32.const", 0), ins("i32.const", bytes.length), ins("memory.init", segment)]),
-  };
+  const initialize = initializeFunction(datos);
   const modulo = {
     tipos: tiposF,
     importaciones: HOST_IMPORTS.map((im) => ({ modulo: im.modulo, nombre: im.nombre, tipo: tipo(im.params, im.results) })),
-    funciones: [...stackless, initialize].map((f) => ({ tipo: tipo(f.params, f.results), locales: f.locales, cuerpo: f.cuerpo })),
+    funciones: [...stackless, ...library.functions, initialize].map((f) => ({ tipo: tipo(f.params, f.results), locales: f.locales, cuerpo: f.cuerpo, rawBody: f.rawBody })),
     globales,
     globalesExportadas: [{ nombre: "parking", global: THREAD_GLOBALS.parking }, { nombre: "resumeValue", global: THREAD_GLOBALS.resumeValue }],
     // call_indirect reaches clump `id` at position `id`.
@@ -172,7 +179,7 @@ function assemble(module, vi) {
     datos,
     datosPasivos: true,
     exportaciones: [
-      { nombre: "initialize", funcion: HOST_IMPORTS.length + stackless.length },
+      { nombre: "initialize", funcion: HOST_IMPORTS.length + stackless.length + library.functions.length },
       ...[...EXPORTADAS, ...SCHEDULER_EXPORTS].map((nombre) => ({ nombre, funcion: runtimeFunctionIndex(nombre) })),
       ...[...clumps.map((_, i) => `c${i}`), ...planes.flatMap((sub, p) => sub.map((_, i) => `p${p}c${i}`))].map((nombre, i) => ({ nombre, funcion: firstClumpFunction + i })),
     ],

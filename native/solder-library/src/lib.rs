@@ -1,0 +1,22 @@
+//! Solder's runtime library (DT-121): the functions a compiled OVI computes inside its module that are too large to
+//! write as WebAssembly by hand. Built for `wasm32-unknown-unknown` (`scripts/build-library.mjs`), its memory imported
+//! from the module; Solder's encoder joins the functions an OVI calls into its module (`core/compiler/library-join.mjs`).
+//! On the host it builds too, without what reaches the module's memory, for its unit tests.
+
+#![cfg_attr(target_arch = "wasm32", no_std)]
+
+extern crate alloc;
+
+pub mod memory;
+pub mod paths;
+pub mod text;
+
+#[cfg(target_arch = "wasm32")]
+pub mod path_exports;
+
+/// A panic in the library traps the Run, as a trap of the module does: no message, which would pull in formatting.
+#[cfg(target_arch = "wasm32")]
+#[panic_handler]
+fn panic(_info: &core::panic::PanicInfo) -> ! {
+    core::arch::wasm32::unreachable()
+}

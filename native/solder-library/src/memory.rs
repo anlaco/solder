@@ -1,0 +1,106 @@
+//! The module's memory as the library sees it (core/compiler/linear-memory.mjs): a cell holds the address of its block,
+//! 0 for an empty one; a string's or a path's block is its byte count (U32) then its bytes; an array's block is its size
+//! (U32), 4 bytes of padding and its elements. The library asks the module for memory through the module's own
+//! functions, which it imports and the join wires to them (DT-121 §5): the heap is the Run's, one for every thread.
+
+#[cfg(target_arch = "wasm32")]
+mod module {
+    #[link(wasm_import_module = "env")]
+    unsafe extern "C" {
+        /// A block of the heap where `bytes` fit (under the heap's lock).
+        pub fn asignar(bytes: u32) -> u32;
+        /// Gives a block back to the heap.
+        pub fn liberar(address: u32);
+        /// Makes the block of `cell` hold `bytes` bytes and gives its address.
+        pub fn redimensionar(cell: u32, bytes: u32) -> u32;
+        /// Makes the block of `cell` an array of `count` elements of `size` bytes and gives where they start.
+        pub fn nuevo_array(cell: u32, count: u32, size: u32, by_reference: u32) -> u32;
+    }
+}
+
+/// The heap's blocks are 4-aligned; a larger alignment is made by asking for more and keeping, just before the address
+/// given out, the block's own address.
+#[cfg(target_arch = "wasm32")]
+mod allocator {
+    use core::alloc::{GlobalAlloc, Layout};
+
+    const BLOCK_ALIGNMENT: usize = 4;
+    const KEPT_ADDRESS_BYTES: usize = 4;
+
+    pub struct ModuleHeap;
+
+    unsafe impl GlobalAlloc for ModuleHeap {
+        unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+            if layout.align() <= BLOCK_ALIGNMENT {
+                return unsafe { super::module::asignar(layout.size() as u32) } as usize as *mut u8;
+            }
+            let block = unsafe { super::module::asignar((layout.size() + layout.align() + KEPT_ADDRESS_BYTES) as u32) } as usize;
+            let aligned = (block + KEPT_ADDRESS_BYTES + layout.align() - 1) & !(layout.align() - 1);
+            unsafe { *((aligned - KEPT_ADDRESS_BYTES) as *mut u32) = block as u32 };
+            aligned as *mut u8
+        }
+
+        unsafe fn dealloc(&self, address: *mut u8, layout: Layout) {
+            let block = if layout.align() <= BLOCK_ALIGNMENT { address as u32 } else { unsafe { *((address as usize - KEPT_ADDRESS_BYTES) as *const u32) } };
+            unsafe { super::module::liberar(block) };
+        }
+    }
+
+    #[global_allocator]
+    static HEAP: ModuleHeap = ModuleHeap;
+}
+
+/// A string block's or array block's header before its bytes or elements.
+const STRING_HEADER_BYTES: usize = 4;
+const ARRAY_HEADER_BYTES: usize = 8;
+/// A cell, an element of an array of strings: 4 bytes holding its block's address.
+const CELL_BYTES: u32 = 4;
+
+/// The bytes of the string or path whose cell is `cell`: empty for an empty cell.
+///
+/// # Safety
+/// `cell` is a cell of the Run's memory, and its block, if any, holds its count and that many bytes.
+pub unsafe fn block_bytes<'a>(cell: u32) -> &'a [u8] {
+    let block = unsafe { *(cell as usize as *const u32) } as usize;
+    if block == 0 {
+        return &[];
+    }
+    let count = unsafe { *(block as *const u32) } as usize;
+    unsafe { core::slice::from_raw_parts((block + STRING_HEADER_BYTES) as *const u8, count) }
+}
+
+/// The cells of the strings of a 1D array of strings whose cell is `cell`.
+///
+/// # Safety
+/// `cell` is a cell of the Run's memory holding a 1D array of strings.
+pub unsafe fn string_array_cells(cell: u32) -> impl Iterator<Item = u32> {
+    let block = unsafe { *(cell as usize as *const u32) } as usize;
+    let count = if block == 0 { 0 } else { unsafe { *(block as *const u32) } };
+    (0..count).map(move |index| (block + ARRAY_HEADER_BYTES) as u32 + index * CELL_BYTES)
+}
+
+/// Writes `bytes` as the string or path block of `cell`.
+///
+/// # Safety
+/// `cell` is a cell of the Run's memory.
+#[cfg(target_arch = "wasm32")]
+pub unsafe fn write_block(cell: u32, bytes: &[u8]) {
+    let block = unsafe { module::redimensionar(cell, (STRING_HEADER_BYTES + bytes.len()) as u32) } as usize;
+    unsafe {
+        *(block as *mut u32) = bytes.len() as u32;
+        core::ptr::copy_nonoverlapping(bytes.as_ptr(), (block + STRING_HEADER_BYTES) as *mut u8, bytes.len());
+    }
+}
+
+/// Writes `strings` as a 1D array of strings into `cell`, each its own block.
+///
+/// # Safety
+/// `cell` is a cell of the Run's memory.
+#[cfg(target_arch = "wasm32")]
+pub unsafe fn write_string_array<'a>(cell: u32, strings: impl ExactSizeIterator<Item = &'a [u8]>) {
+    const BY_REFERENCE: u32 = 1;
+    let elements = unsafe { module::nuevo_array(cell, strings.len() as u32, CELL_BYTES, BY_REFERENCE) };
+    for (index, string) in strings.enumerate() {
+        unsafe { write_block(elements + index as u32 * CELL_BYTES, string) };
+    }
+}

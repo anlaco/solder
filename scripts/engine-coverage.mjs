@@ -1,9 +1,12 @@
 // How much of the engine is native Rust and how much still a bridge to the JavaScript runtime (DT-113 §3, DT-114):
 // each function the compiled module imports, by family, and the pieces of a Run the runtime does around the module.
-// The native imports are what the addon says it answers itself; everything else is a bridge. `--json` prints the
-// counts as JSON, for a test or another script.
+// The native imports are what the addon says it answers itself; everything else is a bridge. A function moved inside
+// the module (DT-120) is no import any more: it is counted apart, as done. `--json` prints the counts as JSON, for a
+// test or another script.
 
 import { HOST_IMPORTS } from "../core/compiler/host-imports.mjs";
+import { ARRAY_FUNCTION_NAMES } from "../core/compiler/array-functions.mjs";
+import { RUNTIME_LIBRARY } from "../core/compiler/library/runtime-library.mjs";
 import { loadEngineAddon } from "../native/solder-io-node/solder-io.mjs";
 
 /**
@@ -19,23 +22,40 @@ const RUN_PIECES = [
   { name: "state kept between Runs (restoreState, saveState)", native: false },
 ];
 
-/** Every import and every piece, native or bridged, with the counts by family. */
+/**
+ * The functions that were imports and are computed inside the module now (DT-120), by the family they were in: the
+ * module's own functions whose names the imports had.
+ */
+const PATH_FUNCTIONS = ["build_path", "strip_path", "path_to_string", "string_to_path", "path_kind", "path_to_array", "array_to_path", "path_is_empty", "paths_equal"];
+const MOVED_INSIDE = {
+  arr: ARRAY_FUNCTION_NAMES.filter((name) => name.startsWith("a_")),
+  pth: PATH_FUNCTIONS.filter((name) => RUNTIME_LIBRARY.exports.has(name)),
+};
+
+/** Every import and every piece, native or bridged, with the counts by family; what moved inside counts as done. */
 export function engineCoverage(nativeImports = loadEngineAddon().engineNativeImports()) {
   const native = new Set(nativeImports);
   const families = new Map();
   for (const { modulo, nombre } of HOST_IMPORTS) {
-    const family = families.get(modulo) ?? { family: modulo, native: 0, bridged: 0 };
+    const family = families.get(modulo) ?? { family: modulo, native: 0, bridged: 0, inside: 0 };
     if (native.has(`${modulo}.${nombre}`)) family.native += 1;
     else family.bridged += 1;
     families.set(modulo, family);
   }
+  for (const [modulo, names] of Object.entries(MOVED_INSIDE)) {
+    const family = families.get(modulo) ?? { family: modulo, native: 0, bridged: 0, inside: 0 };
+    family.inside += names.length;
+    families.set(modulo, family);
+  }
   const imports = [...families.values()];
-  const importsNative = imports.reduce((sum, family) => sum + family.native, 0);
+  const importsInside = imports.reduce((sum, family) => sum + family.inside, 0);
+  const importsNative = imports.reduce((sum, family) => sum + family.native, 0) + importsInside;
   const piecesNative = RUN_PIECES.filter((piece) => piece.native).length;
   return {
     imports,
     importsNative,
-    importsTotal: HOST_IMPORTS.length,
+    importsInside,
+    importsTotal: HOST_IMPORTS.length + importsInside,
     pieces: RUN_PIECES,
     piecesNative,
     piecesTotal: RUN_PIECES.length,
@@ -46,8 +66,8 @@ const percent = (part, whole) => `${((100 * part) / whole).toFixed(1)} %`;
 
 function printCoverage(coverage) {
   console.log("Imports of the module, by family:");
-  for (const { family, native, bridged } of coverage.imports) console.log(`  ${family.padEnd(8)} ${String(native).padStart(3)} native  ${String(bridged).padStart(3)} bridged`);
-  console.log(`  all      ${coverage.importsNative} of ${coverage.importsTotal} native (${percent(coverage.importsNative, coverage.importsTotal)})`);
+  for (const { family, native, bridged, inside } of coverage.imports) console.log(`  ${family.padEnd(8)} ${String(native).padStart(3)} native  ${String(inside).padStart(3)} inside  ${String(bridged).padStart(3)} bridged`);
+  console.log(`  all      ${coverage.importsNative} of ${coverage.importsTotal} off JavaScript (${percent(coverage.importsNative, coverage.importsTotal)}; ${coverage.importsInside} inside the module)`);
   console.log("Pieces of a Run:");
   for (const piece of coverage.pieces) console.log(`  ${piece.native ? "native " : "bridged"}  ${piece.name}`);
   console.log(`  all      ${coverage.piecesNative} of ${coverage.piecesTotal} native (${percent(coverage.piecesNative, coverage.piecesTotal)})`);

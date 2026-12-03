@@ -1,5 +1,7 @@
 // What a compiled module imports from its host (DT-039): the functions written in JavaScript, the clocks, the
-// dialogs, the debugger and the outside world (VISA, files, the Property Node, the Call Library Function Node). The
+// dialogs, the debugger and the outside world (VISA, files, the Property Node, the Call Library Function Node). By
+// DT-120 only hardware, the computer and the user belong here: the `cad`, `arr`, `math` and `pth` functions are a
+// bridge while they last and move inside the module. The
 // order is the module's import section, so a function's index is its position here. The field names (`modulo`,
 // `nombre`, `params`, `results`) are read by the encoder and the runtime, so they stay.
 
@@ -33,14 +35,6 @@ export const HOST_IMPORTS = [
   ...["dec", "hex", "oct"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "f64", "i32", "i32"], results: [] })),
   ...["frac", "exp", "eng"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "f64", "i32", "i32", "i32"], results: [] })),
   ...["leer_dec", "leer_hex", "leer_oct", "leer_frac"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "i32"], results: ["f64"] })),
-  // The functions on one-dimensional arrays of fixed-size elements, in JavaScript over the memory.
-  { modulo: "arr", nombre: "a_reemplazar", params: Array(5).fill("i32"), results: [] },
-  { modulo: "arr", nombre: "a_insertar", params: Array(6).fill("i32"), results: [] },
-  { modulo: "arr", nombre: "a_borrar", params: Array(7).fill("i32"), results: [] },
-  { modulo: "arr", nombre: "a_ordenar", params: Array(4).fill("i32"), results: [] },
-  { modulo: "arr", nombre: "a_rotar", params: Array(4).fill("i32"), results: [] },
-  { modulo: "arr", nombre: "a_partir", params: Array(5).fill("i32"), results: [] },
-  { modulo: "arr", nombre: "a_sumar", params: Array(6).fill("i32"), results: [] },
   { modulo: "math", nombre: "random", params: [], results: ["f64"] },
   { modulo: "math", nombre: "pow", params: ["f64", "f64"], results: ["f64"] },
   // The Expression Node's functions that WebAssembly lacks, with their number of arguments.
@@ -95,17 +89,6 @@ export const HOST_IMPORTS = [
   // per parameter), the path in (0 without Specify path on diagram), the error in, the error out's place and the
   // call chain's index. The host calls the library and writes what it gave back.
   { modulo: "io", nombre: "call_library", params: Array(6).fill("i32"), results: ["i32"] },
-  // The path functions (DT-067): the host reads each path's block, applies the rules of the system it runs
-  // on (core/model/paths.mjs) and writes the result into its cell. The first parameters are the output cells.
-  { modulo: "pth", nombre: "build_path", params: ["i32", "i32", "i32", "i32"], results: [] },
-  { modulo: "pth", nombre: "strip_path", params: ["i32", "i32", "i32"], results: [] },
-  { modulo: "pth", nombre: "path_to_string", params: ["i32", "i32"], results: [] },
-  { modulo: "pth", nombre: "string_to_path", params: ["i32", "i32"], results: [] },
-  { modulo: "pth", nombre: "path_kind", params: ["i32"], results: ["i32"] },
-  { modulo: "pth", nombre: "path_to_array", params: ["i32", "i32"], results: ["i32"] },
-  { modulo: "pth", nombre: "array_to_path", params: ["i32", "i32", "i32"], results: [] },
-  { modulo: "pth", nombre: "path_is_empty", params: ["i32"], results: ["i32"] },
-  { modulo: "pth", nombre: "paths_equal", params: ["i32", "i32"], results: ["i32"] },
   // The store of globals (DT-116): an item's slot and the cell of a string block holding its flat value
   // (flat-values.mjs). Read gives GLOBAL_ABSENT while the store has no value for it; init keeps a value only then.
   ...["global_read", "global_write", "global_init"].map((nombre) => ({ modulo: "glb", nombre, params: ["i32", "i32"], results: ["i32"] })),

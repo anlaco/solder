@@ -1,6 +1,6 @@
 # The hardware host (DT-039 e, DT-065): our own VISA in Rust, and its binding for Node.
 [workspace]
-members = ["native/solder-io", "native/solder-engine", "native/solder-io-node", "native/solder-daq", "native/solder-memory-bridge", "native/nilvaiu"]
+members = ["native/solder-io", "native/solder-engine", "native/solder-library", "native/solder-io-node", "native/solder-daq", "native/solder-memory-bridge", "native/nilvaiu"]
 resolver = "3"
 
 [workspace.package]
@@ -13,3 +13,14 @@ publish = false
 [profile.dev.package."*"]
 opt-level = 3
 debug = false
+
+# Solder's runtime library for wasm32 (DT-121, scripts/build-library.mjs): optimized, one unit and link-time inlined, so
+# a function joined into a module carries no dead code, and a panic is a trap.
+[profile.library]
+inherits = "release"
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = true

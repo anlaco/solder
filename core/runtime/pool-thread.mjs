@@ -40,7 +40,7 @@ function runThread(engine, { forThreads, thread, compilado, separador, pathRules
   let exports = null;
   const memory = engine.memoryOnThread(forThreads);
   const host = createHostFunctions({ compilado, separador, pathRules, memory, exports: () => exports });
-  const { cad, arr, math, pth } = host;
+  const { cad, math } = host;
   // An external wait (a dialog, the debugger, an instrument) parks the clump that asked for it; the
   // coordinator answers it and wakes the clump with the answer.
   const askCoordinator = (name) => (...args) => {
@@ -68,7 +68,7 @@ function runThread(engine, { forThreads, thread, compilado, separador, pathRules
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, askCoordinator(name)]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   try {
-    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, cad, arr, math, dep, io, pth, glb });
+    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, cad, math, dep, io, glb });
     return { status: exports.run_thread(thread, BLOCKING) };
   } catch (error) {
     return { error: { message: error.message, abortado: !!error.abortado } };

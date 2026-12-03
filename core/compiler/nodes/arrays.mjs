@@ -6,10 +6,10 @@
 
 import { dimensionsOf, esArray } from "../../model/types.mjs";
 import { constantOf } from "../constants.mjs";
-import { importIndex } from "../host-imports.mjs";
 import { ins } from "../instructions.mjs";
 import { MAX_COMPILED_DIMENSIONS, NULL_HANDLE, SECOND_SIZE_OFFSET, arrayElement, copyElement, copyRow, copyValueTo, dimensionSize, loadElement, reserveArray, storeElement } from "../memory-ops.mjs";
-import { callMemory } from "../runtime-functions.mjs";
+import { callMemory, runtimeFunctionIndex } from "../runtime-functions.mjs";
+import { ELEMENT_KINDS } from "../array-functions.mjs";
 import { narrowInteger, wasmTypeOf } from "../wasm-types.mjs";
 
 /** Array Size of an array of several dimensions: a 1D array of I32 with the size of each one, rows first. */
@@ -157,11 +157,14 @@ export function reduceArray(node, operation, identity) {
   ];
 }
 
-/** How the host loads a scalar element: its position in this list. */
-const LOAD_KINDS = ["f32.load", "f64.load", "i64.load", "i32.load", "i32.load16_s", "i32.load16_u", "i32.load8_s", "i32.load8_u"];
-export const loadKindOf = (type) => LOAD_KINDS.indexOf(arrayElement(type).carga);
+/**
+ * The kind of an element the array functions take (ELEMENT_KINDS of array-functions.mjs): its type's name for the
+ * unsigned 32 and 64 bit ones, which load as their signed twins but sort unsigned; else by how it loads.
+ */
+const KIND_BY_LOAD = { "f32.load": "f32", "f64.load": "f64", "i64.load": "i64", "i32.load": "i32", "i32.load16_s": "i16", "i32.load16_u": "u16", "i32.load8_s": "i8", "i32.load8_u": "u8" };
+export const loadKindOf = (type) => ELEMENT_KINDS.indexOf(type === "u32" || type === "u64" ? type : KIND_BY_LOAD[arrayElement(type).carga]);
 
-/** The host's 1D functions take elements of a fixed size only. */
+/** The 1D array functions take elements of a fixed size only. */
 export function refuseElementsByReference(type, functionName) {
   if (arrayElement(type).ref) throw new Error(`${functionName} with strings, clusters or arrays as elements cannot be compiled yet (M6).`);
 }
@@ -183,17 +186,17 @@ export function asArray(node, input) {
   ];
 }
 
-/** A 1D function the host runs in JavaScript: the output cell, the array (input `arrayInput`), the element size and its own arguments. */
+/** A 1D array function of the module (array-functions.mjs): the output cell, the array (input `arrayInput`), the element size and its own arguments. */
 export function callArrayFunction(node, importName, functionName, args, arrayInput = 0) {
   const type = node.tOut(0).array;
   refuseElementsByReference(type, functionName);
   const cell = node.celda();
-  return [ins("i32.const", cell), ...node.entrada(arrayInput), ins("i32.const", arrayElement(type).tam), ...args.flatMap((argument) => argument()), ins("call", importIndex(importName)), ins("i32.const", cell)];
+  return [ins("i32.const", cell), ...node.entrada(arrayInput), ins("i32.const", arrayElement(type).tam), ...args.flatMap((argument) => argument()), ins("call", runtimeFunctionIndex(importName)), ins("i32.const", cell)];
 }
 
-/** Increment or Decrement Array Element: the host adds `delta` to the element at the index. */
+/** Increment or Decrement Array Element: the module's `a_sumar` adds `delta` to the element at the index. */
 export function addToArrayElement(node, delta) {
   const type = node.tOut(0).array;
   const cell = node.celda();
-  return [ins("i32.const", cell), ...node.entrada(0), ins("i32.const", arrayElement(type).tam), ins("i32.const", loadKindOf(type)), ...node.entrada(1), ins("i32.const", delta), ins("call", importIndex("a_sumar")), ins("i32.const", cell)];
+  return [ins("i32.const", cell), ...node.entrada(0), ins("i32.const", arrayElement(type).tam), ins("i32.const", loadKindOf(type)), ...node.entrada(1), ins("i32.const", delta), ins("call", runtimeFunctionIndex("a_sumar")), ins("i32.const", cell)];
 }

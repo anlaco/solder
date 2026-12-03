@@ -386,6 +386,15 @@ Find and Replace).
    2026-11-28): the one it touches, else the clocks, `cad`, the Property Node, `arr`, `pth`, files and VISA, `math`.
    A family that needs no operating system goes into `native/solder-pure`, which also compiles to WebAssembly, and
    reaches the module's memory through one trait (DT-115, 2026-11-29).***
+   ***Amended 2026-12-03 (DT-120): what a computer just computes —`math`, `cad`, `arr`, `pth`— is not ported to Rust
+   but moved inside the module, in WebAssembly; only hardware, the computer (files, clocks, the store of globals) and
+   the user (dialogs, debugger, panel) stay imports, answered in Rust. The week from 2026-12-03 is devoted to this.***
+   *2026-12-03: `arr` inside the module, by hand (`core/compiler/array-functions.mjs`); Sort 1D Array's U32/U64 and
+   NaN order fixed as measured (reports/2026-12-03-sort-1d-array-edges.md). The runtime library (DT-121): Rust in
+   `native/solder-library`, built to wasm32 by `scripts/build-library.mjs`, joined by `core/compiler/library-join.mjs`;
+   `pth` moved into it. `node scripts/engine-coverage.mjs`: 22 of 99 off JavaScript (16 inside the module). Found, not
+   fixed: U64 and I64 array elements read on the panel lose precision past 2⁵³. Next: `math` (correctly rounded),
+   then `cad`.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

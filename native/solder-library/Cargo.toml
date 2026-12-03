@@ -1,0 +1,10 @@
+[package]
+name = "solder-library"
+version = "0.1.0"
+description = "Solder's runtime library (DT-121): what a compiled OVI computes inside its module, in Rust, built for wasm32 and joined function by function into each module by Solder's encoder."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]

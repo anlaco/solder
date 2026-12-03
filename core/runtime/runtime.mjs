@@ -10,9 +10,7 @@
 // worker and the command line, in Node, use it the same way.
 
 import { NUMERICOS, flattenArrayValue, nestArrayValue } from "../model/types.mjs";
-import {
-  EMPTY_PATH, arrayOfStringsToPath, buildPath, decodePath, encodePath, hostPathRules, isEmptyPath, pathFromText, pathToArrayOfStrings, pathToText, pathsEqual, stripPath,
-} from "../model/paths.mjs";
+import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.mjs";
 import { FUNCIONES } from "../compiler/expression-parser.mjs";
 import { SPREADSHEET_ELEMENTS } from "../compiler/nodes/files.mjs";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
@@ -300,81 +298,6 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     memoria().setInt32(p, texto.length, true);
     access.setBytes(p + 4, aBytes(texto));
   };
-  // Las funciones de array de una dimensión con elementos de tamaño fijo: leen los bytes de los
-  // elementos de los handles y dejan el resultado en la celda (DT-042 d).
-  const KINDS = ["getFloat32", "getFloat64", "getBigInt64", "getInt32", "getInt16", "getUint16", "getInt8", "getUint8"];
-  const crudo = (handle, tam) => {
-    const m = memoria();
-    const p = m.getInt32(handle, true);
-    const n = p ? m.getInt32(p, true) : 0;
-    // One copy of the whole block, then each element out of it: one call where the memory is reached by calls.
-    const elements = access.bytes(p + 8, n * tam);
-    return Array.from({ length: n }, (_, k) => elements.slice(k * tam, (k + 1) * tam));
-  };
-  const ponerCrudo = (celda, tam, lista) => {
-    const d = exports().nuevo_array(celda, lista.length, tam, 0);
-    const elements = new Uint8Array(lista.length * tam);
-    lista.forEach((b, k) => elements.set(b, k * tam));
-    access.setBytes(d, elements);
-  };
-  const valorCrudo = (b, kind) => new DataView(b.buffer)[KINDS[kind]](0, true);
-  const acotar = (i, n) => Math.min(Math.max(i, 0), n);
-  const arr = {
-    a_reemplazar: (c, a, tam, i, b) => {
-      const l = crudo(a, tam);
-      crudo(b, tam).forEach((x, k) => {
-        if (i + k >= 0 && i + k < l.length) l[i + k] = x;
-      });
-      ponerCrudo(c, tam, l);
-    },
-    // Medido en LabVIEW: con un índice fuera de [0, n] (Insert) o de [0, n) (Delete), el array sale igual.
-    // Sin cablear el índice, Insert añade al final y Delete quita los últimos.
-    a_insertar: (c, a, tam, i, b, cableado) => {
-      const l = crudo(a, tam);
-      const k = cableado ? i : l.length;
-      if (k >= 0 && k <= l.length) l.splice(k, 0, ...crudo(b, tam));
-      ponerCrudo(c, tam, l);
-    },
-    a_borrar: (c1, c2, a, tam, i, len, cableado) => {
-      const l = crudo(a, tam);
-      const n = acotar(len, l.length);
-      const desde = cableado ? i : l.length - n;
-      const quitados = desde >= 0 && desde < l.length ? l.splice(desde, n) : [];
-      ponerCrudo(c1, tam, l);
-      ponerCrudo(c2, tam, quitados);
-    },
-    a_ordenar: (c, a, tam, kind) => {
-      const l = crudo(a, tam);
-      l.sort((x, y) => {
-        const [u, v] = [valorCrudo(x, kind), valorCrudo(y, kind)];
-        return u < v ? -1 : u > v ? 1 : 0;
-      });
-      ponerCrudo(c, tam, l);
-    },
-    a_rotar: (c, a, tam, n) => {
-      const l = crudo(a, tam);
-      const r = new Array(l.length);
-      l.forEach((x, i) => (r[(((i + n) % l.length) + l.length) % l.length] = x));
-      ponerCrudo(c, tam, r);
-    },
-    a_partir: (c1, c2, a, tam, i) => {
-      const l = crudo(a, tam);
-      const k = acotar(i, l.length);
-      ponerCrudo(c1, tam, l.slice(0, k));
-      ponerCrudo(c2, tam, l.slice(k));
-    },
-    a_sumar: (c, a, tam, kind, i, delta) => {
-      const l = crudo(a, tam);
-      if (i >= 0 && i < l.length) {
-        const dv = new DataView(l[i].buffer);
-        const g = KINDS[kind];
-        const s = g.replace("get", "set");
-        if (kind === 2) dv[s](0, dv[g](0, true) + BigInt(delta), true);
-        else dv[s](0, dv[g](0, true) + delta, true);
-      }
-      ponerCrudo(c, tam, l);
-    },
-  };
   let extra = 0;
   const cad = {
     sub: (c, s, o, l) => escribirCad(c, CADENAS.sub(leerCad(s), o, l)),
@@ -530,30 +453,11 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     return deWasm(atomicScalar(access, address, wasmTypeOf(tipo)), tipo);
   };
   const math = { random: Math.random, pow: Math.pow, ...funcionesMath };
-  // The path functions (DT-067): a path's block is decoded, the rules of the host applied, and the result written.
-  const STRING_ELEMENT = { tipo: "string", tam: 4, ref: true };
+  // A path's block, as the panel and the file functions read and write it (DT-067); the path functions themselves are
+  // computed inside the module, by the runtime library (DT-121).
   const readPath = (handle) => decodePath(readBytes(handle));
   const writePath = (cell, path) => putBytes(cell, encodePath(path));
-  const pth = {
-    build_path: (cell, base, name, nameIsPath) => writePath(cell, buildPath(readPath(base), nameIsPath ? readPath(name) : leerCadena(name), pathRules)),
-    strip_path: (strippedCell, nameCell, path) => {
-      const { stripped, name } = stripPath(readPath(path));
-      writePath(strippedCell, stripped);
-      ponerCadena(nameCell, name);
-    },
-    path_to_string: (cell, path) => ponerCadena(cell, pathToText(readPath(path), pathRules)),
-    string_to_path: (cell, text) => writePath(cell, pathFromText(leerCadena(text), pathRules)),
-    path_kind: (path) => readPath(path).kind,
-    path_to_array: (arrayCell, path) => {
-      const { components, relative } = pathToArrayOfStrings(readPath(path));
-      ponerArray(arrayCell, STRING_ELEMENT, components);
-      return relative ? 1 : 0;
-    },
-    array_to_path: (cell, components, relative) => writePath(cell, arrayOfStringsToPath(leerArray(components, STRING_ELEMENT), relative !== 0)),
-    path_is_empty: (path) => (isEmptyPath(readPath(path)) ? 1 : 0),
-    paths_equal: (first, second) => (pathsEqual(readPath(first), readPath(second), pathRules) ? 1 : 0),
-  };
-  return { cad, arr, math, pth, putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), readSpreadsheetArray, writeSpreadsheetArray, spreadsheetElementOf, textOf };
+  return { cad, math, putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), readSpreadsheetArray, writeSpreadsheetArray, spreadsheetElementOf, textOf };
 }
 
 /** LabVIEW's error for a control's caption when it has none (measured on the Caption row; Caption.Text: unverified). */
@@ -622,7 +526,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const engine = await engineNamed(opciones.engine);
   const memory = engine.newMemory(compilado.memoryPages);
   const hostFunctions = createHostFunctions({ compilado, separador, pathRules, memory, exports: () => ex });
-  const { cad, arr, math, pth, putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
+  const { cad, math, putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
   const access = memoryAccess(memory);
   const memoria = () => access.view();
   // The controls are records of the panel too: at the start of each turn, what the caller changed in
@@ -842,8 +746,10 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
-  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, cad, arr, dep, math, io, pth, glb });
+  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, cad, dep, math, io, glb });
   ex.initialize();
+  // Which system's path rules the runtime library reads them with: a datum of the Run (DT-120 §3).
+  memoria().setInt32(SCHEDULER + HEADER.pathRules, pathRules === "windows" ? 1 : 0, true);
   restoreState(opciones.estado, bytes, ex.memoria);
   // A Run that was aborted left its parked clumps' frames behind: every clump starts afresh.
   for (const frame of compilado.frames ?? []) memoria().setInt32(frame, 0, true);
