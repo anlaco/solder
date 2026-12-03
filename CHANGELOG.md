@@ -9,6 +9,11 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Concatenating and Conditional tunnels (DT-119), as measured in LabVIEW: a loop's output tunnel can be Last Value,
+  Indexing or Concatenating, which joins the arrays of every iteration (the rows of 2D arrays, the shorter ones padded),
+  and any of the three can be Conditional, taking an iteration's value only when its condition is true. An unwired
+  condition breaks the OVI with LabVIEW's message, and a scalar into a Concatenating tunnel breaks its wires.
+- The schema of the `.ovi` file knows Build Array's Concatenate Inputs, which every saved Build Array writes.
 - The For Loop's conditional terminal (DT-118), as measured in LabVIEW: Visible Items ▸ Conditional Terminal on the
   loop's border adds it, and the loop stops at N, at the end of an indexed input or after the iteration whose condition
   stops it, whichever comes first; Stop if True or Continue if True, and N's terminal shows it. An unwired terminal

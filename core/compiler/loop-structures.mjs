@@ -2,15 +2,14 @@
 // Part of compileOVI (compile-ovi.mjs): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
-import { orden } from "../model/graph.mjs";
 import { callMemory, callScheduler } from "./runtime-functions.mjs";
-import { arrayElement, copyValue, copyValueTo, dimensionSize, isByReference, loadElement, storeElement } from "./memory-ops.mjs";
+import { arrayElement, copyValue, copyValueTo, dimensionSize, isByReference, loadElement } from "./memory-ops.mjs";
 import { constantOf } from "./constants.mjs";
-import { gatherRowsInto2dArray, loopRowOfIteration } from "./array-rows.mjs";
+import { loopRowOfIteration } from "./array-rows.mjs";
 import { esArray, esCluster } from "../model/types.mjs";
 import { ins } from "./instructions.mjs";
+import { createOutputTunnels } from "./loop-output-tunnels.mjs";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.mjs";
-import { i32 } from "./linear-memory.mjs";
 import { topologicalOrder } from "./clumps.mjs";
 
 export function createLoopStructures(ovi) {
@@ -21,6 +20,7 @@ export function createLoopStructures(ovi) {
   const dejar = (...args) => ovi.dejar(...args);
   const emitirCuerpo = (...args) => ovi.emitirCuerpo(...args);
   const frameHook = (...args) => ovi.frameHook(...args);
+  const outputTunnels = createOutputTunnels({ contexto, nuevaCelda, bufer });
 
   /** A place of the data space for a value of type `t` kept by reference: a cell for a string or an array, a block for a cluster. */
   const placeFor = (t) => (esCluster(t) ? bufer(clusterLayout(t).tam) : nuevaCelda());
@@ -104,23 +104,13 @@ export function createLoopStructures(ovi) {
     const i = L("i32");
     for (const id of de("loop-iteration")) valor.set(`${id}.i`, { local: i, clump: k });
     const presupuesto = L("i32");
-    const salidas = de("tunnel-out").map((id) => {
-      const x = contexto(id, k);
-      // Un túnel de salida indexado va llenando el array de su celda, una vuelta cada vez.
-      if (porId.get(id).config?.indexado) return { id, l: L("i32"), indexado: { celda: nuevaCelda(), n: L("i32"), t: x.tIn(0) } };
-      return { id, l: L(wasmTypeOf(x.tOut(0))) };
-    });
+    const salidas = de("tunnel-out").map((id) => outputTunnels.prepare(id, k, L));
     const parada = L("i32");
 
     // Cada vez que se entra en la estructura —un bucle dentro de otro entra
     // muchas—, i vuelve a 0 y los túneles de salida al valor por defecto.
     c.push(ins("i32.const", 0), ins("local.set", i));
-    for (const t of salidas) {
-      if (t.indexado) {
-        const el = arrayElement(t.indexado.t);
-        c.push(ins("i32.const", 0), ins("local.set", t.indexado.n), ins("i32.const", t.indexado.celda), ins("i32.const", 0), ins("i32.const", el.tam), ins("i32.const", el.ref ? 1 : 0), callMemory("nuevo_array"), ins("drop"));
-      } else c.push(...constantOf(contexto(t.id, k).tOut(0), 0), ins("local.set", t.l));
-    }
+    for (const t of salidas) c.push(...outputTunnels.reset(t, k));
     // The Feedback Nodes whose initializer was moved out to this loop initialize again at each of its starts (DT-109).
     c.push(...ovi.feedbackResetsAt(sid), ...frameHook(sid, "start"), ins("block"));
     if (n !== null) c.push(ins("local.get", n), ins("i32.const", 0), ins("i32.le_s"), ins("br_if", 0));
@@ -140,20 +130,7 @@ export function createLoopStructures(ovi) {
     for (const r of registros) c.push(...borderHook(r.izq, "value", r.ahora, k));
     for (const id of de("loop-iteration")) c.push(...borderHook(id, "i", i, k));
     emitirCuerpo(deAqui.filter((id) => !BORDE.has(porId.get(id).tipo)), sid, k);
-    for (const t of salidas) {
-      if (!t.indexado) {
-        c.push(...contexto(t.id, k).entrada(0), ins("local.set", t.l));
-        continue;
-      }
-      const { celda, n: m, t: te } = t.indexado;
-      const el = arrayElement(te);
-      const d = L("i32");
-      c.push(
-        ins("i32.const", celda), ins("local.get", m), ins("i32.const", 1), ins("i32.add"), ins("i32.const", el.tam), ins("i32.const", el.ref ? 1 : 0), callMemory("nuevo_array"), ins("local.set", d),
-        ...storeElement(te, [ins("local.get", d), ins("local.get", m), ins("i32.const", el.tam), ins("i32.mul"), ins("i32.add")], contexto(t.id, k).entrada(0), L),
-        ins("local.get", m), ins("i32.const", 1), ins("i32.add"), ins("local.set", m),
-      );
-    }
+    for (const t of salidas) c.push(...outputTunnels.store(t, k, L));
     for (const r of registros) c.push(...contexto(r.der, k).entrada(0), ins("local.set", r.nuevo));
     for (const id of de("loop-condition")) {
       c.push(...contexto(id, k).entrada(0));
@@ -175,11 +152,7 @@ export function createLoopStructures(ovi) {
     c.push(ins("end"), ins("end"));
     // Al acabar: lo que sale por el borde.
     for (const t of salidas) {
-      // Rows that come out of an indexed tunnel make a 2D array: one block, not an array of arrays (DT-044).
-      if (t.indexado && esArray(t.indexado.t)) {
-        const celda = nuevaCelda();
-        c.push(...gatherRowsInto2dArray(contexto(t.id, k).tOut(0), t.indexado.celda, celda, L), ins("i32.const", celda), ins("local.set", t.l));
-      } else if (t.indexado) c.push(ins("i32.const", t.indexado.celda), ins("local.set", t.l));
+      c.push(...outputTunnels.finish(t, k, L));
       dejar(k, t.id, "y", t.l, wasmTypeOf(contexto(t.id, k).tOut(0)));
       c.push(...borderHook(t.id, "y", t.l, k));
     }

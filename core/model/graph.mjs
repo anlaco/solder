@@ -11,6 +11,7 @@
 //
 // A pure module with no mutation: every operation returns a new diagram.
 
+import { conditionPort } from "./loop-tunnels.mjs";
 import { bundlePorts, rowsClusterType, unbundlePorts } from "./cluster-node-ports.mjs";
 import { connectorPattern, connectorTerminals } from "./connector.mjs";
 import { LINKED_CONTROL_TYPE, PROPERTY_NODE, isImplicit, loadProperties } from "./property-node.mjs";
@@ -117,8 +118,13 @@ export function cargarCatalogo(datos, propertiesData) {
     // Un túnel indexado (autoindexado): fuera, un array de lo que hay dentro.
     // With `dims: "any"`, a 2D array outside is a 1D row inside, as in LabVIEW.
     const indexado = (l, lado) => (nodo.config?.indexado ? l.map((p) => (p.lado === lado ? { ...p, type: { array: p.type, dims: "any" } } : p)) : l);
-    const ins = indexado(conError(lista("in")), nodo.tipo === "tunnel-in" ? "fuera" : null);
-    const outs = indexado(conError(lista("out")), nodo.tipo === "tunnel-out" ? "fuera" : null);
+    // A conditional output tunnel takes its condition inside the loop (DT-119).
+    // A concatenating output tunnel takes an array inside and gives one of as many dimensions (DT-119); a scalar inside
+    // breaks its wires (look report L4).
+    const concatenating = (l) => (nodo.tipo === "tunnel-out" && nodo.config?.concatenating ? l.map((p) => ({ ...p, type: { array: p.type, dims: "any" } })) : l);
+    const withCondition = (l) => (nodo.tipo === "tunnel-out" && nodo.config?.conditional ? [...l, conditionPort("in")] : l);
+    const ins = withCondition(concatenating(indexado(conError(lista("in")), nodo.tipo === "tunnel-in" ? "fuera" : null)));
+    const outs = concatenating(indexado(conError(lista("out")), nodo.tipo === "tunnel-out" ? "fuera" : null));
     return { in: ins, out: outs };
   }
   function puerto(nodo, nombrePuerto, dir) {

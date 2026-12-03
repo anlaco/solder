@@ -3,6 +3,7 @@
 // reference evaluator (numeric-oracle.mjs).
 
 import * as Gr from "../../core/model/graph.mjs";
+import { TUNNEL_MODES } from "../../core/model/loop-tunnels.mjs";
 import { buildOVI } from "../helpers.mjs";
 import { FUNCTIONS, controlValue, convert } from "./numeric-oracle.mjs";
 
@@ -60,6 +61,7 @@ export const PLACEMENTS = [
   { name: "in a For Loop", structure: "for-loop", waits: false },
   { name: "in a For Loop that is a subplan", structure: "for-loop", waits: true },
   { name: "in a For Loop of N 5 that its conditional terminal stops at once", structure: "for-loop", waits: false, conditional: true },
+  { name: "in a For Loop of N 5 whose output tunnels keep only iteration 2 (Conditional Last Value)", structure: "for-loop", waits: false, takenAt: 2 },
   { name: "in a Case", structure: "case-structure", waits: false },
   { name: "in a Case that is a subplan", structure: "case-structure", waits: true },
 ];
@@ -74,14 +76,15 @@ const STRUCTURE = "structure";
  * with the node and port it shows.
  */
 export function buildDiagram(diagram, placement, cat) {
-  const { structure, waits, conditional = false } = placement;
+  const { structure, waits, conditional = false, takenAt = null } = placement;
   const inside = structure ? STRUCTURE : undefined;
   const frame = structure === "case-structure" ? TRUE_FRAME : undefined;
   const isBoolean = booleanOutputs(diagram, cat);
   const shown = [];
   const outputTunnels = [];
   const vi = buildOVI(cat, (b) => {
-    if (structure) runOnce(b, structure, conditional);
+    if (structure) runOnce(b, structure, conditional ? "stop" : takenAt !== null ? "five" : "once");
+    if (takenAt !== null) iterationTaken(b, takenAt);
     // What a node inside reads a control from: the control's own output, or its input tunnel's.
     const controlOutput = new Map();
     for (const control of diagram.controls) {
@@ -99,6 +102,7 @@ export function buildDiagram(diagram, placement, cat) {
         shown.push({ indicator, node: node.name, port: port.name });
         if (!structure) b.wire(`${node.name}.${port.name}`, `${indicator}.value`);
         else outputTunnels.push(throughOutputTunnel(b, node.name, port.name, indicator, frame));
+        if (takenAt !== null) takenOnly(b, outputTunnels.at(-1));
       }
     }
   });
@@ -118,14 +122,17 @@ function booleanOutputs(diagram, cat) {
   return booleans;
 }
 
-/** The structure, set to run its contents once: a For Loop of one turn, or a Case whose selector is TRUE. */
-/** Makes the structure run its body once: N = 1, or N = 5 and a conditional terminal TRUE (Stop if True, DT-118). */
-function runOnce(b, structure, conditional) {
+/**
+ * Makes the structure run its body once, or the same body five times: a Case whose selector is TRUE; a For Loop of N 1
+ * (`turns` "once"), of N 5 stopped at once by a conditional terminal TRUE ("stop", Stop if True, DT-118), or of N 5
+ * whose iterations all give the same results ("five").
+ */
+function runOnce(b, structure, turns) {
   b.loop(STRUCTURE, structure);
   if (structure === "for-loop") {
-    b.node("one turn", "num-const", { value: conditional ? 5 : 1 });
+    b.node("one turn", "num-const", { value: turns === "once" ? 1 : 5 });
     b.wire("one turn.result", `${STRUCTURE}:N.count`);
-    if (!conditional) return;
+    if (turns !== "stop") return;
     b.conditional(STRUCTURE);
     b.node("stop at once", "bool-const", { value: true });
     b.wire("stop at once.result", `${STRUCTURE}:stop.stop`);
@@ -133,6 +140,20 @@ function runOnce(b, structure, conditional) {
     b.node("chosen", "bool-const", { value: true });
     b.wire("chosen.result", `${STRUCTURE}:sel.selector`);
   }
+}
+
+/** "taken": whether the loop's iteration is `iteration`, the condition of every conditional output tunnel (DT-119). */
+function iterationTaken(b, iteration) {
+  b.node("taken iteration", "num-const", { value: iteration }, STRUCTURE);
+  b.node("taken", "equal", null, STRUCTURE);
+  b.wire(`${STRUCTURE}:i.i`, "taken.x");
+  b.wire("taken iteration.result", "taken.y");
+}
+
+/** Makes the output tunnel `tunnel` a Conditional Last Value one that takes only the "taken" iteration. */
+function takenOnly(b, tunnel) {
+  b.tunnelMode(tunnel, TUNNEL_MODES.lastValue, true);
+  b.wire("taken.result", `${tunnel}.condition`);
 }
 
 function throughInputTunnel(b, control) {

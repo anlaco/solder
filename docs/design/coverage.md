@@ -24,7 +24,7 @@
 | Area | Covered | |
 |------|---------|---|
 | Language and types | 14 / 25 (56 %) | `██████░░░░` |
-| Structures | 13 / 22 (59 %) | `██████░░░░` |
+| Structures | 14 / 22 (64 %) | `██████░░░░` |
 | Execution | 8 / 15 (53 %) | `█████░░░░░` |
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
@@ -35,7 +35,7 @@
 | Functions palette | 217 / 563 (39 %) | `████░░░░░░` |
 | Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 230 / 669 (34 %) | `███░░░░░░░` |
-| Right-click menus | 802 / 2837 (28 %) | `███░░░░░░░` |
+| Right-click menus | 804 / 2837 (28 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -78,7 +78,7 @@
 - [ ] Stacked shift registers (several elements)
 - [x] Tunnels, Last Value
 - [x] Auto-indexing tunnels
-- [ ] Concatenating tunnels and conditional tunnels
+- [x] Concatenating tunnels and conditional tunnels
 - [x] Case Structure with Boolean, numeric, string, enum and error cluster selectors (Add Case, Delete, Default; no Duplicate Case, Rearrange)
 - [x] Flat Sequence
 - [x] Stacked Sequence, with sequence locals
@@ -358,5 +358,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 802 / 2837 (28 %) | `███░░░░░░░` |
+| Every right-click menu captured | 804 / 2837 (28 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

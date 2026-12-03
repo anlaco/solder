@@ -1,6 +1,7 @@
 // Lo que comparten los tests: la raíz del repositorio, el inventario real y el
 // catálogo de bloques real.
 
+import { setConditionalTunnel, setTunnelMode } from "../core/model/loop-tunnels.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -82,6 +83,10 @@ export function buildOVI(cat, steps) {
       const r = Gr.crearTunel(vi.g, cat, vi.id[structure], direction, 0);
       vi.g = r.g;
       vi.id[name] = r.id;
+    },
+    /** Sets the output tunnel `name`'s mode (DT-119) and, with `conditional`, gives it the conditional terminal "name.condition". */
+    tunnelMode(name, mode, conditional = false) {
+      vi.g = setConditionalTunnel(setTunnelMode(vi.g, vi.id[name], mode), cat, vi.id[name], conditional);
     },
     shiftRegister(name, loop) {
       const r = Gr.crearRegistro(vi.g, cat, vi.id[loop], 0);

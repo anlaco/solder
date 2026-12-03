@@ -21501,17 +21501,15 @@
     {
       "id": "context.loop-tunnel-output.tunnel-mode.concatenating",
       "etiqueta": "Concatenating",
-      "estado": "todo",
-      "labview": "Concatenates into an array what comes out of each iteration.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/loop-tunnel-modes.test.mjs::every_Tunnel_Mode_row_is_enabled_and_the_ticks_follow_the_mode_and_the_conditional_terminal",
       "captura": "structures/menu-tunel-salida.png"
     },
     {
       "id": "context.loop-tunnel-output.tunnel-mode.conditional",
       "etiqueta": "Conditional",
-      "estado": "todo",
-      "labview": "Gathers only the iterations in which a condition is met.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/loop-tunnel-modes.test.mjs::every_Tunnel_Mode_row_is_enabled_and_the_ticks_follow_the_mode_and_the_conditional_terminal",
       "captura": "structures/menu-tunel-salida.png",
       "separado": true
     },

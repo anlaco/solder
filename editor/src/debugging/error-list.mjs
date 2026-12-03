@@ -45,6 +45,9 @@ export const FOR_LOOP_TERMINAL_DETAILS = {
   "loop-condition": "The conditional terminal needs a Boolean to say when the loop stops. Wire one to it, or remove the terminal with Visible Items > Conditional Terminal on the loop's border.",
 };
 
+/** What the Details box says of an output tunnel's unwired conditional terminal (own words; the row's text is LabVIEW's, DT-119). */
+export const TUNNEL_CONDITION_DETAILS = "The tunnel's conditional terminal needs a Boolean to say which iterations it keeps. Wire one to the lower half of the tunnel, or remove the terminal with Tunnel Mode > Conditional.";
+
 /** What the Details box says of an array with no element yet (own words; DT-060). */
 export const UNDEFINED_ARRAY_DETAILS = {
   constant: "This array constant has no element, so its type is undefined. Drop a constant inside it to give it one.",
@@ -123,6 +126,11 @@ export function collect({ graph, catalog, resolved, hierarchyErrors = [], compil
     const forLoopProblem = compileErrors.find((error) => error.nodo === node.id && error.motivo.startsWith("For Loop:") && FOR_LOOP_TERMINAL_DETAILS[node.tipo]);
     if (forLoopProblem) {
       rows.push({ id: `node.${node.id}`, text: forLoopProblem.motivo, details: FOR_LOOP_TERMINAL_DETAILS[node.tipo], target: { node: node.id } });
+      continue;
+    }
+    const tunnelProblem = compileErrors.find((error) => error.nodo === node.id && error.motivo.startsWith("Loop Tunnel:"));
+    if (tunnelProblem) {
+      rows.push({ id: `node.${node.id}`, text: tunnelProblem.motivo, details: TUNNEL_CONDITION_DETAILS, target: { node: node.id } });
       continue;
     }
     rows.push({ id: `node.${node.id}`, text: `${nameOf(node.id)}: Contains unwired or bad terminal`, details: UNWIRED_DETAILS, target: { node: node.id } });

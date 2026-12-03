@@ -480,6 +480,16 @@ Find and Replace).
       `test/editor/for-loop-conditional.test.mjs`. Tried under Xvfb (-editor-try.md): as LabVIEW but the place, 5 px
       off, fixed and not tried again. Not done or unverified: the run arrow while unwired; N's pixels; shrinking. Next:
       concatenating and conditional tunnels.*
+      *2026-12-03: concatenating and conditional tunnels (DT-119, accepted), measured first
+      (reports/2026-12-03-tunnel-modes-run.md, -look.md): core (`core/model/loop-tunnels.mjs`, the output tunnels
+      out of the loop compiler into `core/compiler/loop-output-tunnels.mjs`, format version 13 `concatenating`,
+      `conditional` and `<loop>.<tunnel>.condition`; LabVIEW's error), `test/core/loop-tunnel-modes.test.mjs` and a
+      Conditional Last Value property placement (2000 diagrams); a Conditional Last Value string was copied into the
+      tunnel's own place, since later iterations rewrite their buffers. Editor (Tunnel Mode ▸ four rows and their
+      ticks, the 9 × 18 conditional tunnel, glyphs, the loose wire on removing, the Error List row),
+      `test/editor/loop-tunnel-modes.test.mjs`. The schema lacked Build Array's `concatenate`: added. Not done or
+      unverified: Concatenating with Conditional's glyph; Concatenating on an input tunnel; the scalar case's error
+      text; glyph pixels; a Case's tunnels untouched. Next: stacked shift registers.*
    2. Mathematics ▸ Elementary & Special Functions: trigonometric, exponential and logarithmic, hyperbolic; then the
       special functions.
    3. Array: Reshape, Transpose 2D, Sort 2D, Shuffle, Interleave, Decimate, Interpolate, Threshold, Remove Duplicates,

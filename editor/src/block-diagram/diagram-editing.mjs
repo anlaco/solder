@@ -28,7 +28,7 @@
 //              node or one of its terminals; `en`, the canvas point where it was opened
 //   aviso      why the last action could not be done (spec/05 rule 31)
 
-import { CONSTANTES, MEDIDAS_ARRAY_2D, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, terminales } from "./diagram-view.mjs";
+import { CONSTANTES, MEDIDAS_ARRAY_2D, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, tamBorde, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, terminales } from "./diagram-view.mjs";
 import * as FN from "./format-nodes.mjs";
 import * as UN from "./unbundle-by-name.mjs";
 import * as BN from "./bundle-nodes.mjs";
@@ -68,6 +68,7 @@ import * as CL from "./call-library-nodes.mjs";
 import * as CallLibraryDialog from "./call-library-dialog.mjs";
 import * as FB from "./feedback-node-geometry.mjs";
 import * as LV from "./local-variable-geometry.mjs";
+import * as TM from "./tunnel-modes.mjs";
 import * as FM from "./feedback-node-menus.mjs";
 import * as LVM from "./local-variable-menus.mjs";
 import * as GV from "./global-variable-geometry.mjs";
@@ -309,7 +310,7 @@ export function fijarBordes(g, cat) {
     if (!esBorde(n)) return n;
     const s = g.nodos.find((k) => k.id === n.dentro);
     if (!s?.tam) return n;
-    const [w, h] = TAM_BORDE[n.tipo];
+    const [w, h] = tamBorde(n);
     const { ancho, alto } = s.tam;
     const banda = esSecuencia(s) ? MEDIDAS_SECUENCIA.banda : M.borde;
     const y = Math.min(Math.max(n.y, s.y + banda), s.y + alto - banda - h);
@@ -448,7 +449,7 @@ function afinarTuneles(g0, g1, ctx, de, a) {
   const [nDe, nA] = [g1.nodos.find((n) => n.id === de.nodo), g1.nodos.find((n) => n.id === a.nodo)];
   const nodos = g1.nodos.map((n) => {
     if (antes.has(n.id)) return n;
-    if (n.tipo === "tunnel-out" || n.tipo === "case-tunnel-out") return { ...n, y: Math.round(alto(nDe, de.puerto) - TAM_BORDE[n.tipo][1] / 2) };
+    if (n.tipo === "tunnel-out" || n.tipo === "case-tunnel-out") return { ...n, y: Math.round(alto(nDe, de.puerto) - tamBorde(n)[1] / 2) };
     if (n.tipo === "tunnel-in") return { ...n, y: Math.round(alto(nA, a.puerto) - TAM_BORDE[n.tipo][1] / 2) };
     return n;
   });
@@ -468,12 +469,12 @@ function clearOtherBorderObjects(g, newIds) {
   let nodos = g.nodos;
   for (const id of newIds) {
     const tunnel = nodos.find((n) => n.id === id);
-    const [, height] = TAM_BORDE[tunnel.tipo];
+    const [, height] = tamBorde(tunnel);
     const structure = nodos.find((n) => n.id === tunnel.dentro);
     // Border objects of different widths sit flush with the same border, so the side is told by the centre.
-    const onRightSide = (n) => n.x + TAM_BORDE[n.tipo][0] / 2 > structure.x + (structure.tam?.ancho ?? 0) / 2;
+    const onRightSide = (n) => n.x + tamBorde(n)[0] / 2 > structure.x + (structure.tam?.ancho ?? 0) / 2;
     const others = nodos.filter((n) => n.id !== id && n.dentro === tunnel.dentro && esBorde(n) && onRightSide(n) === onRightSide(tunnel));
-    const heightOf = (other) => TAM_BORDE[other.tipo][1];
+    const heightOf = (other) => tamBorde(other)[1];
     const covers = (y, other) => y < other.y + heightOf(other) && other.y < y + height;
     let y = tunnel.y;
     for (const other of [...others].sort((first, second) => first.y - second.y)) {
@@ -1669,13 +1670,10 @@ export function orden(d, id, ctx, inv) {
     const n = d.g.nodos.find((k) => k.id === nodo);
     return cerrar(Gr.fijarConfig(d.g, nodo, { [toggledKey]: !(n.config?.[toggledKey] ?? FileNodes.CHECKABLE_ROWS[toggledKey]) }));
   }
-  // Indexado de los túneles de un bucle (array/tunel-salida-menu-modo.png): Last Value o Indexing en la salida, y
-  // Enable o Disable Indexing en la entrada, que sólo se enciende si lo que llega es un array.
-  if (id.endsWith(".tunnel-mode.last-value") || id.endsWith(".tunnel-mode.indexing")) {
-    const indexado = id.endsWith("indexing");
-    const t = d.g.nodos.find((k) => k.id === nodo);
-    return cerrar(!!t.config?.indexado === indexado ? d.g : Gr.fijarConfig(d.g, nodo, { indexado }));
-  }
+  // Tunnel Mode ▸ of a loop's output tunnel: Last Value, Indexing, Concatenating and Conditional (DT-119). The tunnel may
+  // grow to 9 × 18, so the border objects are placed again.
+  const tunnelModeGraph = TM.pickedRow(d.g, ctx.cat, nodo, id, terminalPlacer(ctx, d.g));
+  if (tunnelModeGraph) return cerrar(fijarBordes(tunnelModeGraph, ctx.cat));
   if (id.endsWith(".enable-indexing")) {
     const t = d.g.nodos.find((k) => k.id === nodo);
     if (t.config?.indexado) return cerrar(Gr.fijarConfig(d.g, nodo, { indexado: false }));
@@ -2151,7 +2149,7 @@ function ownMarks(d, ctx) {
     const index = UN.clusterElementNames(d.g, ctx.cat, n.id).indexOf(n.config.items[UN.rowOfPort(d.menu.puerto)]);
     if (index >= 0) m.add(`${r}.select-item.${index}`);
   }
-  if (n.tipo === "tunnel-out") m.add(`${r}.tunnel-mode.${n.config?.indexado ? "indexing" : "last-value"}`);
+  if (n.tipo === "tunnel-out") for (const mark of TM.menuMarks(n)) m.add(mark);
   return m;
 }
 

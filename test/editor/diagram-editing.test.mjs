@@ -924,9 +924,9 @@ test("el menú de un túnel de salida marca last value", () => {
   const html = D.menuContextual(INV, ED.sobreMenu(d, "context.loop-tunnel-output.tunnel-mode", true).menu, ED.marcados(d));
   assert.match(html, /class="item-menu marcado" data-id="context\.loop-tunnel-output\.tunnel-mode\.last-value"/);
   assert.match(html, /class="item-menu" data-id="context\.loop-tunnel-output\.tunnel-mode\.indexing"/);
-  assert.match(html, /class="item-menu hueco" data-id="context\.loop-tunnel-output\.tunnel-mode\.concatenating"/);
-  assert.match(html, /class="item-menu hueco" data-id="context\.loop-tunnel-output\.tunnel-mode\.conditional"/);
-  // Last Value es lo único que hace el compilador; elegirlo no cambia nada.
+  assert.match(html, /class="item-menu" data-id="context\.loop-tunnel-output\.tunnel-mode\.concatenating"/);
+  assert.match(html, /class="item-menu" data-id="context\.loop-tunnel-output\.tunnel-mode\.conditional"/);
+  // Picking the mode it already has changes nothing.
   const antes = d.g;
   assert.equal(ED.orden(d, "context.loop-tunnel-output.tunnel-mode.last-value", CTX).g, antes);
 });

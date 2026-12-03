@@ -203,9 +203,9 @@
     },
 
     "endpoint": {
-      "description": "Referencia a un puerto concreto, en la forma nombre.puerto",
+      "description": "A reference to one port, as name.port; a conditional output tunnel's condition is structure.tunnel.condition (DT-119).",
       "type": "string",
-      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*\\.[A-Za-z_][A-Za-z0-9_-]*$"
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*\\.[A-Za-z_][A-Za-z0-9_-]*(\\.condition)?$"
     },
 
     "connectorTerminal": {
@@ -566,6 +566,10 @@
               "description": "How many inputs or rows a node with a variable number of them has (Compound Arithmetic, Build Array, Format Into String, Scan From String…).",
               "type": "integer", "minimum": 1
             },
+            "concatenate": {
+              "description": "Build Array's Concatenate Inputs: an array input adds its elements instead of being one element.",
+              "type": "boolean"
+            },
             "items": {
               "description": "For unbundle-by-name: the element name each row shows, top to bottom; null for a row not named yet (DT-050). For ring-const: its items, each a text and its value (DT-091; version 4 and older stored texts whose values were their positions).",
               "type": "array", "items": { "oneOf": [{ "type": ["string", "null"] }, { "$ref": "#/$defs/ringItem" }] }
@@ -774,11 +778,14 @@
             "type": "object",
             "required": ["name", "dir"],
             "additionalProperties": false,
+            "not": { "required": ["indexed", "concatenating"] },
             "properties": {
               "comment": { "$ref": "#/$defs/comment" },
               "name": { "$ref": "#/$defs/structureMemberName" },
               "type": { "description": "Opcional: se deduce de los cables.", "$ref": "#/$defs/dataType" },
-              "indexed": { "description": "Túnel de un bucle con autoindexado (Indexing): reparte o reúne un elemento por vuelta.", "type": "boolean" },
+              "indexed": { "description": "A loop tunnel with auto-indexing (Indexing): it hands out or gathers one element per iteration.", "type": "boolean" },
+              "concatenating": { "description": "A loop's output tunnel in Concatenating mode (DT-119): it joins the arrays of every iteration into one of as many dimensions. Not with `indexed`.", "type": "boolean" },
+              "conditional": { "description": "A loop's output tunnel with a conditional terminal (DT-119), wired as `structure.tunnel.condition`: an iteration's value is taken only when it is true. Since version 13.", "type": "boolean" },
               "use-default": { "description": "Túnel de salida de un Case: un marco que no lo cablea da el valor por defecto (Use Default If Unwired).", "type": "boolean" },
               "dir": {
                 "description": "`in`: entra un valor de fuera. `out`: sale un valor del cuerpo.",

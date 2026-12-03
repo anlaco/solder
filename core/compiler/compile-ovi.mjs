@@ -2,6 +2,7 @@
 // clumps (clumps.mjs), each node emitted by its entry of the node table (node-table.mjs), the structures with their
 // tunnels and shift registers, the panel (panel-io.mjs) and the subOVI calls (subovi-calls.mjs).
 
+import { CONDITION_PORT, isConditionalTunnel } from "../model/loop-tunnels.mjs";
 import { ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.mjs";
 import { LARGOS } from "./node-kinds.mjs";
 import { ARRAY_HEADER_BYTES, arrayElement, SECOND_SIZE_OFFSET } from "./memory-ops.mjs";
@@ -208,11 +209,13 @@ export function compileOVI(withDecorations, cat, module, asSubOVI, instanceKey, 
 }
 
 /**
- * LabVIEW's Error List words for a For Loop's unwired terminal (reports/2026-12-03-for-loop-conditional-run.md Q5, Q7),
- * or undefined for any other node. A While Loop's unwired condition keeps the general words: LabVIEW's are unmeasured.
+ * LabVIEW's Error List words for a For Loop's unwired terminal (reports/2026-12-03-for-loop-conditional-run.md Q5, Q7)
+ * and for an output tunnel's unwired conditional terminal (-tunnel-modes-run.md R9), or undefined for any other port.
+ * A While Loop's unwired condition keeps the general words: LabVIEW's are unmeasured.
  */
-function forLoopTerminalProblem(g, node) {
+function borderTerminalProblem(g, node, port) {
   if (node.tipo === "loop-count") return "For Loop: N is not wired, and there are no indexing inputs.";
+  if (isConditionalTunnel(node) && port.name === CONDITION_PORT) return "Loop Tunnel: Condition terminal is not wired.";
   const isForLoopCondition = node.tipo === "loop-condition" && g.nodos.find((loop) => loop.id === node.dentro)?.tipo === "for-loop";
   return isForLoopCondition ? "For Loop: Conditional terminal is not wired" : undefined;
 }
@@ -224,7 +227,7 @@ function whyNotRunnable(g, cat, resueltos) {
   for (const n of g.nodos) {
     if (cat.bloque(n.tipo).panel) continue;
     for (const p of cat.puertos(n).in) {
-      if (requerido(g, n, p) && !llegan.has(`${n.id}.${p.name}`)) errores.push({ nodo: n.id, motivo: forLoopTerminalProblem(g, n) ?? `"${n.label?.text ?? n.name}" is missing a wire on its input "${p.label ?? p.name}".` });
+      if (requerido(g, n, p) && !llegan.has(`${n.id}.${p.name}`)) errores.push({ nodo: n.id, motivo: borderTerminalProblem(g, n, p) ?? `"${n.label?.text ?? n.name}" is missing a wire on its input "${p.label ?? p.name}".` });
     }
   }
   // DT-060: an array with no element has no type to emit, nor has whatever receives it.

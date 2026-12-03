@@ -1632,6 +1632,11 @@ export const terminalCondicion = (modo) => {
   return fijo(16, 16, `${marcoCaja("#007f00", 1)}${dentro}`, "terminal-bucle");
 };
 
+/** An indexed tunnel (labview-captures/array/tunel-for-indexado.png, at 1:1): a yellow fill and a bracket in the color of the type, 5 × 5 px, with 2 px serifs. */
+const indexedTunnelBody = (color) =>
+  `<rect x="0.5" y="0.5" width="8" height="8" fill="${TERMINAL_FILL}" stroke="${TUNNEL_BORDER}" stroke-width="1"/>` +
+  [[3, 2, 1, 5], [3, 2, 2, 1], [3, 6, 2, 1], [7, 2, 1, 5], [6, 2, 2, 1], [6, 6, 2, 1]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}"/>`).join("");
+
 /**
  * Un túnel: 9 × 9, borde de 1 px #4c4c3d y el color del tipo que lleva. En un
  * Case, el de salida es `hueco` si algún marco no lo cablea (un anillo del color
@@ -1643,14 +1648,45 @@ export const tunel = (color, modo = "lleno", indexado = false) =>
     9,
     9,
     indexado
-      ? // An indexed tunnel (labview-captures/array/tunel-for-indexado.png, at 1:1): a yellow fill and a bracket
-        // in the color of the type, 5 × 5 px, with 2 px serifs.
-        `<rect x="0.5" y="0.5" width="8" height="8" fill="${TERMINAL_FILL}" stroke="${TUNNEL_BORDER}" stroke-width="1"/>` +
-          [[3, 2, 1, 5], [3, 2, 2, 1], [3, 6, 2, 1], [7, 2, 1, 5], [6, 2, 2, 1], [6, 6, 2, 1]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}"/>`).join("")
+      ? indexedTunnelBody(color)
       : `<rect x="0.5" y="0.5" width="8" height="8" fill="${color}" stroke="${TUNNEL_BORDER}" stroke-width="1"/>` +
       (modo === "hueco" ? `<rect x="2" y="2" width="5" height="5" fill="${PAPER}"/>` : modo === "defecto" ? `<rect x="3" y="3" width="3" height="3" fill="${PAPER}"/><rect x="4" y="4" width="1" height="1" fill="${color}"/>` : ""),
     "tunel",
   );
+
+// ——— The output tunnel's modes (DT-119) ———
+//
+// Measured in LabVIEW 2026 Q3 (labview-captures/tunnels/l5_*_8x.png, reports/2026-12-03-tunnel-modes-look.md L2, L5, L6); the
+// pixels are drawn anew. Last Value is the solid fill, Indexing a bracket and Concatenating two blocks in the type's colour on
+// the pale yellow; the conditional terminal makes it 9 × 18 with a green "?" on the pale yellow lower half.
+
+/** The "?" of the conditional terminal, 3 × 5 px, by [x, y, width, height] inside its 9 × 9 half (look report L2). */
+const CONDITION_MARK_PIXELS = [[0, 0, 3, 1], [2, 1, 1, 1], [1, 2, 1, 1], [1, 4, 1, 1]];
+const CONDITION_MARK_COLOR = "#007f00";
+const CONDITION_MARK_ORIGIN = [3, 10];
+
+const pixelRects = (pixels, fill, [originX, originY] = [0, 0]) =>
+  pixels.map(([x, y, w, h]) => `<rect x="${originX + x}" y="${originY + y}" width="${w}" height="${h}" fill="${fill}"/>`).join("");
+
+/** Concatenating: black 7 px bars above and below, and two 3 × 3 blocks of the type's colour around a black column. */
+const concatenatingBody = (color) =>
+  pixelRects([[1, 1, 7, 1], [1, 7, 7, 1], [4, 3, 1, 3]], INK) + pixelRects([[1, 3, 3, 3], [5, 3, 3, 3]], color);
+
+/** The 9 × 9 inside of an output tunnel by mode: "last-value", "indexing" or "concatenating". */
+function outputTunnelBody(color, mode) {
+  const frame = (fill) => `<rect x="0.5" y="0.5" width="8" height="8" fill="${fill}" stroke="${TUNNEL_BORDER}" stroke-width="1"/>`;
+  if (mode === "indexing") return indexedTunnelBody(color);
+  if (mode === "concatenating") return frame(TERMINAL_FILL) + concatenatingBody(color);
+  return frame(color);
+}
+
+/** An output tunnel of a loop, by its mode, with the conditional terminal below when it has it. */
+export function tunelDeSalida(color, mode, conditional) {
+  const body = outputTunnelBody(color, mode);
+  if (!conditional) return fijo(9, 9, body, "tunel");
+  const lower = `<rect x="0.5" y="9.5" width="8" height="8" fill="${TERMINAL_FILL}" stroke="${TUNNEL_BORDER}" stroke-width="1"/>${pixelRects(CONDITION_MARK_PIXELS, CONDITION_MARK_COLOR, CONDITION_MARK_ORIGIN)}`;
+  return fijo(9, 18, body + lower, "tunel");
+}
 
 // ——— Case Structure (M4) ———
 //

@@ -38,6 +38,8 @@ import { selectorLines } from "../../../core/model/polymorphic-menu.mjs";
 import * as PN from "./property-nodes.mjs";
 import * as CR from "./control-references.mjs";
 import * as VSR from "./ovi-server-references.mjs";
+import * as TM from "./tunnel-modes.mjs";
+import { isConditionalTunnel, tunnelModeOf } from "../../../core/model/loop-tunnels.mjs";
 import * as Gr from "../../../core/model/graph.mjs";
 import { EMPTY_PATH, hostPathRules, pathToText } from "../../../core/model/paths.mjs";
 import { brokenWireMarks, endPoint } from "./broken-wire.mjs";
@@ -354,6 +356,8 @@ export const TAM_BORDE = {
   "shift-register-left": [16, 12], "shift-register-right": [16, 12],
   "case-selector": [8, 12], "case-tunnel-out": [9, 9],
 };
+/** The size of a border node: a tunnel with the conditional terminal is taller than the table says (DT-119). */
+export const tamBorde = (n) => TM.conditionalTunnelSize(n) ?? TAM_BORDE[n.tipo];
 export const esEstructura = (n, ctx) => !!ctx.cat.bloque(n.tipo).estructura;
 export const esBorde = (n) => n.tipo in TAM_BORDE;
 
@@ -514,8 +518,12 @@ const terminalVisible = (n, t, g) => {
 export function borderFaceFor(g, ctx, terminal, wireDirection) {
   const n = g.nodos.find((candidate) => candidate.id === terminal.nodo);
   if (!n || !esBorde(n) || terminal.dir !== wireDirection) return terminal;
-  const faces = terminales(n, ctx, undefined, g).filter((t) => t.dir !== wireDirection && terminalVisible(n, t, g));
-  return faces.length === 1 ? { nodo: n.id, puerto: faces[0].puerto, dir: faces[0].dir } : terminal;
+  const all = terminales(n, ctx, undefined, g);
+  const faces = all.filter((t) => t.dir !== wireDirection && terminalVisible(n, t, g));
+  // A tunnel with the conditional terminal has two faces on its inside; the one on the band that was hit is taken.
+  const hitBand = all.find((t) => t.puerto === terminal.puerto && t.dir === terminal.dir)?.zona.y;
+  const face = faces.length === 1 ? faces[0] : faces.find((candidate) => candidate.zona.y === hitBand);
+  return face ? { nodo: n.id, puerto: face.puerto, dir: face.dir } : terminal;
 }
 
 /**
@@ -593,7 +601,7 @@ export function caja(n, ctx, edicion, g) {
   if (isFreeLabel(n)) return FL.box(n, "diagrama", ctx.medir, edicion);
   if (isClusterConstant(n)) return clusterBox(n);
   if (esEstructura(n, ctx)) return { x: n.x, y: n.y, ancho: n.tam.ancho, alto: n.tam.alto };
-  if (esBorde(n)) return { x: n.x, y: n.y, ancho: TAM_BORDE[n.tipo][0], alto: TAM_BORDE[n.tipo][1] };
+  if (esBorde(n)) return { x: n.x, y: n.y, ancho: tamBorde(n)[0], alto: tamBorde(n)[1] };
   if (esDelPanel(n, ctx)) {
     const M = medidasPanel(n);
     return { x: n.x, y: n.y, ancho: M.ancho, alto: M.alto };
@@ -747,7 +755,8 @@ export function terminales(n, ctx, edicion, g) {
   const reparte = (lista, dir) =>
     lista.map((p, i0) => {
       // El túnel de salida de un Case tiene una entrada por marco, pero todas en el mismo sitio.
-      const [i, cuantos] = n.tipo === "case-tunnel-out" && dir === "in" ? [0, 1] : [i0, lista.length];
+      // A tunnel with the conditional terminal has two bands of its own: the data on top, the condition below (DT-119).
+      const [i, cuantos] = n.tipo === "case-tunnel-out" && dir === "in" ? [0, 1] : isConditionalTunnel(n) ? [i0, TM.TERMINAL_BANDS] : [i0, lista.length];
       const fija = dir === "in" && tieneDosDimensiones(n);
       const alto = fija ? PASO_ENTRADAS_DOS_DIMENSIONES : k.alto / cuantos;
       const arriba = fija ? k.y + ENTRADAS_DOS_DIMENSIONES[i] - alto / 2 : k.y + alto * i;
@@ -1733,6 +1742,7 @@ function glifoBorde(n, resueltos, g) {
       const t = resueltos?.salidas.get(`${n.id}.result`);
       return G.registro("right", t ? color(t) : "#000");
     }
+    case "tunnel-out": return G.tunelDeSalida(color(resueltos?.salidas.get(`${n.id}.y`)), tunnelModeOf(n), isConditionalTunnel(n));
     default: {
       // Un túnel de bucle indexado: un corchete del color del tipo (array/tunel-for-indexado.png).
       const t = resueltos?.salidas.get(`${n.id}.y`);

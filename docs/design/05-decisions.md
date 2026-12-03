@@ -55,6 +55,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [115](#dt-115) | The way to a WebApp stays open: the host functions without the system in a Rust crate that also compiles to WebAssembly | Accepted · not built |
 | [116](#dt-116) | A Global Variable is an `.ovi` of kind global, read and written by item label; its values live in the engine's store of globals, in Rust | Accepted · built |
 | [118](#dt-118) | The For Loop may have a conditional terminal: it stops at N, at an indexed input's end or when its condition stops it, read after each iteration | Accepted · built |
+| [119](#dt-119) | A loop's output tunnel: Last Value, Indexing or Concatenating, and Conditional on top of any of them | Accepted · built |
 
 ## The 34 Red decisions
 
@@ -6153,3 +6154,47 @@ times; the condition is read at the end of each iteration, so the iteration that
 | Random diagrams compute the same inside a For Loop its conditional terminal stops at once | `test/core/compiler-properties.test.mjs`, placement of its own (500 diagrams tried) | **Verified**; it does not check where the loop stops |
 | The Visible Items row is unchecked, ticked, greyed while wired; adding and removing are one undo step each; the terminal's place and its keeping on resize; N's glyph; the Error List rows | `test/editor/for-loop-conditional.test.mjs`; each shown to fail with its piece removed | **Verified** (2026-12-03); the place's 36 px not tried again by hand |
 
+
+## DT-119
+
+**A loop's output tunnel has LabVIEW's three modes, Last Value, Indexing and Concatenating, and, on top of any of them,
+Conditional: a Boolean terminal that makes the tunnel take an iteration's value only when it is true.**
+
+- **Status:** Accepted on 2026-12-03 (proposed the same day), from the measurements of the same day
+  (`labview-captures/reports/2026-12-03-tunnel-modes-run.md`, `-tunnel-modes-look.md`) · core and editor built 2026-12-03.
+  Step 1.1 of DT-105's order.
+- **Why:** LabVIEW keeps the mode and the condition apart (scripting: `IndexMode` 0–2 and a separate `IsConditional`),
+  and its menu lets the four rows combine that way (look report L1, L2); Solder keeps them the same way.
+
+### Decision
+
+1. **The model.** The output tunnel's config says `indexado` (Indexing, the key it always had), `concatenating` or
+   neither (Last Value), and `conditional`. The condition is an input port of the tunnel, `condition`, inside the loop:
+   in LabVIEW it is the lower half of the same 9 × 18 object, and follows it (L2, L6). `core/model/loop-tunnels.mjs`.
+2. **Types.** Concatenating takes an array inside and gives one of as many dimensions; a scalar inside can be chosen
+   and breaks the wires on both sides (L4).
+3. **Results** (run report R1–R8): Concatenating joins the 1D arrays of every iteration, an empty one adding nothing;
+   2D arrays add their rows, the shorter ones padded with the default on the right; N = 0 gives an empty array.
+   Conditional takes the value only in the iterations whose condition is true: Indexing and Concatenating gather only
+   those, Last Value gives the last one taken or the type's default when none is. A While Loop's stopping iteration
+   counts. A value kept by reference taken by a Conditional Last Value tunnel is copied into a place of the tunnel's
+   own, since later iterations rewrite their buffers (a wire carries a value, never a place).
+4. **Errors.** An unwired condition breaks the OVI with LabVIEW's words, on the tunnel: "Loop Tunnel: Condition
+   terminal is not wired." (R9). An unwired N with no indexed input keeps its words, whatever the tunnels (R10).
+5. **The file** (format version 13, with DT-118, still unreleased): a tunnel says `"concatenating": true` and
+   `"conditional": true`; its condition's wire is `<loop>.<tunnel>.condition`. Not both `indexed` and `concatenating`.
+6. **The editor** (look report): Tunnel Mode ▸ Last Value, Indexing, Concatenating, —, Conditional, all enabled, one
+   check on the mode and one on Conditional; picking Conditional again removes the terminal and leaves its wire broken,
+   with a loose end where it was (L3). Glyphs and the 9 × 18 tunnel as measured (L2, L5).
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| Concatenating 1D, 2D, ragged and N = 0; Conditional with each mode, never true, on a While Loop | `test/core/loop-tunnel-modes.test.mjs` | **Verified** (2026-12-03) |
+| A Conditional Last Value string survives later iterations | The same file; shown to fail without the copy ("4" for "1") | **Verified** |
+| Random diagrams compute the same through Conditional Last Value tunnels that take one iteration of five | `test/core/compiler-properties.test.mjs`, placement of its own (2000 diagrams); shown to fail with the condition ignored | **Verified** |
+| The unwired condition's words; a scalar Concatenating breaks both wires; removing leaves a loose broken wire | `test/core/loop-tunnel-modes.test.mjs` | **Verified** |
+| The file keeps modes and the condition's wire, valid against `qvi.schema.json`, and reads them back | The same file | **Verified** |
+| The Tunnel Mode rows and their ticks; one undo step each; the 9 × 18 tunnel and the condition's place, following the tunnel and the loop; removing leaves a loose broken wire; glyphs; the Error List row | `test/editor/loop-tunnel-modes.test.mjs`; each piece shown to fail when removed (but the undo one) | **Verified** (2026-12-03); glyph pixels read from 8× crops, not measured |
+| Concatenating with Conditional's glyph; Concatenating on an input tunnel; the scalar case's error text | — | **Unverified** |

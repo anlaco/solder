@@ -17,6 +17,7 @@
 // and `registro.right` inside and `bucle.registro` outside, and `bucle.i`,
 // `bucle.condition` and `bucle.N` for the loop's terminals.
 
+import { CONDITION_PORT, isConditionalTunnel } from "./loop-tunnels.mjs";
 import { ambitoDe, crearEstructura, crearNodo, esSuelto, marcoDe, nuevo, setConditionalTerminal } from "./graph.mjs";
 import { DEFAULT_PATTERN } from "./connector-patterns.mjs";
 import { FREE_LABEL, isFreeLabel } from "./free-label.mjs";
@@ -107,7 +108,10 @@ const withDisplayStylesVersion = (vi) => ({ ...vi, solder: 11 });
 /** Version 11 → 12 (DT-116): an `.ovi` may say `"kind": "global"`, a global. Optional: nothing to change. */
 const withGlobalsVersion = (vi) => ({ ...vi, solder: 12 });
 
-/** Version 12 → 13 (DT-118): a For Loop may say `"conditional": true`, its conditional terminal. Optional: nothing to change. */
+/**
+ * Version 12 → 13 (DT-118, DT-119): a For Loop may say `"conditional": true`, its conditional terminal, and a loop's
+ * output tunnel `"concatenating": true` or `"conditional": true`. Optional: nothing to change.
+ */
 const withConditionalForLoopsVersion = (vi) => ({ ...vi, solder: 13 });
 
 /**
@@ -227,7 +231,7 @@ export function escribir(g, cat) {
       const hijos = g.nodos.filter((k) => k.dentro === n.id);
       const tunnels = hijos
         .filter((k) => ["tunnel-in", "tunnel-out", "case-tunnel-out"].includes(k.tipo))
-        .map((k) => limpio({ name: k.name, dir: k.tipo === "tunnel-in" ? "in" : "out", indexed: k.config?.indexado || undefined, "use-default": k.config?.["use-default"] || undefined }));
+        .map((k) => limpio({ name: k.name, dir: k.tipo === "tunnel-in" ? "in" : "out", indexed: k.config?.indexado || undefined, concatenating: k.config?.concatenating || undefined, conditional: k.config?.conditional || undefined, "use-default": k.config?.["use-default"] || undefined }));
       const registros = hijos.filter((k) => k.tipo === "shift-register-left").map((k) => ({ name: k.name }));
       const modo = hijos.find((k) => k.tipo === "loop-condition")?.config?.mode;
       // A For Loop's conditional terminal is optional, so the file says when it has one (DT-118).
@@ -282,6 +286,8 @@ export function escribir(g, cat) {
     const n = porId.get(id);
     const s = porId.get(n.dentro);
     if (TERMINAL[n.tipo]) return `${s.name}.${TERMINAL[n.tipo]}`;
+    // A conditional output tunnel's condition is a third part of its name (DT-119).
+    if (puerto === CONDITION_PORT && n.tipo === "tunnel-out") return `${s.name}.${n.name}.${CONDITION_PORT}`;
     if (n.tipo === "tunnel-in" || n.tipo === "tunnel-out" || n.tipo === "case-tunnel-out") return `${s.name}.${n.name}`;
     if (n.tipo === "shift-register-left") return puerto === "init" ? `${s.name}.${n.name}` : `${n.name}.left`;
     if (n.tipo === "shift-register-right") {
@@ -458,6 +464,8 @@ export function leer(datos, cat) {
         const tipo = t.dir === "in" ? "tunnel-in" : caso ? "case-tunnel-out" : "tunnel-out";
         const n = enBorde(tipo, t.name);
         if (t.indexed) cambiar(n.id, (k) => ({ ...k, config: { ...k.config, indexado: true } }));
+        // An output tunnel's Concatenating and Conditional modes (DT-119).
+        if (t.concatenating || t.conditional) cambiar(n.id, (k) => ({ ...k, config: { ...k.config, ...(t.concatenating ? { concatenating: true } : {}), ...(t.conditional ? { conditional: true } : {}) } }));
         if (tipo === "case-tunnel-out") cambiar(n.id, (k) => ({ ...k, config: { ...k.config, marcos: (e.frames ?? []).length, "use-default": !!t["use-default"] } }));
         info.miembros.set(t.name, n.id);
       }
@@ -490,11 +498,12 @@ export function leer(datos, cat) {
   /** De una referencia del fichero al puerto del grafo, según vaya de salida (`from`) o de entrada (`to`). */
   const extremo = (ref, dir, marco) => {
     if (ref && typeof ref === "object" && Array.isArray(ref.loose)) return { suelto: ref.loose };
-    const [nombre, puerto] = ref.split(".");
+    const [nombre, puerto, tunnelPort] = ref.split(".");
     const e = estructuras.get(nombre);
     if (e) {
       const m = e.miembros.get(puerto);
       if (m === undefined) throw new ErrorQvi(`"${ref}": the structure ${nombre} has no "${puerto}"`);
+      if (tunnelPort !== undefined) return conditionEnd(ref, m);
       if (typeof m === "object") return dir === "in" ? { nodo: m.izq, puerto: "init" } : { nodo: m.der, puerto: "result" };
       const n = porId.get(m);
       const p = { "loop-iteration": "i", "loop-condition": "stop", "loop-count": "count", "case-selector": "selector" }[n.tipo];
@@ -518,6 +527,12 @@ export function leer(datos, cat) {
       throw new ErrorQvi(err.message);
     }
     return { nodo: n.id, puerto };
+  };
+  /** `structure.tunnel.condition`: the conditional terminal of an output tunnel (DT-119). */
+  const conditionEnd = (ref, memberId) => {
+    const tunnel = porId.get(memberId);
+    if (!tunnel || !isConditionalTunnel(tunnel) || !ref.endsWith(`.${CONDITION_PORT}`)) throw new ErrorQvi(`"${ref}": not the condition of a conditional output tunnel`);
+    return { nodo: memberId, puerto: CONDITION_PORT };
   };
   const cables = cablesPendientes.map((w, i) => {
     const c = { id: `c${g.siguiente + i}`, de: extremo(w.from, "out", w.marco), a: extremo(w.to, "in", w.marco) };
