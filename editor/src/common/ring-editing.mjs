@@ -5,7 +5,7 @@
 import * as CV from "../../../core/model/control-values.mjs";
 import * as Gr from "../../../core/model/graph.mjs";
 import { POR_ABREVIATURA } from "../../../core/model/types.mjs";
-import { RING_REPRESENTATION, RING_REPRESENTATIONS, RING_STYLES, itemsInRepresentation, ringItems, ringText } from "../../../core/model/ring.mjs";
+import { RING_REPRESENTATION, RING_REPRESENTATIONS, RING_STYLES, holdsValue, itemsInRepresentation, ringItems, ringText } from "../../../core/model/ring.mjs";
 
 const RING_CONSTANT = "ring-const";
 const PANEL_NUMERIC_BLOCKS = new Set(["control", "indicator"]);
@@ -71,7 +71,7 @@ export function withPickedRingItem(graph, id, index) {
  * only the up arrow was tried) and at the ends the value stays (unverified: whether LabVIEW wraps was not tried).
  */
 export function arrowRingValue(items, value, step) {
-  const position = items.findIndex((item) => item.value === value);
+  const position = items.findIndex((item) => holdsValue(item, value));
   const last = items.length - 1;
   const target = position < 0 ? (step > 0 ? last : 0) : Math.max(0, Math.min(last, position - Math.sign(step)));
   return items[target]?.value ?? value;

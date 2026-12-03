@@ -10,6 +10,7 @@ import { constantOf, scalarBytes, setZeroClusterAddress } from "./constants.mjs"
 import { subOVIInstance } from "./subovi-calls.mjs";
 import { dimensionsOf, esCluster, flattenArrayValue, inMemory } from "../model/types.mjs";
 import { elementValueIn } from "../model/cluster-values.mjs";
+import { wideIntegerBits } from "../model/wide-integers.mjs";
 import { clusterLayout } from "./wasm-types.mjs";
 import { bloqueCadena, i32 } from "./linear-memory.mjs";
 import { splitIntoClumps, topologicalOrder } from "./clumps.mjs";
@@ -169,7 +170,8 @@ export function compileOVI(withDecorations, cat, module, asSubOVI, instanceKey, 
         const bytes = new Uint8Array(el.tam);
         const dv = new DataView(bytes.buffer);
         const x = t.array === "boolean" ? (v ? 1 : 0) : Number(v ?? 0);
-        ({ 1: () => dv.setInt8(0, x), 2: () => dv.setInt16(0, x, true), 4: () => (el.carga === "f32.load" ? dv.setFloat32(0, x, true) : dv.setInt32(0, x, true)), 8: () => (el.carga === "f64.load" ? dv.setFloat64(0, x, true) : dv.setBigInt64(0, BigInt(Math.trunc(x)), true)) })[el.tam]();
+        // A 64-bit integer goes in digit by digit (DT-122), never through `x`.
+        ({ 1: () => dv.setInt8(0, x), 2: () => dv.setInt16(0, x, true), 4: () => (el.carga === "f32.load" ? dv.setFloat32(0, x, true) : dv.setInt32(0, x, true)), 8: () => (el.carga === "f64.load" ? dv.setFloat64(0, x, true) : dv.setBigInt64(0, wideIntegerBits(v), true)) })[el.tam]();
         datosFijos.push({ desde: dir, bytes });
       }
     });

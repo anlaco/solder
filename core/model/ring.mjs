@@ -30,16 +30,25 @@ export function hasDuplicateValues(items) {
 }
 
 /**
+ * Does the ring item `item` hold `value`? An item's value is a number, as the file keeps it; a ring of I64 or U64 holds
+ * its value as a BigInt (DT-122), which is the same value when its number is.
+ */
+export const holdsValue = (item, value) => item.value === (typeof value === "bigint" ? Number(value) : value);
+
+/**
  * What a ring shows for `value`: the text of the item that has it, or `<value>` when none has (measured: `<9>`, both with
  * Allow Undefined Values off and on; nothing coerces the value).
  */
 export function ringText(items, value) {
-  const item = items.find((candidate) => candidate.value === value);
+  const item = items.find((candidate) => holdsValue(candidate, value));
   return item ? item.text : `<${value}>`;
 }
 
-/** A value typed into the Values column, brought into the representation's range (measured: on U16, -1 gives 0 and 70000 gives 65535). */
-export const typedRingValue = (typed, representation) => convertirValor(typed, representation);
+/**
+ * A value typed into the Values column, brought into the representation's range (measured: on U16, -1 gives 0 and 70000
+ * gives 65535). An item's value is a number, as the file keeps it, also on a ring of I64 or U64.
+ */
+export const typedRingValue = (typed, representation) => Number(convertirValor(typed, representation));
 
 /**
  * Item values after the ring's representation changes: an integer wraps modulo 2^n into the new range (measured: I32

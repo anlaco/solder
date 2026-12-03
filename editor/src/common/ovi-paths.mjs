@@ -12,6 +12,7 @@
 import { OVI_EXTENSIONS, isOviLibPath, oviLibPathFor, resolveOviLibPath } from "../../../core/model/ovi-lib.mjs";
 import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../../core/model/polymorphic.mjs";
 import { GLOBAL_VARIABLE } from "../../../core/model/global-variable.mjs";
+import { fileJsonText, parseFileJson } from "../../../core/model/file-json.mjs";
 
 const WINDOWS_DRIVE = /^[A-Za-z]:\//;
 
@@ -278,7 +279,7 @@ export function globalPathsInFile(file) {
 
 /** The text of a `.qvi` with its subOVI paths rebased, formatted as the writer does (core/model/qvi-format.mjs). */
 export function rebaseText(text, fromKey, toKey) {
-  const file = JSON.parse(text);
+  const file = parseFileJson(text);
   if (file["solder-polymorphic"] !== undefined) return rebasePolymorphicText(file, text, fromKey, toKey);
   let changed = false;
   eachFileTypeDefinitionHolder([file["front-panel"], file["block-diagram"]], (holder) => {
@@ -299,7 +300,7 @@ export function rebaseText(text, fromKey, toKey) {
     node.config.global = global;
     changed = true;
   });
-  return changed ? `${JSON.stringify(file, null, 2)}\n` : text;
+  return changed ? fileJsonText(file) : text;
 }
 
 /**
@@ -308,26 +309,26 @@ export function rebaseText(text, fromKey, toKey) {
  * to follow the save itself (closed with Defer Decision); an open one follows it in its page (`relinkTypeDefinition`).
  */
 export function relinkTypeDefinitionText(text, fromKey, toKey) {
-  const file = JSON.parse(text);
+  const file = parseFileJson(text);
   let changed = false;
   eachFileTypeDefinitionHolder([file["front-panel"], file["block-diagram"]], (holder) => {
     if (holder.typedef.path !== fromKey) return;
     holder.typedef.path = toKey;
     changed = true;
   });
-  return changed ? `${JSON.stringify(file, null, 2)}\n` : text;
+  return changed ? fileJsonText(file) : text;
 }
 
 /** The text of an `.ovi` whose Global Variables that link the untitled global `fromKey` link its file at `toKey` (DT-116 §8). */
 export function relinkGlobalText(text, fromKey, toKey) {
-  const file = JSON.parse(text);
+  const file = parseFileJson(text);
   let changed = false;
   eachFileGlobalNode(file["block-diagram"], (node) => {
     if (node.config.global !== fromKey) return;
     node.config.global = toKey;
     changed = true;
   });
-  return changed ? `${JSON.stringify(file, null, 2)}\n` : text;
+  return changed ? fileJsonText(file) : text;
 }
 
 /** The text of an `.ovi` that follows the file an untitled type definition or global (`fromKey`) was saved as, `toKey`. */
@@ -343,7 +344,7 @@ function rebasePolymorphicText(file, text, fromKey, toKey) {
     instance.ovi = rebased;
     changed = true;
   }
-  return changed ? `${JSON.stringify(file, null, 2)}\n` : text;
+  return changed ? fileJsonText(file) : text;
 }
 
 /**

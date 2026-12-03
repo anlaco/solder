@@ -23,7 +23,8 @@ import { DEFAULT_PATTERN } from "./connector-patterns.mjs";
 import { FREE_LABEL, isFreeLabel } from "./free-label.mjs";
 import { storedClusterConfig, withDerivedCluster } from "./user-cluster.mjs";
 import { putOviComments, separateOviComments, withOviComments } from "./ovi-comments.mjs";
-import { checkScalarValue, specialNumbersAsText, valueFromFile } from "./constant-values.mjs";
+import { checkScalarValue, valueFromFile, valueToFile } from "./constant-values.mjs";
+import { fileJsonText, parseFileJson } from "./file-json.mjs";
 
 /** A free label in the file: where it is, its text, its structure and frame, and its size once it was resized. */
 const freeLabelToFile = (n, place, inside, frame) => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto });
@@ -134,7 +135,7 @@ const aFichero = (config) => {
   const r = {};
   for (const [k, v] of Object.entries(config)) {
     if (v === undefined) continue;
-    r[k === "value" ? "default" : k] = v;
+    r[k === "value" ? "default" : k] = k === "value" ? valueToFile(v, config.type) : v;
   }
   return Object.keys(r).length ? r : undefined;
 };
@@ -277,7 +278,7 @@ export function escribir(g, cat) {
       const salida = cat.puertos(n).out.length > 0;
       const tipoBase = b.config?.default?.type ?? "number";
       const elements = n.config?.elements?.map(elementToFile);
-      panel.push(limpio({ name: n.name, role: salida ? "control" : "indicator", type: elements ? undefined : n.config?.type ?? tipoBase, default: elements ? undefined : n.config?.value, elements, style: n.config?.style, "ring-items": n.config?.items, "allow-undefined": n.config?.["allow-undefined"], "visible-elements": n.config?.visibles, index: n.config?.indice || undefined, "mechanical-action": n.config?.mechanical, display: n.config?.display, graph: graphToFile(n.config), typedef: n.config?.typedef }));
+      panel.push(limpio({ name: n.name, role: salida ? "control" : "indicator", type: elements ? undefined : n.config?.type ?? tipoBase, default: elements ? undefined : valueToFile(n.config?.value, n.config?.type ?? tipoBase), elements, style: n.config?.style, "ring-items": n.config?.items, "allow-undefined": n.config?.["allow-undefined"], "visible-elements": n.config?.visibles, index: n.config?.indice || undefined, "mechanical-action": n.config?.mechanical, display: n.config?.display, graph: graphToFile(n.config), typedef: n.config?.typedef }));
       if (n.panel) placPanel[n.name] = limpio({ x: n.panel.x, y: n.panel.y, w: n.panel.w, h: n.panel.h, label: etiqueta, "label-offset": n.panel.etiqueta });
     }
   }
@@ -349,8 +350,8 @@ export function escribir(g, cat) {
   return putOviComments(file, g);
 }
 
-/** El texto del fichero: JSON con sangría de dos espacios, siempre igual para el mismo OVI. */
-export const aTexto = (g, cat) => `${JSON.stringify(escribir(g, cat), specialNumbersAsText, 2)}\n`;
+/** The file's text: JSON with two-space indent, always the same for the same OVI, every number exact (DT-122). */
+export const aTexto = (g, cat) => fileJsonText(escribir(g, cat));
 
 /** Un fichero que no se puede leer, con el motivo. */
 export class ErrorQvi extends Error {}
@@ -370,7 +371,7 @@ function hasPort(cat, n, port, direction) {
 }
 
 export function leer(datos, cat) {
-  const read = typeof datos === "string" ? JSON.parse(datos) : datos;
+  const read = typeof datos === "string" ? parseFileJson(datos) : datos;
   // A newer file is refused rather than read halfway; an older one is migrated first.
   if (!Number.isInteger(read.solder) || read.solder < 1 || read.solder > VERSION) throw new ErrorQvi(`format version ${read.solder}: this Solder reads versions 1 to ${VERSION}`);
   // The comments are the user's (DT-100 §6): taken out here, so that nothing read below sees them, and put on the graph at the end.

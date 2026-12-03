@@ -176,12 +176,11 @@ async function sorted(type, values) {
 }
 
 test("Sort 1D Array sorts U32 and U64 unsigned, I64 signed, NaN last, Booleans FALSE first, as LabVIEW does", async () => {
-  // reports/2026-12-03-sort-1d-array-edges.md Q1–Q6. U64 is read back as a JavaScript number, so 2^63 stands for the
-  // values past I64's range.
+  // reports/2026-12-03-sort-1d-array-edges.md Q1–Q6. 64-bit integers come back as BigInts (DT-122), every digit kept.
   const cases = [
     ["u32", [3000000000, 1, 2147483648, 0, 4294967295], [0, 1, 2147483648, 3000000000, 4294967295]],
-    ["u64", [9223372036854775808n, 1n, 0n], [0, 1, 9223372036854775808]],
-    ["i64", [-1n, 5n, -9007199254740991n, 0n], [-9007199254740991, -1, 0, 5]],
+    ["u64", [18446744073709551615n, 9223372036854775809n, 1n, 0n], [0n, 1n, 9223372036854775809n, 18446744073709551615n]],
+    ["i64", [-1n, 5n, -9223372036854775807n, 9007199254740993n, 0n], [-9223372036854775807n, -1n, 0n, 5n, 9007199254740993n]],
     ["number", [3, NaN, 1, -Infinity, NaN, 2, Infinity, 0.1], [-Infinity, 0.1, 1, 2, 3, Infinity, NaN, NaN]],
     ["sgl", [2, NaN, -1, Infinity, -Infinity], [-Infinity, -1, 2, Infinity, NaN]],
     ["boolean", [true, false, true, false], [false, false, true, true]],

@@ -55,7 +55,7 @@ test("a 1D I64 array keeps every digit in the text and reads back as integers", 
   assert.equal(exact.text, "9007199254740993,-2\r\n");
   // An indicator hands an I64 over as a JavaScript number, so the way back is checked with one that fits.
   const out = await run(roundTrip({ array: "i64" }, { array: "i64" }, "%d", ","), { data: [1234567890123n, -2n] });
-  assert.deepEqual(out.back, [1234567890123, -2]);
+  assert.deepEqual(out.back, [1234567890123n, -2n]);
 });
 
 test("a 2D string array is written as it is and read back into the type wired to array type", async () => {

@@ -310,6 +310,21 @@ test("un control entero redondea y satura lo que se le escribe", () => {
   assert.equal(CV.currentValue(p.g.nodos[0]), 255, "y la flecha no pasa de ahí");
 });
 
+// A JavaScript number holds integers exactly only up to 2^53; an I64 or U64 keeps all its digits (DT-122).
+test("an I64 control takes every digit typed into it, shows them and steps by exactly one", () => {
+  let p = ponerYConfirmar(P.inicial(), "control", { x: 100, y: 100 });
+  const id = p.g.nodos[0].id;
+  p = { ...p, g: Gr.fijarRepresentacion(p.g, id, "i64") };
+  assert.equal(CV.currentValue(p.g.nodos[0]), 0n, "made I64, its value is a BigInt");
+  p = P.editarValor(p, CTX, id, true);
+  for (const digit of "9007199254740993") p = P.teclear(p, digit);
+  p = P.confirmar(P.teclear(p, "Enter"));
+  assert.equal(CV.currentValue(p.g.nodos[0]), 9007199254740993n);
+  assert.match(P.contenido(p, CTX), /<span class="sd-value">9007199254740993<\/span>/);
+  p = P.pulsar(p, CTX, { tipo: "paso", id, paso: 1 }, { x: 0, y: 0 });
+  assert.equal(CV.currentValue(p.g.nodos[0]), 9007199254740994n);
+});
+
 // paletas/controls-boolean.png y front-panel/boolean-todos-apagados.png: cada
 // control de la subpaleta se pone con su clase, su etiqueta y su acción
 // mecánica de fábrica, y su terminal verde («TF») sale en el diagrama

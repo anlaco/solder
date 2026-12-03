@@ -5,6 +5,7 @@
 // `setZeroClusterAddress`; until then it is address 0.
 
 import { ERROR, esArray, esCluster } from "../model/types.mjs";
+import { wideIntegerBits } from "../model/wide-integers.mjs";
 import { ins } from "./instructions.mjs";
 import { isByReference } from "./memory-ops.mjs";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.mjs";
@@ -25,7 +26,7 @@ export function constantOf(type, value) {
   if (esArray(type)) return [ins("i32.const", EMPTY_ARRAY_HANDLE)];
   const wasmType = wasmTypeOf(type);
   if (wasmType === "f64" || wasmType === "f32") return [ins(`${wasmType}.const`, Number(value))];
-  if (wasmType === "i64") return [ins("i64.const", typeof value === "bigint" ? BigInt.asIntN(64, value) : BigInt(Math.trunc(Number(value))))];
+  if (wasmType === "i64") return [ins("i64.const", wideIntegerBits(value))];
   return [ins("i32.const", Number(value) | 0)];
 }
 
@@ -56,7 +57,7 @@ export function scalarBytes(type, value) {
   const view = new DataView(bytes.buffer);
   if (wasmType === "f64") view.setFloat64(0, Number(value ?? 0), true);
   else if (wasmType === "f32") view.setFloat32(0, Number(value ?? 0), true);
-  else if (wasmType === "i64") view.setBigInt64(0, BigInt(Math.trunc(Number(value ?? 0))), true);
+  else if (wasmType === "i64") view.setBigInt64(0, wideIntegerBits(value), true);
   else view.setInt32(0, type === "boolean" ? (value ? 1 : 0) : Number(value ?? 0) | 0, true);
   return bytes;
 }

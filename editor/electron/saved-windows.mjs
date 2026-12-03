@@ -4,10 +4,12 @@
 // or scrolling a window does not make the OVI modified, and a Save writes them all the same
 // (labview-captures/reports/2026-11-05-scrollbars-and-window-bounds.md §B).
 
+import { fileJsonText, parseFileJson } from "../../core/model/file-json.mjs";
+
 /** The file's text as an object, or null when it is not JSON (it is then left as it is). */
 function parsedOrNull(text) {
   try {
-    return JSON.parse(text);
+    return parseFileJson(text);
   } catch {
     return null;
   }
@@ -21,7 +23,7 @@ export function withWindows(text, windows) {
   const vi = parsedOrNull(text);
   if (!vi) return text;
   vi.layout = { ...vi.layout, windows };
-  return `${JSON.stringify(vi, null, 2)}\n`;
+  return fileJsonText(vi);
 }
 
 /** The text with no windows: what tells whether an OVI has unsaved changes, which the windows never are. */
@@ -29,7 +31,7 @@ export function withoutWindows(text) {
   const vi = parsedOrNull(text);
   if (!vi?.layout?.windows) return text;
   const { windows, ...layout } = vi.layout;
-  return `${JSON.stringify({ ...vi, layout }, null, 2)}\n`;
+  return fileJsonText({ ...vi, layout });
 }
 
 const overlaps = (bounds, area) => bounds.x < area.x + area.width && bounds.x + bounds.width > area.x && bounds.y < area.y + area.height && bounds.y + bounds.height > area.y;

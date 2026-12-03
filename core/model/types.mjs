@@ -11,6 +11,7 @@
 
 import { daqNameConversion, daqNameInMemory, daqNameText, isDaqName } from "./daq-name.mjs";
 import { oviServerTypeName } from "./ovi-server-reference.mjs";
+import { isIntegerText, isWideInteger, toWideInteger } from "./wide-integers.mjs";
 
 /** Las representaciones numéricas de LabVIEW que tiene Solder. */
 export const NUMERICOS = {
@@ -289,6 +290,7 @@ const alPar = (x) => {
  * una U8 (la saturación entre enteros está sin comprobar en LabVIEW).
  */
 export function convertirValor(valor, tipo) {
+  if (isWideInteger(representacion(tipo))) return toWideInteger(valor, representacion(tipo), alPar);
   const v = Number(valor);
   if (esEntero(tipo)) {
     if (Number.isNaN(v)) return 0;
@@ -320,6 +322,7 @@ export function formatear(valor, tipo, separador = ".", significantDigits = CONT
   if (tipo?.enum) return tipo.enum[valor] ?? String(valor);
   if (valor === Infinity) return "Inf";
   if (valor === -Infinity) return "-Inf";
+  if (typeof valor === "bigint") return String(valor);
   if (Number.isNaN(valor)) return "NaN";
   if (esEntero(tipo)) return String(Math.trunc(valor));
   const digits = tipo === "sgl" ? Math.min(significantDigits, SINGLE_PRECISION_DIGITS) : significantDigits;
@@ -351,6 +354,8 @@ export function leerNumero(texto, tipo) {
   if (/^[+-]?inf$/i.test(t)) return { valor: t.startsWith("-") ? -Infinity : Infinity, tipo: esEntero(tipo) ? DBL : tipo };
   if (/^nan$/i.test(t)) return { valor: NaN, tipo: esEntero(tipo) ? DBL : tipo };
   if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)) return null;
+  // An I64 or U64 is read digit by digit (DT-122): through a number it would lose the last ones.
+  if (isWideInteger(representacion(tipo)) && isIntegerText(t)) return { valor: toWideInteger(t, representacion(tipo)), tipo };
   const valor = Number(t);
   if (esEntero(tipo)) {
     if (!Number.isInteger(valor) || /[.e]/i.test(t)) return { valor, tipo: DBL };
@@ -363,7 +368,11 @@ export function leerNumero(texto, tipo) {
 // ——— Los elementos de un array escalar (M6) ———
 
 /** El valor de un elemento nuevo de un array de `t`: lo que LabVIEW pone por defecto. */
-export const elementoPorDefecto = (t) => (t === "string" ? "" : t === "boolean" ? false : 0);
+export const elementoPorDefecto = (t) => (t === "string" ? "" : t === "boolean" ? false : isWideInteger(t) ? 0n : 0);
+
+/** A numeric's value moved `step` by the arrows of its incrementer, kept in its representation. */
+export const steppedValue = (value, step, t) =>
+  isWideInteger(representacion(t)) ? convertirValor(toWideInteger(value, representacion(t)) + BigInt(step), t) : convertirValor((value ?? 0) + step, t);
 
 /** Lo escrito en la casilla de un elemento de tipo `t`, o `undefined` si no vale. Un booleano acepta T, TRUE o 1. */
 export function leerElemento(texto, t) {

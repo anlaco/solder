@@ -31,6 +31,8 @@ const randomPanel = (diagram, random) => Object.fromEntries(diagram.controls.map
 
 const sayPanel = (panel) => JSON.stringify(panel, (_, value) => (typeof value === "bigint" ? `${value}n` : Number.isNaN(value) ? "NaN" : value));
 
+/** The representation of the indicator named `indicator`, as resolveTypes fixed it. */
+const indicatorType = (built, indicator) => built.g.nodos.find((node) => node.id === built.id[indicator])?.config?.type;
 const sameValue = (actual, expected) => Object.is(actual, expected) || (Number.isNaN(actual) && Number.isNaN(expected));
 
 /** Compiles `diagram` in `placement` and checks what it shows for each panel; false when its types do not resolve. */
@@ -44,7 +46,7 @@ async function checkPlacement(diagram, placement, panels, context) {
     const written = await ejecutar(compiled, Object.fromEntries(Object.entries(panel).map(([control, value]) => [built.id[control], value])));
     const expected = expectedValues(diagram, built, types, panel, CAT);
     for (const { indicator, node, port } of built.shown) {
-      const [actual, wanted] = [written[built.id[indicator]], asShown(expected[indicator])];
+      const [actual, wanted] = [written[built.id[indicator]], asShown(expected[indicator], indicatorType(built, indicator))];
       assert.ok(sameValue(actual, wanted), `${context}, ${placement.name}: ${node}.${port} is ${actual}, not ${wanted}, with ${sayPanel(panel)}`);
     }
   }
@@ -80,7 +82,7 @@ async function checkTurns(diagram, turns, waits, panel, context, memory = {}) {
   const written = await ejecutar(compiled, Object.fromEntries(Object.entries(panel).map(([control, value]) => [built.id[control], value])));
   const expected = expectedAfterTurns(diagram, built, types, panel, turns, CAT, memory);
   for (const indicator of [FINAL, ...built.shown.map((output) => output.indicator)]) {
-    const [actual, wanted] = [written[built.id[indicator]], asShown(expected[indicator])];
+    const [actual, wanted] = [written[built.id[indicator]], asShown(expected[indicator], indicatorType(built, indicator))];
     assert.ok(sameValue(actual, wanted), `${where}: "${indicator}" is ${actual}, not ${wanted}, with ${sayPanel(panel)}`);
   }
   return true;

@@ -67,8 +67,8 @@ test("Quotient & Remainder of integers is exact, and by zero gives 0 and x", asy
   assert.deepEqual(await quotientAndRemainder("u32", 4000000000, 3), { quotient: 1333333333, remainder: 1 });
   assert.deepEqual(await quotientAndRemainder("i32", -2147483648, -1), { quotient: -2147483648, remainder: 0 });
   assert.deepEqual(await quotientAndRemainder("i8", -128, -1), { quotient: -128, remainder: 0 }, "the same wrap in 8 bits; not measured");
-  // The panel hands an I64 over as a JavaScript number, so the quotient is checked by its remainder: 2^62 + 1 is odd.
-  assert.equal((await quotientAndRemainder("i64", 2n ** 62n + 1n, 2n)).remainder, 1);
+  // Past 2^53, where a JavaScript number would round (DT-122): 2^62 + 1 is odd.
+  assert.deepEqual(await quotientAndRemainder("i64", 2n ** 62n + 1n, 2n), { quotient: 2n ** 61n, remainder: 1n });
 });
 
 test("Quotient & Remainder of floats divides by zero as IEEE does", async () => {
@@ -86,7 +86,7 @@ test("a NaN converted to an integer gives the largest value of its type", async 
   assert.equal(await converted("to-unsigned-byte-integer", "u8", NaN), 255);
   assert.equal(await converted("to-unsigned-byte-integer", "u8", -5), 0);
   assert.equal(await converted("to-unsigned-byte-integer", "u8", 255.5), 255);
-  assert.equal(await converted("to-quad-integer", "i64", NaN), Number(2n ** 63n - 1n));
+  assert.equal(await converted("to-quad-integer", "i64", NaN), 2n ** 63n - 1n);
 });
 
 test("a NaN in an SGL converted to an integer gives the largest value too", async () => {

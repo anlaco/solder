@@ -62,10 +62,17 @@ function randomNumber(random, representation) {
     const value = (random.below(2_000_001) - 1_000_000) / 64;
     return bits === 32 ? Math.fround(value) : value;
   }
-  // A 64-bit integer comes back as a JavaScript number, so it stays within the safe integers.
-  const span = bits === 64 ? 2 ** 40 : 2 ** bits;
+  if (bits === 64) return randomWideInteger(random, signo);
+  const span = 2 ** bits;
   const offset = signo ? span / 2 : 0;
   return random.below(span) - offset;
+}
+
+/** A 64-bit integer over its whole range, as a BigInt (DT-122): four random 16-bit pieces. */
+function randomWideInteger(random, signed) {
+  const PIECE_BITS = 16n;
+  const unsigned = Array.from({ length: 4 }, () => BigInt(random.below(2 ** 16))).reduce((value, piece) => (value << PIECE_BITS) | piece, 0n);
+  return signed ? BigInt.asIntN(64, unsigned) : unsigned;
 }
 
 /** A global whose only item `c` is a cluster control of `type` (a scalar is wrapped so every type has one control). */

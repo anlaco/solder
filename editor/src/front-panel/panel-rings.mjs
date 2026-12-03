@@ -1,7 +1,7 @@
 // The Text Ring and the Menu Ring on the panel (DT-091): their boxes, their default labels and the list a click opens in
 // operate mode. Measured in LabVIEW 2026 Q3 (labview-captures/reports/2026-11-15-rings.md §3, §6).
 
-import { RING_STYLES, ringItems } from "../../../core/model/ring.mjs";
+import { RING_STYLES, holdsValue, ringItems } from "../../../core/model/ring.mjs";
 import { allowsUndefined, isPanelRing, ringValue } from "../common/ring-editing.mjs";
 import { dropDownListHtml } from "../block-diagram/diagram-view.mjs";
 
@@ -38,7 +38,7 @@ export function ringListHtml(node, list, runValues, ctx) {
   const current = ringValue(node, runValues);
   const rows = ringItems(node.config).map((item, index) => ({
     text: item.text,
-    checked: item.value === current,
+    checked: holdsValue(item, current),
     className: "item-ring",
     attributes: `data-nodo="${node.id}" data-ring-item="${index}"`,
   }));

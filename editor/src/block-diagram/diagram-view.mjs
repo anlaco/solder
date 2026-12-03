@@ -51,7 +51,7 @@ import { COLORES, CONSTANT_DIGITS, PATH, VISA_RESOURCE, aspecto, isUndefinedArra
 import { GRAPH_KINDS, labelShown } from "../front-panel/graph-state.mjs";
 import { elementMenuRoot } from "../common/array-typing.mjs";
 import { MAX_EDITOR_DIMENSIONS, cellAddress, dimensionsOfNode, firstShown, isDefined, readCell, visibleGrid } from "../common/array-grid.mjs";
-import { ringItems, ringText } from "../../../core/model/ring.mjs";
+import { holdsValue, ringItems, ringText } from "../../../core/model/ring.mjs";
 import { isPanelRing, isRingConstant, ringMenuRoot } from "../common/ring-editing.mjs";
 import { constantTerminalZone, panelTerminalZone } from "./panel-terminal-zone.mjs";
 import { ELEMENT_MENU, FRAME_MENU, clusterBox, isClusterConstant, isElementNode, outputTerminal } from "./cluster-constant-geometry.mjs";
@@ -1661,7 +1661,7 @@ function listaValores(d, ctx) {
 
 /** The rows of a Ring Constant's list: the texts of its items, the check mark on the one that has its value (DT-091). */
 const ringConstantRows = (n) =>
-  ringItems(n.config).map((item, k) => ({ text: item.text, checked: item.value === (n.config?.value ?? 0), attributes: `data-nodo="${esc(n.id)}" data-valor="${k}"` }));
+  ringItems(n.config).map((item, k) => ({ text: item.text, checked: holdsValue(item, n.config?.value ?? 0), attributes: `data-nodo="${esc(n.id)}" data-valor="${k}"` }));
 
 /**
  * A drop-down list of rows of text at (x, y), a check mark on the `checked` one: an enum's or a ring's items (and the

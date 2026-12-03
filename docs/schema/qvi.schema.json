@@ -413,7 +413,7 @@
         "typedef": { "$ref": "#/$defs/typeDefinitionLink" },
         "type": { "$ref": "#/$defs/dataType" },
         "default": {
-          "description": "Valor inicial. SEMÁNTICO: forma parte del programa, no de la presentación."
+          "description": "The initial value. Semantic: part of the program, not of its look. An I64 or U64 is a JSON number with all its digits (18446744073709551615), which Solder reads exactly (DT-122)."
         },
         "style": {
           "description": "The control's class: a Boolean's (push-button, horizontal-toggle-switch, round-led, stop-button…), its look and its default mechanical action; or a numeric's ring look, text-ring or menu-ring (DT-091).",
@@ -527,7 +527,7 @@
           "additionalProperties": false,
           "properties": {
             "comment": { "$ref": "#/$defs/comment" },
-            "default": { "description": "Para bloques constante: su valor." },
+            "default": { "description": "For constant blocks: their value. An I64 or U64 is a JSON number with all its digits (DT-122)." },
             "typedef": { "$ref": "#/$defs/typeDefinitionLink" },
             "elements": {
               "description": "For a Cluster Constant (DT-095): its elements in cluster order, as a user's cluster on the panel holds them.",

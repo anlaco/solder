@@ -11,7 +11,7 @@
 
 import { commentTable, fromTable, putComments, takeComments } from "./file-comments.mjs";
 import { elementFromFile, elementToFile, ErrorQvi, VERSION } from "./qvi-format.mjs";
-import { specialNumbersAsText } from "./constant-values.mjs";
+import { fileJsonText, parseFileJson } from "./file-json.mjs";
 
 /** The control editor's three kinds, in the ring's order (measured), as the `.octl` stores them. */
 export const TYPE_DEFINITION_KINDS = Object.freeze(["control", "type-def", "strict-type-def"]);
@@ -75,7 +75,7 @@ export function writeTypeDefinition(kind, objects, comments) {
 }
 
 /** The text of an `.octl`: JSON indented by two spaces, as an `.ovi` is written. */
-export const typeDefinitionText = (kind, objects, comments) => `${JSON.stringify(writeTypeDefinition(kind, objects, comments), specialNumbersAsText, 2)}\n`;
+export const typeDefinitionText = (kind, objects, comments) => fileJsonText(writeTypeDefinition(kind, objects, comments));
 
 /** A file of a version before `objects` held its one `object`: read as the list of it, before its comments are taken by place. */
 function withObjectsList(file) {
@@ -98,7 +98,7 @@ function objectFromFile(stored, catalog) {
  * holds none or several (DT-107). The user's comments come by place (file-comments.mjs), which nothing reads but the writer.
  */
 export function readTypeDefinition(data, catalog) {
-  const parsed = typeof data === "string" ? JSON.parse(data) : data;
+  const parsed = typeof data === "string" ? parseFileJson(data) : data;
   if (!Number.isInteger(parsed.solder) || parsed.solder < 1 || parsed.solder > VERSION) throw new ErrorQvi(`format version ${parsed.solder}: this Solder reads versions 1 to ${VERSION}`);
   const { file: read, comments } = takeComments(withObjectsList(parsed));
   const kind = read["type-definition"];

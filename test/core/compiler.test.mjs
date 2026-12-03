@@ -218,7 +218,7 @@ test("join numbers junta dos enteros en uno sin signo del doble de bits", async 
     bits([["h", ...K(hi, tipo)], ["l", ...K(lo, tipo)], ["j", "join-numbers"]], [["h.result", "j.hi"], ["l.result", "j.lo"], ["j.result", "r.value"]], { r: salida });
   assert.deepEqual(await caso(0xab, 0xcd, "u8", "u16"), { r: 0xabcd });
   assert.deepEqual(await caso(0x1234, 0x5678, "u16", "u32"), { r: 0x12345678 });
-  assert.deepEqual(await caso(0xdeadbeef | 0, 0xcafebabe | 0, "i32", "u64"), { r: Number(0xdeadbeefcafebaben) });
+  assert.deepEqual(await caso(0xdeadbeef | 0, 0xcafebabe | 0, "i32", "u64"), { r: 0xdeadbeefcafebaben });
 });
 
 test("swap bytes y swap words cambian el orden dentro de cada palabra", async () => {
@@ -239,14 +239,14 @@ test("rotate y logical shift mueven los bits del ancho del tipo", async () => {
   assert.equal(await caso("rotate", 0b10010001, "u8", -1), 0b11001000);
   assert.equal(await caso("rotate", 0x8001, "u16", 4), 0x0018);
   assert.equal(await caso("rotate", 1, "i32", 31), -2147483648);
-  assert.equal(await caso("rotate", 1, "u64", 3), 8);
+  assert.equal(await caso("rotate", 1, "u64", 3), 8n);
   assert.equal(await caso("logical-shift", 0x81, "u8", 1), 0x02, "desborda por la izquierda");
   assert.equal(await caso("logical-shift", 0x81, "u8", -1), 0x40, "con ceros por la izquierda");
   assert.equal(await caso("logical-shift", 0x81, "u8", 8), 0, "un desplazamiento del ancho da cero");
   assert.equal(await caso("logical-shift", 0x81, "u8", -9), 0);
   assert.equal(await caso("logical-shift", -8, "i32", -1), 2147483644, "lógico, no aritmético");
   assert.equal(await caso("logical-shift", -1, "i8", -4), 15);
-  assert.equal(await caso("logical-shift", 3, "u64", 40), 3298534883328);
+  assert.equal(await caso("logical-shift", 3, "u64", 40), 3298534883328n);
 });
 
 test("rotate with carry saca el bit que sale y mete el acarreo", async () => {
@@ -290,8 +290,9 @@ test("range limits for type da los límites del tipo cableado", async () => {
   assert.deepEqual(await caso("u16"), { a: 65535, b: 0 });
   assert.deepEqual(await caso("i32"), { a: 2147483647, b: -2147483648 });
   assert.deepEqual(await caso("u32"), { a: 4294967295, b: 0 });
-  assert.deepEqual(await caso("i64"), { a: 2 ** 63, b: -(2 ** 63) }, "I64 pierde precisión al llegar como número de JavaScript");
-  assert.deepEqual(await caso("u64"), { a: 2 ** 64, b: 0 });
+  // A 64-bit integer reaches the panel as a BigInt, every digit kept (DT-122).
+  assert.deepEqual(await caso("i64"), { a: 2n ** 63n - 1n, b: -(2n ** 63n) });
+  assert.deepEqual(await caso("u64"), { a: 2n ** 64n - 1n, b: 0n });
   assert.deepEqual(await caso("number"), { a: Infinity, b: -Infinity });
 });
 

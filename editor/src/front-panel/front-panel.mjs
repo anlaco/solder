@@ -42,7 +42,8 @@ import { REPEATED_PASTE_STEP } from "../common/paste-memory.mjs";
 import { duplicated } from "./cluster-element-clipboard.mjs";
 import { EMPTY_PATH, hostPathRules, isNotAPath, pathFromText, pathToText } from "../../../core/model/paths.mjs";
 import { abbreviatePath } from "../common/path-text.mjs";
-import { PATH, convertirValor, elementoPorDefecto, esEnum, formatear, leerElemento, leerNumero } from "../../../core/model/types.mjs";
+import { PATH, convertirValor, elementoPorDefecto, esEnum, formatear, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.mjs";
+import { isWideInteger } from "../../../core/model/wide-integers.mjs";
 import { GRAPH_MEASURES, LABEL_PLACEMENT, graphSvg } from "./graph-view.mjs";
 import { CLUSTER_MEASURES, interiorBox, isUserCluster, selectsLockedElement, shellBox, withShellBox } from "./cluster-panel.mjs";
 import { clusterTaking, createdInCluster, graftedOnto, movedWithTheirElements, settleDrop, topLevelOf, withDescendants, withShellAndElements } from "./cluster-elements.mjs";
@@ -1062,7 +1063,7 @@ function pasoValor(g, id, paso) {
   if (isPanelRing(n)) return CV.setCurrentValue(g, id, arrowRingValue(ringItems(n.config), valorActual(n) ?? 0, paso));
   const items = n.config?.type?.enum;
   if (items) return CV.setCurrentValue(g, id, Math.max(0, Math.min(items.length - 1, (valorActual(n) ?? 0) + paso)));
-  return CV.setCurrentValue(g, id, convertirValor((valorActual(n) ?? 0) + paso, tipoDe(n)));
+  return CV.setCurrentValue(g, id, steppedValue(valorActual(n), paso, tipoDe(n)));
 }
 
 /** Whether a press on `sobre` opens the list of a ring: operate mode, on a control's box (an indicator cannot be operated). */
@@ -1129,10 +1130,11 @@ export function confirmar(p) {
     const { [e.nodo]: _, ...valores } = p.valores ?? {};
     return { ...p, g: CV.setCurrentValue(p.g, e.nodo, pathFromText(e.texto, e.pathRules)), valores, edicion: null };
   }
-  const leido = leerNumero(e.texto, "number");
-  if (!leido) return { ...p, edicion: null };
-  // El tipo de un control no cambia al escribirle: el valor se lleva a su representación.
+  // A control's type does not change when typed into: the value is taken to its representation. An I64 or U64 is read
+  // in it, digit by digit (DT-122); the others as a DBL first, so a fraction typed into an integer is rounded.
   const n = p.g.nodos.find((m) => m.id === e.nodo);
+  const leido = leerNumero(e.texto, isWideInteger(representacion(tipoDe(n))) ? tipoDe(n) : "number");
+  if (!leido) return { ...p, edicion: null };
   const { [e.nodo]: _, ...valores } = p.valores ?? {};
   return { ...p, g: CV.setCurrentValue(p.g, e.nodo, convertirValor(leido.valor, tipoDe(n))), valores, edicion: null };
 }

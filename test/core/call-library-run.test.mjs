@@ -53,7 +53,7 @@ const strlenOf = (text, { library = C_LIBRARY, functionName = "strlen", errorIn 
 for (const [where, options] of [["on one thread", () => ({})], ["on a pool", () => ({ poolPorts: pool.connect() })]]) {
   test(`a C string goes by its address and a number comes back ${where}`, { skip: !ON_LINUX }, async () => {
     const shown = await run(strlenOf("hello"), options());
-    assert.equal(shown.length, 5);
+    assert.equal(shown.length, 5n);
     assert.deepEqual(shown.error, NO_ERROR);
   });
 }
@@ -129,7 +129,7 @@ test("a string's buffer takes its minimum size from another parameter, and what 
 
 test("a library that is not found is error 7, and one without the function error 15, with the node as source", { skip: !ON_LINUX }, async () => {
   const missing = await run(strlenOf("hello", { library: "/no/such/library.so" }));
-  assert.equal(missing.length, 0);
+  assert.equal(missing.length, 0n);
   assert.deepEqual([missing.error.status, missing.error.code], [true, 7]);
   assert.match(missing.error.source, /^Call Library Function Node/);
   const noFunction = await run(strlenOf("hello", { functionName: "no_such_function_anywhere" }));
@@ -141,7 +141,7 @@ test("a library that is not found is error 7, and one without the function error
 test("with an error in, nothing is called: the return is 0 and the error passes unchanged", { skip: !ON_LINUX }, async () => {
   const errorIn = { status: true, code: 5000, source: "upstream" };
   const shown = await run(strlenOf("hello", { errorIn }));
-  assert.equal(shown.length, 0);
+  assert.equal(shown.length, 0n);
   assert.deepEqual(shown.error, errorIn);
 });
 
@@ -170,7 +170,7 @@ test("with an error in, a parameter passed by pointer comes out as it went in", 
 test("a warning in calls the function and passes unchanged", { skip: !ON_LINUX }, async () => {
   const warning = { status: false, code: 5, source: "warn" };
   const shown = await run(strlenOf("hello", { errorIn: warning }));
-  assert.equal(shown.length, 5);
+  assert.equal(shown.length, 5n);
   assert.deepEqual(shown.error, warning);
 });
 
@@ -199,7 +199,7 @@ test("an unwired array goes as an empty one, and what the function writes into i
 test("a fault in the library's code, which ends the I/O process, is error 1097 and the Run goes on", async () => {
   const faultingIo = { callLibrary: () => Promise.reject(new Error("The instrument I/O process ended.")) };
   const shown = await run(strlenOf("hello"), { io: faultingIo });
-  assert.equal(shown.length, 0);
+  assert.equal(shown.length, 0n);
   assert.deepEqual([shown.error.status, shown.error.code], [true, 1097]);
   assert.match(shown.error.source, /^Call Library Function Node/);
 });

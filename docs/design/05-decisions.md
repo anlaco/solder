@@ -6318,3 +6318,42 @@ encoder.**
 6. **Interchangeable by function.** Each function has a fixed signature and a test against a reference; a function may
    be rewritten by hand in the compiler (as `arr`'s are), or the other way round, without its callers changing. Rust
    for what is large; by hand what is small and called often, decided function by function.
+
+## DT-122
+
+**An I64 or U64 is a JavaScript BigInt wherever Solder holds it outside the module: on the panel, in constants, in
+probes, between windows and on the clipboard. The `.ovi` file writes it as a JSON number with all its digits, and Solder
+reads its files so that no number is rounded.**
+
+- **Status:** Accepted on 2026-12-03 by the developer ("Si hazlo con BigInt me parece un error grave en este tipo de
+  herramientas"); the file first wrote the decimal text, then, the same day, its exact digits as a number ("Si", to the
+  main session's recommendation). Built the same day: `core/model/wide-integers.mjs` and `core/model/file-json.mjs`,
+  tested by `test/core/wide-integers.test.mjs` and `test/editor/front-panel.test.mjs`.
+- **Why:** a JavaScript number holds integers exactly only up to 2^53. The module computed 64-bit integers right, but
+  the runtime handed them to the panel as numbers: an I64 9007199254740993 showed …992, the largest U64 showed
+  18446744073709552000, which no U64 holds, and typing into a 64-bit control or a constant, or compiling a U64 array
+  constant past I64's range, rounded them as well. LabVIEW shows every digit (measured: an I64 9007199254740993 is not
+  equal to 9007199254740992, `test/core/compiler.test.mjs`). For an instrument a counter, a timestamp in ticks or a
+  register read whole must not change on its way to the screen.
+
+### Decision
+
+1. **The runtime** gives a BigInt for every I64 and U64 it reads (`fromWasm`, arrays, clusters, probes, globals) and
+   takes a BigInt, a number or a decimal text for one it writes (`wideIntegerBits`).
+2. **The model** (`types.mjs`) reads typed text digit by digit (`leerNumero`), shows a BigInt whole (`formatear`),
+   makes a value 64-bit as a BigInt saturated in its range (`convertirValor`, rounding half to even as for the other
+   integers), and steps it by exactly one (`steppedValue`). Every other representation keeps JavaScript numbers.
+3. **Files.** JSON's numbers may have any number of digits; it is JavaScript's `JSON.parse` that rounds them to doubles.
+   So every file of values (`.ovi`, type definitions) is written by `fileJsonText`, which gives a BigInt its exact
+   digits (`JSON.rawJSON`), and read by `parseFileJson`, whose reviver takes an integer a double cannot hold from its own
+   text (`context.source`) as a BigInt; Node 24 and Electron 40's Chromium have both. A 64-bit value is written as a
+   BigInt whether it is held as one or as a number (`valueToFile`), so a file reads back to the same text, and a number,
+   a BigInt or a decimal text reads back as a BigInt (`valueFromFile`). What rewrites a file (its windows, its links)
+   goes through the same two functions. A DBL is never written with an integer's many digits unless it holds that
+   integer exactly, so it reads back as the same double. Rust's `serde_json` and Python's `json` read these numbers
+   exactly too; a JavaScript tool with a plain `JSON.parse` rounds them, and is the one to change.
+4. **JSON elsewhere.** `BigInt.prototype.toJSON` writes the decimal text, as MDN suggests, so the editor's many
+   comparisons of graphs by their JSON text keep working; it never reaches a file. The clipboard tags a BigInt, as it
+   tags Inf and NaN, so it comes back a BigInt.
+5. **Ring items** keep their values as numbers, as the schema has them; a ring compares them with a BigInt value by
+   its number (`holdsValue`).

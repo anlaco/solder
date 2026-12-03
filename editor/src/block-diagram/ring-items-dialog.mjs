@@ -6,7 +6,7 @@
 // it by the dialog's state (`ring: true`). Measured in LabVIEW 2026 Q3: labview-captures/reports/2026-11-15-rings.md §1.
 
 import * as Gr from "../../../core/model/graph.mjs";
-import { hasDuplicateValues, ringItems, typedRingValue } from "../../../core/model/ring.mjs";
+import { hasDuplicateValues, holdsValue, ringItems, typedRingValue } from "../../../core/model/ring.mjs";
 import { isRingConstant, ringType } from "../common/ring-editing.mjs";
 import { DIALOG_ID, LAYOUT, bottomHtml, buttonsHtml, checkboxHtml, esc, px, revealed, scrollbarHtml, tabsHtml, wheel } from "./edit-items-dialog.mjs";
 
@@ -46,7 +46,7 @@ function itemsOf(dialog) {
 export function open(node) {
   const items = ringItems(node.config);
   const value = isRingConstant(node) ? node.config?.value ?? 0 : node.currentValue ?? node.config?.value ?? 0;
-  const chosen = Math.max(0, items.findIndex((item) => item.value === value));
+  const chosen = Math.max(0, items.findIndex((item) => holdsValue(item, value)));
   const label = node.label?.text ?? "Ring";
   return revealed({
     ring: true,

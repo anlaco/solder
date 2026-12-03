@@ -59,9 +59,9 @@ test("un control de cluster, con otro cluster dentro, llega igual a un indicador
   const v = vi([["c", "cluster-control", { type: T }], ["r", "cluster-indicator", { type: T }]], [["c.result", "r.value"]]);
   // A cluster's value is the list of its elements' values, in cluster order (DT-095 §1, amended); a record by
   // element name, as the files of version 5 hold it, is still taken where a value comes in.
-  const valor = [-7, [1.25, false, "hola"], 123456789012];
+  const valor = [-7, [1.25, false, "hola"], 123456789012n];
   assert.deepEqual(await correr(v, { c: valor }), { r: valor });
-  assert.deepEqual(await correr(v, { c: { a: -7, p: { x: 1.25, ok: false, nombre: "hola" }, z: 123456789012 } }), { r: valor });
+  assert.deepEqual(await correr(v, { c: { a: -7, p: { x: 1.25, ok: false, nombre: "hola" }, z: 123456789012n } }), { r: valor });
 });
 
 test("a cluster control with arrays inside, of numbers, strings and clusters, reaches an indicator whole", async () => {

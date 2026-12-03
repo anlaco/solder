@@ -9,6 +9,11 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- An I64 or U64 keeps every digit outside the compiled OVI (DT-122): indicators, arrays and clusters showed values
+  past 2⁵³ rounded (an I64 9007199254740993 as …992, the largest U64 as 18446744073709552000), typing into a 64-bit
+  control or constant rounded them too, and a U64 array constant past I64's range was compiled as 0. A 64-bit value is
+  now a BigInt on the panel, in constants, probes and the clipboard, and the `.ovi` file keeps all its digits, which
+  Solder reads back exactly.
 - Sort 1D Array sorts U32 and U64 arrays by their unsigned value and puts NaN after every number, as LabVIEW does;
   values of 2³¹ and more sorted before the small ones.
 - The path functions (Build Path, Strip Path, Path To String, String To Path, Path Type, Path to Array of Strings,

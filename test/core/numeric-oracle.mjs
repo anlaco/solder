@@ -127,8 +127,8 @@ export const FUNCTIONS = {
 /** The value a control of `type` hands to the diagram when the panel is given `value`. */
 export const controlValue = (type, value) => (isInteger(type) ? wrap(type, BigInt(value)) : asFloat(type, Number(value)));
 
-/** The value as the panel shows it: a 64-bit integer reaches it as a JavaScript number (runtime.mjs). */
-export const asShown = (value) => (typeof value === "bigint" ? Number(value) : value);
+/** The value as an indicator of `type` shows it: a BigInt for an I64 or U64 (DT-122), a JavaScript number for the other integers. */
+export const asShown = (value, type) => (typeof value === "bigint" && type !== "i64" && type !== "u64" ? Number(value) : value);
 
 /** Values worth trying in a control of `type`: its ends, what lies around zero, and what a float has that an integer has not. */
 export function interestingValues(type) {
