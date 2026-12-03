@@ -4,7 +4,7 @@
 
 import { orden } from "../model/graph.mjs";
 import { coversEveryError, isErrorFrameValue } from "../model/error-case.mjs";
-import { importIndex } from "./host-imports.mjs";
+import { callRuntimeLibrary } from "./runtime-functions.mjs";
 import { ERROR_FIELDS, constantOf } from "./constants.mjs";
 import { esCluster, esEnum, esError } from "../model/types.mjs";
 import { ins } from "./instructions.mjs";
@@ -128,7 +128,7 @@ export function createCaseStructure(ovi) {
     };
     const valorI32 = (v) => (v === true ? 1 : v === false ? 0 : Math.round(v));
     // A string selector compares on the host: equal to a value, or min ≤ selector < max in a range.
-    const compareSelectorTo = (text) => [ins("local.get", sel), ins("i32.const", cadena(text)), ins("call", importIndex(s.config?.caseInsensitive ? "cmp_ci" : "cmp"))];
+    const compareSelectorTo = (text) => [ins("local.get", sel), ins("i32.const", cadena(text)), callRuntimeLibrary(s.config?.caseInsensitive ? "cmp_ci" : "cmp")];
     const stringCondition = (v) => {
       if (typeof v === "string") return [...compareSelectorTo(v), ins("i32.eqz")];
       const bounds = [];

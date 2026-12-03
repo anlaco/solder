@@ -32,6 +32,8 @@ const MOVED_INSIDE = {
   arr: ARRAY_FUNCTION_NAMES.filter((name) => name.startsWith("a_")),
   pth: PATH_FUNCTIONS.filter((name) => RUNTIME_LIBRARY.exports.has(name)),
   // The Expression Node's functions and x ** y, the former `fn_<name>` and `pow` imports (DT-123).
+  // The string functions on bytes alone (native/solder-library/src/string_exports.rs).
+  cad: ["sub", "reemplazar", "mayus", "minus", "invertir", "rotar", "recortar", "buscar", "cmp", "cmp_ci"],
   math: [...Object.entries(FUNCIONES).filter(([, f]) => f.js && !f.host).map(([name]) => `fn_${name}`), "pow"],
 };
 

@@ -396,7 +396,10 @@ Find and Replace).
    fixed the same day (DT-122): I64 and U64 values lost their digits past 2⁵³ on the panel, in constants and in files;
    they are BigInts outside the module now. `math` inside the module, correctly rounded (DT-123): CORE-MATH's C
    compiled into the library with wasi-sdk; only `random` stays an import. `engine-coverage`: 50 of 98 off JavaScript
-   (44 inside). Next: `cad`.*
+   (44 inside). `cad`, first group: the string functions on bytes alone (subset, replace, search and replace, case,
+   reverse, rotate, trim, comparison) in the library, `native/solder-library/src/string_exports.rs`; Search and Replace's
+   offset past comes back in a cell instead of `extra`. Next in `cad`: number to text and back (`dec`…`leer_frac`),
+   then spreadsheet strings, then Format Into String and Scan From String.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

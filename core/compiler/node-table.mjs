@@ -6,10 +6,10 @@ import { bundle, bundleByName, clusterConstant, unbundle, unbundleByName } from 
 import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.mjs";
 import { OVI_CLASS, refnumOfClass } from "../model/ovi-server-reference.mjs";
 import { importIndex } from "./host-imports.mjs";
-import { callByName, callMemory, callScheduler, runtimeFunctionIndex } from "./runtime-functions.mjs";
+import { callByName, callMemory, callRuntimeLibrary, callScheduler, runtimeFunctionIndex } from "./runtime-functions.mjs";
 import { arrayElement, copyValue, copyValueTo, loadElement, storeElement } from "./memory-ops.mjs";
 import { ERROR_FIELDS, constantOf } from "./constants.mjs";
-import { callStringFunction, characterTest, concatenateStrings, numberToFloatString, numberToString, stringToNumber } from "./nodes/strings.mjs";
+import { callStringFunction, characterTest, concatenateStrings, numberToFloatString, numberToString, searchAndReplace, stringToNumber } from "./nodes/strings.mjs";
 import { formatIntoString, scanFromString } from "./nodes/format-scan.mjs";
 import { expressionNode } from "./nodes/expression-node.mjs";
 import { FILE_DIALOG_CODES, SPREADSHEET_ELEMENTS, delimitedWriteFormat, fileFunction, fileInput, optionalHandle, readMode, spreadsheetCall, spreadsheetElementOfInput } from "./nodes/files.mjs";
@@ -64,23 +64,13 @@ export const NODE_EMITTERS = {
     // Sin cablear length, son los bytes de substring.
     const largo = e.cableada(3) ? e.entrada(3) : [...e.entrada(1), callMemory("longitud")];
     const [c1, c2] = [e.celda(), e.celda()];
-    return [ins("i32.const", c1), ins("i32.const", c2), ...e.entrada(0), ...e.entrada(1), ...e.entrada(2), ...largo, ins("call", importIndex("reemplazar")), ins("i32.const", c1), ins("i32.const", c2)];
+    return [ins("i32.const", c1), ins("i32.const", c2), ...e.entrada(0), ...e.entrada(1), ...e.entrada(2), ...largo, callRuntimeLibrary("reemplazar"), ins("i32.const", c1), ins("i32.const", c2)];
   },
   "format-into-string": (e) => formatIntoString(e),
   "array-to-spreadsheet-string": (e) => spreadsheetCall(e, "array_to_spreadsheet", [0, 1, 2], e.tIn(1)),
   "spreadsheet-string-to-array": (e) => spreadsheetCall(e, "spreadsheet_to_array", [0, 1, 3], e.tOut(0)),
   "scan-from-string": (e) => scanFromString(e),
-  "search-and-replace-string": (e) => {
-    const [celda, n] = [e.celda(), e.temporal("i32")];
-    // ignore case? es el bit 0 y replace all?, el bit 1.
-    return [
-      ins("i32.const", celda), ...e.entrada(3), ...e.entrada(4), ...e.entrada(5), ...e.entrada(6),
-      ...e.entrada(1), ...e.entrada(2), ins("i32.const", 1), ins("i32.shl"), ins("i32.or"),
-      ins("call", importIndex("buscar")), ins("local.set", n),
-      ins("i32.const", celda), ins("local.get", n), ins("call", importIndex("extra")),
-      ...e.entrada(7), // error out: pasa el que entra (un aviso sigue su camino)
-    ];
-  },
+  "search-and-replace-string": (e) => searchAndReplace(e),
   // Number/String Conversion. El número llega como f64 y el anfitrión lo formatea (DT-042 b).
   "number-to-decimal-string": (e) => numberToString(e, "dec"),
   "number-to-hexadecimal-string": (e) => numberToString(e, "hex"),
@@ -381,7 +371,7 @@ export const NODE_EMITTERS = {
     const v = e.temporal(wasmTypeOf(t));
     const g = (l) => ins("local.get", l);
     const actual = [g(o), g(i), ins("i32.const", el.tam), ins("i32.mul"), ins("i32.add")];
-    const igual = t === "string" ? [...actual, g(v), ins("call", importIndex("cmp")), ins("i32.eqz")] : [...actual, ins(el.carga), g(v), compareInstruction(t, "eq")];
+    const igual = t === "string" ? [...actual, g(v), callRuntimeLibrary("cmp"), ins("i32.eqz")] : [...actual, ins(el.carga), g(v), compareInstruction(t, "eq")];
     return [
       ...e.entrada(0), ins("local.tee", h), callMemory("longitud"), ins("local.set", n), g(h), callMemory("datos8"), ins("local.set", o),
       ...e.entrada(1), ins("local.set", v), ...e.entrada(2), ins("local.set", i),

@@ -6,7 +6,7 @@
 import { esEntero } from "../../model/types.mjs";
 import { importIndex } from "../host-imports.mjs";
 import { i32Const, ins, localGet } from "../instructions.mjs";
-import { callByName, callMemory } from "../runtime-functions.mjs";
+import { callByName, callMemory, callRuntimeLibrary } from "../runtime-functions.mjs";
 import { bitWidth, convertValue } from "../wasm-types.mjs";
 
 /** A string block is `[length I32][bytes]` (linear-memory.mjs). */
@@ -38,6 +38,22 @@ export function concatenateStrings(node) {
 export function callStringFunction(node, importName, inputs) {
   const cell = node.celda();
   return [i32Const(cell), ...inputs.flatMap((input) => node.entrada(input)), callByName(importName), i32Const(cell)];
+}
+
+/**
+ * Search and Replace String: the library leaves the result in one cell and offset past replacement in another, and gives
+ * the number of replacements (DT-120); ignore case? is bit 0 of its flags and replace all? bit 1. error out is error
+ * in: a warning goes on.
+ */
+export function searchAndReplace(node) {
+  const [cell, offsetPastCell, count] = [node.celda(), node.celda(), node.temporal("i32")];
+  const flags = [...node.entrada(1), ...node.entrada(2), i32Const(1), ins("i32.shl"), ins("i32.or")];
+  return [
+    i32Const(cell), i32Const(offsetPastCell), ...node.entrada(3), ...node.entrada(4), ...node.entrada(5), ...node.entrada(6), ...flags,
+    callRuntimeLibrary("buscar"), ins("local.set", count),
+    i32Const(cell), localGet(count), i32Const(offsetPastCell), ins("i32.load"),
+    ...node.entrada(7),
+  ];
 }
 
 /** Number To Decimal/Hexadecimal/Octal String: the number (as f64), the width and the bits of its type. */

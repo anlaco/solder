@@ -56,54 +56,6 @@ const aBinario = (u8) => {
 const aBytes = (b) => Uint8Array.from(b, (c) => c.charCodeAt(0));
 
 export const CADENAS = {
-  /** String Subset. */
-  sub: (s, off, len) => (off < 0 && (off = 0), off >= s.length || len < 0 ? "" : s.substr(off, len)),
-  mayus: (s) => s.replace(/[a-z]/g, (c) => c.toUpperCase()),
-  minus: (s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase()),
-  invertir: (s) => [...s].reverse().join(""),
-  rotar: (s) => s.slice(1) + s.slice(0, 1),
-  /** Trim Whitespace.vi: location 0 = ambos extremos, 1 = el principio, 2 = el final (sin comprobar el orden). */
-  recortar(s, loc) {
-    let r = s;
-    if (loc !== 2) r = r.replace(/^[ \t\r\n]+/, "");
-    if (loc !== 1) r = r.replace(/[ \t\r\n]+$/, "");
-    return r;
-  },
-  /** Replace Substring: [result string, replaced substring]. */
-  reemplazar(s, sub, off, len) {
-    if (off < 0 || off > s.length) return [s, ""];
-    const l = Math.max(0, Math.min(len, s.length - off));
-    return [s.slice(0, off) + sub + s.slice(off + l), s.substr(off, l)];
-  },
-  /** Search and Replace String: { resultado, n, pasado }. */
-  buscar(s, buscar, reemp, off, ignorar, todos) {
-    const o = Math.min(Math.max(off, 0), s.length);
-    const pajar = ignorar ? CADENAS.mayus(s) : s;
-    const aguja = ignorar ? CADENAS.mayus(buscar) : buscar;
-    let r = s.slice(0, o);
-    let i = o;
-    let n = 0;
-    let pasado = -1;
-    while (i <= s.length) {
-      const j = pajar.indexOf(aguja, i);
-      if (j < 0) break;
-      r += s.slice(i, j) + reemp;
-      n++;
-      pasado = r.length;
-      i = j + aguja.length;
-      if (!aguja.length) {
-        // Una cadena vacía coincide en cada posición: se pasa el byte siguiente.
-        if (j < s.length) r += s[j];
-        i = j + 1;
-      }
-      if (!todos) break;
-    }
-    return { resultado: r + s.slice(Math.min(i, s.length)), n, pasado };
-  },
-  /** Comparar cadenas: byte a byte; si una es el principio de la otra, la corta es la menor. */
-  cmp: (a, b) => (a < b ? -1 : a > b ? 1 : 0),
-  /** The same, ignoring ASCII case (Case Insensitive Match; non-ASCII letters unverified). */
-  cmpCaseInsensitive: (a, b) => CADENAS.cmp(CADENAS.minus(a), CADENAS.minus(b)),
   dec: (x, w) => rellenar(aEntero64(x).toString(), w),
   hex: (x, w, bits) => rellenar(BigInt.asUintN(bits, aEntero64(x)).toString(16).toUpperCase(), w, "0"),
   oct: (x, w, bits) => rellenar(BigInt.asUintN(bits, aEntero64(x)).toString(8), w, "0"),
@@ -292,27 +244,9 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     access.setBytes(p + 4, aBytes(texto));
   };
   let extra = 0;
+  // The string functions on bytes alone are the runtime library's, inside the module (DT-120).
   const cad = {
-    sub: (c, s, o, l) => escribirCad(c, CADENAS.sub(leerCad(s), o, l)),
-    mayus: (c, s) => escribirCad(c, CADENAS.mayus(leerCad(s))),
-    minus: (c, s) => escribirCad(c, CADENAS.minus(leerCad(s))),
-    invertir: (c, s) => escribirCad(c, CADENAS.invertir(leerCad(s))),
-    rotar: (c, s) => escribirCad(c, CADENAS.rotar(leerCad(s))),
-    recortar: (c, s, loc) => escribirCad(c, CADENAS.recortar(leerCad(s), loc)),
-    reemplazar: (c1, c2, s, sub, o, l) => {
-      const [r, quitado] = CADENAS.reemplazar(leerCad(s), leerCad(sub), o, l);
-      escribirCad(c1, r);
-      escribirCad(c2, quitado);
-    },
-    buscar: (c, s, b, r, o, flags) => {
-      const res = CADENAS.buscar(leerCad(s), leerCad(b), leerCad(r), o, flags & 1, flags & 2);
-      escribirCad(c, res.resultado);
-      extra = res.pasado;
-      return res.n;
-    },
     extra: () => extra,
-    cmp: (a, b) => CADENAS.cmp(leerCad(a), leerCad(b)),
-    cmp_ci: (a, b) => CADENAS.cmpCaseInsensitive(leerCad(a), leerCad(b)),
     dec: (c, x, w, bits) => escribirCad(c, CADENAS.dec(x, w, bits)),
     hex: (c, x, w, bits) => escribirCad(c, CADENAS.hex(x, w, bits)),
     oct: (c, x, w, bits) => escribirCad(c, CADENAS.oct(x, w, bits)),

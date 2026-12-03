@@ -14,6 +14,8 @@ pub mod text;
 
 #[cfg(target_arch = "wasm32")]
 pub mod path_exports;
+#[cfg(target_arch = "wasm32")]
+pub mod string_exports;
 
 /// A panic in the library traps the Run, as a trap of the module does: no message, which would pull in formatting.
 #[cfg(target_arch = "wasm32")]

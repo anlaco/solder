@@ -13,15 +13,9 @@
  */
 export const HOST_IMPORTS = [
   // The string functions that depend on LabVIEW's format, in JavaScript over the same memory (DT-042 b): they take
-  // handles and the cell where they leave their result.
-  ...[["sub", 4], ["reemplazar", 6]].map(([nombre, n]) => ({ modulo: "cad", nombre, params: Array(n).fill("i32"), results: [] })),
-  ...["mayus", "minus", "invertir", "rotar"].map((nombre) => ({ modulo: "cad", nombre, params: ["i32", "i32"], results: [] })),
-  { modulo: "cad", nombre: "recortar", params: ["i32", "i32", "i32"], results: [] },
-  { modulo: "cad", nombre: "buscar", params: Array(6).fill("i32"), results: ["i32"] },
+  // handles and the cell where they leave their result. Those that work on bytes alone are the runtime library's
+  // (native/solder-library/src/string_exports.rs, DT-120). `extra` gives the offset past the number a `leer_*` read.
   { modulo: "cad", nombre: "extra", params: [], results: ["i32"] },
-  { modulo: "cad", nombre: "cmp", params: ["i32", "i32"], results: ["i32"] },
-  // The same comparison ignoring ASCII case, for a Case with Case Insensitive Match (spec/04 Rule 17d).
-  { modulo: "cad", nombre: "cmp_ci", params: ["i32", "i32"], results: ["i32"] },
   // Format Into String and Scan From String (spec/04 Rule 21j): the rows go through a buffer of
   // FORMAT_ROW_BYTES per row; the host writes the result and the error cluster.
   { modulo: "cad", nombre: "formatear", params: Array(9).fill("i32"), results: [] },
