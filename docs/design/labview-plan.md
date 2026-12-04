@@ -401,8 +401,17 @@ Find and Replace).
    offset past comes back in a cell instead of `extra`. Then number to text and back (`number_exports.rs`, the
    exact decimal digits in `decimal.rs` without `core::fmt`, whose `dyn Write` would need the library's table joined);
    the system's decimal separator is a datum of the Run in the scheduler's header. The integer readers read exactly
-   (`read_integer`, measured rules, DT-122 §4). Next in `cad`: spreadsheet strings,
-   then Format Into String and Scan From String.*
+   (`read_integer`, measured rules, DT-122 §4).
+   2026-12-04: the spreadsheet strings inside the module: LabVIEW's format strings parsed and one specifier applied in
+   `native/solder-library/src/format.rs` (for Format Into String next), Array To Spreadsheet String and Spreadsheet
+   String To Array in `spreadsheet.rs` and `spreadsheet_exports.rs`, the end of line from the scheduler's header;
+   `test/core/spreadsheet-library.test.mjs` checks them against `spreadsheet.mjs` on both engines (3300 random cases
+   each in the long hunt; three planted faults caught). `engine-coverage`: 73 of 98 off JavaScript (67 inside). Not
+   done: Write and Read Delimited Spreadsheet still build their text in JavaScript (`file-io.mjs` with
+   `spreadsheet.mjs`), so the rules live twice until their text is computed inside and only the file is an import; a
+   width counts bytes where JavaScript counted UTF-16 units (non-ASCII widths unverified in LabVIEW); %t and %T trap
+   the Run where JavaScript threw. Next in `cad`: Write and Read Delimited Spreadsheet's text inside, then Format Into
+   String and Scan From String.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

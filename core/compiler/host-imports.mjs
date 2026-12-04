@@ -13,15 +13,12 @@
  */
 export const HOST_IMPORTS = [
   // The string functions that depend on LabVIEW's format, in JavaScript over the same memory (DT-042 b): they take
-  // handles and the cell where they leave their result. Those on bytes alone and Number/String Conversion are the
-  // runtime library's (native/solder-library/src/string_exports.rs and number_exports.rs, DT-120).
+  // handles and the cell where they leave their result. Those on bytes alone, Number/String Conversion and the
+  // spreadsheet strings are the runtime library's (native/solder-library/src/string_exports.rs, number_exports.rs and
+  // spreadsheet_exports.rs, DT-120).
   // Format Into String and Scan From String (spec/04 Rule 21j): the rows go through a buffer of
   // FORMAT_ROW_BYTES per row; the host writes the result and the error cluster.
   { modulo: "cad", nombre: "formatear", params: Array(9).fill("i32"), results: [] },
-  // Array To Spreadsheet String and Spreadsheet String To Array (DT-067 §9): the result's cell, the format, the
-  // array (or the text), the delimiter, the element type (SPREADSHEET_ELEMENTS) and the dimensions.
-  { modulo: "cad", nombre: "array_to_spreadsheet", params: Array(6).fill("i32"), results: [] },
-  { modulo: "cad", nombre: "spreadsheet_to_array", params: Array(6).fill("i32"), results: [] },
   { modulo: "cad", nombre: "escanear", params: Array(10).fill("i32"), results: ["i32"] },
   // A random number, from the computer; the mathematical functions are the runtime library's (DT-123).
   { modulo: "math", nombre: "random", params: [], results: ["f64"] },

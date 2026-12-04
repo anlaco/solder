@@ -19,7 +19,6 @@ import { wasmTypeOf } from "../compiler/wasm-types.mjs";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { mensaje as mensajeDeError } from "./error-codes.mjs";
 import { formatIntoString, scanFromString } from "./format-string.mjs";
-import { arrayToSpreadsheetString, endOfLineFor, spreadsheetStringToArray } from "./spreadsheet.mjs";
 import { abortedError, createRealHost } from "./scheduler.mjs";
 import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/pool-scheduler.mjs";
 import { elementValueIn } from "../model/cluster-values.mjs";
@@ -41,7 +40,7 @@ const decodificar = (binaria) => bytesToText(Uint8Array.from(binaria, (c) => c.c
 const codificar = (texto) => aBinario(textToBytes(texto));
 
 
-// ——— Strings for the functions still in JavaScript: Format/Scan and spreadsheet strings (DT-042 b) ———
+// ——— Strings for the functions still in JavaScript: Format/Scan and the delimited spreadsheet files (DT-042 b) ———
 //
 // A LabVIEW string is bytes, so here it travels as a "binary string": one JavaScript character per byte.
 
@@ -210,8 +209,8 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     memoria().setInt32(p, texto.length, true);
     access.setBytes(p + 4, aBytes(texto));
   };
-  // The string functions on bytes alone and Number/String Conversion are the runtime library's, inside the module
-  // (DT-120); what is left here are Format/Scan and the spreadsheet strings.
+  // The string functions on bytes alone, Number/String Conversion and the spreadsheet strings are the runtime
+  // library's, inside the module (DT-120); what is left here is Format/Scan.
   const cad = {};
   // Format Into String and Scan From String (spec/04 Rule 21j): rows of FORMAT_ROW_BYTES, see the compiler.
   const ROW_KINDS = ["float", "signed", "unsigned", "bool", "string"];
@@ -277,8 +276,8 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     formatError(errorOut, errorIn, source, chainIndex, result);
     return codificar(text.slice(0, result.offset)).length;
   };
-  // The spreadsheet functions (DT-067 §9) read and write the elements as they are in memory, so an I64 keeps
-  // every digit (a JavaScript number would round it).
+  // Write and Read Delimited Spreadsheet (DT-067 §9, file-io.mjs) read and write the elements as they are in memory,
+  // so an I64 keeps every digit (a JavaScript number would round it).
   const elementAccess = (code) => {
     const type = SPREADSHEET_ELEMENTS[code];
     if (type === "string") return { element: { kind: "string" }, size: 4, read: (address) => leerCadena(address), write: (address, value) => ponerCadena(address, value), reference: true };
@@ -313,15 +312,6 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
   };
   const spreadsheetElementOf = (elementCode) => elementAccess(elementCode).element;
   const textOf = (handle) => decodificar(leerCad(handle));
-  cad.array_to_spreadsheet = (cell, format, arrayHandle, delimiter, elementCode, dimensions) => {
-    const array = readSpreadsheetArray(arrayHandle, elementCode, dimensions);
-    const text = arrayToSpreadsheetString({ format: textOf(format), array, element: spreadsheetElementOf(elementCode), delimiter: textOf(delimiter), endOfLine: endOfLineFor(pathRules) });
-    escribirCad(cell, codificar(text));
-  };
-  cad.spreadsheet_to_array = (cell, format, text, delimiter, elementCode, dimensions) => {
-    const array = spreadsheetStringToArray({ format: textOf(format), text: textOf(text), element: spreadsheetElementOf(elementCode), delimiter: textOf(delimiter), dimensions });
-    writeSpreadsheetArray(cell, elementCode, dimensions, array);
-  };
   /** The value of type `type` at `address` of the memory: a scalar, a string's or array's handle, or a cluster. */
   const readValue = (address, indicator) => {
     const { tipo, elemento, dims, disposicion } = indicator;

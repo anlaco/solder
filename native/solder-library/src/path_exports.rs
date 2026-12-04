@@ -1,17 +1,12 @@
 //! The path functions a module calls (the former `pth` imports, core/compiler/host-imports.mjs), with their signatures:
 //! cells and handles of the Run's memory; output cells first.
 
-use crate::memory::{block_bytes, string_array_cells, write_block, write_string_array};
+use crate::memory::{block_bytes, string_array_cells, windows_rules, write_block, write_string_array};
 use crate::paths::{self, Name, Path, Rules};
 use crate::text::as_path_text;
 
-/// `SCHEDULER + HEADER.pathRules` (core/compiler/linear-memory.mjs, pool-scheduler.mjs): 1 on Windows' rules, 0 on
-/// POSIX's, written by the host as the Run starts (DT-120 §3).
-const PATH_RULES_ADDRESS: usize = 144 + 100;
-const WINDOWS_RULES: u32 = 1;
-
 fn rules() -> Rules {
-    if unsafe { *(PATH_RULES_ADDRESS as *const u32) } == WINDOWS_RULES { Rules::Windows } else { Rules::Posix }
+    if windows_rules() { Rules::Windows } else { Rules::Posix }
 }
 
 unsafe fn write_path(cell: u32, path: &Path) {

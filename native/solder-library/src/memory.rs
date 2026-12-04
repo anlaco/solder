@@ -3,6 +3,8 @@
 //! (U32), 4 bytes of padding and its elements. The library asks the module for memory through the module's own
 //! functions, which it imports and the join wires to them (DT-121 §5): the heap is the Run's, one for every thread.
 
+use alloc::vec::Vec;
+
 #[cfg(target_arch = "wasm32")]
 mod module {
     #[link(wasm_import_module = "env")]
@@ -103,4 +105,51 @@ pub unsafe fn write_string_array<'a>(cell: u32, strings: impl ExactSizeIterator<
     for (index, string) in strings.enumerate() {
         unsafe { write_block(elements + index as u32 * CELL_BYTES, string) };
     }
+}
+
+/// Where the elements of the array whose cell is `cell` start, and its size in each of `dimensions`: none for an empty
+/// cell.
+///
+/// # Safety
+/// `cell` is a cell of the Run's memory holding an array of `dimensions` dimensions.
+pub unsafe fn array_elements(cell: u32, dimensions: usize) -> (usize, Vec<usize>) {
+    let block = unsafe { *(cell as usize as *const u32) } as usize;
+    if block == 0 {
+        return (0, alloc::vec![0; dimensions]);
+    }
+    let sizes = (0..dimensions).map(|dimension| unsafe { *((block + 4 * dimension) as *const u32) } as usize).collect();
+    (block + ARRAY_HEADER_BYTES, sizes)
+}
+
+/// Makes `cell` an array of `sizes` whose elements take `element_bytes` each (cells when `by_reference`) and gives where
+/// they start, as the runtime's writeSpreadsheetArray did: `nuevo_array` reads the old element count in the block's
+/// first word, so a 2D block gets its rows times columns there first.
+///
+/// # Safety
+/// `cell` is a cell of the Run's memory holding an array of `sizes.len()` dimensions, or empty.
+#[cfg(target_arch = "wasm32")]
+pub unsafe fn new_array(cell: u32, sizes: &[usize], element_bytes: u32, by_reference: bool) -> usize {
+    let block = unsafe { *(cell as usize as *const u32) } as usize;
+    if block != 0 && sizes.len() > 1 {
+        unsafe { *(block as *mut u32) *= *((block + 4) as *const u32) };
+    }
+    let count: usize = sizes.iter().product();
+    let elements = unsafe { module::nuevo_array(cell, count as u32, element_bytes, u32::from(by_reference)) } as usize;
+    for (dimension, &size) in sizes.iter().enumerate() {
+        unsafe { *((elements - ARRAY_HEADER_BYTES + 4 * dimension) as *mut u32) = size as u32 };
+    }
+    elements
+}
+
+/// `SCHEDULER + HEADER.pathRules` (core/compiler/linear-memory.mjs, pool-scheduler.mjs): 1 on Windows' rules, 0 on
+/// POSIX's, written by the host as the Run starts (DT-120 §3).
+#[cfg(target_arch = "wasm32")]
+const PATH_RULES_ADDRESS: usize = 144 + 100;
+#[cfg(target_arch = "wasm32")]
+const WINDOWS_RULES: u32 = 1;
+
+/// Does the Run follow Windows' rules (its paths, its end of line)?
+#[cfg(target_arch = "wasm32")]
+pub fn windows_rules() -> bool {
+    unsafe { *(PATH_RULES_ADDRESS as *const u32) == WINDOWS_RULES }
 }

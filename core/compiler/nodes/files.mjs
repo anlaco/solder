@@ -5,17 +5,21 @@
 import { ERROR, NUMERICOS, PATH, dimensionsOf, representacion } from "../../model/types.mjs";
 import { importIndex } from "../host-imports.mjs";
 import { i32Const, ins } from "../instructions.mjs";
+import { callRuntimeLibrary } from "../runtime-functions.mjs";
 import { clusterLayout } from "../wasm-types.mjs";
 
 /** The element types the spreadsheet functions take, numbered as the host reads them (DT-067 §9). */
 export const SPREADSHEET_ELEMENTS = Object.freeze(["number", "sgl", "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "string"]);
 
-/** A spreadsheet function's call: the result's cell, its three inputs by index, the element type and dimensions of `arrayType`. */
-export function spreadsheetCall(node, importName, inputs, arrayType) {
+/**
+ * A spreadsheet function's call to the runtime library (native/solder-library/src/spreadsheet_exports.rs, DT-120): the
+ * result's cell, its three inputs by index, the element type and dimensions of `arrayType`.
+ */
+export function spreadsheetCall(node, functionName, inputs, arrayType) {
   const cell = node.celda();
   const element = SPREADSHEET_ELEMENTS.indexOf(representacion(arrayType.array) ?? arrayType.array);
   const delimiter = node.cableada(inputs[2]) ? node.entrada(inputs[2]) : [ins("i32.const", node.cadena(""))];
-  return [i32Const(cell), ...node.entrada(inputs[0]), ...node.entrada(inputs[1]), ...delimiter, i32Const(element), i32Const(dimensionsOf(arrayType)), ins("call", importIndex(importName)), i32Const(cell)];
+  return [i32Const(cell), ...node.entrada(inputs[0]), ...node.entrada(inputs[1]), ...delimiter, i32Const(element), i32Const(dimensionsOf(arrayType)), callRuntimeLibrary(functionName), i32Const(cell)];
 }
 
 /** The bytes of each kind of place a file function's output takes, for those the host writes by address. */
