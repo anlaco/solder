@@ -426,6 +426,19 @@ Find and Replace).
    clock, so a stall moved where a loop yielded and flipped two tied waits; DT-124 times it by each clump's own
    iterations there (`core/compiler/loop-budget.mjs`, taken out of `pool-scheduler.mjs`). Both tests passed 15 of 15
    under 56 CPU burners on V8, wasmtime and wasmtime by calls; the long property hunt (2000 diagrams) passed.*
+   *2026-12-04, Format Into String and Scan From String inside the module: `native/solder-library/src/format_into.rs`
+   (which row each specifier takes, the default format, the text), `scan.rs`, and `format_exports.rs` over the row
+   records; the error cluster and its source in `error_out.rs`, the call chain written by the compiler as a table
+   (`core/compiler/call-chain.mjs`, `HEADER.callChain`). `cad` has no import left; `engine-coverage`: 75 of 98 off
+   JavaScript (69 inside). `test/core/format-library.test.mjs` checks both against `format-string.mjs` on both engines
+   (600 random cases, half of them scans reading back what the format wrote, and fixed ones; four planted faults
+   caught, one only after the fixed cases were added). Found and fixed on the way: on wasmtime a pool's coordinator did
+   not see the memory a thread grew (its size cell followed only its own instance), so the automatic error dialog read
+   past its view; the memory now asks its size at each access while a pool runs (`test/core/pool-runtime.test.mjs`).
+   Found and not fixed: Scan From String reads a number through a double, so an I64 or U64 past 2⁵³ loses digits (to be
+   measured, as DT-122 did for Number/String Conversion); a set beginning with `]` is a literal `]` here, where
+   JavaScript's regular expression read it otherwise (unverified in LabVIEW); widths count bytes; %t and %T trap.
+   Next: the clocks, the debugger and the files answered in Rust, then the pieces of a Run.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

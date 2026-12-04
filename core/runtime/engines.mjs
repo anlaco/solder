@@ -37,11 +37,15 @@ class EngineMemory {
     /** The memory's size in bytes, which the addon writes before every import and after every export (DT-114 §3). */
     this.engineSizeCell = new Float64Array([addon.engineMemorySize(id)]);
     this.view = null;
+    /** Whether other threads run on this memory: then they may grow it at any moment (a pool's coordinator). */
+    this.sharedWithThreads = false;
     /** Where the memory is reached by calls, the access memory-access.mjs takes instead of a buffer. */
     if (byCalls) this.engineAccess = callsAccess(addon, id);
   }
   get buffer() {
     if (this.engineAccess) throw new Error("This memory is reached through calls to the engine (DT-114 §3): use memory-access.mjs.");
+    // The size cell follows only this thread's instance; a pool thread may have grown the memory since.
+    if (this.sharedWithThreads) this.engineSizeCell[0] = this.addon.engineMemorySize(this.engineMemoryId);
     if (this.view?.byteLength !== this.engineSizeCell[0]) this.refreshView();
     return this.view;
   }

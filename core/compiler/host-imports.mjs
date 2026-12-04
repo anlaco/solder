@@ -12,14 +12,8 @@
  * the memory (panel-memory.mjs, DT-063 §10).
  */
 export const HOST_IMPORTS = [
-  // The string functions that depend on LabVIEW's format, in JavaScript over the same memory (DT-042 b): they take
-  // handles and the cell where they leave their result. Those on bytes alone, Number/String Conversion and the
-  // spreadsheet strings are the runtime library's (native/solder-library/src/string_exports.rs, number_exports.rs and
-  // spreadsheet_exports.rs, DT-120).
-  // Format Into String and Scan From String (spec/04 Rule 21j): the rows go through a buffer of
-  // FORMAT_ROW_BYTES per row; the host writes the result and the error cluster.
-  { modulo: "cad", nombre: "formatear", params: Array(9).fill("i32"), results: [] },
-  { modulo: "cad", nombre: "escanear", params: Array(10).fill("i32"), results: ["i32"] },
+  // Every string function is the runtime library's, inside the module (native/solder-library, DT-120): no `cad` import
+  // is left.
   // A random number, from the computer; the mathematical functions are the runtime library's (DT-123).
   { modulo: "math", nombre: "random", params: [], results: ["f64"] },
   // The millisecond timer (U32), the Run's clock for timers (the host's, virtual in the reference

@@ -34,9 +34,10 @@ const MOVED_INSIDE = {
   // The Expression Node's functions and x ** y, the former `fn_<name>` and `pow` imports (DT-123).
   // The string functions on bytes alone (native/solder-library/src/string_exports.rs).
   // and Number/String Conversion (number_exports.rs), whose offsets past come back in cells instead of `extra`, and the
-  // spreadsheet strings (spreadsheet_exports.rs).
+  // spreadsheet strings (spreadsheet_exports.rs), and Format Into String and Scan From String (format_exports.rs).
   cad: ["sub", "reemplazar", "mayus", "minus", "invertir", "rotar", "recortar", "buscar", "cmp", "cmp_ci", "extra",
-    "dec", "hex", "oct", "frac", "exp", "eng", "leer_dec", "leer_hex", "leer_oct", "leer_frac", "array_to_spreadsheet", "spreadsheet_to_array"],
+    "dec", "hex", "oct", "frac", "exp", "eng", "leer_dec", "leer_hex", "leer_oct", "leer_frac", "array_to_spreadsheet", "spreadsheet_to_array",
+    "formatear", "escanear"],
   math: [...Object.entries(FUNCIONES).filter(([, f]) => f.js && !f.host).map(([name]) => `fn_${name}`), "pow"],
 };
 

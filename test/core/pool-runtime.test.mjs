@@ -299,3 +299,29 @@ test("a Feedback Node whose two halves run in different clumps keeps its value f
   for (let run = 0; run < 3; run++) shown.push((await runOnPool(vi, {}, { estado })).shown);
   assert.deepEqual(shown, [0, 1, 2]);
 });
+
+// A pool thread may grow the memory while the coordinator reads it; on wasmtime the coordinator's view of the memory
+// followed only its own instance's calls, so what a thread wrote past it was out of reach (RangeError). Here a thread
+// makes a string of 2 MB, past the module's first pages, and then a scan of it fails: the automatic error dialog, which
+// the coordinator shows, reads an error whose source was written in the grown memory.
+test("the coordinator reads what a thread wrote into memory the thread grew", async () => {
+  const LENGTH = 2_000_000;
+  const vi = buildOVI(CAT, (b) => {
+    b.node("format", "str-const", { value: `%${LENGTH}s` });
+    b.node("text", "str-const", { value: "end" });
+    b.node("pad", "format-into-string");
+    b.node("number", "str-const", { value: "%d" });
+    b.node("zero", "const", { value: 0 });
+    b.node("scan", "scan-from-string");
+    b.node("value", "indicator");
+    b.wire("format.result", "pad.format-string");
+    b.wire("text.result", "pad.input-0");
+    b.wire("pad.resulting-string", "scan.input-string");
+    b.wire("number.result", "scan.format-string");
+    b.wire("zero.result", "scan.default-0");
+    b.wire("scan.output-0", "value.value");
+  });
+  const shown = [];
+  await runOnPool(vi, {}, { alErrorAutomatico: async (error) => (shown.push(error.source), "continuar") });
+  assert.deepEqual(shown, ["Scan From String (arg 1)"]);
+});

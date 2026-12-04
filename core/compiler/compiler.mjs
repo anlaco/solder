@@ -31,6 +31,7 @@ import { ins } from "./instructions.mjs";
 import { CELDAS, CIMA, EXPORTADAS, i32 } from "./linear-memory.mjs";
 import { makeStackless } from "./stackless.mjs";
 import { SCHEDULER_EXPORTS, schedulerData } from "./pool-scheduler.mjs";
+import { callChainData } from "./call-chain.mjs";
 import { compileOVI } from "./compile-ovi.mjs";
 
 const TOP_LEVEL_CHAIN_INDEX = 0;
@@ -154,7 +155,8 @@ function assemble(module, vi) {
     return group;
   });
   const schedulerClumps = groups.flatMap((members, group) => members.map((k) => ({ group, deps: [...k.deps].map((index) => schedulerGroups[group].first + index) })));
-  const schedulerTables = schedulerData({ clumps: schedulerClumps, groups: schedulerGroups, lockCount: module.lockCount, reserve: (bytes) => module.bufer(bytes, 8) });
+  const callChain = callChainData(module.callChain, (bytes) => module.bufer(bytes, 4));
+  const schedulerTables = schedulerData({ clumps: schedulerClumps, groups: schedulerGroups, lockCount: module.lockCount, callChainTable: callChain.address, reserve: (bytes) => module.bufer(bytes, 8) });
   // La zona estática, detrás del data space; el montón, detrás (alineado a 8).
   const datos = [];
   let libre = CELDAS + ((module.space + 7) & ~7);
@@ -162,7 +164,7 @@ function assemble(module, vi) {
     datos.push({ desde: libre, bytes }, { desde: celda, bytes: i32(libre) });
     libre = (libre + bytes.length + 3) & ~3;
   }
-  datos.push(...datosFijos, ...schedulerTables, ...library.data);
+  datos.push(...datosFijos, ...schedulerTables, callChain.data, ...library.data);
   const heapStart = (libre + 7) & ~7;
   datos.push({ desde: CIMA, bytes: i32(heapStart) });
   const firstClumpFunction = FIRST_COMPILED_FUNCTION + directFunctions.length;

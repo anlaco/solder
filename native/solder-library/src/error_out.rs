@@ -1,0 +1,85 @@
+//! The error cluster a function computed inside the module leaves (DT-120), as the runtime's formatError and
+//! functionSource did: the one that came in, or its own with a source that names the function, the row it is about and
+//! the OVIs it ran in, "Format Into String (arg 2) in Parse Reply.ovi->Instrument Protocol.ovi" (spec/04 Rule 21k).
+//!
+//! The error cluster (core/compiler/wasm-types.mjs, clusterLayout(ERROR)): status I32 at 0, code I32 at 4, the source's
+//! cell at 8. The call chain is a table the compiler writes (core/compiler/call-chain.mjs) at the address in
+//! `SCHEDULER + HEADER.callChain`: for each OVI of the module, the block of its name (0 for none) and the cell where
+//! its caller writes its own index before calling it (none for the top level).
+
+use alloc::vec::Vec;
+
+use crate::decimal::decimal;
+use crate::memory::{block_bytes, write_block};
+
+const STATUS: usize = 0;
+const CODE: usize = 4;
+const SOURCE: usize = 8;
+/// `SCHEDULER + HEADER.callChain` (core/compiler/pool-scheduler.mjs).
+const CALL_CHAIN_ADDRESS: usize = 144 + 124;
+const ENTRY_BYTES: usize = 8;
+const CALLER_CELL: usize = 4;
+/// The caller cell of the top level: it has none.
+const NO_CALLER: u32 = u32::MAX;
+const STRING_HEADER_BYTES: usize = 4;
+
+unsafe fn word(address: usize) -> u32 {
+    unsafe { *(address as *const u32) }
+}
+
+/// Is the error cluster at `cluster` an error?
+pub unsafe fn has_error(cluster: u32) -> bool {
+    unsafe { word(cluster as usize + STATUS) != 0 }
+}
+
+/// Copies the error cluster `incoming` into `outgoing`.
+pub unsafe fn pass_on(outgoing: u32, incoming: u32) {
+    let (outgoing, incoming) = (outgoing as usize, incoming as usize);
+    unsafe {
+        *((outgoing + STATUS) as *mut u32) = word(incoming + STATUS);
+        *((outgoing + CODE) as *mut u32) = word(incoming + CODE);
+        write_block((outgoing + SOURCE) as u32, block_bytes((incoming + SOURCE) as u32));
+    }
+}
+
+/// Writes an error of `code` into `outgoing`, its source naming the function (`function_name`, a string's cell), the
+/// row `arg` (1-based) when it is about one, and the OVIs from the one at `chain_index` up to the top level.
+pub unsafe fn raise(outgoing: u32, code: i32, function_name: u32, arg: Option<usize>, chain_index: i32) {
+    let mut source = unsafe { block_bytes(function_name) }.to_vec();
+    if let Some(arg) = arg {
+        source.extend_from_slice(b" (arg ");
+        source.extend(decimal(arg as u64));
+        source.push(b')');
+    }
+    let chain = unsafe { call_chain(chain_index as usize) };
+    if !chain.is_empty() {
+        source.extend_from_slice(b" in ");
+        source.extend(chain);
+    }
+    let outgoing = outgoing as usize;
+    unsafe {
+        *((outgoing + STATUS) as *mut u32) = 1;
+        *((outgoing + CODE) as *mut i32) = code;
+        write_block((outgoing + SOURCE) as u32, &source);
+    }
+}
+
+/// The names of the OVIs from the one at `index` up to the top level, joined by "->"; an unnamed one is left out.
+unsafe fn call_chain(index: usize) -> Vec<u8> {
+    let table = unsafe { word(CALL_CHAIN_ADDRESS) } as usize;
+    let mut names: Vec<&[u8]> = Vec::new();
+    let mut at = index;
+    loop {
+        let entry = table + at * ENTRY_BYTES;
+        let name = unsafe { word(entry) } as usize;
+        if name != 0 {
+            let length = unsafe { word(name) } as usize;
+            names.push(unsafe { core::slice::from_raw_parts((name + STRING_HEADER_BYTES) as *const u8, length) });
+        }
+        let caller_cell = unsafe { word(entry + CALLER_CELL) };
+        if caller_cell == NO_CALLER {
+            return names.join(b"->".as_slice());
+        }
+        at = unsafe { word(caller_cell as usize) } as usize;
+    }
+}

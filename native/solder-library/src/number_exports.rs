@@ -5,17 +5,10 @@
 
 use alloc::vec::Vec;
 
-use crate::decimal::{fractional, in_radix, scientific, signed_decimal};
-use crate::memory::{block_bytes, write_block};
+use crate::decimal::{fractional, in_radix, power_of_two_value, scientific, signed_decimal};
+use crate::memory::{block_bytes, system_separator, write_block};
 
-/// `SCHEDULER + HEADER.decimalSeparator` (pool-scheduler.mjs): the system's decimal separator, a Unicode code point
-/// written by the host as the Run starts (DT-120 §3), for Use System Decimal Point.
-const DECIMAL_SEPARATOR_ADDRESS: usize = 144 + 120;
 const ALL_BITS: i32 = 64;
-
-fn system_separator() -> char {
-    char::from_u32(unsafe { *(DECIMAL_SEPARATOR_ADDRESS as *const u32) }).unwrap_or('.')
-}
 
 /// `text` padded to `width` bytes: on the left with `fill` when the width is positive, on the right with spaces when it
 /// is negative; never cut.
@@ -139,44 +132,14 @@ fn read_decimal_text(bytes: &[u8], at: usize) -> Option<(usize, f64)> {
     (end > digits).then(|| (end, decimal_value(bytes, at, end)))
 }
 
-/// The digits of a power-of-two base, as a double correctly rounded (ties to even), as JavaScript's parseInt gives.
-fn power_of_two_value(digits: &[u8], bits_per_digit: u32, value_of: fn(u8) -> u32) -> f64 {
-    const KEPT_BITS: u32 = 64;
-    const MANTISSA_BITS: u32 = 53;
-    let (mut top, mut used, mut dropped, mut sticky) = (0u64, 0u32, 0i32, false);
-    for &digit in digits {
-        let value = value_of(digit);
-        for shift in (0..bits_per_digit).rev() {
-            let bit = (value >> shift) & 1;
-            if used == 0 && bit == 0 {
-                continue;
-            }
-            if used < KEPT_BITS {
-                top = (top << 1) | u64::from(bit);
-                used += 1;
-            } else {
-                dropped += 1;
-                sticky |= bit == 1;
-            }
-        }
-    }
-    if used <= MANTISSA_BITS {
-        return top as f64;
-    }
-    let shift = used - MANTISSA_BITS;
-    let (kept, rest, half) = (top >> shift, top & ((1u64 << shift) - 1), 1u64 << (shift - 1));
-    let rounds_up = rest > half || (rest == half && (sticky || kept & 1 == 1));
-    libm::scalbn((kept + u64::from(rounds_up)) as f64, shift as i32 + dropped)
-}
-
 fn read_hexadecimal_text(bytes: &[u8], at: usize) -> Option<(usize, f64)> {
     let end = run_of(bytes, at, u8::is_ascii_hexdigit);
-    (end > at).then(|| (end, power_of_two_value(&bytes[at..end], 4, |digit| (digit as char).to_digit(16).unwrap_or(0))))
+    (end > at).then(|| (end, power_of_two_value(&bytes[at..end], 16)))
 }
 
 fn read_octal_text(bytes: &[u8], at: usize) -> Option<(usize, f64)> {
     let end = run_of(bytes, at, |digit| (b'0'..=b'7').contains(digit));
-    (end > at).then(|| (end, power_of_two_value(&bytes[at..end], 3, |digit| u32::from(digit - b'0'))))
+    (end > at).then(|| (end, power_of_two_value(&bytes[at..end], 8)))
 }
 
 /// A float as `[+-]?(digits[.digits*] | .digits)([eE][+-]?digits)?`, or `[+-]?inf` in any case.

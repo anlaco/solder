@@ -49,6 +49,7 @@ export const HEADER = {
   runningClumps: 92,
   lockCount: 96, pathRules: 100, decimalSeparator: 120, // for the runtime library (DT-120 §3): Windows' path rules 1, POSIX's 0; a code point
   clockOrigin: 104, virtualNow: 112, // F64s: the clock of Rust's `tiempo` (DT-116 §10, run-clock.mjs, clocks.rs)
+  callChain: 124, // the call chain's table, for the sources of errors raised inside the module (call-chain.mjs)
 };
 /** The header's bytes: from SCHEDULER up to the runtime library's static data (library-join.mjs, LIBRARY_BASE). */
 export const HEADER_BYTES = 128;
@@ -576,7 +577,7 @@ export const SCHEDULER_PARK_PRIMITIVES = ["yield_point", "wait", "wait_multiple"
  * the ids of the clumps it waits for; `groups`, each `{ first, count }`; `lockCount`, how many subOVI instances
  * serve one call at a time. `reserve(bytes)` gives an 8-aligned address in the data space. Returns the header and the tables as data: `[{ desde, bytes }]`.
  */
-export function schedulerData({ clumps, groups, lockCount, reserve }) {
+export function schedulerData({ clumps, groups, lockCount, callChainTable, reserve }) {
   const clumpCount = clumps.length;
   const dependents = clumps.map(() => []);
   clumps.forEach((clump, id) => clump.deps.forEach((dependency) => dependents[dependency].push(id)));
@@ -612,7 +613,7 @@ export function schedulerData({ clumps, groups, lockCount, reserve }) {
   const fixedFields = {
     clumps: addresses.clumps, clumpCount, groups: addresses.groups, groupCount: groups.length, dependents: addresses.dependents,
     dequeMask: dequeCapacity(clumpCount) - 1, dequeStride: dequeStride(clumpCount), timerHeap: addresses.timerHeap,
-    subOVILocks: addresses.subOVILocks, lockCount,
+    subOVILocks: addresses.subOVILocks, lockCount, callChain: callChainTable,
   };
   for (const [field, value] of Object.entries(fixedFields)) head.setInt32(HEADER[field], value, true);
   const bytes = (view) => new Uint8Array(view.buffer);

@@ -206,6 +206,38 @@ pub fn scientific(x: f64, places: usize, engineering: bool) -> Vec<u8> {
     }
 }
 
+/// Digits of a power-of-two radix (2, 8, 16) as a double correctly rounded, ties to even, as JavaScript's parseInt
+/// and the Number of a BigInt give it.
+pub fn power_of_two_value(digits: &[u8], radix: u32) -> f64 {
+    const KEPT_BITS: u32 = 64;
+    const MANTISSA_BITS: u32 = 53;
+    let bits_per_digit = radix.trailing_zeros();
+    let (mut top, mut used, mut dropped, mut sticky) = (0u64, 0u32, 0i32, false);
+    for &digit in digits {
+        let value = (digit as char).to_digit(radix).unwrap_or(0);
+        for shift in (0..bits_per_digit).rev() {
+            let bit = (value >> shift) & 1;
+            if used == 0 && bit == 0 {
+                continue;
+            }
+            if used < KEPT_BITS {
+                top = (top << 1) | u64::from(bit);
+                used += 1;
+            } else {
+                dropped = dropped.saturating_add(1);
+                sticky |= bit == 1;
+            }
+        }
+    }
+    if used <= MANTISSA_BITS {
+        return top as f64;
+    }
+    let shift = used - MANTISSA_BITS;
+    let (kept, rest, half) = (top >> shift, top & ((1u64 << shift) - 1), 1u64 << (shift - 1));
+    let rounds_up = rest > half || (rest == half && (sticky || kept & 1 == 1));
+    libm::scalbn((kept + u64::from(rounds_up)) as f64, (shift as i32).saturating_add(dropped))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

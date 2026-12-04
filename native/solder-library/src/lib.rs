@@ -8,10 +8,14 @@
 extern crate alloc;
 
 pub mod decimal;
+#[cfg(target_arch = "wasm32")]
+pub mod error_out;
 pub mod format;
+pub mod format_into;
 pub mod math_exports;
 pub mod memory;
 pub mod paths;
+pub mod scan;
 pub mod spreadsheet;
 pub mod text;
 
@@ -21,6 +25,8 @@ pub mod number_exports;
 pub mod path_exports;
 #[cfg(target_arch = "wasm32")]
 pub mod spreadsheet_exports;
+#[cfg(target_arch = "wasm32")]
+pub mod format_exports;
 #[cfg(target_arch = "wasm32")]
 pub mod string_exports;
 

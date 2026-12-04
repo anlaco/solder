@@ -19,7 +19,7 @@ const BLOCKING = 1;
 
 /**
  * Serves the Runs whose ports arrive through `onPort(listener)`. A port gets one message,
- * `{ start: { engine, forThreads, thread, compilado, separador, pathRules } }` (`forThreads`: what the
+ * `{ start: { engine, forThreads, thread, compilado, pathRules } }` (`forThreads`: what the
  * engine hands a thread to instantiate the module over the Run's memory, engines.mjs), and answers
  * `{ externalWait: { name, clump, args } }` for each external wait of a clump on this thread, then
  * `{ status }` when the Run is over for this thread, or `{ error }` if a clump failed here.
@@ -36,11 +36,11 @@ export function servePoolThread(onPort) {
   });
 }
 
-function runThread(engine, { forThreads, thread, compilado, separador, pathRules }, port) {
+function runThread(engine, { forThreads, thread, compilado, pathRules }, port) {
   let exports = null;
   const memory = engine.memoryOnThread(forThreads);
-  const host = createHostFunctions({ compilado, separador, pathRules, memory, exports: () => exports });
-  const { cad, math } = host;
+  const host = createHostFunctions({ compilado, pathRules, memory, exports: () => exports });
+  const { math } = host;
   // An external wait (a dialog, the debugger, an instrument) parks the clump that asked for it; the
   // coordinator answers it and wakes the clump with the answer.
   const askCoordinator = (name) => (...args) => {
@@ -68,7 +68,7 @@ function runThread(engine, { forThreads, thread, compilado, separador, pathRules
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, askCoordinator(name)]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   try {
-    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, cad, math, dep, io, glb });
+    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, math, dep, io, glb });
     return { status: exports.run_thread(thread, BLOCKING) };
   } catch (error) {
     return { error: { message: error.message, abortado: !!error.abortado } };

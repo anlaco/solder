@@ -148,6 +148,17 @@ const PATH_RULES_ADDRESS: usize = 144 + 100;
 #[cfg(target_arch = "wasm32")]
 const WINDOWS_RULES: u32 = 1;
 
+/// `SCHEDULER + HEADER.decimalSeparator`: the system's decimal separator, a Unicode code point written by the host as
+/// the Run starts (DT-120 §3).
+#[cfg(target_arch = "wasm32")]
+const DECIMAL_SEPARATOR_ADDRESS: usize = 144 + 120;
+
+/// The system's decimal separator.
+#[cfg(target_arch = "wasm32")]
+pub fn system_separator() -> char {
+    char::from_u32(unsafe { *(DECIMAL_SEPARATOR_ADDRESS as *const u32) }).unwrap_or('.')
+}
+
 /// Does the Run follow Windows' rules (its paths, its end of line)?
 #[cfg(target_arch = "wasm32")]
 pub fn windows_rules() -> bool {

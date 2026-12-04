@@ -17,7 +17,6 @@ import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { wasmTypeOf } from "../compiler/wasm-types.mjs";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { mensaje as mensajeDeError } from "./error-codes.mjs";
-import { formatIntoString, scanFromString } from "./format-string.mjs";
 import { abortedError, createRealHost } from "./scheduler.mjs";
 import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/pool-scheduler.mjs";
 import { elementValueIn } from "../model/cluster-values.mjs";
@@ -31,24 +30,6 @@ import { FILE_FUNCTION_NAMES, createFileFunctions } from "./file-io.mjs";
 import { PROPERTY_NODE_FUNCTION_NAMES, createPropertyNodeFunction } from "./property-node.mjs";
 import { CALL_LIBRARY_FUNCTION_NAMES, createCallLibraryFunction } from "./call-library.mjs";
 
-/** The size of one row record of Format Into String and Scan From String in memory (the compiler's FORMAT_ROW_BYTES). */
-const FORMAT_ROW_BYTES = 16;
-// Strings travel as "binary strings" (one character per byte); the
-// format engine works on text, so UTF-8 is decoded on the way in and encoded out, every byte kept (DT-110).
-const decodificar = (binaria) => bytesToText(Uint8Array.from(binaria, (c) => c.charCodeAt(0)));
-const codificar = (texto) => aBinario(textToBytes(texto));
-
-
-// ——— Strings for the functions still in JavaScript: Format/Scan (DT-042 b) ———
-//
-// A LabVIEW string is bytes, so here it travels as a "binary string": one JavaScript character per byte.
-
-const aBinario = (u8) => {
-  let r = "";
-  for (let i = 0; i < u8.length; i += 8192) r += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
-  return r;
-};
-const aBytes = (b) => Uint8Array.from(b, (c) => c.charCodeAt(0));
 
 /** The bytes before an array's elements in its block: the size of each dimension, up to two (DT-044). */
 const ARRAY_HEADER_BYTES = 8;
@@ -109,12 +90,12 @@ export function debugValueReader(compilado, { leerCadena, leerCluster, leerArray
 }
 
 /**
- * The functions of the host that run on the thread that calls them: the string, array and Format/Scan
- * functions the module imports, over that thread's instance (`exports()`, which exists once the module
+ * The functions of the host that run on the thread that calls them: the random number the module imports, over that
+ * thread's instance (`exports()`, which exists once the module
  * is instantiated) and the shared `memory`, and the readers and writers of values in the memory. Every
  * thread of a pool makes its own (DT-063 §1); the coordinator too.
  */
-export function createHostFunctions({ compilado, separador = ".", pathRules = hostPathRules(), memory, exports }) {
+export function createHostFunctions({ compilado, pathRules = hostPathRules(), memory, exports }) {
   // Through the seam of memory-access.mjs, which looks at the memory again every time, since it may have grown.
   const access = memoryAccess(memory);
   const memoria = () => access.view();
@@ -196,37 +177,6 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     });
     return nestArrayValue(elements, sizes);
   };
-  // Las funciones de cadena (DT-042 b): leen los handles de la memoria y dejan su resultado en la celda.
-  const leerCad = (handle) => aBinario(access.handleBytes(handle));
-  const escribirCad = (celda, texto) => {
-    const p = exports().redimensionar(celda, 4 + texto.length);
-    memoria().setInt32(p, texto.length, true);
-    access.setBytes(p + 4, aBytes(texto));
-  };
-  // The string functions on bytes alone, Number/String Conversion and the spreadsheet strings are the runtime
-  // library's, inside the module (DT-120); what is left here is Format/Scan.
-  const cad = {};
-  // Format Into String and Scan From String (spec/04 Rule 21j): rows of FORMAT_ROW_BYTES, see the compiler.
-  const ROW_KINDS = ["float", "signed", "unsigned", "bool", "string"];
-  const readRows = (address, count) =>
-    Array.from({ length: count }, (_, k) => {
-      const record = address + k * FORMAT_ROW_BYTES;
-      const m = memoria();
-      const kind = ROW_KINDS[m.getInt32(record, true)];
-      const bits = m.getInt32(record + 4, true);
-      if (kind === "float") return { kind, value: m.getFloat64(record + 8, true) };
-      if (kind === "bool") return { kind, value: m.getInt32(record + 8, true) !== 0 };
-      if (kind === "string") return { kind, value: decodificar(leerCad(m.getInt32(record + 8, true))), cell: bits };
-      const raw = m.getBigInt64(record + 8, true);
-      return { kind: "int", bits, signed: kind === "signed", value: kind === "signed" ? raw : BigInt.asUintN(bits, raw) };
-    });
-  const writeRow = (record, row, value) => {
-    const m = memoria();
-    if (row.kind === "float") m.setFloat64(record + 8, value, true);
-    else if (row.kind === "bool") m.setInt32(record + 8, value ? 1 : 0, true);
-    else if (row.kind === "string") escribirCad(row.cell, codificar(value));
-    else m.setBigInt64(record + 8, BigInt.asIntN(64, BigInt(value)), true);
-  };
   /**
    * The OVIs from the one at `chainIndex` up to the top level, as an error source names them:
    * "Parse Reply.qvi->Instrument Protocol.qvi" (spec/04 Rule 21k). Each call wrote its caller's
@@ -246,31 +196,6 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     const where = compilado.callChain ? callChainText(chainIndex) : "";
     return `${functionName}${arg ? ` (arg ${arg})` : ""}${where ? ` in ${where}` : ""}`;
   };
-  /** The error cluster a format function leaves: the one that came in, or its own with the argument it is about. */
-  const formatError = (errorOut, errorIn, source, chainIndex, result) => {
-    const incoming = leerCluster(errorIn, compilado.disposicionError);
-    const own = result.error ? { status: true, code: result.error, source: functionSource(leerCad(source), chainIndex, result.arg) } : incoming;
-    ponerCluster(errorOut, compilado.disposicionError, own);
-  };
-  // With an error in, nothing is done: the error passes, the result is empty and each output gives its default (measured).
-  const errorComesIn = (errorIn) => leerCluster(errorIn, compilado.disposicionError).status;
-  cad.formatear = (cell, format, initial, rows, count, errorIn, errorOut, source, chainIndex) => {
-    const result = errorComesIn(errorIn) ? { text: "" } : formatIntoString(decodificar(leerCad(format)), decodificar(leerCad(initial)), readRows(rows, count), separador);
-    escribirCad(cell, codificar(result.text));
-    formatError(errorOut, errorIn, source, chainIndex, result);
-  };
-  cad.escanear = (cell, input, format, location, rows, count, errorIn, errorOut, source, chainIndex) => {
-    const defaults = readRows(rows, count);
-    const text = decodificar(leerCad(input));
-    const result = errorComesIn(errorIn)
-      ? { values: defaults.map((row) => row.value), remaining: "", offset: 0 }
-      : scanFromString(text, decodificar(leerCad(format)), location >>> 0, defaults, separador);
-    defaults.forEach((row, k) => writeRow(rows + k * FORMAT_ROW_BYTES, row, result.values[k]));
-    escribirCad(cell, codificar(result.remaining));
-    formatError(errorOut, errorIn, source, chainIndex, result);
-    return codificar(text.slice(0, result.offset)).length;
-  };
-  const textOf = (handle) => decodificar(leerCad(handle));
   /** The value of type `type` at `address` of the memory: a scalar, a string's or array's handle, or a cluster. */
   const readValue = (address, indicator) => {
     const { tipo, elemento, dims, disposicion } = indicator;
@@ -286,7 +211,7 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
   // computed inside the module, by the runtime library (DT-121).
   const readPath = (handle) => decodePath(readBytes(handle));
   const writePath = (cell, path) => putBytes(cell, encodePath(path));
-  return { cad, math, putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), textOf };
+  return { math, putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), textOf: leerCadena };
 }
 
 /** LabVIEW's error for a control's caption when it has none (measured on the Caption row; Caption.Text: unverified). */
@@ -354,8 +279,8 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   let ex = null;
   const engine = await engineNamed(opciones.engine);
   const memory = engine.newMemory(compilado.memoryPages);
-  const hostFunctions = createHostFunctions({ compilado, separador, pathRules, memory, exports: () => ex });
-  const { cad, math, putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
+  const hostFunctions = createHostFunctions({ compilado, pathRules, memory, exports: () => ex });
+  const { math, putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
   const access = memoryAccess(memory);
   const memoria = () => access.view();
   // The controls are records of the panel too: at the start of each turn, what the caller changed in
@@ -576,7 +501,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
-  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, cad, dep, math, io, glb });
+  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, dep, math, io, glb });
   ex.initialize();
   // Which system's path rules the runtime library reads them with: a datum of the Run (DT-120 §3).
   memoria().setInt32(SCHEDULER + HEADER.pathRules, pathRules === "windows" ? 1 : 0, true);
@@ -610,7 +535,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const stopClock = publishRunClock({ host, onPool, memoryView: memoria });
   if (onPool) {
     try {
-      await runOnPool({ ex, engine, memory, bytes, compilado, separador, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal });
+      await runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal });
     } finally {
       saveState(opciones.estado, bytes, ex.memoria);
       engine.endRun(memory);
@@ -748,8 +673,10 @@ const DISPLAY_PASS_MS = 16;
  * passes over the panel at the display's pace, and turns Abort and failures into the memory's abort
  * flag. Resolves when every thread is done; rejects when the Run is aborted, deadlocks or fails.
  */
-async function runOnPool({ ex, engine, memory, bytes, compilado, separador, pathRules, ports, externalWaits, onDebugValue, passOverPanel, senal }) {
+async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports, externalWaits, onDebugValue, passOverPanel, senal }) {
   const forThreads = await engine.forThreads(bytes, memory);
+  // The threads grow the memory while the coordinator reads it (the panel, the answers to their waits).
+  if ("sharedWithThreads" in memory) memory.sharedWithThreads = true;
   const threads = ports.length;
   const coordinatorThread = threads;
   let failure = null;
@@ -784,7 +711,7 @@ async function runOnPool({ ex, engine, memory, bytes, compilado, separador, path
           if (data.error) fail(Object.assign(new Error(data.error.message), { abortado: data.error.abortado }));
           resolve();
         };
-        port.postMessage({ start: { engine: engine.name, forThreads, thread, compilado: { disposicionError: compilado.disposicionError, disposicionVisa: compilado.disposicionVisa, callChain: compilado.callChain, debugNodes: compilado.debugNodes }, separador, pathRules } });
+        port.postMessage({ start: { engine: engine.name, forThreads, thread, compilado: { disposicionError: compilado.disposicionError, disposicionVisa: compilado.disposicionVisa, callChain: compilado.callChain, debugNodes: compilado.debugNodes }, pathRules } });
       }),
   );
   try {
