@@ -86,6 +86,13 @@ test("§5 and Q2: transpose, 1D data over 2D, and I32 written by the I64 instanc
   assert.equal(readFileSync(name, "latin1"), `1,-2${EOL}300,4${EOL}`);
 });
 
+test("every integer type is formatted as the I64 instance: a negative I8 in %x has 64 bits (unverified in LabVIEW)", async () => {
+  // Follows from the I64 instance measured with %d (Q2); %x of a narrower negative integer was not run in LabVIEW.
+  const name = newFile();
+  await run(writer({ twoD: { array: "i8", dims: 2 }, format: "%x" }), { file: pathOf(name), data: [[-1, 15]] });
+  assert.equal(readFileSync(name, "latin1"), `FFFFFFFFFFFFFFFF,F${EOL}`);
+});
+
 test("Q6: append writes right after what the file had, and a string array is written as it is", async () => {
   const name = newFile("zz");
   const strings = writer({ twoD: { array: "string", dims: 2 }, append: true });

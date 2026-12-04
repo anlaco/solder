@@ -13,9 +13,10 @@
 // 2026-10-29-file-dialogs.md.
 
 import { memoryAccess } from "./memory-access.mjs";
-import { FILE_DIALOG_CODES, READ_MODE } from "../compiler/nodes/files.mjs";
+import { NUMERICOS } from "../model/types.mjs";
+import { FILE_DIALOG_CODES, READ_MODE, SPREADSHEET_ELEMENTS } from "../compiler/nodes/files.mjs";
 import { CANCELLING_DIALOGS, deleteConfirmation, fileDialogOf, fileDialogRequest, replaceConfirmation } from "./file-dialogs.mjs";
-import { arrayToSpreadsheetString, endOfLineFor, firstRowOf, readDelimitedRows, rowsToArray, transposeArray } from "./spreadsheet.mjs";
+import { readDelimitedRows } from "./spreadsheet.mjs";
 import { bytesToText, textToBytes } from "../model/string-bytes.mjs";
 import { EMPTY_PATH, NOT_A_PATH, NOT_A_PATH_TEXT, PATH_KIND, isEmptyPath, isNotAPath, pathFromText, pathToText } from "../model/paths.mjs";
 
@@ -50,12 +51,13 @@ const NOTHING_READ = -1;
 const WRITE_DELIMITED_CHAIN = (instance) => `Open/Create/Replace File in Write Spreadsheet String.vi->Write Delimited Spreadsheet (${instance}).vi`;
 const READ_DELIMITED_SOURCE = Object.freeze({ open: "Open File+.vi:Open File", dialog: "Open File+.vi:File Dialog", endOfFile: "Read File+ (string): Read File" });
 
-/** Write Delimited Spreadsheet's instance, which its error sources name: reals are DBL, integers I64 (measured with I32). */
-const writeInstanceOf = (element) => (element.kind === "string" ? "string" : element.kind === "int" ? "I64" : "DBL");
+/** Write Delimited Spreadsheet's instance, which its error sources name, by SPREADSHEET_ELEMENTS code: reals are DBL, integers I64 (measured with I32). */
+const writeInstanceOf = (elementCode) => {
+  const type = SPREADSHEET_ELEMENTS[elementCode];
+  return type === "string" ? "string" : NUMERICOS[type].entero ? "I64" : "DBL";
+};
 /** The element of an array of paths: each a handle to its block, laid out as a string's (DT-067). */
 const PATH_ELEMENT = Object.freeze({ tipo: "string", tam: 4, ref: true, path: true });
-/** An integer element as the I64 instance writes it. */
-const AS_I64 = { kind: "int", bits: 64, signed: true };
 
 /**
  * The file functions a compiled OVI imports, each `(...addresses) → ANSWERED | Promise`. `host` is the Run's
@@ -159,17 +161,6 @@ export function createFileFunctions({ io, dialogs = CANCELLING_DIALOGS, host, me
     return Array.from({ length: count }, (_, index) => readBytes(block + 8 + 4 * index));
   };
 
-  /** The array Write Delimited Spreadsheet writes: 1D data when wired and not empty, else the 2D (measured), transposed if asked. */
-  const delimitedData = ({ twoD, twoDWired, twoDElement, oneD, oneDWired, oneDElement, transpose }) => {
-    const one = oneDWired ? host.readSpreadsheetArray(oneD, oneDElement, 1) : { sizes: [0], elements: [] };
-    const useOne = one.elements.length > 0;
-    const code = useOne ? oneDElement : twoDElement;
-    let array = useOne ? one : twoDWired ? host.readSpreadsheetArray(twoD, twoDElement, 2) : { sizes: [0, 0], elements: [] };
-    if (useOne) array = transpose ? { sizes: [array.elements.length, 1], elements: array.elements } : { sizes: [1, array.elements.length], elements: array.elements };
-    else if (transpose) array = transposeArray(array);
-    const element = host.spreadsheetElementOf(code);
-    return { array, element: element.kind === "int" ? AS_I64 : element };
-  };
   /** The path chosen in `functionName`'s dialog (the Delimited OVIs have no prompt), or `null` for Cancel. */
   const chosenPathOf = async (functionName) => {
     const name = await chooseFile(functionName);
@@ -368,20 +359,20 @@ export function createFileFunctions({ io, dialogs = CANCELLING_DIALOGS, host, me
 
     // Write Delimited Spreadsheet (DT-067 §9): with an error in the file is untouched and new file path is Not A Path; an
     // unwired path asks with its dialog, which never asks before replacing (measured); a Cancel is error 43 with no file.
-    file_write_spreadsheet: (path, pathWired, format, twoD, twoDWired, twoDElement, oneD, oneDWired, oneDElement, append, transpose, delimiter, errorIn, newPathCell, errorOut, chainIndex) => {
+    // The module computed the text (DT-120); `elementCode` is the type of the data written, for the error's source.
+    file_write_spreadsheet: (path, pathWired, text, elementCode, append, errorIn, newPathCell, errorOut, chainIndex) => {
       writePath(newPathCell, NOT_A_PATH);
       const incoming = readError(errorIn);
       if (incoming.status) {
         writeError(errorOut, incoming);
         return ANSWERED;
       }
-      const { array, element } = delimitedData({ twoD, twoDWired, twoDElement, oneD, oneDWired, oneDElement, transpose });
-      const instance = writeInstanceOf(element);
+      const instance = writeInstanceOf(elementCode);
       const fail = (code, fileText) => {
         writeError(errorOut, writeDelimitedError(code, instance, chainIndex, fileText));
         return ANSWERED;
       };
-      const text = arrayToSpreadsheetString({ format: host.textOf(format), array, element, delimiter: host.textOf(delimiter), endOfLine: endOfLineFor(pathRules) });
+      const bytes = readBytes(text);
       return (async () => {
         const wanted = pathWired ? readPath(path) : await chosenPathOf("Write Delimited Spreadsheet");
         if (wanted === null) return fail(ERROR_CODE.CANCELLED, null);
@@ -391,7 +382,7 @@ export function createFileFunctions({ io, dialogs = CANCELLING_DIALOGS, host, me
         const { refnum, error } = await files.fileOpen(name, append ? OPEN_OR_CREATE : REPLACE_OR_CREATE, READ_WRITE);
         if (error !== NO_ERROR_CODE) return fail(error, name);
         const moved = append ? await files.fileMoveToEnd(refnum) : NO_ERROR_CODE;
-        const written = moved !== NO_ERROR_CODE ? moved : await files.fileWrite(refnum, textToBytes(text), false);
+        const written = moved !== NO_ERROR_CODE ? moved : await files.fileWrite(refnum, bytes, false);
         await files.fileClose(refnum);
         if (written !== NO_ERROR_CODE) return fail(written, name);
         writePath(newPathCell, wanted);
@@ -400,12 +391,11 @@ export function createFileFunctions({ io, dialogs = CANCELLING_DIALOGS, host, me
       })();
     },
 
-    // Read Delimited Spreadsheet (DT-067 §9): the whole file is read and the rows taken from it as LabVIEW's steps do.
-    file_read_spreadsheet: (path, pathWired, format, rows, offset, maxCharacters, transpose, delimiter, elementCode, errorIn, newPathCell, allRowsCell, firstRowCell, markOut, endOfFileOut, errorOut, chainIndex) => {
-      const element = host.spreadsheetElementOf(elementCode);
+    // Read Delimited Spreadsheet (DT-067 §9): the whole file is read and the rows taken from it as LabVIEW's steps do,
+    // into `rowsCell` as a 1D array of strings; the module makes the arrays of them (DT-120).
+    file_read_spreadsheet: (path, pathWired, rows, offset, maxCharacters, errorIn, newPathCell, rowsCell, markOut, endOfFileOut, errorOut, chainIndex) => {
       const nothing = () => {
-        host.writeSpreadsheetArray(allRowsCell, elementCode, 2, { sizes: [0, 0], elements: [] });
-        host.writeSpreadsheetArray(firstRowCell, elementCode, 1, { sizes: [0], elements: [] });
+        putLines(rowsCell, []);
         view().setInt32(markOut, NOTHING_READ, true);
         writeBoolean(endOfFileOut, false);
       };
@@ -435,10 +425,7 @@ export function createFileFunctions({ io, dialogs = CANCELLING_DIALOGS, host, me
         await files.fileClose(refnum);
         const text = bytesToText(read.text);
         const steps = readDelimitedRows({ text, rows, offset, maxCharacters });
-        let array = rowsToArray({ rows: steps.rows, format: host.textOf(format), element, delimiter: host.textOf(delimiter) });
-        if (transpose) array = transposeArray(array);
-        host.writeSpreadsheetArray(allRowsCell, elementCode, 2, array);
-        host.writeSpreadsheetArray(firstRowCell, elementCode, 1, firstRowOf(array));
+        putLines(rowsCell, steps.rows.map(textToBytes));
         view().setInt32(markOut, steps.mark, true);
         writeBoolean(endOfFileOut, steps.endOfFile);
         // More rows asked for than there were: EOF? and warning 4 (measured), which replaces a warning that came in.

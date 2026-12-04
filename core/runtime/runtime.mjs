@@ -9,9 +9,8 @@
 // gates other than what is imported into it (DT-039, decision 4). The editor's
 // worker and the command line, in Node, use it the same way.
 
-import { NUMERICOS, flattenArrayValue, nestArrayValue } from "../model/types.mjs";
+import { flattenArrayValue, nestArrayValue } from "../model/types.mjs";
 import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.mjs";
-import { SPREADSHEET_ELEMENTS } from "../compiler/nodes/files.mjs";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
 import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
@@ -40,7 +39,7 @@ const decodificar = (binaria) => bytesToText(Uint8Array.from(binaria, (c) => c.c
 const codificar = (texto) => aBinario(textToBytes(texto));
 
 
-// ——— Strings for the functions still in JavaScript: Format/Scan and the delimited spreadsheet files (DT-042 b) ———
+// ——— Strings for the functions still in JavaScript: Format/Scan (DT-042 b) ———
 //
 // A LabVIEW string is bytes, so here it travels as a "binary string": one JavaScript character per byte.
 
@@ -53,11 +52,6 @@ const aBytes = (b) => Uint8Array.from(b, (c) => c.charCodeAt(0));
 
 /** The bytes before an array's elements in its block: the size of each dimension, up to two (DT-044). */
 const ARRAY_HEADER_BYTES = 8;
-/** The DataView methods that read and write each integer element. */
-const INTEGER_ACCESSORS = {
-  i8: ["getInt8", "setInt8"], i16: ["getInt16", "setInt16"], i32: ["getInt32", "setInt32"], i64: ["getBigInt64", "setBigInt64"],
-  u8: ["getUint8", "setInt8"], u16: ["getUint16", "setInt16"], u32: ["getUint32", "setInt32"], u64: ["getBigUint64", "setBigInt64"],
-};
 
 
 /** The error an OVI that was aborted ends with: not a fault of the OVI. */
@@ -276,41 +270,6 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
     formatError(errorOut, errorIn, source, chainIndex, result);
     return codificar(text.slice(0, result.offset)).length;
   };
-  // Write and Read Delimited Spreadsheet (DT-067 §9, file-io.mjs) read and write the elements as they are in memory,
-  // so an I64 keeps every digit (a JavaScript number would round it).
-  const elementAccess = (code) => {
-    const type = SPREADSHEET_ELEMENTS[code];
-    if (type === "string") return { element: { kind: "string" }, size: 4, read: (address) => leerCadena(address), write: (address, value) => ponerCadena(address, value), reference: true };
-    const { bits, entero, signo } = NUMERICOS[type];
-    const bytes = bits / 8;
-    if (!entero) {
-      const [get, set] = bits === 64 ? ["getFloat64", "setFloat64"] : ["getFloat32", "setFloat32"];
-      return { element: { kind: "float" }, size: bytes, read: (address) => memoria()[get](address, true), write: (address, value) => memoria()[set](address, value, true) };
-    }
-    const [get, set] = INTEGER_ACCESSORS[`${signo ? "i" : "u"}${bits}`];
-    const read = (address) => BigInt(memoria()[get](address, true));
-    const write = (address, value) => memoria()[set](address, bits === 64 ? BigInt.asIntN(64, value) : Number(BigInt.asIntN(bits, value)), true);
-    return { element: { kind: "int", bits, signed: signo }, size: bytes, read, write };
-  };
-  /** An array of a spreadsheet function as `{ sizes, elements }`, read from its handle. */
-  const readSpreadsheetArray = (arrayHandle, elementCode, dimensions) => {
-    const access = elementAccess(elementCode);
-    const block = memoria().getInt32(arrayHandle, true);
-    const sizes = Array.from({ length: dimensions }, (_, dimension) => (block ? memoria().getInt32(block + 4 * dimension, true) : 0));
-    const count = sizes.reduce((product, size) => product * size, 1);
-    return { sizes, elements: Array.from({ length: count }, (_, k) => access.read(block + ARRAY_HEADER_BYTES + k * access.size)) };
-  };
-  /** Writes `{ sizes, elements }` into an array cell of a spreadsheet function. */
-  const writeSpreadsheetArray = (cell, elementCode, dimensions, { sizes, elements }) => {
-    const access = elementAccess(elementCode);
-    const block = memoria().getInt32(cell, true);
-    // `nuevo_array` reads the old element count in the first word, as ponerArray does.
-    if (block && dimensions > 1) memoria().setInt32(block, memoria().getInt32(block, true) * memoria().getInt32(block + 4, true), true);
-    const data = exports().nuevo_array(cell, elements.length, access.size, access.reference ? 1 : 0);
-    sizes.forEach((size, dimension) => memoria().setInt32(data - ARRAY_HEADER_BYTES + 4 * dimension, size, true));
-    elements.forEach((value, k) => access.write(data + k * access.size, value));
-  };
-  const spreadsheetElementOf = (elementCode) => elementAccess(elementCode).element;
   const textOf = (handle) => decodificar(leerCad(handle));
   /** The value of type `type` at `address` of the memory: a scalar, a string's or array's handle, or a cluster. */
   const readValue = (address, indicator) => {
@@ -327,7 +286,7 @@ export function createHostFunctions({ compilado, separador = ".", pathRules = ho
   // computed inside the module, by the runtime library (DT-121).
   const readPath = (handle) => decodePath(readBytes(handle));
   const writePath = (cell, path) => putBytes(cell, encodePath(path));
-  return { cad, math, putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), readSpreadsheetArray, writeSpreadsheetArray, spreadsheetElementOf, textOf };
+  return { cad, math, putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), textOf };
 }
 
 /** LabVIEW's error for a control's caption when it has none (measured on the Caption row; Caption.Text: unverified). */

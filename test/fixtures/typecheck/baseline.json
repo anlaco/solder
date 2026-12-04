@@ -8,7 +8,6 @@
   "core/model/paths.mjs TS2591": 3,
   "core/model/ring.mjs TS2365": 1,
   "core/runtime/file-dialogs.mjs TS2339": 1,
-  "core/runtime/file-io.mjs TS2345": 2,
   "core/runtime/file-io.mjs TS2554": 4,
   "core/runtime/file-io.mjs TS2739": 1,
   "core/runtime/instrument-io.mjs TS2739": 2,

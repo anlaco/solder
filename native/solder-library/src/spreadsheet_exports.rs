@@ -6,8 +6,8 @@
 use alloc::vec::Vec;
 
 use crate::format::Arg;
-use crate::memory::{array_elements, block_bytes, new_array, windows_rules, write_block};
-use crate::spreadsheet::{Element, Value, array_to_text, text_to_array};
+use crate::memory::{array_elements, block_bytes, new_array, string_array_cells, windows_rules, write_block};
+use crate::spreadsheet::{Element, Value, array_to_text, rows_to_array, text_to_array, transposed};
 
 /// SPREADSHEET_ELEMENTS, in its order: DBL, SGL, I8, I16, I32, I64, U8, U16, U32, U64, string.
 #[derive(Clone, Copy)]
@@ -99,18 +99,37 @@ unsafe fn write_integer(address: usize, bits: u32, integer: i128) {
     unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), address as *mut u8, (bits / 8) as usize) };
 }
 
-/// Array To Spreadsheet String. A time format (%t, %T) is not done yet: it traps the Run.
+/// The size in each of `dimensions` and the elements of the array whose cell is `cell`, as the format takes them.
+unsafe fn read_array<'a>(cell: u32, dimensions: usize, stored: Stored) -> (Vec<usize>, Vec<Arg<'a>>) {
+    let (elements, sizes) = unsafe { array_elements(cell, dimensions) };
+    let count: usize = sizes.iter().product();
+    let args = (0..count).map(|index| unsafe { stored.read(elements + index * stored.bytes() as usize) }).collect();
+    (sizes, args)
+}
+
+/// Writes `values` as an array of `sizes` into `cell`.
+unsafe fn write_array<'a>(cell: u32, stored: Stored, sizes: &[usize], values: impl Iterator<Item = Value<'a>>) {
+    let elements = unsafe { new_array(cell, sizes, stored.bytes(), matches!(stored, Stored::Text)) };
+    for (index, value) in values.enumerate() {
+        unsafe { stored.write(elements + index * stored.bytes() as usize, value) };
+    }
+}
+
+/// The spreadsheet string of `args` in rows of `columns`, each row ending with the Run's end of line (CRLF on Windows'
+/// rules, measured; LF on POSIX's, unverified). A time format (%t, %T) is not done yet: it traps the Run.
+unsafe fn spreadsheet_text(format: u32, args: &[Arg], columns: usize, delimiter: u32) -> Vec<u8> {
+    let end_of_line: &[u8] = if windows_rules() { b"\r\n" } else { b"\n" };
+    match array_to_text(unsafe { block_bytes(format) }, args, columns, unsafe { block_bytes(delimiter) }, end_of_line) {
+        Ok(text) => text,
+        Err(_) => core::arch::wasm32::unreachable(),
+    }
+}
+
+/// Array To Spreadsheet String.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn array_to_spreadsheet(cell: u32, format: u32, array: u32, delimiter: u32, element_code: i32, dimensions: i32) {
-    let stored = Stored::of(element_code);
-    let (elements, sizes) = unsafe { array_elements(array, dimensions as usize) };
-    let count: usize = sizes.iter().product();
-    let args: Vec<Arg> = (0..count).map(|index| unsafe { stored.read(elements + index * stored.bytes() as usize) }).collect();
-    let end_of_line: &[u8] = if windows_rules() { b"\r\n" } else { b"\n" };
-    let columns = sizes.last().copied().unwrap_or(0);
-    let Ok(text) = array_to_text(unsafe { block_bytes(format) }, &args, columns, unsafe { block_bytes(delimiter) }, end_of_line) else {
-        core::arch::wasm32::unreachable()
-    };
+    let (sizes, args) = unsafe { read_array(array, dimensions as usize, Stored::of(element_code)) };
+    let text = unsafe { spreadsheet_text(format, &args, sizes.last().copied().unwrap_or(0), delimiter) };
     unsafe { write_block(cell, &text) };
 }
 
@@ -119,8 +138,47 @@ pub unsafe extern "C" fn array_to_spreadsheet(cell: u32, format: u32, array: u32
 pub unsafe extern "C" fn spreadsheet_to_array(cell: u32, format: u32, text: u32, delimiter: u32, element_code: i32, dimensions: i32) {
     let stored = Stored::of(element_code);
     let (sizes, values) = text_to_array(unsafe { block_bytes(format) }, unsafe { block_bytes(text) }, unsafe { block_bytes(delimiter) }, dimensions as usize, stored.element());
-    let elements = unsafe { new_array(cell, &sizes, stored.bytes(), matches!(stored, Stored::Text)) };
-    for (index, value) in values.into_iter().enumerate() {
-        unsafe { stored.write(elements + index * stored.bytes() as usize, value) };
+    unsafe { write_array(cell, stored, &sizes, values.into_iter()) };
+}
+
+// ——— Write and Read Delimited Spreadsheet: the text inside, the file an import (core/runtime/file-io.mjs) ———
+
+/// Write Delimited Spreadsheet's text into `cell`: the 1D data when wired and not empty, as one row (one column when
+/// transposed), else the 2D data, transposed if asked (measured). An integer is formatted as an I64, the instance
+/// LabVIEW uses for every integer type. Gives the element type of the data written, for the import's error source.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn delimited_text(cell: u32, format: u32, two_d: u32, two_d_wired: i32, two_d_element: i32, one_d: u32, one_d_wired: i32, one_d_element: i32, transpose: i32, delimiter: u32) -> i32 {
+    let (_, one) = if one_d_wired != 0 { unsafe { read_array(one_d, 1, Stored::of(one_d_element)) } } else { (Vec::new(), Vec::new()) };
+    let (element_code, rows, columns, args) = if !one.is_empty() {
+        let count = one.len();
+        let (rows, columns) = if transpose != 0 { (count, 1) } else { (1, count) };
+        (one_d_element, rows, columns, one)
+    } else {
+        let (sizes, args) = if two_d_wired != 0 { unsafe { read_array(two_d, 2, Stored::of(two_d_element)) } } else { (alloc::vec![0, 0], Vec::new()) };
+        let (rows, columns) = (sizes[0], sizes[1]);
+        if transpose != 0 { (two_d_element, columns, rows, transposed(rows, columns, &args)) } else { (two_d_element, rows, columns, args) }
+    };
+    let as_i64: Vec<Arg> = args.into_iter().map(|arg| match arg {
+        Arg::Integer { value, .. } => Arg::Integer { value, bits: 64, signed: true },
+        other => other,
+    }).collect();
+    debug_assert_eq!(rows * columns, as_i64.len());
+    let text = unsafe { spreadsheet_text(format, &as_i64, columns, delimiter) };
+    unsafe { write_block(cell, &text) };
+    element_code
+}
+
+/// Read Delimited Spreadsheet's arrays from the rows its import read from the file (a 1D array of strings in
+/// `rows_cell`): all rows into `all_rows_cell`, transposed if asked, and the first of them into `first_row_cell`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn delimited_rows_to_array(all_rows_cell: u32, first_row_cell: u32, format: u32, rows_cell: u32, delimiter: u32, transpose: i32, element_code: i32) {
+    let stored = Stored::of(element_code);
+    let rows: Vec<&[u8]> = unsafe { string_array_cells(rows_cell) }.map(|cell| unsafe { block_bytes(cell) }).collect();
+    let (sizes, values) = rows_to_array(unsafe { block_bytes(format) }, &rows, unsafe { block_bytes(delimiter) }, stored.element());
+    let (sizes, values) = if transpose != 0 { (alloc::vec![sizes[1], sizes[0]], transposed(sizes[0], sizes[1], &values)) } else { (sizes, values) };
+    let first_row = if sizes[0] == 0 { 0 } else { sizes[1] };
+    unsafe {
+        write_array(all_rows_cell, stored, &sizes, values.iter().copied());
+        write_array(first_row_cell, stored, &[first_row], values[..first_row].iter().copied());
     }
 }

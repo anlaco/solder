@@ -18,7 +18,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   Case selector) are computed inside the compiled OVI by the runtime library (DT-120), and so is Number/String
   Conversion: Number To Decimal, Hexadecimal, Octal, Fractional, Exponential and Engineering String, and Decimal,
   Hexadecimal, Octal and Fract/Exp String To Number, and Array To Spreadsheet String and Spreadsheet String To Array.
-  A width or precision in their format counts bytes, as a LabVIEW string is bytes.
+  A width or precision in their format counts bytes, as a LabVIEW string is bytes. Write and Read Delimited
+  Spreadsheet compute their text and arrays inside too; only the file is left to the computer.
 - The Expression Node's mathematical functions (sin, cos, tan, their inverses and hyperbolic forms, exp, expm1, ln,
   lnp1, log, log2, cot, csc, sec, sinc, getexp, getman, mod, rem, sign) and `**` are computed inside the compiled OVI,
   correctly rounded: each result is the double nearest to the exact value, the same on every engine (DT-123). They

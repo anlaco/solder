@@ -57,9 +57,10 @@ export const HOST_IMPORTS = [
   { modulo: "io", nombre: "file_read_text", params: Array(14).fill("i32"), results: ["i32"] },
   { modulo: "io", nombre: "file_size", params: Array(7).fill("i32"), results: ["i32"] },
   { modulo: "io", nombre: "file_delete", params: Array(11).fill("i32"), results: ["i32"] },
-  // Write and Read Delimited Spreadsheet (DT-067 §9): the spreadsheet string and the file in one wait.
-  { modulo: "io", nombre: "file_write_spreadsheet", params: Array(16).fill("i32"), results: ["i32"] },
-  { modulo: "io", nombre: "file_read_spreadsheet", params: Array(17).fill("i32"), results: ["i32"] },
+  // Write and Read Delimited Spreadsheet (DT-067 §9): only the file; the module computes the text it writes and the
+  // arrays of the rows it reads (native/solder-library/src/spreadsheet_exports.rs, DT-120).
+  { modulo: "io", nombre: "file_write_spreadsheet", params: Array(9).fill("i32"), results: ["i32"] },
+  { modulo: "io", nombre: "file_read_spreadsheet", params: Array(12).fill("i32"), results: ["i32"] },
   // File Dialog (DT-069): its inputs, its configuration as codes, the error in, its outputs' places, the chain.
   { modulo: "io", nombre: "file_dialog", params: Array(16).fill("i32"), results: ["i32"] },
   // The Property Node (DT-072): its index in `propertyNodes`, its rows' records, the reference in (0 for an implicit

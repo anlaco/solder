@@ -111,7 +111,14 @@ pub fn text_to_array<'a>(format: &[u8], text: &'a [u8], delimiter: &[u8], dimens
         let elements: Vec<Value> = split(body, delimiter_of(delimiter)).into_iter().map(|field| read.value(field)).collect();
         return (alloc::vec![elements.len()], elements);
     }
-    let rows: Vec<Vec<Value>> = lines(body).into_iter().map(|line| split(line, delimiter_of(delimiter)).into_iter().map(|field| read.value(field)).collect()).collect();
+    rows_to_array(format, &lines(body), delimiter, element)
+}
+
+/// A 2D array from the text of its rows: each split at the delimiter, read, and padded to the widest row with zeros or
+/// empty strings. Read Delimited Spreadsheet gives the rows its steps read from the file.
+pub fn rows_to_array<'a>(format: &[u8], rows: &[&'a [u8]], delimiter: &[u8], element: Element) -> (Vec<usize>, Vec<Value<'a>>) {
+    let read = FieldReader::new(format, element);
+    let rows: Vec<Vec<Value>> = rows.iter().map(|line| split(line, delimiter_of(delimiter)).into_iter().map(|field| read.value(field)).collect()).collect();
     let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
     let mut elements = Vec::with_capacity(rows.len() * columns);
     for row in &rows {
@@ -120,6 +127,11 @@ pub fn text_to_array<'a>(format: &[u8], text: &'a [u8], delimiter: &[u8], dimens
         elements.extend((0..missing).map(|_| read.value(b"")));
     }
     (alloc::vec![rows.len(), columns], elements)
+}
+
+/// The elements of a 2D array of `rows` and `columns` with its rows and columns swapped.
+pub fn transposed<T: Copy>(rows: usize, columns: usize, elements: &[T]) -> Vec<T> {
+    (0..columns).flat_map(|column| (0..rows).map(move |row| elements[row * columns + column])).collect()
 }
 
 /// `text` without one end of line at its very end (CRLF counts as one).

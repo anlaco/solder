@@ -12,7 +12,7 @@ import { ERROR_FIELDS, constantOf } from "./constants.mjs";
 import { callStringFunction, characterTest, concatenateStrings, numberToFloatString, numberToString, searchAndReplace, stringToNumber } from "./nodes/strings.mjs";
 import { formatIntoString, scanFromString } from "./nodes/format-scan.mjs";
 import { expressionNode } from "./nodes/expression-node.mjs";
-import { FILE_DIALOG_CODES, SPREADSHEET_ELEMENTS, delimitedWriteFormat, fileFunction, fileInput, optionalHandle, readMode, spreadsheetCall, spreadsheetElementOfInput } from "./nodes/files.mjs";
+import { FILE_DIALOG_CODES, fileFunction, fileInput, optionalHandle, readDelimitedSpreadsheet, readMode, spreadsheetCall, writeDelimitedSpreadsheet } from "./nodes/files.mjs";
 import { visaFunction } from "./nodes/visa.mjs";
 import { timeDelay } from "./nodes/timing.mjs";
 import { propertyNode } from "./nodes/property-node.mjs";
@@ -23,7 +23,7 @@ import { readControl } from "./panel-io.mjs";
 import { quotientAndRemainder, scaleByPowerOf2 } from "./nodes/integer-arithmetic.mjs";
 import { joinNumbers, logicalShift, mantissaAndExponent, rotate, rotateWithCarry, splitNumber, swapBytes, swapWords } from "./nodes/data-manipulation.mjs";
 import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.mjs";
-import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites, representacion } from "../model/types.mjs";
+import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.mjs";
 import { i32Const, ins, localGet } from "./instructions.mjs";
 import { convertValue, isFloat, isSigned, narrowInteger, wasmTypeOf } from "./wasm-types.mjs";
 import { i32 } from "./linear-memory.mjs";
@@ -177,20 +177,8 @@ export const NODE_EMITTERS = {
   "delete": (e) =>
     fileFunction(e, "file_delete", [...optionalHandle(e, 0), ...(e.cableada(1) ? e.entrada(1) : [i32Const(0)]), i32Const(e.cableada(1) ? 1 : 0), ...e.entrada(2), ...e.entrada(3)], ["cell", "boolean", "error"]),
   "get-file-size": (e) => fileFunction(e, "file_size", [...e.entrada(0), i32Const(e.logicalTIn(0) === PATH ? 1 : 0)], ["refnum", "size", "error"]),
-  // The instance follows the data: 1D data's type when it is wired, the 2D's otherwise (measured: 1D wins when not empty).
-  "write-delimited-spreadsheet-vi": (e) => {
-    const instanceData = e.cableada(3) ? 3 : 2;
-    return fileFunction(e, "file_write_spreadsheet", [
-      ...optionalHandle(e, 0), ...delimitedWriteFormat(e, instanceData),
-      ...optionalHandle(e, 2), i32Const(spreadsheetElementOfInput(e, 2)), ...optionalHandle(e, 3), i32Const(spreadsheetElementOfInput(e, 3)),
-      ...e.entrada(4), ...e.entrada(6), ...e.entrada(7),
-    ], ["cell", "error"]);
-  },
-  "read-delimited-spreadsheet-vi": (e) =>
-    fileFunction(e, "file_read_spreadsheet", [
-      ...optionalHandle(e, 0), ...e.entrada(1), ...e.entrada(2), ...e.entrada(3), ...e.entrada(4), ...e.entrada(6), ...e.entrada(7),
-      i32Const(SPREADSHEET_ELEMENTS.indexOf(representacion(e.tOut(1).array) ?? e.tOut(1).array)),
-    ], ["cell", "cell", "cell", "i32", "boolean", "error"]),
+  "write-delimited-spreadsheet-vi": writeDelimitedSpreadsheet,
+  "read-delimited-spreadsheet-vi": readDelimitedSpreadsheet,
   // File Dialog (DT-069): the strings by handle (empty when unwired), its configuration as codes of FILE_DIALOG_CODES.
   "file-dialog": (e) => {
     const config = e.nodo.config ?? {};

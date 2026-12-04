@@ -407,11 +407,19 @@ Find and Replace).
    String To Array in `spreadsheet.rs` and `spreadsheet_exports.rs`, the end of line from the scheduler's header;
    `test/core/spreadsheet-library.test.mjs` checks them against `spreadsheet.mjs` on both engines (3300 random cases
    each in the long hunt; three planted faults caught). `engine-coverage`: 73 of 98 off JavaScript (67 inside). Not
-   done: Write and Read Delimited Spreadsheet still build their text in JavaScript (`file-io.mjs` with
-   `spreadsheet.mjs`), so the rules live twice until their text is computed inside and only the file is an import; a
-   width counts bytes where JavaScript counted UTF-16 units (non-ASCII widths unverified in LabVIEW); %t and %T trap
-   the Run where JavaScript threw. Next in `cad`: Write and Read Delimited Spreadsheet's text inside, then Format Into
-   String and Scan From String.*
+   done: a width counts bytes where JavaScript counted UTF-16 units (non-ASCII widths unverified in LabVIEW); %t and
+   %T trap the Run where JavaScript threw.
+   The same day, Write and Read Delimited Spreadsheet's text inside: the library writes Write's text into a cell of the
+   node (`delimited_text`, which also gives the data's element type for the error's source) and the import only writes
+   the file; Read's import reads the file and its rows as LabVIEW's steps do (rows, offset, max characters, the mark,
+   EOF?) into a 1D array of strings, and the library makes all rows and the first row of them
+   (`delimited_rows_to_array`). The JavaScript arrays of the spreadsheet functions left `runtime.mjs`; `spreadsheet.mjs`
+   keeps the row stepping and is the tests' reference for the rest. Four planted faults caught; the one about every
+   integer type formatted as I64 needed a new test (a negative I8 in %x, unverified in LabVIEW). Found and not fixed:
+   two timing tests on the virtual host failed once each under the whole suite's load and never alone or in 12
+   parallel runs (`stackless.test.mjs` "debugging turned on in the middle of a loop", `reference-traces.test.mjs`
+   "two loops whose waits end together"); Read's mark counts UTF-16 units of the decoded file, not bytes (unverified
+   with non-ASCII files). Next in `cad`: Format Into String and Scan From String.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

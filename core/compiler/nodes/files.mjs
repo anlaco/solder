@@ -32,16 +32,55 @@ const FILE_OUTPUT_BYTES = { refnum: 4, boolean: 4, i32: 4, size: 8 };
  * clump is parked, and they are left on the stack in that order.
  */
 export function fileFunction(node, importName, inputs, outputs) {
-  const places = outputs.map((kind) => (kind === "cell" ? node.celda() : kind === "error" ? node.bufer(clusterLayout(ERROR).tam) : node.bufer(FILE_OUTPUT_BYTES[kind])));
-  const load = (kind, place) => {
-    if (kind === "refnum" || kind === "boolean" || kind === "i32") return [i32Const(place), ins("i32.load")];
-    if (kind === "size") return [i32Const(place), ins("i64.load")];
-    return [i32Const(place)];
-  };
+  const places = outputPlaces(node, outputs);
+  return [...callFileImport(node, importName, inputs, places), ...outputs.flatMap((kind, index) => loadOutput(kind, places[index]))];
+}
+
+/** A place of its own for each output kind of `outputs`. */
+const outputPlaces = (node, outputs) => outputs.map((kind) => (kind === "cell" ? node.celda() : kind === "error" ? node.bufer(clusterLayout(ERROR).tam) : node.bufer(FILE_OUTPUT_BYTES[kind])));
+
+/** The call to the file import: its inputs, the error in, its outputs' places and the call chain. */
+const callFileImport = (node, importName, inputs, places) => [
+  ...inputs, ...node.entrada(node.cat.puertos(node.nodo).in.findIndex((port) => port.name === "error-in")),
+  ...places.map(i32Const), i32Const(node.chainIndex), ins("call", importIndex(importName)), ins("drop"),
+];
+
+/** An output left on the stack from its place: a number loaded, a cell's address as it is. */
+function loadOutput(kind, place) {
+  if (kind === "refnum" || kind === "boolean" || kind === "i32") return [i32Const(place), ins("i32.load")];
+  if (kind === "size") return [i32Const(place), ins("i64.load")];
+  return [i32Const(place)];
+}
+
+/**
+ * Write Delimited Spreadsheet (DT-067 §9, DT-120): the runtime library writes the text into a cell of the node and gives
+ * the data's element type, which the import, the file alone, takes for its error source. The instance follows the
+ * data: 1D data's type when it is wired, the 2D's otherwise (measured: 1D wins when not empty).
+ */
+export function writeDelimitedSpreadsheet(node) {
+  const text = node.celda();
+  const instanceData = node.cableada(3) ? 3 : 2;
+  const computeText = [
+    i32Const(text), ...delimitedWriteFormat(node, instanceData),
+    ...optionalHandle(node, 2), i32Const(spreadsheetElementOfInput(node, 2)), ...optionalHandle(node, 3), i32Const(spreadsheetElementOfInput(node, 3)),
+    ...node.entrada(6), ...node.entrada(7), callRuntimeLibrary("delimited_text"),
+  ];
+  return fileFunction(node, "file_write_spreadsheet", [...optionalHandle(node, 0), i32Const(text), ...computeText, ...node.entrada(4)], ["cell", "error"]);
+}
+
+/**
+ * Read Delimited Spreadsheet (DT-067 §9, DT-120): the import reads the file's rows into a cell of the node, as LabVIEW's
+ * steps read them (with the mark and EOF?); the runtime library makes the arrays of them. Its outputs in the catalog's
+ * order: new file path, all rows, first row, mark after read, EOF?, error out.
+ */
+export function readDelimitedSpreadsheet(node) {
+  const [newPath, rows, mark, endOfFile, error] = outputPlaces(node, ["cell", "cell", "i32", "boolean", "error"]);
+  const [allRows, firstRow] = [node.celda(), node.celda()];
+  const element = SPREADSHEET_ELEMENTS.indexOf(representacion(node.tOut(1).array) ?? node.tOut(1).array);
   return [
-    ...inputs, ...node.entrada(node.cat.puertos(node.nodo).in.findIndex((port) => port.name === "error-in")),
-    ...places.map(i32Const), i32Const(node.chainIndex), ins("call", importIndex(importName)), ins("drop"),
-    ...outputs.flatMap((kind, index) => load(kind, places[index])),
+    ...callFileImport(node, "file_read_spreadsheet", [...optionalHandle(node, 0), ...node.entrada(2), ...node.entrada(3), ...node.entrada(4)], [newPath, rows, mark, endOfFile, error]),
+    i32Const(allRows), i32Const(firstRow), ...node.entrada(1), i32Const(rows), ...node.entrada(7), ...node.entrada(6), i32Const(element), callRuntimeLibrary("delimited_rows_to_array"),
+    ...[["cell", newPath], ["cell", allRows], ["cell", firstRow], ["i32", mark], ["boolean", endOfFile], ["error", error]].flatMap(([kind, place]) => loadOutput(kind, place)),
   ];
 }
 
