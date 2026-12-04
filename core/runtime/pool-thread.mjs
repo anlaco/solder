@@ -11,7 +11,7 @@ import { NO_DEBUG_VALUE, createHostFunctions, debugValueReader, millisecondTimer
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
 import { engineNamed } from "./engines.mjs";
 import { VISA_FUNCTION_NAMES } from "./instrument-io.mjs";
-import { FILE_FUNCTION_NAMES } from "./file-io.mjs";
+import { FILE_FUNCTION_NAMES } from "./file-requests.mjs";
 import { PROPERTY_NODE_FUNCTION_NAMES } from "./property-node.mjs";
 import { CALL_LIBRARY_FUNCTION_NAMES } from "./call-library.mjs";
 
@@ -40,7 +40,6 @@ function runThread(engine, { forThreads, thread, compilado, pathRules }, port) {
   let exports = null;
   const memory = engine.memoryOnThread(forThreads);
   const host = createHostFunctions({ compilado, pathRules, memory, exports: () => exports });
-  const { math } = host;
   // An external wait (a dialog, the debugger, an instrument) parks the clump that asked for it; the
   // coordinator answers it and wakes the clump with the answer.
   const askCoordinator = (name) => (...args) => {
@@ -68,7 +67,7 @@ function runThread(engine, { forThreads, thread, compilado, pathRules }, port) {
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, askCoordinator(name)]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   try {
-    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, math, dep, io, glb });
+    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, dep, io, glb });
     return { status: exports.run_thread(thread, BLOCKING) };
   } catch (error) {
     return { error: { message: error.message, abortado: !!error.abortado } };

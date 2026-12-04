@@ -49,7 +49,7 @@ export const NODE_EMITTERS = {
   "machine-epsilon": () => [ins("f64.const", Number.EPSILON)],
   ...Object.fromEntries(Object.entries(CONSTANTES_MATEMATICAS).map(([n, k]) => [n, () => [ins("f64.const", k.valor)]])),
   "not-a-number": () => [ins("f64.const", NaN)],
-  "random-number": () => [ins("call", importIndex("random"))],
+  "random-number": () => [callScheduler("random_number")],
   // Cadenas (DT-042): la constantOf vive en la zona estática; las demás escriben en su celda.
   "str-const": (e) => [ins("i32.const", e.cadena(e.nodo.config?.value ?? ""))],
   "string-length": (e) => [...e.entrada(0), callMemory("longitud")],
@@ -168,21 +168,21 @@ export const NODE_EMITTERS = {
   "vi-server-reference": (e) => [i32Const(refnumOfClass(e.nodo.config?.type?.refnum ?? OVI_CLASS))],
   // The file functions (DT-067 §7), by the catalog's index. A wired prompt is the title of the dialog of an unwired path.
   "open-create-replace-file": (e) =>
-    fileFunction(e, "file_open", [...optionalHandle(e, 0), ...(e.cableada(1) ? e.entrada(1) : [i32Const(0)]), i32Const(e.cableada(1) ? 1 : 0), ...e.entrada(2), ...e.entrada(3)], ["refnum", "boolean", "error"]),
-  "close-file": (e) => fileFunction(e, "file_close", e.entrada(0), ["cell", "error"]),
+    fileFunction(e, "open", [...optionalHandle(e, 0), ...(e.cableada(1) ? e.entrada(1) : [i32Const(0)]), i32Const(e.cableada(1) ? 1 : 0), ...e.entrada(2), ...e.entrada(3)], ["refnum", "boolean", "error"]),
+  "close-file": (e) => fileFunction(e, "close", e.entrada(0), ["cell", "error"]),
   "write-to-text-file": (e) =>
-    fileFunction(e, "file_write_text", [...optionalHandle(e, 0), ...fileInput(e, 1), ...e.entrada(2), i32Const(esArray(e.tIn(2)) ? 1 : 0), i32Const(e.nodo.config?.["convert-eol"] ?? true ? 1 : 0)], ["refnum", "boolean", "error"]),
+    fileFunction(e, "write_text", [...optionalHandle(e, 0), ...fileInput(e, 1), ...e.entrada(2), i32Const(esArray(e.tIn(2)) ? 1 : 0), i32Const(e.nodo.config?.["convert-eol"] ?? true ? 1 : 0)], ["refnum", "boolean", "error"]),
   "read-from-text-file": (e) =>
-    fileFunction(e, "file_read_text", [...optionalHandle(e, 0), ...fileInput(e, 1), ...e.entrada(2), i32Const(readMode(e)), i32Const(e.nodo.config?.["convert-eol"] ?? true ? 1 : 0)], ["refnum", "cell", "boolean", "error"]),
+    fileFunction(e, "read_text", [...optionalHandle(e, 0), ...fileInput(e, 1), ...e.entrada(2), i32Const(readMode(e)), i32Const(e.nodo.config?.["convert-eol"] ?? true ? 1 : 0)], ["refnum", "cell", "boolean", "error"]),
   "delete": (e) =>
-    fileFunction(e, "file_delete", [...optionalHandle(e, 0), ...(e.cableada(1) ? e.entrada(1) : [i32Const(0)]), i32Const(e.cableada(1) ? 1 : 0), ...e.entrada(2), ...e.entrada(3)], ["cell", "boolean", "error"]),
-  "get-file-size": (e) => fileFunction(e, "file_size", [...e.entrada(0), i32Const(e.logicalTIn(0) === PATH ? 1 : 0)], ["refnum", "size", "error"]),
+    fileFunction(e, "delete", [...optionalHandle(e, 0), ...(e.cableada(1) ? e.entrada(1) : [i32Const(0)]), i32Const(e.cableada(1) ? 1 : 0), ...e.entrada(2), ...e.entrada(3)], ["cell", "boolean", "error"]),
+  "get-file-size": (e) => fileFunction(e, "size", [...e.entrada(0), i32Const(e.logicalTIn(0) === PATH ? 1 : 0)], ["refnum", "size", "error"]),
   "write-delimited-spreadsheet-vi": writeDelimitedSpreadsheet,
   "read-delimited-spreadsheet-vi": readDelimitedSpreadsheet,
   // File Dialog (DT-069): the strings by handle (empty when unwired), its configuration as codes of FILE_DIALOG_CODES.
   "file-dialog": (e) => {
     const config = e.nodo.config ?? {};
-    return fileFunction(e, "file_dialog", [
+    return fileFunction(e, "dialog", [
       ...optionalHandle(e, 0), ...e.entrada(1), ...e.entrada(3), ...e.entrada(4), ...e.entrada(5), ...e.entrada(6),
       i32Const(FILE_DIALOG_CODES.selection.indexOf(config.selection ?? "file")), i32Const(FILE_DIALOG_CODES.existence.indexOf(config.existence ?? "new-or-existing")), i32Const(config.multiple ? 1 : 0),
     ], ["cell", "boolean", "boolean", "error"]);
@@ -466,7 +466,7 @@ export const NODE_EMITTERS = {
     return [
       ...e.entrada(0), ...convertValue(e.tIn(0), "number"), ins("local.set", lo),
       ...e.entrada(1), ...convertValue(e.tIn(1), "number"), ins("local.set", hi),
-      ins("local.get", lo), ins("call", importIndex("random")), ins("local.get", hi), ins("local.get", lo), ins("f64.sub"), ins("f64.mul"), ins("f64.add"),
+      ins("local.get", lo), callScheduler("random_number"), ins("local.get", hi), ins("local.get", lo), ins("f64.sub"), ins("f64.mul"), ins("f64.add"),
       ...(isFloat(t) ? convertValue("number", t) : [ins("f64.floor"), ...convertValue("number", t)]),
     ];
   },

@@ -28,8 +28,8 @@ function partir(x) {
 /**
  * The functions of the Expression Node's context help, with their number of arguments. `wasm` is the instruction that
  * computes one; without it the runtime library computes it inside the module, correctly rounded (`fn_<name>`,
- * native/solder-library/src/math_exports.rs, DT-123), and `js` is the reference the tests and `evaluar` use; `host`
- * names the import of what only the computer gives (a random number). Measured in LabVIEW: sinc(x) = sin(x)/x; int
+ * native/solder-library/src/math_exports.rs, DT-123), and `js` is the reference the tests and `evaluar` use; `module`
+ * names a function every module carries (rand's generator, numeric-functions.mjs). Measured in LabVIEW: sinc(x) = sin(x)/x; int
  * rounds to even; intrz truncates; mod and rem both truncate, as `%`; getexp and getman split in base 2 (-2.5 → 1 and
  * -1.25).
  */
@@ -60,7 +60,7 @@ export const FUNCIONES = {
   max: { args: 2, wasm: "f64.max" },
   min: { args: 2, wasm: "f64.min" },
   mod: { args: 2, js: (x, y) => x % y },
-  rand: { args: 0, host: "random", js: Math.random },
+  rand: { args: 0, module: "random_number", js: Math.random },
   rem: { args: 2, js: (x, y) => x % y },
   sec: { args: 1, js: (x) => 1 / Math.cos(x) },
   sign: { args: 1, js: Math.sign },

@@ -22,6 +22,13 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   Spreadsheet compute their text and arrays inside too; only the file is left to the computer. So do Format Into
   String and Scan From String, with the source of their errors ("… (arg 2) in A.ovi->B.ovi"): no string function is
   computed in JavaScript any more.
+- Random Number, Random Number (Range) and the Expression Node's rand() are computed inside the compiled OVI by one
+  generator (SplitMix64) that the Run seeds from the computer's entropy, the same on every engine; two clumps on two
+  threads never draw the same number (DT-120 §3).
+- The file functions (Open/Create/Replace File, Close File, Write to and Read from Text File, Get File Size, Delete,
+  Write and Read Delimited Spreadsheet, File Dialog) are computed inside the compiled OVI by the runtime library, as
+  steps between requests the computer answers: open, read, write, close, a dialog (DT-125). Read Delimited
+  Spreadsheet's mark after read and max characters per row count bytes, as a LabVIEW string is bytes.
 - On wasmtime, a Run on the pool of threads could fail with "Offset is outside the bounds of the DataView" when a
   thread had grown the memory and the coordinator then read it, as the automatic error dialog does.
 - The Expression Node's mathematical functions (sin, cos, tan, their inverses and hyperbolic forms, exp, expm1, ln,

@@ -31,14 +31,17 @@ const PATH_FUNCTIONS = ["build_path", "strip_path", "path_to_string", "string_to
 const MOVED_INSIDE = {
   arr: ARRAY_FUNCTION_NAMES.filter((name) => name.startsWith("a_")),
   pth: PATH_FUNCTIONS.filter((name) => RUNTIME_LIBRARY.exports.has(name)),
-  // The Expression Node's functions and x ** y, the former `fn_<name>` and `pow` imports (DT-123).
-  // The string functions on bytes alone (native/solder-library/src/string_exports.rs).
+  // The string functions on bytes alone (native/solder-library/src/string_exports.rs),
   // and Number/String Conversion (number_exports.rs), whose offsets past come back in cells instead of `extra`, and the
   // spreadsheet strings (spreadsheet_exports.rs), and Format Into String and Scan From String (format_exports.rs).
   cad: ["sub", "reemplazar", "mayus", "minus", "invertir", "rotar", "recortar", "buscar", "cmp", "cmp_ci", "extra",
     "dec", "hex", "oct", "frac", "exp", "eng", "leer_dec", "leer_hex", "leer_oct", "leer_frac", "array_to_spreadsheet", "spreadsheet_to_array",
     "formatear", "escanear"],
-  math: [...Object.entries(FUNCIONES).filter(([, f]) => f.js && !f.host).map(([name]) => `fn_${name}`), "pow"],
+  // The Expression Node's functions and x ** y, the former `fn_<name>` and `pow` imports (DT-123), and Random Number's
+  // generator (numeric-functions.mjs), the former `random`.
+  // The file functions, computed inside the module as steps between the requests of `file_request` (DT-125).
+  io: ["file_open", "file_close", "file_write_text", "file_read_text", "file_size", "file_delete", "file_write_spreadsheet", "file_read_spreadsheet", "file_dialog"],
+  math: [...Object.entries(FUNCIONES).filter(([, f]) => f.js && !f.module).map(([name]) => `fn_${name}`), "pow", "random"],
 };
 
 /** Every import and every piece, native or bridged, with the counts by family; what moved inside counts as done. */

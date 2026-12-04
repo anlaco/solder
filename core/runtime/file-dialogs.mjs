@@ -33,6 +33,8 @@ const FUNCTION_DIALOGS = Object.freeze({
 /**
  * The dialog `functionName` asks for: `{ title, mode }`. `operation` is Open/Create/Replace File's; `prompt` is the
  * text of a wired prompt input, which is the title (measured), or `null` when it is unwired.
+ * @param {string} functionName
+ * @param {{ operation?: number, prompt?: string | null }} [options]
  */
 export function fileDialogOf(functionName, { operation, prompt = null } = {}) {
   const dialog = functionName === "Open/Create/Replace File" ? OPEN_CREATE_REPLACE_DIALOGS[operation] : FUNCTION_DIALOGS[functionName];

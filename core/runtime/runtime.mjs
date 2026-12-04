@@ -26,7 +26,7 @@ import { publishRunClock } from "./run-clock.mjs";
 import { PANEL_RECORD } from "../compiler/panel-memory.mjs";
 import { VISA_FUNCTION_NAMES, createVisaFunctions } from "./instrument-io.mjs";
 import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalStoreFor } from "./global-store.mjs";
-import { FILE_FUNCTION_NAMES, createFileFunctions } from "./file-io.mjs";
+import { FILE_FUNCTION_NAMES, createFileRequests } from "./file-requests.mjs";
 import { PROPERTY_NODE_FUNCTION_NAMES, createPropertyNodeFunction } from "./property-node.mjs";
 import { CALL_LIBRARY_FUNCTION_NAMES, createCallLibraryFunction } from "./call-library.mjs";
 
@@ -205,13 +205,11 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
     if (elemento) return leerArray(address, elemento, dims);
     return deWasm(atomicScalar(access, address, wasmTypeOf(tipo)), tipo);
   };
-  // Only a random number comes from the host: the mathematical functions are inside the module (DT-123).
-  const math = { random: Math.random };
   // A path's block, as the panel and the file functions read and write it (DT-067); the path functions themselves are
   // computed inside the module, by the runtime library (DT-121).
   const readPath = (handle) => decodePath(readBytes(handle));
   const writePath = (cell, path) => putBytes(cell, encodePath(path));
-  return { math, putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), textOf: leerCadena };
+  return { putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), textOf: leerCadena };
 }
 
 /** LabVIEW's error for a control's caption when it has none (measured on the Caption row; Caption.Text: unverified). */
@@ -242,6 +240,9 @@ export function windowlessPanel() {
   };
 }
 
+/** A seed for Random Number from the computer's entropy. */
+const randomSeed = () => crypto.getRandomValues(new BigUint64Array(1))[0];
+
 /**
  * Runs the compiled OVI. `valores` gives the value of each control by its node id; the caller may
  * change it while the OVI runs, and what changed reaches the panel's memory at the start of the next
@@ -270,6 +271,7 @@ export function windowlessPanel() {
  * - `engine`: "v8" or "wasmtime", the engine the module runs on (DT-114 §7); by default `SOLDER_ENGINE` in Node, else V8.
  * - `senal`: un AbortSignal; el Abort para el OVI aunque esté esperando, y la
  *   promesa se rechaza con un error `abortado`.
+ * - `randomSeed`: a BigInt that fixes Random Number's sequence; by default the computer's entropy.
  */
 export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const { bytes, controles, indicadores, clumps } = compilado;
@@ -280,7 +282,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const engine = await engineNamed(opciones.engine);
   const memory = engine.newMemory(compilado.memoryPages);
   const hostFunctions = createHostFunctions({ compilado, pathRules, memory, exports: () => ex });
-  const { math, putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
+  const { putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
   const access = memoryAccess(memory);
   const memoria = () => access.view();
   // The controls are records of the panel too: at the start of each turn, what the caller changed in
@@ -468,12 +470,12 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     return whenAnswered(opciones.alDialogoError?.({ ...err, mensaje: texto }), writeOutputs);
   };
   const { instrSession, instrIo, ...visaFunctions } = createVisaFunctions({ io: opciones.io, host: hostFunctions, memory, compilado });
-  const fileFunctions = createFileFunctions({ io: opciones.io, dialogs: opciones.dialogs, host: hostFunctions, memory, compilado, pathRules });
+  const fileFunctions = createFileRequests({ io: opciones.io, dialogs: opciones.dialogs, host: hostFunctions, memory });
   const propertyNodeFunction = createPropertyNodeFunction({ compilado, host: hostFunctions, memory, panel: runPanel(), instr: { session: instrSession, io: instrIo } });
   const callLibraryFunction = createCallLibraryFunction({ io: opciones.io, host: hostFunctions, memory, compilado, pathRules });
   const globalStore = compilado.globalItems?.length ? await globalStoreFor(opciones) : null;
   const globalFunctions = globalStore ? createGlobalFunctions({ store: globalStore, host: hostFunctions }) : {};
-  const externalWaits = { error_automatico: automaticErrorDialog, dialogo_error: errorHandlerDialog, ...visaFunctions, ...fileFunctions, ...propertyNodeFunction, ...callLibraryFunction, ...globalFunctions };
+  const externalWaits = { error_automatico: automaticErrorDialog, dialogo_error: errorHandlerDialog, ...visaFunctions, file_request: fileFunctions.file_request, ...propertyNodeFunction, ...callLibraryFunction, ...globalFunctions };
   // Debugging (DT-047): the hooks the compiled OVI calls while the debug flag is set.
   const readDebugValue = debugValueReader(compilado, { leerCadena, leerCluster, leerArray });
   const valorDepurado = (nodo, salida, valor) => {
@@ -501,11 +503,13 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
-  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, dep, math, io, glb });
+  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, dep, io, glb });
   ex.initialize();
   // Which system's path rules the runtime library reads them with: a datum of the Run (DT-120 §3).
   memoria().setInt32(SCHEDULER + HEADER.pathRules, pathRules === "windows" ? 1 : 0, true);
   memoria().setInt32(SCHEDULER + HEADER.decimalSeparator, separador.codePointAt(0), true);
+  // Random Number's seed, the computer's entropy unless the caller fixes it (DT-120 §3).
+  memoria().setBigUint64(SCHEDULER + HEADER.randomState, opciones.randomSeed ?? randomSeed(), true);
   restoreState(opciones.estado, bytes, ex.memoria);
   // A Run that was aborted left its parked clumps' frames behind: every clump starts afresh.
   for (const frame of compilado.frames ?? []) memoria().setInt32(frame, 0, true);

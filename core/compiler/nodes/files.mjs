@@ -1,6 +1,6 @@
-// Programming ▸ File I/O (DT-067, DT-069): the file functions, which wait for the disk, served by the same I/O as VISA
-// (core/runtime/file-io.mjs), and the spreadsheet functions on strings (DT-067 §9). Each file function's outputs get
-// places of their own, which the host writes while the clump is parked.
+// Programming ▸ File I/O (DT-067, DT-069): the file functions, computed inside the module by the runtime library as
+// steps between requests to the host (DT-125; core/runtime/file-requests.mjs answers them through the same I/O as
+// VISA), and the spreadsheet functions on strings (DT-067 §9). Each file function's outputs get places of their own.
 
 import { ERROR, NUMERICOS, PATH, dimensionsOf, representacion } from "../../model/types.mjs";
 import { importIndex } from "../host-imports.mjs";
@@ -22,28 +22,42 @@ export function spreadsheetCall(node, functionName, inputs, arrayType) {
   return [i32Const(cell), ...node.entrada(inputs[0]), ...node.entrada(inputs[1]), ...delimiter, i32Const(element), i32Const(dimensionsOf(arrayType)), callRuntimeLibrary(functionName), i32Const(cell)];
 }
 
-/** The bytes of each kind of place a file function's output takes, for those the host writes by address. */
+/** The bytes of each kind of place a file function's output takes, for those the library writes by address. */
 const FILE_OUTPUT_BYTES = { refnum: 4, boolean: 4, i32: 4, size: 8 };
 
+/** A file function's request record (DT-125): native/solder-library/src/file_record.rs `RECORD_BYTES`. */
+export const REQUEST_RECORD_BYTES = 144;
+
 /**
- * A file function (DT-067 §7): `inputs` is the code that leaves the host's arguments up to the error in,
- * and `outputs` the kinds of its outputs in the catalog's order ("refnum", "boolean", "size", "cell" for a
- * string, path or array, and "error"). Each output gets a place of its own, the host writes them while the
- * clump is parked, and they are left on the stack in that order.
+ * A file function (DT-067 §7, DT-125), computed inside the module: `file_<name>_begin(record, inputs…, error in,
+ * outputs…, chain index)` in the runtime library keeps its inputs in the node's request record and runs the first
+ * step; while a step answers that a request waits, the clump parks on `io.file_request(record)`, which the host
+ * answers, and then runs `file_<name>_step(record)`. `outputs` are the kinds of its outputs in the catalog's order
+ * ("refnum", "boolean", "size", "cell" for a string, path or array, and "error"); each gets a place of its own, and
+ * they are left on the stack in that order.
  */
-export function fileFunction(node, importName, inputs, outputs) {
+export function fileFunction(node, name, inputs, outputs) {
   const places = outputPlaces(node, outputs);
-  return [...callFileImport(node, importName, inputs, places), ...outputs.flatMap((kind, index) => loadOutput(kind, places[index]))];
+  return [...runFileSteps(node, name, inputs, places), ...outputs.flatMap((kind, index) => loadOutput(kind, places[index]))];
+}
+
+/** The steps of file function `name` over its inputs, its error in and its outputs' `places`, until they are done. */
+function runFileSteps(node, name, inputs, places) {
+  const record = node.bufer(REQUEST_RECORD_BYTES);
+  const waits = node.temporal("i32");
+  const errorIn = node.entrada(node.cat.puertos(node.nodo).in.findIndex((port) => port.name === "error-in"));
+  return [
+    i32Const(record), ...inputs, ...errorIn, ...places.map(i32Const), i32Const(node.chainIndex), callRuntimeLibrary(`file_${name}_begin`), ins("local.set", waits),
+    ins("block"), ins("loop"),
+    ins("local.get", waits), ins("i32.eqz"), ins("br_if", 1),
+    i32Const(record), ins("call", importIndex("file_request")), ins("drop"),
+    i32Const(record), callRuntimeLibrary(`file_${name}_step`), ins("local.set", waits),
+    ins("br", 0), ins("end"), ins("end"),
+  ];
 }
 
 /** A place of its own for each output kind of `outputs`. */
 const outputPlaces = (node, outputs) => outputs.map((kind) => (kind === "cell" ? node.celda() : kind === "error" ? node.bufer(clusterLayout(ERROR).tam) : node.bufer(FILE_OUTPUT_BYTES[kind])));
-
-/** The call to the file import: its inputs, the error in, its outputs' places and the call chain. */
-const callFileImport = (node, importName, inputs, places) => [
-  ...inputs, ...node.entrada(node.cat.puertos(node.nodo).in.findIndex((port) => port.name === "error-in")),
-  ...places.map(i32Const), i32Const(node.chainIndex), ins("call", importIndex(importName)), ins("drop"),
-];
 
 /** An output left on the stack from its place: a number loaded, a cell's address as it is. */
 function loadOutput(kind, place) {
@@ -65,7 +79,7 @@ export function writeDelimitedSpreadsheet(node) {
     ...optionalHandle(node, 2), i32Const(spreadsheetElementOfInput(node, 2)), ...optionalHandle(node, 3), i32Const(spreadsheetElementOfInput(node, 3)),
     ...node.entrada(6), ...node.entrada(7), callRuntimeLibrary("delimited_text"),
   ];
-  return fileFunction(node, "file_write_spreadsheet", [...optionalHandle(node, 0), i32Const(text), ...computeText, ...node.entrada(4)], ["cell", "error"]);
+  return fileFunction(node, "write_spreadsheet", [...optionalHandle(node, 0), i32Const(text), ...computeText, ...node.entrada(4)], ["cell", "error"]);
 }
 
 /**
@@ -78,7 +92,7 @@ export function readDelimitedSpreadsheet(node) {
   const [allRows, firstRow] = [node.celda(), node.celda()];
   const element = SPREADSHEET_ELEMENTS.indexOf(representacion(node.tOut(1).array) ?? node.tOut(1).array);
   return [
-    ...callFileImport(node, "file_read_spreadsheet", [...optionalHandle(node, 0), ...node.entrada(2), ...node.entrada(3), ...node.entrada(4)], [newPath, rows, mark, endOfFile, error]),
+    ...runFileSteps(node, "read_spreadsheet", [...optionalHandle(node, 0), ...node.entrada(2), ...node.entrada(3), ...node.entrada(4)], [newPath, rows, mark, endOfFile, error]),
     i32Const(allRows), i32Const(firstRow), ...node.entrada(1), i32Const(rows), ...node.entrada(7), ...node.entrada(6), i32Const(element), callRuntimeLibrary("delimited_rows_to_array"),
     ...[["cell", newPath], ["cell", allRows], ["cell", firstRow], ["i32", mark], ["boolean", endOfFile], ["error", error]].flatMap(([kind, place]) => loadOutput(kind, place)),
   ];

@@ -50,9 +50,10 @@ export const HEADER = {
   lockCount: 96, pathRules: 100, decimalSeparator: 120, // for the runtime library (DT-120 §3): Windows' path rules 1, POSIX's 0; a code point
   clockOrigin: 104, virtualNow: 112, // F64s: the clock of Rust's `tiempo` (DT-116 §10, run-clock.mjs, clocks.rs)
   callChain: 124, // the call chain's table, for the sources of errors raised inside the module (call-chain.mjs)
+  randomState: 128, // I64: Random Number's state, seeded by the host (DT-120 §3, numeric-functions.mjs)
 };
 /** The header's bytes: from SCHEDULER up to the runtime library's static data (library-join.mjs, LIBRARY_BASE). */
-export const HEADER_BYTES = 128;
+export const HEADER_BYTES = 136;
 
 
 // ——— A clump's record ———

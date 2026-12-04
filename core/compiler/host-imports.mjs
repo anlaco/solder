@@ -14,8 +14,6 @@
 export const HOST_IMPORTS = [
   // Every string function is the runtime library's, inside the module (native/solder-library, DT-120): no `cad` import
   // is left.
-  // A random number, from the computer; the mathematical functions are the runtime library's (DT-123).
-  { modulo: "math", nombre: "random", params: [], results: ["f64"] },
   // The millisecond timer (U32), the Run's clock for timers (the host's, virtual in the reference
   // traces) and the real clock in milliseconds for the budget of a loop's iterations. The waits,
   // yields, subplans and subOVI turns are the module's own scheduler (pool-scheduler.mjs).
@@ -42,21 +40,9 @@ export const HOST_IMPORTS = [
   { modulo: "io", nombre: "visa_write", params: ["i32", "i32", "i32", "i32", "i32", "i32", "i32"], results: ["i32"] },
   { modulo: "io", nombre: "visa_read", params: ["i32", "i32", "i32", "i32", "i32", "i32", "i32", "i32"], results: ["i32"] },
   { modulo: "io", nombre: "visa_close", params: ["i32", "i32", "i32", "i32"], results: ["i32"] },
-  // The file functions (DT-067 §7), external waits like VISA's (core/runtime/file-io.mjs). By value or
-  // handle the inputs and whether the file is a path and is wired, then the error in by address, the
-  // outputs' places and the call chain's index.
-  { modulo: "io", nombre: "file_open", params: Array(11).fill("i32"), results: ["i32"] },
-  { modulo: "io", nombre: "file_close", params: Array(5).fill("i32"), results: ["i32"] },
-  { modulo: "io", nombre: "file_write_text", params: Array(13).fill("i32"), results: ["i32"] },
-  { modulo: "io", nombre: "file_read_text", params: Array(14).fill("i32"), results: ["i32"] },
-  { modulo: "io", nombre: "file_size", params: Array(7).fill("i32"), results: ["i32"] },
-  { modulo: "io", nombre: "file_delete", params: Array(11).fill("i32"), results: ["i32"] },
-  // Write and Read Delimited Spreadsheet (DT-067 §9): only the file; the module computes the text it writes and the
-  // arrays of the rows it reads (native/solder-library/src/spreadsheet_exports.rs, DT-120).
-  { modulo: "io", nombre: "file_write_spreadsheet", params: Array(9).fill("i32"), results: ["i32"] },
-  { modulo: "io", nombre: "file_read_spreadsheet", params: Array(12).fill("i32"), results: ["i32"] },
-  // File Dialog (DT-069): its inputs, its configuration as codes, the error in, its outputs' places, the chain.
-  { modulo: "io", nombre: "file_dialog", params: Array(16).fill("i32"), results: ["i32"] },
+  // One request of a file function computed inside the module (DT-125): the node's request record, which says what to
+  // do and where the host writes its answer (native/solder-library/src/file_record.rs, core/runtime/file-requests.mjs).
+  { modulo: "io", nombre: "file_request", params: ["i32"], results: ["i32"] },
   // The Property Node (DT-072): its index in `propertyNodes`, its rows' records, the reference in (0 for an implicit
   // node), the error in, the reference out's and the error out's places and the call chain's index. The host runs
   // the rows top to bottom and writes what they read.
@@ -77,4 +63,4 @@ export const importIndex = (name) => HOST_IMPORTS.findIndex((hostImport) => host
  * The imports that may park the clump that calls them (DT-063 §8): the dialogs, the debugger, VISA and files, which wait
  * for the outside; and the store of globals, which a page's engine reaches through the I/O process (DT-116 §4).
  */
-export const PARKING_IMPORT_INDICES = ["nodo", "error_automatico", "dialogo_error", "visa_open", "visa_write", "visa_read", "visa_close", "file_open", "file_close", "file_write_text", "file_read_text", "file_size", "file_delete", "file_write_spreadsheet", "file_read_spreadsheet", "file_dialog", "property_node", "call_library", "global_read", "global_write", "global_init"].map(importIndex);
+export const PARKING_IMPORT_INDICES = ["nodo", "error_automatico", "dialogo_error", "visa_open", "visa_write", "visa_read", "visa_close", "file_request", "property_node", "call_library", "global_read", "global_write", "global_init"].map(importIndex);

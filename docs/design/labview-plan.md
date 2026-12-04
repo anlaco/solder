@@ -439,6 +439,23 @@ Find and Replace).
    measured, as DT-122 did for Number/String Conversion); a set beginning with `]` is a literal `]` here, where
    JavaScript's regular expression read it otherwise (unverified in LabVIEW); widths count bytes; %t and %T trap.
    Next: the clocks, the debugger and the files answered in Rust, then the pieces of a Run.*
+   *2026-12-04, `math.random` inside the module: a SplitMix64 generator emitted by the compiler
+   (`core/compiler/numeric-functions.mjs` `random_number`), its state an I64 of the scheduler's header
+   (`HEADER.randomState`, the header now 136 bytes and LIBRARY_BASE 280) seeded by the host from the computer's entropy,
+   or by `randomSeed` in a test; taken with one `i64.atomic.rmw.add`, so two threads never share a number.
+   `test/core/random-number.test.mjs` pins it against SplitMix64's definition on both engines. Not LabVIEW's sequence,
+   which is not known. Then the files inside the module (DT-125): each file function is a `file_<name>_begin` and
+   `file_<name>_step` of the runtime library (`file_record.rs`, `file_common.rs`, `file_size_close.rs`,
+   `file_open_delete.rs`, `file_text.rs`, `file_delimited.rs`, `file_dialog.rs`) over a request record of the node;
+   between steps the clump parks on `io.file_request`, which `core/runtime/file-requests.mjs` answers through `io` and
+   the dialogs. `core/runtime/file-io.mjs` is gone; Read Delimited Spreadsheet's rows are read on bytes
+   (`delimited_rows.rs`, its measured cases moved from `spreadsheet.test.mjs` to Rust). The existing file tests pin
+   the behaviour (seven planted faults; two were not caught, an integer instance in Write Delimited's source and Get
+   File Size's Not A Refnum on a closed refnum, and gained an assertion each). `engine-coverage`: 85 of 99 off
+   JavaScript (79 inside). Not done: `io.file_request` is still answered by JavaScript on wasmtime (the disk itself is
+   the addon's Rust); a native import that parks comes with the pieces of a Run. Read Delimited's mark counts bytes
+   where JavaScript counted UTF-16 units (unverified with non-ASCII files). Next: VISA, the Property Node, Call
+   Library Function, the dialogs and the debugger, then the pieces of a Run.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

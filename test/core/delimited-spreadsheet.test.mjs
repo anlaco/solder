@@ -108,6 +108,9 @@ test("§7 and Q3: a missing folder is error 7 through LabVIEW's subOVIs; an unwi
   const out = await run(writer(), { file: pathOf(name), data: [[1]] });
   assert.deepEqual(out.error, { status: true, code: 7, source: `Open/Create/Replace File in Write Spreadsheet String.vi->Write Delimited Spreadsheet (DBL).vi<APPEND>\n${name}` });
   assert.equal(existsSync(name), false);
+  // An integer array's instance is I64 (measured with I32).
+  const integers = await run(writer({ twoD: { array: "i32", dims: 2 } }), { file: pathOf(name), data: [[1]] });
+  assert.equal(integers.error.source, `Open/Create/Replace File in Write Spreadsheet String.vi->Write Delimited Spreadsheet (I64).vi<APPEND>\n${name}`);
   const cancelled = await run(writer({ pathWired: false }), { data: [[1]] });
   assert.deepEqual(cancelled.error, { status: true, code: 43, source: "Open/Create/Replace File in Write Spreadsheet String.vi->Write Delimited Spreadsheet (DBL).vi" });
 });

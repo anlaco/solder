@@ -45,7 +45,14 @@ pub unsafe fn pass_on(outgoing: u32, incoming: u32) {
 /// Writes an error of `code` into `outgoing`, its source naming the function (`function_name`, a string's cell), the
 /// row `arg` (1-based) when it is about one, and the OVIs from the one at `chain_index` up to the top level.
 pub unsafe fn raise(outgoing: u32, code: i32, function_name: u32, arg: Option<usize>, chain_index: i32) {
-    let mut source = unsafe { block_bytes(function_name) }.to_vec();
+    let source = unsafe { source_of(block_bytes(function_name), arg, chain_index) };
+    unsafe { write(outgoing, true, code, &source) };
+}
+
+/// A function's error source: its name, the row it is about and the OVIs it ran in,
+/// "Format Into String (arg 2) in Parse Reply.ovi->Instrument Protocol.ovi".
+pub unsafe fn source_of(function_name: &[u8], arg: Option<usize>, chain_index: i32) -> Vec<u8> {
+    let mut source = function_name.to_vec();
     if let Some(arg) = arg {
         source.extend_from_slice(b" (arg ");
         source.extend(decimal(arg as u64));
@@ -56,16 +63,37 @@ pub unsafe fn raise(outgoing: u32, code: i32, function_name: u32, arg: Option<us
         source.extend_from_slice(b" in ");
         source.extend(chain);
     }
+    source
+}
+
+/// The error cluster's code.
+pub unsafe fn code(cluster: u32) -> i32 {
+    unsafe { word(cluster as usize + CODE) as i32 }
+}
+
+/// Writes an error cluster into `outgoing`.
+pub unsafe fn write(outgoing: u32, status: bool, code: i32, source: &[u8]) {
     let outgoing = outgoing as usize;
     unsafe {
-        *((outgoing + STATUS) as *mut u32) = 1;
+        *((outgoing + STATUS) as *mut u32) = u32::from(status);
         *((outgoing + CODE) as *mut i32) = code;
-        write_block((outgoing + SOURCE) as u32, &source);
+        write_block((outgoing + SOURCE) as u32, source);
+    }
+}
+
+/// What a function that raised nothing hands on: a warning that came in, else no error at all (its source dropped).
+pub unsafe fn pass_warning(outgoing: u32, incoming: u32) {
+    unsafe {
+        if code(incoming) != 0 {
+            pass_on(outgoing, incoming);
+        } else {
+            write(outgoing, false, 0, b"");
+        }
     }
 }
 
 /// The names of the OVIs from the one at `index` up to the top level, joined by "->"; an unnamed one is left out.
-unsafe fn call_chain(index: usize) -> Vec<u8> {
+pub unsafe fn call_chain(index: usize) -> Vec<u8> {
     let table = unsafe { word(CALL_CHAIN_ADDRESS) } as usize;
     let mut names: Vec<&[u8]> = Vec::new();
     let mut at = index;

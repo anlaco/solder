@@ -6435,3 +6435,47 @@ ran, never by the real clock: the virtual host's trace is the same in every run.
 
 - A module driven without the runtime (some tests call `prepare_run` themselves) reads a `virtualNow` of 0, not NaN, and
   so times its budget as the virtual host does, as Rust's `ahora` already took it for virtual time.
+
+## DT-125
+
+**A file function is computed inside the module, by the runtime library, as a sequence of steps; between two steps the
+clump parks on one request to the host, `io.file_request`, which does one thing on the disk or asks the user one
+thing. The host keeps only those requests.**
+
+- **Status:** Accepted on 2026-12-04 by the developer ("Sí, opción A", to the main session's choice between this and
+  porting `core/runtime/file-io.mjs` to Rust as it is). Being built.
+- **Why:** [DT-120](#dt-120) leaves files to the host because they talk to the computer, but most of what the file
+  imports did was computing: reading their arguments, a Solder path into the system's name of the file and back, the
+  measured error sources, the outputs written on each path of each function, Read Delimited Spreadsheet's row steps.
+  In the host that work would be written twice (JavaScript for V8, Rust for wasmtime and the Solder Runtime) and kept
+  equal; inside the module it is written once and gives the same on every engine. The disk itself was already Rust
+  (`native/solder-io/src/files.rs`).
+
+### Decision
+
+1. **The requests** are what only the computer or the user can do: open a file by its system name with an operation and
+   access, close, write bytes, write lines, read bytes, read a line, read lines, get the size, move to the end, delete,
+   give the name of an open refnum, choose a file in a function's dialog, confirm a replace or a delete, and show File
+   Dialog. Each travels in a **request record** of the node (its place, as its outputs have): the request's code, its
+   numbers and the cells of its texts, and below them the answer the host writes back (an error code, a refnum, a
+   size, a Boolean, a text or a list of texts).
+2. **The compiled node** is a loop: `file_<function>_begin(record, inputs…, error in, outputs…, chain index)` stores its
+   inputs in the record and runs the first step; while a step answers that a request waits, the clump calls
+   `io.file_request(record)`, a parking import, and then `file_<function>_step(record)`. The step's state lives in the
+   record, not on the stack, so a clump parked between two steps holds nothing of Rust's.
+3. **Inside the module:** the paths and their rules, which error and source each case gives (with the call chain,
+   `error_out.rs`), every output, and Read Delimited Spreadsheet's rows, mark and EOF?, read on bytes as a LabVIEW
+   string is.
+4. **In the host:** the disk through `io` (the addon in Node, the editor's I/O process in Electron) and the dialogs,
+   whose words the host writes (`core/runtime/file-dialogs.mjs`); the request names the function whose dialog it is.
+   The host also keeps which files the Run opened, from its open and close requests, and closes them when the Run
+   ends (measured, DT-067): they are the computer's, not the diagram's.
+5. **Built in stages**, each one green: the record, the import and the loop with Close File and Get File Size first;
+   then Open/Create/Replace File and Delete; Write to and Read from Text File; the Delimited functions; File Dialog.
+   The JavaScript of each function leaves `file-io.mjs` when its stage lands. The tests check the new path against
+   the measured behaviour the existing tests already pin.
+
+### Open
+
+- `io.file_request` is still answered by JavaScript on wasmtime, which hands the disk to the addon's Rust: answering it
+  in the engine needs a native import that parks, which comes with the pieces of a Run.

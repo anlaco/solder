@@ -4,18 +4,17 @@
 
 import { esEntero } from "../../model/types.mjs";
 import { FUNCIONES, analizar } from "../expression-parser.mjs";
-import { importIndex } from "../host-imports.mjs";
-import { callRuntimeLibrary } from "../runtime-functions.mjs";
+import { callRuntimeLibrary, callScheduler } from "../runtime-functions.mjs";
 import { ins } from "../instructions.mjs";
 import { convertValue } from "../wasm-types.mjs";
 
 const BINARY_INSTRUCTIONS = { "+": "f64.add", "-": "f64.sub", "*": "f64.mul", "/": "f64.div" };
 
 /** The instructions of one expression tree over `variable`, the local that holds x. */
-/** The call of an Expression Node function: its instruction, the host's import or the runtime library's function. */
+/** The call of an Expression Node function: its instruction, a function of the module's own or the runtime library's. */
 function functionCall(builtIn, name) {
   if (builtIn.wasm) return ins(builtIn.wasm);
-  return builtIn.host ? ins("call", importIndex(builtIn.host)) : callRuntimeLibrary(`fn_${name}`);
+  return builtIn.module ? callScheduler(builtIn.module) : callRuntimeLibrary(`fn_${name}`);
 }
 
 function emitTree(tree, variable) {

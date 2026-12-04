@@ -8,6 +8,7 @@
 extern crate alloc;
 
 pub mod decimal;
+pub mod delimited_rows;
 #[cfg(target_arch = "wasm32")]
 pub mod error_out;
 pub mod format;
@@ -29,6 +30,20 @@ pub mod spreadsheet_exports;
 pub mod format_exports;
 #[cfg(target_arch = "wasm32")]
 pub mod string_exports;
+#[cfg(target_arch = "wasm32")]
+pub mod file_record;
+#[cfg(target_arch = "wasm32")]
+pub mod file_common;
+#[cfg(target_arch = "wasm32")]
+pub mod file_size_close;
+#[cfg(target_arch = "wasm32")]
+pub mod file_open_delete;
+#[cfg(target_arch = "wasm32")]
+pub mod file_text;
+#[cfg(target_arch = "wasm32")]
+pub mod file_delimited;
+#[cfg(target_arch = "wasm32")]
+pub mod file_dialog;
 
 /// A panic in the library traps the Run, as a trap of the module does: no message, which would pull in formatting.
 #[cfg(target_arch = "wasm32")]

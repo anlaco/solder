@@ -379,13 +379,17 @@ test("Get File Size by path opens the file, with LabVIEW's codes for what it can
   }
 });
 
-test("Get File Size of a closed refnum is error 1 with no file in its source", async () => {
+test("Get File Size of a closed refnum is error 1 with no file in its source, and gives Not A Refnum", async () => {
   const name = newFile("hello");
   const vi = buildOVI(CAT, (b) => {
     b.node("file", "path-control");
     b.node("open", "open-create-replace-file");
     b.node("close", "close-file");
     b.node("size", "get-file-size");
+    b.node("refnumGone", "not-a-number-path-refnum");
+    b.node("gone", "bool-indicator");
+    b.wire("size.refnum-out", "refnumGone.number");
+    b.wire("refnumGone.result", "gone.value");
     errorIndicator(b, "sizeError");
     b.wire("file.result", "open.file-path");
     b.wire("open.refnum-out", "close.refnum");
@@ -395,6 +399,7 @@ test("Get File Size of a closed refnum is error 1 with no file in its source", a
   });
   const shown = await run(vi, { file: pathFromText(name) });
   assert.deepEqual(shown.sizeError, { status: true, code: 1, source: "Get File Size" });
+  assert.equal(shown.gone, true, "a refnum that is not open gives Not A Refnum (measured)");
 });
 
 /** Delete of the path control "file", with the Booleans given. */
