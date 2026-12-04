@@ -69,3 +69,29 @@ test("Wait Until Next ms Multiple resumes on the multiples of the virtual clock"
     ["multiple=100", "plain=150", "multiple=200", "plain=300", "multiple=300"],
   );
 });
+
+// The virtual host's trace never depends on the real clock (DT-124): a loop's budget of iterations is timed by a clock
+// of the Run's own on it, so a stall of the process (a garbage collection, the system taking the CPU) at any moment
+// changes nothing. Here the real clock is replaced by one that moves 1 ms at each reading, so that it is the same in
+// every run, and jumps once; before DT-124 the jump at its 3rd reading put b=30 before a=30. The real clock is
+// JavaScript's on V8; on wasmtime Rust reads its own, which this does not reach.
+test("a stall of the real clock at any moment leaves the trace of two tied loops as it was (DT-124)", async () => {
+  const READING_MS = 1;
+  const STALL_MS = 20;
+  const READINGS_TRIED = 12;
+  const realNow = performance.now.bind(performance);
+  const expected = ["a=10", "b=10", "a=20", "b=20", "a=30", "b=30"];
+  try {
+    for (let stalledReading = 1; stalledReading <= READINGS_TRIED; stalledReading++) {
+      let readings = 0;
+      let clock = 0;
+      performance.now = () => {
+        clock += READING_MS + (++readings === stalledReading ? STALL_MS : 0);
+        return clock;
+      };
+      assert.deepEqual(await traceOf({ a: { count: 3, ms: 10 }, b: { count: 3, ms: 10 } }), expected, `stalled at reading ${stalledReading}`);
+    }
+  } finally {
+    performance.now = realNow;
+  }
+});

@@ -20,6 +20,7 @@
 // each module: the functions are the same in every module.
 
 import { HEAP_LOCK, SCHEDULER } from "./linear-memory.mjs";
+import { loopBudgetFunctions } from "./loop-budget.mjs";
 
 // ——— The header (offsets from SCHEDULER) ———
 export const HEADER = {
@@ -49,6 +50,9 @@ export const HEADER = {
   lockCount: 96, pathRules: 100, decimalSeparator: 120, // for the runtime library (DT-120 §3): Windows' path rules 1, POSIX's 0; a code point
   clockOrigin: 104, virtualNow: 112, // F64s: the clock of Rust's `tiempo` (DT-116 §10, run-clock.mjs, clocks.rs)
 };
+/** The header's bytes: from SCHEDULER up to the runtime library's static data (library-join.mjs, LIBRARY_BASE). */
+export const HEADER_BYTES = 128;
+
 
 // ——— A clump's record ———
 export const CLUMP_BYTES = 72;
@@ -86,11 +90,6 @@ export const PARK_KIND = { none: 0, yield: 1, timer: 2, lock: 3, join: 4, extern
 /** What `run_thread` returns: the state of the Run when it is over, or how the call ended. */
 export const RUN_STATUS = { running: 0, done: 1, aborted: 2, deadlock: 3, stepped: 4, idle: 5 };
 
-// A loop yields its turn every ~8 ms, and its budget of iterations is adjusted so that it calls
-// every ~1 ms (DT-041).
-const YIELD_EVERY_MS = 8;
-const MOST_ITERATIONS = 1 << 24;
-const SHORTEST_ELAPSED_MS = 0.001;
 const NANOSECONDS_PER_MS = 1e6;
 const WAKE_EVERY_THREAD = 0x7fffffff;
 const NONE = -1;
@@ -111,6 +110,8 @@ const loadHeader = (field) => [k(0), ins("i32.atomic.load", header(field))];
 const storeHeader = (field, value) => [k(0), ...value, ins("i32.atomic.store", header(field))];
 /** Adds `delta` to a field of the header and leaves its value from before. */
 const addHeader = (field, delta) => [k(0), k(delta), ins("i32.atomic.rmw.add", header(field))];
+/** 1 while the Run is on the virtual host, whose time is in `virtualNow` (NaN on the real clock, run-clock.mjs). */
+const onVirtualHost = [k(0), ins("f64.load", SCHEDULER + HEADER.virtualNow), k(0), ins("f64.load", SCHEDULER + HEADER.virtualNow), ins("f64.eq")];
 const ifThen = (condition, body, elseBody) => [...condition, ins("if"), ...body, ...(elseBody ? [ins("else"), ...elseBody] : []), ins("end")];
 /** `for (index = from; index < to; index++) body`, with `to` re-evaluated every turn. */
 const forEach = (index, from, to, body) => [
@@ -377,19 +378,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }) {
     ]),
 
     // ——— What a clump calls to park ———
-    // yield_point() → the next budget of iterations of a loop; parks to yield every ~8 ms (DT-041), or when the Run is aborted.
-    fn("yield_point", [], ["i32"], ["i32", "f64", "f64", "i32"], [
-      ...recordOf(currentClump), set(0),
-      call("reloj_real"), set(1),
-      get(1), get(0), ins("f64.load", CLUMP.lastBudgetCall), ins("f64.sub"), ins("f64.const", SHORTEST_ELAPSED_MS), ins("f64.max"), set(2),
-      // Math.round of the iterations that fit in one millisecond, between 1 and MOST_ITERATIONS.
-      get(0), ins("i32.load", CLUMP.iterations), ins("f64.convert_i32_s"), get(2), ins("f64.div"), ins("f64.const", 0.5), ins("f64.add"), ins("f64.floor"),
-      ins("f64.const", MOST_ITERATIONS), ins("f64.min"), ins("f64.const", 1), ins("f64.max"), ins("i32.trunc_sat_f64_s"), set(3),
-      get(0), get(3), ins("i32.store", CLUMP.iterations),
-      get(0), get(1), ins("f64.store", CLUMP.lastBudgetCall),
-      ...ifThen([...loadHeader("abort"), ins("i32.eqz"), get(1), get(0), ins("f64.load", CLUMP.lastYield), ins("f64.sub"), ins("f64.const", YIELD_EVERY_MS), ins("f64.lt"), ins("i32.and")], [get(3), ins("return")]),
-      ...park(PARK_KIND.yield),
-    ]),
+    ...loopBudgetFunctions({ fn, call, clumpFields: CLUMP, currentRecord: recordOf(currentClump), abortRequested: loadHeader("abort"), onVirtualHost, parkToYield: park(PARK_KIND.yield) }),
     // wait(ms) → the millisecond timer when it resumes: Wait (ms).
     fn("wait", ["f64"], ["i32"], [], [
       ...recordOf(currentClump), call("ahora"), get(0), ins("f64.add"), ins("f64.store", CLUMP.deadline),
@@ -483,7 +472,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }) {
       ins("else"),
       get(3), k(PARK_KIND.yield), ins("i32.eq"),
       ins("if"),
-      call("reloj_real"), set(4), get(2), get(4), ins("f64.store", CLUMP.lastBudgetCall), get(2), get(4), ins("f64.store", CLUMP.lastYield),
+      get(2), k(0), call("budget_clock"), set(4), get(2), get(4), ins("f64.store", CLUMP.lastBudgetCall), get(2), get(4), ins("f64.store", CLUMP.lastYield),
       get(2), ins("i32.load", CLUMP.iterations), ins("global.set", globals.resumeValue),
       ins("else"), get(2), ins("i32.load", CLUMP.wakeValue), ins("global.set", globals.resumeValue), ins("end"),
       ins("end"),
@@ -548,9 +537,11 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }) {
       k(RUN_STATUS.running),
     ]),
 
-    // prepare_run(threads, now): the Run starts afresh on `threads` threads, at real time `now`.
+    // prepare_run(threads, now): the Run starts afresh on `threads` threads, at real time `now` (0 on the virtual host's
+    // clock of the budget, DT-124).
     fn("prepare_run", ["i32", "f64"], [], ["i32", "i32", "i32"], [
       k(0), k(0), ins("i32.store", HEAP_LOCK),
+      ...ifThen(onVirtualHost, [ins("f64.const", 0), set(1)]),
       ...["abort", "runState", "liveClumps", "externalWaits", "workEpoch", "idleThreads", "timerLock", "timerCount", "timerSequence", "subOVILockLock", "oneClumpAtATime", "runningClumps"].flatMap((field) => storeHeader(field, [k(0)])),
       ...storeHeader("threads", [get(0)]),
       // One deque per thread and one for the coordinator; kept with the memory for the next Run.
@@ -617,7 +608,7 @@ export function schedulerData({ clumps, groups, lockCount, reserve }) {
   // Each lock's waiters: at most every clump once.
   const locks = new DataView(new ArrayBuffer(Math.max(lockCount, 1) * LOCK_BYTES));
   for (let lock = 0; lock < lockCount; lock++) locks.setInt32(lock * LOCK_BYTES + LOCK.waiters, reserve(Math.max(clumpCount, 1) * 4), true);
-  const head = new DataView(new ArrayBuffer(Object.keys(HEADER).length * 4));
+  const head = new DataView(new ArrayBuffer(HEADER_BYTES));
   const fixedFields = {
     clumps: addresses.clumps, clumpCount, groups: addresses.groups, groupCount: groups.length, dependents: addresses.dependents,
     dequeMask: dequeCapacity(clumpCount) - 1, dequeStride: dequeStride(clumpCount), timerHeap: addresses.timerHeap,

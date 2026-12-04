@@ -420,6 +420,12 @@ Find and Replace).
    parallel runs (`stackless.test.mjs` "debugging turned on in the middle of a loop", `reference-traces.test.mjs`
    "two loops whose waits end together"); Read's mark counts UTF-16 units of the decoded file, not bytes (unverified
    with non-ASCII files). Next in `cad`: Format Into String and Scan From String.*
+   *2026-12-04, the two timing tests diagnosed and fixed. The debugger's test called `activar` on a 20 ms timer that
+   under load fired before the Run was connected (the editor already waits for `alConectar`): it now turns debugging on
+   and off at the loop's yields. The traces' was a fault of the virtual host: a loop's budget was timed by the real
+   clock, so a stall moved where a loop yielded and flipped two tied waits; DT-124 times it by each clump's own
+   iterations there (`core/compiler/loop-budget.mjs`, taken out of `pool-scheduler.mjs`). Both tests passed 15 of 15
+   under 56 CPU burners on V8, wasmtime and wasmtime by calls; the long property hunt (2000 diagrams) passed.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

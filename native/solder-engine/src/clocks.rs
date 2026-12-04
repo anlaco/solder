@@ -27,7 +27,8 @@ fn epoch_milliseconds() -> f64 {
     anchor_ms + anchor_instant.elapsed().as_secs_f64() * 1000.0
 }
 
-/// `tiempo.reloj_real`: the real clock in the host's milliseconds, which times a loop's budget even on a virtual host.
+/// `tiempo.reloj_real`: the real clock in the host's milliseconds, which times a loop's budget; on a virtual host the
+/// module times it with a clock of the Run's own instead (`budget_clock`, pool-scheduler.mjs, DT-124).
 pub fn real_clock(memory: &SharedMemory) -> Result<f64, Error> {
     Ok(epoch_milliseconds() - read_f64(memory, CLOCK_ORIGIN)?)
 }

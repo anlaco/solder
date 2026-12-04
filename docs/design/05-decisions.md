@@ -6404,3 +6404,34 @@ Solder's runtime library with wasi-sdk's clang.**
 - The library's static data (228 KB, mostly CORE-MATH's tables) is joined whole into any module that calls any
   library function, a path function included; joining only the data of the functions reached would make those modules
   smaller.
+
+## DT-124
+
+**On the virtual host a loop's budget of iterations is timed by each clump's own time, counted in the iterations it
+ran, never by the real clock: the virtual host's trace is the same in every run.**
+
+- **Status:** Accepted on 2026-12-04 by the developer ("Sí, hazlo", to the main session's proposal). Built the same day.
+- **Why:** a loop yields its turn every ~8 ms of the clock that times its budget ([DT-041](#dt-041)), and that clock was
+  the real one even on the virtual host (`clocks.rs`: "even on a virtual host"). A stall of the process (a garbage
+  collection, the system taking the CPU) made a loop yield where it did not in other runs; the other loop then made its
+  wait first, and two waits that end together resumed the other way round. `reference-traces.test.mjs` "two loops
+  whose waits end together" failed so under the whole suite's load, against DT-061 §8 (the same OVI and the same
+  instants give the same trace). Reproduced by making the real clock jump once at its 3rd reading.
+
+### Decision
+
+1. **`budget_clock(record, iterations)`** (`core/compiler/loop-budget.mjs`), called by `yield_point` and when a clump
+   resumes from a yield, gives the real clock (`tiempo.reloj_real`) on the real host; on the virtual host (`virtualNow`
+   of the scheduler's header is not NaN, run-clock.mjs) it gives the clump's own time: its last budget call plus 1 µs
+   for each iteration it ran since. The budget then settles at ~1000 iterations a call and a loop yields every ~8000
+   iterations, the same in every run and on both engines; `prepare_run` starts that time at 0.
+2. **It lives in the module**, as DT-120 asks: nothing new is imported and Rust's clocks are unchanged.
+3. **The real host is unchanged.**
+4. **Tested** by `reference-traces.test.mjs` "a stall of the real clock at any moment": the real clock is replaced by one
+   that moves 1 ms a reading and jumps 20 ms once, at each of its first 12 readings; before this the jump at the 3rd put
+   b=30 before a=30, and with the virtual branch removed it fails again.
+
+### Open
+
+- A module driven without the runtime (some tests call `prepare_run` themselves) reads a `virtualNow` of 0, not NaN, and
+  so times its budget as the virtual host does, as Rust's `ahora` already took it for virtual time.

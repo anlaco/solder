@@ -183,29 +183,34 @@ function computeLoop(iterations) {
 }
 
 // A clump that allows debugging runs without the debugger's hooks while nobody debugs it, and takes
-// the copy with them when it starts or resumes with debugging on: a loop yields every ~8 ms.
+// the copy with them when it starts or resumes with debugging on: a loop yields every ~8 ms. The Run is
+// on this thread, so a timer fires only while the loop yields: debugging goes on at the first yield
+// after the Run is connected (when the editor may call `activar` too) and off at the first yield after
+// the loop reported enough, never on the wall clock, which under load fired before the Run was ready.
 test("debugging turned on in the middle of a loop reaches the loop's nodes, and off again it stops them", async () => {
   const { g, id } = computeLoop(40_000_000);
   const compiled = compilar(g, CAT);
+  const REPORTS_BEFORE_OFF = 1000;
   const reported = [];
-  const debuggerHooks = { alValor() {}, alNodo: (node) => void reported.push({ node: compiled.debugNodes[node].nodo, at: performance.now() }) };
-  const run = ejecutar(compiled, {}, { depurador: debuggerHooks });
-  const TURNED_ON_AT_MS = 20;
-  const TURNED_OFF_AFTER_MS = 20;
-  // The timers fire while the loop yields, so the moments are taken when they really fire.
-  let turnedOnAt = 0;
+  let turnedOnAt = Infinity;
   let turnedOffAt = Infinity;
-  setTimeout(() => {
-    turnedOnAt = performance.now();
-    debuggerHooks.activar(true);
-    setTimeout(() => {
-      turnedOffAt = performance.now();
-      debuggerHooks.activar(false);
-    }, TURNED_OFF_AFTER_MS);
-  }, TURNED_ON_AT_MS);
-  await run;
-  const inLoop = reported.filter((entry) => entry.node === id.times);
-  assert.ok(inLoop.length > 0, "the loop's nodes reported once debugging was on");
-  assert.ok(inLoop.every((entry) => entry.at >= turnedOnAt), "and not before");
-  assert.ok(inLoop.every((entry) => entry.at <= turnedOffAt), "and not after it went off");
+  const turn = (on) => {
+    if (on) turnedOnAt = performance.now();
+    else turnedOffAt = performance.now();
+    debuggerHooks.activar(on);
+  };
+  const debuggerHooks = {
+    alValor() {},
+    alConectar: () => setTimeout(() => turn(true)),
+    alNodo: (node) => {
+      if (compiled.debugNodes[node].nodo !== id.times) return;
+      reported.push(performance.now());
+      if (reported.length === REPORTS_BEFORE_OFF) setTimeout(() => turn(false));
+    },
+  };
+  await ejecutar(compiled, {}, { depurador: debuggerHooks });
+  assert.ok(reported.length >= REPORTS_BEFORE_OFF, "the loop's nodes reported once debugging was on");
+  assert.ok(turnedOffAt < Infinity, "debugging went off while the loop ran");
+  assert.ok(reported.every((at) => at >= turnedOnAt), "and not before");
+  assert.ok(reported.every((at) => at <= turnedOffAt), "and not after it went off");
 });

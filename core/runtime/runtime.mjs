@@ -568,6 +568,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const tiempo = {
     reloj,
     ahora: () => host.now(),
+    // The clock of a loop's budget on the real host; on the virtual one the module keeps its own (DT-124).
     reloj_real: () => performance.now(),
     error_automatico: (...args) => parkOn(automaticErrorDialog(...args)),
     dialogo_error: (...args) => parkOn(errorHandlerDialog(...args)),
