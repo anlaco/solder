@@ -19,9 +19,11 @@ function by function is in [`docs/design/coverage.md`](docs/design/coverage.md).
 
 ## What 1.0 means
 
-Solder is 1.0 when a LabVIEW developer can do in it **everything NI's Core 1 and Core 2 courses teach**, with LabVIEW's
-results, without losing work, on Windows and Linux; and when **at least five people outside the project** have used a
-release candidate for **four months** without a serious fault (DT-077). A coverage figure is not a condition.
+**Solder 1.0 comes when it can open your VIs**: when vi2ovi, the LabVIEW-to-Solder converter developed alongside,
+converts real VIs without losing information, and the final `.ovi` format is settled with it. By then a LabVIEW
+developer must be able to do in Solder everything NI's Core 1 and Core 2 courses teach, with LabVIEW's results, without
+losing work, on Windows and Linux; and at least five people outside the project must have used a release candidate for
+four months without a serious fault (DT-077).
 
 Not in 1.0: macOS, Core 3, classes, the Actor Framework, Mathematics and Signal Processing, palettes other than Modern,
 and pixel-level differences from LabVIEW that do not change what a user can do. They come in 1.x.
@@ -30,7 +32,7 @@ and pixel-level differences from LabVIEW that do not change what a user can do. 
 
 The `.ovi` format is **not final**. It may still change before 1.0, and every change comes with an automatic migration:
 a file saved by any beta keeps opening in later betas and in 1.0. The final format will be settled before 1.0, checked
-against the work being done on LabVIEW's own `.vi` files. From 1.0 on, every 1.x opens every file saved by 1.0 or later.
+against vi2ovi's work on LabVIEW's own `.vi` files. From 1.0 on, every 1.x opens every file saved by 1.0 or later.
 
 ## The order of work
 
