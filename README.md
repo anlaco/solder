@@ -11,8 +11,8 @@ program that talks to the instruments, **Anvil** sequences and tests it, and
 
 > **Beta.** Solder does not do all of LabVIEW yet, but what it does is meant to
 > be reliable, and the files it saves keep opening in later versions: the `.ovi`
-> format is frozen, and any change to it comes with an automatic migration.
-> Version **0.4.0-beta** — see [`CHANGELOG.md`](CHANGELOG.md).
+> format may still change before 1.0, and every change comes with an automatic
+> migration. Version **0.15.3-beta** — see [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What works today
 
@@ -31,7 +31,7 @@ program that talks to the instruments, **Anvil** sequences and tests it, and
 - Execution: parallel branches, live indicators, Abort; debugging with
   Highlight Execution, probes, breakpoints and the Error List.
 
-What comes next is in [`docs/design/labview-plan.md`](docs/design/labview-plan.md).
+What comes next, and how to help, is in [`ROADMAP.md`](ROADMAP.md).
 
 ## Install
 

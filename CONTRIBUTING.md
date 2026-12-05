@@ -2,6 +2,9 @@
 
 Thank you for wanting to help. Solder is free software under the GNU AGPL-3.0 (see [LICENSE](LICENSE)).
 
+Where the project is going, how decisions are made and what help is welcome are in [ROADMAP.md](ROADMAP.md): read it
+first. A new feature or a change of architecture is agreed in an issue before any code.
+
 ## The Contributor License Agreement
 
 Before a pull request can be merged, every author of its commits signs the [Contributor License Agreement](CLA.md)
