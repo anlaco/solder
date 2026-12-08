@@ -12,6 +12,7 @@
 import { flattenArrayValue, nestArrayValue } from "../model/types.mjs";
 import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.mjs";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
+import { answerContract, checkModuleContract } from "./host-contract.mjs";
 import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { wasmTypeOf } from "../compiler/wasm-types.mjs";
@@ -503,7 +504,8 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
-  ex = await engine.instantiate(bytes, { ...sharedMemory, tiempo, dep, io, glb });
+  checkModuleContract(bytes);
+  ex = await engine.instantiate(bytes, { ...sharedMemory, ...answerContract({ tiempo, dep, io, glb }) });
   ex.initialize();
   // Which system's path rules the runtime library reads them with: a datum of the Run (DT-120 §3).
   memoria().setInt32(SCHEDULER + HEADER.pathRules, pathRules === "windows" ? 1 : 0, true);

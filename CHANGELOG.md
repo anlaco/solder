@@ -9,6 +9,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- A compiled OVI carries the version of the host contract it was compiled against, and the engine refuses to run one of
+  another version with a message that says to compile it again (DT-126). Each function a compiled OVI asks of its
+  host names the capability it belongs to (clocks, debugger, dialogs, instruments, files, panel, libraries, globals),
+  the base of the build targets to come.
 - Decimal, Hexadecimal and Octal String To Number read an integer exactly, as LabVIEW does: the number went through a
   double and an I64 or U64 past 2⁵³ lost its last digits. Decimal saturates in the output's range and an unsigned output
   takes no minus sign; hexadecimal and octal read a bit pattern (FFFFFFFF into an I32 is −1), the largest value when the

@@ -6,6 +6,7 @@
 // buffer, refreshed when the memory grows); Electron refuses external buffers, and there it is reached by calls
 // (memory-access.mjs). `SOLDER_ENGINE_MEMORY=calls` reaches it by calls in Node too, as the tests of that path do.
 
+import { HOST_CONTRACT_VERSION } from "../compiler/host-imports.mjs";
 import { MAXIMUM_PAGES } from "../compiler/runtime-functions.mjs";
 import { callsAccess } from "./memory-access.mjs";
 
@@ -90,8 +91,16 @@ function reachesMemoryByCalls(addon) {
   }
 }
 
+/** Throws unless the addon's Rust answers the host contract this JavaScript compiles against (DT-126 §4). */
+function checkAddonContract(addon) {
+  // An addon older than the contract has no such function.
+  const version = addon.engineHostContract?.() ?? "none";
+  if (version !== HOST_CONTRACT_VERSION) throw new Error(`Solder's engine answers host contract ${version}, and its JavaScript compiles for ${HOST_CONTRACT_VERSION}: the addon is from another version of Solder (DT-126 §4).`);
+}
+
 /** The wasmtime engine over a loaded addon. */
 function wasmtimeEngineOver(addon) {
+  checkAddonContract(addon);
   const withMemory = (exports, imports) => ({ ...exports, memoria: imports.env.memory });
   const byCalls = reachesMemoryByCalls(addon);
   return {

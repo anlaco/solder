@@ -17,6 +17,7 @@
 //     datosPasivos: true,                                 // the data is copied by `memory.init`, not at instantiation
 //     exportaciones: [{ nombre, funcion }],              // índice entre importaciones y funciones
 //     globalesExportadas: [{ nombre, global }],         // a global the host reads and writes
+//     seccionesPropias: [{ nombre, bytes }],             // custom sections, after everything else
 //     tabla: [funcion, …] }                              // the functions `call_indirect` reaches, by position
 // A memory with `importada: { modulo, nombre }` is the host's: every thread of a pool instantiates the
 // module over the same one (DT-063 §1). Then the data must be passive, or each instantiation would
@@ -170,6 +171,9 @@ function encodeBody(f) {
   return [...uleb(cuerpo.length), ...cuerpo];
 }
 
+/** A custom section (id 0): its name, then its bytes, which no engine reads (the WebAssembly specification, §5.5.3). */
+const customSection = ({ nombre, bytes }) => seccion(0, [...nombreBytes(nombre), ...bytes]);
+
 /** El módulo en binario, listo para `WebAssembly.instantiate`. */
 export function codificar(m) {
   const tipos = m.tipos.map((t) => [0x60, ...vector(t.params.map((p) => [TIPOS_VALOR[p]])), ...vector(t.results.map((r) => [TIPOS_VALOR[r]]))]);
@@ -210,6 +214,7 @@ export function codificar(m) {
     ...(m.datosPasivos && datos.length ? seccion(12, uleb(datos.length)) : []),
     ...seccion(10, vector(codigo)),
     ...(datos.length ? seccion(11, vector(datos)) : []),
+    ...(m.seccionesPropias ?? []).map(customSection).flat(),
   ]);
 }
 
@@ -232,6 +237,8 @@ export function wat(m) {
   if (m.tabla?.length) lineas.push(`  (elem (i32.const 0) func ${m.tabla.join(" ")})`);
   m.exportaciones.forEach((e) => lineas.push(`  (export "${e.nombre}" (func ${e.funcion}))`));
   (m.globalesExportadas ?? []).forEach((e) => lineas.push(`  (export "${e.nombre}" (global ${e.global}))`));
+  // The text format has no custom sections; the custom-annotations proposal's syntax shows them.
+  (m.seccionesPropias ?? []).forEach((section) => lineas.push(`  (@custom "${section.nombre}" "${[...section.bytes].map((byte) => `\\${byte.toString(16).padStart(2, "0")}`).join("")}")`));
   lineas.push(")");
   return `${lineas.join("\n")}\n`;
 }

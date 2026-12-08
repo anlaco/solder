@@ -10,6 +10,7 @@ import { GLOBAL_FUNCTION_NAMES } from "./global-store.mjs";
 import { NO_DEBUG_VALUE, createHostFunctions, debugValueReader, millisecondTimerOf, sharedClock } from "./runtime.mjs";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
 import { engineNamed } from "./engines.mjs";
+import { answerContract } from "./host-contract.mjs";
 import { VISA_FUNCTION_NAMES } from "./instrument-io.mjs";
 import { FILE_FUNCTION_NAMES } from "./file-requests.mjs";
 import { PROPERTY_NODE_FUNCTION_NAMES } from "./property-node.mjs";
@@ -67,7 +68,7 @@ function runThread(engine, { forThreads, thread, compilado, pathRules }, port) {
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, askCoordinator(name)]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   try {
-    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, tiempo, dep, io, glb });
+    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, ...answerContract({ tiempo, dep, io, glb }) });
     return { status: exports.run_thread(thread, BLOCKING) };
   } catch (error) {
     return { error: { message: error.message, abortado: !!error.abortado } };

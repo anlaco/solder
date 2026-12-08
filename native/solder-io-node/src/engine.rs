@@ -358,6 +358,12 @@ pub fn engine_kill_run(id: u32) {
     solder_engine::kill_all_checks();
 }
 
+/// The version of the host contract the engine answers (DT-126 §4).
+#[napi]
+pub fn engine_host_contract() -> u32 {
+    solder_engine::HOST_CONTRACT_VERSION
+}
+
 /// The imports answered in Rust, as `module.name` (the count of native against bridged, DT-113 §3).
 #[napi]
 pub fn engine_native_imports() -> Vec<String> {

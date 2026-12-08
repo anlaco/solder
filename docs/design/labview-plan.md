@@ -462,6 +462,16 @@ Find and Replace).
    of what is left in 0b becomes:***
    1. **The host contract:** `HOST_IMPORTS` versioned, each import with its capability; a target profile (threads,
       capabilities, memory's maximum) read by the compiler; the contract test over both hosts (DT-126 §4, §5).
+      *2026-12-08: the contract done. `HOST_CONTRACT_VERSION` and `CAPABILITIES` in `core/compiler/host-imports.mjs`,
+      each import with its capability; the compiler stamps the version into a custom section (`solder.host_contract`,
+      the encoder's `seccionesPropias`); `core/runtime/host-contract.mjs` checks it before every Run, and
+      `answerContract` checks the JavaScript host's imports at every Run and on every pool thread (answered, or of a
+      capability declared absent, then stopping the Run with the reason; nothing outside the contract). The Rust host
+      keeps the same number (`solder_engine::HOST_CONTRACT_VERSION`, `engineHostContract()`), checked when the addon
+      loads. `test/core/host-contract.test.mjs` (10 tests; removing the version check or one JavaScript import makes
+      them fail). Not done: the target profile read by the compiler, left for the first target other than the desktop,
+      since with one target it would decide nothing; every module still imports all 19 functions (pruning them by
+      profile comes with it).*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.

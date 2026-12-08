@@ -22,7 +22,7 @@
 
 import { joinLibraryCalls } from "./library-calls.mjs";
 import { orden, tipos } from "../model/graph.mjs";
-import { HOST_IMPORTS } from "./host-imports.mjs";
+import { HOST_CONTRACT_SECTION, HOST_CONTRACT_VERSION, HOST_IMPORTS } from "./host-imports.mjs";
 import { CLUMP_TYPE, FIRST_COMPILED_FUNCTION, MAXIMUM_PAGES, pagesFor, PARK_PRIMITIVES, RUNTIME_FUNCTIONS, runtimeFunctionIndex, SHARED_MEMORY_IMPORT, THREAD_GLOBALS } from "./runtime-functions.mjs";
 import { fullClusterLayout } from "./panel-data.mjs";
 import { ERROR, VISA_RESOURCE_LAYOUT } from "../model/types.mjs";
@@ -175,6 +175,8 @@ function assemble(module, vi) {
     funciones: [...stackless, ...library.functions, initialize].map((f) => ({ tipo: tipo(f.params, f.results), locales: f.locales, cuerpo: f.cuerpo, rawBody: f.rawBody })),
     globales,
     globalesExportadas: [{ nombre: "parking", global: THREAD_GLOBALS.parking }, { nombre: "resumeValue", global: THREAD_GLOBALS.resumeValue }],
+    // The host contract's version, as a little-endian u32, which every host checks before running the module (DT-126 §4).
+    seccionesPropias: [{ nombre: HOST_CONTRACT_SECTION, bytes: i32(HOST_CONTRACT_VERSION) }],
     // call_indirect reaches clump `id` at position `id`.
     tabla: schedulerClumps.map((_, id) => firstClumpFunction + id),
     memoria: { paginas: pagesFor(heapStart), maximo: MAXIMUM_PAGES, compartida: true, importada: SHARED_MEMORY_IMPORT },

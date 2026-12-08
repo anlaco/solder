@@ -58,7 +58,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [119](#dt-119) | A loop's output tunnel: Last Value, Indexing or Concatenating, and Conditional on top of any of them | Accepted · built |
 | [120](#dt-120) | A compiled OVI leaves its module only for hardware, the computer and the user; everything else is computed inside, in WebAssembly | Accepted · being built |
 | [121](#dt-121) | Solder's runtime library: Rust compiled to `wasm32`, joined function by function into each module by our encoder | Accepted · being built |
-| [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · not built |
+| [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · being built |
 
 ## The 34 Red decisions
 
@@ -6492,8 +6492,8 @@ thing. The host keeps only those requests.**
 engines served by two hosts. The browser's WebAssembly engine (V8 among them) stays for good beside wasmtime; the editor
 runs OVIs through the same swappable engine interface the built applications use.**
 
-- **Status:** Accepted on 2026-12-08 by the developer ("Sí, escríbelo", to the main session's proposal) · **not
-  built**. It comes from the developer's own idea ("con appbuilder vamos a tener destinos de compilación para desktop
+- **Status:** Accepted on 2026-12-08 by the developer ("Sí, escríbelo", to the main session's proposal) · **being
+  built**: the contract with its capabilities and version (§4) on 2026-12-08. It comes from the developer's own idea ("con appbuilder vamos a tener destinos de compilación para desktop
   que es nuestro principal público, vamos a usar wasmtime. pero claro también quiero appweb y ahí sí o sí tengo que
   usar v8… que toda la aplicación esté en un único html… ya que estamos haciendo la migración aprovechar para mantener
   v8 y wasmtime y gastar ahora un poco de seso para hacer una arquitectura de compilación sencillamente intercambiable
@@ -6584,7 +6584,8 @@ runs OVIs through the same swappable engine interface the built applications use
 
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
-| Every host answers every import or declares its capability absent | The contract test (§4) | **Unverified** (not written) |
+| Every host answers every import or declares its capability absent | `answerContract` at every Run and on every pool thread (`core/runtime/host-contract.mjs`); `test/core/host-contract.test.mjs` | In use since 2026-12-08 for the JavaScript host; the Rust host is checked by its version and its native imports, its bridges by the JavaScript host's check |
+| A module and a host of different contracts never run together | The custom section `solder.host_contract`, checked before every Run and when the addon loads; the same test | In use since 2026-12-08 |
 | The same OVI gives the same results on the browser's engine and on wasmtime | The core's tests on both engines (`SOLDER_ENGINE`) | In use since DT-113's stage 0 |
 | A module built without threads runs every clump on one thread | A test of the profile `threads: off` | **Unverified** (not written) |
 
