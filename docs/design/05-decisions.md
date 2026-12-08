@@ -5950,10 +5950,20 @@ amends [DT-113](#dt-113) §4 and §6, which said the families are ported alongsi
 3. **Stage 1 of DT-113** (wasmtime the editor's default) comes when the editor on wasmtime, its memory reached by
    calls, equals or beats V8 in the four programs of `engine-benchmark.mjs`, with the tests green. Until then V8 is the
    default and wasmtime is asked for with `--engine=wasmtime`.
+   *Amended on 2026-12-08 by the developer: the editor runs on wasmtime by default whatever the benchmark says, so that
+   whoever uses the editor runs the engine applications ship on and finds its faults before a build does ("wasmtime va
+   a ser el destino predilecto por mucho tiempo… la gente que use el editor puede cazar fallos que no hemos visto sin
+   compilar"). It is the first step on `main` after the merge, once the editor is tried on wasmtime under Xvfb (Run,
+   Stop, Abort, the debugger, dialogs, files, Property Nodes, the pool, a failing native library), Windows' addon is
+   built from this code, and `--engine=v8` stays as the way back.*
 4. **The branch** (decided by the developer the same day: "en cuanto todo el engine este en rust fusionamos"):
    `feature/rust-engine` is merged into `main` when no bridge is left, not when it works, an exception to DT-062's
    short feature branches. Until then the work of the plan goes on in that branch; a fix released from `main` is merged
    into it so the two do not drift apart.
+   *Amended on 2026-12-08 by the developer ("commit… y fusiona"): the branch is merged now, with the tests green on both
+   engines and V8 still the editor's default. [DT-126](#dt-126) keeps the JavaScript host for good, so an engine with
+   bridges left is no half-migrated state to keep off `main`; the bridges left are removed on `main`, as steps of the
+   plan.*
 5. **Why wasmtime and not V8 as the end** (asked again on 2026-11-28 and kept): a built application is one Rust
    executable without Electron (DT-103, DT-112), where wasmtime is a library and V8 a large C++ dependency; wasmtime
    compiles ahead of time, so a control loop runs at one speed from its first turn, as LabVIEW compiles a VI before it
