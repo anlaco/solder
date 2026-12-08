@@ -18,9 +18,11 @@ export function bufferAccess(memory) {
     view: () => new DataView(memory.buffer),
     bytes: (address, length) => new Uint8Array(memory.buffer, address, length).slice(),
     handleBytes: (handle) => {
-      const view = new DataView(memory.buffer);
+      // A shared memory's `buffer` is a new object at every access: it is taken once.
+      const buffer = memory.buffer;
+      const view = new DataView(buffer);
       const block = view.getInt32(handle, true);
-      return block ? new Uint8Array(memory.buffer, block + 4, view.getInt32(block, true)).slice() : new Uint8Array(0);
+      return block ? new Uint8Array(buffer, block + 4, view.getInt32(block, true)).slice() : new Uint8Array(0);
     },
     setBytes: (address, bytes) => new Uint8Array(memory.buffer, address, bytes.length).set(bytes),
     byteLength: () => memory.buffer.byteLength,

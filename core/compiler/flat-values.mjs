@@ -28,7 +28,18 @@ export const isFlattenable = (type) =>
  * array's cell or of a cluster) into the string block of the cell at `cell`, which grows as it is written.
  */
 export function flattenInto(type, value, cell, temporal) {
-  const writer = flatWriter(cell, temporal);
+  return flattenWith(flatWriter(cell, temporal), type, value, temporal);
+}
+
+/**
+ * Appends the flat form of the value of type `type` that `value` leaves on the stack to what the string block of the
+ * cell at `cell` already holds: how the panel's outbox gathers several values in one block (panel-outbox.mjs).
+ */
+export function appendFlatInto(type, value, cell, temporal) {
+  return flattenWith(flatWriter(cell, temporal, { append: true }), type, value, temporal);
+}
+
+function flattenWith(writer, type, value, temporal) {
   const held = temporal(isByReference(type) ? "i32" : wasmTypeOf(type));
   const code = [...value, set(held), ...writer.start];
   if (isByReference(type)) code.push(...flattenAt(type, held, writer, temporal));
@@ -37,10 +48,11 @@ export function flattenInto(type, value, cell, temporal) {
 }
 
 /**
- * Appends to the block of `cell`: `start` empties it, `reserve(bytes)` makes room for `bytes` more and leaves where they
- * go in the local `at`, `advance(bytes)` moves past them, `finish` writes the byte count.
+ * Writes into the block of `cell`: `start` empties it, or with `append` goes to its end, `reserve(bytes)` makes room for
+ * `bytes` more and leaves where they go in the local `at`, `advance(bytes)` moves past them, `finish` writes the byte
+ * count.
  */
-function flatWriter(cell, temporal) {
+function flatWriter(cell, temporal, { append = false } = {}) {
   const [written, block, at] = [temporal("i32"), temporal("i32"), temporal("i32")];
   const reserve = (bytes) => [
     ins("i32.const", cell), get(written), ...bytes, ins("i32.add"), ins("i32.const", BLOCK_HEADER_BYTES), ins("i32.add"), callMemory("redimensionar"), set(block),
@@ -49,7 +61,7 @@ function flatWriter(cell, temporal) {
   const advance = (bytes) => [get(written), ...bytes, ins("i32.add"), set(written)];
   return {
     at, reserve, advance,
-    start: [ins("i32.const", 0), set(written)],
+    start: append ? [ins("i32.const", cell), callMemory("longitud"), set(written)] : [ins("i32.const", 0), set(written)],
     finish: [...reserve([ins("i32.const", 0)]), get(block), get(written), ins("i32.store")],
   };
 }

@@ -36,8 +36,29 @@ const ELEMENT_SETTERS = { "i32.store8": "setInt8", "i32.store16": "setInt16", "i
 
 /** The value of type `type` whose flat form is `bytes` (a Uint8Array). */
 export function decodeFlatValue(type, bytes) {
-  const reader = { view: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), bytes, at: 0 };
-  return readValue(type, reader);
+  return new FlatReader(bytes).value(type);
+}
+
+/**
+ * A reader of the flat values that follow one another in `bytes`, as the panel's outbox holds them
+ * (core/compiler/panel-outbox.mjs): `value(type)` reads the next one, and with `stringsAsBytes` gives each string as its
+ * bytes (a path's block is laid out as a string, DT-067); `done()` tells whether all were read. A class, not closures:
+ * the outbox makes one at every pass over the panel.
+ */
+export class FlatReader {
+  constructor(bytes) {
+    this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    this.bytes = bytes;
+    this.at = 0;
+    this.stringsAsBytes = false;
+  }
+  value(type, stringsAsBytes = false) {
+    this.stringsAsBytes = stringsAsBytes;
+    return readValue(type, this);
+  }
+  done() {
+    return this.at >= this.bytes.length;
+  }
 }
 
 /** The flat form of `value`, of type `type`, as a Uint8Array. */
@@ -73,7 +94,8 @@ function readString(reader) {
   const count = reader.view.getInt32(reader.at, LITTLE_ENDIAN);
   const start = reader.at + SIZE_BYTES;
   reader.at = start + count;
-  return bytesToText(reader.bytes.slice(start, start + count));
+  const stringBytes = reader.bytes.slice(start, start + count);
+  return reader.stringsAsBytes ? stringBytes : bytesToText(stringBytes);
 }
 
 function readArray(type, reader) {

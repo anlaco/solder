@@ -9,6 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- What changed on a running OVI's front panel is gathered by the compiled OVI itself and handed to the window in one
+  piece (DT-126): charts update faster on the wasmtime engine.
 - A compiled OVI carries the version of the host contract it was compiled against, and the engine refuses to run one of
   another version with a message that says to compile it again (DT-126). Each function a compiled OVI asks of its
   host names the capability it belongs to (clocks, debugger, dialogs, instruments, files, panel, libraries, globals),

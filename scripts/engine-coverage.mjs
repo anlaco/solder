@@ -11,16 +11,17 @@ import { RUNTIME_LIBRARY } from "../core/compiler/library/runtime-library.mjs";
 import { loadEngineAddon } from "../native/solder-io-node/solder-io.mjs";
 
 /**
- * The pieces of a Run outside the imports, and where each lives now. The clump scheduler is the module's own
- * WebAssembly (DT-063 §9), so it already runs in the engine; the rest is the JavaScript coordinator of runtime.mjs.
+ * The pieces of a Run outside the imports, and where each lives (DT-126 §6): computed by the module, the work of every
+ * host by nature (an event loop's timers, threads, a memory kept between Runs, which WebAssembly cannot do itself), or
+ * still a bridge to the JavaScript runtime, to move into the module.
  */
 const RUN_PIECES = [
-  { name: "clump scheduler (pool-scheduler.mjs, in the module)", native: true },
-  { name: "turn driver of one thread (runTurns)", native: false },
-  { name: "pool coordinator (runOnPool, pool-thread.mjs)", native: false },
-  { name: "panel walk: indicators, charts, Latches (walkIndicators)", native: false },
-  { name: "controls written into the panel (syncControls)", native: false },
-  { name: "state kept between Runs (restoreState, saveState)", native: false },
+  { name: "clump scheduler (pool-scheduler.mjs)", where: "module" },
+  { name: "panel walk: indicators and charts (panel-outbox.mjs)", where: "module" },
+  { name: "controls written into the panel, Latches (syncControls)", where: "bridged" },
+  { name: "turn driver of one thread (runTurns)", where: "host" },
+  { name: "pool coordinator (runOnPool, pool-thread.mjs)", where: "host" },
+  { name: "state kept between Runs (restoreState, saveState)", where: "host" },
 ];
 
 /**
@@ -62,7 +63,7 @@ export function engineCoverage(nativeImports = loadEngineAddon().engineNativeImp
   const imports = [...families.values()];
   const importsInside = imports.reduce((sum, family) => sum + family.inside, 0);
   const importsNative = imports.reduce((sum, family) => sum + family.native, 0) + importsInside;
-  const piecesNative = RUN_PIECES.filter((piece) => piece.native).length;
+  const piecesNative = RUN_PIECES.filter((piece) => piece.where !== "bridged").length;
   return {
     imports,
     importsNative,
@@ -81,8 +82,8 @@ function printCoverage(coverage) {
   for (const { family, native, bridged, inside } of coverage.imports) console.log(`  ${family.padEnd(8)} ${String(native).padStart(3)} native  ${String(inside).padStart(3)} inside  ${String(bridged).padStart(3)} bridged`);
   console.log(`  all      ${coverage.importsNative} of ${coverage.importsTotal} off JavaScript (${percent(coverage.importsNative, coverage.importsTotal)}; ${coverage.importsInside} inside the module)`);
   console.log("Pieces of a Run:");
-  for (const piece of coverage.pieces) console.log(`  ${piece.native ? "native " : "bridged"}  ${piece.name}`);
-  console.log(`  all      ${coverage.piecesNative} of ${coverage.piecesTotal} native (${percent(coverage.piecesNative, coverage.piecesTotal)})`);
+  for (const piece of coverage.pieces) console.log(`  ${piece.where.padEnd(7)}  ${piece.name}`);
+  console.log(`  all      ${coverage.piecesNative} of ${coverage.piecesTotal} off the bridges (${percent(coverage.piecesNative, coverage.piecesTotal)})`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

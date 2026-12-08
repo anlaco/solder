@@ -472,6 +472,17 @@ Find and Replace).
       them fail). Not done: the target profile read by the compiler, left for the first target other than the desktop,
       since with one target it would decide nothing; every module still imports all 19 functions (pruning them by
       profile comes with it).*
+      *2026-12-08, item 2 amended in DT-126 §6: only the panel walk and the controls written into the panel move inside;
+      the turn driver, the pool coordinator and the state between Runs are the host's by nature
+      (`scripts/engine-coverage.mjs` counts them as "host"). The panel's outbox done: `core/compiler/panel-outbox.mjs`
+      emits `panel_outbox`, `core/runtime/panel-outbox-reader.mjs` reads it in one read; `test/core/panel-outbox.test.mjs`
+      (a chart past its history, a value written twice, strings, 2D arrays, U64, Booleans and paths, on both engines;
+      three planted faults caught). A pass over the panel that traps (a Run killed, DT-114 §5) now ends the Run instead
+      of escaping from the pool's timer. Benchmark (best of 5, ms; V8 / wasmtime / wasmtime by calls): chart updates
+      13.3 / 16.2 / 15.5 (were 14.6 / 22.2 / 19.2); Value writes 154 / 599 / 884 (were 117 / 498 / 701), worse, since every
+      Value write walks the panel and the walk is now a call into the module: fixed by the Property Node's Value computed
+      inside the module, next after the inbox. Next: the controls' inbox (syncControls, Latches, controls written by
+      the diagram).*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.

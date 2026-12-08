@@ -13,6 +13,7 @@ import { flattenArrayValue, nestArrayValue } from "../model/types.mjs";
 import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.mjs";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
 import { answerContract, checkModuleContract } from "./host-contract.mjs";
+import { readOutbox } from "./panel-outbox-reader.mjs";
 import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { wasmTypeOf } from "../compiler/wasm-types.mjs";
@@ -355,31 +356,20 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
       writtenToMemory[index] = valores[nodo];
     });
   };
-  // The indicators are records of the panel in the memory (DT-063 §10): the diagram writes them and
-  // never waits; this walk, at the end of each turn and before anything the editor shows (a dialog,
-  // the debugger), reports what changed since the last one. A value written twice in between is
-  // reported once, as LabVIEW's panel skips values; a chart reports every write its history still holds.
-  const writesSeen = indicadores.map(() => 0);
+  // The indicators are records of the panel in the memory (DT-063 §10): the diagram writes them and never waits. At the
+  // end of each turn and before anything the editor shows (a dialog, the debugger), the module gathers what changed
+  // since the last time into its outbox (DT-126 §6), read here in one go. A value written twice in between is reported
+  // once, as LabVIEW's panel skips values; a chart reports every write its history still holds.
+  const showIndicatorValue = (indicator, value) => {
+    const { nodo } = indicator;
+    escritos[nodo] = indicator.historyLength ? value : indicator.resourceName ? value["resource name"] : indicator.task ? value.name : value;
+    alEscribir?.(nodo, escritos[nodo]);
+  };
   const walkIndicators = () => {
-    indicadores.forEach((indicator, index) => {
-      const { nodo, record, historyLength } = indicator;
-      const writes = access.load32(record + PANEL_RECORD.version);
-      if (writes === writesSeen[index]) return;
-      const locked = historyLength || indicator.tipo === "string" || indicator.disposicion || indicator.elemento;
-      if (locked) ex.read_lock(record + PANEL_RECORD.lock);
-      if (historyLength) {
-        for (let write = Math.max(writesSeen[index], writes - historyLength); write < writes; write++) {
-          escritos[nodo] = readValue(record + PANEL_RECORD.value + (write % historyLength) * indicator.slot, indicator);
-          alEscribir?.(nodo, escritos[nodo]);
-        }
-      } else {
-        const value = readValue(record + PANEL_RECORD.value, indicator);
-        escritos[nodo] = indicator.resourceName ? value["resource name"] : indicator.task ? value.name : value;
-        alEscribir?.(nodo, escritos[nodo]);
-      }
-      if (locked) ex.read_unlock(record + PANEL_RECORD.lock);
-      writesSeen[index] = writes;
-    });
+    if (!indicadores.length) return;
+    ex.panel_outbox();
+    const outbox = access.handleBytes(compilado.panelOutbox.cell);
+    if (outbox.length) readOutbox(outbox, indicadores, showIndicatorValue);
   };
   // The panel as a Property Node sees it (DT-072 §6). Value is the control's or indicator's record: a write lands
   // there, is shown, and waits until the caller has drawn it (`alDibujar`), as LabVIEW's Value does; with no
@@ -513,6 +503,8 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // Random Number's seed, the computer's entropy unless the caller fixes it (DT-120 §3).
   memoria().setBigUint64(SCHEDULER + HEADER.randomState, opciones.randomSeed ?? randomSeed(), true);
   restoreState(opciones.estado, bytes, ex.memoria);
+  // The outbox reports what changed in this Run, from no write seen (DT-126 §6).
+  for (let index = 0; index < indicadores.length; index++) access.store32(compilado.panelOutbox.seen + 4 * index, 0);
   // A Run that was aborted left its parked clumps' frames behind: every clump starts afresh.
   for (const frame of compilado.frames ?? []) memoria().setInt32(frame, 0, true);
   // A Feedback Node with its initializer on the node initializes on the first call of each Run (DT-109).
@@ -611,10 +603,16 @@ function runTurns({ ex, host, compilado, oneClumpAtATime, onTurnEnd = () => {}, 
     let turnRequested = false;
     let hostTimer = null;
     let hostTimerDeadline = Infinity;
-    const finish = (error) => {
+    const finish = (ending) => {
       if (finished) return;
       finished = true;
-      onTurnEnd();
+      let error = ending;
+      // The last pass over the panel calls into the module, which traps once the Run is killed (DT-114 §5).
+      try {
+        onTurnEnd();
+      } catch (passError) {
+        error ??= passError;
+      }
       if (hostTimer !== null) host.clearTimer(hostTimer);
       senal?.removeEventListener("abort", abortRun);
       if (error) reject(error);
@@ -696,13 +694,22 @@ async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, port
     }
   };
   const abortRun = () => ex.request_abort();
-  passOverPanel();
+  // A pass calls into the module (its outbox, DT-126 §6), which traps once the Run is killed (DT-114 §5): the trap
+  // ends the Run instead of escaping from a timer.
+  const passOrFail = () => {
+    try {
+      passOverPanel();
+    } catch (error) {
+      fail(error);
+    }
+  };
+  passOrFail();
   ex.prepare_run(threads, sharedClock());
   // Only after prepare_run, which clears the abort flag; and an Abort pressed while the module compiled has already
   // fired, so it is read here rather than waited for.
   if (senal?.aborted) abortRun();
   else senal?.addEventListener("abort", abortRun, { once: true });
-  const pass = setInterval(passOverPanel, DISPLAY_PASS_MS);
+  const pass = setInterval(passOrFail, DISPLAY_PASS_MS);
   const answerExternalWait = ({ name, clump, args }) => {
     Promise.resolve()
       .then(() => externalWaits[name](...args))
@@ -726,7 +733,7 @@ async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, port
     clearInterval(pass);
     senal?.removeEventListener("abort", abortRun);
     for (const port of ports) port.close?.();
-    passOverPanel();
+    passOrFail();
   }
   if (failure) throw failure;
   const state = memoryAccess(memory).load32(SCHEDULER + HEADER.runState);

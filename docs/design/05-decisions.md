@@ -6549,6 +6549,21 @@ runs OVIs through the same swappable engine interface the built applications use
    **inbox**; the host carries those bytes. A host is then only: instantiate the module, start its threads, answer the
    imports of its capabilities, carry the messages. That is a few hundred lines per host, and what moves inside
    serves every engine at once.
+   *Amended on 2026-12-08 by the developer ("déjala una vuelta y si no se te ocurre algo evidentemente mejor lo
+   hacemos"), when the code was read: only the panel walk and the controls written into the panel are computing and
+   move inside. The turn driver (an event loop's timers and Abort), the pool coordinator (starting threads, carrying
+   their external waits, the display's pass) and the state kept between Runs (a memory copied into the next instance)
+   are what a host is by nature, which WebAssembly cannot do itself; their decisions (which clump runs, when the next
+   wait ends) are already the module's. They stay in each host. Rejected on the way: a client reading the whole panel
+   zone at once (strings and arrays are handles into the heap, so they must be flattened anyway), and the module
+   writing the outbox at each write (a loop writing a million times a second would flatten a million values, where
+   LabVIEW's panel skips them).*
+   **The outbox, built on 2026-12-08** (`core/compiler/panel-outbox.mjs`): the exported `panel_outbox` walks the
+   top-level OVI's indicators and appends to one block, for each indicator written since the last walk, its index, how
+   many values follow (one, or each write a chart's history still holds) and those values in the flat form of
+   `flat-values.mjs`; a word per indicator keeps the writes the last walk saw, cleared by the host when a Run starts. The
+   host reads the block in one read (`core/runtime/panel-outbox-reader.mjs`, over `FlatReader` of
+   `flat-value-codec.mjs`).
 7. **The single HTML file** holds the panel's HTML/CSS, the JavaScript host and the module's bytes. A page opened from
    the disk or from a host that does not send the cross-origin isolation headers (COOP/COEP) has no
    `SharedArrayBuffer`, so its profile has no threads: every clump runs on one thread, cooperatively, the host's event
@@ -6588,6 +6603,7 @@ runs OVIs through the same swappable engine interface the built applications use
 | A module and a host of different contracts never run together | The custom section `solder.host_contract`, checked before every Run and when the addon loads; the same test | In use since 2026-12-08 |
 | The same OVI gives the same results on the browser's engine and on wasmtime | The core's tests on both engines (`SOLDER_ENGINE`) | In use since DT-113's stage 0 |
 | A module built without threads runs every clump on one thread | A test of the profile `threads: off` | **Unverified** (not written) |
+| The outbox reports what the walk in JavaScript reported: a value written twice between passes once, a chart's held writes oldest first, every panel type | `test/core/panel-outbox.test.mjs` on both engines, and every test that reads an indicator | In use since 2026-12-08 |
 
 ### Open
 
