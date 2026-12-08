@@ -91,3 +91,6 @@ Copyright (C) 2026 anlaco.
 Solder is free software under the [GNU Affero General Public License v3.0](LICENSE)
 (`AGPL-3.0-only`). If you run a modified version for others over a network,
 you must offer them its source code.
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Contributors sign the
+[Contributor License Agreement](CLA.md) once, keeping their copyright.

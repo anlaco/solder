@@ -54,6 +54,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [114](#dt-114) | The engine addon: wasmtime LTS inside solder-io-node, bridges on the calling thread, the memory wasmtime's and seen by calls in Electron | Accepted · being built |
 | [115](#dt-115) | The way to a WebApp stays open (its pure crate replaced by DT-120, its host by DT-126's JavaScript host) | Accepted · amended |
 | [116](#dt-116) | A Global Variable is an `.ovi` of kind global, read and written by item label; its values live in the engine's store of globals, in Rust | Accepted · built |
+| [117](#dt-117) | Contributors sign a CLA: they keep their copyright and give anlaco a licence to use and relicense their code | Accepted · built |
 | [118](#dt-118) | The For Loop may have a conditional terminal: it stops at N, at an indexed input's end or when its condition stops it, read after each iteration | Accepted · built |
 | [119](#dt-119) | A loop's output tunnel: Last Value, Indexing or Concatenating, and Conditional on top of any of them | Accepted · built |
 | [120](#dt-120) | A compiled OVI leaves its module only for hardware, the computer and the user; everything else is computed inside, in WebAssembly | Accepted · being built |
@@ -6146,6 +6147,36 @@ Measured the same day (`labview-captures/reports/2026-12-03-global-panel-store.m
    runtime wrote the panel's value of the array as a number over its handle; `test/core/clusters.test.mjs`).
 5. **Not done:** Undo of a typed value and the store (unmeasured); a global saved under a new key starts its items from the values its panel
    shows, while a caller's next Run follows the new key (LabVIEW unmeasured).
+
+## DT-117
+
+**Every contributor signs a Contributor License Agreement (`CLA.md`) once, before their first pull request is merged.
+They keep the copyright in their code and give anlaco a perpetual, irrevocable licence to use it, sublicense it and
+license it under any terms, proprietary ones included, besides a patent licence. Solder stays AGPL-3.0-only, and anlaco
+always keeps it available under an OSI-approved licence. A GitHub Action signs and checks it.**
+
+- **Status:** Accepted on 2026-12-03 by the developer ("que la gente que colabore me dé los derechos sobre su código";
+  of the options put to them, a broad licence over copyright assignment or a DCO, signed through a GitHub Action over
+  cla-assistant.io or a document alone). Numbered 117 because DT-114 to DT-116 are taken on `feature/rust-engine`.
+- **Why:** anlaco holds every line of Solder today (256 commits, no outside pull request), which leaves it free to offer
+  the Solder Runtime and built applications (DT-103, DT-112) under other terms than the AGPL. Code from others under
+  the AGPL alone would end that. A licence that allows relicensing keeps it with less to ask of contributors than an
+  assignment: moral rights cannot be transferred in the EU, and an assignment puts more people off. A DCO only certifies
+  the right to contribute under the AGPL and gives no relicensing. The Action keeps the signatures in this repository,
+  with no third-party service.
+- **Unverified:** the CLA's wording is our own and has not been reviewed by a lawyer.
+
+### Decision
+
+1. **`CLA.md`**, version 1.0: a copyright licence, the right to license under other terms, a patent licence that ends
+   for whoever sues over Solder's patents, what the contributor states, moral rights left with the author and not
+   asserted, no warranty. A change of its terms is a new version, signed again.
+2. **Signing:** `.github/workflows/cla.yml` runs `contributor-assistant/github-action` v2.6.1, pinned by commit, on
+   `pull_request_target` and on comments. A pull request whose authors have not all signed fails its CLA check; the
+   author signs by commenting the exact sign phrase. Signatures go to `signatures/cla.json` on the unprotected
+   `cla-signatures` branch, so `main` gets no bot commits. anlaco and the bots are on the allow list.
+3. **`CONTRIBUTING.md`** says this and the project's rules in short. `test/scripts/cla.test.mjs` fails when the phrase
+   the documents give and the one the workflow waits for differ.
 
 ## DT-118
 

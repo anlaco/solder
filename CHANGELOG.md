@@ -80,6 +80,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   global's open Front Panel shows its values live while OVIs write them, and what is typed there is what the OVIs read;
   a global forgets its values and starts again from its defaults once nothing open uses it.
 - Fixed: a cluster control with an array inside lost the array when the OVI ran, so the diagram saw it empty.
+- Contributors now sign a Contributor License Agreement (`CLA.md`) once, by a comment on their first pull request:
+  they keep their copyright and give anlaco a licence to use and relicense their code (DT-117). `CONTRIBUTING.md`
+  explains how to contribute.
 - Local variables run in the core (DT-111), as measured in LabVIEW: a local writes its control so that the terminal,
   the panel and the next Run see the new value; it reads an indicator's last value, which a Run does not reset; it
   writes a chart's history; and in a subOVI the local and the terminal share one value. A Boolean with a latch action

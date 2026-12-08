@@ -1,0 +1,22 @@
+# Contributing to Solder
+
+Thank you for wanting to help. Solder is free software under the GNU AGPL-3.0 (see [LICENSE](LICENSE)).
+
+## The Contributor License Agreement
+
+Before a pull request can be merged, every author of its commits signs the [Contributor License Agreement](CLA.md)
+once. You keep the copyright in your code and give anlaco a licence to use it and to license it under other terms as
+well as the AGPL (decision DT-117). A bot comments on your first pull request; sign by replying with:
+
+> I have read the CLA Document and I hereby sign the CLA
+
+If you cannot sign (your employer's rules, for example), say so in the pull request before doing more work on it.
+
+## How the work is done
+
+- Everything in the repository is in English: code, comments, documentation and commit messages.
+- Solder clones LabVIEW 2026 Q3's behaviour one to one, as measured in LabVIEW, never from memory. Never copy NI's
+  bitmaps or texts: icons are drawn and help texts written anew.
+- Code follows Robert C. Martin's *Clean Code*: descriptive names, small functions, comments that say why.
+- Every change keeps `npm test` green, and a fix comes with a test that fails without it.
+- Pull requests go to `main`. Report a fault in an issue with the `.ovi` that shows it, when you can.
