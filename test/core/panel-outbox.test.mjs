@@ -7,6 +7,7 @@ import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
+import { createVirtualHost } from "../../core/runtime/scheduler.mjs";
 import { PATH_KIND } from "../../core/model/paths.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 
@@ -28,12 +29,16 @@ function loopIntoChart(count, historyLength) {
   });
 }
 
-/** Runs `ovi` on `engine` and gives every value reported, by node, in order. */
+/**
+ * Runs `ovi` on `engine` and gives every value reported, by node, in order. On the virtual host a loop yields its turn
+ * by the iterations it ran, never by the real clock (DT-124), so a loop of a few iterations runs in one turn whatever
+ * the load of the machine (rule 6), and no pass over the panel falls between its writes.
+ */
 async function reportedValues(ovi, engine, values = {}) {
   const compiled = compilar(ovi.g, CAT);
   assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
   const reported = {};
-  const written = await ejecutar(compiled, values, { engine, alEscribir: (node, value) => (reported[node] ??= []).push(value) });
+  const written = await ejecutar(compiled, values, { engine, host: createVirtualHost(), alEscribir: (node, value) => (reported[node] ??= []).push(value) });
   return { reported, written };
 }
 

@@ -489,6 +489,12 @@ Find and Replace).
       only when a window draws the panel (the draw flag); host contract version 2. `test/core/property-node-value.test.mjs`
       (7 tests; three planted faults caught). Benchmark, Value writes (best of 5): wasmtime 1.0 ms, by calls 1.1, V8 0.9
       (were 599, 884 and 154; LabVIEW 520–640 with its panel closed). Next: the controls' inbox.*
+   *Found and not fixed (2026-12-08): once, in a whole `npm test` on V8, "Instrument Protocol … on a pool of threads"
+   (test/end-to-end/examples.test.mjs) ended with "memory access out of bounds" from a pool thread. Not reproduced
+   alone, in 4 whole runs, in 40 runs of the examples eight at a time, under 24 CPU burners, nor by a stress of three
+   loops writing growing arrays on a pool of 4. Cause unverified: the coordinator calls into the module more often since
+   the outbox (it already allocated there for VISA's answers before it); the heap and every indicator are under locks.
+   If it shows again, keep its trace and run it on `4096af2` (before the outbox).*
    ***2026-12-08: `feature/rust-engine` merged into `main` (DT-114 §4 amended). Next, on `main`, in this order:***
    1. **The editor on wasmtime by default** (DT-114 §3 amended): try the editor on wasmtime under Xvfb with the
       `labview` skill (Run, Stop, Abort, the debugger and Highlight Execution, the error dialogs, files, Property
