@@ -50,14 +50,15 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [110](#dt-110) | A string keeps every byte: valid UTF-8 as text, other bytes as escaped surrogates; '\\' Codes Display shows and reads them as LabVIEW does | Accepted · built |
 | [111](#dt-111) | A Local Variable is one node linked to a control or indicator of its own OVI | Accepted · built |
 | [112](#dt-112) | The Application Builder's basics come right after phase 1; 1.0 has no date | Accepted · being built |
-| [113](#dt-113) | One execution engine, the Solder Runtime in Rust on wasmtime, grown inside Node by bridges | Accepted · stage 0 being built |
+| [113](#dt-113) | One execution engine, the Solder Runtime in Rust on wasmtime, grown inside Node by bridges (amended by DT-126: one protocol, several engines) | Accepted · stage 0 being built |
 | [114](#dt-114) | The engine addon: wasmtime LTS inside solder-io-node, bridges on the calling thread, the memory wasmtime's and seen by calls in Electron | Accepted · being built |
-| [115](#dt-115) | The way to a WebApp stays open: the host functions without the system in a Rust crate that also compiles to WebAssembly | Accepted · being built |
+| [115](#dt-115) | The way to a WebApp stays open (its pure crate replaced by DT-120, its host by DT-126's JavaScript host) | Accepted · amended |
 | [116](#dt-116) | A Global Variable is an `.ovi` of kind global, read and written by item label; its values live in the engine's store of globals, in Rust | Accepted · built |
 | [118](#dt-118) | The For Loop may have a conditional terminal: it stops at N, at an indexed input's end or when its condition stops it, read after each iteration | Accepted · built |
 | [119](#dt-119) | A loop's output tunnel: Last Value, Indexing or Concatenating, and Conditional on top of any of them | Accepted · built |
 | [120](#dt-120) | A compiled OVI leaves its module only for hardware, the computer and the user; everything else is computed inside, in WebAssembly | Accepted · being built |
 | [121](#dt-121) | Solder's runtime library: Rust compiled to `wasm32`, joined function by function into each module by our encoder | Accepted · being built |
+| [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · not built |
 
 ## The 34 Red decisions
 
@@ -5261,7 +5262,8 @@ front panel the editor draws, shown in its own window and reachable from any bro
 - **Revisits:** [DT-039](#dt-039) §3 ("wasmtime leaves the project") **for compiled applications only**: the editor
   keeps running OVIs in its worker until something else is decided (Open d).
 - **Amended by** [DT-113](#dt-113) (the editor runs on the same engine, closing Open d), [DT-114](#dt-114) §4 (waits
-  stay stackless, no fibers) and [DT-115](#dt-115) (a WebApp kept as a later target).
+  stay stackless, no fibers), [DT-115](#dt-115) (a WebApp kept as a later target) and [DT-126](#dt-126) (the Runtime is
+  the host of three of six targets; WAMR is the embedded one's engine).
 
 ### Why
 
@@ -5838,6 +5840,8 @@ the bridges are ported family by family until none is left. The compiler stays i
   development environment and in its Run-Time Engine, and with LabVIEW Real-Time the editor shows and debugs a VI that
   runs on another machine by messages (*from memory, not measured*): one engine reached by messages is that shape. The
   engine in its own process also keeps the editor alive when an OVI's native code fails.
+- **Amended by** [DT-120](#dt-120) (pure functions inside the module) and [DT-126](#dt-126) (one protocol and one
+  contract with several engines: the JavaScript runtime stays as the browser's host, not a reference to drop).
 
 ### Decision
 
@@ -5976,6 +5980,8 @@ JavaScript.**
   `feature/rust-engine`; most of what it concluded was already decided by [DT-113](#dt-113) and [DT-114](#dt-114), and
   this DT keeps only what was new. Adds to [DT-103](#dt-103) a fourth way of delivering an OVI, after the desktop window,
   the remote browser and the remote viewer.
+- **Amended by** [DT-120](#dt-120) (no pure crate) and [DT-126](#dt-126) (the WebApp is one of six targets; its host
+  is the JavaScript host, not a companion module in Rust).
 - **Why:** with DT-113 the JavaScript host leaves the project once no bridge is left. A WebApp would then have nobody to
   answer the OVI's imports in a browser, and a second host in JavaScript is the "every host function written twice"
   that DT-113 exists to avoid. Rust code without the operating system compiles to `wasm32-unknown-unknown`, so the same
@@ -6479,3 +6485,115 @@ thing. The host keeps only those requests.**
 
 - `io.file_request` is still answered by JavaScript on wasmtime, which hands the disk to the addon's Rust: answering it
   in the engine needs a native import that parks, which comes with the pieces of a Run.
+
+## DT-126
+
+**Solder builds an OVI for six targets with one compiler, one contract between the module and its host, and three
+engines served by two hosts. The browser's WebAssembly engine (V8 among them) stays for good beside wasmtime; the editor
+runs OVIs through the same swappable engine interface the built applications use.**
+
+- **Status:** Accepted on 2026-12-08 by the developer ("Sí, escríbelo", to the main session's proposal) · **not
+  built**. It comes from the developer's own idea ("con appbuilder vamos a tener destinos de compilación para desktop
+  que es nuestro principal público, vamos a usar wasmtime. pero claro también quiero appweb y ahí sí o sí tengo que
+  usar v8… que toda la aplicación esté en un único html… ya que estamos haciendo la migración aprovechar para mantener
+  v8 y wasmtime y gastar ahora un poco de seso para hacer una arquitectura de compilación sencillamente intercambiable
+  que la use también el editor"), and the targets are the developer's list ("appweb, desktop, desktop + servidor web,
+  embedded (ejemplo esp32), android y PWA"). Amends [DT-103](#dt-103), [DT-113](#dt-113) and [DT-115](#dt-115).
+- **Why:** DT-113 meant to leave one engine, wasmtime, and drop the JavaScript host once no bridge was left, so that no
+  host function was written twice. [DT-120](#dt-120) has since moved everything a computer just computes inside the
+  module: what the host still answers (`HOST_IMPORTS`, `core/compiler/host-imports.mjs`: 19 imports on 2026-12-08, the
+  clocks, the debugger, the error dialogs, VISA, the file requests, the Property Node, the Call Library Function Node,
+  the globals) is what differs from one platform to another by nature: a file in a browser is not a file on a disk, a
+  dialog in the DOM is not a native window. Writing that part once per platform is not the duplication DT-113 wanted
+  to avoid, it is unavoidable, and a web target needs the browser's engine whatever Solder does. Keeping the browser's
+  engine beside wasmtime is then cheap, and the targets the developer wants need three engines anyway; what keeps
+  them from drifting is one contract and tests that run the same OVIs on each.
+
+### Decision
+
+1. **The six targets.**
+
+   | Target | Engine | Host | Threads | Front panel | Hardware |
+   |---|---|---|---|---|---|
+   | WebApp (and one self-contained HTML file, a variant of it) | the browser's | JavaScript | only when served cross-origin isolated (§7); none in the single HTML | the DOM | none, or later what the browser allows (WebSerial, WebUSB) |
+   | PWA | the browser's | JavaScript | yes, its service worker can isolate the page on a static host (*unverified*) | the DOM, offline | as the WebApp |
+   | Desktop | wasmtime | Rust (the Solder Runtime, DT-103) | yes | its own window | VISA, DAQ, libraries |
+   | Desktop + web server | wasmtime | the same Runtime with its server (DT-103 §3) | yes | its window and remote browsers, clients of the protocol | as Desktop |
+   | Android | wasmtime for aarch64-android (*unverified*) | the same Runtime | yes | the system's WebView | USB serial through Android's API |
+   | Embedded (ESP32 first) | WAMR (DT-103 §2's second target) | Rust on esp-idf | none at first | served by the board to a browser | GPIO, ADC and the like, new capabilities |
+
+   Desktop comes first (DT-112). The others have no date and no place in DT-105's phases yet.
+2. **Three engines:** the browser's WebAssembly engine (V8, SpiderMonkey, JavaScriptCore; Node runs it for the tests
+   and the editor's worker), wasmtime, and WAMR.
+3. **Two hosts.**
+   - **JavaScript**, over standard web APIs only, so the same code serves every browser, Node in the tests and the
+     editor's worker; what reaches the system (the disk, VISA, libraries) goes out through one port, answered in the
+     editor by its I/O process and in a browser by what the browser allows.
+   - **Rust**, whose imports are written once over the one door to the module's memory (DT-115 §2, kept), with a thin
+     adapter for wasmtime and one for WAMR. The ESP32's host is the same Rust without the operating system's crates.
+4. **One contract.** `HOST_IMPORTS` becomes the versioned ABI between a module and any host. Each import names the
+   **capability** it belongs to (clock, waits, files, dialogs, VISA, libraries, globals, debugger, panel, and later
+   the board's I/O). A **contract test** runs over every host: each import is answered, or the host declares its
+   capability absent; anything else fails. A new import is written in both hosts or declared absent in one, in the
+   same step. DT-120's boundary is what keeps this cheap, so it stays as narrow as it is.
+5. **A target profile at compile time.** The compiler is one; a build is the compiler plus a profile: whether memory is
+   shared and the pool's threads exist, which capabilities exist, and the memory's maximum (the ESP32 has about 520 KB
+   of SRAM, *from memory*). A node that needs an absent capability is broken with its reason, as Solder already shows
+   what is not built. How LabVIEW shows a function its target lacks (the targets of the Project Explorer) is measured
+   when the first target other than My Computer is built, not written from memory. A module still holds only the
+   functions its OVI uses (DT-120 §4), which is what makes the small boards possible.
+6. **The pieces of a Run go inside the module, not into Rust.** The turn driver of one thread, the pool coordinator's
+   decisions, the panel walk, the controls written into the panel and the state kept between Runs
+   (`scripts/engine-coverage.mjs`, "Pieces of a Run") are computed by the module, as the clump scheduler already is:
+   the module writes what the clients must draw into an **outbox** in its memory and reads what they wrote from an
+   **inbox**; the host carries those bytes. A host is then only: instantiate the module, start its threads, answer the
+   imports of its capabilities, carry the messages. That is a few hundred lines per host, and what moves inside
+   serves every engine at once.
+7. **The single HTML file** holds the panel's HTML/CSS, the JavaScript host and the module's bytes. A page opened from
+   the disk or from a host that does not send the cross-origin isolation headers (COOP/COEP) has no
+   `SharedArrayBuffer`, so its profile has no threads: every clump runs on one thread, cooperatively, the host's event
+   loop resuming the module at each wait, which works because external waits keep no stack (DT-114 §4). Same compiler,
+   one setting of the profile.
+8. **The editor uses the same engine interface.** One function (the name is chosen when it is written; today's seed is
+   `core/runtime/engines.mjs` and `editor/src/window/engine-run-worker.mjs`) creates an engine for a target and gives
+   run, write a control, abort and the messages of DT-113 §1's protocol, which is unchanged. Its implementations: the
+   browser engine's worker (Node, Electron, a browser), wasmtime in the Node addon, and later the Runtime's executable
+   and a board reached over the network, which the editor runs and debugs as LabVIEW's development environment runs a
+   VI on a Real-Time target (*from memory, not measured*). The editor's default engine stays as DT-114's amendment
+   says.
+9. **Tests on every engine, for good.** The core's tests run on the browser's engine and on wasmtime, as they already
+   do while bridges remain, and keep doing so: a difference between engines is a failing test. WAMR joins when it is
+   built.
+10. **Order.** Now, before the Application Builder: the contract with its capabilities and its test; the pieces of a
+    Run inside the module; the engine interface in the editor. Then the bridged imports answered in Rust, their
+    JavaScript kept as the browser's host instead of deleted; then DT-112's desktop build. The other targets after it,
+    each a profile and, where its engine is new, a host adapter.
+
+### Amendments to earlier decisions
+
+- **DT-113:** "one execution engine" becomes one protocol and one contract, with several engines. The JavaScript
+  runtime is not a reference to be dropped when no bridge is left: it is the browser's host. §4's rule ("host code for
+  anything new is written in Rust only") becomes §4 here: in both hosts, or declared absent in one. §6's last stage
+  ("no bridge left") means every import answered in Rust *and* in JavaScript, or declared absent.
+- **DT-115:** the WebApp is one of the six targets. Its §4 is answered: the browser's host is the JavaScript host, not
+  a companion module in Rust; §2's door to the memory stays, now for wasmtime and WAMR.
+- **DT-103:** the Solder Runtime is the host of three targets (Desktop, Desktop + web server, Android), not the only
+  way an OVI is delivered; WAMR, kept there as a later second target, is the embedded one's engine.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| Every host answers every import or declares its capability absent | The contract test (§4) | **Unverified** (not written) |
+| The same OVI gives the same results on the browser's engine and on wasmtime | The core's tests on both engines (`SOLDER_ENGINE`) | In use since DT-113's stage 0 |
+| A module built without threads runs every clump on one thread | A test of the profile `threads: off` | **Unverified** (not written) |
+
+### Open
+
+- Whether wasmtime runs on Android as well as on the desktop; how mature WAMR's threads are on the ESP32; what f64
+  costs on the ESP32's Xtensa, which has no double-precision unit. All *unverified*, none needed before the desktop
+  build.
+- Whether a PWA's service worker gives cross-origin isolation on any static host.
+- Abort without wasmtime's epoch, in the browser and in WAMR: a flag in the module's memory read at each yield is the
+  likely way, decided when built.
+- Which build specifications of the Application Builder make each target, measured in LabVIEW when it is built.

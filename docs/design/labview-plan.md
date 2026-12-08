@@ -456,6 +456,18 @@ Find and Replace).
    the addon's Rust); a native import that parks comes with the pieces of a Run. Read Delimited's mark counts bytes
    where JavaScript counted UTF-16 units (unverified with non-ASCII files). Next: VISA, the Property Node, Call
    Library Function, the dialogs and the debugger, then the pieces of a Run.*
+   ***Amended 2026-12-08 (DT-126): six build targets (WebApp and its single HTML file, PWA, Desktop, Desktop + web
+   server, Android, Embedded), three engines (the browser's, wasmtime, WAMR) and two hosts (JavaScript, Rust) under one
+   contract. The browser's engine stays for good: the JavaScript host is not dropped when no bridge is left. The order
+   of what is left in 0b becomes:***
+   1. **The host contract:** `HOST_IMPORTS` versioned, each import with its capability; a target profile (threads,
+      capabilities, memory's maximum) read by the compiler; the contract test over both hosts (DT-126 §4, §5).
+   2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
+      panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
+   3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.
+   4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
+      debugger, the file requests), their JavaScript kept as the browser's host.
+   5. Then 1b, the desktop build. A profile `threads: off` and its test come with the first web target.
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;
@@ -571,7 +583,8 @@ Find and Replace).
       conversions, Format Date/Time String, Elapsed Time, High Resolution Relative Seconds.
    7. Errors: General Error Handler, Find First Error, Error Ring, automatic error handling; Run Continuously.
    8. Core 1, lesson by lesson: list what it still misses and close it.
-1b. **Application Builder, the basics** (DT-112, decided 2026-11-28; when DT-113's engine has no bridge left): a build specification that turns an OVI into a
+1b. **Application Builder, the basics** (DT-112, decided 2026-11-28; when DT-113's engine has no bridge left, every import
+   answered in Rust and in JavaScript or declared absent, DT-126): a build specification that turns an OVI into a
    desktop application, one executable of the Solder Runtime (DT-103: Rust, wasmtime) showing the OVI's front panel in a
    window of its own and running it, on Windows and Linux, with no editor installed. *Milestone: an OVI of phase 1
    (acquisition or control with polling loops) built and run as an application on both systems.*
