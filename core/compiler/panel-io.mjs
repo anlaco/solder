@@ -45,11 +45,11 @@ export function writeIndicator(record, slot, type, value, temporal, historyLengt
  * A control of the top-level OVI read from its record of the panel (DT-063 §10), where the host writes
  * what the editor sends. A scalar is one atomic load; a Latch is an atomic exchange that leaves FALSE, so
  * only one read sees TRUE, and it counts the release for the host to tell the editor. A string, array or
- * cluster is copied into the node's own buffer under the read lock, as a local variable copies its data.
+ * cluster is copied into the node's own buffer under the read lock, as a local variable copies its data. `type` is the
+ * value's, the node's first output's unless said.
  */
-export function readControl(node) {
+export function readControl(node, type = node.tOut(0)) {
   const record = node.controlRecord;
-  const type = node.tOut(0);
   const at = (offset) => [ins("i32.const", record + offset)];
   if (!isByReference(type)) {
     if (!mechanicalAction(node.cat, node.nodo)?.startsWith("latch")) return [...at(PANEL_RECORD.value), ...atomicLoad(wasmTypeOf(type))];

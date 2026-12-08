@@ -9,6 +9,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- A Property Node that only reads or writes Value of a control or indicator runs inside the compiled OVI: 10 000
+  writes take about 1 ms instead of 0.6 s on the wasmtime engine, and still wait for the drawing while a window shows
+  the panel, as LabVIEW does (DT-126).
 - What changed on a running OVI's front panel is gathered by the compiled OVI itself and handed to the window in one
   piece (DT-126): charts update faster on the wasmtime engine.
 - A compiled OVI carries the version of the host contract it was compiled against, and the engine refuses to run one of

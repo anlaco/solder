@@ -16,6 +16,7 @@ import { FILE_DIALOG_CODES, fileFunction, fileInput, optionalHandle, readDelimit
 import { visaFunction } from "./nodes/visa.mjs";
 import { timeDelay } from "./nodes/timing.mjs";
 import { propertyNode } from "./nodes/property-node.mjs";
+import { propertyNodeValueInside } from "./nodes/property-node-value.mjs";
 import { callLibrary } from "./nodes/call-library.mjs";
 import { arithmetic, compare, compareInstruction, compareWithZero, compoundArithmetic, inRangeAndCoerce, logical, maxAndMin, negate, rounding } from "./nodes/arithmetic.mjs";
 import { addToArrayElement, arraySizes, asArray, buildArray2d, callArrayFunction, indexArray2d, initializeArrayNd, loadKindOf, reduceArray, refuseElementsByReference } from "./nodes/arrays.mjs";
@@ -160,7 +161,8 @@ export const NODE_EMITTERS = {
   "visa-write": (e) => visaFunction(e, "visa_write", [0, 1], { resourceOut: true, count: true }),
   "visa-read": (e) => visaFunction(e, "visa_read", [0, 1], { resourceOut: true, buffer: true, count: true }),
   "visa-close": (e) => visaFunction(e, "visa_close", [0], {}),
-  "property-node": (e) => propertyNode(e),
+  // A node of Value rows alone is computed inside the module (DT-126 §6); any other is run by the host row by row.
+  "property-node": (e) => propertyNodeValueInside(e) ?? propertyNode(e),
   "call-library": (e) => callLibrary(e),
   // A control reference is the refnum the host knows its control by (DT-072 §2).
   "control-reference": (e) => [i32Const(e.registerControlReference(e.nodo.config?.link))],

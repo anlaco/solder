@@ -14,7 +14,6 @@
   "core/runtime/number-text.mjs TS2365": 3,
   "core/runtime/pool-thread-node.mjs TS2591": 1,
   "core/runtime/property-node.mjs TS2741": 1,
-  "core/runtime/runtime.mjs TS2339": 1,
   "core/runtime/runtime.mjs TS2810": 2,
   "core/runtime/scheduler.mjs TS2304": 2,
   "core/runtime/scheduler.mjs TS2810": 1,

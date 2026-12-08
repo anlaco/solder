@@ -3328,7 +3328,10 @@ editor, as LabVIEW's UI thread does.**
      after a Value write gives what was written (measured). **A write waits until the editor has drawn it**, as
      LabVIEW does (≈ 277 µs a write, against ≤ 0.2 µs for a terminal or a local variable): the clump parks and the
      editor's confirmation wakes it. Where there is no panel (the command line) it does not wait. Reading Value of a
-     latch Boolean is error 1193.
+     latch Boolean is error 1193. *Amended 2026-12-08 ([DT-126](#dt-126) §6): a node of Value rows alone, linked
+     implicitly to a control or indicator of the top-level OVI that is not a chart or a graph, is computed inside the
+     module as a Local Variable is; only its wait for the drawing leaves the module (`io.panel_draw`), and only while a
+     window draws the panel.*
    - **Value (Signaling)** is Value plus a Value Change event once there is an Event Structure; on an indicator it
      gives no error (measured).
    - **Every other property** (Visible, Disabled, Key Focus, Label.Text, Caption.Text, Position, Bounds, Has
@@ -6564,6 +6567,13 @@ runs OVIs through the same swappable engine interface the built applications use
    `flat-values.mjs`; a word per indicator keeps the writes the last walk saw, cleared by the host when a Run starts. The
    host reads the block in one read (`core/runtime/panel-outbox-reader.mjs`, over `FlatReader` of
    `flat-value-codec.mjs`).
+   **Value inside the module, built on 2026-12-08** (`core/compiler/nodes/property-node-value.mjs`), when the outbox
+   made every Value write a call into the module and the developer found 599 ms for 10⁴ writes on wasmtime
+   inadmissible ("nuestra punta de lanza va a ser wasmtime"): a Property Node of Value rows alone, implicitly linked to
+   an object of the top-level OVI that is not a chart or a graph, writes and reads the object's record as a Local
+   Variable does (DT-111). A write waits for the drawing (DT-072 §6) through the new import `io.panel_draw` only when
+   the host has set the module's draw flag, which it does when a window draws the panel. The contract is version 2.
+   Any other Property Node is still run by the host row by row.
 7. **The single HTML file** holds the panel's HTML/CSS, the JavaScript host and the module's bytes. A page opened from
    the disk or from a host that does not send the cross-origin isolation headers (COOP/COEP) has no
    `SharedArrayBuffer`, so its profile has no threads: every clump runs on one thread, cooperatively, the host's event
@@ -6603,6 +6613,7 @@ runs OVIs through the same swappable engine interface the built applications use
 | A module and a host of different contracts never run together | The custom section `solder.host_contract`, checked before every Run and when the addon loads; the same test | In use since 2026-12-08 |
 | The same OVI gives the same results on the browser's engine and on wasmtime | The core's tests on both engines (`SOLDER_ENGINE`) | In use since DT-113's stage 0 |
 | A module built without threads runs every clump on one thread | A test of the profile `threads: off` | **Unverified** (not written) |
+| A node of Value rows alone never reaches the host but to wait for the drawing, and keeps the host's rules (error in, warnings, the wait, Value (Signaling)) | `test/core/property-node-value.test.mjs` on both engines and `property-node-run.test.mjs`; three planted faults caught | In use since 2026-12-08 |
 | The outbox reports what the walk in JavaScript reported: a value written twice between passes once, a chart's held writes oldest first, every panel type | `test/core/panel-outbox.test.mjs` on both engines, and every test that reads an indicator | In use since 2026-12-08 |
 
 ### Open

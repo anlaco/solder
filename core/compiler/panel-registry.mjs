@@ -10,6 +10,9 @@ import { PATH, esCluster, inMemory } from "../model/types.mjs";
 import { clusterLayout } from "./wasm-types.mjs";
 import { recordBytes, slotBytes } from "./panel-memory.mjs";
 
+/** The panel objects whose Value is not their record: a chart's is its history, a graph's its data. */
+const HOST_VALUE_OBJECTS = new Set(["waveform-chart", "waveform-graph", "xy-graph"]);
+
 export function createPanelRegistry(ovi) {
   const { cat, module, asSubOVI, g, porId, controles, indicadores } = ovi;
 
@@ -70,6 +73,25 @@ export function createPanelRegistry(ovi) {
     else registerIndicator(node.id, type, logicalType);
     return { nodo: node.id, control: isControl, mecanica: mechanicalAction(cat, node) ?? null, label: node.label?.text ?? "" };
   }
+  /**
+   * The panel object of the top-level OVI named `linkName` whose Value a Property Node may read and write inside the
+   * module (DT-126 §6), with its type in memory, or null when the host must run the node: a subOVI's object, a chart or
+   * a graph (whose Value is its history or data, not its record) and an object that is not on the panel.
+   */
+  function panelValueTarget(linkName) {
+    const node = g.nodos.find((candidate) => candidate.name === linkName);
+    if (!node || asSubOVI || HOST_VALUE_OBJECTS.has(node.tipo)) return null;
+    const logicalType = panelObjectType(cat, node);
+    return { node, logicalType, type: inMemory(logicalType), isControl: PANEL_CONTROLS.includes(node.tipo), latch: !!mechanicalAction(cat, node)?.startsWith("latch") };
+  }
+  /**
+   * Lists `target` (panelValueTarget) for the host as a Local Variable would (DT-111): a control the node writes is
+   * read back and shown, an indicator it reads starts the Run holding what the panel shows. Returns its record and slot.
+   */
+  function registerPanelValue({ node, logicalType, type, isControl }, { writes, reads }) {
+    if (isControl) return { record: registerControl(node.id, type, logicalType, { writtenByDiagram: writes }), slot: panelRecordOf(node.id, type).slot };
+    return registerIndicator(node.id, type, logicalType, null, { readByLocal: reads });
+  }
   /** Records what the host needs to run a Property Node and returns its index. */
   function registerPropertyNode(entry) {
     return module.propertyNodes.push({ ...entry, link: entry.link === null ? null : linkPanelObject(entry.link) }) - 1;
@@ -83,5 +105,5 @@ export function createPanelRegistry(ovi) {
     return module.controlReferences.push(linkPanelObject(linkName));
   }
 
-  return { panelRecords, panelRecordOf, registerControl, registerIndicator, linkPanelObject, registerPropertyNode, registerCallLibrary, registerControlReference };
+  return { panelRecords, panelRecordOf, registerControl, registerIndicator, linkPanelObject, panelValueTarget, registerPanelValue, registerPropertyNode, registerCallLibrary, registerControlReference };
 }

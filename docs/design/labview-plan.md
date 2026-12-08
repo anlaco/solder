@@ -483,6 +483,12 @@ Find and Replace).
       Value write walks the panel and the walk is now a call into the module: fixed by the Property Node's Value computed
       inside the module, next after the inbox. Next: the controls' inbox (syncControls, Latches, controls written by
       the diagram).*
+      *2026-12-08, the Property Node's Value inside the module, brought forward by the developer ("esos tiempos de
+      599ms me parecen inadmisibles… nuestra punta de lanza va a ser wasmtime"): `core/compiler/nodes/property-node-value.mjs`
+      compiles a node of Value rows alone as a Local Variable; a write waits for the drawing through `io.panel_draw`
+      only when a window draws the panel (the draw flag); host contract version 2. `test/core/property-node-value.test.mjs`
+      (7 tests; three planted faults caught). Benchmark, Value writes (best of 5): wasmtime 1.0 ms, by calls 1.1, V8 0.9
+      (were 599, 884 and 154; LabVIEW 520–640 with its panel closed). Next: the controls' inbox.*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.

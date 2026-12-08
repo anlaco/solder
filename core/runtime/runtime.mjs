@@ -466,7 +466,17 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const callLibraryFunction = createCallLibraryFunction({ io: opciones.io, host: hostFunctions, memory, compilado, pathRules });
   const globalStore = compilado.globalItems?.length ? await globalStoreFor(opciones) : null;
   const globalFunctions = globalStore ? createGlobalFunctions({ store: globalStore, host: hostFunctions }) : {};
-  const externalWaits = { error_automatico: automaticErrorDialog, dialogo_error: errorHandlerDialog, ...visaFunctions, file_request: fileFunctions.file_request, ...propertyNodeFunction, ...callLibraryFunction, ...globalFunctions };
+  // The debugger's stop at a node, and a Value written inside the module, which waits until the window has drawn it
+  // (DT-126 §6, DT-072 §6): both show the panel first.
+  const debuggerStop = (nodo) => {
+    walkIndicators();
+    return whenAnswered(depurador?.alNodo(nodo), () => 0);
+  };
+  const panelDraw = () => {
+    walkIndicators();
+    return whenAnswered(opciones.alDibujar?.(), () => 0);
+  };
+  const externalWaits = { error_automatico: automaticErrorDialog, dialogo_error: errorHandlerDialog, ...visaFunctions, file_request: fileFunctions.file_request, ...propertyNodeFunction, ...callLibraryFunction, ...globalFunctions, debugger_node: debuggerStop, panel_draw: panelDraw };
   // Debugging (DT-047): the hooks the compiled OVI calls while the debug flag is set.
   const readDebugValue = debugValueReader(compilado, { leerCadena, leerCluster, leerArray });
   const valorDepurado = (nodo, salida, valor) => {
@@ -474,11 +484,6 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     const value = readDebugValue(nodo, salida, valor);
     if (value !== NO_DEBUG_VALUE) depurador.alValor(nodo, salida, value);
   };
-  const debuggerStop = (nodo) => {
-    walkIndicators();
-    return whenAnswered(depurador?.alNodo(nodo), () => 0);
-  };
-  externalWaits.debugger_node = debuggerStop;
   const dep = {
     ...Object.fromEntries(["i32", "i64", "f32", "f64"].map((vt) => [`valor_${vt}`, valorDepurado])),
     nodo: (nodo) => parkOn(debuggerStop(nodo)),
@@ -500,6 +505,8 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // Which system's path rules the runtime library reads them with: a datum of the Run (DT-120 §3).
   memoria().setInt32(SCHEDULER + HEADER.pathRules, pathRules === "windows" ? 1 : 0, true);
   memoria().setInt32(SCHEDULER + HEADER.decimalSeparator, separador.codePointAt(0), true);
+  // A Value write waits for the drawing only where a window draws the panel (DT-126 §6).
+  memoria().setInt32(compilado.drawFlag, opciones.alDibujar ? 1 : 0, true);
   // Random Number's seed, the computer's entropy unless the caller fixes it (DT-120 §3).
   memoria().setBigUint64(SCHEDULER + HEADER.randomState, opciones.randomSeed ?? randomSeed(), true);
   restoreState(opciones.estado, bytes, ex.memoria);

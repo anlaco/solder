@@ -29,6 +29,8 @@ export function createNodeEmission(ovi) {
   const registerControlReference = (...args) => ovi.registerControlReference(...args);
   const registerIndicator = (...args) => ovi.registerIndicator(...args);
   const registerPropertyNode = (...args) => ovi.registerPropertyNode(...args);
+  // What a Property Node needs to read and write Value inside the module (DT-126 §6).
+  const panelValue = { target: (...args) => ovi.panelValueTarget(...args), register: (...args) => ovi.registerPanelValue(...args), drawFlag: module.drawFlag };
 
   // The outputs another clump reads need a crossing cell.
   const cruzan = new Set(g.cables.filter((c) => clumpDe(c.de.nodo) !== clumpDe(c.a.nodo)).map((c) => `${c.de.nodo}.${c.de.puerto}`));
@@ -151,7 +153,7 @@ export function createNodeEmission(ovi) {
     if (VISA_FUNCTIONS.has(n.tipo) || FILE_FUNCTIONS.has(n.tipo) || (n.tipo === "property-node" && n.config?.class === "Instr") || n.tipo === "call-library") module.usesInstrumentIo = true;
     const emitir = n.tipo === "subvi" ? (e) => callSubOVI(e, calls.get(id)) : n.tipo === FEEDBACK_NODE ? ovi.emitFeedbackRead : n.tipo === LOCAL_VARIABLE ? ovi.emitLocalVariable : n.tipo === GLOBAL_VARIABLE ? ovi.emitGlobalVariable : asSubOVI && PANEL_CONTROLS.includes(n.tipo) ? (ovi.reachedByLocal(id) ? ovi.readSubOVIObject : (e) => subOVIControl(e, asSubOVI.get(n.name))) : NODE_EMITTERS[n.tipo];
     if (!emitir) return errores.push({ nodo: id, motivo: `The compiler cannot emit "${nombre}" (${n.tipo}) yet.` });
-    const e = { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, registerPropertyNode, registerCallLibrary, registerControlReference };
+    const e = { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, registerPropertyNode, panelValue, registerCallLibrary, registerControlReference };
     if (!asSubOVI && PANEL_CONTROLS.includes(n.tipo)) e.controlRecord = ovi.registerControl(id, tOut(0), logicalTOut(0));
     try {
       const b = cat.bloque(n.tipo);

@@ -191,5 +191,5 @@ export function createPropertyNodeFunction({ compilado, host, memory, panel, ins
   };
 }
 
-/** The names of the Property Node's imports, the ones a pool thread hands to the coordinator. */
-export const PROPERTY_NODE_FUNCTION_NAMES = ["property_node"];
+/** The names of the Property Node's imports, the ones a pool thread hands to the coordinator: `panel_draw` is the runtime's (DT-126 §6). */
+export const PROPERTY_NODE_FUNCTION_NAMES = ["property_node", "panel_draw"];

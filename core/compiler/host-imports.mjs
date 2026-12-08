@@ -10,7 +10,7 @@
  * host before it runs one (DT-126 §4). It is raised whenever an import is added, removed, renamed or changes its
  * signature or meaning; the Rust host keeps the same number (`native/solder-engine`, `HOST_CONTRACT_VERSION`).
  */
-export const HOST_CONTRACT_VERSION = 1;
+export const HOST_CONTRACT_VERSION = 2;
 
 /** The name of the custom section that carries the contract's version in a module. */
 export const HOST_CONTRACT_SECTION = "solder.host_contract";
@@ -73,6 +73,9 @@ export const HOST_IMPORTS = [
   // node), the error in, the reference out's and the error out's places and the call chain's index. The host runs
   // the rows top to bottom and writes what they read.
   { modulo: "io", nombre: "property_node", params: Array(7).fill("i32"), results: ["i32"], capability: "panel" },
+  // A Value written by a Property Node computed inside the module waits until the window has drawn it, as LabVIEW's
+  // does (DT-072 §6), only while a window draws the panel (the module's draw flag, DT-126 §6).
+  { modulo: "io", nombre: "panel_draw", params: [], results: ["i32"], capability: "panel" },
   // The Call Library Function Node (DT-080): its index in `callLibraries`, its records (the return value's, then one
   // per parameter), the path in (0 without Specify path on diagram), the error in, the error out's place and the
   // call chain's index. The host calls the library and writes what it gave back.
@@ -89,4 +92,4 @@ export const importIndex = (name) => HOST_IMPORTS.findIndex((hostImport) => host
  * The imports that may park the clump that calls them (DT-063 §8): the dialogs, the debugger, VISA and files, which wait
  * for the outside; and the store of globals, which a page's engine reaches through the I/O process (DT-116 §4).
  */
-export const PARKING_IMPORT_INDICES = ["nodo", "error_automatico", "dialogo_error", "visa_open", "visa_write", "visa_read", "visa_close", "file_request", "property_node", "call_library", "global_read", "global_write", "global_init"].map(importIndex);
+export const PARKING_IMPORT_INDICES = ["nodo", "error_automatico", "dialogo_error", "visa_open", "visa_write", "visa_read", "visa_close", "file_request", "property_node", "panel_draw", "call_library", "global_read", "global_write", "global_init"].map(importIndex);
