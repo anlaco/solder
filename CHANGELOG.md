@@ -29,6 +29,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   painted once a frame, so a loop writing Visible or a control's Value every turn cannot freeze the window.
 - What changed on a running OVI's front panel is gathered by the compiled OVI itself and handed to the window in one
   piece (DT-126): charts update faster on the wasmtime engine.
+- What you type or click on a running OVI's controls reaches the compiled OVI through one checked door (DT-127): the
+  OVI itself refuses a value for a control that is disabled, that is not a control, or whose shape is wrong, and only
+  the newest value of each control is carried between two passes over the panel, however fast it changes.
 - A compiled OVI carries the version of the host contract it was compiled against, and the engine refuses to run one of
   another version with a message that says to compile it again (DT-126). Each function a compiled OVI asks of its
   host names the capability it belongs to (clocks, debugger, dialogs, instruments, files, panel, libraries, globals),

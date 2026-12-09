@@ -17,8 +17,8 @@ import { loadEngineAddon } from "../native/solder-io-node/solder-io.mjs";
  */
 const RUN_PIECES = [
   { name: "clump scheduler (pool-scheduler.mjs)", where: "module" },
-  { name: "panel walk: indicators and charts (panel-outbox.mjs)", where: "module" },
-  { name: "controls written into the panel, Latches (syncControls)", where: "bridged" },
+  { name: "panel walk: indicators, charts, controls the diagram wrote, Latches (panel-outbox.mjs)", where: "module" },
+  { name: "controls a viewer wrote, checked and written (panel-inbox.mjs)", where: "module" },
   { name: "turn driver of one thread (runTurns)", where: "host" },
   { name: "pool coordinator (runOnPool, pool-thread.mjs)", where: "host" },
   { name: "state kept between Runs (restoreState, saveState)", where: "host" },

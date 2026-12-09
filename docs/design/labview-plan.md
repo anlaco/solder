@@ -175,6 +175,11 @@ with Shift Register and back), each measured first. Next: local variables.*
 fixing every Run after the first; the calls path is now tested under Electron's own V8. Next: the controls' inbox
 (DT-126 §6).*
 
+*2026-12-09: the running OVI owns its panel (DT-127): Value never waits for a window, the Run answers the property rows,
+the window repaints only what changed, once a frame, and the controls' inbox is done: the module checks and applies what
+a viewer writes (Disabled in the record) and sends back what the diagram wrote to a control; every piece of a Run is off
+the bridges. Next: the bridged imports answered in Rust (§3b, 1c item 3).*
+
 *2026-11-30 (on `feature/rust-engine`): local variables done (2026-11-28); global variables' core (2026-11-29, with the
 clocks ported to Rust) and their editor stage (2026-11-30): the node, the global's window, File ▸ New ▸ Global
 Variable, Open Front Panel and Select an OVI... on a global, all measured first. Next: a global's open panel showing its
@@ -583,6 +588,20 @@ Find and Replace).
       indicator hides, shows and counts; values written while it was hidden fell back to a whole paint each frame, so
       the value-only paint now skips an object hidden by Visible FALSE (not re-measured).*
    2. The controls' inbox (DT-126 §6), as DT-127 §5 checks it.
+      *Done on 2026-12-09 (DT-127's amendment of 2026-12-09, the developer's option (a)): Disabled lives in the panel
+      record (`PANEL_RECORD.disabled`, the value 8 bytes on), read and written there by the Run's panel model; the module's
+      `panel_inbox` (`core/compiler/panel-inbox.mjs`) applies entries of index, byte count and flat value, refusing an
+      index that is not a control's, a disabled control and a value that does not fill exactly its bytes, with every
+      length checked before it is read (`flat-value-check.mjs`); the host only coalesces the newest value per control and
+      flattens it (`core/runtime/panel-inbox-writer.mjs`), refusing a value of the wrong shape. The outbox now also carries
+      the controls the diagram changed (a Local Variable's or Value's write, a Latch's release), so `syncControls` is gone
+      and `engine-coverage` counts 6 of 6 pieces off the bridges. The run worker and the tests press Stop through the
+      inbox. Tests: test/core/panel-inbox.test.mjs (each check planted out once, its test fails); the long property hunt
+      (2000 diagrams) passed. Tried in the editor under Xvfb the same day (reports/2026-12-09-inbox-trial-editor.md): typed
+      and arrow-clicked numbers, a string and Stop reach the Run on wasmtime and V8, a second Run starts from the values
+      left, a control disabled by a Property Node changes nothing, no freeze. Found, not from the inbox: a running string
+      control commits only through the toolbar's checkmark, not on clicking away (LabVIEW's behavior to measure).
+      Unverified: the page console, Disabled and a second Run on V8.*
    3. The bridged imports answered in Rust (VISA, the file requests, Call Library Function; then the dialogs, the
       debugger and the Property Node's other rows, which need the engine's protocol in Rust).
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the

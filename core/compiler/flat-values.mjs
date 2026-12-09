@@ -136,7 +136,7 @@ export function unflattenFrom(type, cell, target, temporal) {
 }
 
 /** Reads into the place in the local `place` the string, array or cluster that starts at the address in the local `at`, moving `at` past it. */
-function unflattenAt(type, place, at, temporal) {
+export function unflattenAt(type, place, at, temporal) {
   if (type === "string") return unflattenString(place, at, temporal);
   if (esArray(type)) return unflattenArray(type, place, at, temporal);
   return clusterLayout(type).campos.flatMap((field) => unflattenField(field, place, at, temporal));

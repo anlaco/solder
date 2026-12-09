@@ -6722,7 +6722,8 @@ pixels waits for a viewer, and with a time limit.**
   window repaints only the objects whose value changed, `paintChangedValues`, falling back to the whole window when
   one is not drawn as it was); §2 in part on 2026-12-09 (a viewer gets the newest value of each property and control
   written, coalesced between two messages, and paints once a frame: a loop writing Visible each turn had frozen the
-  window). Amends [DT-072](#dt-072) §6 and
+  window); §5 on 2026-12-09 (the inbox, checked by the module, and Disabled in the record: amendment of 2026-12-09
+  below). Amends [DT-072](#dt-072) §6 and
   [DT-126](#dt-126) §6.
 - **Why:** measured on 2026-12-09 (labview-captures/reports/2026-12-09-value-writes-editor.md): once the window
   answered a Value write's draw without waiting a frame (commit `91a1136`), 10 000 writes still took 16–18 s in the
@@ -6772,6 +6773,36 @@ Value writes and a window drag slows it 20 %, never stopping it. Found on the wa
 a local variable's redraws without bound (10 000 writes: the Run returned after 2.3 s; 500 000: LabVIEW unanswering
 for ~9 min); §2's viewers, which skip to the newest value, do not copy that.*
 
+### Amendment of 2026-12-09: the inbox, and Disabled in the record
+
+Decided by the developer on 2026-12-09 ("Sí, opción a"), against a patch that filtered the viewers' writes in the
+host's JavaScript model: **Disabled lives in the object's record**, so the module itself refuses a write to a disabled
+control and a remote viewer's bytes meet the same check.
+
+1. **The record** gains a word, `disabled` (0, 1 or 2, the enum measured in DT-072), after `released`; the value moves
+   8 bytes on. The Run's panel model (`panel-model.mjs`) reads and writes Disabled there for every object that has a
+   record (a control on the diagram, an indicator, any object a Property Node or a reference links); an object with
+   none keeps it in the model. When a Run starts, the window's state is written into the records after the controls'
+   first values, so a control disabled before the Run still starts with its value.
+2. **The inbox** is a block of the module's memory, as the outbox (DT-126 §6): for each entry the control's index in
+   the table of controls (I32), the byte count of its value (I32) and the value in its flat form (`flat-values.mjs`).
+   The exported `panel_inbox` applies the block at each pass over the panel and answers how many entries it refused.
+   An entry is refused, and skipped by its byte count, when the index is not a control's (an indicator is not in the
+   table, so it can never be written), the control is disabled, or the value does not fill exactly its byte count
+   (every length inside it is checked against the block before anything is written, so no entry can read past it or
+   trap). A string, array or cluster is written under the record's write lock, a scalar in one atomic store. A viewer's
+   write does not count as the diagram's: the record's write count is left alone, so the outbox never echoes it back.
+3. **The host only carries it.** It keeps, between two passes, the newest value each viewer wrote to each control (so
+   the inbox is bounded by the number of controls) and turns a value the window holds into its flat form, refusing one
+   whose shape is not the control's type (a text for a number, a number for an array). A remote viewer will hand the
+   flat bytes themselves (§2).
+4. **What the diagram writes to a control goes out through the outbox:** a Local Variable's or Value's write and a
+   Latch's release (the record's write and release counts), after the indicators, with the control's index counted
+   after the last indicator. The host's walk of the controls (`syncControls`, `readBackWrittenControls`) goes away.
+
+*Unverified:* whether LabVIEW refuses, rather than ignores, a value set from outside the panel on a disabled control
+(Solder's only outside writer is a viewer, which LabVIEW's Disabled 1 stops, DT-072).
+
 ### Verification
 
 | Claim | What fails when it breaks | Status |
@@ -6780,7 +6811,7 @@ for ~9 min); §2's viewers, which skip to the newest value, do not copy that.*
 | One object's markup in a paint of values is exactly what the whole panel draws for it; one element is brought to its markup in place | `test/editor/front-panel.test.mjs` (objectHtml), `test/editor/dom-morph.test.mjs` (morphElement) | In use since 2026-12-09; the window's wiring is checked in the editor, not by a test |
 | A Value write costs the same with no viewer, one or several | A test on the virtual host timing a Run of 10⁴ writes with 0, 1 and 2 viewers | **Unverified** (not built) |
 | A slow viewer skips values but never reorders them | `test/end-to-end/engine-session.test.mjs` (2000 Visible writes reach the window as at most the 7 flips, the newest last); a viewer that reads at its own pace is not built | In part since 2026-12-09 |
-| A viewer cannot write outside the inbox, and the runtime refuses an invalid entry | A test sending entries for a missing object, an indicator, a disabled control, a wrong type | **Unverified** (not built) |
+| A viewer cannot write outside the inbox, and the runtime refuses an invalid entry | `test/core/panel-inbox.test.mjs`: a missing object, an indicator and wrong shapes refused by the host; a disabled control and hand-written malformed bytes (bad indices, negative and overlong counts, a cut cluster, an overrun, a short block) refused by the module without trapping, on one thread and on the pool; a viewer's write never echoed back (each check planted out, its test fails) | In use since 2026-12-09 |
 | Synchronous Display and Get Panel Image wait for a painted version, with a time limit | A test with a viewer that answers late and one that never answers | **Unverified** (not built) |
 
 ### Open

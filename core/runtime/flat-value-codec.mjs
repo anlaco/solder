@@ -144,8 +144,9 @@ function writeScalar(type, value, writer) {
   append(writer, width, (view) => view[set](0, toWasm(value, type), LITTLE_ENDIAN));
 }
 
+/** A string's text, or its bytes as they are (a path's block is laid out as a string, DT-067). */
 function writeString(text, writer) {
-  const bytes = textToBytes(text ?? "");
+  const bytes = text instanceof Uint8Array ? text : textToBytes(text ?? "");
   append(writer, SIZE_BYTES, (view) => view.setInt32(0, bytes.length, LITTLE_ENDIAN));
   writer.chunks.push(bytes);
   writer.length += bytes.length;

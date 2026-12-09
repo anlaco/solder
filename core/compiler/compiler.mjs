@@ -33,6 +33,7 @@ import { makeStackless } from "./stackless.mjs";
 import { SCHEDULER_EXPORTS, schedulerData } from "./pool-scheduler.mjs";
 import { callChainData } from "./call-chain.mjs";
 import { compileOVI } from "./compile-ovi.mjs";
+import { panelInboxFunction, reservePanelInbox } from "./panel-inbox.mjs";
 import { panelOutboxFunction, reservePanelOutbox } from "./panel-outbox.mjs";
 
 const TOP_LEVEL_CHAIN_INDEX = 0;
@@ -128,6 +129,17 @@ function functionTypeTable() {
 }
 
 /** The module with the top-level OVI `vi`, its subOVIs, the memory functions and the scheduler, ready to instantiate. */
+/**
+ * The panel's outbox, filled by the module and read by the host in one go, and its inbox, filled by the host and applied
+ * by the module (DT-126 §6, DT-127), reserved with `reserve(bytes, alignment)`: `{ outbox, inbox }` for the host and
+ * their exported functions.
+ */
+function panelInOutboxes(indicadores, controles, reserve) {
+  const outbox = reservePanelOutbox(indicadores, controles, reserve);
+  const inbox = reservePanelInbox(reserve);
+  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, outbox), panelInboxFunction(controles, inbox)] };
+}
+
 function assemble(module, vi) {
   const { clumps, controles, indicadores } = vi;
   const { globales, constantes, datosFijos, planes, automaticos, directFunctions } = module;
@@ -162,8 +174,7 @@ function assemble(module, vi) {
   });
   const schedulerClumps = groups.flatMap((members, group) => members.map((k) => ({ group, deps: [...k.deps].map((index) => schedulerGroups[group].first + index) })));
   const callChain = callChainData(module.callChain, (bytes) => module.bufer(bytes, 4));
-  // The panel's outbox, filled by the module and read by the host in one go (DT-126 §6).
-  const panelOutbox = reservePanelOutbox(indicadores, module.bufer);
+  const panelBoxes = panelInOutboxes(indicadores, controles, module.bufer);
   const schedulerTables = schedulerData({ clumps: schedulerClumps, groups: schedulerGroups, lockCount: module.lockCount, callChainTable: callChain.address, reserve: (bytes) => module.bufer(bytes, 8) });
   // La zona estática, detrás del data space; el montón, detrás (alineado a 8).
   const datos = [];
@@ -177,12 +188,11 @@ function assemble(module, vi) {
   datos.push({ desde: CIMA, bytes: i32(heapStart) });
   const firstClumpFunction = FIRST_COMPILED_FUNCTION + directFunctions.length;
   const initialize = initializeFunction(datos);
-  const outbox = panelOutboxFunction(indicadores, panelOutbox);
   const afterLibrary = HOST_IMPORTS.length + stackless.length + library.functions.length;
   const modulo = {
     tipos: tiposF,
     importaciones: HOST_IMPORTS.map((im) => ({ modulo: im.modulo, nombre: im.nombre, tipo: tipo(im.params, im.results) })),
-    funciones: [...stackless, ...library.functions, initialize, outbox].map((f) => ({ tipo: tipo(f.params, f.results), locales: f.locales, cuerpo: f.cuerpo, rawBody: f.rawBody })),
+    funciones: [...stackless, ...library.functions, initialize, ...panelBoxes.functions].map((f) => ({ tipo: tipo(f.params, f.results), locales: f.locales, cuerpo: f.cuerpo, rawBody: f.rawBody })),
     globales,
     globalesExportadas: [{ nombre: "parking", global: THREAD_GLOBALS.parking }, { nombre: "resumeValue", global: THREAD_GLOBALS.resumeValue }],
     // The host contract's version, as a little-endian u32, which every host checks before running the module (DT-126 §4).
@@ -194,11 +204,11 @@ function assemble(module, vi) {
     datosPasivos: true,
     exportaciones: [
       { nombre: "initialize", funcion: afterLibrary },
-      { nombre: outbox.nombre, funcion: afterLibrary + 1 },
+      ...panelBoxes.functions.map((box, index) => ({ nombre: box.nombre, funcion: afterLibrary + 1 + index })),
       ...[...EXPORTADAS, ...SCHEDULER_EXPORTS].map((nombre) => ({ nombre, funcion: runtimeFunctionIndex(nombre) })),
       ...[...clumps.map((_, i) => `c${i}`), ...planes.flatMap((sub, p) => sub.map((_, i) => `p${p}c${i}`))].map((nombre, i) => ({ nombre, funcion: firstClumpFunction + i })),
     ],
   };
   const plan = (lista) => lista.map((k) => ({ deps: [...k.deps], largo: k.largo }));
-  return { bytes: codificar(modulo), memoryPages: modulo.memoria.paginas, modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, propertyNodes: module.propertyNodes, callLibraries: module.callLibraries, controlReferences: module.controlReferences, panelOutbox, frames, firstCallFlags: module.firstCallFlags, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
+  return { bytes: codificar(modulo), memoryPages: modulo.memoria.paginas, modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, propertyNodes: module.propertyNodes, callLibraries: module.callLibraries, controlReferences: module.controlReferences, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames, firstCallFlags: module.firstCallFlags, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
 }

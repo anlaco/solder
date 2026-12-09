@@ -18,6 +18,7 @@ import { startValue } from "../../core/model/control-values.mjs";
 import { loadHierarchy } from "../../core/model/hierarchy.mjs";
 import { leer } from "../../core/model/qvi-format.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
+import { createControlInbox } from "../../core/runtime/panel-inbox-writer.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { CAT, RAIZ } from "../helpers.mjs";
 
@@ -68,10 +69,13 @@ async function runExample(relativePath, { controls = {}, stopWhen = () => false,
   }
   const series = {};
   const dialogs = [];
+  // Stop is pressed through the inbox, as a window presses it (DT-127 §5).
+  const inbox = createControlInbox();
   const written = await ejecutar(compiled, values, {
+    inbox,
     alEscribir: (nodeId, value) => {
       (series[labelOf(nodeById.get(nodeId))] ??= []).push(value);
-      if (controlByLabel.has("Stop") && stopWhen(series)) values[controlByLabel.get("Stop")] = true;
+      if (controlByLabel.has("Stop") && stopWhen(series)) inbox.write(controlByLabel.get("Stop"), true);
     },
     alDialogoError: async (error) => dialogs.push(error),
     senal: AbortSignal.timeout(RUN_LIMIT_MS),

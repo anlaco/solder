@@ -6,6 +6,7 @@ import { after, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
+import { createControlInbox } from "../../core/runtime/panel-inbox-writer.mjs";
 import { engineNamed } from "../../core/runtime/engines.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { HOST_IMPORTS } from "../../core/compiler/host-imports.mjs";
@@ -223,9 +224,10 @@ test("a Stop button pressed while a loop runs on the pool stops it and is releas
   const pressStopAfterATurn = (nodeId, value) => {
     if (pressed || nodeId !== vi.id.turns || value <= 0) return;
     pressed = true;
-    values[vi.id.stop] = true;
+    inbox.write(vi.id.stop, true);
   };
-  const written = await ejecutar(compiled, values, { poolPorts: pool.connect(), alSoltar: (nodeId) => released.push(nodeId), alEscribir: pressStopAfterATurn });
+  const inbox = createControlInbox();
+  const written = await ejecutar(compiled, values, { inbox, poolPorts: pool.connect(), alSoltar: (nodeId) => released.push(nodeId), alEscribir: pressStopAfterATurn });
   assert.ok(written[vi.id.turns] > 0, "it went round until Stop");
   assert.deepEqual(released, [vi.id.stop]);
   assert.equal(values[vi.id.stop], false);

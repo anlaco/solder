@@ -69,9 +69,9 @@ export function createPanelRegistry(ovi) {
     const logicalType = panelObjectType(cat, node);
     const type = inMemory(logicalType);
     const isControl = PANEL_CONTROLS.includes(node.tipo);
-    if (isControl) panelRecordOf(node.id, type);
-    else registerIndicator(node.id, type, logicalType);
-    return { nodo: node.id, control: isControl, mecanica: mechanicalAction(cat, node) ?? null, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 } };
+    // The record holds the object's Disabled too, which the runtime reads and writes there (DT-127's amendment).
+    const { record } = isControl ? panelRecordOf(node.id, type) : registerIndicator(node.id, type, logicalType);
+    return { nodo: node.id, record, control: isControl, mecanica: mechanicalAction(cat, node) ?? null, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 } };
   }
   /**
    * The panel object of the top-level OVI named `linkName` whose Value a Property Node may read and write inside the

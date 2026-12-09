@@ -17,10 +17,13 @@ const DRAWN_PROPERTIES = new Set(["Bounds"]);
 /**
  * A Run's panel model. `initial` is the state a window hands the Run, `{ objects: { [nodeId]: { visible, disabled } },
  * keyFocus }`; `panelOpen` says whether a window shows the panel; `drawn` answers the rows that depend on the drawing;
+ * `disabledStore` keeps Disabled in the object's record, where the module checks a viewer's write against it (DT-127's
+ * amendment of 2026-12-09): `read(link)` gives it, or undefined for an object with no record, and `write(link, value)`
+ * answers whether it kept it;
  * `onChange(change)` receives each write that changed something, `{ nodo, property, value }`, in the order made; a
  * write of what the object already shows is no change, so a loop rewriting it sends the viewers nothing (DT-127 §2).
  */
-export function createPanelModel({ initial = null, panelOpen = false, drawn = null, onChange = null } = {}) {
+export function createPanelModel({ initial = null, panelOpen = false, drawn = null, disabledStore = null, onChange = null } = {}) {
   const objects = new Map(Object.entries(initial?.objects ?? {}).map(([nodeId, state]) => [nodeId, { ...state }]));
   let keyFocus = initial?.keyFocus ?? null;
   const stateOf = (link) => {
@@ -35,7 +38,7 @@ export function createPanelModel({ initial = null, panelOpen = false, drawn = nu
       case "Visible":
         return state.visible !== false;
       case "Disabled":
-        return state.disabled ?? DISABLED.enabled;
+        return disabledStore?.read(link) ?? state.disabled ?? DISABLED.enabled;
       case "Key Focus":
         return panelOpen && keyFocus === link.nodo;
       case "Label:Text":
@@ -59,7 +62,7 @@ export function createPanelModel({ initial = null, panelOpen = false, drawn = nu
         state.visible = !!value;
         break;
       case "Disabled":
-        state.disabled = Number(value);
+        if (!disabledStore?.write(link, Number(value))) state.disabled = Number(value);
         break;
       case "Key Focus":
         // Writing FALSE to the control that has it takes the focus away; to any other one, nothing (unverified).

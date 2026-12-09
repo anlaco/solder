@@ -9,6 +9,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
+import { createControlInbox } from "../../core/runtime/panel-inbox-writer.mjs";
 import { createVirtualHost } from "../../core/runtime/scheduler.mjs";
 import * as Gr from "../../core/model/graph.mjs";
 import { aTexto, leer } from "../../core/model/qvi-format.mjs";
@@ -157,10 +158,11 @@ test("un while con stop: el indicador de dentro va en vivo, el stop se lee cada 
     llegadas.push({ n, x, t: performance.now() });
     if (n === v.id.cuenta && x === TURNS_BEFORE_STOP - 1 && stopPressedAt === Infinity) {
       stopPressedAt = performance.now();
-      valores[v.id.stop] = true;
+      inbox.write(v.id.stop, true);
     }
   };
-  await ejecutar(c, valores, { alEscribir });
+  const inbox = createControlInbox();
+  await ejecutar(c, valores, { alEscribir, inbox });
   const cuentas = llegadas.filter((l) => l.n === v.id.cuenta);
   const final = llegadas.filter((l) => l.n === v.id.final);
   assert.ok(cuentas.length >= TURNS_BEFORE_STOP, `el indicador de dentro se escribe en cada vuelta (${cuentas.length})`);

@@ -44,6 +44,7 @@
 
 import { createDebugController } from "../debugging/debug-controller.mjs";
 import { ejecutar } from "../../../core/runtime/runtime.mjs";
+import { createControlInbox } from "../../../core/runtime/panel-inbox-writer.mjs";
 import { createIoClient } from "../../../core/runtime/io-protocol.mjs";
 
 /**
@@ -53,7 +54,8 @@ import { createIoClient } from "../../../core/runtime/io-protocol.mjs";
  */
 const statesByOVI = new Map();
 
-let valores = null;
+/** What the window writes to the controls during the Run, carried into the module's inbox (DT-127 §5). */
+let controlInbox = null;
 let parar = null;
 let pendientes = {};
 /** What was written to each Waveform Chart since the last message, in order. */
@@ -178,10 +180,7 @@ function vaciar() {
 }
 
 onmessage = async ({ data }) => {
-  if (data.orden === "control") {
-    if (valores) valores[data.nodo] = data.valor;
-    return;
-  }
+  if (data.orden === "control") return void controlInbox?.write(data.nodo, data.valor);
   if (data.orden === "respuesta") {
     respuestas.get(data.id)?.(data.valor);
     return respuestas.delete(data.id);
@@ -198,12 +197,13 @@ onmessage = async ({ data }) => {
   }
   if (data.orden === "io-exited") return instrumentIo?.fail("The instrument I/O process stopped.");
   if (data.orden !== "run") return;
-  valores = { ...data.valores };
+  controlInbox = createControlInbox();
   chartNodeIds = new Set(data.charts);
   parar = new AbortController();
   if (!statesByOVI.has(data.clave)) statesByOVI.set(data.clave, {});
   const opciones = {
     estado: statesByOVI.get(data.clave),
+    inbox: controlInbox,
     senal: parar.signal,
     separador: data.separador,
     alErrorAutomatico: (e) => preguntar("error-automatico", e),
@@ -228,7 +228,7 @@ onmessage = async ({ data }) => {
   debugController = data.depuracion ? startDebugger(data) : null;
   if (debugController) opciones.depurador = debugController.hooks;
   try {
-    await ejecutar(data.compilado, valores, opciones);
+    await ejecutar(data.compilado, { ...data.valores }, opciones);
     debugController?.flush();
     vaciar();
     await debugController?.finishDiagram();
@@ -240,7 +240,7 @@ onmessage = async ({ data }) => {
     debugController?.flush();
     debugController?.release();
     debugController = null;
-    valores = null;
+    controlInbox = null;
     parar = null;
     instrumentIo?.disconnect();
     instrumentIo = null;
