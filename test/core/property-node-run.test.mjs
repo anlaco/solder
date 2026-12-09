@@ -168,6 +168,46 @@ test("with no window, Visible keeps what is written, Key Focus reads FALSE and L
   assert.equal(shown.label, "");
 });
 
+test("with a window, the Run answers Visible, Disabled and Key Focus itself and hands the window each change in order (DT-127 §1)", async () => {
+  const rows = [{ property: "Visible", write: true }, { property: "Disabled", write: true }, { property: "Visible", write: true }, { property: "Visible" }, { property: "Disabled" }, { property: "Key Focus", write: true }, { property: "Key Focus" }];
+  const vi = propertyOVI({ target: "control", className: "Numeric", rows }, (b) => {
+    b.node("hide", "bool-const", { value: false });
+    b.node("grey", "const", { value: 2 });
+    b.node("show", "bool-const", { value: true });
+    b.node("focus", "bool-const", { value: true });
+    b.node("visible", "bool-indicator");
+    b.node("disabled", "indicator");
+    b.node("keyFocus", "bool-indicator");
+    b.wire("hide.result", "node.row-0");
+    b.wire("grey.result", "node.row-1");
+    b.wire("show.result", "node.row-2");
+    b.wire("node.row-3", "visible.value");
+    b.wire("node.row-4", "disabled.value");
+    b.wire("focus.result", "node.row-5");
+    b.wire("node.row-6", "keyFocus.value");
+  });
+  const neverAsked = { get: (link, property) => assert.fail(`the window was asked for ${property}`), set: (link, property) => assert.fail(`the window was asked to write ${property}`) };
+  const changes = [];
+  const shown = await run(vi, {}, { panel: neverAsked, alCambiarPanel: (change) => changes.push(change) });
+  assert.equal(shown.visible, true);
+  assert.equal(shown.disabled, 2);
+  assert.equal(shown.keyFocus, true, "with a window showing the panel, Key Focus reads TRUE after a write (measured)");
+  assert.deepEqual(changes.map(({ property, value }) => [property, value]), [["Visible", false], ["Disabled", 2], ["Visible", true], ["Key Focus", true]]);
+});
+
+test("a Run starts from the panel state the window hands it (DT-127 §1)", async () => {
+  const vi = propertyOVI({ target: "control", className: "Numeric", rows: [{ property: "Visible" }, { property: "Disabled" }] }, (b) => {
+    b.node("visible", "bool-indicator");
+    b.node("disabled", "indicator");
+    b.wire("node.row-0", "visible.value");
+    b.wire("node.row-1", "disabled.value");
+  });
+  const estadoPanel = { objects: { [vi.id.target]: { visible: false, disabled: 1 } }, keyFocus: null };
+  const shown = await run(vi, {}, { estadoPanel });
+  assert.equal(shown.visible, false);
+  assert.equal(shown.disabled, 1);
+});
+
 test("a write row left unwired keeps the OVI from running", () => {
   const vi = propertyOVI({ target: "control", className: "Numeric", rows: [{ property: "Value", write: true }] }, () => {});
   assert.ok(compilar(vi.g, CAT).errores);
@@ -275,10 +315,11 @@ test("a Timeout Value beyond 2147483647 is refused with VI_ERROR_NSUP_ATTR_STATE
   }
 });
 
-test("Position and Bounds go as clusters: the caller's panel answers them, and a written Position reaches it", async () => {
+test("Position and Bounds go as clusters: the Run answers Position, the window Bounds, and a written Position reaches it (DT-127 §1)", async () => {
   const asked = [];
+  const changes = [];
   const panel = {
-    get: (link, property) => (asked.push(["get", property]), property === "Bounds" ? { Width: 50, Height: 18 } : { Left: 10, Top: 20 }),
+    get: (link, property) => (asked.push(["get", property]), { Width: 50, Height: 18 }),
     set: (link, property, value) => void asked.push(["set", property, value]),
   };
   const position = { cluster: [{ name: "Left", type: "i32" }, { name: "Top", type: "i32" }] };
@@ -290,11 +331,13 @@ test("Position and Bounds go as clusters: the caller's panel answers them, and a
     b.wire("node.row-1", "size.value");
     b.wire("moveTo.result", "node.row-2");
   });
-  const shown = await run(vi, { moveTo: { Left: 300, Top: 40 } }, { panel });
-  // The indicators show a cluster as any other, its elements' values in order; the panel answered records by name.
-  assert.deepEqual(shown.where, [10, 20]);
+  const target = vi.g.nodos.find((node) => node.id === vi.id.target);
+  const shown = await run(vi, { moveTo: { Left: 300, Top: 40 } }, { panel, alCambiarPanel: (change) => changes.push(change) });
+  // The indicators show a cluster as any other, its elements' values in order.
+  assert.deepEqual(shown.where, [target.panel?.x ?? 0, target.panel?.y ?? 0], "Position is the object's place on the panel");
   assert.deepEqual(shown.size, [50, 18]);
-  assert.deepEqual(asked.at(-1), ["set", "Position", { Left: 300, Top: 40 }]);
+  assert.deepEqual(asked, [["get", "Bounds"]], "the window answered only Bounds, which depends on its drawing");
+  assert.deepEqual(changes, [{ nodo: vi.id.target, property: "Position", value: { Left: 300, Top: 40 } }]);
   assert.deepEqual(shown.errorOut, NO_ERROR);
 });
 

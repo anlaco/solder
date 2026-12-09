@@ -2,7 +2,7 @@
 // that the interface does not freeze while the OVI works.
 //
 // It receives:
-//   { orden: "run", clave, compilado, valores, separador, charts, poolPorts, depuracion? }
+//   { orden: "run", clave, compilado, valores, separador, charts, poolPorts, depuracion?, estadoPanel? }
 //        the key of the top-level OVI (its path), the module, the value of the controls, the decimal
 //        separator of the system, the ids of the Waveform Charts and one port to each thread of the
 //        window's pool (DT-063 §11): this worker coordinates the Run and the pool runs its clumps. `compilado` carries `debugFlag`
@@ -19,8 +19,10 @@
 //   { orden: "debug-resume", modo }        Continue ("continue"), Step Into ("into"), Step Over ("over") or Step Out ("out")
 //   { orden: "io-exited" }                 the I/O process ended: what the Run waits for from an instrument fails
 // It sends:
-//   { escritos: { nodo: valor }, series: { nodo: [valor…] } }   what reaches the indicators, live; a Waveform Chart gets
-//                                          every write, in order (`series`), not only the last one
+//   { escritos: { nodo: valor }, series: { nodo: [valor…] }, propiedades: [{ nodo, property, value }…] }   what
+//                                          reaches the indicators, live; a Waveform Chart gets every write, in order
+//                                          (`series`), not only the last one; the properties a Property Node changed,
+//                                          in order (DT-127 §1)
 //   { soltar: nodo }                       a Latch that was read, back to FALSE
 //   { dialogo: { id, pregunta, status, code, source } }   an error dialog waiting for an answer (DT-043):
 //                                          "error-automatico" (Continue or Stop) or "dialogo-error" (OK)
@@ -29,7 +31,7 @@
 //   { debug: { paused: { node, kind, phase?, wire?, container, name } } }   the OVI stopped (kind: "before", "at", "wire",
 //                                          "frame" of a structure with its phase, or "diagram" at the end)
 //   { debug: { resumed: true } }           the OVI goes on
-//   { panel: { id, kind, request } }      a Property Node's row for the panel (DT-072 §6): kind "get" or "set" with
+//   { panel: { id, kind, request } }      a row that depends on the drawing (Bounds, DT-127): kind "get" or "set" with
 //                                          `{ nodo, property, value? }`, or "draw": answer once the window has what was sent
 //   { controlEscrito: { nodo, valor } }    a Property Node wrote Value of a control
 //   { fin: true, error?, abortado? }       the OVI has finished
@@ -56,6 +58,8 @@ let parar = null;
 let pendientes = {};
 /** What was written to each Waveform Chart since the last message, in order. */
 let pendingChartWrites = {};
+/** The properties a Property Node changed since the last message, in order (DT-127 §1). */
+let pendingPanelChanges = [];
 /** The ids of the Waveform Charts of the OVI that runs. */
 let chartNodeIds = new Set();
 /** The most that is kept of a chart between two messages: its history (1024 points by default) cannot use more than the last ones. */
@@ -149,10 +153,12 @@ function startDebugger({ compilado, depuracion }) {
 function vaciar() {
   const hayEscritos = Object.keys(pendientes).length > 0;
   const haySeries = Object.keys(pendingChartWrites).length > 0;
-  if (!hayEscritos && !haySeries) return;
-  postMessage({ ...(hayEscritos ? { escritos: pendientes } : {}), ...(haySeries ? { series: pendingChartWrites } : {}) });
+  const hayPropiedades = pendingPanelChanges.length > 0;
+  if (!hayEscritos && !haySeries && !hayPropiedades) return;
+  postMessage({ ...(hayEscritos ? { escritos: pendientes } : {}), ...(haySeries ? { series: pendingChartWrites } : {}), ...(hayPropiedades ? { propiedades: pendingPanelChanges } : {}) });
   pendientes = {};
   pendingChartWrites = {};
+  pendingPanelChanges = [];
 }
 
 onmessage = async ({ data }) => {
@@ -195,6 +201,8 @@ onmessage = async ({ data }) => {
     alEscribirControl: (nodo, valor) => postMessage({ controlEscrito: { nodo, valor } }),
     alDibujar: () => askWindow("draw", null, "panel"),
     panel: windowPanel,
+    estadoPanel: data.estadoPanel,
+    alCambiarPanel: (change) => pendingPanelChanges.push(change),
     poolPorts: data.poolPorts,
     dialogs: windowDialogs,
   };

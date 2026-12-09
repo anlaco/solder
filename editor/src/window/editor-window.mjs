@@ -626,6 +626,8 @@ function alMensaje(data) {
     mostrarValores(data.escritos ?? {}, data.series);
     canal.postMessage({ valores: data.escritos ?? {}, series: data.series });
   }
+  // What a Property Node changed, in order: the Run owns it (DT-127 §1), the window shows it.
+  for (const { nodo, property, value } of data.propiedades ?? []) answerPanelRequest({ kind: "set", request: { nodo, property, value } }, runPanelState, () => {});
   if (data.debug) applyDebugEvent(data.debug);
   if (data.soltar) {
     soltarLatch(data.soltar);
@@ -707,7 +709,7 @@ async function ejecutarOVI({ stepFirst = false } = {}) {
   window.solder?.runState?.(hierarchyKeys.filter((key) => key !== oviKey));
   modoRun(true);
   const transferred = ioPort ? [...poolPorts, ioPort] : poolPorts;
-  trabajador.postMessage({ orden: "run", clave: oviKey, compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores), separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id), poolPorts, ioPort }, transferred);
+  trabajador.postMessage({ orden: "run", clave: oviKey, compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores), estadoPanel: pan.runProps, separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id), poolPorts, ioPort }, transferred);
 }
 
 /**

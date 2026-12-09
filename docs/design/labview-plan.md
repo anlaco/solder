@@ -559,6 +559,11 @@ Find and Replace).
       wait now ask that a viewer that never answers is never asked (the old wait planted, they hang). Next stages: the
       host's property rows in the model with versions and an ordered queue; the editor drawing retained; viewers that
       pull; §4's waits.*
+      *2026-12-09, stage 2: the host's property rows owned by the Run (`core/runtime/panel-model.mjs`, replacing the
+      windowless panel): Visible, Disabled, Key Focus, Label.Text and Position answered with no round trip to the window,
+      each change handed to it in order with the values (`propiedades`), the window's state handed to the next Run;
+      Bounds, which depends on the drawing, still asked of the window. Also: the pool's parallelism test measures each
+      thread's processor time instead of the wall clock (rule 6; a planted serial run fails it).*
    2. The controls' inbox (DT-126 §6), as DT-127 §5 checks it.
    3. The bridged imports answered in Rust (VISA, the file requests, Call Library Function; then the dialogs, the
       debugger and the Property Node's other rows, which need the engine's protocol in Rust).

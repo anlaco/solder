@@ -31,6 +31,7 @@ import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalSt
 import { FILE_FUNCTION_NAMES, createFileRequests } from "./file-requests.mjs";
 import { PROPERTY_NODE_FUNCTION_NAMES, createPropertyNodeFunction } from "./property-node.mjs";
 import { CALL_LIBRARY_FUNCTION_NAMES, createCallLibraryFunction } from "./call-library.mjs";
+import { createPanelModel } from "./panel-model.mjs";
 
 
 /** The bytes before an array's elements in its block: the size of each dimension, up to two (DT-044). */
@@ -214,34 +215,6 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
   return { putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), textOf: leerCadena };
 }
 
-/** LabVIEW's error for a control's caption when it has none (measured on the Caption row; Caption.Text: unverified). */
-const NO_CAPTION_ERROR = 1320;
-
-/**
- * The panel state of a Run with no window (the command line), for the Property Node (DT-072 §6): a control starts
- * visible, enabled, with its label and no caption; Key Focus is FALSE with no panel open (measured), and what is
- * written to Visible, Disabled and Label.Text is kept for the Run.
- */
-export function windowlessPanel() {
-  const states = new Map();
-  const stateOf = (link) => {
-    if (!states.has(link.nodo)) states.set(link.nodo, { Visible: true, Disabled: 0, "Label:Text": link.label });
-    return states.get(link.nodo);
-  };
-  return {
-    get(link, property) {
-      if (property === "Key Focus" || property === "Has Caption") return false;
-      if (property.startsWith("Caption")) return { error: NO_CAPTION_ERROR };
-      return stateOf(link)[property];
-    },
-    set(link, property, value) {
-      if (property.startsWith("Caption")) return { error: NO_CAPTION_ERROR };
-      if (property !== "Key Focus") stateOf(link)[property] = value;
-      return undefined;
-    },
-  };
-}
-
 /** A seed for Random Number from the computer's entropy. */
 const randomSeed = () => crypto.getRandomValues(new BigUint64Array(1))[0];
 
@@ -256,6 +229,10 @@ const randomSeed = () => crypto.getRandomValues(new BigUint64Array(1))[0];
  *   moment to send what was written to the panel.
  * - `alSoltar(nodo)`: a Latch control that the diagram read as TRUE and that goes back to FALSE by
  *   itself (checked in LabVIEW with the Stop button).
+ * - `panel`, `estadoPanel`, `alCambiarPanel(change)` (DT-127 §1): the Run owns the panel's state (panel-model.mjs).
+ *   `estadoPanel` is the state the window hands it, `alCambiarPanel` receives each property a Property Node changed,
+ *   `{ nodo, property, value }`, in order, and `panel` (a window that shows the panel) answers only the rows that
+ *   depend on its drawing.
  * - `separador`: el separador decimal del sistema, para los números a cadena con
  *   «use system decimal point?» (por defecto, el punto).
  * - `pathRules`: "windows" or "posix", the rules a path is read and written with (DT-067); by default,
@@ -388,14 +365,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     walkIndicators();
   }
   function runPanel() {
-    const windowless = windowlessPanel();
-    const states = opciones.panel ?? windowless;
-    return {
-      readValue: readPanelValue,
-      writeValue: writePanelValue,
-      get: (link, property) => states.get(link, property),
-      set: (link, property, value) => states.set(link, property, value),
-    };
+    // The Run owns the panel's state (DT-127 §1): the window only answers what depends on its drawing.
+    const model = createPanelModel({ initial: opciones.estadoPanel, panelOpen: !!opciones.panel, drawn: opciones.panel, onChange: (change) => opciones.alCambiarPanel?.(change) });
+    return { readValue: readPanelValue, writeValue: writePanelValue, get: model.get, set: model.set };
   }
   // Every clump runs, parks and is resumed by the module's own scheduler (DT-061, DT-063 §9): the
   // order is ours, never the host's. Here one thread runs the clumps, one per turn, and JavaScript

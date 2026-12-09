@@ -1,4 +1,5 @@
-// The window's answers to a Run's Property Node rows (DT-072 §6): read and written over the panel's run state.
+// The window's side of a Run's panel properties (DT-072 §6, DT-127 §1): the Run owns them and hands the window each
+// change, which is applied here ("set"); the window answers only the rows that depend on its drawing (Bounds).
 
 import * as PP from "../front-panel/panel-properties.mjs";
 

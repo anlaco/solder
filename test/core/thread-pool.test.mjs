@@ -214,20 +214,26 @@ async function runOnPool(compiled, threads, { duringRun } = {}) {
       else place[entry.name] = () => { throw new Error("unexpected import " + entry.name); };
     }
     const instance = new WebAssembly.Instance(module, imports);
-    parentPort.postMessage(instance.exports.run_thread(thread, 1));`;
+    // The processor time this thread spent in the Run: the work it did, whatever else the machine runs.
+    const before = process.threadCpuUsage();
+    const status = instance.exports.run_thread(thread, 1);
+    const spent = process.threadCpuUsage(before);
+    parentPort.postMessage({ status, processorMs: (spent.user + spent.system) / 1000 });`;
   // What the coordinator does while the threads run (it writes controls), until they have all ended.
   const stopCoordinator = duringRun?.(coordinator.exports, memory);
-  const statuses = await Promise.all(
+  const threadResults = await Promise.all(
     Array.from({ length: threads }, (_, thread) => {
       return runWorker(source, { module, memory, thread });
     }),
   );
+  const statuses = threadResults.map((result) => result.status);
+  const processorMs = threadResults.map((result) => result.processorMs);
   await stopCoordinator?.();
   // Each indicator's record of the panel: how many times it was written and its last value.
   const view = new DataView(memory.buffer);
   const lastValue = (record, type) => (wasmTypeOf(type) === "f64" ? view.getFloat64(record + PANEL_RECORD.value, true) : view.getInt32(record + PANEL_RECORD.value, true));
   const indicators = compiled.indicadores.map(({ record, tipo }) => ({ writes: view.getInt32(record + PANEL_RECORD.version, true), last: lastValue(record, tipo) }));
-  return { statuses, indicators };
+  return { statuses, indicators, processorMs };
 }
 
 /** The imports of the coordinating thread, which only prepares the Run here. */
@@ -324,20 +330,19 @@ const computeLoops = (loops, iterations) =>
   });
 
 // DT-063 §1: two loops that only compute use two cores, as in LabVIEW (measured: 3.0 s alone and 3.0 s with
-// two copies in parallel).
-test("two loops that only compute run in parallel on two threads", { timeout: 60_000 }, async () => {
-  const ITERATIONS = 1e8;
+// two copies in parallel). Each thread's processor time, not the wall clock, shows the work split, so a loaded
+// machine cannot fail it (rule 6): one loop's work is the whole when one thread runs both.
+const SHARE_OF_ONE_LOOP = 0.3;
+test("two loops that only compute are split between two threads, each doing one loop's work", { timeout: 60_000 }, async () => {
+  const ITERATIONS = 2e7;
   const compiled = compilar(computeLoops(2, ITERATIONS).g, CAT);
   assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
-  const timeOn = async (threads) => {
-    const start = performance.now();
-    const result = await runOnPool(compiled, threads);
-    assert.deepEqual(result.statuses, Array(threads).fill(RUN_STATUS.done));
-    return performance.now() - start;
-  };
-  const oneThread = Math.min(await timeOn(1), await timeOn(1));
-  const twoThreads = Math.min(await timeOn(2), await timeOn(2));
-  assert.ok(twoThreads < oneThread * 0.75, `one thread ${oneThread.toFixed(0)} ms, two threads ${twoThreads.toFixed(0)} ms`);
+  const result = await runOnPool(compiled, 2);
+  assert.deepEqual(result.statuses, [RUN_STATUS.done, RUN_STATUS.done]);
+  const total = result.processorMs[0] + result.processorMs[1];
+  for (const spent of result.processorMs) {
+    assert.ok(spent > total * SHARE_OF_ONE_LOOP, `processor time per thread: ${result.processorMs.map((ms) => ms.toFixed(0)).join(" ms, ")} ms`);
+  }
 });
 
 const ins = (op, arg) => (arg === undefined ? { op } : { op, arg });
