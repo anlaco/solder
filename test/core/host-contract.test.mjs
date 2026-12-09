@@ -85,15 +85,15 @@ test("answerContract names an import the host forgot, and its capability", () =>
 
 test("a capability declared absent is answered by a function that stops the Run with the reason", () => {
   const complete = answerContract(answersForTheContract(["instruments"]), { absent: ["instruments"] });
-  const visaOpen = importNamed("visa_open");
-  assert.throws(() => complete[visaOpen.modulo].visa_open(), /This target has no VISA instrument I\/O: io\.visa_open cannot run here/);
+  const visaRequest = importNamed("visa_request");
+  assert.throws(() => complete[visaRequest.modulo].visa_request(), /This target has no VISA instrument I\/O: io\.visa_request cannot run here/);
 });
 
 test("answerContract refuses an import of a capability declared absent, an import outside the contract and an unknown capability", () => {
-  assert.throws(() => answerContract(answersForTheContract(), { absent: ["instruments"] }), /answers io\.visa_open but declares "instruments" absent/);
+  assert.throws(() => answerContract(answersForTheContract(), { absent: ["instruments"] }), /answers io\.visa_request but declares "instruments" absent/);
   const answers = answersForTheContract();
-  answers.io.visa_opne = () => 0;
-  assert.throws(() => answerContract(answers), /io\.visa_opne, which is not in the host contract/);
+  answers.io.visa_requset = () => 0;
+  assert.throws(() => answerContract(answers), /io\.visa_requset, which is not in the host contract/);
   assert.throws(() => answerContract(answersForTheContract(), { absent: ["teleport"] }), /There is no capability "teleport"/);
 });
 

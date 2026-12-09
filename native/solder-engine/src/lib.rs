@@ -29,7 +29,7 @@ pub use native_imports::NATIVE_IMPORTS;
 /// The version of the host contract this engine answers (DT-126 §4): the same number as `HOST_CONTRACT_VERSION` in
 /// `core/compiler/host-imports.mjs`, which every compiled module carries; the JavaScript side refuses to use an engine
 /// whose number differs.
-pub const HOST_CONTRACT_VERSION: u32 = 2;
+pub const HOST_CONTRACT_VERSION: u32 = 3;
 
 static ENGINE: LazyLock<Engine> = LazyLock::new(|| {
     let mut config = Config::new();

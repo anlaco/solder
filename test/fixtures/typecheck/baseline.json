@@ -7,8 +7,6 @@
   "core/model/graph.mjs TS2554": 2,
   "core/model/paths.mjs TS2591": 3,
   "core/model/ring.mjs TS2365": 1,
-  "core/runtime/instrument-io.mjs TS2739": 2,
-  "core/runtime/instrument-io.mjs TS2741": 1,
   "core/runtime/io-protocol.mjs TS2322": 2,
   "core/runtime/node-pool.mjs TS2591": 2,
   "core/runtime/number-text.mjs TS2365": 3,

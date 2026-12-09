@@ -10,7 +10,7 @@
  * host before it runs one (DT-126 §4). It is raised whenever an import is added, removed, renamed or changes its
  * signature or meaning; the Rust host keeps the same number (`native/solder-engine`, `HOST_CONTRACT_VERSION`).
  */
-export const HOST_CONTRACT_VERSION = 2;
+export const HOST_CONTRACT_VERSION = 3;
 
 /** The name of the custom section that carries the contract's version in a module. */
 export const HOST_CONTRACT_SECTION = "solder.host_contract";
@@ -59,13 +59,10 @@ export const HOST_IMPORTS = [
   // error?. Parameters: error in, code, the source's handle, the dialog type, error out's buffer, source out's cell,
   // message's cell.
   { modulo: "tiempo", nombre: "dialogo_error", params: ["i32", "i32", "i32", "i32", "i32", "i32", "i32"], results: ["i32"], capability: "dialogs" },
-  // Solder's VISA (DT-065 §4, DT-066): each function parks its clump while the Run's coordinator talks to the
-  // instrument, which writes the outputs into their places (core/runtime/instrument-io.mjs). By address:
-  // the resource name in, the error in, then the outputs; the last parameter is the call chain's index.
-  { modulo: "io", nombre: "visa_open", params: ["i32", "i32", "i32", "i32", "i32", "i32"], results: ["i32"], capability: "instruments" },
-  { modulo: "io", nombre: "visa_write", params: ["i32", "i32", "i32", "i32", "i32", "i32", "i32"], results: ["i32"], capability: "instruments" },
-  { modulo: "io", nombre: "visa_read", params: ["i32", "i32", "i32", "i32", "i32", "i32", "i32", "i32"], results: ["i32"], capability: "instruments" },
-  { modulo: "io", nombre: "visa_close", params: ["i32", "i32", "i32", "i32"], results: ["i32"], capability: "instruments" },
+  // One request of a VISA function computed inside the module (DT-128): the node's request record, which says what to
+  // ask the instrument and where the host writes its answer (native/solder-library/src/visa_record.rs,
+  // core/runtime/instrument-io.mjs).
+  { modulo: "io", nombre: "visa_request", params: ["i32"], results: ["i32"], capability: "instruments" },
   // One request of a file function computed inside the module (DT-125): the node's request record, which says what to
   // do and where the host writes its answer (native/solder-library/src/file_record.rs, core/runtime/file-requests.mjs).
   { modulo: "io", nombre: "file_request", params: ["i32"], results: ["i32"], capability: "files" },
@@ -86,10 +83,15 @@ export const HOST_IMPORTS = [
 ];
 
 /** The index of the import named `name`, as a `call` names it. */
-export const importIndex = (name) => HOST_IMPORTS.findIndex((hostImport) => hostImport.nombre === name);
+export function importIndex(name) {
+  const index = HOST_IMPORTS.findIndex((hostImport) => hostImport.nombre === name);
+  // An unknown name would give −1, which a list of indices keeps silently and a call encodes as a wrong function.
+  if (index < 0) throw new Error(`"${name}" is not an import of the host contract.`);
+  return index;
+}
 
 /**
  * The imports that may park the clump that calls them (DT-063 §8): the dialogs, the debugger, VISA and files, which wait
  * for the outside; and the store of globals, which a page's engine reaches through the I/O process (DT-116 §4).
  */
-export const PARKING_IMPORT_INDICES = ["nodo", "error_automatico", "dialogo_error", "visa_open", "visa_write", "visa_read", "visa_close", "file_request", "property_node", "panel_draw", "call_library", "global_read", "global_write", "global_init"].map(importIndex);
+export const PARKING_IMPORT_INDICES = ["nodo", "error_automatico", "dialogo_error", "visa_request", "file_request", "property_node", "panel_draw", "call_library", "global_read", "global_write", "global_init"].map(importIndex);

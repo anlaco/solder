@@ -61,6 +61,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [121](#dt-121) | Solder's runtime library: Rust compiled to `wasm32`, joined function by function into each module by our encoder | Accepted · being built |
 | [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · being built |
 | [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
+| [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
 
 ## The 34 Red decisions
 
@@ -6821,3 +6822,70 @@ control and a remote viewer's bytes meet the same check.
 - Which properties go in the model and which stay host rows (references, Position and Bounds, which depend on the
   drawing).
 - Why a paint of the editor costs more while wasmtime runs (7.3 ms against 5 ms a frame), not measured.
+
+## DT-128
+
+**A host import of hardware or the computer does only its I/O and answers a status; the module itself decides what LabVIEW
+does around it (an error in that stops the work, the resource name passed on, the defaults, the error cluster and its
+source). Every external wait parks its clump and completes through one queue of finished operations, which the Run's
+driver drains with one call; in Rust no thread of a Run ever blocks on the outside.**
+
+- **Status:** Accepted on 2026-12-09 by the developer ("Sí, apruébala"), after asking whether it was the best in the long
+  term; the queue was widened from VISA to every external wait on the main session's answer. Being built on
+  `feature/visa-rust`, VISA first: stage 1 done on 2026-12-09 (below). Applies [DT-120](#dt-120) §1 and §5 and [DT-126](#dt-126) §3–§4 to the `io` family;
+  amends [DT-065](#dt-065) §4 (who writes a VISA function's outputs).
+- **Why:** read on 2026-12-09 (`core/runtime/instrument-io.mjs`): besides talking to the instrument, each VISA import
+  passes an error in through, copies the resource name, gives the defaults and composes the error cluster with its
+  source ("VISA Read in x.ovi") from the call chain. That is computing, which DT-120 puts inside the module; ported as it
+  is, it would be written in JavaScript, in Rust and later for WAMR, each copy free to drift from LabVIEW. And a native
+  import of wasmtime is a synchronous call: answering VISA there by waiting would block a thread of the Run on an
+  instrument, which DT-065 §4 forbids and which makes Abort wait for a timeout.
+
+### Decision
+
+1. **Narrow imports, as the file functions already do (DT-125).** A VISA function is computed by the runtime library
+   (`native/solder-library/src/visa.rs`) as a `_begin` and a `_step` around one request in the node's request record
+   (`visa_record.rs`): the module checks the error in, passes the resource name, writes the defaults and composes the
+   error out from the status, the function's name and the call chain in memory (`error_out.rs`, shared with the file
+   functions). The four VISA imports become one, `io.visa_request(record)`: Open, Write, Read or Close of the resource,
+   answering VISA's status and a count. The host contract goes to version 3; the addon is rebuilt for Linux and
+   Windows.
+2. **One queue of finished operations.** A native import that has to wait calls the module's `park_external`, starts
+   the operation on an I/O thread of Rust and returns at once. When the operation ends it is queued, with its results,
+   as finished for its Run, and the Run's driver is told (today the addon's JavaScript, through a thread-safe function
+   that asks for a turn; later the Solder Runtime's own driver). The driver calls one function of Rust that, on the
+   coordinator's instance, writes each finished operation's outputs (growing blocks with the module's `redimensionar`)
+   and calls `wake_external`. The driver knows nothing of VISA. The queue is for every external wait: VISA, files,
+   libraries, later DAQ and the dialogs.
+3. **The sessions opened by name for a Run** (Write and Read on a name never opened open it, measured,
+   labview-captures/reports/2026-10-26-visa-edges.md) are the host's: a table per Run in Rust, emptied when the Run ends.
+   The state of a session is the hardware's, so it belongs with the host, and keeping the decision there spares the
+   module one wait per operation.
+4. **The JavaScript host answers the same narrow imports** for V8 and the browser (DT-126 §4: in both hosts, or declared
+   absent in one).
+
+### Stages
+
+1. The error composer and the narrow VISA imports, in the compiler and the JavaScript host; contract version 3.
+   *Done on 2026-12-09: `visa.rs`, `visa_record.rs`, `core/compiler/nodes/request-steps.mjs` (the steps loop shared
+   with the file functions), `io.visa_request` answered by `core/runtime/instrument-io.mjs`, the engine's contract 3.
+   Found on the way: `importIndex` gave −1 for a name no longer in the contract, which the list of parking imports
+   kept silently (the clump then never parked); it now throws. The VISA tests pass unchanged; three faults planted in
+   the library each fail them.*
+2. The queue of finished operations in Rust and its driver call, exercised by a test operation.
+3. VISA answered natively in wasmtime (`native/solder-engine` over `solder-io`), on one thread and on the pool.
+4. The addon rebuilt on Windows in the VM, and VISA tried against `tools/visa-bench` on both systems.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| The module gives LabVIEW's error out around a VISA function (error in passed, Close running with one, warnings, source with the call chain) | `test/core/visa.test.mjs` against the test instrument, on one thread, on the pool and through the I/O port (an error in worked, a warning of its own dropped, half the bytes read: each planted, the tests fail) | In use since 2026-12-09 (stage 1) |
+| A native wait never blocks a thread of the Run | A test whose operation never ends while another clump keeps counting, and an Abort that ends the Run at once | **Unverified** (not built) |
+| A finished operation's outputs are written before its clump runs again | A test reading the outputs right after the wait, on one thread and on the pool | **Unverified** (not built) |
+
+### Open
+
+- Whether WebAssembly's own async (the component model's) replaces the queue some day: not stable now, and it does not
+  fit a memory shared by the pool's threads.
+

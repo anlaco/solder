@@ -3,9 +3,9 @@
 // VISA), and the spreadsheet functions on strings (DT-067 §9). Each file function's outputs get places of their own.
 
 import { ERROR, NUMERICOS, PATH, dimensionsOf, representacion } from "../../model/types.mjs";
-import { importIndex } from "../host-imports.mjs";
 import { i32Const, ins } from "../instructions.mjs";
 import { callRuntimeLibrary } from "../runtime-functions.mjs";
+import { runRequestSteps } from "./request-steps.mjs";
 import { clusterLayout } from "../wasm-types.mjs";
 
 /** The element types the spreadsheet functions take, numbered as the host reads them (DT-067 §9). */
@@ -43,17 +43,13 @@ export function fileFunction(node, name, inputs, outputs) {
 
 /** The steps of file function `name` over its inputs, its error in and its outputs' `places`, until they are done. */
 function runFileSteps(node, name, inputs, places) {
-  const record = node.bufer(REQUEST_RECORD_BYTES);
-  const waits = node.temporal("i32");
   const errorIn = node.entrada(node.cat.puertos(node.nodo).in.findIndex((port) => port.name === "error-in"));
-  return [
-    i32Const(record), ...inputs, ...errorIn, ...places.map(i32Const), i32Const(node.chainIndex), callRuntimeLibrary(`file_${name}_begin`), ins("local.set", waits),
-    ins("block"), ins("loop"),
-    ins("local.get", waits), ins("i32.eqz"), ins("br_if", 1),
-    i32Const(record), ins("call", importIndex("file_request")), ins("drop"),
-    i32Const(record), callRuntimeLibrary(`file_${name}_step`), ins("local.set", waits),
-    ins("br", 0), ins("end"), ins("end"),
-  ];
+  return runRequestSteps(node, {
+    prefix: `file_${name}`,
+    importName: "file_request",
+    record: node.bufer(REQUEST_RECORD_BYTES),
+    beginArguments: [...inputs, ...errorIn, ...places.map(i32Const), i32Const(node.chainIndex)],
+  });
 }
 
 /** A place of its own for each output kind of `outputs`. */

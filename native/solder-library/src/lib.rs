@@ -44,6 +44,10 @@ pub mod file_text;
 pub mod file_delimited;
 #[cfg(target_arch = "wasm32")]
 pub mod file_dialog;
+#[cfg(target_arch = "wasm32")]
+pub mod visa_record;
+#[cfg(target_arch = "wasm32")]
+pub mod visa;
 
 /// A panic in the library traps the Run, as a trap of the module does: no message, which would pull in formatting.
 #[cfg(target_arch = "wasm32")]

@@ -604,6 +604,12 @@ Find and Replace).
       Unverified: the page console, Disabled and a second Run on V8.*
    3. The bridged imports answered in Rust (VISA, the file requests, Call Library Function; then the dialogs, the
       debugger and the Property Node's other rows, which need the engine's protocol in Rust).
+      *2026-12-09: DT-128 accepted (a host import only does its I/O, the module composes the error cluster, every
+      external wait completes through one queue of finished operations in Rust), built on `feature/visa-rust` in four
+      stages. Stage 1 done: the VISA functions computed by the runtime library around one import, `io.visa_request`, as
+      the file functions; host contract 3. Also: the pool's parallelism test waits until every thread has its instance
+      before any runs, since a thread started late under load rightly left both loops to the other (rule 6; it failed
+      once in a whole `npm test`, then passed 5 of 5 with every core busy). Next: stage 2, the queue in Rust.*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.

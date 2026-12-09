@@ -203,7 +203,7 @@ async function runOnPool(compiled, threads, { duringRun } = {}) {
   coordinator.exports.prepare_run(threads, performance.timeOrigin + performance.now());
   const source = `
     const { workerData, parentPort } = require("node:worker_threads");
-    const { module, memory, thread } = workerData;
+    const { module, memory, thread, ready, threads } = workerData;
     const now = () => performance.timeOrigin + performance.now();
     const imports = {};
     for (const entry of WebAssembly.Module.imports(module)) {
@@ -214,6 +214,11 @@ async function runOnPool(compiled, threads, { duringRun } = {}) {
       else place[entry.name] = () => { throw new Error("unexpected import " + entry.name); };
     }
     const instance = new WebAssembly.Instance(module, imports);
+    // No thread runs before every thread has its instance: starting a worker and compiling the module take longest under
+    // load, and a thread that started first would rightly take every clump (rule 6).
+    Atomics.add(ready, 0, 1);
+    Atomics.notify(ready, 0);
+    for (let count = Atomics.load(ready, 0); count < threads; count = Atomics.load(ready, 0)) Atomics.wait(ready, 0, count);
     // The processor time this thread spent in the Run: the work it did, whatever else the machine runs.
     const before = process.threadCpuUsage();
     const status = instance.exports.run_thread(thread, 1);
@@ -221,11 +226,8 @@ async function runOnPool(compiled, threads, { duringRun } = {}) {
     parentPort.postMessage({ status, processorMs: (spent.user + spent.system) / 1000 });`;
   // What the coordinator does while the threads run (it writes controls), until they have all ended.
   const stopCoordinator = duringRun?.(coordinator.exports, memory);
-  const threadResults = await Promise.all(
-    Array.from({ length: threads }, (_, thread) => {
-      return runWorker(source, { module, memory, thread });
-    }),
-  );
+  const ready = new Int32Array(new SharedArrayBuffer(4));
+  const threadResults = await Promise.all(Array.from({ length: threads }, (_, thread) => runWorker(source, { module, memory, thread, ready, threads })));
   const statuses = threadResults.map((result) => result.status);
   const processorMs = threadResults.map((result) => result.processorMs);
   await stopCoordinator?.();
