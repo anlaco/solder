@@ -541,7 +541,11 @@ Find and Replace).
       mostly `morphInnerHtml`), and a write's round trip is ~1.2 ms in the time left: the relay window ↔ engine
       process ↔ session thread 0.72 ms (0.44 ms without the thread hop, measured alone in Electron) plus the pool's
       0.19 ms. Not explained: why a second Run took 35 s before, why a paint costs more while wasmtime runs.*
-   2. The controls' inbox (DT-126 §6).
+   1c. **The panel owned by the Run, windows as viewers** (DT-127, accepted 2026-12-09): first measure in LabVIEW what
+      DT-127 "Before building" lists; then the panel model with versions in the module, Value without `io.panel_draw`,
+      viewers that pull changes, the editor drawing retained, Synchronous Display and Get Panel Image waiting for a
+      painted version with a time limit. The inbox (next item) is its door.
+   2. The controls' inbox (DT-126 §6), as DT-127 §5 checks it.
    3. The bridged imports answered in Rust (VISA, the file requests, Call Library Function; then the dialogs, the
       debugger and the Property Node's other rows, which need the engine's protocol in Rust).
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the

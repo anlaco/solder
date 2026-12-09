@@ -60,6 +60,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [120](#dt-120) | A compiled OVI leaves its module only for hardware, the computer and the user; everything else is computed inside, in WebAssembly | Accepted · being built |
 | [121](#dt-121) | Solder's runtime library: Rust compiled to `wasm32`, joined function by function into each module by our encoder | Accepted · being built |
 | [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · being built |
+| [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · not built |
 
 ## The 34 Red decisions
 
@@ -6701,3 +6702,69 @@ runs OVIs through the same swappable engine interface the built applications use
 - Abort without wasmtime's epoch, in the browser and in WAMR: a flag in the module's memory read at each yield is the
   likely way, decided when built.
 - Which build specifications of the Application Builder make each target, measured in LabVIEW when it is built.
+
+## DT-127
+
+**The running OVI owns its panel; every window is a viewer. A compiled OVI keeps the panel's state (values and the
+properties a Property Node changes) in its own memory, with one writer; viewers read what changed at their own pace
+and write only through a bounded inbox that the runtime checks. A Value write never waits for a screen; only what needs
+pixels waits for a viewer, and with a time limit.**
+
+- **Status:** Accepted on 2026-12-09 by the developer ("Me gusta esta arquitectura", to the main session's proposal of
+  a runtime that does everything and a screen that is only a viewer with "small windows and doors"). Not built.
+  Amends [DT-072](#dt-072) §6 and [DT-126](#dt-126) §6.
+- **Why:** measured on 2026-12-09 (labview-captures/reports/2026-12-09-value-writes-editor.md): once the window
+  answered a Value write's draw without waiting a frame (commit `91a1136`), 10 000 writes still took 16–18 s in the
+  editor on wasmtime (8–9 s on V8) against ≈ 3.2 s in LabVIEW, because each write is a round trip through three
+  threads and two processes (0.72 ms measured alone in Electron, 0.19 ms more on the pool) answered only in the time
+  the window leaves free after repainting itself whole each frame (~7.3 ms of 16.7). Patching the round trip or the
+  paint keeps the program's speed tied to a window's. With the state in the runtime, a Run does the same with no
+  viewer, the editor's window or a browser on another machine (DT-103's remote viewer), its time does not depend on the
+  display or the machine's load, and a viewer, the surface that loads HTML, cannot stop or corrupt it.
+
+### Decision
+
+1. **The panel model is the runtime's.** Each object of the top-level OVI's panel has its record in the module's
+   memory, as values already do (DT-063 §10), plus a version counter; the properties a Property Node writes (Visible,
+   Disabled, Label.Text, …) join it. The module is the only writer. A read after a write gives what was written.
+2. **Viewers pull.** A viewer asks "what changed since version N" and gets the changes and the new version: the outbox
+   of DT-126 §6, read at each viewer's pace instead of a single walker's. A slow viewer sees the newest state and skips
+   values between, as LabVIEW's asynchronous display does; it never sees them out of order. Zero, one or several
+   viewers change nothing in the Run. The host carries the changes: a message port in the editor, a WebSocket for a
+   remote viewer, the same bytes.
+3. **A Value write does not wait.** It lands in the record and bumps its version, inside the module (DT-120); the
+   draw flag and `io.panel_draw` leave Value. Properties that LabVIEW runs in its user interface thread keep their
+   order through an ordered queue of the model, never by waiting for a window.
+4. **Only what needs pixels waits for a viewer:** Synchronous Display (Advanced ▸ Synchronous Display, ≈ 0.82 ms a
+   write in LabVIEW, DT-063 §6) and the methods that read the drawn panel (Get Panel Image and its kind). The clump
+   parks until a viewer says it has painted version ≥ N, or a time limit passes; with no viewer it does not wait.
+5. **The doors:** a viewer's changes to controls go to the inbox (DT-126 §6), bounded; the runtime checks each one
+   (the object exists, is a control, is operable, the type and range) and applies it at defined points of the Run. A
+   viewer never writes into the module's memory.
+6. **The editor draws retained.** During a Run each indicator is bound to its record and a frame updates only the
+   objects whose version changed (a text, a part of a canvas); the whole window is redrawn only when it is edited.
+7. **The editor is a viewer like any other:** the same protocol a built application's remote viewer uses.
+
+### Before building
+
+Measured in LabVIEW first (rule 2), with the `labview` skill: whether anything observable depends on Value waiting
+for the user interface thread besides its cost (Value then Get Panel Image; Visible then Value then a read; Value with
+the panel minimized and closed against open, ≈ 100 µs and ≈ 277 µs in DT-063 §6). Solder will be faster there: a
+difference of time, not of behavior, unless that measurement says otherwise.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| A Value write costs the same with no viewer, one or several | A test on the virtual host timing a Run of 10⁴ writes with 0, 1 and 2 viewers | **Unverified** (not built) |
+| A slow viewer skips values but never reorders them | A test with a viewer that reads every few writes | **Unverified** (not built) |
+| A viewer cannot write outside the inbox, and the runtime refuses an invalid entry | A test sending entries for a missing object, an indicator, a disabled control, a wrong type | **Unverified** (not built) |
+| Synchronous Display and Get Panel Image wait for a painted version, with a time limit | A test with a viewer that answers late and one that never answers | **Unverified** (not built) |
+
+### Open
+
+- How several viewers keep their versions (a version per viewer in the host, or a log of changes in the module),
+  decided when built.
+- Which properties go in the model and which stay host rows (references, Position and Bounds, which depend on the
+  drawing).
+- Why a paint of the editor costs more while wasmtime runs (7.3 ms against 5 ms a frame), not measured.
