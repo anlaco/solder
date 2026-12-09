@@ -6720,7 +6720,9 @@ pixels waits for a viewer, and with a time limit.**
   (`core/runtime/panel-model.mjs`: Visible, Disabled, Key Focus, Label.Text and Position answered by the Run, each
   change handed to the window in order; Bounds still the window's); §6 on 2026-12-09 for values (while an OVI runs the
   window repaints only the objects whose value changed, `paintChangedValues`, falling back to the whole window when
-  one is not drawn as it was). Amends [DT-072](#dt-072) §6 and
+  one is not drawn as it was); §2 in part on 2026-12-09 (a viewer gets the newest value of each property and control
+  written, coalesced between two messages, and paints once a frame: a loop writing Visible each turn had frozen the
+  window). Amends [DT-072](#dt-072) §6 and
   [DT-126](#dt-126) §6.
 - **Why:** measured on 2026-12-09 (labview-captures/reports/2026-12-09-value-writes-editor.md): once the window
   answered a Value write's draw without waiting a frame (commit `91a1136`), 10 000 writes still took 16–18 s in the
@@ -6777,7 +6779,7 @@ for ~9 min); §2's viewers, which skip to the newest value, do not copy that.*
 | The Run answers Visible, Disabled, Key Focus, Label.Text and Position without asking the window, hands it each change in order, and starts from the state the window hands it | `test/core/property-node-run.test.mjs` (a window that fails if asked; the old path planted, two tests fail) | In use since 2026-12-09 |
 | One object's markup in a paint of values is exactly what the whole panel draws for it; one element is brought to its markup in place | `test/editor/front-panel.test.mjs` (objectHtml), `test/editor/dom-morph.test.mjs` (morphElement) | In use since 2026-12-09; the window's wiring is checked in the editor, not by a test |
 | A Value write costs the same with no viewer, one or several | A test on the virtual host timing a Run of 10⁴ writes with 0, 1 and 2 viewers | **Unverified** (not built) |
-| A slow viewer skips values but never reorders them | A test with a viewer that reads every few writes | **Unverified** (not built) |
+| A slow viewer skips values but never reorders them | `test/end-to-end/engine-session.test.mjs` (2000 Visible writes reach the window as at most the 7 flips, the newest last); a viewer that reads at its own pace is not built | In part since 2026-12-09 |
 | A viewer cannot write outside the inbox, and the runtime refuses an invalid entry | A test sending entries for a missing object, an indicator, a disabled control, a wrong type | **Unverified** (not built) |
 | Synchronous Display and Get Panel Image wait for a painted version, with a time limit | A test with a viewer that answers late and one that never answers | **Unverified** (not built) |
 

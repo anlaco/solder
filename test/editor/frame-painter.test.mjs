@@ -62,11 +62,28 @@ const windowSource = readFileSync(new URL("../../editor/src/window/editor-window
 test("the window paints a Run's values at the next frame, and the Block Diagram does not paint them", () => {
   const showValues = windowSource.slice(windowSource.indexOf("function mostrarValores("), windowSource.indexOf("const valuePainter"));
   assert.match(showValues, /if \(conDiagrama\) return void \(pan = \{ \.\.\.pan, valores: shown \}\);/);
-  assert.match(showValues, /valuePainter\.request\(\);/);
+  assert.match(showValues, /requestRunPaint\(\);/);
   assert.doesNotMatch(showValues, /pintar\(/, "no paint per message");
 });
 
 test("a paint for values only paints the changed objects, else the window without sending the docked window its menus again", () => {
-  assert.match(windowSource, /createFramePainter\(\{ paint: \(\) => paintChangedValues\(\) \|\| pintar\(\{ chromeChanged: false \}\)/);
+  assert.match(windowSource, /createFramePainter\(\{ paint: \(\) => \(!wholePaintPending && paintChangedValues\(\)\) \|\| pintar\(\{ chromeChanged: false \}\)/);
   assert.match(windowSource, /if \(chromeChanged\) docking\?\.afterPaint\(\);/);
+});
+
+// DT-127 §2: what the Run changes is painted once a frame, never once a message: a loop writing Visible or a control's
+// Value every 2 ms froze the window when each change painted the whole window at once.
+test("a property or a control the Run changed is painted at the next frame, not at once", () => {
+  const bodyOf = (name) => windowSource.slice(windowSource.indexOf(`function ${name}(`), windowSource.indexOf("\n}\n", windowSource.indexOf(`function ${name}(`)));
+  for (const name of ["setControlFromRun", "setRunProps"]) {
+    assert.match(bodyOf(name), /requestRunPaint\(\{ whole: true \}\);/, `${name} asks for a paint at the next frame`);
+    assert.doesNotMatch(bodyOf(name), /pintar\(/, `${name} does not paint at once`);
+  }
+  const runState = windowSource.slice(windowSource.indexOf("const runPanelState = {"), windowSource.indexOf("};", windowSource.indexOf("const runPanelState = {")));
+  assert.doesNotMatch(runState, /pintar\(|setRunProps\(/, "applying a change does not paint at once");
+});
+
+test("a value written to an object hidden by Visible FALSE paints nothing, never the whole window each frame", () => {
+  const paintValues = windowSource.slice(windowSource.indexOf("function paintChangedValues("), windowSource.indexOf("function requestRunPaint("));
+  assert.match(paintValues, /if \(!PP\.isVisible\(pan\.runProps, nodeId\)\) continue;/);
 });

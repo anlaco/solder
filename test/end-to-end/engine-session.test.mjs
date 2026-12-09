@@ -72,3 +72,36 @@ test("the abort of last resort ends a session whose loop never parks", { timeout
   assert.match(sent.at(-1).error, /ended by Abort/, "the Run ended, killed, not by itself");
   await worker.terminate();
 });
+
+/** A For Loop of 2000 turns that writes Visible = (i mod 500 < 250) to an indicator each turn, with no wait. */
+const visibleEveryTurn = () =>
+  buildOVI(CAT, (b) => {
+    b.node("target", "indicator");
+    b.node("count", "const", { value: 2000, type: "i32" });
+    b.node("period", "const", { value: 500, type: "i32" });
+    b.node("half", "const", { value: 250, type: "i32" });
+    b.loop("f", "for-loop");
+    b.wire("count.result", "f:N.count");
+    b.node("mod", "quotient-remainder", null, "f");
+    b.node("shown", "less", null, "f");
+    b.node("node", "property-node", { class: "Numeric", link: "indicator_1", rows: [{ property: "Visible", write: true }] }, "f");
+    b.wire("f:i.i", "mod.x");
+    b.wire("period.result", "mod.y");
+    b.wire("mod.remainder", "shown.x");
+    b.wire("half.result", "shown.y");
+    b.wire("shown.result", "node.row-0");
+  });
+
+// DT-127 §2: a loop writing Visible each turn froze the editor's window, which got a change per write.
+test("a loop writing Visible every turn hands the window only the flips, never a change per write", { timeout: 30_000 }, async (t) => {
+  const { worker, sent, until } = startSession();
+  const vi = visibleEveryTurn();
+  // The session always ends, so a test that times out cannot leave the process running.
+  t.after(() => worker.terminate());
+  worker.postMessage({ orden: "run", clave: "visible", compilado: runnableOVI(compilar(vi.g, CAT)), valores: {}, separador: "." });
+  await until(() => sent.some((message) => message.fin));
+  assert.deepEqual(sent.at(-1), { fin: true });
+  const changes = sent.flatMap((message) => message.propiedades ?? []);
+  assert.ok(changes.length >= 1 && changes.length <= 8, `${changes.length} changes for 2000 writes and 7 flips`);
+  assert.deepEqual(changes.at(-1), { nodo: vi.id.target, property: "Visible", value: false }, "the newest state: turn 1999 hides it");
+});

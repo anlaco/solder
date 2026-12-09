@@ -17,7 +17,8 @@ const DRAWN_PROPERTIES = new Set(["Bounds"]);
 /**
  * A Run's panel model. `initial` is the state a window hands the Run, `{ objects: { [nodeId]: { visible, disabled } },
  * keyFocus }`; `panelOpen` says whether a window shows the panel; `drawn` answers the rows that depend on the drawing;
- * `onChange(change)` receives each write that changed something, `{ nodo, property, value }`, in the order made.
+ * `onChange(change)` receives each write that changed something, `{ nodo, property, value }`, in the order made; a
+ * write of what the object already shows is no change, so a loop rewriting it sends the viewers nothing (DT-127 §2).
  */
 export function createPanelModel({ initial = null, panelOpen = false, drawn = null, onChange = null } = {}) {
   const objects = new Map(Object.entries(initial?.objects ?? {}).map(([nodeId, state]) => [nodeId, { ...state }]));
@@ -51,6 +52,7 @@ export function createPanelModel({ initial = null, panelOpen = false, drawn = nu
 
   function set(link, property, value) {
     if (DRAWN_PROPERTIES.has(property)) return drawn?.set(link, property, value);
+    const before = JSON.stringify(get(link, property));
     const state = stateOf(link);
     switch (property) {
       case "Visible":
@@ -72,7 +74,7 @@ export function createPanelModel({ initial = null, panelOpen = false, drawn = nu
       default:
         return { error: NO_CAPTION_ERROR };
     }
-    onChange?.({ nodo: link.nodo, property, value });
+    if (JSON.stringify(get(link, property)) !== before) onChange?.({ nodo: link.nodo, property, value });
     return undefined;
   }
 

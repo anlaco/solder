@@ -572,6 +572,16 @@ Find and Replace).
       of a fresh editor ~1.4 s on wasmtime and ~1.8 s on V8 for any OVI (compiling and starting, not separated); the
       window idle 80 % of the Run, pintar 88 ms in all (was 9.1 s). Not verified: the value-only paint through a long
       Run that updates all the time; Visible and Disabled in the editor.*
+      *2026-12-09, a live panel tried (same report, stage 2): the value-only paint carries a Wait 2 ms loop (paintChanged-
+      Values 7× pintar's samples, idle 54 %, Stop in 0.3 s), but a Property Node writing Visible each turn froze the
+      window: stage 2 sent every write as a change and the window painted the whole window per change (Value written to a
+      control likewise). Fixed as DT-127 §2 asks: the model tells only real changes, the run worker keeps the newest of
+      each property and of each control written between two messages (`propiedades`, `controlesEscritos`), and the
+      window applies them and paints once at the next frame (`requestRunPaint`). Tests: test/core/panel-model.test.mjs,
+      the end-to-end session test "a loop writing Visible every turn" (2000 changes with the fix taken out),
+      frame-painter.test.mjs. Tried again in the editor: no freeze (the page answers in ≤ 15 ms), Stop in ~0.17 s, the
+      indicator hides, shows and counts; values written while it was hidden fell back to a whole paint each frame, so
+      the value-only paint now skips an object hidden by Visible FALSE (not re-measured).*
    2. The controls' inbox (DT-126 §6), as DT-127 §5 checks it.
    3. The bridged imports answered in Rust (VISA, the file requests, Call Library Function; then the dialogs, the
       debugger and the Property Node's other rows, which need the engine's protocol in Rust).

@@ -19,10 +19,11 @@
 //   { orden: "debug-resume", modo }        Continue ("continue"), Step Into ("into"), Step Over ("over") or Step Out ("out")
 //   { orden: "io-exited" }                 the I/O process ended: what the Run waits for from an instrument fails
 // It sends:
-//   { escritos: { nodo: valor }, series: { nodo: [valor…] }, propiedades: [{ nodo, property, value }…] }   what
-//                                          reaches the indicators, live; a Waveform Chart gets every write, in order
-//                                          (`series`), not only the last one; the properties a Property Node changed,
-//                                          in order (DT-127 §1)
+//   { escritos: { nodo: valor }, series: { nodo: [valor…] }, propiedades: [{ nodo, property, value }…],
+//     controlesEscritos: { nodo: valor } }  what reaches the panel, live: the indicators' last values; a Waveform
+//                                          Chart's every write, in order (`series`); the newest value of each property
+//                                          a Property Node changed, in the order of their last writes (DT-127 §1, §2);
+//                                          the last Value a Property Node wrote to each control
 //   { soltar: nodo }                       a Latch that was read, back to FALSE
 //   { dialogo: { id, pregunta, status, code, source } }   an error dialog waiting for an answer (DT-043):
 //                                          "error-automatico" (Continue or Stop) or "dialogo-error" (OK)
@@ -33,7 +34,6 @@
 //   { debug: { resumed: true } }           the OVI goes on
 //   { panel: { id, kind, request } }      a row that depends on the drawing (Bounds, DT-127): kind "get" or "set" with
 //                                          `{ nodo, property, value? }`, or "draw": answer once the window has what was sent
-//   { controlEscrito: { nodo, valor } }    a Property Node wrote Value of a control
 //   { fin: true, error?, abortado? }       the OVI has finished
 //
 // The runtime passes over the panel's memory at the end of each turn of the scheduler, before a
@@ -58,8 +58,20 @@ let parar = null;
 let pendientes = {};
 /** What was written to each Waveform Chart since the last message, in order. */
 let pendingChartWrites = {};
-/** The properties a Property Node changed since the last message, in order (DT-127 §1). */
-let pendingPanelChanges = [];
+/**
+ * The newest value of each property a Property Node changed since the last message, by object and property: a viewer
+ * shows the newest state, never queues every write (DT-127 §2), so a loop writing Visible each turn cannot flood it.
+ */
+let pendingPanelChanges = new Map();
+/** The last Value a Property Node wrote to each control since the last message, for the same reason. */
+let pendingControlWrites = {};
+
+/** Keeps `change` as the newest of its object and property, placed after the changes written before it. */
+function notePanelChange(change) {
+  const key = `${change.nodo}\u0000${change.property}`;
+  pendingPanelChanges.delete(key);
+  pendingPanelChanges.set(key, change);
+}
 /** The ids of the Waveform Charts of the OVI that runs. */
 let chartNodeIds = new Set();
 /** The most that is kept of a chart between two messages: its history (1024 points by default) cannot use more than the last ones. */
@@ -151,14 +163,18 @@ function startDebugger({ compilado, depuracion }) {
 }
 
 function vaciar() {
-  const hayEscritos = Object.keys(pendientes).length > 0;
-  const haySeries = Object.keys(pendingChartWrites).length > 0;
-  const hayPropiedades = pendingPanelChanges.length > 0;
-  if (!hayEscritos && !haySeries && !hayPropiedades) return;
-  postMessage({ ...(hayEscritos ? { escritos: pendientes } : {}), ...(haySeries ? { series: pendingChartWrites } : {}), ...(hayPropiedades ? { propiedades: pendingPanelChanges } : {}) });
+  const message = {
+    ...(Object.keys(pendientes).length ? { escritos: pendientes } : {}),
+    ...(Object.keys(pendingChartWrites).length ? { series: pendingChartWrites } : {}),
+    ...(pendingPanelChanges.size ? { propiedades: [...pendingPanelChanges.values()] } : {}),
+    ...(Object.keys(pendingControlWrites).length ? { controlesEscritos: pendingControlWrites } : {}),
+  };
+  if (!Object.keys(message).length) return;
+  postMessage(message);
   pendientes = {};
   pendingChartWrites = {};
-  pendingPanelChanges = [];
+  pendingPanelChanges = new Map();
+  pendingControlWrites = {};
 }
 
 onmessage = async ({ data }) => {
@@ -198,11 +214,11 @@ onmessage = async ({ data }) => {
     },
     alAcabarTurno: vaciar,
     alSoltar: (nodo) => postMessage({ soltar: nodo }),
-    alEscribirControl: (nodo, valor) => postMessage({ controlEscrito: { nodo, valor } }),
+    alEscribirControl: (nodo, valor) => (pendingControlWrites[nodo] = valor),
     alDibujar: () => askWindow("draw", null, "panel"),
     panel: windowPanel,
     estadoPanel: data.estadoPanel,
-    alCambiarPanel: (change) => pendingPanelChanges.push(change),
+    alCambiarPanel: notePanelChange,
     poolPorts: data.poolPorts,
     dialogs: windowDialogs,
   };

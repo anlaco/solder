@@ -25,7 +25,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - Visible, Disabled, Key Focus, Label.Text and Position of a Property Node are answered by the running OVI itself,
   without a round trip to the window for each row (DT-127).
 - While an OVI runs, the Front Panel redraws only the indicators whose value changed instead of the whole window, so
-  a busy panel leaves the editor more time (DT-127).
+  a busy panel leaves the editor more time (DT-127). What a running OVI changes reaches the window as its newest state,
+  painted once a frame, so a loop writing Visible or a control's Value every turn cannot freeze the window.
 - What changed on a running OVI's front panel is gathered by the compiled OVI itself and handed to the window in one
   piece (DT-126): charts update faster on the wasmtime engine.
 - A compiled OVI carries the version of the host contract it was compiled against, and the engine refuses to run one of

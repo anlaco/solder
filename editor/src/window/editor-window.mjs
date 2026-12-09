@@ -510,7 +510,7 @@ function mostrarValores(valores, series = {}) {
   if (conDiagrama) return void (pan = { ...pan, valores: shown });
   pan = { ...pan, valores: shown, charts: appendSeries(pan.charts, series) };
   for (const nodeId of [...Object.keys(valores), ...Object.keys(series)]) valuesToRepaint.add(nodeId);
-  valuePainter.request();
+  requestRunPaint();
 }
 
 /** The objects whose value changed since the window was last painted. */
@@ -520,12 +520,14 @@ let lastResolvedTypes;
 
 /**
  * Paints only the objects whose value changed (DT-127 §6): a whole paint cost ~7 ms a frame while an OVI ran, one
- * object costs what its own markup costs. False when one of them is not drawn as it was (hidden, gone), so the
- * caller paints the whole window.
+ * object costs what its own markup costs. An object hidden by Visible FALSE has nothing to paint; when another is not
+ * drawn as it was (gone), false, so the caller paints the whole window. A change of Visible itself paints the whole
+ * window first (requestRunPaint).
  */
 function paintChangedValues() {
   if (!lastResolvedTypes) return false;
   for (const nodeId of valuesToRepaint) {
+    if (!PP.isVisible(pan.runProps, nodeId)) continue;
     const element = document.querySelector(`.lienzo [data-nodo="${CSS.escape(nodeId)}"]`);
     const html = element && P.objectHtml(pan, ctx, nodeId, lastResolvedTypes);
     if (!html || !morphOuterHtml(element, html)) return false;
@@ -534,8 +536,17 @@ function paintChangedValues() {
   return true;
 }
 
-/** A paint for values only changes no menu and no toolbar, so the docked window is not sent them again. */
-const valuePainter = createFramePainter({ paint: () => paintChangedValues() || pintar({ chromeChanged: false }), requestFrame: requestAnimationFrame });
+/** Whether what the Run changed since the last paint needs the whole window: a property, a control's value. */
+let wholePaintPending = false;
+
+/** What the Run changed is painted at the next frame, once, however many messages brought it (DT-127 §2). */
+function requestRunPaint({ whole = false } = {}) {
+  if (whole) wholePaintPending = true;
+  valuePainter.request();
+}
+
+/** A paint for what the Run changed changes no menu and no toolbar, so the docked window is not sent them again. */
+const valuePainter = createFramePainter({ paint: () => (!wholePaintPending && paintChangedValues()) || pintar({ chromeChanged: false }), requestFrame: requestAnimationFrame });
 
 /** The charts with what the OVI wrote to them appended, by the type their wire carries now. */
 function appendSeries(charts, series) {
@@ -616,7 +627,7 @@ function setControlFromRun(nodo, valor) {
   vistos[nodo] = valor;
   if (conDiagrama) dia = { ...dia, g: CV.setCurrentValue(dia.g, nodo, valor) };
   else pan = { ...pan, g: CV.setCurrentValue(pan.g, nodo, valor) };
-  pintar();
+  requestRunPaint({ whole: true });
 }
 
 /** The panel's run state as `answerPanelRequest` reads and changes it; both windows keep it. */
@@ -625,8 +636,9 @@ const runPanelState = {
   runState: () => pan.runProps,
   setGraph: (graph) => ponerGrafo(graph, { share: true }),
   setRunState: (runState) => {
-    setRunProps(runState);
+    pan = { ...pan, runProps: runState };
     canal.postMessage({ runProps: runState });
+    requestRunPaint({ whole: true });
   },
 };
 
@@ -640,7 +652,7 @@ function answerWorkerPanelRequest({ id, kind, request }) {
 /** The panel's run state (panel-properties.mjs): what Property Nodes changed, drawn by the Front Panel. */
 function setRunProps(runProps) {
   pan = { ...pan, runProps };
-  pintar();
+  requestRunPaint({ whole: true });
 }
 
 function alMensaje(data) {
@@ -661,9 +673,9 @@ function alMensaje(data) {
   }
   if (data.archivo) answerFileDialog(data.archivo);
   if (data.panel) answerWorkerPanelRequest(data.panel);
-  if (data.controlEscrito) {
-    setControlFromRun(data.controlEscrito.nodo, data.controlEscrito.valor);
-    canal.postMessage({ controlEscrito: data.controlEscrito });
+  if (data.controlesEscritos) {
+    for (const [nodo, valor] of Object.entries(data.controlesEscritos)) setControlFromRun(nodo, valor);
+    canal.postMessage({ controlesEscritos: data.controlesEscritos });
   }
   if (data.fin) acabar(data);
 }
@@ -1761,7 +1773,7 @@ canal.onmessage = ({ data }) => {
   if (data.valores) return mostrarValores(data.valores, data.series);
   if ("ejecutando" in data) return modoRun(data.ejecutando);
   if (data.soltar) return soltarLatch(data.soltar);
-  if (data.controlEscrito) return setControlFromRun(data.controlEscrito.nodo, data.controlEscrito.valor);
+  if (data.controlesEscritos) return Object.entries(data.controlesEscritos).forEach(([nodo, valor]) => setControlFromRun(nodo, valor));
   if (data.runProps) return setRunProps(data.runProps);
   if (data.control) {
     if (lanzado) trabajador.postMessage({ orden: "control", ...data.control });
@@ -1825,6 +1837,7 @@ function placePalettes(room) {
 function pintar({ chromeChanged = true } = {}) {
   valuePainter.painted();
   valuesToRepaint.clear();
+  wholePaintPending = false;
   ctx.panelSize = tamanoDelLienzo();
   ctx.panelStyle = panelStyle;
   // The name a Local Variable's label shows (DT-111).
