@@ -5,10 +5,14 @@
 //
 // `view()` answers what a DataView over the memory answers (little-endian always, as WebAssembly is), `bytes` copies
 // bytes out and `setBytes` copies them in, `handleBytes` copies the bytes of the block a handle points to (a string or
-// a path, DT-042 b), and the atomics are the ones the panel's records need (DT-063 §10).
+// a path, DT-042 b), the atomics are the ones the panel's records need (DT-063 §10), and `grow(pages)` grows the memory
+// as WebAssembly.Memory.grow does, answering its size in pages before (DT-114, amendment of 2026-12-09).
 
-/** The access to `memory`: its own when it brings one (wasmtime by calls), else one over its buffer. */
-export const memoryAccess = (memory) => memory.engineAccess ?? bufferAccess(memory);
+/** What WebAssembly.Memory.grow throws past the maximum, so that both engines fail with the same words (DT-114 §6). */
+export const GROW_PAST_MAXIMUM = "WebAssembly.Memory.grow(): Maximum memory size exceeded";
+
+/** The access to `memory`: its own when it brings one (wasmtime's memories), else one over its buffer (V8's). */
+export const memoryAccess = (memory) => memory.access ?? bufferAccess(memory);
 
 /** The access over a memory whose `buffer` is the memory itself, looked at again each time since it may grow. */
 export function bufferAccess(memory) {
@@ -31,6 +35,7 @@ export function bufferAccess(memory) {
     add32: (address, value) => Atomics.add(int32(), address / 4, value),
     load64: (address) => Atomics.load(int64(), address / 8),
     store64: (address, value) => void Atomics.store(int64(), address / 8, value),
+    grow: (pages) => memory.grow(pages),
   };
 }
 
@@ -45,6 +50,11 @@ export const ATOMIC_OPERATIONS = { load: 0, store: 1, add: 2 };
  * call, and copies of bytes in and out.
  */
 export function callsAccess(addon, id) {
+  const grow = (pages) => {
+    const before = addon.engineMemoryGrow(id, pages);
+    if (before < 0) throw new RangeError(GROW_PAST_MAXIMUM);
+    return before;
+  };
   const view = { };
   for (const [kind, code] of Object.entries(NUMBER_KINDS)) {
     view[`get${kind}`] = (address) => addon.engineMemoryGet(id, address, code);
@@ -65,6 +75,7 @@ export function callsAccess(addon, id) {
     add32: (address, value) => addon.engineMemoryAtomic32(id, address, ATOMIC_OPERATIONS.add, value),
     load64: (address) => addon.engineMemoryAtomic64(id, address, ATOMIC_OPERATIONS.load, 0n),
     store64: (address, value) => void addon.engineMemoryAtomic64(id, address, ATOMIC_OPERATIONS.store, value),
+    grow,
   };
 }
 

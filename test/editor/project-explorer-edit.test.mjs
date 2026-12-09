@@ -100,7 +100,8 @@ test("F2 and Rename edit a virtual folder in place and do nothing useful on the 
 
 test("Rename of an OVI renames its file through Save the OVI As, and the item's name and path follow", async () => {
   // Measured (s4 "Rename"): "Save the VI (main1.vi) As" in the VI's folder, the name without its extension, the VIs filter.
-  assert.deepEqual(Dialogs.renameOviDialog("/work/Sub/main1.ovi"), { title: "Save the OVI (main1.ovi) As", defaultPath: "/work/Sub/main1", filters: [{ name: "OVIs (*.ovi)", extensions: ["ovi"] }] });
+  // The dialog's path is the system's own (backslashes on Windows).
+  assert.deepEqual(Dialogs.renameOviDialog(path.join("/work", "Sub", "main1.ovi")), { title: "Save the OVI (main1.ovi) As", defaultPath: path.join("/work", "Sub", "main1"), filters: [{ name: "OVIs (*.ovi)", extensions: ["ovi"] }] });
   const asked = [];
   const page = fakePage(sample(), { renameOvi: async (storedPath) => (asked.push(storedPath), "Sub/a-first.ovi") });
   page.state = State.select(page.state, "project/0/3");

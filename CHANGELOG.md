@@ -9,6 +9,11 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- The editor runs OVIs on the wasmtime engine by default, the engine built applications will run on, so that faults of
+  the engine are found while programming (DT-114). `--engine=v8` (or `SOLDER_ENGINE=v8`) runs them on V8 as before.
+  Trying it found that on wasmtime every Run after the first of an OVI failed with "this host gives no external
+  buffers"; fixed before the switch, and the editor's way of reaching the engine's memory is now tested under
+  Electron's own V8 in `npm test`.
 - A Property Node that only reads or writes Value of a control or indicator runs inside the compiled OVI: 10 000
   writes take about 1 ms instead of 0.6 s on the wasmtime engine, and still wait for the drawing while a window shows
   the panel, as LabVIEW does (DT-126).

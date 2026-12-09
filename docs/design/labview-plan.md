@@ -171,6 +171,10 @@ rules. Next: step 4, release 0.15.0-beta.*
 Feedback Node built (DT-109): its core, then its editor (look, palette, menu, Properties, automatic insertion, Replace
 with Shift Register and back), each measured first. Next: local variables.*
 
+*2026-12-09: the editor runs on wasmtime by default (DT-114, amendment of 2026-12-09), after trying it under Xvfb and
+fixing every Run after the first; the calls path is now tested under Electron's own V8. Next: the controls' inbox
+(DT-126 §6).*
+
 *2026-11-30 (on `feature/rust-engine`): local variables done (2026-11-28); global variables' core (2026-11-29, with the
 clocks ported to Rust) and their editor stage (2026-11-30): the node, the global's window, File ▸ New ▸ Global
 Variable, Open Front Panel and Select an OVI... on a global, all measured first. Next: a global's open panel showing its
@@ -500,6 +504,24 @@ Find and Replace).
       `labview` skill (Run, Stop, Abort, the debugger and Highlight Execution, the error dialogs, files, Property
       Nodes, the pool, a native library that fails), build Windows' addon from `main` in the VM, keep `--engine=v8`,
       then switch the default and say so in the CHANGELOG.
+      *Done on 2026-12-09. Tried under Xvfb in two stages (reports/2026-12-09-engine-editor-try-2.md, -3.md): the same as
+      V8 everywhere but one fault, every Run after the first of an OVI failing with "this host gives no external
+      buffers" (restoring the first Run's memory grew it, and growing asked for a buffer Electron refuses). Three
+      independent opinions (reports/2026-12-09-memory-architecture-opinions.md) led to DT-114's amendment of 2026-12-09:
+      two memory classes (`core/runtime/engine-memories.mjs`, the calls one over an addon without `engineMemoryBuffer`),
+      `grow` on `MemoryAccess`, `npm test`'s third pass under Electron's binary as Node, a contract test of the three
+      memories (`test/native/memory-contract.test.mjs`), `test/core/second-run.test.mjs`, and the property test running
+      each placement's panels as successive Runs. Windows' addon built from `main` (12.5 MB, with the engine); on the way
+      `native/solder-library/build.rs` compiles CORE-MATH with clang-cl on MSVC (cl refuses its GCC attributes), and three
+      tests made independent of the system (a path's separators; a pool test that pressed Stop again after the latch
+      released it; a VISA test whose "free" port another test's instrument could get). `npm test` green on Linux (2267,
+      935, 930 + 5 skipped under Electron) and on Windows in the virtual machine (2247, 918, 913, the rest skipped there). The
+      default: `editor/electron/run-engine.mjs`, `--engine=v8` the way back. Found and not fixed: on Windows
+      `test/end-to-end/engine-session.test.mjs` sometimes ends its process with an access violation (0xC0000005) after
+      its tests pass, 1 in 32 under load, 0 in 16 with HEAD (cause unknown); Value Writes takes ~133 s in the editor on
+      both engines (≈ 1 ms in Node, LabVIEW ~3.2 s): the editor's path, not the engine; a chart's X axis jumps on repeated
+      Runs from the Front Panel (0–100, 199–299, 499–599) on both engines; File Dialog sometimes takes tens of seconds to
+      appear (xdg-desktop-portal). Left open (DT-114 amendment §5): dropping the buffer mode.*
    2. The controls' inbox (DT-126 §6).
    3. The bridged imports answered in Rust (VISA, the file requests, Call Library Function; then the dialogs, the
       debugger and the Property Node's other rows, which need the engine's protocol in Rust).

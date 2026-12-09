@@ -2,13 +2,13 @@
 // addon. Both give the runtime the same four things: a shared memory, an instance of the module on this thread, what
 // to hand a pool thread so that it makes its own instance over the same memory, and the end of a Run's memory.
 //
-// wasmtime's memory belongs to wasmtime: in Node the runtime sees it as an ArrayBuffer over its pages (an external
-// buffer, refreshed when the memory grows); Electron refuses external buffers, and there it is reached by calls
-// (memory-access.mjs). `SOLDER_ENGINE_MEMORY=calls` reaches it by calls in Node too, as the tests of that path do.
+// wasmtime's memory belongs to wasmtime: in Node the runtime sees it as an ArrayBuffer over its pages; Electron refuses
+// external buffers, and there it is reached by calls (engine-memories.mjs). `SOLDER_ENGINE_MEMORY=calls` asks for calls
+// in plain Node, a quick override; the tests of that path run under Electron's own binary (DT-114, amendment of 2026-12-09).
 
 import { HOST_CONTRACT_VERSION } from "../compiler/host-imports.mjs";
 import { MAXIMUM_PAGES } from "../compiler/runtime-functions.mjs";
-import { callsAccess } from "./memory-access.mjs";
+import { BufferMemory, CallsMemory, addonForCalls } from "./engine-memories.mjs";
 
 export const ENGINE_NAMES = ["v8", "wasmtime"];
 
@@ -23,44 +23,11 @@ const v8Engine = {
   forThreads: async (bytes, memory) => ({ module: await WebAssembly.compile(bytes), memory }),
   instantiateOnThread: ({ module }, imports) => new WebAssembly.Instance(module, imports).exports,
   memoryOnThread: ({ memory }) => memory,
+  /** V8's shared memory is seen at its current size from every thread: nothing to do. */
+  shareWithThreads: () => {},
   endRun: () => {},
   kill: () => {},
 };
-
-/**
- * A memory of the engine as the runtime uses a `WebAssembly.Memory`: `buffer` (the pages as they are now) and
- * `grow(pages)`. `engineMemoryId` names it to the addon, which links it into each instance.
- */
-class EngineMemory {
-  constructor(addon, id, byCalls) {
-    this.addon = addon;
-    this.engineMemoryId = id;
-    /** The memory's size in bytes, which the addon writes before every import and after every export (DT-114 §3). */
-    this.engineSizeCell = new Float64Array([addon.engineMemorySize(id)]);
-    this.view = null;
-    /** Whether other threads run on this memory: then they may grow it at any moment (a pool's coordinator). */
-    this.sharedWithThreads = false;
-    /** Where the memory is reached by calls, the access memory-access.mjs takes instead of a buffer. */
-    if (byCalls) this.engineAccess = callsAccess(addon, id);
-  }
-  get buffer() {
-    if (this.engineAccess) throw new Error("This memory is reached through calls to the engine (DT-114 §3): use memory-access.mjs.");
-    // The size cell follows only this thread's instance; a pool thread may have grown the memory since.
-    if (this.sharedWithThreads) this.engineSizeCell[0] = this.addon.engineMemorySize(this.engineMemoryId);
-    if (this.view?.byteLength !== this.engineSizeCell[0]) this.refreshView();
-    return this.view;
-  }
-  refreshView() {
-    this.engineSizeCell[0] = this.addon.engineMemorySize(this.engineMemoryId);
-    this.view = this.addon.engineMemoryBuffer(this.engineMemoryId);
-  }
-  grow(pages) {
-    const before = this.addon.engineMemoryGrow(this.engineMemoryId, pages);
-    if (before < 0) throw new RangeError("WebAssembly.Memory.grow(): Maximum memory size exceeded");
-    this.refreshView();
-    return before;
-  }
-}
 
 let addonLoad = null;
 
@@ -91,6 +58,13 @@ function reachesMemoryByCalls(addon) {
   }
 }
 
+/** How this process makes a memory of `id`: by calls where buffers are refused or calls are asked for, else over a buffer. */
+function memoryMaker(addon) {
+  if (!reachesMemoryByCalls(addon)) return (id) => new BufferMemory(addon, id);
+  const callsAddon = addonForCalls(addon);
+  return (id) => new CallsMemory(callsAddon, id);
+}
+
 /** Throws unless the addon's Rust answers the host contract this JavaScript compiles against (DT-126 §4). */
 function checkAddonContract(addon) {
   // An addon older than the contract has no such function.
@@ -102,21 +76,21 @@ function checkAddonContract(addon) {
 function wasmtimeEngineOver(addon) {
   checkAddonContract(addon);
   const withMemory = (exports, imports) => ({ ...exports, memoria: imports.env.memory });
-  const byCalls = reachesMemoryByCalls(addon);
+  const memoryOver = memoryMaker(addon);
   return {
     name: "wasmtime",
-    memoryByCalls: byCalls,
     newMemory: (initialPages) => {
       const id = addon.engineNewMemory(initialPages, MAXIMUM_PAGES);
       // The editor's engine session (one per window) names its group, so that it can be killed from outside (DT-114 §5).
       if (globalThis.solderEngineGroup !== undefined) addon.engineJoinGroup(id, globalThis.solderEngineGroup);
-      return new EngineMemory(addon, id, byCalls);
+      return memoryOver(id);
     },
     instantiate: async (bytes, imports) => withMemory(addon.engineInstantiate(bytes, imports), imports),
     /** The module goes to the threads as its bytes (the addon compiles it once per process), the memory as its id. */
     forThreads: async (bytes, memory) => ({ bytes, memoryId: memory.engineMemoryId }),
     instantiateOnThread: ({ bytes }, imports) => withMemory(addon.engineInstantiate(bytes, imports), imports),
-    memoryOnThread: ({ memoryId }) => new EngineMemory(addon, memoryId, byCalls),
+    memoryOnThread: ({ memoryId }) => memoryOver(memoryId),
+    shareWithThreads: (memory) => memory.shareWithThreads(),
     endRun: (memory) => addon.engineForgetMemory(memory.engineMemoryId),
     /** The abort of last resort (DT-114 §5): every clump of the Run traps at its next check. */
     kill: (memory) => addon.engineKillRun(memory.engineMemoryId),

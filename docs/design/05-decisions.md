@@ -5971,6 +5971,33 @@ amends [DT-113](#dt-113) §4 and §6, which said the families are ported alongsi
    runs; native threads and the hardware without processes in between; one engine for the editor and the
    applications. V8 is faster today only because of the bridges of this stage (2026-11-28 numbers in the plan, §3b 0b).
 
+### Amendment of 2026-12-09: two memories, and the calls path tested where buffers are refused
+
+Decided by the developer the same day ("Sí, hazlo"), after three independent opinions
+(labview-captures/reports/2026-12-09-memory-architecture-opinions.md) on the fault the editor's try found: the second Run
+of any OVI failed in the editor on wasmtime, because restoring the first Run's memory (DT-045) grew it and `grow()` asked
+the addon for an external buffer, which Electron refuses (reports/2026-12-09-engine-editor-try-2.md, F1). It amends §3.
+
+1. **Two memories, chosen once.** wasmtime's memory is two classes, one per way of reaching it: over an external buffer
+   (Node) and by calls (Electron). `wasmtimeEngineOver` picks one for the process; no method asks which mode it is in. The
+   memory by calls has no `buffer` and is built over a narrowed addon without `engineMemoryBuffer`, so asking for a
+   buffer there cannot be written by mistake. Both keep `engineMemoryId` and `engineSizeCell`, which the addon reads.
+2. **Growing goes through the seam.** `MemoryAccess` has `grow(pages)`; the runtime grows a memory, as it reads and
+   writes it, only through its access (V8's `WebAssembly.Memory` included). Every engine memory brings its own access;
+   whether the coordinator shares the memory with threads is asked of the memory by a method, not by a field's presence.
+3. **The calls path is tested where buffers are refused.** `npm test`'s third pass runs under Electron's own binary as
+   Node (`ELECTRON_RUN_AS_NODE=1`), with `SOLDER_ENGINE_MEMORY` unset: the probe decides, as in the editor, and V8's memory
+   cage refuses external buffers as it does there. `SOLDER_ENGINE_MEMORY=calls` stays only as a quick override in plain
+   Node. *Why:* the old pass chose the editor's path but kept the capability the editor lacks, so a stray call for a
+   buffer passed every test (the same fault sharp#3384 met; Electron's "V8 memory cage" says the refusal is a property of
+   its V8 build).
+4. **One contract for the three memories.** A test runs the same cases over V8's memory, wasmtime's by buffer (where the
+   host gives buffers) and by calls: grow, then read and write past the old end; byte length after growing; a snapshot
+   restored into a fresh memory. And the property test runs each random diagram twice with its state kept, since a second
+   Run is a lifecycle no test covered.
+5. **Left open:** dropping the buffer mode and reaching wasmtime's memory by calls everywhere (one path, the tests equal to
+   the editor). Measured again with `engine-benchmark.mjs` when DT-126 has emptied the bridges; it needs its own decision.
+
 ### How it is verified
 
 | Statement | Mechanism | Status |
@@ -5979,7 +6006,11 @@ amends [DT-113](#dt-113) §4 and §6, which said the families are ported alongsi
 | An import's exception reaches the caller as the same object; an import may call the exports again; a trap is a `RuntimeError` in V8's words; an i32 result is taken by ToInt32 | `test/native/engine.test.mjs`, on both engines | **Verified**; the exception's test was shown to fail with its handling removed |
 | A bridged import sees the memory the clump wrote, through each `MemoryAccess` | `npm test` runs the same tests a third time with `SOLDER_ENGINE_MEMORY=calls`, Electron's path; `test/native/engine.test.mjs` compares the calls with a DataView | **Verified** (826 of 826 by calls) |
 | Abort of last resort stops a running clump on wasmtime | `test/native/engine.test.mjs`: an infinite loop killed from another thread; `test/end-to-end/engine-session.test.mjs`: a window's session whose loop never parks ends at once, its pool's sleeping threads woken by `request_abort` in a store of the killer's own | **Verified** |
-| The release packs the engine for Linux and Windows | `requireReleaseAddons` reads each addon for the engine's export | **Verified** for the check; Windows' addon is still to be built from this branch |
+| The release packs the engine for Linux and Windows | `requireReleaseAddons` reads each addon for the engine's export | **Verified** (2026-12-09: Windows' addon built from `main` in the virtual machine, 12.5 MB, carries the engine) |
+| The editor's path is tested where external buffers are refused (amendment of 2026-12-09) | `npm test`'s third pass runs under Electron's binary as Node, the probe choosing calls (`CallsMemory`) | **Verified** (2026-12-09: 930 pass, the 5 buffer cases of the contract skipped there). The old "by calls" pass in Node had not seen the second-Run failure |
+| The three memories keep one contract: grow, past the old end, a snapshot restored, another thread's growth, the maximum | `test/native/memory-contract.test.mjs`; a planted call for a buffer in the calls access fails four of its cases | **Verified** |
+| Every Run after the first of a loaded OVI gives what the first gives | `test/core/second-run.test.mjs` (a memory the first Run grew); `compiler-properties` runs each placement's panels as successive Runs; a restore shifted by 8 bytes fails it | **Verified** |
+| The editor runs on wasmtime by default, V8 asked for with `--engine=v8` | `test/editor/run-engine.test.mjs` (fails with the old default); tried under Xvfb (reports/2026-12-09-engine-editor-try-2.md, -3.md) | **Verified** |
 
 ## DT-115
 

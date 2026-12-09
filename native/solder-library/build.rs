@@ -15,6 +15,20 @@ fn wasi_sdk() -> PathBuf {
     })
 }
 
+/// LLVM's installer puts clang-cl here and, by default, not on the PATH.
+const LLVM_CLANG_CL: &str = r"C:\Program Files\LLVM\bin\clang-cl.exe";
+
+/// CORE-MATH is written for GCC and Clang (`__attribute__((noinline,cold))`), which MSVC's cl refuses, so Windows'
+/// host build compiles it with clang-cl: the one named by `CC`, else LLVM's installed one, else whatever is on the PATH.
+fn clang_cl() -> PathBuf {
+    println!("cargo:rerun-if-env-changed=CC");
+    if let Some(named) = std::env::var_os("CC") {
+        return PathBuf::from(named);
+    }
+    let installed = PathBuf::from(LLVM_CLANG_CL);
+    if installed.exists() { installed } else { PathBuf::from("clang-cl") }
+}
+
 fn main() {
     let sources = Path::new("core-math");
     println!("cargo:rerun-if-changed={}", sources.display());
@@ -24,6 +38,9 @@ fn main() {
         build.file(sources.join("binary64").join(function).join(format!("{function}.c")));
     }
     build.opt_level(2).warnings(false).flag_if_supported("-Wno-ignored-pragmas");
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        build.compiler(clang_cl());
+    }
     if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("wasm32") {
         let sdk = wasi_sdk();
         build

@@ -1,6 +1,7 @@
 // Properties of the compiler, over diagrams drawn at random (random-diagrams.mjs): whatever the diagram and whatever
 // the panel holds, the compiled OVI shows what the reference evaluator computes (numeric-oracle.mjs), and it shows the
-// same wherever the diagram is drawn: on the diagram, in a loop, in a Case, split into clumps or not. The examples of
+// same wherever the diagram is drawn: on the diagram, in a loop, in a Case, split into clumps or not, and in every Run
+// of the loaded OVI, not only the first. The examples of
 // the other tests check the cases someone thought of; these check the ones nobody did.
 //
 // The seeds are fixed, so a run is repeatable: a failure names its seed, which SOLDER_PROPERTY_SEED runs alone.
@@ -35,15 +36,20 @@ const sayPanel = (panel) => JSON.stringify(panel, (_, value) => (typeof value ==
 const indicatorType = (built, indicator) => built.g.nodos.find((node) => node.id === built.id[indicator])?.config?.type;
 const sameValue = (actual, expected) => Object.is(actual, expected) || (Number.isNaN(actual) && Number.isNaN(expected));
 
-/** Compiles `diagram` in `placement` and checks what it shows for each panel; false when its types do not resolve. */
+/**
+ * Compiles `diagram` in `placement` and checks what it shows for each panel; false when its types do not resolve. The
+ * panels are Runs of one loaded OVI: the first starts afresh, each later one from the memory the one before left
+ * (DT-045), a lifecycle the editor goes through at every Run after the first (DT-114, amendment of 2026-12-09 §4).
+ */
 async function checkPlacement(diagram, placement, panels, context) {
   const built = buildDiagram(diagram, placement, CAT);
   const types = resolveTypes(built, CAT);
   if (!types) return false;
   const compiled = compilar(built.g, CAT);
   assert.ok(!compiled.errores, `${context}, ${placement.name}: ${JSON.stringify(compiled.errores)}`);
+  const keptBetweenRuns = {};
   for (const panel of panels) {
-    const written = await ejecutar(compiled, Object.fromEntries(Object.entries(panel).map(([control, value]) => [built.id[control], value])));
+    const written = await ejecutar(compiled, Object.fromEntries(Object.entries(panel).map(([control, value]) => [built.id[control], value])), { estado: keptBetweenRuns });
     const expected = expectedValues(diagram, built, types, panel, CAT);
     for (const { indicator, node, port } of built.shown) {
       const [actual, wanted] = [written[built.id[indicator]], asShown(expected[indicator], indicatorType(built, indicator))];

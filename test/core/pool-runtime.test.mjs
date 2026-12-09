@@ -217,9 +217,13 @@ test("a Stop button pressed while a loop runs on the pool stops it and is releas
   const compiled = compilar(vi.g, CAT);
   const values = { [vi.id.stop]: false };
   // Stop is pressed once the loop has shown a turn, not after a time: a pool that starts slowly (alone, or under load)
-  // would otherwise see Stop before its first turn (rule 6).
+  // would otherwise see Stop before its first turn (rule 6). Pressed once: a write of the turns that arrives after the
+  // latch released Stop (the last one of the Run) must not press it again (seen on Windows on 2026-12-09).
+  let pressed = false;
   const pressStopAfterATurn = (nodeId, value) => {
-    if (nodeId === vi.id.turns && value > 0) values[vi.id.stop] = true;
+    if (pressed || nodeId !== vi.id.turns || value <= 0) return;
+    pressed = true;
+    values[vi.id.stop] = true;
   };
   const written = await ejecutar(compiled, values, { poolPorts: pool.connect(), alSoltar: (nodeId) => released.push(nodeId), alEscribir: pressStopAfterATurn });
   assert.ok(written[vi.id.turns] > 0, "it went round until Stop");

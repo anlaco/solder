@@ -215,8 +215,13 @@ fn a_device_name_the_instrument_does_not_have_is_not_found() {
 
 #[test]
 fn a_host_with_no_portmapper_is_not_found() {
-    let free_port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let manager = ResourceManager::new().with_portmapper_port(free_port);
+    // The port is kept for the whole test, closing every connection unanswered: a port merely found free and let go
+    // could be handed by the system to another test's instrument started meanwhile, whose portmapper then answered
+    // (seen once on Windows on 2026-12-09).
+    let silent = TcpListener::bind("127.0.0.1:0").unwrap();
+    let silent_port = silent.local_addr().unwrap().port();
+    thread::spawn(move || silent.incoming().for_each(drop));
+    let manager = ResourceManager::new().with_portmapper_port(silent_port);
     assert_eq!(manager.open(&resource(LAN_DEVICE_NAME)), Err(Status::ERROR_RESOURCE_NOT_FOUND));
 }
 

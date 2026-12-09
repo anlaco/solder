@@ -57,7 +57,7 @@ function restoreState(estado, bytes, memory) {
   if (!estado?.memory || !sameBytes(estado.bytes, bytes)) return;
   const access = memoryAccess(memory);
   const missingPages = (estado.memory.byteLength - access.byteLength()) / PAGE_BYTES;
-  if (missingPages > 0) memory.grow(missingPages);
+  if (missingPages > 0) access.grow(missingPages);
   access.setBytes(0, estado.memory);
 }
 
@@ -687,7 +687,7 @@ const DISPLAY_PASS_MS = 16;
 async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports, externalWaits, onDebugValue, passOverPanel, senal }) {
   const forThreads = await engine.forThreads(bytes, memory);
   // The threads grow the memory while the coordinator reads it (the panel, the answers to their waits).
-  if ("sharedWithThreads" in memory) memory.sharedWithThreads = true;
+  engine.shareWithThreads(memory);
   const threads = ports.length;
   const coordinatorThread = threads;
   let failure = null;

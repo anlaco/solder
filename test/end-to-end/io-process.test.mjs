@@ -22,7 +22,9 @@ const hasDisplay = process.platform !== "linux" || !!process.env.DISPLAY || !!pr
 /** Runs the check in Electron and gives the report it prints. */
 function runCheck(resource) {
   return new Promise((resolve, reject) => {
-    const electron = spawn(ELECTRON, ["--no-sandbox", CHECK], { env: { ...process.env, SOLDER_TEST_RESOURCE: resource } });
+    // The tests may themselves run under Electron as Node (scripts/run-tests.mjs): this child is a real Electron app.
+    const { ELECTRON_RUN_AS_NODE, ...environment } = process.env;
+    const electron = spawn(ELECTRON, ["--no-sandbox", CHECK], { env: { ...environment, SOLDER_TEST_RESOURCE: resource } });
     let output = "";
     electron.stdout.on("data", (chunk) => (output += chunk));
     electron.stderr.on("data", (chunk) => (output += chunk));

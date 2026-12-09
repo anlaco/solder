@@ -92,24 +92,32 @@ test("a release refuses an addon built without the engine", async () => {
 });
 
 test("wasmtime's memory by calls answers what a DataView answers, and refuses what a DataView refuses", async () => {
+  // The reference is a DataView over a plain ArrayBuffer given the same bytes, not one over the engine's pages, so the
+  // test runs where external buffers are refused too (Electron, DT-114 amendment of 2026-12-09).
   const { engineNamed: named } = await import("../../core/runtime/engines.mjs");
   const engine = await named("wasmtime");
   const addon = (await import("../../native/solder-io-node/solder-io.mjs")).loadEngineAddon();
   const { callsAccess } = await import("../../core/runtime/memory-access.mjs");
   const memory = engine.newMemory(1);
-  const byCalls = callsAccess(addon, memory.engineMemoryId).view();
-  const direct = new DataView(addon.engineMemoryBuffer(memory.engineMemoryId));
+  const access = callsAccess(addon, memory.engineMemoryId);
+  const byCalls = access.view();
+  const WIDTH = 8;
+  const reference = () => new DataView(new ArrayBuffer(WIDTH));
   const cases = [["Int8", -5], ["Uint8", 250], ["Int16", -30000], ["Uint16", 65000], ["Int32", -2], ["Uint32", 4294967295], ["Float32", 1.5], ["Float64", Math.PI]];
   for (const [kind, value] of cases) {
+    const written = reference();
+    written[`set${kind}`](0, value, true);
     byCalls[`set${kind}`](64, value, true);
-    assert.equal(direct[`get${kind}`](64, true), value, `${kind} written by calls`);
-    direct[`set${kind}`](72, value, true);
-    assert.equal(byCalls[`get${kind}`](72, true), value, `${kind} read by calls`);
+    assert.deepEqual(access.bytes(64, WIDTH), new Uint8Array(written.buffer), `${kind} written by calls`);
+    access.setBytes(72, new Uint8Array(written.buffer));
+    assert.equal(byCalls[`get${kind}`](72, true), written[`get${kind}`](0, true), `${kind} read by calls`);
   }
   byCalls.setInt32(80, -1, true);
-  assert.equal(direct.getUint32(80, true), 4294967295, "a number is wrapped as a DataView wraps it");
+  assert.equal(byCalls.getUint32(80, true), 4294967295, "a number is wrapped as a DataView wraps it");
   byCalls.setBigInt64(88, -3n, true);
-  assert.equal(direct.getBigInt64(88, true), -3n);
+  const wide = reference();
+  wide.setBigInt64(0, -3n, true);
+  assert.deepEqual(access.bytes(88, WIDTH), new Uint8Array(wide.buffer));
   assert.throws(() => byCalls.getInt32(65536 - 2, true), /outside the bounds/);
   engine.endRun(memory);
 });
