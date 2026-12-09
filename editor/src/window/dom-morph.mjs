@@ -44,6 +44,24 @@ function syncAttributes(live, fresh) {
   for (const { name } of Array.from(live.attributes)) if (!fresh.hasAttribute(name)) live.removeAttribute(name);
 }
 
+/**
+ * Makes `element` the one element `fresh` holds, keeping every node whose markup did not change. False, with nothing
+ * changed, when `fresh` does not hold exactly one element of the same kind.
+ */
+export function morphElement(element, fresh) {
+  const replacement = fresh.firstChild;
+  if (fresh.childNodes.length !== 1 || replacement.nodeType !== ELEMENT_NODE || replacement.nodeName !== element.nodeName) return false;
+  morphNode(element.parentNode, element, replacement);
+  return true;
+}
+
+/** Draws `html`, the markup of one element, in place of `element` (morphElement). */
+export function morphOuterHtml(element, html) {
+  const fresh = element.ownerDocument.createElement(element.parentNode.nodeName);
+  fresh.innerHTML = html;
+  return morphElement(element, fresh);
+}
+
 /** Draws `html` as the content of `element`, keeping every node whose markup did not change. */
 export function morphInnerHtml(element, html) {
   const fresh = element.ownerDocument.createElement(element.nodeName);

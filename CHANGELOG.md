@@ -24,6 +24,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   shows what changed at its own pace (DT-127). In LabVIEW only the time of a write depends on that wait (measured).
 - Visible, Disabled, Key Focus, Label.Text and Position of a Property Node are answered by the running OVI itself,
   without a round trip to the window for each row (DT-127).
+- While an OVI runs, the Front Panel redraws only the indicators whose value changed instead of the whole window, so
+  a busy panel leaves the editor more time (DT-127).
 - What changed on a running OVI's front panel is gathered by the compiled OVI itself and handed to the window in one
   piece (DT-126): charts update faster on the wasmtime engine.
 - A compiled OVI carries the version of the host contract it was compiled against, and the engine refuses to run one of

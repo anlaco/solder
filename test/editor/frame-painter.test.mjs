@@ -66,7 +66,7 @@ test("the window paints a Run's values at the next frame, and the Block Diagram 
   assert.doesNotMatch(showValues, /pintar\(/, "no paint per message");
 });
 
-test("a paint for values only does not send the docked window its menus again", () => {
-  assert.match(windowSource, /createFramePainter\(\{ paint: \(\) => pintar\(\{ chromeChanged: false \}\)/);
+test("a paint for values only paints the changed objects, else the window without sending the docked window its menus again", () => {
+  assert.match(windowSource, /createFramePainter\(\{ paint: \(\) => paintChangedValues\(\) \|\| pintar\(\{ chromeChanged: false \}\)/);
   assert.match(windowSource, /if \(chromeChanged\) docking\?\.afterPaint\(\);/);
 });

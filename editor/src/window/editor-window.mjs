@@ -56,7 +56,7 @@ import { addressFromText } from "../common/array-grid.mjs";
 import * as MD from "./modal-dialog.mjs";
 import * as GM from "../front-panel/graph-menus.mjs";
 import * as GS from "../front-panel/graph-state.mjs";
-import { morphInnerHtml } from "./dom-morph.mjs";
+import { morphInnerHtml, morphOuterHtml } from "./dom-morph.mjs";
 import { createFramePainter } from "./frame-painter.mjs";
 import { answerPanelRequest } from "./panel-requests.mjs";
 import * as P from "../front-panel/front-panel.mjs";
@@ -509,11 +509,33 @@ function mostrarValores(valores, series = {}) {
   const shown = { ...(pan.valores ?? {}), ...valores };
   if (conDiagrama) return void (pan = { ...pan, valores: shown });
   pan = { ...pan, valores: shown, charts: appendSeries(pan.charts, series) };
+  for (const nodeId of [...Object.keys(valores), ...Object.keys(series)]) valuesToRepaint.add(nodeId);
   valuePainter.request();
 }
 
+/** The objects whose value changed since the window was last painted. */
+const valuesToRepaint = new Set();
+/** The diagram's types at the last whole paint: a running OVI cannot be edited, so they hold while it runs. */
+let lastResolvedTypes;
+
+/**
+ * Paints only the objects whose value changed (DT-127 §6): a whole paint cost ~7 ms a frame while an OVI ran, one
+ * object costs what its own markup costs. False when one of them is not drawn as it was (hidden, gone), so the
+ * caller paints the whole window.
+ */
+function paintChangedValues() {
+  if (!lastResolvedTypes) return false;
+  for (const nodeId of valuesToRepaint) {
+    const element = document.querySelector(`.lienzo [data-nodo="${CSS.escape(nodeId)}"]`);
+    const html = element && P.objectHtml(pan, ctx, nodeId, lastResolvedTypes);
+    if (!html || !morphOuterHtml(element, html)) return false;
+  }
+  valuesToRepaint.clear();
+  return true;
+}
+
 /** A paint for values only changes no menu and no toolbar, so the docked window is not sent them again. */
-const valuePainter = createFramePainter({ paint: () => pintar({ chromeChanged: false }), requestFrame: requestAnimationFrame });
+const valuePainter = createFramePainter({ paint: () => paintChangedValues() || pintar({ chromeChanged: false }), requestFrame: requestAnimationFrame });
 
 /** The charts with what the OVI wrote to them appended, by the type their wire carries now. */
 function appendSeries(charts, series) {
@@ -1802,11 +1824,13 @@ function placePalettes(room) {
 /** Draws the whole window from its state; `chromeChanged` false when only the values a Run sent changed. */
 function pintar({ chromeChanged = true } = {}) {
   valuePainter.painted();
+  valuesToRepaint.clear();
   ctx.panelSize = tamanoDelLienzo();
   ctx.panelStyle = panelStyle;
   // The name a Local Variable's label shows (DT-111).
   ctx.oviName = currentOVIName();
   const resueltos = Gr.tipos(grafo(), cat);
+  lastResolvedTypes = resueltos;
   // A chart whose wire changed has lost its history (REPORT §4).
   const charts = GS.reconciledCharts(pan.charts, grafo(), resueltos);
   if (charts !== pan.charts) pan = { ...pan, charts };

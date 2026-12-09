@@ -6718,7 +6718,9 @@ pixels waits for a viewer, and with a time limit.**
   a runtime that does everything and a screen that is only a viewer with "small windows and doors"). **Being built:**
   §3 on 2026-12-09 (Value never waits, in the module and in the host); §1 for the host's property rows on 2026-12-09
   (`core/runtime/panel-model.mjs`: Visible, Disabled, Key Focus, Label.Text and Position answered by the Run, each
-  change handed to the window in order; Bounds still the window's). Amends [DT-072](#dt-072) §6 and
+  change handed to the window in order; Bounds still the window's); §6 on 2026-12-09 for values (while an OVI runs the
+  window repaints only the objects whose value changed, `paintChangedValues`, falling back to the whole window when
+  one is not drawn as it was). Amends [DT-072](#dt-072) §6 and
   [DT-126](#dt-126) §6.
 - **Why:** measured on 2026-12-09 (labview-captures/reports/2026-12-09-value-writes-editor.md): once the window
   answered a Value write's draw without waiting a frame (commit `91a1136`), 10 000 writes still took 16–18 s in the
@@ -6773,6 +6775,7 @@ for ~9 min); §2's viewers, which skip to the newest value, do not copy that.*
 | Claim | What fails when it breaks | Status |
 |---|---|---|
 | The Run answers Visible, Disabled, Key Focus, Label.Text and Position without asking the window, hands it each change in order, and starts from the state the window hands it | `test/core/property-node-run.test.mjs` (a window that fails if asked; the old path planted, two tests fail) | In use since 2026-12-09 |
+| One object's markup in a paint of values is exactly what the whole panel draws for it; one element is brought to its markup in place | `test/editor/front-panel.test.mjs` (objectHtml), `test/editor/dom-morph.test.mjs` (morphElement) | In use since 2026-12-09; the window's wiring is checked in the editor, not by a test |
 | A Value write costs the same with no viewer, one or several | A test on the virtual host timing a Run of 10⁴ writes with 0, 1 and 2 viewers | **Unverified** (not built) |
 | A slow viewer skips values but never reorders them | A test with a viewer that reads every few writes | **Unverified** (not built) |
 | A viewer cannot write outside the inbox, and the runtime refuses an invalid entry | A test sending entries for a missing object, an indicator, a disabled control, a wrong type | **Unverified** (not built) |

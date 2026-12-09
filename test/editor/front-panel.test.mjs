@@ -1139,3 +1139,22 @@ test("Change to Indicator on an array or on its element flips the whole array an
     assert.equal(UH.deshacer(history).g.nodos.find((n) => n.id === id).tipo, "arr-control");
   }
 });
+
+// DT-127 §6: a paint of values only draws one object as the whole panel draws it.
+test("one object's markup is exactly what the whole panel draws for it, with a Run's values, and nothing for a hidden one", () => {
+  let p = ponerYConfirmar(P.inicial(), "control", { x: 100, y: 100 });
+  p = ponerYConfirmar(p, "indicator", { x: 400, y: 100 });
+  p = ponerYConfirmar(p, "str-indicator", { x: 100, y: 300 });
+  const [control, numeric, text] = p.g.nodos;
+  const running = { ...p, valores: { [numeric.id]: 42, [text.id]: "written" }, seleccion: [] };
+  const types = Gr.tipos(running.g, CAT);
+  const whole = P.contenido(running, CTX, types);
+  for (const node of [control, numeric, text]) {
+    const markup = P.objectHtml(running, CTX, node.id, types);
+    assert.ok(markup && whole.includes(markup), `${node.tipo}: its markup is the whole panel's`);
+  }
+  assert.match(P.objectHtml(running, CTX, numeric.id, types), />42</, "the indicator shows the Run's value");
+  const hidden = { ...running, runProps: { objects: { [numeric.id]: { visible: false } }, keyFocus: null } };
+  assert.equal(P.objectHtml(hidden, CTX, numeric.id, types), null, "Visible FALSE: the panel does not draw it");
+  assert.equal(P.objectHtml(running, CTX, "no-such-node", types), null);
+});

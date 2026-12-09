@@ -172,5 +172,8 @@ test("two loops on the pool that increment one global may lose updates, as LabVI
   await run(twoIncrementingLoops(cat, "race/G.ovi", turns), cat, { poolPorts: pool.connect() });
   const final = await run(reader(cat, "race/G.ovi", "g"), cat);
   const start = 3;
-  assert.ok(final >= start + turns && final <= start + 2 * turns, `${final} is between one loop's increments and both's`);
+  // Interleaved reads and writes can lose all but two increments (a loop reads, the other runs to its end, the first
+  // writes back and so on), so only that bound and both loops' sum hold whatever the load (rule 6).
+  const fewestKept = 2;
+  assert.ok(final >= start + fewestKept && final <= start + 2 * turns, `${final} is between the fewest increments a race keeps and both loops'`);
 });

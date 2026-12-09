@@ -564,6 +564,14 @@ Find and Replace).
       each change handed to it in order with the values (`propiedades`), the window's state handed to the next Run;
       Bounds, which depends on the drawing, still asked of the window. Also: the pool's parallelism test measures each
       thread's processor time instead of the wall clock (rule 6; a planted serial run fails it).*
+      *2026-12-09, stage 3: the editor repaints only the objects whose value changed while an OVI runs
+      (`paintChangedValues` in editor-window.mjs over `objectHtml` and `morphOuterHtml`), the whole window when one is
+      not drawn as it was. Also: the global race test's lower bound was wrong (a race can keep as few as two
+      increments), corrected to that bound (rule 6). In the editor (reports/2026-12-09-value-only-paint.md): 10 000 Value
+      writes take ~0.05 s after the first Run (was 16–18 s this morning, 133 s yesterday; LabVIEW ~3.2 s), the first Run
+      of a fresh editor ~1.4 s on wasmtime and ~1.8 s on V8 for any OVI (compiling and starting, not separated); the
+      window idle 80 % of the Run, pintar 88 ms in all (was 9.1 s). Not verified: the value-only paint through a long
+      Run that updates all the time; Visible and Disabled in the editor.*
    2. The controls' inbox (DT-126 §6), as DT-127 §5 checks it.
    3. The bridged imports answered in Rust (VISA, the file requests, Call Library Function; then the dialogs, the
       debugger and the Property Node's other rows, which need the engine's protocol in Rust).

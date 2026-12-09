@@ -576,6 +576,16 @@ function disabledClasses(runProps, nodeId) {
 }
 
 /**
+ * One object of the panel as `contenido` draws it, for a paint of values only (DT-127 §6): its HTML, or null when the
+ * panel does not draw it (not a top-level object, or hidden by Visible FALSE).
+ */
+export function objectHtml(p, ctx, nodeId, resueltos) {
+  const node = objetos(p.g).find((candidate) => candidate.id === nodeId);
+  if (!node || !isVisible(p.runProps, node.id)) return null;
+  return panelObject(node, ctx, p.seleccion.includes(node.id), p, resueltos);
+}
+
+/**
  * Everything the panel draws inside the canvas, as the plain HTML every panel style dresses (DT-058). `resueltos`:
  * the diagram's types (`Gr.tipos`), which graphs need to know what they receive; if they are not given and there is
  * a graph, they are computed.
