@@ -522,6 +522,25 @@ Find and Replace).
       both engines (≈ 1 ms in Node, LabVIEW ~3.2 s): the editor's path, not the engine; a chart's X axis jumps on repeated
       Runs from the Front Panel (0–100, 199–299, 499–599) on both engines; File Dialog sometimes takes tens of seconds to
       appear (xdg-desktop-portal). Left open (DT-114 amendment §5): dropping the buffer mode.*
+   1b. **Diagnose why Value Writes takes ~133 s in the editor** (decided with the developer on 2026-12-09, before the
+      inbox, which builds on the same panel path): 10 000 Property Node Value writes take ~133 s (35 s on a second Run,
+      ~170 s with the indicator on the panel) on both engines, ~1 ms in Node, ~3.2 s in LabVIEW with its panel open
+      (reports/2026-12-09-engine-editor-try-3.md §4). Suspects: the write waiting for the drawing (`io.panel_draw`), the
+      frame painter, the engine session's ports. Measure, then propose the fix and ask. Then diagnose (diagnosis only)
+      the access violation at the exit of `test/end-to-end/engine-session.test.mjs` on Windows (1 in 32 under load).
+      The chart's X axis jumping on repeated Runs goes to the next batch of fixes, measured in LabVIEW first.
+      *2026-12-09, the cause: the window answered a Value write's "draw" at the next `requestAnimationFrame`, 16.7 ms a
+      write (measured alone in Electron under Xvfb; answering at once, 0.15 ms; the runtime's own share with an
+      immediate answer ~0.01 ms in Node). Fixed with the developer's go-ahead: `editor/src/window/panel-requests.mjs`
+      answers "draw" once the window has the values, the frame painter paints at the display's pace (DT-072 §6
+      amended); `test/editor/panel-requests.test.mjs` (the old wait planted, it fails). In the editor under Xvfb
+      (reports/2026-12-09-value-writes-editor.md): 16–18 s every Run on wasmtime, with the indicator on the panel or
+      not, 8–9 s on V8 (one Run each), final 9999, the indicator changing during the Run. Still ~1.7 ms a write on
+      wasmtime against 0.15 ms for the bare round trip and LabVIEW's ≈ 0.3 ms: where the rest goes (same report, stage 2):
+      the window repaints itself whole each frame during the Run, ~7.3 ms of each 16.7 ms on wasmtime (~5 ms on V8,
+      mostly `morphInnerHtml`), and a write's round trip is ~1.2 ms in the time left: the relay window ↔ engine
+      process ↔ session thread 0.72 ms (0.44 ms without the thread hop, measured alone in Electron) plus the pool's
+      0.19 ms. Not explained: why a second Run took 35 s before, why a paint costs more while wasmtime runs.*
    2. The controls' inbox (DT-126 §6).
    3. The bridged imports answered in Rust (VISA, the file requests, Call Library Function; then the dialogs, the
       debugger and the Property Node's other rows, which need the engine's protocol in Rust).

@@ -30,7 +30,7 @@
 //                                          "frame" of a structure with its phase, or "diagram" at the end)
 //   { debug: { resumed: true } }           the OVI goes on
 //   { panel: { id, kind, request } }      a Property Node's row for the panel (DT-072 §6): kind "get" or "set" with
-//                                          `{ nodo, property, value? }`, or "draw": answer once what was sent is drawn
+//                                          `{ nodo, property, value? }`, or "draw": answer once the window has what was sent
 //   { controlEscrito: { nodo, valor } }    a Property Node wrote Value of a control
 //   { fin: true, error?, abortado? }       the OVI has finished
 //
@@ -97,7 +97,7 @@ function askWindow(kind, request, topic = "archivo") {
 
 /**
  * The Run's panel for the Property Node (DT-072 §6): the window answers each row, and a Value written waits until
- * the window has drawn it. An Abort answers every question with nothing.
+ * the window has it (DT-072 §6, amended 2026-12-09). An Abort answers every question with nothing.
  */
 const windowPanel = {
   get: async (link, property) => {

@@ -58,6 +58,7 @@ import * as GM from "../front-panel/graph-menus.mjs";
 import * as GS from "../front-panel/graph-state.mjs";
 import { morphInnerHtml } from "./dom-morph.mjs";
 import { createFramePainter } from "./frame-painter.mjs";
+import { answerPanelRequest } from "./panel-requests.mjs";
 import * as P from "../front-panel/front-panel.mjs";
 import * as PC from "../front-panel/panel-clipboard.mjs";
 import { customizableNode, customizedObject } from "../front-panel/customize-control.mjs";
@@ -596,21 +597,22 @@ function setControlFromRun(nodo, valor) {
   pintar();
 }
 
-/**
- * A Property Node's row for the panel (DT-072 §6), asked by the worker that runs: read or written over the panel's run
- * state, which both windows keep; "draw" is answered once what was sent has been painted.
- */
-function answerPanelRequest({ id, kind, request }) {
+/** The panel's run state as `answerPanelRequest` reads and changes it; both windows keep it. */
+const runPanelState = {
+  graph: () => grafo(),
+  runState: () => pan.runProps,
+  setGraph: (graph) => ponerGrafo(graph, { share: true }),
+  setRunState: (runState) => {
+    setRunProps(runState);
+    canal.postMessage({ runProps: runState });
+  },
+};
+
+/** A Property Node's row for the panel (DT-072 §6), asked by the worker that runs, answered to that same worker. */
+function answerWorkerPanelRequest({ id, kind, request }) {
   const worker = trabajador;
   const answer = (valor) => worker && worker === trabajador && worker.postMessage({ orden: "respuesta", id, valor });
-  if (kind === "draw") return requestAnimationFrame(() => answer(null));
-  const runProps = pan.runProps ?? PP.emptyRunState();
-  if (kind === "get") return answer(PP.readProperty(grafo(), runProps, request.nodo, request.property));
-  const written = PP.writeProperty(grafo(), runProps, request.nodo, request.property, request.value);
-  if (written.graph !== grafo()) ponerGrafo(written.graph, { share: true });
-  setRunProps(written.runState);
-  canal.postMessage({ runProps: written.runState });
-  answer(written.answer);
+  answerPanelRequest({ kind, request }, runPanelState, answer);
 }
 
 /** The panel's run state (panel-properties.mjs): what Property Nodes changed, drawn by the Front Panel. */
@@ -634,7 +636,7 @@ function alMensaje(data) {
     pintar();
   }
   if (data.archivo) answerFileDialog(data.archivo);
-  if (data.panel) answerPanelRequest(data.panel);
+  if (data.panel) answerWorkerPanelRequest(data.panel);
   if (data.controlEscrito) {
     setControlFromRun(data.controlEscrito.nodo, data.controlEscrito.valor);
     canal.postMessage({ controlEscrito: data.controlEscrito });

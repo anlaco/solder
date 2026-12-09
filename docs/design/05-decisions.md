@@ -3332,7 +3332,11 @@ editor, as LabVIEW's UI thread does.**
      latch Boolean is error 1193. *Amended 2026-12-08 ([DT-126](#dt-126) §6): a node of Value rows alone, linked
      implicitly to a control or indicator of the top-level OVI that is not a chart or a graph, is computed inside the
      module as a Local Variable is; only its wait for the drawing leaves the module (`io.panel_draw`), and only while a
-     window draws the panel.*
+     window draws the panel.* *Amended 2026-12-09: "drawn" is the window having the value, as LabVIEW's UI thread has
+     it, not a frame of the display: the window answers as soon as it has taken what was sent before the request, and
+     paints at the display's pace as for any indicator. Answering at the next `requestAnimationFrame` cost 16.7 ms a
+     write (10 000 Value writes ~170 s in the editor); answering at once, 0.15 ms a round trip measured in Electron
+     under Xvfb (`test/editor/panel-requests.test.mjs`).*
    - **Value (Signaling)** is Value plus a Value Change event once there is an Event Structure; on an indicator it
      gives no error (measured).
    - **Every other property** (Visible, Disabled, Key Focus, Label.Text, Caption.Text, Position, Bounds, Has

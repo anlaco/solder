@@ -372,7 +372,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     if (outbox.length) readOutbox(outbox, indicadores, showIndicatorValue);
   };
   // The panel as a Property Node sees it (DT-072 §6). Value is the control's or indicator's record: a write lands
-  // there, is shown, and waits until the caller has drawn it (`alDibujar`), as LabVIEW's Value does; with no
+  // there, is shown, and waits until the caller has it (`alDibujar`), as LabVIEW's Value waits for its UI thread; with no
   // caller to draw it (the command line) it does not wait. The rest of a control's properties are the panel's
   // state, answered by the caller's `panel` (the editor) or, without one, by a panel with no window.
   const panelEntryOf = (link) => (link.control ? controles : indicadores).find((entry) => entry.nodo === link.nodo);
