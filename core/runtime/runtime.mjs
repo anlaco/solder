@@ -372,8 +372,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     if (outbox.length) readOutbox(outbox, indicadores, showIndicatorValue);
   };
   // The panel as a Property Node sees it (DT-072 §6). Value is the control's or indicator's record: a write lands
-  // there, is shown, and waits until the caller has it (`alDibujar`), as LabVIEW's Value waits for its UI thread; with no
-  // caller to draw it (the command line) it does not wait. The rest of a control's properties are the panel's
+  // there and is shown, and never waits for a window (DT-127 §3). The rest of a control's properties are the panel's
   // state, answered by the caller's `panel` (the editor) or, without one, by a panel with no window.
   const panelEntryOf = (link) => (link.control ? controles : indicadores).find((entry) => entry.nodo === link.nodo);
   const readPanelValue = (link) => readPanelEntry(panelEntryOf(link));
@@ -387,7 +386,6 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
       opciones.alEscribirControl?.(link.nodo, value);
     } else access.add32(entry.record + PANEL_RECORD.version, 1);
     walkIndicators();
-    return opciones.alDibujar?.();
   }
   function runPanel() {
     const windowless = windowlessPanel();
@@ -466,8 +464,8 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const callLibraryFunction = createCallLibraryFunction({ io: opciones.io, host: hostFunctions, memory, compilado, pathRules });
   const globalStore = compilado.globalItems?.length ? await globalStoreFor(opciones) : null;
   const globalFunctions = globalStore ? createGlobalFunctions({ store: globalStore, host: hostFunctions }) : {};
-  // The debugger's stop at a node, and a Value written inside the module, which waits until the window has drawn it
-  // (DT-126 §6, DT-072 §6): both show the panel first.
+  // The debugger's stop at a node, and `panel_draw`, the wait for a viewer that only what needs pixels will make
+  // (Synchronous Display, Get Panel Image: DT-127 §4; no node calls it yet): both show the panel first.
   const debuggerStop = (nodo) => {
     walkIndicators();
     return whenAnswered(depurador?.alNodo(nodo), () => 0);
@@ -505,8 +503,6 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // Which system's path rules the runtime library reads them with: a datum of the Run (DT-120 §3).
   memoria().setInt32(SCHEDULER + HEADER.pathRules, pathRules === "windows" ? 1 : 0, true);
   memoria().setInt32(SCHEDULER + HEADER.decimalSeparator, separador.codePointAt(0), true);
-  // A Value write waits for the drawing only where a window draws the panel (DT-126 §6).
-  memoria().setInt32(compilado.drawFlag, opciones.alDibujar ? 1 : 0, true);
   // Random Number's seed, the computer's entropy unless the caller fixes it (DT-120 §3).
   memoria().setBigUint64(SCHEDULER + HEADER.randomState, opciones.randomSeed ?? randomSeed(), true);
   restoreState(opciones.estado, bytes, ex.memoria);

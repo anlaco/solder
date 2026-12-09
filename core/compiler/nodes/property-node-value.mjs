@@ -1,12 +1,11 @@
 // A Property Node whose rows are all Value, linked to a control or indicator of the top-level OVI, computed inside the
 // module (DT-126 §6): Value is the object's record in the panel memory (DT-072 §6), so a write is what a Local
-// Variable's write is and a read what its read is (DT-111), with no call to the host. Only while a window draws the
-// panel does a write leave the module, to wait until it is drawn, as LabVIEW's Value does (≈ 277 µs a write,
-// measured, DT-072 §6). Any other Property Node is run by the host row by row (property-node.mjs).
+// Variable's write is and a read what its read is (DT-111), with no call to the host. A write never waits for a window
+// (DT-127 §3): the viewers read it from the panel outbox at their own pace. Any other Property Node is run by the host
+// row by row (property-node.mjs).
 
 import { ERROR } from "../../model/types.mjs";
 import { constantOf, ERROR_FIELDS } from "../constants.mjs";
-import { importIndex } from "../host-imports.mjs";
 import { ins } from "../instructions.mjs";
 import { readControl, writeIndicator } from "../panel-io.mjs";
 import { wasmTypeOf } from "../wasm-types.mjs";
@@ -58,7 +57,7 @@ export function propertyNodeValueInside(node) {
   return [
     ...node.entrada(inputs.findIndex((port) => port.name === "error-in")), ins("local.tee", errorIn), ins("i32.load", ERROR_FIELDS.status),
     ins("if"), ...skipRows(node, outputs, outputLocals, errorIn),
-    ins("else"), ...rowCode, ...(writes ? waitForDrawing(node.panelValue.drawFlag) : []), ...errorOut(node, errorIn, localOf("error-out")),
+    ins("else"), ...rowCode, ...errorOut(node, errorIn, localOf("error-out")),
     ins("end"),
     ...outputLocals.map((local) => ins("local.get", local)),
   ];
@@ -75,5 +74,3 @@ function errorOut(node, errorIn, errorOutLocal) {
   return [ins("local.get", errorIn), ins("i32.const", noError), ins("local.get", errorIn), ins("i32.load", ERROR_FIELDS.code), ins("select"), ins("local.set", errorOutLocal)];
 }
 
-/** While a window draws the panel, a write waits until it is drawn (the host's `panel_draw`, which parks the clump). */
-const waitForDrawing = (drawFlag) => [ins("i32.const", drawFlag), ins("i32.atomic.load"), ins("if"), ins("call", importIndex("panel_draw")), ins("drop"), ins("end")];

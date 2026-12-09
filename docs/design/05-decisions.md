@@ -60,7 +60,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [120](#dt-120) | A compiled OVI leaves its module only for hardware, the computer and the user; everything else is computed inside, in WebAssembly | Accepted · being built |
 | [121](#dt-121) | Solder's runtime library: Rust compiled to `wasm32`, joined function by function into each module by our encoder | Accepted · being built |
 | [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · being built |
-| [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · not built |
+| [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
 
 ## The 34 Red decisions
 
@@ -3337,7 +3337,10 @@ editor, as LabVIEW's UI thread does.**
      it, not a frame of the display: the window answers as soon as it has taken what was sent before the request, and
      paints at the display's pace as for any indicator. Answering at the next `requestAnimationFrame` cost 16.7 ms a
      write (10 000 Value writes ~170 s in the editor); answering at once, 0.15 ms a round trip measured in Electron
-     under Xvfb (`test/editor/panel-requests.test.mjs`).*
+     under Xvfb (`test/editor/panel-requests.test.mjs`).* *Amended 2026-12-09 again ([DT-127](#dt-127) §3): a Value
+     write no longer waits for the editor at all; the claim "a write waits until the editor has drawn it" is withdrawn,
+     and `test/core/property-node-value.test.mjs`, `property-node-run.test.mjs` and `control-reference-run.test.mjs`
+     check that a write never asks a viewer, even one that never answers.*
    - **Value (Signaling)** is Value plus a Value Change event once there is an Event Structure; on an indicator it
      gives no error (measured).
    - **Every other property** (Visible, Disabled, Key Focus, Label.Text, Caption.Text, Position, Bounds, Has
@@ -3391,7 +3394,7 @@ by the developer ("strict refnum").
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
 | The run-time rules of §4 (error in, a warning, a failing row, Ignore Errors, rows in order, the sources) | `test/core/property-node-run.test.mjs`, on one thread and on a pool | **Verified** (2026-10-30) |
-| Value is the panel's record, and a write waits for the drawing | `test/core/property-node-run.test.mjs` (a later row reads the write; the Run waits for `alDibujar`) | **Verified** (2026-10-30); a terminal read after the write is not tested yet |
+| Value is the panel's record, and a write never waits for a viewer (DT-127 §3) | `test/core/property-node-run.test.mjs` (a later row reads the write; a viewer that never answers is never asked) | **Verified** (2026-12-09); a terminal read after the write is not tested yet |
 | Instr's rows (§5): auto-open, defaults, NSUP_ATTR on a socket, the timeout limit | `test/core/property-node-run.test.mjs` against the test instrument | **Verified** (2026-10-30); the serial rows' short names and types are unverified (`properties.json`) |
 | The panel rows of §6 | `test/editor/panel-properties.test.mjs` (the editor's answers and drawing), `test/core/property-node-run.test.mjs` (Position and Bounds as clusters, the windowless panel) | **Verified** (2026-10-30) against the measurements; Disabled 2's shade is not measured, and what Label.Text and Position written while running do, nor whether the state outlives the Run, is **unverified** |
 | The editor (§7): Create ▸ Property Node ▸ and Property for Instr Class ▸ from the catalog, the look and terminals, the node's menus, the edits of the rows as one undo step each, the Instr node from VISA Advanced, the link through paste | `test/editor/property-nodes.test.mjs` against the measurements (spec/05 rules 115–119, spec/06 §20); `test/core/property-node.test.mjs` (a label's Position is not done) | **Verified** (2026-10-30) by test; where LabVIEW's node hangs from the cursor, where a node made from the panel lands, the Instr header menu and a paste into another OVI are **unverified** |
@@ -6650,7 +6653,8 @@ runs OVIs through the same swappable engine interface the built applications use
    an object of the top-level OVI that is not a chart or a graph, writes and reads the object's record as a Local
    Variable does (DT-111). A write waits for the drawing (DT-072 §6) through the new import `io.panel_draw` only when
    the host has set the module's draw flag, which it does when a window draws the panel. The contract is version 2.
-   Any other Property Node is still run by the host row by row.
+   Any other Property Node is still run by the host row by row. *Amended 2026-12-09 by [DT-127](#dt-127) §3: the write
+   no longer waits and the draw flag is gone; `io.panel_draw` stays in the contract for DT-127 §4.*
 7. **The single HTML file** holds the panel's HTML/CSS, the JavaScript host and the module's bytes. A page opened from
    the disk or from a host that does not send the cross-origin isolation headers (COOP/COEP) has no
    `SharedArrayBuffer`, so its profile has no threads: every clump runs on one thread, cooperatively, the host's event
@@ -6711,8 +6715,9 @@ and write only through a bounded inbox that the runtime checks. A Value write ne
 pixels waits for a viewer, and with a time limit.**
 
 - **Status:** Accepted on 2026-12-09 by the developer ("Me gusta esta arquitectura", to the main session's proposal of
-  a runtime that does everything and a screen that is only a viewer with "small windows and doors"). Not built.
-  Amends [DT-072](#dt-072) §6 and [DT-126](#dt-126) §6.
+  a runtime that does everything and a screen that is only a viewer with "small windows and doors"). **Being built:**
+  §3 on 2026-12-09 (Value never waits, in the module and in the host). Amends [DT-072](#dt-072) §6 and
+  [DT-126](#dt-126) §6.
 - **Why:** measured on 2026-12-09 (labview-captures/reports/2026-12-09-value-writes-editor.md): once the window
   answered a Value write's draw without waiting a frame (commit `91a1136`), 10 000 writes still took 16–18 s in the
   editor on wasmtime (8–9 s on V8) against ≈ 3.2 s in LabVIEW, because each write is a round trip through three
@@ -6751,6 +6756,15 @@ Measured in LabVIEW first (rule 2), with the `labview` skill: whether anything o
 for the user interface thread besides its cost (Value then Get Panel Image; Visible then Value then a read; Value with
 the panel minimized and closed against open, ≈ 100 µs and ≈ 277 µs in DT-063 §6). Solder will be faster there: a
 difference of time, not of behavior, unless that measurement says otherwise.
+
+*Measured on 2026-12-09 (labview-captures/reports/2026-12-09-value-semantics.md): nothing but cost depends on it.
+Visible=FALSE, Value=W, Visible=TRUE in one node, two or three chained by error wires, then a read by local variable:
+the read is W in 12 of 12 runs (10 000 writes each, panel open and closed). Value then Get Panel Image (depth 24): the
+image shows the new value 140 of 140 tries, which §4 keeps. A Value write costs 59–72 µs with the panel closed, 219–248
+open, 288–322 minimized (37–41, 105–121 and 115–128 on an indicator with Visible FALSE); a held menu halves a loop of
+Value writes and a window drag slows it 20 %, never stopping it. Found on the way: on a visible panel LabVIEW queues
+a local variable's redraws without bound (10 000 writes: the Run returned after 2.3 s; 500 000: LabVIEW unanswering
+for ~9 min); §2's viewers, which skip to the newest value, do not copy that.*
 
 ### Verification
 

@@ -72,19 +72,16 @@ test("Value of a control reads what the panel holds, and a write is what the cal
   assert.deepEqual(toldControls, [[vi.id.target, "written"]]);
 });
 
-test("a Value write waits until the caller has drawn it", async () => {
-  const events = [];
-  let drawn = null;
-  const running = run(writeThenReadValue(), {}, {
-    alEscribir: (nodo, value) => events.push(`shown ${value}`),
-    alDibujar: () => new Promise((resolve) => (drawn = () => (events.push("drawn"), resolve()))),
+test("a Value write the host runs never waits for a viewer, even one that never answers (DT-127 §3)", async () => {
+  const told = [];
+  let drawsAsked = 0;
+  const shown = await run(writeThenReadValue(), {}, {
+    alEscribir: (nodo, value) => told.push(value),
+    alDibujar: () => (drawsAsked++, new Promise(() => {})),
   });
-  while (!drawn) await new Promise((resolve) => setImmediate(resolve));
-  events.push("before drawing");
-  drawn();
-  const shown = await running;
-  assert.deepEqual(events.slice(0, 3), ["shown 3", "before drawing", "drawn"]);
-  assert.equal(shown.readBack, 3);
+  assert.equal(drawsAsked, 0, "no viewer was waited for");
+  assert.equal(shown.readBack, 3, "a read after the write gives what was written");
+  assert.ok(told.includes(3), "and the viewer was shown it");
 });
 
 test("with an error in, nothing runs, the read rows give their defaults and the error passes", async () => {

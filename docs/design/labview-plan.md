@@ -541,10 +541,24 @@ Find and Replace).
       mostly `morphInnerHtml`), and a write's round trip is ~1.2 ms in the time left: the relay window ↔ engine
       process ↔ session thread 0.72 ms (0.44 ms without the thread hop, measured alone in Electron) plus the pool's
       0.19 ms. Not explained: why a second Run took 35 s before, why a paint costs more while wasmtime runs.*
+      *2026-12-09, the access violation, diagnosis so far (throwaway scripts in the VM, C:\solder-scratch\exp): it is
+      not at the process' exit but while it runs, 4–6 in 48 for the whole test file, 1 in 48 for the first test alone,
+      0 in 48 for the second alone. A worker thread running one short Run on wasmtime, repeated 12 times in one
+      process, crashes with 0xC0000005 in most processes (10–23 in 24) with the pool open, closed or absent, workers
+      terminated, ending by themselves or kept alive, memory by calls or by buffers, the module cached or not; always
+      when a second or later worker starts its Run, never the first. 0 in 24: the addon only loaded in each worker; the
+      same on V8; twelve Runs on the main thread. 0 in 48 on Linux (8 at once). So: Windows only, wasmtime run on a
+      second thread after another thread ran it. Cause unknown: needs a stack (a crash dump).*
    1c. **The panel owned by the Run, windows as viewers** (DT-127, accepted 2026-12-09): first measure in LabVIEW what
       DT-127 "Before building" lists; then the panel model with versions in the module, Value without `io.panel_draw`,
       viewers that pull changes, the editor drawing retained, Synchronous Display and Get Panel Image waiting for a
       painted version with a time limit. The inbox (next item) is its door.
+      *2026-12-09: measured in LabVIEW (reports/2026-12-09-value-semantics.md, recorded in DT-127): only cost depends
+      on Value waiting. Stage 1 done: Value never waits, in the module and in the host (the draw flag gone; `io.panel_draw`
+      kept in the contract for §4, so neither its version nor the addon change); the three tests that asked for the
+      wait now ask that a viewer that never answers is never asked (the old wait planted, they hang). Next stages: the
+      host's property rows in the model with versions and an ordered queue; the editor drawing retained; viewers that
+      pull; §4's waits.*
    2. The controls' inbox (DT-126 §6), as DT-127 §5 checks it.
    3. The bridged imports answered in Rust (VISA, the file requests, Call Library Function; then the dialogs, the
       debugger and the Property Node's other rows, which need the engine's protocol in Rust).

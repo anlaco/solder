@@ -69,22 +69,19 @@ for (const engine of ENGINES) {
     assert.deepEqual(told, [], "the control was not written");
   });
 
-  test(`${engine}: a Value write on a pool thread waits until the coordinator's window has drawn it`, { timeout: DRAW_TIMEOUT_MS }, async () => {
+  test(`${engine}: a Value write on a pool thread never waits for a viewer, even one that never answers (DT-127 §3)`, { timeout: DRAW_TIMEOUT_MS }, async () => {
     const ovi = writeThenRead();
-    const events = [];
-    let drawn = null;
-    const running = ejecutar(compiled(ovi), {}, {
+    const shown = [];
+    let drawsAsked = 0;
+    const written = await ejecutar(compiled(ovi), {}, {
       engine,
       poolPorts: pool.connect(),
-      alEscribir: (node, value) => node === ovi.id.target && events.push(`shown ${value}`),
-      alDibujar: () => new Promise((resolve) => (drawn = () => (events.push("drawn"), resolve()))),
+      alEscribir: (node, value) => node === ovi.id.target && shown.push(value),
+      alDibujar: () => (drawsAsked++, new Promise(() => {})),
     });
-    while (!drawn) await new Promise((resolve) => setImmediate(resolve));
-    events.push("before drawing");
-    drawn();
-    const written = await running;
-    assert.deepEqual(events.slice(0, 3), ["shown 7", "before drawing", "drawn"]);
-    assert.equal(written[ovi.id.readBack], 7);
+    assert.equal(drawsAsked, 0, "no viewer was waited for");
+    assert.equal(written[ovi.id.readBack], 7, "a read after the write gives what was written");
+    assert.deepEqual(shown, [7], "and the viewer was shown it");
   });
 
   test(`${engine}: without a window a Value write does not wait, and Value (Signaling) writes as Value does`, async () => {

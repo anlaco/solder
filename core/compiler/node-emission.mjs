@@ -30,7 +30,7 @@ export function createNodeEmission(ovi) {
   const registerIndicator = (...args) => ovi.registerIndicator(...args);
   const registerPropertyNode = (...args) => ovi.registerPropertyNode(...args);
   // What a Property Node needs to read and write Value inside the module (DT-126 §6).
-  const panelValue = { target: (...args) => ovi.panelValueTarget(...args), register: (...args) => ovi.registerPanelValue(...args), drawFlag: module.drawFlag };
+  const panelValue = { target: (...args) => ovi.panelValueTarget(...args), register: (...args) => ovi.registerPanelValue(...args) };
 
   // The outputs another clump reads need a crossing cell.
   const cruzan = new Set(g.cables.filter((c) => clumpDe(c.de.nodo) !== clumpDe(c.a.nodo)).map((c) => `${c.de.nodo}.${c.de.puerto}`));

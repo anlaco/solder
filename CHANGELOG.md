@@ -20,6 +20,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - A Property Node writing Value with the OVI's window open waited a whole frame of the display for each write, so
   10 000 writes took more than two minutes in the editor; the window now confirms a write as soon as it has the value
   and draws it at the display's pace, as LabVIEW's user interface thread does (DT-072).
+- A Property Node writing Value no longer waits for the window at all: the running OVI keeps the panel and the window
+  shows what changed at its own pace (DT-127). In LabVIEW only the time of a write depends on that wait (measured).
 - What changed on a running OVI's front panel is gathered by the compiled OVI itself and handed to the window in one
   piece (DT-126): charts update faster on the wasmtime engine.
 - A compiled OVI carries the version of the host contract it was compiled against, and the engine refuses to run one of
