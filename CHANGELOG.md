@@ -8,6 +8,9 @@ whose files keep opening, and stays a `0.x` (DT-048, DT-055). Until 1.0 every
 release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
+
+## 0.16.0-beta — 2026-12-11
+
 - **Queue Operations** (Programming ▸ Synchronization): Obtain Queue, Enqueue Element, Enqueue Element At Opposite End,
   Lossy Enqueue Element, Dequeue Element, Preview Queue Element, Flush Queue, Get Queue Status and Release Queue, with
   LabVIEW's timeouts, errors and named queues, for the producer/consumer pattern. Queues of any element type; a wait never
