@@ -25,6 +25,8 @@ const v8Engine = {
   memoryOnThread: ({ memory }) => memory,
   /** V8's shared memory is seen at its current size from every thread: nothing to do. */
   shareWithThreads: () => {},
+  /** V8's imports are all JavaScript, which wakes its own waits: no queue of finished operations. */
+  openFinishedQueue: () => {},
   endRun: () => {},
   kill: () => {},
 };
@@ -91,6 +93,12 @@ function wasmtimeEngineOver(addon) {
     instantiateOnThread: ({ bytes }, imports) => withMemory(addon.engineInstantiate(bytes, imports), imports),
     memoryOnThread: ({ memoryId }) => memoryOver(memoryId),
     shareWithThreads: (memory) => memory.shareWithThreads(),
+    /**
+     * Opens the Run's queue of finished operations (DT-128 §2): the imports answered in Rust that wait (VISA) finish
+     * there, and `onFinished` is called on this thread to drain it. An addon older than the queue (the Windows one until
+     * it is rebuilt) answers those imports through the bridges, and has none.
+     */
+    openFinishedQueue: (memory, onFinished) => addon.engineOpenFinishedQueue?.(memory.engineMemoryId, onFinished),
     endRun: (memory) => addon.engineForgetMemory(memory.engineMemoryId),
     /** The abort of last resort (DT-114 §5): every clump of the Run traps at its next check. */
     kill: (memory) => addon.engineKillRun(memory.engineMemoryId),

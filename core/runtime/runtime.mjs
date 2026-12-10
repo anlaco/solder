@@ -470,6 +470,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   checkModuleContract(bytes);
   ex = await engine.instantiate(bytes, { ...sharedMemory, ...answerContract({ tiempo, dep, io, glb }) });
   ex.initialize();
+  // The waits answered in Rust finish in the engine's queue (DT-128 §2), drained by whoever drives this Run's turns.
+  let drainFinished = () => {};
+  engine.openFinishedQueue(memory, () => drainFinished());
   // Which system's path rules the runtime library reads them with: a datum of the Run (DT-120 §3).
   memoria().setInt32(SCHEDULER + HEADER.pathRules, pathRules === "windows" ? 1 : 0, true);
   memoria().setInt32(SCHEDULER + HEADER.decimalSeparator, separador.codePointAt(0), true);
@@ -507,7 +510,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const stopClock = publishRunClock({ host, onPool, memoryView: memoria });
   if (onPool) {
     try {
-      await runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal });
+      await runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal, setDrainFinished: (drain) => (drainFinished = drain) });
     } finally {
       saveState(opciones.estado, bytes, ex.memoria);
       engine.endRun(memory);
@@ -520,7 +523,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
       walkPanel();
       applyInbox();
       opciones.alAcabarTurno?.();
-    }, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (requestTurn = request) });
+    }, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (requestTurn = request), setDrainFinished: (drain) => (drainFinished = drain) });
   } finally {
     stopClock();
     saveState(opciones.estado, bytes, ex.memoria);
@@ -562,7 +565,7 @@ const NOT_BLOCKING = 0;
  * turns the host runs the messages that came in (the panel, Abort) and the answers from outside, as in
  * the reference model. Resolves when the Run ends; rejects when it is aborted, deadlocks or fails.
  */
-function runTurns({ ex, host, compilado, oneClumpAtATime, onTurnEnd = () => {}, senal, setFail, setRequestTurn }) {
+function runTurns({ ex, host, compilado, oneClumpAtATime, onTurnEnd = () => {}, senal, setFail, setRequestTurn, setDrainFinished }) {
   return new Promise((resolve, reject) => {
     let finished = false;
     let turnRequested = false;
@@ -624,6 +627,15 @@ function runTurns({ ex, host, compilado, oneClumpAtATime, onTurnEnd = () => {}, 
     }
     setFail(finish);
     setRequestTurn(requestTurn);
+    // An operation finished in Rust: its outputs are written and its clump woken here, between turns, then a turn.
+    setDrainFinished(() => {
+      if (finished) return;
+      try {
+        if (ex.drain_finished(COORDINATOR_THREAD) > 0) requestTurn();
+      } catch (error) {
+        finish(error);
+      }
+    });
     senal?.addEventListener("abort", abortRun, { once: true });
     ex.prepare_run(ONE_THREAD, performance.now());
     // The first turn runs at once: what depends on nothing starts when the Run does.
@@ -642,7 +654,7 @@ const DISPLAY_PASS_MS = 16;
  * passes over the panel at the display's pace, and turns Abort and failures into the memory's abort
  * flag. Resolves when every thread is done; rejects when the Run is aborted, deadlocks or fails.
  */
-async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports, externalWaits, onDebugValue, passOverPanel, senal }) {
+async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports, externalWaits, onDebugValue, passOverPanel, senal, setDrainFinished }) {
   const forThreads = await engine.forThreads(bytes, memory);
   // The threads grow the memory while the coordinator reads it (the panel, the answers to their waits).
   engine.shareWithThreads(memory);
@@ -675,6 +687,14 @@ async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, port
   if (senal?.aborted) abortRun();
   else senal?.addEventListener("abort", abortRun, { once: true });
   const pass = setInterval(passOrFail, DISPLAY_PASS_MS);
+  // An operation finished in Rust for a clump of any thread: woken on the coordinator's deque, as a JavaScript answer is.
+  setDrainFinished(() => {
+    try {
+      ex.drain_finished(coordinatorThread);
+    } catch (error) {
+      fail(error);
+    }
+  });
   const answerExternalWait = ({ name, clump, args }) => {
     Promise.resolve()
       .then(() => externalWaits[name](...args))

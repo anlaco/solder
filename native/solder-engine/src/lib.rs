@@ -14,6 +14,7 @@ pub mod globals;
 mod io_threads;
 mod memory_cells;
 mod native_imports;
+mod native_visa;
 mod registry;
 mod traps;
 
@@ -25,7 +26,7 @@ use std::mem::MaybeUninit;
 
 use wasmtime::{Caller, Config, Engine, ExternType, Instance, Linker, Module, Store, UpdateDeadline, Val, ValRaw};
 
-pub use registry::{compile, forget_memory, memory, new_memory, registry_generation};
+pub use registry::{compile, memory, new_memory, registry_generation};
 pub use traps::{v8_trap_text, TrapText};
 pub use wasmtime::{Error, Func, SharedMemory, ValType};
 
@@ -83,9 +84,20 @@ impl Default for Killed {
     }
 }
 
-/// Instantiates `module` in a new store on this thread, its memory imports given `memory` and its function imports
-/// bridged to `host`. The store traps at its next epoch check after `killed` is set and [`kill_all_checks`] runs.
-pub fn instantiate<H: Host>(module: &Module, memory: &SharedMemory, host: H, killed: &Killed) -> Result<(Store<H>, Instance), Error> {
+/// Forgets the Run of memory `id` when it ends: its memory (freed once no store uses it), its queue of finished
+/// operations and the VISA sessions it opened by name.
+pub fn forget_memory(id: u32) {
+    completions::close_queue(id);
+    native_visa::forget_run(id);
+    registry::forget_memory(id);
+}
+
+/// Instantiates `module` in a new store on this thread, its memory imports given the memory of the Run `run` and its
+/// function imports answered in Rust or bridged to `host`. The store traps at its next epoch check after `killed` is set
+/// and [`kill_all_checks`] runs.
+pub fn instantiate<H: Host>(module: &Module, run: u32, host: H, killed: &Killed) -> Result<(Store<H>, Instance), Error> {
+    let memory = registry::memory(run).ok_or_else(|| Error::msg("the Run's memory is gone"))?;
+    let memory = &memory;
     let mut store = Store::new(engine(), host);
     let flag = killed.handle();
     store.set_epoch_deadline(1);
@@ -103,7 +115,7 @@ pub fn instantiate<H: Host>(module: &Module, memory: &SharedMemory, host: H, kil
                 linker.define(&store, import.module(), import.name(), memory.clone())?;
             }
             ExternType::Func(_) if native_imports::is_native(import.module(), import.name()) => {
-                native_imports::define(&mut linker, import.module(), import.name(), memory.clone())?;
+                native_imports::define(&mut linker, import.module(), import.name(), run, memory.clone())?;
             }
             ExternType::Func(signature) => {
                 let params: Vec<ValType> = signature.params().collect();
@@ -188,11 +200,11 @@ impl Host for NoBridges {
 /// The export that raises a Run's abort flag and wakes every thread asleep in the scheduler (DT-063 §9).
 const REQUEST_ABORT: &str = "request_abort";
 
-/// Raises the abort flag of the Run of `module` over `memory` from any thread, through a store of this thread's own:
-/// the threads of its pool asleep in `memory.atomic.wait32`, which an epoch does not reach, wake and leave as at an
-/// Abort (DT-114 §5).
-pub fn request_abort(module: &Module, memory: &SharedMemory) -> Result<(), Error> {
-    let (mut store, instance) = instantiate(module, memory, NoBridges, &Killed::new())?;
+/// Raises the abort flag of the Run `run` of `module` from any thread, through a store of this thread's own: the threads
+/// of its pool asleep in `memory.atomic.wait32`, which an epoch does not reach, wake and leave as at an Abort
+/// (DT-114 §5).
+pub fn request_abort(module: &Module, run: u32) -> Result<(), Error> {
+    let (mut store, instance) = instantiate(module, run, NoBridges, &Killed::new())?;
     instance.get_typed_func::<(), ()>(&mut store, REQUEST_ABORT)?.call(&mut store, ())
 }
 

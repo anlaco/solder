@@ -70,8 +70,12 @@ pub fn close_queue(run: u32) {
 }
 
 /// Parks the clump that called the import of `caller` and runs `operation` on an I/O thread; when it ends, it is
-/// queued as finished for `run` and the Run's driver is told. The import then returns at once.
+/// queued as finished for `run` and the Run's driver is told. The import then returns at once. A Run whose driver
+/// opened no queue would never wake the clump: the import fails instead.
 pub fn start_external<H>(caller: &mut Caller<'_, H>, run: u32, operation: impl FnOnce() -> Completion + Send + 'static) -> Result<(), Error> {
+    if !queues().contains_key(&run) {
+        return Err(Error::msg("this Run's driver drains no finished operations, so an external wait could never end (DT-128 §2)"));
+    }
     let park = caller
         .get_export(PARK_EXTERNAL_EXPORT)
         .and_then(|export| export.into_func())

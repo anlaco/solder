@@ -18,7 +18,7 @@ mod status;
 pub mod task_records;
 mod vxi11;
 
-pub use manager::{Opened, ResourceManager};
+pub use manager::{default_resource_manager, Opened, ResourceManager};
 pub use memory_manager::install_memory_bridge;
 pub use port_table::{PortTable, Resolved};
 pub use resource::ResourceAddress;

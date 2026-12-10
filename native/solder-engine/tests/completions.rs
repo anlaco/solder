@@ -192,3 +192,14 @@ fn an_operation_that_panics_fails_the_drain_instead_of_leaving_its_clump_parked(
     let error = completions::drain(&mut coordinator, &instance, COORDINATOR, run.id).unwrap_err();
     assert!(error.to_string().contains("the instrument's driver broke"), "{error}");
 }
+
+#[test]
+fn a_run_whose_driver_opened_no_queue_fails_the_import_instead_of_parking_for_ever() {
+    let run = TestRun::new(vec![Box::new(Completion::default)]);
+    completions::close_queue(run.id);
+    let (mut store, instance) = run.instantiate();
+    let error = instance.get_typed_func::<i32, i32>(&mut store, "call_wait").unwrap().call(&mut store, 0).unwrap_err();
+    assert!(format!("{error:?}").contains("drains no finished operations"), "{error:?}");
+    let parked = instance.get_typed_func::<(), i32>(&mut store, "parked").unwrap().call(&mut store, ()).unwrap();
+    assert_eq!(parked, 0, "no clump was parked");
+}

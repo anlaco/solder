@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError, Weak};
 
 use crate::port_table::PortTable;
 use crate::resource::ResourceAddress;
@@ -19,6 +19,15 @@ const FIRST_SESSION: SessionId = 1;
 pub struct Opened {
     pub session: SessionId,
     pub name_out: String,
+}
+
+/// The process' one resource manager, as VISA's default resource manager: every embedder of Solder's VISA in a process
+/// (the addon's JavaScript operations, the engine's native imports, DT-128 §3) opens and finds its sessions here.
+static DEFAULT_RESOURCE_MANAGER: LazyLock<ResourceManager> = LazyLock::new(ResourceManager::new);
+
+/// The process' default resource manager.
+pub fn default_resource_manager() -> &'static ResourceManager {
+    &DEFAULT_RESOURCE_MANAGER
 }
 
 pub struct ResourceManager {

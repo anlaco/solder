@@ -6832,7 +6832,7 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
 
 - **Status:** Accepted on 2026-12-09 by the developer ("Sí, apruébala"), after asking whether it was the best in the long
   term; the queue was widened from VISA to every external wait on the main session's answer. Being built on
-  `feature/visa-rust`, VISA first: stage 1 done on 2026-12-09, stage 2 on 2026-12-10 (below). Applies [DT-120](#dt-120) §1 and §5 and [DT-126](#dt-126) §3–§4 to the `io` family;
+  `feature/visa-rust`, VISA first: stage 1 done on 2026-12-09, stages 2 and 3 on 2026-12-10 (below). Applies [DT-120](#dt-120) §1 and §5 and [DT-126](#dt-126) §3–§4 to the `io` family;
   amends [DT-065](#dt-065) §4 (who writes a VISA function's outputs).
 - **Why:** read on 2026-12-09 (`core/runtime/instrument-io.mjs`): besides talking to the instrument, each VISA import
   passes an error in through, copies the resource name, gives the defaults and composes the error cluster with its
@@ -6886,6 +6886,21 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
    fails its test. The addon's side (a thread-safe function that asks the JavaScript driver for a turn, and the drain
    as a function on the coordinator's exports) comes with stage 3, where VISA is the first real operation to try it.*
 3. VISA answered natively in wasmtime (`native/solder-engine` over `solder-io`), on one thread and on the pool.
+   *Done on 2026-12-10: `native_visa.rs` answers `io.visa_request` (the request read from its record on the Run's
+   thread, the I/O on an I/O thread, the answer, the session and the data written back by the drain), with the sessions
+   opened by name kept per Run and forgotten with its memory. `solder-io` now owns the process' one resource manager
+   (`default_resource_manager`), which the addon's JavaScript operations share, so the VISA Property Node, still
+   answered in JavaScript, finds the sessions the native requests opened. The addon opens a Run's queue with a
+   thread-safe function (`engineOpenFinishedQueue`) and gives the coordinator's exports `drain_finished(thread)`; the
+   runtime drains between turns on one thread, and on the coordinator on a pool. An import of a Run whose driver opened
+   no queue fails at once instead of parking for ever. Tests: `test/core/visa-waits.test.mjs` (a Read waiting for a
+   silent instrument while a loop beside it counts, then Abort; on one thread it fails with the I/O done inside the
+   import; on the pool the other thread runs the loop, so there it checks only Abort with a native wait pending), the
+   VISA tests unchanged on wasmtime, and the queue left unopened planted: they fail at once. Two VISA tests are now
+   the JavaScript host's only (a Run with no `io`, and the I/O process ending), skipped on wasmtime, where VISA does not
+   go through `io`. Unverified: on Windows (the committed addon predates the queue and answers through the bridges until
+   stage 4); whether LabVIEW closes the sessions a VI opened by name when it stops (both hosts leave them open); a Read
+   still waiting when its Run is aborted keeps an I/O thread until its timeout.*
 4. The addon rebuilt on Windows in the VM, and VISA tried against `tools/visa-bench` on both systems.
 
 ### Verification
@@ -6893,8 +6908,8 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
 | Claim | What fails when it breaks | Status |
 |---|---|---|
 | The module gives LabVIEW's error out around a VISA function (error in passed, Close running with one, warnings, source with the call chain) | `test/core/visa.test.mjs` against the test instrument, on one thread, on the pool and through the I/O port (an error in worked, a warning of its own dropped, half the bytes read: each planted, the tests fail) | In use since 2026-12-09 (stage 1) |
-| A native wait never blocks a thread of the Run | In the queue: `tests/completions.rs` (the import returns while its operation waits; an operation that never ends holds back no other). In a Run: a test whose operation never ends while another clump keeps counting, and an Abort that ends the Run at once | Queue since 2026-12-10 (stage 2); in a Run **unverified** (stage 3) |
-| A finished operation's outputs are written before its clump runs again | In the queue: `tests/completions.rs` (what the clump sees when `wake_external` runs; waking first planted, it fails). In a Run: a test reading the outputs right after the wait, on one thread and on the pool | Queue since 2026-12-10 (stage 2); in a Run **unverified** (stage 3) |
+| A native wait never blocks a thread of the Run | In the queue: `tests/completions.rs` (the import returns while its operation waits; an operation that never ends holds back no other). In a Run: `test/core/visa-waits.test.mjs`, a Read waiting while a loop beside it counts, then Abort ending the Run at once (the I/O inside the import planted, it fails on one thread) | In use since 2026-12-10 (stages 2 and 3), on Linux |
+| A finished operation's outputs are written before its clump runs again | In the queue: `tests/completions.rs` (what the clump sees when `wake_external` runs; waking first planted, it fails). In a Run: `test/core/visa.test.mjs` on wasmtime, each function's outputs read right after its wait, on one thread and on the pool | In use since 2026-12-10 (stages 2 and 3), on Linux |
 
 ### Open
 

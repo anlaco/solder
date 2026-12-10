@@ -15,6 +15,7 @@ import { HAS_SERIAL_TEST_INSTRUMENT, IDENTITY, SERIAL_IDENTITY, startInstrument,
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { createIoClient, serveSolderIo } from "../../core/runtime/io-protocol.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
+import { engineNamed } from "../../core/runtime/engines.mjs";
 
 const VI_SUCCESS_MAX_CNT = 1073676294;
 const VI_WARN_NULL_OBJECT = 1073676418;
@@ -23,6 +24,11 @@ const THREADS = 2;
 
 const pool = createNodePool(THREADS);
 after(() => pool.close());
+
+// On wasmtime the engine answers VISA in Rust (DT-128 §1), through the process' own resource manager: what a Run's `io`
+// does to VISA is the JavaScript host's, tried on V8.
+const VISA_IN_JAVASCRIPT = !(await engineNamed()).nativeImports?.().includes("io.visa_request");
+const javaScriptHostTest = VISA_IN_JAVASCRIPT ? test : test.skip;
 
 /** Open → Write `*IDN?\n` → Read `byteCount` → Close, errors chained, with the read and each error out shown. */
 const identityQuery = (resource, byteCount, { errorIn } = {}) =>
@@ -221,7 +227,7 @@ test("a Run talks to an instrument through a message port to the I/O, as in the 
   }
 });
 
-test("when the I/O process ends, a Run waiting for an instrument fails instead of hanging", async () => {
+javaScriptHostTest("when the I/O process ends, a Run waiting for an instrument fails instead of hanging", async () => {
   const instrument = await startInstrument();
   const io = ioThroughAPort();
   const LOST_AFTER_MS = 50;
@@ -274,7 +280,7 @@ test("a VISA resource name control gives the name typed on the panel, and an ind
   }
 });
 
-test("a Run with VISA but no instrument I/O fails and says why", async () => {
+javaScriptHostTest("a Run with VISA but no instrument I/O fails and says why", async () => {
   const vi = identityQuery("TCPIP0::127.0.0.1::1::SOCKET", 1);
   await assert.rejects(run(vi, { io: undefined }), /Instrument I\/O is not available/);
 });

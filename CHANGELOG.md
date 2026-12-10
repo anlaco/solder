@@ -112,6 +112,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   still answered by today's JavaScript. `SOLDER_ENGINE=wasmtime` picks it on the command line and in the editor (or
   `--engine=wasmtime` for the editor), where the Runs then execute in the I/O process; V8 stays the default. `npm test`
   runs the tests that run OVIs on both engines.
+- On the wasmtime engine, VISA Open, Write, Read and Close are answered by the engine itself, in Rust, and LabVIEW's
+  behavior around them (an error in passed on, the defaults, the error out and its source) is computed inside the
+  compiled OVI, so the same code will serve built applications (DT-128). A Read waiting for an instrument still holds
+  back nothing else, and Abort still ends the Run at once. Linux only until the Windows engine is rebuilt.
 
 ## 0.15.3-beta — 2026-11-27
 

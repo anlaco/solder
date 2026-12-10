@@ -4,13 +4,13 @@
 
 mod engine;
 mod engine_errors;
+mod engine_finished;
 mod engine_globals;
 mod engine_memory;
 mod engine_values;
 mod files;
 mod library;
 
-use std::sync::LazyLock;
 use std::time::Duration;
 
 use napi::bindgen_prelude::{AsyncTask, Buffer};
@@ -18,8 +18,10 @@ use napi::{Env, Task};
 use napi_derive::napi;
 use solder_io::{AttributesChange, Opened, ReadResult, ResourceManager, SessionId, Status, WriteResult};
 
-/// One resource manager for the process, as VISA's default resource manager.
-static RESOURCE_MANAGER: LazyLock<ResourceManager> = LazyLock::new(ResourceManager::new);
+/// The process' default resource manager, shared with the engine's native VISA (DT-128 §3).
+fn resource_manager() -> &'static ResourceManager {
+    solder_io::default_resource_manager()
+}
 
 /// "No session": what an Open that failed hands on.
 const NO_SESSION: SessionId = 0;
@@ -93,7 +95,7 @@ impl Task for OpenTask {
     type JsValue = OpenAnswer;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        Ok(RESOURCE_MANAGER.open(&self.resource))
+        Ok(resource_manager().open(&self.resource))
     }
 
     fn resolve(&mut self, _env: Env, opened: Self::Output) -> napi::Result<OpenAnswer> {
@@ -114,7 +116,7 @@ impl Task for WriteTask {
     type JsValue = WriteAnswer;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        Ok(RESOURCE_MANAGER.write(self.session, &self.data))
+        Ok(resource_manager().write(self.session, &self.data))
     }
 
     fn resolve(&mut self, _env: Env, written: Self::Output) -> napi::Result<WriteAnswer> {
@@ -132,7 +134,7 @@ impl Task for ReadTask {
     type JsValue = ReadAnswer;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        Ok(RESOURCE_MANAGER.read(self.session, self.count))
+        Ok(resource_manager().read(self.session, self.count))
     }
 
     fn resolve(&mut self, _env: Env, read: Self::Output) -> napi::Result<ReadAnswer> {
@@ -149,7 +151,7 @@ impl Task for CloseTask {
     type JsValue = i32;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        Ok(RESOURCE_MANAGER.close(self.session))
+        Ok(resource_manager().close(self.session))
     }
 
     fn resolve(&mut self, _env: Env, status: Self::Output) -> napi::Result<i32> {
@@ -184,7 +186,7 @@ pub fn close(session: u32) -> AsyncTask<CloseTask> {
 /// A VISA Property Node that reads. It answers at once: attributes never wait for the instrument.
 #[napi]
 pub fn attributes(session: u32) -> AttributesAnswer {
-    match RESOURCE_MANAGER.attributes(session) {
+    match resource_manager().attributes(session) {
         Ok(attributes) => AttributesAnswer {
             status: Status::SUCCESS.0,
             timeout_ms: attributes.timeout.as_millis() as u32,
@@ -224,7 +226,7 @@ pub fn change_attributes(session: u32, request: AttributesRequest) -> i32 {
         flow_control: request.flow_control.map(as_visa_u16),
         end_mode_for_reads: request.end_mode_for_reads.map(as_visa_u16),
     };
-    RESOURCE_MANAGER.change_attributes(session, change).0
+    resource_manager().change_attributes(session, change).0
 }
 
 /// VISA's 16-bit serial attributes: a larger value can be no valid one, and its low bits must not make it one.
@@ -235,7 +237,7 @@ fn as_visa_u16(value: u32) -> u16 {
 /// Serial Settings ▸ Number of Bytes at Serial Port. It answers at once: it asks the driver, not the instrument.
 #[napi]
 pub fn bytes_at_port(session: u32) -> BytesAtPortAnswer {
-    match RESOURCE_MANAGER.bytes_at_port(session) {
+    match resource_manager().bytes_at_port(session) {
         Ok(count) => BytesAtPortAnswer { count: u32::try_from(count).unwrap_or(u32::MAX), status: Status::SUCCESS.0 },
         Err(status) => BytesAtPortAnswer { count: 0, status: status.0 },
     }

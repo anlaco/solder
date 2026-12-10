@@ -7,6 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+solder-io = { path = "../solder-io" }
 # An LTS release (every multiple of 12 is supported for 24 months, docs.wasmtime.dev), pinned exactly (DT-114 §1).
 wasmtime = { version = "=48.0.0", default-features = false, features = ["cranelift", "threads", "runtime", "std", "parallel-compilation"] }
 

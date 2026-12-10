@@ -20,14 +20,15 @@ use napi::sys;
 use napi::Env;
 use napi_derive::napi;
 use solder_engine::{Error, Func, Killed, ValType};
-use wasmtime::{Caller, Extern, Store, Val};
+use wasmtime::{Caller, Extern, Instance, Store, Val};
 
 use crate::engine_errors::{throw_error, throw_range_error, throw_runtime_error};
+use crate::engine_finished;
 use crate::engine_values::{from_js, property, set_property, to_js, undefined, RawValue};
 
 /// What a store holds: the thread's environment, the JavaScript function of each import (none for the memory), and
 /// the exception an import threw while it is on its way out of the module.
-struct JsBridge {
+pub(crate) struct JsBridge {
     env: sys::napi_env,
     functions: Vec<sys::napi_ref>,
     result_types: Vec<Vec<ValType>>,
@@ -39,21 +40,24 @@ struct JsBridge {
 /// memory's object holds, written before every import runs and after every export returns, so its view of the
 /// memory follows a growth made by any thread as soon as it could have learned of it.
 #[derive(Clone)]
-struct MemorySize {
+pub(crate) struct MemorySize {
     memory: solder_engine::SharedMemory,
     cell: *mut f64,
 }
 
 impl MemorySize {
-    fn publish(&self) {
+    pub(crate) fn publish(&self) {
         // The cell belongs to an array the memory's object keeps alive by a reference held for the instance's life.
         unsafe { self.cell.write(self.memory.data_size() as f64) };
     }
 }
 
-/// An instance and its store, shared by the functions of its exports; the store is dropped with the last of them.
-struct InstanceCell {
-    store: RefCell<Store<JsBridge>>,
+/// An instance, its store and its Run's memory id, shared by the functions of its exports; the store is dropped with
+/// the last of them.
+pub(crate) struct InstanceCell {
+    pub(crate) store: RefCell<Store<JsBridge>>,
+    pub(crate) instance: Instance,
+    pub(crate) run: u32,
 }
 
 thread_local! {
@@ -175,7 +179,7 @@ pub fn engine_instantiate(env: Env, bytes: Uint8Array, imports: RawValue) -> nap
     MODULES.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(memory_id, module.clone());
     let size = MemorySize { memory: memory.clone(), cell: size_cell };
     let bridge = JsBridge { env: raw_env, functions, result_types, thrown: None, size: size.clone() };
-    let (mut store, instance) = solder_engine::instantiate(&module, &memory, bridge, &kill_flag(memory_id)).map_err(to_napi_error)?;
+    let (mut store, instance) = solder_engine::instantiate(&module, memory_id, bridge, &kill_flag(memory_id)).map_err(to_napi_error)?;
     let exported: Vec<(String, Func)> = instance
         .exports(&mut store)
         .filter_map(|export| {
@@ -187,13 +191,14 @@ pub fn engine_instantiate(env: Env, bytes: Uint8Array, imports: RawValue) -> nap
         })
         .collect();
     let signatures: Vec<_> = exported.iter().map(|(_, func)| func.ty(&store)).collect();
-    let cell = Rc::new(InstanceCell { store: RefCell::new(store) });
+    let cell = Rc::new(InstanceCell { store: RefCell::new(store), instance, run: memory_id });
     let mut exports = null_mut();
     unsafe { sys::napi_create_object(raw_env, &mut exports) };
     for ((name, func), signature) in exported.into_iter().zip(signatures) {
         let data = ExportData { cell: cell.clone(), size: size.clone(), func, params: signature.params().collect(), results: signature.results().collect() };
         set_property(raw_env, exports, &name, export_function(raw_env, &name, data));
     }
+    set_property(raw_env, exports, engine_finished::DRAIN_EXPORT, engine_finished::drain_function(raw_env, cell, size));
     Ok(RawValue(exports))
 }
 
@@ -339,9 +344,9 @@ pub fn engine_kill_group(group: u32) {
     // A clump that never parks now traps; the threads asleep waiting for work are woken by the Run's own Abort.
     for memory in members {
         let module = MODULES.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).get(&memory).cloned();
-        if let (Some(module), Some(shared)) = (module, solder_engine::memory(memory)) {
+        if let Some(module) = module {
             // A Run that already ended may have left nothing to abort; there is no one to tell.
-            let _ = solder_engine::request_abort(&module, &shared);
+            let _ = solder_engine::request_abort(&module, memory);
         }
     }
 }

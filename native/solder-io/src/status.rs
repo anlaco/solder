@@ -11,6 +11,8 @@ impl Status {
     pub const SUCCESS_TERM_CHAR: Status = Status(0x3FFF_0005);
     /// Read stopped because it got the byte count asked for (measured: 1073676294).
     pub const SUCCESS_MAX_COUNT: Status = Status(0x3FFF_0006);
+    /// Close of a session that is not open (measured: 1073676418, VI_WARN_NULL_OBJECT).
+    pub const WARNING_NULL_OBJECT: Status = Status(0x3FFF_0082);
     /// The session handed in is not open (measured: -1073807346).
     pub const ERROR_INVALID_OBJECT: Status = Status(0xBFFF_000E_u32 as i32);
     /// Nothing answers at the resource, or the string is not one (measured: -1073807343, a socket with nothing

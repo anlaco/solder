@@ -897,6 +897,7 @@ version = "0.1.0"
 name = "solder-engine"
 version = "0.1.0"
 dependencies = [
+ "solder-io",
  "wasmtime",
  "wat",
 ]
