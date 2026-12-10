@@ -389,20 +389,27 @@ const nodoDe = (g, id) => g.nodos.find((n) => n.id === id);
 // = su id, y también lo de su borde: terminales, túneles y shift registers,
 // nodos con un puerto que mira fuera y otro dentro (el `lado` del catálogo).
 
-/** Los ids pedidos y, de cada estructura entre ellos, todo lo que tiene dentro, a cualquier profundidad. */
-export function conContenido(g, ids) {
-  const r = new Set(ids);
-  let crece = true;
-  while (crece) {
-    crece = false;
-    for (const n of g.nodos) {
-      if (n.dentro && r.has(n.dentro) && !r.has(n.id)) {
-        r.add(n.id);
-        crece = true;
-      }
+/**
+ * The ids asked for and everything they hold, at any depth: what is inside each structure among them, and the members
+ * of each Context Region among them (DT-131 §4).
+ */
+export const conContenido = (g, ids) => closure(g, ids, (node, taken) => (node.dentro && taken.has(node.dentro)) || (node.region && taken.has(node.region)));
+
+/** The ids asked for and the members of each Context Region among them, at any depth, but not what structures hold. */
+export const withRegionMembers = (g, ids) => closure(g, ids, (node, taken) => node.region && taken.has(node.region));
+
+/** `ids` and every node that `belongs` to one already taken, until nothing more is added. */
+function closure(g, ids, belongs) {
+  const taken = new Set(ids);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const node of g.nodos) {
+      if (taken.has(node.id) || !belongs(node, taken)) continue;
+      taken.add(node.id);
+      grew = true;
     }
   }
-  return r;
+  return taken;
 }
 
 /**
@@ -475,7 +482,8 @@ const CONDITION_INSET = 24;
  * del borde no se mueve de la suya.
  */
 export function meter(g, cat, ids, estructura, marco) {
-  const mete = new Set(ids);
+  // A Context Region's members live in its scope, so they go wherever it goes (DT-131 §3).
+  const mete = withRegionMembers(g, ids);
   const s = estructura && nodoDe(g, estructura);
   const conMarcos = s?.tipo === "case-structure" || esSecuencia(s);
   const k = conMarcos ? (marco ?? s.config?.activo ?? 0) : undefined;
@@ -484,6 +492,8 @@ export function meter(g, cat, ids, estructura, marco) {
     nodos: g.nodos.map((n) => {
       if (!mete.has(n.id) || cat.bloque(n.tipo).borde || n.id === estructura) return n;
       const { dentro, marco: _, ...resto } = n;
+      // A node that leaves its region's scope without the region leaves the region.
+      if (resto.region && !mete.has(resto.region)) delete resto.region;
       if (!estructura) return resto;
       return k === undefined ? { ...resto, dentro: estructura } : { ...resto, dentro: estructura, marco: k };
     }),
@@ -654,7 +664,8 @@ export function conectarCruzando(g, cat, t1, t2) {
   return { g: c.g, ids: [...ids, c.id] };
 }
 
-const cambiarNodo = (g, id, f) => ({ ...g, nodos: g.nodos.map((n) => (n.id === id ? f(n) : n)) });
+/** The graph with the node `id` replaced by `change(node)`. */
+export const cambiarNodo = (g, id, f) => ({ ...g, nodos: g.nodos.map((n) => (n.id === id ? f(n) : n)) });
 
 /**
  * Los codos de un cable: dónde gira, en la capa de presentación. Una lista que

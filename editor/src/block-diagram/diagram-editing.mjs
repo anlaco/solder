@@ -74,6 +74,9 @@ import * as LVM from "./local-variable-menus.mjs";
 import * as GV from "./global-variable-geometry.mjs";
 import * as GVM from "./global-variable-menus.mjs";
 import * as SM from "./string-menus.mjs";
+import * as CRE from "./context-region-editing.mjs";
+import { isPlacedByRectangle } from "./context-region-view.mjs";
+import { CONTEXT_REGION, REGION_MINIMUM, createContextRegion, isContextRegion } from "../../../core/model/context-region.mjs";
 import { connectedToMovedOutInitializer, initializersInTheirLoops, isMovedOutInitializerWire } from "./feedback-node-edits.mjs";
 import { insertedFeedbackNode } from "./feedback-node-insertion.mjs";
 import { copyFragment, pasteFragment } from "../../../core/model/clipboard.mjs";
@@ -230,7 +233,7 @@ function colocar(d, ctx, p) {
   const absorbed = CC.absorbDropped({ ...d, g }, ctx, id, p);
   if (absorbed) return absorbed;
   // Soltarlo dentro de un bucle lo mete en él (DT-041).
-  const placed = { ...d, g: alojar(g, ctx, [id]), seleccion: [id], accion: null, aviso: null, edicion: typingAfterDrop(d, id) };
+  const placed = CRE.settleInRegions({ ...d, g: alojar(g, ctx, [id]), seleccion: [id], accion: null, aviso: null, edicion: typingAfterDrop(d, id) }, ctx, [id], d.g, p);
   // An Express OVI asks for its configuration as it is dropped (DT-069 §3); cancelling it keeps the node, unconfigured.
   return openConfigurationOnDrop(placed, ctx, id);
 }
@@ -238,7 +241,8 @@ function colocar(d, ctx, p) {
 /** Opens the configuration dialog of the Express OVI just dropped, if its dialog is done. */
 const openConfigurationOnDrop = (d, ctx, id) => {
   const node = nodoPor(d.g, id);
-  return ExpressNodes.isExpressNode(node, ctx.cat) && ExpressDialog.hasDialog(node.tipo) ? { ...d, expressDialog: ExpressDialog.open(node, ctx.cat, { dropped: true }) } : d;
+  // A drop into a fixed region that cannot hold it leaves no node (context-region-editing.mjs).
+  return node && ExpressNodes.isExpressNode(node, ctx.cat) && ExpressDialog.hasDialog(node.tipo) ? { ...d, expressDialog: ExpressDialog.open(node, ctx.cat, { dropped: true }) } : d;
 };
 
 /**
@@ -515,6 +519,7 @@ function unir(g, ctx, t1, t2, codos) {
  * en el clic (structures/minimo-while.png). Lo que queda rodeado entra.
  */
 function ponerEstructura(d, ctx, a, b) {
+  if (d.accion.bloque === CONTEXT_REGION) return ponerRegion(d, ctx, a, b);
   const M = MEDIDAS_ESTRUCTURA;
   let [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
   let [ancho, alto] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
@@ -535,6 +540,17 @@ function ponerEstructura(d, ctx, a, b) {
   const rodeados = g.nodos.filter((n) => n.id !== r.id && !esBorde(n) && n.dentro === destino && dentro(n)).map((n) => n.id);
   if (rodeados.length) g = Gr.meter(g, ctx.cat, rodeados, r.id);
   return { ...d, g: reparar(g, ctx), seleccion: [], accion: null, aviso: null };
+}
+
+/**
+ * Placing a Context Region (DT-131), by a rectangle as a structure is: it takes the scope under it, and what the rectangle
+ * encloses in that scope becomes its members. It is a decoration, so nothing else changes in the diagram.
+ */
+function ponerRegion(d, ctx, a, b) {
+  const rect = CRE.rectangleFromCorners(a, b, REGION_MINIMUM);
+  const created = createContextRegion(d.g, ctx.cat, rect.x, rect.y, rect.ancho, rect.alto);
+  const claimed = CRE.claimEnclosed(alojar(created.g, ctx, [created.id]), ctx, created.id);
+  return { ...d, g: reparar(claimed, ctx), seleccion: [], accion: null, aviso: null };
 }
 
 function pulsarEstructura(d, ctx, p) {
@@ -1056,7 +1072,7 @@ export function pulsar(d, ctx, sobre, p, shift = false, duplicate = false) {
   if (d.edicion && !enLoQueSeEscribe) return confirmar(d, ctx);
   if (d.edicion) return d;
   const { accion } = d;
-  if (accion?.tipo === "colocar") return ctx.cat.bloque(accion.bloque).estructura ? pulsarEstructura(d, ctx, p) : colocar(d, ctx, p);
+  if (accion?.tipo === "colocar") return isPlacedByRectangle(ctx.cat, accion.bloque) ? pulsarEstructura(d, ctx, p) : colocar(d, ctx, p);
   if (accion?.tipo === "recablear") return sobre.tipo === "terminal" ? rewireLooseEnd(d, ctx, sobre, p) : d; // wiring by clicks: Esc cancels
   if (accion?.tipo === "cablear") {
     if (sobre.tipo === "terminal") return terminar(d, ctx, sobre, p);
@@ -1089,7 +1105,7 @@ export function pulsar(d, ctx, sobre, p, shift = false, duplicate = false) {
     // La constante de error, igual, con la celda de su status.
     const tipoNodo = pulsado?.tipo;
     const alternar = tipoNodo === "bool-const" || (tipoNodo === "error-cluster-constant" && sobre.campo === "status") ? sobre.id : null;
-    return { ...d0, seleccion: elegir(sobre.id), accion: { tipo: "mover", x: p.x, y: p.y, alternar, campo: sobre.campo, movido: false, ...(duplicate ? { duplicar: true } : {}) } };
+    return { ...d0, seleccion: elegir(sobre.id), accion: { tipo: "mover", x: p.x, y: p.y, alternar, campo: sobre.campo, movido: false, g0: d.g, ...(duplicate ? { duplicar: true } : {}) } };
   }
   // Una etiqueta se agarra sola: moverla no mueve su terminal.
   if (sobre.tipo === "etiqueta") return { ...d0, seleccion: elegir(`${sobre.id}#etiqueta`), accion: { tipo: "etiqueta", nodo: sobre.id, x: p.x, y: p.y } };
@@ -1107,7 +1123,7 @@ export function moverA(d, ctx, p) {
   switch (accion.tipo) {
     case "colocar":
       // Una estructura sigue al cursor con su rectángulo; «arrastrado» es que ya se ha alejado de la esquina.
-      if (ctx.cat.bloque(accion.bloque).estructura) return { ...d, accion: { ...accion, x: p.x, y: p.y, arrastrado: accion.esquina ? lejos(accion.esquina, p) : true } };
+      if (isPlacedByRectangle(ctx.cat, accion.bloque)) return { ...d, accion: { ...accion, x: p.x, y: p.y, arrastrado: accion.esquina ? lejos(accion.esquina, p) : true } };
       return { ...d, accion: { ...accion, x: Math.round(p.x - grabPoint(accion.bloque, ctx, accion.config, d.g).x), y: Math.round(p.y - grabPoint(accion.bloque, ctx, accion.config, d.g).y), arrastrado: true } };
     case "mover": {
       const [dx, dy] = [Math.round(p.x - accion.x), Math.round(p.y - accion.y)];
@@ -1153,6 +1169,7 @@ export function moverA(d, ctx, p) {
         const stretched = FL.resized(arr, "diagrama", caja(arr, ctx), accion.lado, p.x - accion.x0, p.y - accion.y0);
         return { ...d, g: { ...accion.g0, nodos: accion.g0.nodos.map((n) => (n.id === arr.id ? stretched : n)) } };
       }
+      if (isContextRegion(arr)) return { ...d, g: CRE.stretchedRegion(accion, p, ctx) };
       if (esEstructura(accion.g0.nodos.find((k) => k.id === accion.nodo), ctx)) return { ...d, g: estirarEstructura(accion, p, ctx) };
       if (arr && ExpressNodes.isExpressNode(arr, ctx.cat)) return { ...d, g: ExpressNodes.stretchedRows(accion.g0, accion.nodo, ctx.cat, Math.round((p.y - accion.y0) / ExpressNodes.ROW_PITCH)) };
       if (UN.isByName(arr)) return { ...d, g: UN.stretchedRows(accion.g0, accion.nodo, ctx.cat, Math.round((p.y - accion.y0) / UN.ROW_STEP)) };
@@ -1329,7 +1346,7 @@ export function soltar(d, ctx, sobre, p) {
   switch (accion.tipo) {
     case "colocar":
       // Una estructura se coloca al soltar tras arrastrar desde su esquina; con un clic sin mover, espera el segundo.
-      if (ctx.cat.bloque(accion.bloque).estructura) return accion.esquina && lejos(accion.esquina, p) ? ponerEstructura(d, ctx, accion.esquina, p) : d;
+      if (isPlacedByRectangle(ctx.cat, accion.bloque)) return accion.esquina && lejos(accion.esquina, p) ? ponerEstructura(d, ctx, accion.esquina, p) : d;
       // Arrastrado desde la paleta hasta el lienzo: se coloca al soltar. Si
       // sólo se pulsó, sigue colgando del cursor hasta el siguiente clic.
       return accion.arrastrado && sobre ? colocar(d, ctx, p) : d;
@@ -1341,12 +1358,13 @@ export function soltar(d, ctx, sobre, p) {
       }
       if (accion.movido && elementPulledFrom(d, accion)) return pullElementOut(d, ctx, p);
       // Lo soltado dentro o fuera de un bucle entra o sale de él.
-      if (accion.movido) return nestDraggedConstant(d, ctx, p) ?? CC.absorbDragged(d, ctx) ?? { ...d, g: alojar(d.g, ctx, d.seleccion.filter((id) => d.g.nodos.some((n) => n.id === id))), accion: null };
+      if (accion.movido) return nestDraggedConstant(d, ctx, p) ?? CC.absorbDragged(d, ctx) ?? dropMoved(d, ctx, p);
       return { ...d, accion: null };
     case "elemento":
       return CC.releaseElement(d, ctx, alojar);
-    case "tramo":
     case "estirar":
+      return isContextRegion(nodoPor(d.g, accion.nodo)) ? CRE.finishStretch(d, ctx, p) : { ...d, accion: null };
+    case "tramo":
     case "etiqueta":
       return { ...d, accion: null };
     case "cablear":
@@ -1365,6 +1383,15 @@ export function soltar(d, ctx, sobre, p) {
     default:
       return d;
   }
+}
+
+/**
+ * The moved objects are dropped: they enter or leave the structures and the Context Regions they fall in. A fixed region
+ * that cannot hold them refuses the drop, and the graph from before the gesture stays (context-region-editing.mjs).
+ */
+function dropMoved(d, ctx, p) {
+  const ids = d.seleccion.filter((id) => d.g.nodos.some((n) => n.id === id));
+  return CRE.settleInRegions({ ...d, g: alojar(d.g, ctx, ids), accion: null }, ctx, ids, d.accion.g0, p);
 }
 
 /**
@@ -1424,7 +1451,8 @@ export function startFreeLabel(d, ctx, point) {
   const corner = FL.cornerForClick("diagrama", point);
   const created = Gr.crearNodo(d.g, ctx.cat, FREE_LABEL, corner.x, corner.y);
   const g = alojar(Gr.fijarEtiqueta(created.g, created.id, ""), ctx, [created.id]);
-  return { ...d, g, seleccion: [], accion: null, menu: null, edicion: { nodo: created.id, etiqueta: true, libre: true, texto: "", todo: false, graphBefore: d.g } };
+  const started = { ...d, g, seleccion: [], accion: null, menu: null, edicion: { nodo: created.id, etiqueta: true, libre: true, texto: "", todo: false, graphBefore: d.g } };
+  return CRE.settleInRegions(started, ctx, [created.id], d.g, corner);
 }
 
 /** A double click on a free label types into it again, with all its text selected, as into an owned label. */
@@ -1491,6 +1519,7 @@ function commitTyping(d, ctx) {
   const e = d.edicion;
   if (!e) return d;
   if (CC.isElementId(e.nodo)) return CC.commitElementEdit(d, ctx, e);
+  if (e.region) return CRE.commitRegionLabel(d, e);
   if (e.libre) return commitFreeLabel(d, e);
   if (e.etiqueta) return { ...d, g: LV.withLabelText(d.g, e.nodo, e.texto), edicion: null };
   if (e.marco) return { ...d, g: escribirMarco(d.g, ctx, e.nodo, e.texto), edicion: null };
@@ -1576,6 +1605,9 @@ export const sobreMenu = (d, id, conSubmenu) => {
  */
 export function orden(d, id, ctx, inv) {
   if (!d.menu) return d;
+  // The size and name rows of a Context Region's menu (context-region-editing.mjs).
+  const regionResult = CRE.menuCommand(d, id, ctx);
+  if (regionResult) return regionResult;
   // An item of Replace ▸ on a panel object replaces it (panel-replace.mjs).
   if (inv && PanelReplace.isReplacePick(d.menu.raiz, id)) {
     const replaced = PanelReplace.replacedObject(d.g, d.menu.nodo, d.menu.raiz, id, ctx, inv);
@@ -2053,7 +2085,7 @@ const mergeVariants = (a, b) => ({
  * What changes in the rows of the open menu: the node's own variants, those of Create ▸ and those of a type definition
  * (DT-104). `ctx` is needed for the terminal's type, `inv` for the submenu of Replace ▸.
  */
-export const variantes = (d, ctx, inv) => [typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d)].reduce(mergeVariants, ownVariants(d, ctx, inv));
+export const variantes = (d, ctx, inv) => [typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d)].reduce(mergeVariants, ownVariants(d, ctx, inv));
 
 const ownVariants = (d, ctx, inv) =>
   isGraphMenu(d)
@@ -2099,6 +2131,7 @@ function ownMarks(d, ctx) {
   if (!n) return new Set();
   const r = d.menu.raiz;
   if (isFreeLabel(n)) return FL.menuMarks(r, n);
+  if (isContextRegion(n)) return CRE.menuMarks(n);
   const m = new Set();
   if (n.vista?.terminales) m.add(`${r}.visible-items.terminals`);
   if (r === PolymorphicNodes.MENU_ROOT && ctx) for (const row of PolymorphicNodes.menuMarks(n, ctx.cat)) m.add(row);

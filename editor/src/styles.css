@@ -90,7 +90,9 @@ svg { display: block; overflow: visible; }
 .barra > .texto-barra { top: -0.667px; }
 
 /* Lienzos */
-.lienzo { position: absolute; left: 0; }
+/* The canvas area is a row: the canvas, its vertical scrollbar and, when one is open, a tiled panel (the Context Region index). */
+.zona-lienzo { position: absolute; left: 0; right: 0; display: flex; }
+.lienzo { position: relative; flex: 1 1 auto; min-width: 0; }
 .lienzo-block-diagram { background: var(--diagram-background); background-image: var(--diagram-background-image); background-size: var(--diagram-background-size); }
 /* La rejilla del panel: cada 12 px, desde el borde mismo del lienzo. */
 .lienzo-front-panel {
@@ -123,7 +125,7 @@ svg { display: block; overflow: visible; }
 .sd-reorder-text { font-size: var(--fuente); line-height: 15px; white-space: pre; }
 .sd-reorder-field { box-sizing: border-box; background: var(--reorder-field-background); border: 1px solid var(--reorder-field-border); padding: 0 2px; font-size: var(--fuente); line-height: 15px; }
 .sd-reorder-field-text.seleccionado { background: var(--reorder-field-selection); color: var(--reorder-field-selection-text); }
-.canalon { position: absolute; right: 0; background: var(--chrome-background); border-left: 1px solid var(--chrome-highlight); }
+.canalon { position: relative; flex: none; background: var(--chrome-background); border-left: 1px solid var(--chrome-highlight); }
 
 /* Scrollbars (scrolling.mjs): Windows 11 overlay bars. A 2 px thumb in the middle of the strip, 6 px with the arrows
    shown while the pointer is over the bar; an empty strip when nothing scrolls. */
@@ -534,6 +536,20 @@ svg { display: block; overflow: visible; }
 /* El rectángulo con que se coloca una estructura: borde gris de 1 px sobre blanco. */
 .rectangulo-estructura { position: absolute; box-sizing: border-box; border: 1px solid var(--structure-placement-border); background: var(--structure-placement-background); pointer-events: none; }
 
+/* ——— Context Regions (DT-131): Solder's own, not LabVIEW's ———
+   Like a structure, the region takes the mouse only on its title bar and its border bands: a click inside is a click on
+   the background, so a marquee and the objects inside work as everywhere else. */
+.nodo.region-contexto { pointer-events: none; box-sizing: border-box; }
+.nodo.region-contexto .fondo-region { position: absolute; inset: 0; box-sizing: border-box; background: var(--context-region-fill); border: 1px solid var(--context-region-border); pointer-events: none; }
+.nodo.region-contexto.seleccionado .fondo-region { border-color: var(--context-region-selected-border); border-width: 2px; }
+.nodo.region-contexto.seleccionado::before { display: none; }
+.nodo.region-contexto .banda-region { position: absolute; pointer-events: auto; }
+.nodo.region-contexto .titulo-region { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; padding: 0 6px; background: var(--context-region-title-fill); color: var(--context-region-text); font-family: "Segoe UI", "Noto Sans", sans-serif; font-size: var(--fuente); white-space: nowrap; overflow: hidden; }
+.nodo.region-contexto .texto-region { overflow: hidden; text-overflow: ellipsis; }
+.nodo.region-contexto .insignia-region { margin-left: 8px; padding: 0 4px; background: var(--context-region-badge-fill); border: 1px solid var(--context-region-border); border-radius: 2px; font-size: 10px; }
+/* The red tag of Solder's own extensions, as the docked switch's. */
+.etiqueta-experimental { margin-left: 6px; color: var(--experimental-tag); font-weight: 600; }
+
 /* ——— Case Structure (labview-captures/structures/case-*.png) ———
    Seleccionado, un Case sólo enseña sus asas: ni tinte ni contorno. */
 .estructura-case.seleccionado::after { display: none; }
@@ -904,4 +920,15 @@ svg { display: block; overflow: visible; }
 /* Solder's docked view (DT-101 §7): the docked window has the one menu bar and toolbar, so a docked OVI window hides its
    own and its canvas starts at the top. */
 body.docked .ventana > .cabecera { display: none; }
-body.docked .ventana > .lienzo, body.docked .ventana > .canalon { top: 0 !important; }
+body.docked .ventana > .zona-lienzo { top: 0 !important; }
+
+/* The Context Region index (DT-131 §6): a panel tiled at the right of the canvas, with a splitter on its left edge. */
+.indice-regiones { position: relative; flex: none; box-sizing: border-box; display: flex; flex-direction: column; background: var(--menu-background); border-left: 1px solid var(--menu-border); color: var(--canvas-text); font-family: "Segoe UI", "Noto Sans", sans-serif; font-size: var(--fuente); }
+.indice-regiones .divisor-indice { position: absolute; left: -3px; top: 0; bottom: 0; width: 5px; cursor: ew-resize; z-index: 1; }
+.indice-regiones .cabecera-indice { display: flex; align-items: center; padding: 3px 6px; border-bottom: 1px solid var(--menu-border); font-weight: 600; }
+.indice-regiones .cerrar-indice { margin-left: auto; padding: 0 4px; cursor: default; }
+.indice-regiones .cuerpo-indice { flex: 1; overflow: auto; padding: 2px 0; }
+.indice-regiones .fila-indice { display: flex; align-items: center; height: 18px; cursor: default; white-space: nowrap; }
+.indice-regiones .fila-indice.seleccionada { background: var(--context-region-title-fill); }
+.indice-regiones .alternar-indice { display: inline-block; width: 14px; text-align: center; cursor: default; }
+.indice-regiones .vacio-indice { padding: 6px; }

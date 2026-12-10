@@ -96,6 +96,10 @@ import { patternOf, pruneConnector } from "../../../core/model/connector.mjs";
 import * as CV from "../../../core/model/control-values.mjs";
 import { pathFromText } from "../../../core/model/paths.mjs";
 import { connectDockedPage, outerHtmlOf } from "../common/docked-page.mjs";
+import { CONTEXT_REGION_INDEX_ID, experimentalLabels, inventoryWithExtensions, isExperimentalOn } from "../common/solder-extensions.mjs";
+import * as RegionIndex from "../block-diagram/context-region-index.mjs";
+import * as ContextRegions from "../block-diagram/context-region-editing.mjs";
+import { isContextRegion } from "../../../core/model/context-region.mjs";
 import { menuBarModel } from "../common/native-menu-model.mjs";
 
 const nombre = new URLSearchParams(location.search).get("ventana") ?? "front-panel";
@@ -105,10 +109,17 @@ const prefijo = `window.${nombre}`;
 document.title = V.TITULOS[nombre];
 
 const fetchJson = (url) => fetch(url).then((response) => response.json());
-const [inv, baseCatalog] = await Promise.all([
-  fetchJson("/inventario.json").then(cargarInventario),
+const [inventoryData, baseCatalog] = await Promise.all([
+  fetchJson("/inventario.json"),
   Promise.all([fetchJson("/blocks.json"), fetchJson("/properties.json")]).then(([blocks, properties]) => Gr.cargarCatalogo(blocks, properties)),
 ]);
+/**
+ * The inventory this window works from: LabVIEW's, plus Solder's own extensions while the Experimental switch is on
+ * (DT-131 §1, common/solder-extensions.mjs). The switch is the docked view's, which any window can flip: the inventory is built again when it does
+ * (see `onChanged` below). A Context Region already in an OVI is drawn and edited either way; only the palette entry that creates one needs it.
+ */
+const inventoryFor = (layout) => cargarInventario(inventoryWithExtensions(inventoryData, isExperimentalOn(layout)));
+let inv = inventoryFor(await window.solder?.layout?.get());
 /** The OVI these windows show, as the main process knows it (without it, as in a plain browser, a new OVI). */
 const oviInfo = (await window.solder?.iniciar()) ?? { id: "0", text: null, key: Paths.untitledKey(0), name: "Untitled 1", untitledNumber: 1 };
 applyWindowStyle(document, oviInfo.windowStyle);
@@ -182,6 +193,11 @@ let publicado = dia.g;
 let stamp = Sync.initialStamp();
 /** The window answers the other one only once it has loaded its OVI: before that, its graph is an empty one. */
 let listo = false;
+// The switch was flipped, from any window: the palette offers or stops offering Solder's own extensions.
+window.solder?.layout?.onChanged((layout) => {
+  inv = inventoryFor(layout);
+  if (listo) pintar();
+});
 /** Its part of the docked view (common/docked-page.mjs), connected once everything is declared. */
 let docking = null;
 
@@ -792,8 +808,52 @@ function abortar() {
   }, 500);
 }
 
+/**
+ * The Context Region index (DT-131 §6): a panel over the right edge of the diagram's canvas, shown from View ▸ Context Region
+ * Index while the Experimental switch is on. Whether it is open and which branches are collapsed live here, not in the file.
+ */
+let regionIndex = RegionIndex.initialState();
+const regionIndexShown = () => conDiagrama && regionIndex.open && !!inv.entrada(CONTEXT_REGION_INDEX_ID);
+function toggleRegionIndex() {
+  regionIndex = RegionIndex.toggleOpen(regionIndex);
+  cambiar({ ...estado, menuBarra: null });
+}
+
+/** The splitter being dragged: where the pointer was and how wide the panel was. */
+let indexSplit = null;
+document.addEventListener("mousemove", (ev) => {
+  if (!indexSplit) return;
+  regionIndex = RegionIndex.resized(regionIndex, indexSplit.width + indexSplit.x - ev.clientX);
+  pintar();
+});
+document.addEventListener("mouseup", () => {
+  indexSplit = null;
+});
+
+/** A press on the panel: close it, fold or unfold a branch, or bring a region into view and select it. */
+function pressRegionIndex(ev) {
+  ev.preventDefault();
+  if (ev.target.closest("[data-region-index-splitter]")) {
+    indexSplit = { x: ev.clientX, width: regionIndex.width };
+    return;
+  }
+  if (ev.target.closest("[data-region-index-close]")) return toggleRegionIndex();
+  const toggle = ev.target.closest("[data-region-index-toggle]");
+  if (toggle) {
+    regionIndex = RegionIndex.toggleBranch(regionIndex, toggle.dataset.regionIndexToggle);
+    return pintar();
+  }
+  const row = ev.target.closest("[data-region-index-row]");
+  if (!row) return;
+  const { d, origin } = RegionIndex.reveal(dia, row.dataset.regionIndexRow, visibleCanvasSize());
+  cambiarDiagrama(d);
+  if (origin) scrollTo(origin);
+  else pintar();
+}
+
 /** Las órdenes hechas del menú File, por el último segmento de su id. */
 const ORDENES_MENU = {
+  "context-region-index": () => (conDiagrama ? toggleRegionIndex() : undefined),
   "apply-changes": applyControlChanges,
   save: () => guardarOVI(false),
   "save-as": () => guardarOVI(true),
@@ -1868,6 +1928,7 @@ function pintar({ chromeChanged = true } = {}) {
     extra.encima = (extra.encima ?? "") + D.menuContextual(inv, { raiz: estado.menuBarra.id, x: estado.menuBarra.x, y: estado.menuBarra.y }, marcasDelMenuBarra(estado.menuBarra.id), medirMenu, variantes, windowSize());
   }
   extra.origin = scrollOrigin;
+  if (regionIndexShown()) [extra.indice, extra.anchoIndice] = [RegionIndex.indexHtml(dia.g, regionIndex, dia.seleccion), regionIndex.width];
   morphInnerHtml(document.body, V.ventana(inv, nombre, estado, extra));
   drawScrollbars();
   const ventana = document.querySelector(".ventana");
@@ -1898,7 +1959,8 @@ function dockedChromeModel() {
 function menuBarVariant(id) {
   const apply = esEditorControl ? applyMenuVariant(id, editedObjectsOf(grafo(), cat).length > 0 && applying.hasChanges(cat, grafo(), controlKind, controlText)) : {};
   const global = esGlobal ? globalMenuVariant(id, { callerRuns: reservado }) : {};
-  return DV.mergeVariants(DV.mergeVariants(DV.mergeVariants(id === EM.editMenuId(nombre) ? variantesDelMenuEdit() : {}, PM.projectMenuVariant(inv, nombre, id, { inProject, windowRows })), apply), global);
+  const solderOwn = { rotulos: experimentalLabels(inv, id) };
+  return DV.mergeVariants(DV.mergeVariants(DV.mergeVariants(DV.mergeVariants(id === EM.editMenuId(nombre) ? variantesDelMenuEdit() : {}, PM.projectMenuVariant(inv, nombre, id, { inProject, windowRows })), apply), global), solderOwn);
 }
 
 /** A row of the menu bar: what is done is done; a hole is explained at `where`. Clicked here, or chosen in the docked window's menu. */
@@ -1928,7 +1990,9 @@ const marcasDelMenuBarra = (id) =>
         ? [`${HIGHLIGHT_BUTTON_ID}.${debug.highlight.speed}`]
         : id === CONTROL_TYPE_BUTTON_ID
           ? [`${CONTROL_TYPE_BUTTON_ID}.${controlKind}`]
-          : [],
+          : id === `${prefijo}.menu.view` && regionIndexShown()
+            ? [CONTEXT_REGION_INDEX_ID]
+            : [],
   );
 
 function cambiar(nuevo) {
@@ -2165,6 +2229,8 @@ addEventListener("mousedown", (ev) => {
   const daqDropdown = ev.target.closest?.("[data-daq-dropdown]");
   if (daqDropdown && !ev.target.closest(".menu-contextual")) return toggleNameDropdown(ev, daqDropdown, DAQ_NAME_DROPDOWN_MENU);
   if (reorderOfWindow()) return pressWhileReordering(ev);
+  const regionIndexPanel = ev.target.closest?.(".indice-regiones");
+  if (regionIndexPanel) return pressRegionIndex(ev);
   if (ejecutando && !pan.menu) return pulsarEnRun(ev);
   if (dia.menu) {
     if (ev.target.closest(".menu-contextual")) return;
@@ -2231,6 +2297,8 @@ addEventListener("mousedown", (ev) => {
   // A double click on empty space starts a free label; on a free label, types into it again (DT-085).
   if (ev.detail >= 2 && sobreDiagrama.tipo === "fondo" && !dia.accion?.tipo?.startsWith("colocar")) return cambiarDiagrama(ED.startFreeLabel(dia, ctx, punto(ev)));
   if (doubleClicked && isFreeLabel(doubleClicked) && !dia.edicion) return cambiarDiagrama(ED.editFreeLabel(dia, doubleClicked.id));
+  // A double click on a Context Region's title bar types into its name (DT-131).
+  if (doubleClicked && isContextRegion(doubleClicked) && !dia.edicion) return cambiarDiagrama(ContextRegions.editRegionLabel(dia, doubleClicked.id));
   const id = ev.detail >= 2 && nodoDe(sobreDiagrama);
   // A double click on an element of a Cluster Constant types into it as into a free constant (DT-095).
   if (id && ClusterConstant.isEditableElement(dia.g, id)) return cambiarDiagrama(ED.editar(dia, ctx, id));
@@ -2370,6 +2438,15 @@ const AXIS_SIZE = { x: "width", y: "height" };
 const BAR_START = { x: "left", y: "top" };
 const POINTER_ALONG = { x: "clientX", y: "clientY" };
 const MILLISECONDS_PER_SECOND = 1000;
+
+/**
+ * The size of what the canvas shows now, as it is: where the index brings a region to, and what Fit to Visible Area gives a
+ * Context Region (DT-131 §5). With the index open the canvas is narrower, and that is what is seen.
+ */
+function visibleCanvasSize() {
+  const { width, height } = document.querySelector(".lienzo").getBoundingClientRect();
+  return { ancho: Math.round(width), alto: Math.round(height) };
+}
 
 /** Every box drawn on the canvas, in canvas coordinates: what the scroll range is measured from. */
 function canvasContentBoxes() {
@@ -2656,7 +2733,7 @@ addEventListener("click", (ev) => {
         cambiarActual({ ...actual, menu: null });
         return orden(actual.menu.nodo, actual.menu);
       }
-      return cambiarActual(ED.orden(actual, id, ctx, inv));
+      return cambiarActual(ED.orden(actual, id, { ...ctx, visibleCanvas: visibleCanvasSize() }, inv));
     }
     const donde = ancla(fila);
     if (conDiagrama) dia = { ...dia, menu: null };

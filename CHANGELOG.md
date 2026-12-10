@@ -9,6 +9,13 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Experimental: **Context Regions**, Solder's own and not LabVIEW's (DT-131). With the Experimental switch on (the
+  docked view's), Functions ▸ Programming ▸ Structures offers a Context Region: a named frame that groups part of a
+  block diagram into a chapter. What it encloses belongs to it and moves and is deleted with it; wires cross it freely
+  and the compiled OVI does not change. It is Free (it grows to hold what is dropped in it) or Fixed (it refuses what
+  does not fit), and Fit to Visible Area sizes it to what the diagram shows, so a big diagram can be read one screen at
+  a time. View ▸ Context Region Index opens a panel beside the diagram that lists the regions as a tree and brings the
+  one clicked to the centre. A file that holds regions opens and runs the same with the switch off. The `.ovi` format goes to version 14; older files open as before.
 - The editor runs OVIs on the wasmtime engine by default, the engine built applications will run on, so that faults of
   the engine are found while programming (DT-114). `--engine=v8` (or `SOLDER_ENGINE=v8`) runs them on V8 as before.
   Trying it found that on wasmtime every Run after the first of an OVI failed with "this host gives no external

@@ -6927,3 +6927,66 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
 - Whether WebAssembly's own async (the component model's) replaces the queue some day: not stable now, and it does not
   fit a memory shared by the pool's threads.
 
+
+## DT-131
+
+**Solder's own extensions to the diagram live behind the Experimental switch, and can leave before 1.0. The first is
+the Context Region: a frame with a name that groups part of a block diagram into a chapter, free or of a fixed size,
+listed in an index that brings it to the centre of the window. It is a decoration: the compiler never sees it.**
+
+- **Status:** Accepted on 2026-12-10 by the developer, after discussing it in the main session ("Vamos a empezar con
+  solo la estructura region algo como Context Region y más adelante haremos que cualquier estructura pueda convertirse
+  de alguna forma en región contextual"). Being built on `feature/context-region`. §5 amended the same day by the
+  developer after trying it: only Free and Fixed, and a Fit to Visible Area command instead of a Screen mode ("lo que
+  ves": the visible area changes when the diagram is tiled beside other panels, and between computers).
+- **Why:** a large diagram is written as chapters (a producer loop, a consumer loop, the acquisition, the user
+  interface), and the rule of thumb of LabVIEW programmers is that a diagram that leaves the screen is too big. When a
+  diagram cannot help being big, a region sized to the screen gives that rule back inside it: each region is one screen.
+  LabVIEW has nothing for this: its Bookmark Manager lists `#tags` written in comments, reminders without size or
+  extent, and its decorations have no name and own nothing. So it is not a clone ([DT-035](#dt-035)): it is Solder's
+  own, and rule 1 of the repository is kept by putting it where LabVIEW users do not meet it unasked.
+
+### Decision
+
+1. **Experimental.** Solder's own extensions are offered only while the Experimental switch is on: today that is the
+   switch of the docked view ([DT-101](#dt-101)), which the developer called "the experimental tab"; one switch for
+   all of Solder's own ways of working, LabVIEW's floating windows staying the faithful clone. An extension can be
+   removed before 1.0 if it is not liked or not used; what stays becomes part of Solder at 1.0. A file is never
+   damaged by the switch: an `.ovi` that holds an extension opens, shows it, runs and saves it the same with the
+   switch off; only creating one needs it on.
+2. **The Context Region is a decoration with an extent** (block `context-region`, `decoracion` as the free label of
+   [DT-085](#dt-085)): a node with a place, a size and a name, no ports, filtered out before compiling. It sits in one
+   scope (the OVI's diagram, or a frame of a structure) and wires cross its border freely: it makes no tunnels and
+   orders nothing, unlike a Flat Sequence.
+3. **Membership is stored, not seen.** A node, a structure, a free label or another region of the same scope that
+   belongs to a region carries `region` (its id in the graph, its name in the file). It is decided when an object is
+   dropped, placed or pasted, as the scope of a structure is decided ([DT-041](#dt-041)): the innermost region of the
+   object's scope that holds the centre of its box. A structure's contents belong to the structure, and through it to
+   the structure's region; a region inside a structure belongs to that structure's scope. The index's tree follows
+   from that: a region's parent is the nearest region above it through `region` and `dentro`.
+4. **Moving and deleting** a region take its members with them, as a structure's contents go with the structure.
+5. **Size.** Each region is **free** (the default: it grows to hold its members, as a structure with Auto Grow) or
+   **fixed** (its size does not change; a drop, a stretch or a paste that would leave a member outside it, or make a
+   region inside it outgrow it, is refused and undone). **Fit to Visible Area**, a command of its menu, gives it once the
+   size of what the Block Diagram's canvas shows at that moment (with the index panel open, the narrower canvas),
+   keeping its top-left corner and its mode; refused when its members would not fit. There is no mode that follows the
+   screen: a size that depends on the screen or on the tiling would make the same file look different on another
+   computer. A region is never smaller than its members' extent, so a fixed region holds only what fits.
+6. **Index.** A panel tiled at the right of the Block Diagram's canvas (the canvas narrows to make room) lists the
+   regions of the OVI as a tree; a click selects the region and brings it to the centre of the canvas, or to its
+   top-left corner when it is bigger (LabVIEW's diagram has no zoom, so there is none).
+7. **File** (format version 14): `layout.context-regions` lists them, each `{ name, label, x, y, width, height, size,
+   inside, frame, region }`, `size` being `{ mode: "fixed" }` or absent for free; a member's entry in
+   `layout.diagram` (or its free label) says `region` with the region's name. Older files have none, so the migration
+   only raises the number.
+8. **Later, not now:** any structure turned into a region (its Label as the region's name), a shortcut to jump to a
+   region by name, Clean Up Diagram keeping the modes, and the shadow of a region on top of another without belonging.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| A region and membership round-trip the file; an older file opens; the compiled module does not change with regions | `test/core/context-regions.test.mjs`, `test/end-to-end/format-versions.test.mjs` | **Verified** (2026-12-10) |
+| Membership by the innermost region of the scope; moving, deleting, putting into a structure and pasting keep members right; a fixed region refuses, a free one grows; Fit to Visible Area refused when members or a fixed parent do not fit | `test/core/context-regions.test.mjs` (the region left out of `conContenido`, or of the layout, planted: they fail) | **Verified** (2026-12-10) |
+| The editor offers it only with Experimental on, encloses what it is drawn around, refuses a drop or a size that does not fit a fixed region, refuses stretching a fixed one | `test/editor/context-regions.test.mjs` (each planted out once: it fails) | **Verified** (2026-12-10); tried by hand on 2026-12-10 (the index panel then tiled); the window's glue otherwise **unverified** |
+| The index lists the regions as a tree (collapsible), a click selects the region, shows the Case or Stacked frame that hides it and brings it to the centre (to its top left when bigger than the canvas); the View row only with Experimental on | `test/editor/context-region-index.test.mjs` (each planted out once: it fails) | **Verified** (2026-12-10); the real scroll and the panel's layout **unverified** until tried by hand |

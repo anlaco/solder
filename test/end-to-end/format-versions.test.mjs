@@ -96,9 +96,15 @@ test("an .ovi of version 11 opens as version 12 with nothing else changed", () =
 
 // DT-118: version 13 lets a For Loop say `"conditional": true`; without it the loop has no conditional terminal.
 test("an .ovi of version 12 opens as version 13 with nothing else changed", () => {
-  assert.equal(VERSION, 13);
   const version12 = { solder: 12, "block-diagram": { nodes: [], wires: [], structures: [{ name: "For Loop", kind: "for-loop" }] } };
-  assert.deepEqual(migrar(version12), { ...version12, solder: 13 });
+  assert.deepEqual(migrar(version12, MIGRATIONS, 13), { ...version12, solder: 13 });
+});
+
+// DT-131: version 14 lets an .ovi keep Context Regions in its layout; without them it has none.
+test("an .ovi of version 13 opens as version 14 with nothing else changed", () => {
+  assert.equal(VERSION, 14);
+  const version13 = { solder: 13, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] }, layout: { diagram: { add_1: { x: 1, y: 2 } } } };
+  assert.deepEqual(migrar(version13), { ...version13, solder: 14 });
 });
 
 test("a .sdp and a .sdproj of version 1 open unchanged and are saved as version 2; version 3 is refused", async () => {

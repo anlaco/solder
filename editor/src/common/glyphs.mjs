@@ -1939,6 +1939,13 @@ Object.assign(FUNCIONES, {
       lleno(5, 5, 43, 43, "#444") + lleno(9, 11, 23, 37, PAPER) + lleno(25, 11, 39, 37, PAPER) +
         [8, 15, 22, 29, 36].map((x) => lleno(x, 6.5, x + 3, 9, "#bbb") + lleno(x, 39, x + 3, 41.5, "#bbb")).join(""),
     ),
+  // Solder's own, drawn anew (DT-131): a dashed frame with a title bar and a smaller frame inside, not a LabVIEW picture.
+  "context-region":
+    svg48(
+      `<rect x="5" y="7" width="38" height="34" fill="#e8f0fb" stroke="#3c64a8" stroke-width="1.6" stroke-dasharray="4 2.5"/>` +
+        lleno(5, 7, 43, 15, "#b9cdee") + lleno(9, 10, 22, 12.5, "#3c64a8") +
+        caja(11, 21, 25, 35, PAPER, 1.4, "#444") + caja(28, 25, 38, 35, PAPER, 1.4, "#444"),
+    ),
   "formula-node":
     svg48(
       lleno(5, 5, 43, 43, "#555") + lleno(10, 12, 38, 38, PAPER) + texto48(24, 25, "y=f(x)", 8.5, INK, 400) +

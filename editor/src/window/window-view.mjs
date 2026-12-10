@@ -308,7 +308,7 @@ const scrolledLayer = (content, origin) => `<div class="capa-desplazada" style="
  * `runRoto`, si el OVI no se puede ejecutar; `ejecutando`, si corre (modo Run),
  * `editandoTexto`, `conectorGlifo`, the connector pane drawn with its assigned cells,
  * `numeroOVI`, the number on the OVI's icon, `propiedades`, the OVI Properties dialog, and `panelStyle`, the style
- * the Front Panel is drawn in, `origin`, the point of the canvas at the top left of its visible area, and `reorder`,
+ * the Front Panel is drawn in, `indice`, the HTML of a panel tiled at the right of the canvas and `anchoIndice`, its width (the Context Region index, DT-131 §6), `origin`, the point of the canvas at the top left of its visible area, and `reorder`,
  * the state of Reorder Controls In Cluster... while it is on (front-panel/cluster-reorder.mjs), and `global`,
  * `{ number }` for the window of a global (DT-116 §1).
  */
@@ -351,9 +351,12 @@ export function ventana(inv, nombre, estado, extra = {}) {
     <div class="borde-barra" style="top:${px(M.altoMenus + M.altoSurco + M.altoBarra)};height:${px(M.altoBordeBarra)}"></div>
     <div class="zona-iconos" style="width:${px(zona)};height:${px(M.altoMenus + M.altoSurco + M.altoBarra)}">${iconos.join("")}</div>
   </div>
-  <div class="lienzo lienzo-${nombre}${extra.resaltando ? " resaltando" : ""}${extra.reorder ? " reordenando" : ""}${panelStyleClasses(extra.panelStyle)}" data-id="${pre}.workspace" style="top:${px(M.altoCabecera)};bottom:${px(M.altoEstado)};right:${px(M.anchoCanalon)};background-position:${px(-origin.x)} ${px(-origin.y)}">${scrolledLayer(lienzo, origin)}</div>
-  <div class="canalon" style="top:${px(M.altoCabecera)};bottom:${px(M.altoEstado)};width:${px(M.anchoCanalon)}"><div class="barra-desplazamiento vertical" data-axis="y"></div></div>
-  <div class="barra-estado" style="height:${px(M.altoEstado)}">${estadoHTML}<div class="barra-desplazamiento horizontal" data-axis="x" style="margin-right:${px(M.anchoCanalon)}"></div></div>
+  <div class="zona-lienzo" style="top:${px(M.altoCabecera)};bottom:${px(M.altoEstado)}">
+    <div class="lienzo lienzo-${nombre}${extra.resaltando ? " resaltando" : ""}${extra.reorder ? " reordenando" : ""}${panelStyleClasses(extra.panelStyle)}" data-id="${pre}.workspace" style="background-position:${px(-origin.x)} ${px(-origin.y)}">${scrolledLayer(lienzo, origin)}</div>
+    <div class="canalon" style="width:${px(M.anchoCanalon)}"><div class="barra-desplazamiento vertical" data-axis="y"></div></div>
+    ${extra.indice ?? ""}
+  </div>
+  <div class="barra-estado" style="height:${px(M.altoEstado)}">${estadoHTML}<div class="barra-desplazamiento horizontal" data-axis="x" style="margin-right:calc(${px(M.anchoCanalon)} + ${px(extra.anchoIndice ?? 0)})"></div></div>
   ${estado.paleta ? paleta(inv, estado.paleta) + subpaletas(inv, estado.paleta) : ""}
   ${extra.propiedades ?? ""}
   ${extra.flotantes ?? ""}
@@ -554,7 +557,9 @@ export function subpaletas(inv, estado) {
       // hueco sobre la rejilla es para él (numeric-nombre-al-pasar.png).
       const sobre = estado.sobre && inv.entrada(estado.sobre);
       if (sobre && estado.sobre.startsWith(`${c.id}.`) && !estado.sobre.slice(c.id.length + 1).includes(".")) {
-        html += `<div class="nombre-sobre" style="top:${px(S.nombreArriba)}">${esc(sobre.etiqueta)}</div>`;
+        // Solder's own entries say so in red, so that a LabVIEW user knows they are not LabVIEW's (DT-131 §1).
+        const tag = sobre.experimental ? `<span class="etiqueta-experimental">Experimental</span>` : "";
+        html += `<div class="nombre-sobre" style="top:${px(S.nombreArriba)}">${esc(sobre.etiqueta)}${tag}</div>`;
       }
       for (const { e: hijo, fila, columna } of celdasSubpaleta(inv, c.id).sitios) {
         const cx = S.margenIzquierdo + columna * S.paso + S.lado / 2;

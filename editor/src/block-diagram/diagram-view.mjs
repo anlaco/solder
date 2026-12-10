@@ -57,6 +57,7 @@ import { constantTerminalZone, panelTerminalZone } from "./panel-terminal-zone.m
 import { ELEMENT_MENU, FRAME_MENU, clusterBox, isClusterConstant, isElementNode, outputTerminal } from "./cluster-constant-geometry.mjs";
 import { clusterConstantBody, clusterConstantHandles } from "./cluster-constant-view.mjs";
 import { reorderLayerHtml } from "./cluster-constant-reorder-view.mjs";
+import * as RV from "./context-region-view.mjs";
 
 const esNumericoNoEntero = (t) => typeof t === "string" && esNumerico(t) && !esEntero(t);
 
@@ -589,7 +590,7 @@ function etiquetaPorDefecto(n, ctx) {
 /** La caja de la etiqueta de un nodo en el diagrama, o nada si no tiene. `g` es el diagrama del nodo (el de un Local Variable cuelga de su objeto). */
 export function cajaEtiqueta(n, ctx, edicion, g) {
   // A free label is its own text: it has no label apart from it (DT-085).
-  if (!n.label || isFreeLabel(n)) return null;
+  if (!n.label || isFreeLabel(n) || RV.isContextRegion(n)) return null;
   return Et.caja(n, "diagrama", caja(n, ctx, edicion, g), etiquetaPorDefecto(n, ctx), ctx.medir, edicion);
 }
 
@@ -600,7 +601,8 @@ export function cajaEtiqueta(n, ctx, edicion, g) {
 export function caja(n, ctx, edicion, g) {
   if (isFreeLabel(n)) return FL.box(n, "diagrama", ctx.medir, edicion);
   if (isClusterConstant(n)) return clusterBox(n);
-  if (esEstructura(n, ctx)) return { x: n.x, y: n.y, ancho: n.tam.ancho, alto: n.tam.alto };
+  // A Context Region is a frame as a structure is, but it is a decoration, not a scope (DT-131 §2).
+  if (RV.isContextRegion(n) || esEstructura(n, ctx)) return { x: n.x, y: n.y, ancho: n.tam.ancho, alto: n.tam.alto };
   if (esBorde(n)) return { x: n.x, y: n.y, ancho: tamBorde(n)[0], alto: tamBorde(n)[1] };
   if (esDelPanel(n, ctx)) {
     const M = medidasPanel(n);
@@ -1057,15 +1059,16 @@ export function contenido(d0, ctx, resueltos) {
   const locales = localesDeApiladas(d0, ctx, resueltos);
   cables += locales.cables;
 
-  // Las estructuras, debajo de todo, de fuera a dentro: son su marco y nada más.
+  // Las estructuras, debajo de todo, de fuera a dentro: son su marco y nada más. The Context Regions go in the same layer: in
+  // one scope a region is under the structures it holds, and an inner region is over its parent (DT-131).
   const estructuras = g.nodos
-    .filter((n) => esEstructura(n, ctx))
-    .sort((a, b) => profundidad(g, a) - profundidad(g, b))
-    .map((n) => estructura(n, ctx, elegidos.has(n.id), d, resueltos))
+    .filter((n) => esEstructura(n, ctx) || RV.isContextRegion(n))
+    .sort((a, b) => profundidad(g, a) - profundidad(g, b) || RV.isContextRegion(b) - RV.isContextRegion(a) || RV.regionDepth(g, a) - RV.regionDepth(g, b))
+    .map((n) => (RV.isContextRegion(n) ? contextRegion(n, d, elegidos.has(n.id)) : estructura(n, ctx, elegidos.has(n.id), d, resueltos)))
     .join("");
-  const nodos = g.nodos.filter((n) => !esEstructura(n, ctx)).map((n) => nodo(n, d, ctx, resueltos, elegidos.has(n.id))).join("");
+  const nodos = g.nodos.filter((n) => !esEstructura(n, ctx) && !RV.isContextRegion(n)).map((n) => nodo(n, d, ctx, resueltos, elegidos.has(n.id))).join("");
   const etiquetas = g.nodos
-    .filter((n) => n.label && !isFreeLabel(n) && labelShown(n))
+    .filter((n) => n.label && !isFreeLabel(n) && !RV.isContextRegion(n) && labelShown(n))
     .map((n) => Et.pintar(n, cajaEtiqueta(n, ctx, edicion, g), { edicion, elegida: elegidos.has(`${n.id}#etiqueta`) }))
     .join("");
   let rect = "";
@@ -1074,7 +1077,7 @@ export function contenido(d0, ctx, resueltos) {
     rect = `<div class="rectangulo" style="left:${px(x)};top:${px(y)};width:${px(Math.abs(accion.x1 - accion.x0))};height:${px(Math.abs(accion.y1 - accion.y0))}"></div>`;
   }
   let fantasma = "";
-  if (accion?.tipo === "colocar" && accion.x !== undefined && ctx.cat.bloque(accion.bloque).estructura) {
+  if (accion?.tipo === "colocar" && accion.x !== undefined && RV.isPlacedByRectangle(ctx.cat, accion.bloque)) {
     // Una estructura se coloca con un rectángulo: sale de la esquina del primer clic hasta el cursor.
     if (accion.esquina) {
       const [x, y] = [Math.min(accion.esquina.x, accion.x), Math.min(accion.esquina.y, accion.y)];
@@ -1510,6 +1513,12 @@ function nodo(n, d, ctx, resueltos, elegido) {
 /** While Highlight Execution dims the diagram, the nodes that already ran in this iteration keep their colors (debugging/debug-view.mjs). */
 const litByDebugger = (d, id) => (d.debug?.litNodes.has(id) ? " dep-encendido" : "");
 
+/** A Context Region: its look is context-region-view.mjs; here, what only the diagram knows: its hover, its selection and its typing. */
+function contextRegion(region, d, selected) {
+  const typing = d.edicion?.region && d.edicion.nodo === region.id ? d.edicion : null;
+  return RV.regionHtml(region, { selected, handlesShown: structureShowsStretchHandles(region, d, selected), typing });
+}
+
 /**
  * Una estructura: su marco, las bandas del marco que se agarran (el interior
  * no: un clic dentro es un clic en el fondo) y, seleccionada, el tinte azulado
@@ -1823,7 +1832,7 @@ export function dentroDe(g0, ctx, r) {
     .filter((n) => {
       const k = selectableBox(n, ctx, g0);
       // Una estructura se elige rodeándola entera: tocar su interior es seleccionar lo que hay dentro.
-      if (esEstructura(n, ctx)) return k.x >= x0 && k.x + k.ancho <= x1 && k.y >= y0 && k.y + k.alto <= y1;
+      if (esEstructura(n, ctx) || RV.isContextRegion(n)) return k.x >= x0 && k.x + k.ancho <= x1 && k.y >= y0 && k.y + k.alto <= y1;
       return k.x < x1 && k.x + k.ancho > x0 && k.y < y1 && k.y + k.alto > y0;
     })
     .map((n) => n.id);
@@ -1837,6 +1846,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   // Un túnel de entrada de un Case tiene otro menú que el de un bucle (case-menu-tunel-entrada.png).
   if (n.tipo === "tunnel-in" && g?.nodos.find((k) => k.id === n.dentro)?.tipo === "case-structure") return "context.case-tunnel-input";
   if (isFreeLabel(n)) return FL.DIAGRAM_MENU_ROOT;
+  if (RV.isContextRegion(n)) return RV.MENU_ROOT;
   if (n.tipo in MENU_ESTRUCTURA) return MENU_ESTRUCTURA[n.tipo];
   if (PolymorphicNodes.isPolymorphicNode(n)) return PolymorphicNodes.MENU_ROOT;
   if (isSubOVI(n)) return "context.subvi";

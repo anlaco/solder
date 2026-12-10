@@ -1,0 +1,3 @@
+/* A splitter of the docked window (DT-101 §5): a thin strip the developer drags, lit while it is over it or held. */
+html, body.dock-splitter { margin: 0; height: 100%; overflow: hidden; cursor: col-resize; user-select: none; background: var(--chrome-background); }
+body.dock-splitter:hover, body.dock-splitter.dragging { background: var(--toolbar-box-border); }

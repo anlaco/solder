@@ -291,6 +291,24 @@ goes out in several MINOR releases; a milestone is tried by hand before its rele
 of the editor's tools that weigh most when programming (Create SubOVI from Selection, Clean Up Diagram, Quick Drop,
 Find and Replace).
 
+**Cosmetic list for the next MINOR** (the rule of 2026-11-20 in §0: a purely cosmetic fault is fixed before each MINOR;
+one that may come from the architecture is diagnosed first, since later work builds on it):
+
+- **A wire changes its look along its length** (reported by the developer on 2026-12-10, "algo que no me gusta nada"):
+  the short stretch next to a terminal or a tunnel, and the stretch after a bend, are drawn unlike the rest of the same
+  wire: on an array wire the dots and the dashes change pattern, and on a numeric wire one stretch is darker and thinner
+  and the next lighter and wider (local captures, never committed: `labview-captures/solder-faults/2026-12-10-wire-look-tunnel.png`,
+  `-bend.png`). Unverified guess: the wire is drawn as separate segments, some on whole pixels and some across a half
+  pixel (anti-aliased, hence lighter and wider), or each segment restarts its dash pattern. Diagnose first (it may be
+  how wires are built, `diagram-view.mjs` and `wire-tree.mjs`), comparing with the same wires in LabVIEW, then fix.
+- **Wires route badly when a node is moved** (reported by the developer on 2026-12-10, to be reviewed "como lo hace
+  LabVIEW" together with the item above). Moving the Add of x + y down and to the right left its three wires in long
+  detours that loop back to the left of the terminals, overlap each other and run together into the node's inputs;
+  even before the move, the output wire has a small jog right after the Add's terminal (local captures, never
+  committed: `labview-captures/solder-faults/2026-12-10-wire-route-before.png`, `-after-move.png`). Measure in LabVIEW
+  how a wire's bends are kept or redone when one end moves (which segment stretches, when the route is recomputed,
+  how branches into one node are spread) before touching the router; likely the same design question as the item above.
+
 0. **Close what is half done.**
    1. Type definitions, stage (a3): Save names the file and moves the links; saving an OVI whose definition is
       untitled asks first; closing the editor asks Save / Defer Decision / Cancel (detail in "The language's everyday
