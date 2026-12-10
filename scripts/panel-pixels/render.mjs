@@ -20,9 +20,11 @@ const CHECKOUT = path.resolve(checkoutArgument);
 const OUTPUT = path.resolve(outputArgument);
 const fromCheckout = (relative) => import(pathToFileURL(path.join(CHECKOUT, relative)).href);
 
+// The diagram first, as the tests do: front-panel.mjs reached first enters a cycle of imports at a module that reads a
+// constant of front-panel.mjs before it is set (terminal-creation.mjs, MEDIDAS_PANEL).
+const D = await fromCheckout("editor/src/block-diagram/diagram-view.mjs");
 const P = await fromCheckout("editor/src/front-panel/front-panel.mjs");
 const V = await fromCheckout("editor/src/window/window-view.mjs");
-const D = await fromCheckout("editor/src/block-diagram/diagram-view.mjs");
 const G = await fromCheckout("editor/src/common/glyphs.mjs");
 const Gr = await fromCheckout("core/model/graph.mjs");
 const GS = await fromCheckout("editor/src/front-panel/graph-state.mjs");

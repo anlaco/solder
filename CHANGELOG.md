@@ -9,6 +9,11 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- A new sample panel style, **Gummy**: every control becomes a jelly sweet in five flavours, buttons squash when pressed
+  and spring back, switches slide a marshmallow, LEDs swell as they light, and a graph is a slab of grape jelly with gummy
+  worms for plots and sprinkles for its grid. All of it is one CSS sheet over the same panel, to show how far a style
+  goes; it is never a default. Try it with `SOLDER_PANEL_STYLE=gummy npm run app`.
+
 ## 0.16.0-beta — 2026-12-11
 
 - **Queue Operations** (Programming ▸ Synchronization): Obtain Queue, Enqueue Element, Enqueue Element At Opposite End,

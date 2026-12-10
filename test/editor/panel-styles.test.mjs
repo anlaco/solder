@@ -71,7 +71,7 @@ function htmlRoots(html) {
 test("development starts in Old School and a release in Solder", () => {
   assert.equal(chosenPanelStyleName(undefined, false), "old-school");
   assert.equal(chosenPanelStyleName(undefined, true), "solder");
-  for (const name of ["plain", "solder", "solder-night"]) assert.equal(chosenPanelStyleName(name, false), name);
+  for (const name of ["plain", "solder", "solder-night", "gummy"]) assert.equal(chosenPanelStyleName(name, false), name);
 });
 
 test("an unknown panel style is reported and the default is used", () => {
@@ -185,11 +185,22 @@ const selectorsOf = (list) => list.split(/,(?![^(]*\))/).map((selector) => selec
 /** A sheet may build on another shipped one with `@import`, as Solder Night does on Solder. */
 const IMPORT_STATEMENT = /@import\s+"([^"]+)";/g;
 
+/** An animation of a style (`@keyframes name { 0% {…} … }`); its frames are not selectors. */
+const KEYFRAMES_BLOCK = /@keyframes\s+([\w-]+)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g;
+
 test("every rule of every panel style lives under .sd-panel, so a panel style never touches the editor", () => {
   for (const sheet of readdirSync(PANEL_STYLES_DIRECTORY).filter((name) => name.endsWith(".css"))) {
-    const rules = readSheet(sheet).replace(IMPORT_STATEMENT, "");
+    const rules = readSheet(sheet).replace(IMPORT_STATEMENT, "").replace(KEYFRAMES_BLOCK, "");
     const selectors = [...rules.matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap(([, list]) => selectorsOf(list));
     assert.deepEqual(selectors.filter((selector) => !selector.startsWith(".sd-panel")), [], sheet);
+  }
+});
+
+test("a panel style's animations are named sd-…, so they never take the name of one of the editor's", () => {
+  for (const sheet of readdirSync(PANEL_STYLES_DIRECTORY).filter((name) => name.endsWith(".css"))) {
+    const names = [...readSheet(sheet).matchAll(KEYFRAMES_BLOCK)].map(([, name]) => name);
+    assert.deepEqual(names.filter((name) => !name.startsWith("sd-")), [], sheet);
+    assert.equal((readSheet(sheet).match(/@keyframes/g) ?? []).length, names.length, `${sheet}: every @keyframes is read whole`);
   }
 });
 

@@ -2056,7 +2056,11 @@ in that order, through companion `.css` files.**
    control would have to be made twice; and if Old School, the hardest look, is reachable from Plain's markup, that
    markup is complete for any style.
 6. **Until Tools ▸ Options exists**, the editor's style is chosen with the environment variable
-   `SOLDER_PANEL_STYLE` (`old-school`, `plain`, `solder`, `solder-night`), like `SOLDER_THEME` (DT-056 §6).
+   `SOLDER_PANEL_STYLE` (`old-school`, `plain`, `solder`, `solder-night`, `gummy`), like `SOLDER_THEME` (DT-056 §6).
+   *Amended on 2026-12-10, with the developer:* **Gummy** (`panel-styles/gummy.css`) is a sample style, never a
+   default, that dresses every control as a jelly sweet, graphs included, to show how far a sheet over Plain goes. A
+   style may animate (`@keyframes`, named `sd-…` so it never takes an editor animation's name); motion tied to a state
+   runs once when the state changes, because the editor morphs the DOM. Sounds and scripts stay out: a style is CSS.
 7. **First the editor and window levels.** The project level waits for projects (`.sdproj`) and the executable for
    the application builder; this decision already fixes how they will take part.
 8. **The look follows the pattern of the mockup**: a quiet base with color only for meaning, depth on what is

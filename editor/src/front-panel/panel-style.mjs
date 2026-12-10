@@ -1,5 +1,5 @@
-// Which style the Front Panels show (DT-058 §5–6): SOLDER_PANEL_STYLE=old-school|plain|solder|solder-night, until
-// Tools ▸ Options exists. Development starts in Old School, so the clone can still be compared with LabVIEW; a
+// Which style the Front Panels show (DT-058 §5–6): SOLDER_PANEL_STYLE=old-school|plain|solder|solder-night|gummy,
+// until Tools ▸ Options exists. Development starts in Old School, so the clone can still be compared with LabVIEW; a
 // packaged release starts in Solder.
 //
 // Every style is a CSS sheet over the plain HTML of html-controls.mjs, Old School included (DT-058 §5): every page
@@ -15,6 +15,8 @@ export const PANEL_STYLES = {
   solder: { stylesheet: "solder.css" },
   // Solder's rules with dark tokens: its sheet imports solder.css.
   "solder-night": { stylesheet: "solder-night.css" },
+  // A sample style that dresses every control as a jelly sweet: how far a sheet over Plain can go. Never a default.
+  gummy: { stylesheet: "gummy.css" },
 };
 
 const DEVELOPMENT_PANEL_STYLE = "old-school";

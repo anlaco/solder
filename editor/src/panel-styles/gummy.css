@@ -1,0 +1,332 @@
+/* Gummy: a sample panel style that dresses every control as a jelly sweet, to show how far a CSS sheet over Plain can
+ * take the same panel (DT-058 §3). It is a joke with a point: LabVIEW's palettes are fixed drawings, and here the very
+ * same markup becomes a sweet shop without one line of code. It is never a default; it is chosen like the others.
+ *
+ * The look comes from the developer's "Chuches UI" kit (2026-12-10): five flavours, each a family of colours (top,
+ * middle, deep, the base under the sweet, and its glow); a sweet is a glossy gradient with a wet shine at the top, a
+ * thick base it stands on, and it squashes when pressed and wobbles back. Only the kit's look is taken: its sounds and
+ * scripts are behaviour, and a panel style is CSS alone.
+ *
+ * Each object keeps the box it has in Old School (DT-058 §9); the sweets are drawn inside it, and only shadows and the
+ * squash reach past its edge. Motion is CSS: the editor morphs the DOM (window/dom-morph.mjs), so an element keeps
+ * living across repaints and an animation tied to a state (aria-pressed, .sd-on) runs once, when the state changes.
+ */
+
+.sd-panel {
+  /* The five flavours of the kit. Strawberry is stop and alarm, lime is OK, blueberry is the accent, mango a warning,
+     grape the rest. */
+  --sd-gummy-strawberry-top: #ff7594;
+  --sd-gummy-strawberry-mid: #ff2e5b;
+  --sd-gummy-strawberry-deep: #c90f3c;
+  --sd-gummy-strawberry-base: #9c082c;
+  --sd-gummy-strawberry-glow: rgba(255, 46, 91, 0.38);
+  --sd-gummy-lime-top: #6ee787;
+  --sd-gummy-lime-mid: #22c55e;
+  --sd-gummy-lime-deep: #15803d;
+  --sd-gummy-lime-base: #0f5c2b;
+  --sd-gummy-lime-glow: rgba(34, 197, 94, 0.36);
+  --sd-gummy-blueberry-top: #60b8ff;
+  --sd-gummy-blueberry-mid: #2589ff;
+  --sd-gummy-blueberry-deep: #1256c4;
+  --sd-gummy-blueberry-base: #0b3c8f;
+  --sd-gummy-blueberry-glow: rgba(37, 137, 255, 0.38);
+  --sd-gummy-mango-top: #ffd644;
+  --sd-gummy-mango-mid: #f59e0b;
+  --sd-gummy-mango-deep: #c26d04;
+  --sd-gummy-mango-base: #914e00;
+  --sd-gummy-grape-top: #c084fc;
+  --sd-gummy-grape-mid: #9333ea;
+  --sd-gummy-grape-deep: #6b21a8;
+  --sd-gummy-grape-base: #4c147a;
+  --sd-gummy-grape-glow: rgba(147, 51, 234, 0.35);
+
+  /* Condensed milk: the translucent surfaces fields and trays are made of. */
+  --sd-gummy-milk: rgba(255, 255, 255, 0.86);
+  --sd-gummy-milk-edge: rgba(255, 182, 198, 0.75);
+  --sd-gummy-milk-base: rgba(244, 184, 200, 0.7);
+  --sd-gummy-milk-hollow: linear-gradient(180deg, #f7e3e9 0%, #fff4f7 100%);
+  /* The kit's elastic curve: it overshoots and settles, as jelly does. */
+  --sd-gummy-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --sd-font: "Fredoka", "Nunito", ui-rounded, "Arial Rounded MT Bold", "Comic Neue", system-ui, sans-serif;
+  --sd-panel: #fff6f8;
+  --sd-ink: #4f3239;
+  --sd-muted: #a67c87;
+  --sd-line: var(--sd-gummy-milk-edge);
+  --sd-line-soft: rgba(255, 182, 198, 0.45);
+  --sd-surface: #ffffff;
+  --sd-recess: #fbe9ee;
+  --sd-accent: var(--sd-gummy-blueberry-mid);
+  --sd-accent-ink: #ffffff;
+  --sd-alarm: var(--sd-gummy-strawberry-mid);
+  --sd-ok: var(--sd-gummy-lime-mid);
+  --sd-led-off: #ead3da;
+  --sd-empty: #fdf1f4;
+  --sd-plot: rgba(255, 255, 255, 0.72);
+  --sd-grid-minor: rgba(255, 117, 148, 0.35);
+  --sd-grid-major: rgba(192, 132, 252, 0.55);
+  --sd-trace-0: var(--sd-gummy-strawberry-mid);
+  --sd-trace-1: var(--sd-gummy-lime-mid);
+  --sd-trace-2: var(--sd-gummy-blueberry-mid);
+  --sd-trace-3: var(--sd-gummy-mango-mid);
+  --sd-radius: 9px;
+
+  /* A raised sweet field: a milky body, a pink rim, a thick base under it and a shine inside. */
+  --sd-gummy-raise: 0 3px 0 var(--sd-gummy-milk-base), 0 5px 9px -4px rgba(235, 120, 150, 0.35), inset 0 -2px 3px rgba(255, 255, 255, 0.95), inset 0 2px 4px rgba(230, 160, 180, 0.22);
+  /* A hollow in the jelly, for what is read. */
+  --sd-gummy-hollow: inset 0 2px 4px rgba(135, 85, 100, 0.25), 0 1.5px 0 rgba(255, 255, 255, 0.95);
+
+  background-color: var(--sd-panel);
+  /* Sprinkles: a dot on every crossing of the editor's 12 px grid, in four flavours. Run mode hides them as it hides
+     the grid (styles.css, .ejecutando). */
+  background-image:
+    radial-gradient(circle at 6px 6px, rgba(255, 46, 91, 0.28) 1.2px, transparent 1.6px),
+    radial-gradient(circle at 18px 6px, rgba(37, 137, 255, 0.28) 1.2px, transparent 1.6px),
+    radial-gradient(circle at 6px 18px, rgba(34, 197, 94, 0.28) 1.2px, transparent 1.6px),
+    radial-gradient(circle at 18px 18px, rgba(245, 158, 11, 0.32) 1.2px, transparent 1.6px);
+  background-size: 24px 24px;
+}
+
+/* ——— Motion ——— */
+
+/* The kit's two springs: a wobble that keeps the volume, and the boing of a sweet let go after a squash. */
+@keyframes sd-gummy-wobble {
+  0% { transform: scale(1, 1); }
+  22% { transform: scale(1.06, 0.94) translateY(1px); }
+  44% { transform: scale(0.96, 1.04) translateY(-1px); }
+  66% { transform: scale(1.025, 0.975); }
+  84% { transform: scale(0.99, 1.01); }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes sd-gummy-boing {
+  0% { transform: scale(1.1, 0.86) translateY(2px); }
+  25% { transform: scale(0.93, 1.09) translateY(-2px); }
+  48% { transform: scale(1.04, 0.96) translateY(1px); }
+  68% { transform: scale(0.98, 1.02); }
+  86% { transform: scale(1.01, 0.99); }
+  100% { transform: scale(1, 1); }
+}
+
+/* A light coming on swells like a drop of syrup. */
+@keyframes sd-gummy-pop {
+  0% { transform: scale(0.7); }
+  55% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+/* ——— Common parts ——— */
+
+.sd-panel .sd-label { color: var(--sd-muted); font-weight: 600; }
+.sd-panel .sd-value .caret { background: var(--sd-gummy-strawberry-mid); }
+
+.sd-panel .sd-field { border-color: transparent; border-radius: var(--sd-radius); padding: 0 4px; }
+.sd-panel .sd-control .sd-field { background: var(--sd-gummy-milk); box-shadow: inset 0 0 0 1.5px var(--sd-line), var(--sd-gummy-raise); }
+.sd-panel .sd-indicator .sd-field { background: var(--sd-gummy-milk-hollow); border-color: transparent; box-shadow: var(--sd-gummy-hollow); }
+
+/* The incrementer: two tiny strawberry drops. */
+.sd-panel .sd-step::before { border-width: 3.5px; }
+.sd-panel .sd-step-up::before { border-bottom-color: var(--sd-gummy-strawberry-top); }
+.sd-panel .sd-step-down::before { border-top-color: var(--sd-gummy-strawberry-top); }
+.sd-panel .sd-step:hover::before { border-bottom-color: var(--sd-gummy-strawberry-deep); border-top-color: var(--sd-gummy-strawberry-deep); }
+.sd-panel .sd-step-up:hover::before { border-top-color: transparent; }
+.sd-panel .sd-step-down:hover::before { border-bottom-color: transparent; }
+.sd-panel .sd-step:active { transform: scale(1.3, 0.7); }
+
+/* ——— Numeric, enum, ring and string ——— */
+
+/* The whole object is the sweet, so a control's incrementer sits inside it, as in Solder. */
+.sd-panel :is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) { border-radius: var(--sd-radius); transition: transform 0.35s var(--sd-gummy-spring); }
+.sd-panel .sd-control:is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) { background: var(--sd-gummy-milk); box-shadow: inset 0 0 0 1.5px var(--sd-line), var(--sd-gummy-raise); }
+.sd-panel .sd-indicator:is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) { background: var(--sd-gummy-milk-hollow); box-shadow: var(--sd-gummy-hollow); }
+.sd-panel :is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) > .sd-field { background: transparent; box-shadow: none; }
+.sd-panel .sd-control:is(.sd-numeric, .sd-enum, .sd-ring) > .sd-incrementer { padding: 2px 0 2px 2px; }
+.sd-panel .sd-control:is(.sd-numeric, .sd-enum, .sd-ring) > .sd-incrementer + .sd-field { padding-left: 2px; }
+/* Typing into a field squashes it a little, as the kit's text boxes do on focus. */
+.sd-panel .sd-control.sd-editing:is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) {
+  transform: scale(1.03);
+  box-shadow: inset 0 0 0 2px #ff5c84, 0 4px 0 #ff99b3, 0 8px 14px -6px var(--sd-gummy-strawberry-glow);
+}
+
+/* A dropdown or browse button is a little blueberry sweet. */
+.sd-panel :is(.sd-dropdown, .sd-browse) {
+  border: 0; border-radius: 999px;
+  background: linear-gradient(180deg, var(--sd-gummy-blueberry-top), var(--sd-gummy-blueberry-mid) 55%, var(--sd-gummy-blueberry-deep));
+  box-shadow: 0 2px 0 var(--sd-gummy-blueberry-base), inset 0 2px 2px rgba(255, 255, 255, 0.75);
+}
+.sd-panel .sd-dropdown::before { border-top-color: #ffffff; }
+.sd-panel .sd-dropdown:hover::before { border-top-color: #ffffff; }
+.sd-panel :is(.sd-dropdown, .sd-browse):active { transform: scale(1.12, 0.85) translateY(1px); box-shadow: 0 1px 0 var(--sd-gummy-blueberry-base); }
+.sd-panel .sd-menu-ring .sd-dropdown { box-shadow: none; }
+.sd-panel :is(.sd-visa-icon, .sd-path-cell) { color: var(--sd-gummy-grape-mid); font-weight: 700; }
+
+/* ——— Booleans ——— */
+
+/* A button is a sweet of its flavour: glossy body, wet shine at the top, a shine drop, and the base it stands on.
+   Pressed, it squashes onto its base; let go, it springs back with a boing. */
+.sd-panel .sd-button {
+  --sd-gummy-top: var(--sd-gummy-blueberry-top);
+  --sd-gummy-mid: var(--sd-gummy-blueberry-mid);
+  --sd-gummy-deep: var(--sd-gummy-blueberry-deep);
+  --sd-gummy-base: var(--sd-gummy-blueberry-base);
+  --sd-gummy-glow: var(--sd-gummy-blueberry-glow);
+  position: relative; border: 0; border-radius: 999px; color: #ffffff; font-weight: 700; letter-spacing: 0.03em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
+  /* A token, so the pressed state can give it again: Plain's pressed rule is more specific than this one. */
+  --sd-gummy-body:
+    radial-gradient(120% 90% at 50% 10%, rgba(255, 255, 255, 0.48) 0%, transparent 55%),
+    radial-gradient(90% 80% at 50% 95%, rgba(255, 255, 255, 0.3) 0%, transparent 60%),
+    linear-gradient(180deg, var(--sd-gummy-top) 0%, var(--sd-gummy-mid) 52%, var(--sd-gummy-deep) 100%);
+  background: var(--sd-gummy-body);
+  box-shadow:
+    0 6px 10px -4px var(--sd-gummy-glow), 0 3px 0 var(--sd-gummy-base),
+    inset 0 -3px 5px rgba(255, 255, 255, 0.35), inset 0 -1.5px 2px rgba(0, 0, 0, 0.22), inset 0 2px 3px rgba(255, 255, 255, 0.75);
+  transform-origin: center bottom;
+  animation: sd-gummy-boing 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* The wet shine along the top and the drop of light on its left shoulder. */
+.sd-panel .sd-button::before {
+  content: ""; position: absolute; top: 2px; left: 14%; right: 14%; height: 34%; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.15) 70%, transparent 100%);
+}
+.sd-panel .sd-button::after {
+  content: ""; position: absolute; top: 4px; left: 9px; width: 7px; height: 3px; border-radius: 999px; pointer-events: none;
+  background: rgba(255, 255, 255, 0.92); transform: rotate(-16deg);
+}
+.sd-panel .sd-button:hover { animation: sd-gummy-wobble 0.6s cubic-bezier(0.25, 1, 0.5, 1); }
+.sd-panel .sd-button[aria-pressed="true"],
+.sd-panel .sd-button:active {
+  animation: none; transform: scale(1.08, 0.88) translateY(2px); background: var(--sd-gummy-body);
+  box-shadow: 0 2px 5px -2px var(--sd-gummy-glow), 0 1px 0 var(--sd-gummy-base), inset 0 -2px 4px rgba(255, 255, 255, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.8);
+  filter: saturate(1.15);
+}
+.sd-panel .sd-boolean[data-style="ok-button"] .sd-button {
+  --sd-gummy-top: var(--sd-gummy-lime-top); --sd-gummy-mid: var(--sd-gummy-lime-mid); --sd-gummy-deep: var(--sd-gummy-lime-deep);
+  --sd-gummy-base: var(--sd-gummy-lime-base); --sd-gummy-glow: var(--sd-gummy-lime-glow);
+}
+.sd-panel .sd-boolean:is([data-style="cancel-button"], [data-style="stop-button"]) .sd-button {
+  --sd-gummy-top: var(--sd-gummy-strawberry-top); --sd-gummy-mid: var(--sd-gummy-strawberry-mid); --sd-gummy-deep: var(--sd-gummy-strawberry-deep);
+  --sd-gummy-base: var(--sd-gummy-strawberry-base); --sd-gummy-glow: var(--sd-gummy-strawberry-glow);
+  color: #ffffff;
+}
+.sd-panel .sd-boolean:is([data-style="rocker"], [data-style="vert-rocker"]) .sd-button {
+  --sd-gummy-top: var(--sd-gummy-grape-top); --sd-gummy-mid: var(--sd-gummy-grape-mid); --sd-gummy-deep: var(--sd-gummy-grape-deep);
+  --sd-gummy-base: var(--sd-gummy-grape-base); --sd-gummy-glow: var(--sd-gummy-grape-glow);
+  border-radius: 7px;
+}
+
+/* A switch is a hollow in the jelly that fills with lime, and a marshmallow that springs along it. Its track is a size
+   container, so the marshmallow's place on is a length (100% less its own size) and the move can overshoot. */
+.sd-panel .sd-switch {
+  container-type: size; border: 0;
+  background: linear-gradient(180deg, #e5d4da 0%, #d1bcc4 100%);
+  box-shadow: inset 0 2px 4px rgba(110, 75, 88, 0.35), 0 1.5px 0 rgba(255, 255, 255, 0.9);
+  transition: background 0.35s ease;
+}
+.sd-panel .sd-switch[aria-checked="true"] {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  box-shadow: inset 0 2px 4px rgba(6, 95, 70, 0.35), 0 2px 7px rgba(16, 185, 129, 0.4);
+}
+.sd-panel .sd-switch-thumb {
+  top: 2px; bottom: 2px; left: 2px; right: auto;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fff1f5 60%, #ffd6e2 100%);
+  box-shadow: 0 2px 3px rgba(80, 30, 45, 0.3), inset 0 -1.5px 2px rgba(235, 165, 185, 0.55), inset 0 1px 2px #ffffff;
+  transition: left 0.38s cubic-bezier(0.34, 1.65, 0.64, 1), top 0.38s cubic-bezier(0.34, 1.65, 0.64, 1), transform 0.2s var(--sd-gummy-spring);
+}
+.sd-panel .sd-switch[aria-checked="true"] .sd-switch-thumb { left: calc(100cqw - 100cqh + 2px); right: auto; }
+.sd-panel .sd-switch:active .sd-switch-thumb { transform: scale(1.2, 0.82); }
+/* A vertical switch is on at the top, as LabVIEW's; its marshmallow moves along the height. */
+.sd-panel .sd-vertical .sd-switch-thumb { top: calc(100cqh - 100cqw + 2px); bottom: auto; left: 2px; right: 2px; }
+.sd-panel .sd-vertical .sd-switch[aria-checked="true"] .sd-switch-thumb { top: 2px; bottom: auto; left: 2px; right: 2px; }
+.sd-panel .sd-vertical .sd-switch:active .sd-switch-thumb { transform: scale(0.82, 1.2); }
+
+/* An LED is a jelly bean: pale when off, lime and glowing when on, and it swells as it lights. */
+.sd-panel .sd-led-lens {
+  border: 0;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.85) 0, rgba(255, 255, 255, 0) 38%), linear-gradient(180deg, #f6e6eb, var(--sd-led-off));
+  box-shadow: inset 0 -2px 3px rgba(135, 85, 100, 0.25), 0 1.5px 0 rgba(200, 160, 172, 0.7);
+}
+.sd-panel .sd-on .sd-led-lens {
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0) 38%), linear-gradient(180deg, var(--sd-gummy-lime-top), var(--sd-gummy-lime-mid) 55%, var(--sd-gummy-lime-deep));
+  box-shadow: 0 1.5px 0 var(--sd-gummy-lime-base), 0 0 9px var(--sd-gummy-lime-glow), inset 0 -2px 3px rgba(255, 255, 255, 0.35);
+  animation: sd-gummy-pop 0.45s var(--sd-gummy-spring);
+}
+.sd-panel .sd-boolean[data-style="square-led"] .sd-led-lens { border-radius: 5px; }
+
+/* Radio buttons sit in a milky tray; the chosen one is a blueberry drop. */
+.sd-panel .sd-radio-group { border: 0; border-radius: 12px; background: var(--sd-gummy-milk-hollow); box-shadow: var(--sd-gummy-hollow); }
+.sd-panel .sd-radio { color: var(--sd-ink); font-weight: 600; }
+.sd-panel .sd-radio-mark { border: 1.5px solid var(--sd-line); background: #ffffff; box-shadow: 0 1.5px 0 var(--sd-gummy-milk-base); transition: transform 0.3s var(--sd-gummy-spring); }
+.sd-panel .sd-radio[aria-checked="true"] .sd-radio-mark {
+  border: 0; transform: scale(1.15);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9) 0, transparent 40%), linear-gradient(180deg, var(--sd-gummy-blueberry-top), var(--sd-gummy-blueberry-mid) 55%, var(--sd-gummy-blueberry-deep));
+  box-shadow: 0 1.5px 0 var(--sd-gummy-blueberry-base), 0 0 6px var(--sd-gummy-blueberry-glow);
+}
+
+/* ——— Error in and error out ——— */
+
+/* A tray of sweets; its light is a lime bean with no error and a strawberry one with an error. */
+.sd-panel .sd-error-cluster {
+  border: 2px solid rgba(255, 255, 255, 0.92); border-radius: 14px; background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 18px -10px rgba(130, 80, 95, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.95), inset 0 -4px 10px rgba(245, 224, 230, 0.6);
+}
+.sd-panel .sd-caption { color: var(--sd-muted); font-weight: 700; }
+.sd-panel .sd-error-light {
+  border: 0;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.85) 0, transparent 38%), linear-gradient(180deg, var(--sd-gummy-lime-top), var(--sd-gummy-lime-mid) 55%, var(--sd-gummy-lime-deep));
+  box-shadow: 0 2px 0 var(--sd-gummy-lime-base), 0 0 7px var(--sd-gummy-lime-glow);
+}
+.sd-panel .sd-error-cluster.sd-on .sd-error-light {
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.85) 0, transparent 38%), linear-gradient(180deg, var(--sd-gummy-strawberry-top), var(--sd-gummy-strawberry-mid) 55%, var(--sd-gummy-strawberry-deep));
+  box-shadow: 0 2px 0 var(--sd-gummy-strawberry-base), 0 0 9px var(--sd-gummy-strawberry-glow);
+  animation: sd-gummy-pop 0.45s var(--sd-gummy-spring);
+}
+
+/* ——— User's cluster and array ——— */
+
+/* Trays of translucent jelly that hold their sweets. */
+.sd-panel .sd-cluster {
+  border-radius: 14px; background: rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.92), inset 0 -4px 10px rgba(245, 224, 230, 0.6), 0 8px 18px -10px rgba(130, 80, 95, 0.3);
+}
+.sd-panel .sd-array .sd-index { border-radius: var(--sd-radius); background: var(--sd-gummy-milk); box-shadow: inset 0 0 0 1.5px var(--sd-line), var(--sd-gummy-raise); }
+.sd-panel .sd-array .sd-index .sd-incrementer { padding: 2px 0 2px 2px; }
+.sd-panel .sd-array .sd-index .sd-field { background: transparent; box-shadow: none; }
+.sd-panel .sd-array .sd-elements { border-color: transparent; border-radius: 12px; background: var(--sd-gummy-milk-hollow); box-shadow: var(--sd-gummy-hollow); }
+.sd-panel .sd-array .sd-element.sd-empty .sd-field { background: var(--sd-empty); box-shadow: inset 0 0 0 1px var(--sd-line-soft); color: var(--sd-muted); }
+.sd-panel .sd-array .sd-element-boolean { border: 0; border-radius: 7px; background: linear-gradient(180deg, #ffffff, #ffeef3); box-shadow: inset 0 0 0 1.5px #f2b8c8, 0 2px 0 #e6b8c6; color: var(--sd-muted); }
+.sd-panel .sd-array .sd-element-boolean[aria-checked="true"] {
+  background: linear-gradient(180deg, var(--sd-gummy-blueberry-top), var(--sd-gummy-blueberry-mid) 55%, var(--sd-gummy-blueberry-deep));
+  box-shadow: 0 2px 0 var(--sd-gummy-blueberry-base), inset 0 2px 3px rgba(255, 255, 255, 0.75); color: var(--sd-accent-ink);
+}
+
+/* ——— Waveform Chart, Waveform Graph and XY Graph ——— */
+
+/* The graph itself is a slab of grape jelly: a translucent glossy body with a wet shine along its top and a base it
+   stands on. The plot area is a milky window in it, the grid is sprinkles, and each plot is a gummy worm of its
+   flavour, thick, rounded, with a shadow under it and a glow. */
+.sd-panel :is(.sd-waveform-chart, .sd-waveform-graph, .sd-xy-graph) {
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.55) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(216, 180, 254, 0.85) 0%, rgba(192, 132, 252, 0.8) 55%, rgba(147, 51, 234, 0.75) 100%);
+  box-shadow:
+    0 12px 22px -10px var(--sd-gummy-grape-glow), 0 5px 0 var(--sd-gummy-grape-base),
+    inset 0 -6px 12px rgba(255, 255, 255, 0.3), inset 0 -2px 4px rgba(0, 0, 0, 0.2), inset 0 4px 8px rgba(255, 255, 255, 0.7);
+}
+.sd-panel :is(.sd-waveform-chart, .sd-waveform-graph, .sd-xy-graph)::before {
+  content: ""; position: absolute; top: 3px; left: 8%; right: 8%; height: 7px; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0));
+}
+.sd-panel .sd-plot { fill: var(--sd-plot); stroke: rgba(255, 255, 255, 0.95); stroke-width: 2; rx: 10px; }
+.sd-panel .sd-grid-line { stroke-linecap: round; stroke-width: 1.6; stroke-dasharray: 0 6; }
+.sd-panel .sd-grid-major { stroke-width: 2.2; stroke-dasharray: 0 8; }
+.sd-panel svg.sd-traces { filter: drop-shadow(0 1.5px 0 rgba(76, 20, 122, 0.45)) drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)); }
+.sd-panel .sd-trace { stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.sd-panel .sd-tick { fill: #ffffff; }
+.sd-panel .sd-tick-text,
+.sd-panel .sd-axis-name { fill: #ffffff; font-weight: 700; paint-order: stroke; stroke: rgba(76, 20, 122, 0.45); stroke-width: 2px; }
+.sd-panel .sd-legend-box { fill: rgba(255, 255, 255, 0.85); stroke: rgba(255, 255, 255, 0.95); stroke-width: 1.5; rx: 8px; }
+.sd-panel .sd-legend-text { fill: var(--sd-gummy-grape-deep); font-weight: 700; }
+.sd-panel .sd-swatch-box { fill: #ffffff; stroke: var(--sd-line); rx: 4px; }
+.sd-panel .sd-swatch .sd-trace { stroke-width: 2.5; }
