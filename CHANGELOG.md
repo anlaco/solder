@@ -9,12 +9,17 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.16.0-beta — 2026-12-11
+
 - A new sample panel style, **Gummy**: every control becomes a jelly sweet in five flavours, buttons squash when pressed
   and spring back, switches slide a marshmallow, LEDs swell as they light, and a graph is a slab of grape jelly with gummy
   worms for plots and sprinkles for its grid. All of it is one CSS sheet over the same panel, to show how far a style
-  goes; it is never a default. Try it with `SOLDER_PANEL_STYLE=gummy npm run app`.
-
-## 0.16.0-beta — 2026-12-11
+  goes. It brings its own rounded fonts, Fredoka and Nunito (SIL Open Font License).
+- **Gummy is the featured style of this release**: whoever has not chosen a style sees their panels as sweets. It is a
+  joke for a release or a few; then the default goes back to Solder. A style chosen in Options is always kept.
+- **Tools ▸ Options** opens LabVIEW's Options dialog. Its Front Panel page has Solder's **Panel Style** group: choose
+  Old School, Plain, Solder, Solder Night or Gummy and every open panel changes at once; the choice is kept for the next
+  start. The other pages are shown greyed, as they are not done yet.
 
 - **Queue Operations** (Programming ▸ Synchronization): Obtain Queue, Enqueue Element, Enqueue Element At Opposite End,
   Lossy Enqueue Element, Dequeue Element, Preview Queue Element, Flush Queue, Get Queue Status and Release Queue, with

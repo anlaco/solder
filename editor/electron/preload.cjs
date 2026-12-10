@@ -179,6 +179,20 @@ contextBridge.exposeInMainWorld("solder", {
     /** Files changed (an OVI was saved, a watched folder changed): `callback()`, which reads the disk again. */
     onDiskChanged: (callback) => ipcRenderer.on("project:disk-changed", () => callback()),
   },
+  /** Tools ▸ Options...: the Options dialog, over this window; `close` is what its OK and Cancel do at the end. */
+  options: {
+    open: () => ipcRenderer.send("options:open"),
+    close: () => ipcRenderer.send("options:close"),
+  },
+  /** The panel style of the editor (DT-058), chosen in Tools ▸ Options ▸ Front Panel. */
+  panelStyle: {
+    /** `{ current, choices: [{ name, label }] }`. */
+    get: () => ipcRenderer.invoke("panel-style:get"),
+    /** Applies a style to every window at once and keeps it in the preferences; whether `name` is a style. */
+    choose: (name) => ipcRenderer.invoke("panel-style:choose", name),
+    /** The style was changed, from any window: `callback(name)`. */
+    onChanged: (callback) => ipcRenderer.on("panel-style:changed", (_event, name) => callback(name)),
+  },
   /** Solder's docked view (DT-101): the switch on the Project Explorer and the docked window's bar of tabs. */
   layout: {
     /** "floating" or "docked". */

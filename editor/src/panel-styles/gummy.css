@@ -12,6 +12,13 @@
  * living across repaints and an animation tied to a state (aria-pressed, .sd-on) runs once, when the state changes.
  */
 
+/* The kit's two rounded faces, brought with the style so it looks the same offline and on every system: Fredoka for
+   labels and buttons, Nunito for what is read. Both are variable fonts under the SIL Open Font License (their OFL
+   files are next to them), from github.com/google/fonts. The family names carry "Solder" so they never take the
+   place of a copy installed on the system. */
+@font-face { font-family: "Solder Gummy Fredoka"; src: url("gummy/Fredoka.ttf") format("truetype"); font-weight: 300 700; }
+@font-face { font-family: "Solder Gummy Nunito"; src: url("gummy/Nunito.ttf") format("truetype"); font-weight: 200 1000; }
+
 .sd-panel {
   /* The five flavours of the kit. Strawberry is stop and alarm, lime is OK, blueberry is the accent, mango a warning,
      grape the rest. */
@@ -48,7 +55,8 @@
   /* The kit's elastic curve: it overshoots and settles, as jelly does. */
   --sd-gummy-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --sd-font: "Fredoka", "Nunito", ui-rounded, "Arial Rounded MT Bold", "Comic Neue", system-ui, sans-serif;
+  --sd-font: "Solder Gummy Nunito", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  --sd-gummy-font-display: "Solder Gummy Fredoka", var(--sd-font);
   --sd-panel: #fff6f8;
   --sd-ink: #4f3239;
   --sd-muted: #a67c87;
@@ -117,7 +125,7 @@
 
 /* ——— Common parts ——— */
 
-.sd-panel .sd-label { color: var(--sd-muted); font-weight: 600; }
+.sd-panel .sd-label { color: var(--sd-muted); font-family: var(--sd-gummy-font-display); font-weight: 600; }
 .sd-panel .sd-value .caret { background: var(--sd-gummy-strawberry-mid); }
 
 .sd-panel .sd-field { border-color: transparent; border-radius: var(--sd-radius); padding: 0 4px; }
@@ -170,7 +178,7 @@
   --sd-gummy-deep: var(--sd-gummy-blueberry-deep);
   --sd-gummy-base: var(--sd-gummy-blueberry-base);
   --sd-gummy-glow: var(--sd-gummy-blueberry-glow);
-  position: relative; border: 0; border-radius: 999px; color: #ffffff; font-weight: 700; letter-spacing: 0.03em;
+  position: relative; border: 0; border-radius: 999px; color: #ffffff; font-family: var(--sd-gummy-font-display); font-weight: 700; letter-spacing: 0.03em;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
   /* A token, so the pressed state can give it again: Plain's pressed rule is more specific than this one. */
   --sd-gummy-body:

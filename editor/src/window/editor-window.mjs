@@ -88,6 +88,7 @@ import * as Sync from "./graph-sync.mjs";
 import * as VP from "./ovi-properties.mjs";
 import * as V from "./window-view.mjs";
 import { panelStyleFromQuery } from "../front-panel/panel-style.mjs";
+import { followPanelStyle } from "../front-panel/panel-style-live.mjs";
 import { applyWindowStyle } from "../front-panel/window-stylesheet.mjs";
 import { buildHierarchy } from "./hierarchy-client.mjs";
 import * as PP from "../front-panel/panel-properties.mjs";
@@ -103,8 +104,8 @@ import { isContextRegion } from "../../../core/model/context-region.mjs";
 import { menuBarModel } from "../common/native-menu-model.mjs";
 
 const nombre = new URLSearchParams(location.search).get("ventana") ?? "front-panel";
-/** The style the Front Panel is drawn in (DT-058), chosen by the main process. */
-const panelStyle = panelStyleFromQuery(new URLSearchParams(location.search).get("panelStyle"));
+/** The style the Front Panel is drawn in (DT-058), chosen by the main process; Tools ▸ Options changes it live. */
+let panelStyle = panelStyleFromQuery(new URLSearchParams(location.search).get("panelStyle"));
 const prefijo = `window.${nombre}`;
 document.title = V.TITULOS[nombre];
 
@@ -196,6 +197,11 @@ let listo = false;
 // The switch was flipped, from any window: the palette offers or stops offering Solder's own extensions.
 window.solder?.layout?.onChanged((layout) => {
   inv = inventoryFor(layout);
+  if (listo) pintar();
+});
+// Tools ▸ Options chose another panel style, in any window: this one follows at once (panel-style-live.mjs).
+followPanelStyle(window.solder?.panelStyle, (name) => {
+  panelStyle = name;
   if (listo) pintar();
 });
 /** Its part of the docked view (common/docked-page.mjs), connected once everything is declared. */
@@ -860,6 +866,8 @@ const ORDENES_MENU = {
   open: abrirOVI,
   "new-vi": () => window.solder?.nuevoOVI(),
   new: () => window.solder?.nuevo(),
+  // Tools ▸ Options...: the Options dialog (electron/options-dialog.mjs).
+  options: () => window.solder?.options.open(),
   "create-project": () => window.solder?.project.create(),
   "open-project": () => window.solder?.project.open(),
   close: () => (confirmarEscritura(), window.solder?.cerrarVentana()),

@@ -1447,9 +1447,8 @@
     {
       "id": "window.project-explorer.menu.tools.options",
       "etiqueta": "Options...",
-      "estado": "todo",
-      "labview": "Options...: a row of LabVIEW's Tools menu in the Project Explorer; what it does was not captured.",
-      "necesita": "editor-escritorio"
+      "estado": "built",
+      "prueba": "test/editor/options-dialog.test.mjs::the_Tools_menus_of_the_four_windows_open_Options"
     },
     {
       "id": "window.project-explorer.menu.window",
@@ -4365,10 +4364,196 @@
     {
       "id": "window.front-panel.menu.tools",
       "etiqueta": "Tools",
-      "estado": "todo",
-      "labview": "Environment utilities. Contents not captured.",
-      "necesita": "editor-escritorio",
+      "estado": "built",
+      "prueba": "test/editor/options-dialog.test.mjs::the_Tools_menus_of_the_four_windows_open_Options",
       "captura": "front-panel/vi-nuevo.png"
+    },
+    {
+      "id": "window.front-panel.menu.tools.measurement-automation-explorer",
+      "etiqueta": "Measurement & Automation Explorer...",
+      "estado": "todo",
+      "labview": "Opens the tool that configures the hardware.",
+      "necesita": "drivers-de-adquisicion"
+    },
+    {
+      "id": "window.front-panel.menu.tools.instrumentation",
+      "etiqueta": "Instrumentation",
+      "estado": "todo",
+      "labview": "Instrumentation: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "drivers-de-adquisicion"
+    },
+    {
+      "id": "window.front-panel.menu.tools.real-time-module",
+      "etiqueta": "Real-Time Module",
+      "estado": "todo",
+      "labview": "Real-Time Module: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.tools.compare",
+      "etiqueta": "Compare",
+      "estado": "todo",
+      "labview": "Compare: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.tools.merge",
+      "etiqueta": "Merge",
+      "estado": "todo",
+      "labview": "Merge: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.profile",
+      "etiqueta": "Profile",
+      "estado": "todo",
+      "labview": "Profile: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.security",
+      "etiqueta": "Security",
+      "estado": "todo",
+      "labview": "Security: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.user-name",
+      "etiqueta": "User Name...",
+      "estado": "todo",
+      "labview": "User Name...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.build-application-exe-from-vi",
+      "etiqueta": "Build Application (EXE) from OVI...",
+      "estado": "todo",
+      "labview": "Build Application (EXE) from OVI...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "construir-distribuible",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.tools.source-control",
+      "etiqueta": "Source Control",
+      "estado": "todo",
+      "labview": "Source Control: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.vi-analyzer",
+      "etiqueta": "OVI Analyzer",
+      "estado": "todo",
+      "labview": "OVI Analyzer: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.llb-manager",
+      "etiqueta": "LLB Manager...",
+      "estado": "todo",
+      "labview": "LLB Manager...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "librerias",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.tools.import",
+      "etiqueta": "Import",
+      "estado": "todo",
+      "labview": "Brings items in from another place.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.shared-variable",
+      "etiqueta": "Shared Variable",
+      "estado": "todo",
+      "labview": "Shared Variable: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "variables-y-feedback"
+    },
+    {
+      "id": "window.front-panel.menu.tools.distributed-system-manager",
+      "etiqueta": "Distributed System Manager",
+      "estado": "todo",
+      "labview": "Distributed System Manager: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "variables-y-feedback"
+    },
+    {
+      "id": "window.front-panel.menu.tools.create-data-link",
+      "etiqueta": "Create Data Link...",
+      "estado": "todo",
+      "labview": "Create Data Link...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.tools.find-vis-on-disk",
+      "etiqueta": "Find OVIs on Disk...",
+      "estado": "todo",
+      "labview": "Find OVIs on Disk...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.prepare-example-vis-for-ni-example-finder",
+      "etiqueta": "Prepare Example OVIs for NI Example Finder...",
+      "estado": "todo",
+      "labview": "Prepare Example OVIs for NI Example Finder...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "ejemplos"
+    },
+    {
+      "id": "window.front-panel.menu.tools.remote-panel-connection-manager",
+      "etiqueta": "Remote Panel Connection Manager...",
+      "estado": "todo",
+      "labview": "Remote Panel Connection Manager...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.web-publishing-tool",
+      "etiqueta": "Web Publishing Tool...",
+      "estado": "todo",
+      "labview": "Web Publishing Tool...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.control-and-simulation",
+      "etiqueta": "Control and Simulation",
+      "estado": "todo",
+      "labview": "Control and Simulation: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.find-solder-add-ons",
+      "etiqueta": "Find Solder Add-ons...",
+      "estado": "todo",
+      "labview": "Find Solder Add-ons...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "paginas-web"
+    },
+    {
+      "id": "window.front-panel.menu.tools.hobbyist",
+      "etiqueta": "Hobbyist",
+      "estado": "todo",
+      "labview": "Opens the entries for hobbyists.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.utf-8-migration-tool",
+      "etiqueta": "UTF-8 Migration Tool...",
+      "estado": "todo",
+      "labview": "UTF-8 Migration Tool...: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.tools.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Advanced: a row of LabVIEW's Tools menu in the Front Panel window; what it does was not captured.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.tools.options",
+      "etiqueta": "Options...",
+      "estado": "built",
+      "prueba": "test/editor/options-dialog.test.mjs::the_Tools_menus_of_the_four_windows_open_Options"
     },
     {
       "id": "window.front-panel.menu.window",
@@ -5341,10 +5526,196 @@
     {
       "id": "window.block-diagram.menu.tools",
       "etiqueta": "Tools",
-      "estado": "todo",
-      "labview": "Environment utilities. Contents not captured.",
-      "necesita": "editor-escritorio",
+      "estado": "built",
+      "prueba": "test/editor/options-dialog.test.mjs::the_Tools_menus_of_the_four_windows_open_Options",
       "captura": "block-diagram/vi-nuevo.png"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.measurement-automation-explorer",
+      "etiqueta": "Measurement & Automation Explorer...",
+      "estado": "todo",
+      "labview": "Opens the tool that configures the hardware.",
+      "necesita": "drivers-de-adquisicion"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.instrumentation",
+      "etiqueta": "Instrumentation",
+      "estado": "todo",
+      "labview": "Instrumentation: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "drivers-de-adquisicion"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.real-time-module",
+      "etiqueta": "Real-Time Module",
+      "estado": "todo",
+      "labview": "Real-Time Module: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.tools.compare",
+      "etiqueta": "Compare",
+      "estado": "todo",
+      "labview": "Compare: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.tools.merge",
+      "etiqueta": "Merge",
+      "estado": "todo",
+      "labview": "Merge: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.profile",
+      "etiqueta": "Profile",
+      "estado": "todo",
+      "labview": "Profile: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.security",
+      "etiqueta": "Security",
+      "estado": "todo",
+      "labview": "Security: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.user-name",
+      "etiqueta": "User Name...",
+      "estado": "todo",
+      "labview": "User Name...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.build-application-exe-from-vi",
+      "etiqueta": "Build Application (EXE) from OVI...",
+      "estado": "todo",
+      "labview": "Build Application (EXE) from OVI...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "construir-distribuible",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.tools.source-control",
+      "etiqueta": "Source Control",
+      "estado": "todo",
+      "labview": "Source Control: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.vi-analyzer",
+      "etiqueta": "OVI Analyzer",
+      "estado": "todo",
+      "labview": "OVI Analyzer: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.llb-manager",
+      "etiqueta": "LLB Manager...",
+      "estado": "todo",
+      "labview": "LLB Manager...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "librerias",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.tools.import",
+      "etiqueta": "Import",
+      "estado": "todo",
+      "labview": "Brings items in from another place.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.shared-variable",
+      "etiqueta": "Shared Variable",
+      "estado": "todo",
+      "labview": "Shared Variable: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "variables-y-feedback"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.distributed-system-manager",
+      "etiqueta": "Distributed System Manager",
+      "estado": "todo",
+      "labview": "Distributed System Manager: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "variables-y-feedback"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.create-data-link",
+      "etiqueta": "Create Data Link...",
+      "estado": "todo",
+      "labview": "Create Data Link...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.tools.find-vis-on-disk",
+      "etiqueta": "Find OVIs on Disk...",
+      "estado": "todo",
+      "labview": "Find OVIs on Disk...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.prepare-example-vis-for-ni-example-finder",
+      "etiqueta": "Prepare Example OVIs for NI Example Finder...",
+      "estado": "todo",
+      "labview": "Prepare Example OVIs for NI Example Finder...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "ejemplos"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.remote-panel-connection-manager",
+      "etiqueta": "Remote Panel Connection Manager...",
+      "estado": "todo",
+      "labview": "Remote Panel Connection Manager...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.web-publishing-tool",
+      "etiqueta": "Web Publishing Tool...",
+      "estado": "todo",
+      "labview": "Web Publishing Tool...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.control-and-simulation",
+      "etiqueta": "Control and Simulation",
+      "estado": "todo",
+      "labview": "Control and Simulation: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.find-solder-add-ons",
+      "etiqueta": "Find Solder Add-ons...",
+      "estado": "todo",
+      "labview": "Find Solder Add-ons...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "paginas-web"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.hobbyist",
+      "etiqueta": "Hobbyist",
+      "estado": "todo",
+      "labview": "Opens the entries for hobbyists.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.utf-8-migration-tool",
+      "etiqueta": "UTF-8 Migration Tool...",
+      "estado": "todo",
+      "labview": "UTF-8 Migration Tool...: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.tools.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Advanced: a row of LabVIEW's Tools menu in the Block Diagram window; what it does was not captured.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.tools.options",
+      "etiqueta": "Options...",
+      "estado": "built",
+      "prueba": "test/editor/options-dialog.test.mjs::the_Tools_menus_of_the_four_windows_open_Options"
     },
     {
       "id": "window.block-diagram.menu.window",
@@ -28348,9 +28719,8 @@
     {
       "id": "window.getting-started.menu.tools",
       "etiqueta": "Tools",
-      "estado": "todo",
-      "labview": "The tools of the environment, from instrument configuration to the options.",
-      "necesita": "editor-escritorio",
+      "estado": "built",
+      "prueba": "test/editor/options-dialog.test.mjs::the_Tools_menus_of_the_four_windows_open_Options",
       "captura": "getting-started/menu_Tools.png"
     },
     {
@@ -28538,9 +28908,8 @@
     {
       "id": "window.getting-started.menu.tools.options",
       "etiqueta": "Options...",
-      "estado": "todo",
-      "labview": "Opens the dialog with the options of the environment.",
-      "necesita": "editor-escritorio",
+      "estado": "built",
+      "prueba": "test/editor/options-dialog.test.mjs::the_Tools_menus_of_the_four_windows_open_Options",
       "captura": "getting-started/menu_Tools.png"
     },
     {

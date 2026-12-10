@@ -24,13 +24,16 @@ import { newOVIBounds, otherWindowKind, tiledBounds } from "./window-layout.mjs"
 import { CONTROL_EDITOR_WINDOW_SIZE, MADE_TYPE_DEFINITION_WINDOW_SIZE, NEW_CONTROL_WAYS, SELECT_CONTROL_DIALOG, controlEditorPosition, customizedControlEntry, followFirstObject, newControlEntry } from "./new-controls.mjs";
 import { restoredBounds, savedWindows, windowRecord, withWindows } from "./saved-windows.mjs";
 import { CHOSEN_THEME_ROUTE, THEMES, chosenThemeName } from "./theme.mjs";
-import { CHOSEN_PANEL_STYLE_ROUTE, PANEL_STYLES, chosenPanelStyleName } from "../src/front-panel/panel-style.mjs";
+import { CHOSEN_PANEL_STYLE_ROUTE, PANEL_STYLES } from "../src/front-panel/panel-style.mjs";
+import { createPanelStyleManager } from "./panel-style-manager.mjs";
+import { createOptionsDialog } from "./options-dialog.mjs";
 import { emptyStartState, nextCarouselPage, parseStartState, rememberFile } from "../src/getting-started/start-state.mjs";
 import { CONTROL_WINDOW_KIND, ENTRY_KINDS, POLYMORPHIC_WINDOW_KIND, WINDOW_KINDS, createRegistry, hasOviWindows, isDirty, primaryWindowKind, recordChange, recordSave, oviName, windowKindsOf, windowTitle } from "./ovi-registry.mjs";
 import { changesWhatCallersSee, memoryFirstReader } from "./memory-first.mjs";
 import { appliedTextOf, applyControl, editChangesCallers, publishSavedControl } from "./type-definition-publishing.mjs";
 import { FOLLOW } from "../src/common/type-definition-publishing.mjs";
-import { broadcast, createLayoutManager, preferencesFileIn } from "./layout-manager.mjs";
+import { broadcast, createLayoutManager } from "./layout-manager.mjs";
+import { createPreferencesFile, preferencesFileIn } from "./preferences-file.mjs";
 import { dialogOwner, hostWindowOf } from "./page-window.mjs";
 import { readWindowStyle, watchWindowStyle } from "./window-style.mjs";
 import { createInstrumentIoProcess } from "./instrument-io-process.mjs";
@@ -81,11 +84,13 @@ const MEDIA_TYPES = {
   ".css": "text/css",
   ".json": "application/json",
   ".svg": "image/svg+xml",
+  // The fonts a panel style brings with it (panel-styles/gummy/).
+  ".ttf": "font/ttf",
+  ".woff2": "font/woff2",
 };
 
 const THEME = THEMES[chosenThemeName(process.env.SOLDER_THEME, app.isPackaged)];
 const THEMES_DIRECTORY = path.join(EDITOR, "src", "themes");
-const PANEL_STYLE_NAME = chosenPanelStyleName(process.env.SOLDER_PANEL_STYLE, app.isPackaged);
 const PANEL_STYLES_DIRECTORY = path.join(EDITOR, "src", "panel-styles");
 
 // Every page and worker of the editor is cross-origin isolated: a Run's threads share one WebAssembly
@@ -94,8 +99,8 @@ const PANEL_STYLES_DIRECTORY = path.join(EDITOR, "src", "panel-styles");
 const CROSS_ORIGIN_ISOLATION = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp" };
 
 /** A response of the solder:// scheme, with the isolation headers. */
-const editorResponse = (body, { status = 200, type } = {}) =>
-  new Response(body, { status, headers: { ...CROSS_ORIGIN_ISOLATION, ...(type && { "content-type": type }) } });
+const editorResponse = (body, { status = 200, type, headers = {} } = {}) =>
+  new Response(body, { status, headers: { ...CROSS_ORIGIN_ISOLATION, ...(type && { "content-type": type }), ...headers } });
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "solder", privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -140,9 +145,10 @@ async function chosenThemeStylesheet() {
 
 /** The sheet of the chosen panel style, served after plain.css; a style with no sheet of its own shows as Plain. */
 async function chosenPanelStylesheet() {
-  const { stylesheet } = PANEL_STYLES[PANEL_STYLE_NAME];
+  const { stylesheet } = PANEL_STYLES[panelStyles.current()];
   const css = stylesheet ? await readFile(path.join(PANEL_STYLES_DIRECTORY, stylesheet)) : "";
-  return editorResponse(css, { type: MEDIA_TYPES[".css"] });
+  // The same address serves another sheet once the style is changed in Options, so it is never cached.
+  return editorResponse(css, { type: MEDIA_TYPES[".css"], headers: { "cache-control": "no-store" } });
 }
 
 // SOLDER_TAMANO=<width>x<height>: the size of the client area of the windows, to compare with the captures.
@@ -160,7 +166,7 @@ function boundsForNewOVI(index) {
 function createWindow(entry, kind, bounds) {
   return layouts.createPage({
     frame: { ...bounds, minWidth: 700, minHeight: 360, useContentSize: !!CAPTURE_CLIENT_SIZE, title: windowTitle(entry, kind) },
-    url: `solder://editor/index.html?ventana=${kind}&vi=${entry.id}&panelStyle=${PANEL_STYLE_NAME}`,
+    url: `solder://editor/index.html?ventana=${kind}&vi=${entry.id}&panelStyle=${panelStyles.current()}`,
     kind,
     group: entry.id,
   });
@@ -240,8 +246,20 @@ const textWaiters = createTextWaiters();
 /** A save in progress of each entry (unsaved-files.mjs): a second one is not started while the first still asks. */
 const saveGuard = createSaveGuard();
 /** LabVIEW's floating windows or Solder's docked window (DT-101): the OVIs' and projects' pages come from here. */
+/** The application's preferences (preferences-file.mjs): the docked view's and the panel style's. */
+const preferences = createPreferencesFile(preferencesFileIn(app.getPath("userData")));
+/** The panel style of the editor (DT-058), chosen in Tools ▸ Options. */
+const panelStyles = createPanelStyleManager({
+  preferences,
+  isPackaged: app.isPackaged,
+  environmentValue: process.env.SOLDER_PANEL_STYLE,
+  broadcast: (channel, ...values) => broadcast(channel, ...values),
+  warn: (message) => console.warn(message),
+});
+/** Tools ▸ Options (options-dialog.mjs). */
+const optionsDialog = createOptionsDialog({ BrowserWindow, ipcMain, backgroundColor: THEME.windowBackground.color, icon: APP_ICON, preload: path.join(HERE, "preload.cjs") });
 const layouts = createLayoutManager({
-  preferencesFile: preferencesFileIn(app.getPath("userData")),
+  preferences,
   backgroundColor: THEME.windowBackground.color,
   icon: APP_ICON,
   webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(HERE, "preload.cjs") },
@@ -424,7 +442,7 @@ function openPolymorphicWindow(entry) {
 
 /** The control editor's window (DT-104 stage a1): the Front Panel page of the `.octl`'s objects, at its measured size (new-controls.mjs). */
 function openControlWindow(entry) {
-  return openStandaloneWindow(entry, CONTROL_WINDOW_KIND, entry.windowSize ?? CONTROL_EDITOR_WINDOW_SIZE, `solder://editor/index.html?ventana=${CONTROL_WINDOW_KIND}&vi=${entry.id}&panelStyle=${PANEL_STYLE_NAME}`);
+  return openStandaloneWindow(entry, CONTROL_WINDOW_KIND, entry.windowSize ?? CONTROL_EDITOR_WINDOW_SIZE, `solder://editor/index.html?ventana=${CONTROL_WINDOW_KIND}&vi=${entry.id}&panelStyle=${panelStyles.current()}`);
 }
 
 /**
@@ -1149,6 +1167,7 @@ function handleRequests() {
   const ownerOf = (event) => hostWindowOf(event.sender) ?? BrowserWindow.fromWebContents(event.sender);
 
   projects.registerRequests();
+  optionsDialog.registerRequests(ownerOf);
   ipcMain.handle("ovi:init", async (event) => {
     const { entry } = openOf(event);
     return { ...describe(entry), windowStyle: await readWindowStyle(entry.path), oviLibRoot: OVI_LIB };
@@ -1406,10 +1425,14 @@ async function offerUpdate() {
 app.whenReady().then(async () => {
   // The menu bar is LabVIEW's, painted in the page.
   Menu.setApplicationMenu(null);
+  // The preferences first: the panel style decides the sheet served to the first page.
+  await preferences.load();
+  layouts.load();
+  panelStyles.load();
   serve();
   handleRequests();
   layouts.registerRequests();
-  await layouts.load();
+  panelStyles.registerRequests(ipcMain);
   // SOLDER_ABRIR=<file.ovi>: starts with that OVI open instead of a new one (for the comparisons of capturing-labview.md §5).
   await loadStartState();
   app.on("before-quit", () => {

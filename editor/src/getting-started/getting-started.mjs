@@ -40,6 +40,7 @@ const COMMANDS = {
   openProject: () => solder?.project.open(),
   open: () => solder?.abrir(),
   exit: () => solder?.salir(),
+  options: () => solder?.options.open(),
 };
 const runBuiltItem = (id) => COMMANDS[State.MENU_COMMANDS[ultimo(id)]]?.();
 

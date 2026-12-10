@@ -2,6 +2,7 @@
 // that says which view is on. Pure: dock-window.mjs applies it to Electron's views.
 
 import { DEFAULT_EXPLORER_WIDTH, DEFAULT_SIZES, SPLITTER_THICKNESS, horizontalLayout, sanitizeSizes } from "./dock-sizes.mjs";
+import { preferencesFromText, preferencesToText } from "./preferences-file.mjs";
 
 export { DEFAULT_SIZES, DIVIDERS, SPLITTER_THICKNESS } from "./dock-sizes.mjs";
 
@@ -92,19 +93,19 @@ export function isOnScreen(dock, id, kind) {
   return dock.split || dock.shown[id] === kind;
 }
 
-/** The application's preferences file, read: the layout, floating unless the file says docked, and the docked sizes. */
-export function readPreferences(text) {
-  let file = null;
-  try {
-    file = JSON.parse(text ?? "null");
-  } catch {
-    file = null;
-  }
-  return { layout: file?.layout === LAYOUTS.DOCKED ? LAYOUTS.DOCKED : LAYOUTS.FLOATING, dockSizes: sanitizeSizes(file?.dockSizes) };
+/**
+ * The layout's keys of the preferences (preferences-file.mjs), checked: floating unless they say docked, and the docked
+ * sizes, each one a sensible number or its default.
+ */
+export function layoutPreferencesFrom(preferences) {
+  return { layout: preferences?.layout === LAYOUTS.DOCKED ? LAYOUTS.DOCKED : LAYOUTS.FLOATING, dockSizes: sanitizeSizes(preferences?.dockSizes) };
 }
 
-/** What is written back: the layout and the sizes, the ones an older file lacked being the defaults. */
-export function preferencesText(preferences) {
-  const { layout, dockSizes } = preferences;
-  return `${JSON.stringify({ layout, dockSizes: sanitizeSizes(dockSizes) }, null, 2)}\n`;
-}
+/** The layout's keys as they are written back: the sizes an older file lacked are the defaults. */
+export const layoutPreferencesOf = ({ layout, dockSizes }) => ({ layout, dockSizes: sanitizeSizes(dockSizes) });
+
+/** The layout's keys read from a preferences file's text. */
+export const readPreferences = (text) => layoutPreferencesFrom(preferencesFromText(text));
+
+/** A preferences file's text with only the layout's keys. */
+export const preferencesText = (preferences) => preferencesToText(layoutPreferencesOf(preferences));

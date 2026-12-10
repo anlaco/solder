@@ -34,7 +34,7 @@
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
 | Functions palette | 226 / 572 (40 %) | `████░░░░░░` |
 | Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
-| Windows and dialogs | 230 / 669 (34 %) | `███░░░░░░░` |
+| Windows and dialogs | 234 / 719 (33 %) | `███░░░░░░░` |
 | Right-click menus | 804 / 2837 (28 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
@@ -336,16 +336,16 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Window | Covered | |
 |--------|---------|---|
-| Project Explorer | 20 / 140 (14 %) | `█░░░░░░░░░` |
-| Front Panel | 40 / 94 (43 %) | `████░░░░░░` |
-| Block Diagram | 50 / 123 (41 %) | `████░░░░░░` |
+| Project Explorer | 21 / 140 (15 %) | `██░░░░░░░░` |
+| Front Panel | 41 / 119 (34 %) | `███░░░░░░░` |
+| Block Diagram | 51 / 148 (34 %) | `███░░░░░░░` |
 | Debug Window | 10 / 18 (56 %) | `██████░░░░` |
 | Error list | 7 / 8 (88 %) | `█████████░` |
 | OVI Properties | 6 / 26 (23 %) | `██░░░░░░░░` |
 | Chart History Length | 2 / 3 (67 %) | `███████░░░` |
 | Configure Express OVI | 9 / 11 (82 %) | `████████░░` |
 | Enum Constant Properties | 10 / 15 (67 %) | `███████░░░` |
-| Getting Started | 8 / 51 (16 %) | `██░░░░░░░░` |
+| Getting Started | 9 / 51 (18 %) | `██░░░░░░░░` |
 | Polymorphic OVI | 22 / 42 (52 %) | `█████░░░░░` |
 | Edit Instance Name | 2 / 3 (67 %) | `███████░░░` |
 | New | 10 / 21 (48 %) | `█████░░░░░` |

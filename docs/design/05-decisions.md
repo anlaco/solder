@@ -2061,6 +2061,20 @@ in that order, through companion `.css` files.**
    default, that dresses every control as a jelly sweet, graphs included, to show how far a sheet over Plain goes. A
    style may animate (`@keyframes`, named `sd-…` so it never takes an editor animation's name); motion tied to a state
    runs once when the state changes, because the editor morphs the DOM. Sounds and scripts stay out: a style is CSS.
+   A style may bring its own fonts (`@font-face`, family named `Solder …`, the file and its licence next to the sheet,
+   never from the network): Gummy brings Fredoka and Nunito (SIL OFL, from github.com/google/fonts).
+   *Amended on 2026-12-10 again, with the developer: the style is chosen in Tools ▸ Options, and a release may feature
+   a joke.*
+   - **Where:** Tools ▸ Options ▸ Front Panel, as a group "Panel Style" of Solder's own, right after LabVIEW's "Control
+     Style for New OVIs" (which stays greyed: Solder has one palette). Measured: labview-captures/reports/
+     2026-12-10-tools-options.md. OK applies it to every open window at once, with no restart.
+   - **Kept** in the application's preferences file (`userData/preferences.json`, `electron/preferences-file.mjs`, one
+     owner for the docked view's keys and this one). A preference is written only when a style is chosen.
+   - **Order:** `SOLDER_PANEL_STYLE` (development) > the preference > the default.
+   - **Featured style:** now and then a release shows a sample style to whoever has not chosen one, as a joke that shows
+     what styles can do, for one release or a few; then the default goes back to Solder. `FEATURED_PANEL_STYLE` in
+     `front-panel/panel-style.mjs` names it (null when no joke is on). The first is Gummy, from 0.16. A chosen style is
+     always kept, so the joke never overrides anyone.
 7. **First the editor and window levels.** The project level waits for projects (`.sdproj`) and the executable for
    the application builder; this decision already fixes how they will take part.
 8. **The look follows the pattern of the mockup**: a quiet base with color only for meaning, depth on what is

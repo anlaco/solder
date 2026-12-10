@@ -1,9 +1,9 @@
-// The panel styles (DT-058): SOLDER_PANEL_STYLE chooses one, and every style, Old School included, dresses the plain
+// The panel styles (DT-058): Tools ▸ Options or SOLDER_PANEL_STYLE chooses one, and every style, Old School included, dresses the plain
 // HTML of html-controls.mjs with a sheet over plain.css, the mother template. A style changes neither sizes nor
 // terminals, keeps the editor's hooks, and every kind of control has Plain rules.
 
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
@@ -12,7 +12,7 @@ import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as V from "../../editor/src/window/window-view.mjs";
 import { ORNAMENT_CLASSES, PLAIN_KINDS } from "../../editor/src/front-panel/html-controls.mjs";
 import { OLD_SCHOOL_ART_DIRECTORY, oldSchoolArt, themeTokensOf } from "../../editor/src/panel-styles/old-school-art.mjs";
-import { PANEL_STYLES, chosenPanelStyleName, panelStyleFromQuery } from "../../editor/src/front-panel/panel-style.mjs";
+import { FEATURED_PANEL_STYLE, PANEL_STYLES, defaultPanelStyle, isPanelStyle, panelStyleFromQuery, panelStyleToShow } from "../../editor/src/front-panel/panel-style.mjs";
 import { CAT, INV } from "../helpers.mjs";
 
 const PANEL_STYLES_DIRECTORY = new URL("../../editor/src/panel-styles/", import.meta.url);
@@ -68,17 +68,32 @@ function htmlRoots(html) {
   );
 }
 
-test("development starts in Old School and a release in Solder", () => {
-  assert.equal(chosenPanelStyleName(undefined, false), "old-school");
-  assert.equal(chosenPanelStyleName(undefined, true), "solder");
-  for (const name of ["plain", "solder", "solder-night", "gummy"]) assert.equal(chosenPanelStyleName(name, false), name);
+test("development starts in Old School, and a release in the featured style, or Solder when no joke is on", () => {
+  assert.equal(panelStyleToShow({ isPackaged: false }), "old-school");
+  assert.equal(panelStyleToShow({ isPackaged: true }), FEATURED_PANEL_STYLE ?? "solder");
+  assert.equal(FEATURED_PANEL_STYLE, "gummy", "the joke of 0.16: Gummy (DT-058, amended on 2026-12-10)");
+  assert.ok(isPanelStyle(FEATURED_PANEL_STYLE), "the featured style is one of the styles");
 });
 
-test("an unknown panel style is reported and the default is used", () => {
+test("a style chosen in Options wins over the default, and SOLDER_PANEL_STYLE over both", () => {
+  assert.equal(panelStyleToShow({ preference: "solder-night", isPackaged: true }), "solder-night");
+  assert.equal(panelStyleToShow({ preference: "plain", isPackaged: false }), "plain");
+  for (const name of Object.keys(PANEL_STYLES)) assert.equal(panelStyleToShow({ environmentValue: name, preference: "plain", isPackaged: true }), name);
+  assert.equal(panelStyleToShow({ preference: "neon", isPackaged: true }), defaultPanelStyle(true), "a style a newer Solder had is passed over");
+  assert.equal(panelStyleToShow({ preference: "toString", isPackaged: false }), "old-school", "only the styles themselves are names");
+});
+
+test("an unknown panel style in the environment is reported and the preference or the default is used", () => {
   const warnings = [];
-  assert.equal(chosenPanelStyleName("neon", true, (message) => warnings.push(message)), "solder");
-  assert.equal(warnings.length, 1);
+  const warn = (message) => warnings.push(message);
+  assert.equal(panelStyleToShow({ environmentValue: "neon", isPackaged: true, warn }), defaultPanelStyle(true));
+  assert.equal(panelStyleToShow({ environmentValue: "neon", preference: "plain", isPackaged: true, warn }), "plain");
+  assert.equal(warnings.length, 2);
   assert.match(warnings[0], /SOLDER_PANEL_STYLE=neon/);
+});
+
+test("every panel style has the name Options shows", () => {
+  for (const [name, { label }] of Object.entries(PANEL_STYLES)) assert.ok(typeof label === "string" && label.length > 0, name);
 });
 
 test("a window reads its style from its URL", () => {
@@ -188,9 +203,12 @@ const IMPORT_STATEMENT = /@import\s+"([^"]+)";/g;
 /** An animation of a style (`@keyframes name { 0% {…} … }`); its frames are not selectors. */
 const KEYFRAMES_BLOCK = /@keyframes\s+([\w-]+)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g;
 
+/** A font a style brings (`@font-face { font-family: "…"; src: url("…") … }`); it declares a face, not a rule. */
+const FONT_FACE_BLOCK = /@font-face\s*\{[^{}]*\}/g;
+
 test("every rule of every panel style lives under .sd-panel, so a panel style never touches the editor", () => {
   for (const sheet of readdirSync(PANEL_STYLES_DIRECTORY).filter((name) => name.endsWith(".css"))) {
-    const rules = readSheet(sheet).replace(IMPORT_STATEMENT, "").replace(KEYFRAMES_BLOCK, "");
+    const rules = readSheet(sheet).replace(IMPORT_STATEMENT, "").replace(KEYFRAMES_BLOCK, "").replace(FONT_FACE_BLOCK, "");
     const selectors = [...rules.matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap(([, list]) => selectorsOf(list));
     assert.deepEqual(selectors.filter((selector) => !selector.startsWith(".sd-panel")), [], sheet);
   }
@@ -201,6 +219,19 @@ test("a panel style's animations are named sd-…, so they never take the name o
     const names = [...readSheet(sheet).matchAll(KEYFRAMES_BLOCK)].map(([, name]) => name);
     assert.deepEqual(names.filter((name) => !name.startsWith("sd-")), [], sheet);
     assert.equal((readSheet(sheet).match(/@keyframes/g) ?? []).length, names.length, `${sheet}: every @keyframes is read whole`);
+  }
+});
+
+test("a panel style's fonts are named Solder …, go with it, and carry their licence", () => {
+  for (const sheet of readdirSync(PANEL_STYLES_DIRECTORY).filter((name) => name.endsWith(".css"))) {
+    for (const [face] of readSheet(sheet).matchAll(FONT_FACE_BLOCK)) {
+      const family = face.match(/font-family:\s*"([^"]+)"/)?.[1];
+      assert.match(family ?? "", /^Solder /, `${sheet}: a face named Solder … never takes the place of an installed font`);
+      const file = face.match(/url\("([^"]+)"\)/)?.[1];
+      assert.ok(file && !/^[a-z]+:|^\//.test(file), `${sheet}: ${family} comes from a file next to the sheet, never from the network`);
+      assert.ok(existsSync(new URL(file, PANEL_STYLES_DIRECTORY)), `${sheet}: ${file} exists`);
+      assert.ok(existsSync(new URL(file.replace(/\.\w+$/, "-OFL.txt"), PANEL_STYLES_DIRECTORY)), `${sheet}: ${file} has its licence next to it`);
+    }
   }
 });
 

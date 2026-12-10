@@ -104,6 +104,7 @@ const MENU_ACTIONS = {
   saveProject: () => solder?.project.save(),
   close: () => solder?.project.close(),
   exit: () => solder?.salir(),
+  options: () => solder?.options.open(),
   refreshDependencies: () => readDisk(),
   // The Files tab (files-view.mjs).
   showOtherView: () => show(Files.showOtherView(state)),

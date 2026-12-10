@@ -40,6 +40,8 @@ export const MENU_COMMANDS = Object.freeze({
   "save-project": "saveProject",
   "close-project": "close",
   exit: "exit",
+  // Tools ▸ Options...
+  options: "options",
   // Edit ▸ Remove From Project (and the same row of the item menus, by their last segment).
   "remove-from-project": "removeFromProject",
   // Window ▸ Show Other Project View (Ctrl+E): Items and Files, the selection carried over (reports/2026-11-22-files-tab.md Q3).

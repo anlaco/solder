@@ -257,8 +257,9 @@ test("the menu bar titles are drawn as done, not as holes", () => {
   assert.equal(titles.length, 8);
   for (const [, classes, name] of titles) assert.equal(classes.includes("hueco"), false, `${name} is not a hole`);
   assert.equal(INV.entrada("window.project-explorer.menu.tools").estado, "built");
-  // Their rows keep their own state: Tools ▸ Options... is still not built.
-  assert.equal(INV.resolver("window.project-explorer.menu.tools.options").estado, "todo");
+  // Their rows keep their own state: Tools ▸ Options... is built (options-dialog.test.mjs), Instrumentation is not.
+  assert.equal(INV.resolver("window.project-explorer.menu.tools.options").estado, "built");
+  assert.equal(INV.resolver("window.project-explorer.menu.tools.instrumentation").estado, "todo");
 });
 
 test("the Project Explorer runs the project commands from its menus, toolbar and the root's right-click menu", () => {

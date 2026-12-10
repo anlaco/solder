@@ -2,12 +2,10 @@
 // OVIs and projects (page-window.mjs), keeps the preference, moves every page when the switch is turned, and answers
 // the docked window's bar. main.mjs and project-manager.mjs ask it for pages instead of making BrowserWindows.
 
-import path from "node:path";
-import { readFile, writeFile } from "node:fs/promises";
 import { ipcMain, screen, webContents } from "electron";
 import { PageWindow, allPages, pageOfContents } from "./page-window.mjs";
 import { createDock } from "./dock-window.mjs";
-import { DEFAULT_SIZES, LAYOUTS, preferencesText, readPreferences } from "./dock-layout.mjs";
+import { DEFAULT_SIZES, LAYOUTS, layoutPreferencesFrom, layoutPreferencesOf } from "./dock-layout.mjs";
 
 /** How much of the work area a new docked window takes (a first version, DT-101 §5). */
 const DOCK_SHARE_OF_WORK_AREA = 0.9;
@@ -26,8 +24,8 @@ export const broadcast = (channel, ...values) => {
 };
 
 /**
- * `host`: `{ preferencesFile, backgroundColor, icon, webPreferences, tabLabel(id), closeOVI(id), exit() }`: where the
- * preference is kept, how the windows look, an OVI's tab text, closing an OVI as its Front Panel's close button does,
+ * `host`: `{ preferences, backgroundColor, icon, webPreferences, tabLabel(id), closeOVI(id), exit() }`: the application's
+ * preferences (preferences-file.mjs), where the layout is kept, how the windows look, an OVI's tab text, closing an OVI as its Front Panel's close button does,
  * and File ▸ Exit for the docked window's close button.
  */
 export function createLayoutManager(host) {
@@ -50,7 +48,7 @@ export function createLayoutManager(host) {
     onCloseWindow: host.exit,
   });
 
-  const savePreferences = () => writeFile(host.preferencesFile, preferencesText({ layout, dockSizes })).catch(() => {});
+  const savePreferences = () => host.preferences.update(layoutPreferencesOf({ layout, dockSizes }));
 
   const isDocked = () => layout === LAYOUTS.DOCKED;
 
@@ -63,7 +61,7 @@ export function createLayoutManager(host) {
   }
 
   async function setLayout(newLayout) {
-    layout = readPreferences(JSON.stringify({ layout: newLayout })).layout;
+    layout = layoutPreferencesFrom({ layout: newLayout }).layout;
     apply();
     broadcast("layout:changed", layout);
     await savePreferences();
@@ -105,9 +103,9 @@ export function createLayoutManager(host) {
   }
 
   return {
-    /** Reads the preference; called once at start-up, before any page is made. */
-    async load() {
-      const preferences = readPreferences(await readFile(host.preferencesFile, "utf8").catch(() => null));
+    /** Takes the preference from the preferences, already loaded; called once at start-up, before any page is made. */
+    load() {
+      const preferences = layoutPreferencesFrom(host.preferences.values());
       layout = preferences.layout;
       dockSizes = preferences.dockSizes;
       dock.setSizes(dockSizes);
@@ -120,4 +118,3 @@ export function createLayoutManager(host) {
   };
 }
 
-export const preferencesFileIn = (userDataFolder) => path.join(userDataFolder, "preferences.json");
