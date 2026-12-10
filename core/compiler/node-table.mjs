@@ -25,6 +25,7 @@ import { quotientAndRemainder, scaleByPowerOf2 } from "./nodes/integer-arithmeti
 import { joinNumbers, logicalShift, mantissaAndExponent, rotate, rotateWithCarry, splitNumber, swapBytes, swapWords } from "./nodes/data-manipulation.mjs";
 import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.mjs";
 import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.mjs";
+import { QUEUE_EMITTERS } from "./nodes/queues.mjs";
 import { i32Const, ins, localGet } from "./instructions.mjs";
 import { convertValue, isFloat, isSigned, narrowInteger, wasmTypeOf } from "./wasm-types.mjs";
 import { i32 } from "./linear-memory.mjs";
@@ -178,6 +179,7 @@ export const NODE_EMITTERS = {
     fileFunction(e, "read_text", [...optionalHandle(e, 0), ...fileInput(e, 1), ...e.entrada(2), i32Const(readMode(e)), i32Const(e.nodo.config?.["convert-eol"] ?? true ? 1 : 0)], ["refnum", "cell", "boolean", "error"]),
   "delete": (e) =>
     fileFunction(e, "delete", [...optionalHandle(e, 0), ...(e.cableada(1) ? e.entrada(1) : [i32Const(0)]), i32Const(e.cableada(1) ? 1 : 0), ...e.entrada(2), ...e.entrada(3)], ["cell", "boolean", "error"]),
+  ...QUEUE_EMITTERS,
   "get-file-size": (e) => fileFunction(e, "size", [...e.entrada(0), i32Const(e.logicalTIn(0) === PATH ? 1 : 0)], ["refnum", "size", "error"]),
   "write-delimited-spreadsheet-vi": writeDelimitedSpreadsheet,
   "read-delimited-spreadsheet-vi": readDelimitedSpreadsheet,

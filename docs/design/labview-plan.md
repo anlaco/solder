@@ -752,6 +752,11 @@ Find and Replace).
    (acquisition or control with polling loops) built and run as an application on both systems.*
 2. **Concurrency and events** (≈ 130). *Milestone: Core 2's lessons 1 to 3.*
    1. Queue Operations (9), then Notifier Operations, Occurrences, Semaphore, Rendezvous, Synchronize Data Flow.
+      *2026-12-10: Queue Operations brought forward to the release of 2026-12-11 (DT-129) and done: the nine functions,
+      computed in the module on the Run's queue table in Rust, waits parked in the scheduler (DT-130), measured in
+      LabVIEW (reports/2026-12-10-queue-terminals.md, -queue-behaviour.md), `test/core/queues.test.mjs`. Left: the race
+      of a timeout and the other side tested on the pool; queue refnum controls and constants; queues shared by two
+      Runs at once.*
    2. The Event Structure: panel events, timeout, Value Change; dynamic registration, user events, Flush Event Queue.
    3. Variant (To Variant, Variant To Data, attributes, Data Type Parsing); Map and Set.
    4. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.

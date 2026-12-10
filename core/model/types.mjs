@@ -78,6 +78,14 @@ export const esRefnum = (t) => !!t && typeof t === "object" && typeof t.refnum =
 export const strictRefnum = (className, dataType) => ({ refnum: className, ...(dataType !== undefined && { of: dataType }) });
 
 /**
+ * A queue refnum (DT-130): a strict refnum of class "Queue" whose data type is its element's, so two queues of different
+ * elements are different types (measured: "Wired refnums are of different types", reports/2026-12-10-queue-terminals.md).
+ */
+export const QUEUE_CLASS = "Queue";
+export const queueRefnum = (elementType) => strictRefnum(QUEUE_CLASS, elementType);
+export const isQueueRefnum = (t) => esRefnum(t) && t.refnum === QUEUE_CLASS;
+
+/**
  * El cluster de error de LabVIEW (DT-043): status, code y source, en ese orden.
  * En el catálogo, un puerto de tipo `"error"` es este cluster.
  */
@@ -182,6 +190,8 @@ export function nombre(t) {
   // Unverified: the name LabVIEW gives this type in a broken wire's explanation.
   if (t === FILE_REFNUM) return "file refnum";
   // A VI Server reference is named as LabVIEW's Context Help names its wire (measured, DT-090); the rest unverified.
+  // A queue's wire is "Queue Refnum" in Context Help, its element's type on the line below (measured, DT-130).
+  if (isQueueRefnum(t)) return "Queue Refnum";
   if (esRefnum(t)) return oviServerTypeName(t.refnum) ?? `${t.refnum} refnum`;
   if (esArray(t)) return `${dimensionsOf(t) > 1 ? `${dimensionsOf(t)}D ` : ""}array of ${nombre(t.array)}`;
   if (typeof t === "string") return NUMERICOS[t]?.abrev ?? t;

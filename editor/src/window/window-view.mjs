@@ -182,6 +182,10 @@ const REJILLAS = {
   "palette.functions.programming.file-io.advanced-file-functions": { columnas: 6, celdas: {} },
   "palette.functions.programming.file-io.advanced-file-functions.datalog": { columnas: 3, celdas: { "read-datalog": [1, 0] } },
   "palette.functions.programming.file-io.advanced-file-functions.packed-library": { columnas: 3, celdas: {} },
+  // Synchronization: 5 columns, Queue Operations in row 1, column 2 (reports/2026-12-10-queue-terminals.md §1); its other icons were not read.
+  "palette.functions.programming.synchronization": { columnas: 5, celdas: { "queue-operations": [0, 1] } },
+  // Queue Operations: 5 columns, nine functions; the second row has four (the same report).
+  "palette.functions.programming.synchronization.queue-operations": { columnas: 5, celdas: {} },
 };
 const REJILLA_POR_DEFECTO = { columnas: 6, celdas: {} };
 

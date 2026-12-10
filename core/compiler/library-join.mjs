@@ -9,7 +9,7 @@
 // decoder needs to know every instruction's immediates but not what it does.
 
 /** Where the library's static data starts: right after the scheduler's header (linear-memory.mjs), built in. */
-export const LIBRARY_BASE = 280;
+export const LIBRARY_BASE = 304;
 /** The stack each thread gets for the library the first time it calls into it. */
 export const LIBRARY_STACK_BYTES = 64 * 1024;
 

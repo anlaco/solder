@@ -5,6 +5,8 @@
 
 import { DEFAULT_PATTERN, cellRect } from "../../../core/model/connector.mjs";
 import { FILE_NODE_SIZE } from "../block-diagram/file-nodes.mjs";
+import { QUEUE_NODE_SIZE } from "../block-diagram/queue-nodes.mjs";
+import { queueGlyphs } from "./queue-glyphs.mjs";
 import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.mjs";
 import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.mjs";
 
@@ -2830,6 +2832,14 @@ for (const [block, icon] of Object.entries(FILE_NODE_ICONS)) {
   TAMANOS[block] = [FILE_NODE_SIZE, FILE_NODE_SIZE];
 }
 
+// The Queue Operations functions (DT-130): nine 32 x 32 nodes and their palette's folder, drawn in queue-glyphs.mjs.
+const QUEUE_GLYPHS = queueGlyphs({ svg, linea, caja, poligono, texto, ink: INK, paper: PAPER, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER });
+for (const [block, icon] of Object.entries(QUEUE_GLYPHS.functions)) {
+  FUNCIONES[block] = icon;
+  CAJAS[block] = [0, 0, QUEUE_NODE_SIZE * 1.5, QUEUE_NODE_SIZE * 1.5];
+  TAMANOS[block] = [QUEUE_NODE_SIZE, QUEUE_NODE_SIZE];
+}
+
 // The three constants in the palette: the box of a path in its colour with the two-box glyph; the empty and Not A Path ones
 // on the pale yellow of their diagram constants.
 const pathConstantIcon = (fill, inner) => svg48(caja(10, 14, 38, 34, fill, 3, PATH_COLOR) + inner);
@@ -2847,6 +2857,7 @@ Object.assign(SUBPALETAS, {
   "tdms-advanced-synchronous-i-o": fileFolder("SYNC"), "tdms-advanced-asynchronous-i-o": fileFolder("ASYNC"), "storage-dataplugin": fileFolder("DATA"),
   "advanced-storage": fileFolder("DATA+"), zip: fileFolder("ZIP"), xml: fileFolder("XML"), "labview-schema": fileFolder("SCHEMA"), "waveform-file-i-o": fileFolder("WFM"),
   "advanced-file-functions": fileFolder("ADV"), datalog: fileFolder("LOG"), "packed-library": fileFolder("PKG"),
+  "queue-operations": QUEUE_GLYPHS.folder,
 });
 
 // ——— The control refnum (DT-072 §2), drawn anew after reports/2026-11-03-control-references.md Q2 ———

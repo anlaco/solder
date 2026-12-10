@@ -177,3 +177,38 @@ function unflattenField(field, place, at, temporal) {
   const wasmType = wasmTypeOf(field.tipo);
   return [get(place), get(at), ins(`${wasmType}.load`), ins(`${wasmType}.store`, field.off), ...moveOn(at, [ins("i32.const", widthOf(wasmType))])];
 }
+
+/**
+ * Reads a list of flat values held by the string block of the cell at `cell` into the 1D array of type `arrayType` at
+ * the cell `target`, and leaves `target`: the list is the count (I32) and each element's flat form as a value of its own
+ * (a queue's elements, DT-130). It differs from an array's flat form only for elements narrower than their WebAssembly
+ * type (a Boolean, an I8 or I16), which an array holds narrow.
+ */
+export function unflattenListFrom(arrayType, cell, target, temporal) {
+  const element = arrayElement(arrayType.array);
+  const [at, place, count, data, elementPlace] = [temporal("i32"), temporal("i32"), temporal("i32"), temporal("i32"), temporal("i32")];
+  const readElement = element.ref
+    ? unflattenAt(arrayType.array, elementPlace, at, temporal)
+    : [get(elementPlace), get(at), ins(`${wasmTypeOf(arrayType.array)}.load`), ins(element.guarda), ...moveOn(at, [ins("i32.const", widthOf(wasmTypeOf(arrayType.array)))])];
+  return [
+    ins("i32.const", cell), ins("i32.load"), ins("i32.const", BLOCK_HEADER_BYTES), ins("i32.add"), set(at),
+    get(at), ins("i32.load"), set(count), ...moveOn(at, [ins("i32.const", SIZE_BYTES)]),
+    ins("i32.const", target), set(place),
+    ...reserveArrayAt(arrayType, [get(place)], [count], temporal), set(data),
+    ...eachElement(count, data, element.tam, elementPlace, temporal, readElement),
+    ins("i32.const", target),
+  ];
+}
+
+/** The flat form of the default value of `type`: zeros, an empty string, an empty array, a cluster of defaults. */
+export function defaultFlatBytes(type) {
+  if (type === "string") return new Uint8Array(SIZE_BYTES);
+  if (esArray(type)) return new Uint8Array(dimensionsOf(type) * SIZE_BYTES);
+  if (esCluster(type)) {
+    const fields = clusterLayout(type).campos.map((field) => (isByReference(field.tipo) ? defaultFlatBytes(field.tipo) : new Uint8Array(widthOf(wasmTypeOf(field.tipo)))));
+    const bytes = new Uint8Array(fields.reduce((total, field) => total + field.length, 0));
+    fields.reduce((offset, field) => (bytes.set(field, offset), offset + field.length), 0);
+    return bytes;
+  }
+  return new Uint8Array(widthOf(wasmTypeOf(type)));
+}

@@ -24,7 +24,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, esRefnum, strictRefnum, withoutOneDimension } from "./types.mjs";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.mjs";
 
 /**
  * The catalog of blocks, `docs/schema/blocks.json`, and of the Property Node's properties,
@@ -951,6 +951,8 @@ function sustituir(t, vars) {
     if ("marksWired" in t) return t.is;
     if ("ifWired" in t) return sustituir(vars[t.ifWired] ? t.then : t.else, vars);
     if ("var" in t) return vars[t.var];
+    // A queue's refnum, of the element type its variable holds (DT-130).
+    if ("queueOf" in t) return vars[t.queueOf] === undefined ? undefined : queueRefnum(vars[t.queueOf]);
     if ("clusterOf" in t) return vars[t.clusterOf];
     // An unwired Bundle's output: the cluster of its rows' types (DT-098).
     if ("rowsCluster" in t) return rowsClusterType(t.rowsCluster, vars);
@@ -1093,6 +1095,8 @@ function ligar(declarado, llega, vars) {
     if (fits && vars[declarado.spreadsheetArray] === undefined) vars[declarado.spreadsheetArray] = llega;
   } else if ("var" in declarado) {
     if (vars[declarado.var] === undefined) vars[declarado.var] = llega;
+  } else if ("queueOf" in declarado) {
+    if (isQueueRefnum(llega) && vars[declarado.queueOf] === undefined) vars[declarado.queueOf] = llega.of;
   } else if ("clusterOf" in declarado) {
     if (esCluster(llega) && vars[declarado.clusterOf] === undefined) vars[declarado.clusterOf] = llega;
   } else if ("array" in declarado && esArray(llega)) {

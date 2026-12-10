@@ -8,6 +8,10 @@ whose files keep opening, and stays a `0.x` (DT-048, DT-055). Until 1.0 every
 release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
+- **Queue Operations** (Programming ▸ Synchronization): Obtain Queue, Enqueue Element, Enqueue Element At Opposite End,
+  Lossy Enqueue Element, Dequeue Element, Preview Queue Element, Flush Queue, Get Queue Status and Release Queue, with
+  LabVIEW's timeouts, errors and named queues, for the producer/consumer pattern. Queues of any element type; a wait never
+  blocks a thread (DT-130, measured).
 
 - The editor runs OVIs on the wasmtime engine by default, the engine built applications will run on, so that faults of
   the engine are found while programming (DT-114). `--engine=v8` (or `SOLDER_ENGINE=v8`) runs them on V8 as before.

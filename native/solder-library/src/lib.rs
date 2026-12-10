@@ -16,6 +16,11 @@ pub mod format_into;
 pub mod math_exports;
 pub mod memory;
 pub mod paths;
+pub mod queue_table;
+#[cfg(target_arch = "wasm32")]
+pub mod queue_run;
+#[cfg(target_arch = "wasm32")]
+pub mod queue_exports;
 pub mod scan;
 pub mod spreadsheet;
 pub mod text;

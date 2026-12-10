@@ -21,6 +21,7 @@
 
 import { HEAP_LOCK, SCHEDULER } from "./linear-memory.mjs";
 import { loopBudgetFunctions } from "./loop-budget.mjs";
+import { queueWaitFunctions } from "./queue-waits.mjs";
 
 // ——— The header (offsets from SCHEDULER) ———
 export const HEADER = {
@@ -51,9 +52,11 @@ export const HEADER = {
   clockOrigin: 104, virtualNow: 112, // F64s: the clock of Rust's `tiempo` (DT-116 §10, run-clock.mjs, clocks.rs)
   callChain: 124, // the call chain's table, for the sources of errors raised inside the module (call-chain.mjs)
   randomState: 128, // I64: Random Number's state, seeded by the host (DT-120 §3, numeric-functions.mjs)
+  // The Run's queues (DT-130, queue_run.rs, queue-waits.mjs): their lock and table, the Run's number, tickets, waits.
+  queueLock: 136, queueTable: 140, runGeneration: 144, waitTicket: 148, queueWaits: 152,
 };
 /** The header's bytes: from SCHEDULER up to the runtime library's static data (library-join.mjs, LIBRARY_BASE). */
-export const HEADER_BYTES = 136;
+export const HEADER_BYTES = 160;
 
 
 // ——— A clump's record ———
@@ -73,6 +76,7 @@ export const CLUMP = {
   iterations: 56,
   lock: 60, // the index of the subOVI lock it waits for
   started: 64,
+  ticket: 68, // the ticket of the queue wait it is parked in, 0 when none (queue-waits.mjs)
 };
 
 export const GROUP_BYTES = 16;
@@ -88,7 +92,7 @@ const DEQUE_HEADER_BYTES = 16;
 const DEQUE = { top: 0, bottom: 8 };
 
 export const STATE = { idle: 0, ready: 1, running: 2, parked: 3, wakePending: 4, ended: 5 };
-export const PARK_KIND = { none: 0, yield: 1, timer: 2, lock: 3, join: 4, external: 5 };
+export const PARK_KIND = { none: 0, yield: 1, timer: 2, lock: 3, join: 4, external: 5, queue: 6 };
 /** What `run_thread` returns: the state of the Run when it is over, or how the call ended. */
 export const RUN_STATUS = { running: 0, done: 1, aborted: 2, deadlock: 3, stepped: 4, idle: 5 };
 
@@ -353,6 +357,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }) {
       ...readHeader("timerCount"), set(2),
       ...ifThen([get(2), ins("i32.eqz"), k(0), call("timer_entry"), ins("f64.load", TIMER.deadline), get(0), ins("f64.gt"), ins("i32.or")], [k(header("timerLock")), call("unlock"), k(NONE), ins("return")]),
       k(0), call("timer_entry"), ins("i32.load", TIMER.clump), set(1),
+      get(1), call("claim_timed_out"),
       get(2), k(1), ins("i32.sub"), set(2),
       ...storeHeader("timerCount", [get(2)]),
       k(0), call("timer_entry"), get(2), call("timer_entry"), k(TIMER_BYTES), ins("memory.copy"),
@@ -379,6 +384,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }) {
       get(0),
     ]),
 
+    ...queueWaitFunctions({ fn, call, clump: CLUMP, timer: TIMER, timerBytes: TIMER_BYTES, header, currentClump, currentThread, park, parkKind: PARK_KIND.queue }),
     // ——— What a clump calls to park ———
     ...loopBudgetFunctions({ fn, call, clumpFields: CLUMP, currentRecord: recordOf(currentClump), abortRequested: loadHeader("abort"), onVirtualHost, parkToYield: park(PARK_KIND.yield) }),
     // wait(ms) → the millisecond timer when it resumes: Wait (ms).
@@ -488,7 +494,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }) {
     // stuck() → whether the clumps still alive can never be woken: nothing runs, is ready or has a
     // timer, and nobody outside is expected to answer (issue #1 would have ended here, not hung).
     fn("stuck", [], ["i32"], ["i32"], [
-      ...ifThen([...loadHeader("liveClumps"), ins("i32.eqz"), ...loadHeader("runningClumps"), ins("i32.or"), ...loadHeader("timerCount"), ins("i32.or"), ...loadHeader("externalWaits"), ins("i32.or")], [k(0), ins("return")]),
+      ...ifThen([...loadHeader("liveClumps"), ins("i32.eqz"), ...loadHeader("runningClumps"), ins("i32.or"), ...loadHeader("timerCount"), ins("i32.or"), ...loadHeader("externalWaits"), ins("i32.or"), ...loadHeader("queueWaits"), ins("i32.or")], [k(0), ins("return")]),
       ...forEach(0, [k(0)], [...readHeader("threads"), k(1), ins("i32.add")], [
         ...ifThen([get(0), call("deque"), ins("i64.atomic.load", DEQUE.top), get(0), call("deque"), ins("i64.atomic.load", DEQUE.bottom), ins("i64.lt_s")], [k(0), ins("return")]),
       ]),
@@ -511,7 +517,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }) {
       call("ahora"), set(4),
       ins("block"), ins("loop"),
       get(4), call("timer_pop_due"), tee(2), k(0), ins("i32.lt_s"), ins("br_if", 1),
-      get(0), get(2), k(0), call("make_ready"), ins("br", 0),
+      get(0), get(2), get(2), call("clump_record"), ins("i32.load", CLUMP.wakeValue), call("make_ready"), ins("br", 0), // a timed-out queue wait's value
       ins("end"), ins("end"),
       get(0), call("take"), tee(2), k(0), ins("i32.ge_s"),
       ins("if"),
@@ -544,8 +550,9 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }) {
     fn("prepare_run", ["i32", "f64"], [], ["i32", "i32", "i32"], [
       k(0), k(0), ins("i32.store", HEAP_LOCK),
       ...ifThen(onVirtualHost, [ins("f64.const", 0), set(1)]),
-      ...["abort", "runState", "liveClumps", "externalWaits", "workEpoch", "idleThreads", "timerLock", "timerCount", "timerSequence", "subOVILockLock", "oneClumpAtATime", "runningClumps"].flatMap((field) => storeHeader(field, [k(0)])),
+      ...["abort", "runState", "liveClumps", "externalWaits", "workEpoch", "idleThreads", "timerLock", "timerCount", "timerSequence", "subOVILockLock", "oneClumpAtATime", "runningClumps", "queueLock", "queueWaits"].flatMap((field) => storeHeader(field, [k(0)])),
       ...storeHeader("threads", [get(0)]),
+      ...addHeader("runGeneration", 1), ins("drop"),
       // One deque per thread and one for the coordinator; kept with the memory for the next Run.
       get(0), k(1), ins("i32.add"), set(2),
       ...ifThen([...readHeader("dequesAllocated"), get(2), ins("i32.lt_s")], [
@@ -571,7 +578,7 @@ export const SCHEDULER_FUNCTION_NAMES = schedulerFunctions({ functionIndex: () =
 /** The functions JavaScript calls. */
 export const SCHEDULER_EXPORTS = ["prepare_run", "run_thread", "next_deadline", "park_external", "wake_external", "request_abort", "set_one_at_a_time"];
 /** What a clump calls to park; each answers through `resumeValue` (stackless.mjs). */
-export const SCHEDULER_PARK_PRIMITIVES = ["yield_point", "wait", "wait_multiple", "run_plan", "enter_subvi"];
+export const SCHEDULER_PARK_PRIMITIVES = ["yield_point", "wait", "wait_multiple", "run_plan", "enter_subvi", "park_queue"];
 
 /**
  * The scheduler's tables for one module: `clumps` in id order, each `{ group, deps: [ids] }` with

@@ -6927,3 +6927,86 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
 - Whether WebAssembly's own async (the component model's) replaces the queue some day: not stable now, and it does not
   fit a memory shared by the pool's threads.
 
+
+## DT-129
+
+**While Solder grows, every release brings something new: at least one node or piece of LabVIEW, preferably pulled
+forward from a later phase of [DT-105](#dt-105) because it helps people now and shows how fast Solder moves, even when it
+does not fit the phases' order. A release with only fixes is the exception (a serious fix that goes out at once,
+[DT-057](#dt-057) §7).**
+
+- **Status:** Accepted on 2026-12-10 by the developer ("las releases … siempre vengan con algo nuevo no solo mejoras …
+  algo en la fase 2 pero ahora puede ayudar a gente y crear impacto … lo atraemos a ya aunque no case con el plan"; and,
+  for the release of 2026-12-11, "vale las colas"). Amends [DT-105](#dt-105) (its order still rules the rest of the
+  work) and [DT-062](#dt-062)'s "When to publish" for MINOR releases.
+- **Why:** a release is what users see of Solder. Fixes and internal work (the engine in Rust, DT-128) matter but do not
+  show growth; a function a LabVIEW programmer uses every day does.
+
+### Decision
+
+1. **Before each MINOR release** the main session proposes one or two candidates from later phases: much used in real
+   LabVIEW programs, doable before the date, and measurable in LabVIEW first. The developer picks.
+2. **The rules do not bend for it:** measured in LabVIEW before it is written (rule 2), tests green, nothing released
+   that may give a wrong result. A candidate that is not solid by the date stays out and the fallback goes in.
+3. **What is pulled forward is marked in the plan** at its phase ("brought forward to release X") so the phase knows it
+   is done.
+4. **First case, release of 2026-12-11:** Queue Operations (phase 2, step 1), the base of the producer/consumer pattern;
+   the user dialogs (One, Two and Three Button Dialog) were the fallback.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| Each MINOR release after 2026-12-10 brings something new | The CHANGELOG's section of the release lists a new function or piece of LabVIEW | Not checkable by a test; read at each release |
+
+## DT-130
+
+**LabVIEW's queues live inside the compiled module: a queue refnum is a handle into a table of queues in the Run's
+memory, kept by Solder's runtime library in Rust; an element is stored as its flat bytes, so a queue holds any type; a
+Dequeue on an empty queue or an Enqueue on a full one parks its clump in the scheduler, woken by the other side or by
+its timeout. Named queues are shared by every OVI of one Run.**
+
+- **Status:** Accepted on 2026-12-10 by the developer ("Sí, apruébalo"), to the main session's proposal; brought forward
+  from phase 2 for the release of 2026-12-11 ([DT-129](#dt-129)). Applies [DT-120](#dt-120) (computing stays inside the
+  module) and [DT-121](#dt-121) (the runtime library in Rust).
+- **Why:** a queue is pure computing on the Run's memory, so nothing of it leaves the module (DT-120): the same code
+  serves the editor, the browser and built applications, with no call to the host per element. Flat values
+  (`core/compiler/flat-values.mjs`) already give every type's bytes. Parking in the scheduler is how every other wait of
+  a clump works (subOVI locks, timers), so a queue wait never blocks a thread of the pool.
+
+### Decision
+
+1. **The table of queues** is in the Run's memory, behind one lock of the scheduler's kind, so the threads of a pool
+   share it safely. A refnum is an index with a generation, so a released queue's refnum is invalid, never another
+   queue's.
+2. **Elements** are flat bytes in blocks of the module's own (`redimensionar`), in a ring per queue; Obtain Queue's
+   element data type fixes the type of the refnum's wire and of Dequeue's element.
+3. **Waits:** a waiter record per parked clump (Dequeue/Preview on empty, Enqueue on full), with its deadline in the
+   scheduler's timer heap; whichever comes first (the other side or the timeout) wins the waiter by an atomic exchange,
+   so a clump is woken exactly once.
+4. **Names:** a named queue is found by name in the Run's table; an unnamed one is never found. Sharing a named queue
+   between two OVIs run at the same time (two top-level Runs) is not built yet (Open).
+5. **The nine functions** of the palette, with LabVIEW's terminals, defaults, errors and behaviour as measured
+   (labview-captures/reports/2026-12-10-queue-terminals.md, -queue-behaviour.md). Tested with numbers and strings; clusters,
+   arrays, paths and refnums go through the same flat form, not yet tested as elements (**unverified**).
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| Each function behaves as measured in LabVIEW: order, opposite end, timeouts, full and lossy, status, preview, released and unknown refnums (error 1, timed out TRUE), error in (Release still destroys), named queues (two refnums, 1100, 1094), size 0 (1548), a waiter released (1122) | `test/core/queues.test.mjs`, on V8 and wasmtime, one thread and a pool; `native/solder-library/src/queue_table_tests.rs` | In use since 2026-12-10, measured the same day (reports/2026-12-10-queue-terminals.md, -queue-behaviour.md) |
+| No element is lost or duplicated between a producer and a consumer on two threads | `test/core/queues.test.mjs`: 2000 elements through a queue of size 1, every one once and in order, on a pool | In use since 2026-12-10 |
+| A waiting Dequeue is handed the element enqueued later | the same file (planted: an Enqueue that does not serve its waiters, the test hangs and fails) | In use since 2026-12-10 |
+| A timed-out wait is claimed by its timer | the same file (planted: a timer that never claims, two tests fail) | In use since 2026-12-10 |
+| A clump is woken exactly once when its timeout and the other side race | — | **Unverified**: argued (both claims under the timers' lock), no test that races them on the pool yet |
+
+**Measured and built as LabVIEW:** a queue ends with the Run that obtained it, named ones too (measured: a refnum or a name
+from an earlier VI is invalid); the table of the last Run is let go by the first queue function of the next (the memory
+is kept between Runs). An invalid refnum reports max queue size 0; an unlimited queue -1; a negative size is no limit,
+reported as given. The memory map moved: the scheduler's header grew to 160 bytes for the queues, and the runtime
+library's static data now starts at 304.
+
+### Open
+
+- Named queues shared across two Runs at once (LabVIEW shares them within an application instance).
+- A queue refnum control, indicator and constant on the panel and diagram.

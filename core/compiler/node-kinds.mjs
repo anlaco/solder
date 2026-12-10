@@ -12,7 +12,7 @@ export const VISA_FUNCTIONS = new Set(["visa-open", "visa-write", "visa-read", "
 /** The file functions (DT-067): each waits for the disk, served by the same I/O as VISA. */
 export const FILE_FUNCTIONS = new Set(["open-create-replace-file", "close-file", "write-to-text-file", "read-from-text-file", "get-file-size", "delete", "write-delimited-spreadsheet-vi", "read-delimited-spreadsheet-vi", "file-dialog"]);
 /** The nodes that take time: each runs in its own clump and yields while it waits. */
-export const LARGOS = new Set(["wait-ms", "wait-until-next-ms-multiple", "time-delay", "simple-error-handler", "property-node", "call-library", "global-variable", ...VISA_FUNCTIONS, ...FILE_FUNCTIONS]);
+export const LARGOS = new Set(["wait-ms", "wait-until-next-ms-multiple", "time-delay", "simple-error-handler", "property-node", "call-library", "global-variable", ...VISA_FUNCTIONS, ...FILE_FUNCTIONS, "enqueue-element", "enqueue-element-at-opposite-end", "dequeue-element", "preview-queue-element"]);
 
 
 export const PANEL_CONTROLS = ["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control"];

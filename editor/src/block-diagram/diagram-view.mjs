@@ -31,6 +31,7 @@ import { localVariableBody } from "./local-variable-view.mjs";
 import * as GV from "./global-variable-geometry.mjs";
 import { globalVariableBody } from "./global-variable-view.mjs";
 import * as FileNodes from "./file-nodes.mjs";
+import * as QueueNodes from "./queue-nodes.mjs";
 import * as ExpressNodes from "./express-nodes.mjs";
 import * as SpreadsheetNodes from "./spreadsheet-nodes.mjs";
 import * as PolymorphicNodes from "./polymorphic-nodes.mjs";
@@ -619,6 +620,7 @@ export function caja(n, ctx, edicion, g) {
   if (CR.isControlReference(n)) return { x: n.x, y: n.y, ...CR.referenceSize(n, ctx.medir) };
   if (VSR.isOviServerReference(n)) return { x: n.x, y: n.y, ...VSR.size(n, ctx.medir) };
   if (FileNodes.isFileNode(n)) return { x: n.x, y: n.y, ...FileNodes.fileNodeSize() };
+  if (QueueNodes.isQueueNode(n)) return { x: n.x, y: n.y, ...QueueNodes.queueNodeSize() };
   if (SpreadsheetNodes.isSpreadsheetNode(n)) return { x: n.x, y: n.y, ...SpreadsheetNodes.spreadsheetNodeSize() };
   if (esExpresion(n)) {
     const M = MEDIDAS_EXPRESION;
@@ -746,6 +748,7 @@ export function terminales(n, ctx, edicion, g) {
   if (CR.isControlReference(n)) return CR.referenceTerminals(n, k);
   if (VSR.isOviServerReference(n)) return VSR.terminals(n, k);
   if (FileNodes.isFileNode(n)) return FileNodes.fileNodeTerminals(n, k, ctx.cat);
+  if (QueueNodes.isQueueNode(n)) return QueueNodes.queueNodeTerminals(n, k, ctx.cat);
   if (SpreadsheetNodes.isSpreadsheetNode(n)) return SpreadsheetNodes.spreadsheetNodeTerminals(n, k, ctx.cat);
   const { in: ins, out: outs } = ctx.cat.puertos(n);
   const anchoZona = terminalZoneWidth(n, k, ctx, ins, outs);

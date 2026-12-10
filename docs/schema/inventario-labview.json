@@ -9904,10 +9904,104 @@
     {
       "id": "palette.functions.programming.synchronization",
       "etiqueta": "Synchronization",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the Synchronization palette opens and holds Queue Operations in its first row, second column",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.thumbtack",
+      "etiqueta": "Thumbtack",
       "estado": "todo",
-      "labview": "Synchronising parallel tasks and passing data between them.",
-      "necesita": "bloques",
-      "captura": "paletas/functions-programming.png"
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations",
+      "etiqueta": "Queue Operations",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the Queue Operations palette has LabVIEW's two rows of five and four, with the names that were measured",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.thumbtack",
+      "etiqueta": "Thumbtack",
+      "estado": "todo",
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.obtain-queue",
+      "etiqueta": "Obtain Queue",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
+      "bloque": "obtain-queue",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.enqueue-element",
+      "etiqueta": "Enqueue Element",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
+      "bloque": "enqueue-element",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.preview-queue-element",
+      "etiqueta": "Preview Queue Element",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
+      "bloque": "preview-queue-element",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.get-queue-status",
+      "etiqueta": "Get Queue Status",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
+      "bloque": "get-queue-status",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.release-queue",
+      "etiqueta": "Release Queue",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
+      "bloque": "release-queue",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.lossy-enqueue-element",
+      "etiqueta": "Lossy Enqueue Element",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
+      "bloque": "lossy-enqueue-element",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.enqueue-element-at-opposite-end",
+      "etiqueta": "Enqueue Element At Opposite End",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
+      "bloque": "enqueue-element-at-opposite-end",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.dequeue-element",
+      "etiqueta": "Dequeue Element",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
+      "bloque": "dequeue-element",
+      "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.queue-operations.flush-queue",
+      "etiqueta": "Flush Queue",
+      "estado": "built",
+      "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
+      "bloque": "flush-queue",
+      "captura": "queues/palette.png"
     },
     {
       "id": "palette.functions.programming.graphics-and-sound",

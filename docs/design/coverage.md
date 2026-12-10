@@ -31,8 +31,8 @@
 | SubOVIs, libraries and projects | 8 / 22 (36 %) | `████░░░░░░` |
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 14 / 30 (47 %) | `█████░░░░░` |
-| Functions palette | 217 / 563 (39 %) | `████░░░░░░` |
+| Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
+| Functions palette | 226 / 572 (40 %) | `████░░░░░░` |
 | Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 230 / 669 (34 %) | `███░░░░░░░` |
 | Right-click menus | 804 / 2837 (28 %) | `███░░░░░░░` |
@@ -252,7 +252,8 @@
 - [x] DAQ plugin OVIs, start triggers: Start Trigger (None, Digital Edge) in a polymorphic DAQ Trigger, on the palette (DT-087, 2026-11-15)
 - [ ] TCP functions (in the catalog; not compiled yet)
 - [ ] UDP
-- [ ] Queues, notifiers, semaphores and rendezvous
+- [x] Queue Operations, the nine functions (DT-130, brought forward on 2026-12-10, DT-129)
+- [ ] Notifiers, semaphores, rendezvous and occurrences
 - [ ] Channel wires
 - [ ] Network streams and shared variables
 - [ ] HTTP client and web services
@@ -286,7 +287,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ File I/O | 19 / 135 (14 %) | `█░░░░░░░░░` |
 | Programming ▸ Timing | 4 / 15 (27 %) | `███░░░░░░░` |
 | Programming ▸ Dialog & User Interface | 5 / 23 (22 %) | `██░░░░░░░░` |
-| Programming ▸ Synchronization | not captured yet | |
+| Programming ▸ Synchronization | 9 / 9 (100 %) | `██████████` |
 | Programming ▸ Graphics & Sound | not captured yet | |
 | Programming ▸ Application Control | 1 / 25 (4 %) | `░░░░░░░░░░` |
 | Programming ▸ Report Generation | not captured yet | |
