@@ -198,6 +198,14 @@ loose. See §5.4.)*
   adds an elbow. Elbows are presentation layer (rule 25) and are kept when
   moving the nodes.
 
+- **Moving a node** (measured on 2026-12-10, `labview-captures/reports/2026-12-10-wire-move.md`): the wires follow live
+  during the drag. A wire keeps its bends while they still lead the right way, so only the segment next to the moved
+  node stretches; a bend left behind its source, or past its sink, is redone as the automatic route; the automatic route
+  of a wire whose sink is behind its source leaves 7 px, goes 5 px outside the sink's node (above it when the source is
+  level with or above its centre) and enters from 5 px left of the sink. Wires pass behind node icons: nothing is
+  avoided. Tests: `test/editor/wire-reroute.test.mjs`. **Unverified:** the Add's lower input entered by a vertical, the
+  jog at the midpoint when a level wire becomes uneven, the end of a backward route hidden behind the sink's icon.
+
 ### 5.5 Typing into a constant
 
 Double-click on a numeric constant: the text comes out selected and what is typed

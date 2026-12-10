@@ -1,13 +1,17 @@
 // Solder's docked view (DT-101): where each page goes in the docked window, which OVI tab is active, and the preference
 // that says which view is on. Pure: dock-window.mjs applies it to Electron's views.
 
+import { DEFAULT_EXPLORER_WIDTH, DEFAULT_SIZES, SPLITTER_THICKNESS, horizontalLayout, sanitizeSizes } from "./dock-sizes.mjs";
+
+export { DEFAULT_SIZES, DIVIDERS, SPLITTER_THICKNESS } from "./dock-sizes.mjs";
+
 /** The two layouts: LabVIEW's floating windows, and Solder's docked window. */
 export const LAYOUTS = Object.freeze({ FLOATING: "floating", DOCKED: "docked" });
 export const FRONT_PANEL = "front-panel";
 export const BLOCK_DIAGRAM = "block-diagram";
 
-/** The Project Explorer's column on the left and the bar of tabs above the middle: a first version (DT-101 §5). */
-export const LEFT_COLUMN_WIDTH = 300;
+/** The explorer's first width, and the bar of tabs above the middle (DT-101 §5); the width is now dragged (dock-sizes.mjs). */
+export const LEFT_COLUMN_WIDTH = DEFAULT_EXPLORER_WIDTH;
 export const TAB_BAR_HEIGHT = 32;
 /** The one toolbar row across the top, under the native menu bar (DT-101 §7): room for LabVIEW's 22 px buttons and the icons. */
 export const TOOLBAR_HEIGHT = 36;
@@ -16,24 +20,28 @@ export const TOOLBAR_HEIGHT = 36;
  * The rectangles of the docked window's parts, in its content area of `width` × `height`: the toolbar row across the top,
  * the explorer under it on the left (null when no project is open), the bar of tabs, and the Front Panel and Block
  * Diagram of the active OVI. Unsplit, both take the whole middle and only one is shown; split (Ctrl+T), the Front Panel
- * takes the left half and the Block Diagram the right.
+ * takes the left part and the Block Diagram the right. `sizes` (dock-sizes.mjs) say how wide each is; a strip of
+ * SPLITTER_THICKNESS is left between parts, and `splitters` gives its rectangle (null where there is no division).
  */
-export function dockBounds({ width, height }, { hasExplorer, split }) {
-  const left = hasExplorer ? Math.min(LEFT_COLUMN_WIDTH, Math.floor(width / 2)) : 0;
-  const middleWidth = Math.max(0, width - left);
+export function dockBounds({ width, height }, { hasExplorer, split, sizes = DEFAULT_SIZES }) {
+  const columns = horizontalLayout(width, { hasExplorer, split }, sizes);
   const belowToolbar = Math.max(0, height - TOOLBAR_HEIGHT);
+  const middleTop = TOOLBAR_HEIGHT + TAB_BAR_HEIGHT;
+  const middleHeight = Math.max(0, belowToolbar - TAB_BAR_HEIGHT);
   const toolbar = { x: 0, y: 0, width, height: TOOLBAR_HEIGHT };
-  const explorer = hasExplorer ? { x: 0, y: TOOLBAR_HEIGHT, width: left, height: belowToolbar } : null;
-  const tabBar = { x: left, y: TOOLBAR_HEIGHT, width: middleWidth, height: TAB_BAR_HEIGHT };
-  const middle = { x: left, y: TOOLBAR_HEIGHT + TAB_BAR_HEIGHT, width: middleWidth, height: Math.max(0, belowToolbar - TAB_BAR_HEIGHT) };
-  if (!split) return { toolbar, explorer, tabBar, [FRONT_PANEL]: middle, [BLOCK_DIAGRAM]: middle };
-  const half = Math.floor(middleWidth / 2);
+  const explorer = hasExplorer ? { x: 0, y: TOOLBAR_HEIGHT, width: columns.explorerWidth, height: belowToolbar } : null;
+  const tabBar = { x: columns.middleX, y: TOOLBAR_HEIGHT, width: columns.middleWidth, height: TAB_BAR_HEIGHT };
+  const middle = { x: columns.middleX, y: middleTop, width: columns.middleWidth, height: middleHeight };
+  const explorerSplitter = hasExplorer ? { x: columns.explorerWidth, y: TOOLBAR_HEIGHT, width: SPLITTER_THICKNESS, height: belowToolbar } : null;
+  if (!split) return { toolbar, explorer, tabBar, [FRONT_PANEL]: middle, [BLOCK_DIAGRAM]: middle, splitters: { explorer: explorerSplitter, panes: null } };
+  const secondX = columns.middleX + columns.firstPaneWidth + SPLITTER_THICKNESS;
   return {
     toolbar,
     explorer,
     tabBar,
-    [FRONT_PANEL]: { ...middle, width: half },
-    [BLOCK_DIAGRAM]: { ...middle, x: left + half, width: middleWidth - half },
+    [FRONT_PANEL]: { ...middle, width: columns.firstPaneWidth },
+    [BLOCK_DIAGRAM]: { ...middle, x: secondX, width: Math.max(0, columns.middleX + columns.middleWidth - secondX) },
+    splitters: { explorer: explorerSplitter, panes: { x: secondX - SPLITTER_THICKNESS, y: middleTop, width: SPLITTER_THICKNESS, height: middleHeight } },
   };
 }
 
@@ -84,7 +92,7 @@ export function isOnScreen(dock, id, kind) {
   return dock.split || dock.shown[id] === kind;
 }
 
-/** The application's preferences file, read: the layout, floating unless the file says docked. */
+/** The application's preferences file, read: the layout, floating unless the file says docked, and the docked sizes. */
 export function readPreferences(text) {
   let file = null;
   try {
@@ -92,7 +100,11 @@ export function readPreferences(text) {
   } catch {
     file = null;
   }
-  return { layout: file?.layout === LAYOUTS.DOCKED ? LAYOUTS.DOCKED : LAYOUTS.FLOATING };
+  return { layout: file?.layout === LAYOUTS.DOCKED ? LAYOUTS.DOCKED : LAYOUTS.FLOATING, dockSizes: sanitizeSizes(file?.dockSizes) };
 }
 
-export const preferencesText = (preferences) => `${JSON.stringify({ layout: preferences.layout }, null, 2)}\n`;
+/** What is written back: the layout and the sizes, the ones an older file lacked being the defaults. */
+export function preferencesText(preferences) {
+  const { layout, dockSizes } = preferences;
+  return `${JSON.stringify({ layout, dockSizes: sanitizeSizes(dockSizes) }, null, 2)}\n`;
+}

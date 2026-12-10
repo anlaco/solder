@@ -8,6 +8,7 @@
 
 import { alojar, borrarConCables, copyableIds } from "./diagram-editing.mjs";
 import { caja } from "./diagram-view.mjs";
+import { settleInRegions } from "./context-region-editing.mjs";
 import { copyFragment, pasteFragment } from "../../../core/model/clipboard.mjs";
 import { REPEATED_PASTE_STEP, remember, repeatCount } from "../common/paste-memory.mjs";
 import { placePastedPanelObjects } from "./terminal-creation.mjs";
@@ -56,8 +57,7 @@ export function pasteAt(d, ctx, fragment, pointer, memory) {
   const pasted = pasteFragment(d.g, fragment, { dx, dy, panelDx: 0, panelDy: 0 });
   const newIds = pasted.g.nodos.filter((n) => !before.has(n.id)).map((n) => n.id);
   const withPanelObjects = placePastedPanelObjects(pasted.g, ctx, newIds, ctx.panelSize);
-  return {
-    d: { ...d, g: alojar(withPanelObjects, ctx, pasted.ids), seleccion: pasted.ids, accion: null, edicion: null, menu: null, aviso: null },
-    memory: remember(pointer, count),
-  };
+  const placed = { ...d, g: alojar(withPanelObjects, ctx, pasted.ids), seleccion: pasted.ids, accion: null, edicion: null, menu: null, aviso: null };
+  // Pasted into a fixed Context Region that cannot hold it, the paste is refused and nothing changes (context-region-editing.mjs).
+  return { d: settleInRegions(placed, ctx, pasted.ids, d.g, pointer), memory: remember(pointer, count) };
 }

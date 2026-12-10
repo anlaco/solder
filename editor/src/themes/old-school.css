@@ -472,3 +472,15 @@
   --getting-started-link-text: #499146;
   --getting-started-pin: #6b6b6b;
 }
+
+/* Context Regions (DT-131), Solder's own and behind Experimental: a pale frame with a title bar, and the red tag that marks
+   what is not LabVIEW's. */
+:root {
+  --context-region-fill: rgba(60, 100, 168, 0.06);
+  --context-region-border: rgba(60, 100, 168, 0.6);
+  --context-region-title-fill: rgba(60, 100, 168, 0.16);
+  --context-region-text: #274a82;
+  --context-region-selected-border: #3c64a8;
+  --context-region-badge-fill: #fff;
+  --experimental-tag: #d40000;
+}

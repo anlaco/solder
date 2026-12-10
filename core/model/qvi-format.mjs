@@ -21,16 +21,18 @@ import { CONDITION_PORT, isConditionalTunnel } from "./loop-tunnels.mjs";
 import { ambitoDe, crearEstructura, crearNodo, esSuelto, marcoDe, nuevo, setConditionalTerminal } from "./graph.mjs";
 import { DEFAULT_PATTERN } from "./connector-patterns.mjs";
 import { FREE_LABEL, isFreeLabel } from "./free-label.mjs";
+import { isContextRegion } from "./context-region.mjs";
+import { joinedTo, membershipFromLayout, regionsFromFile, regionsToFile, withMembershipInLayout } from "./context-region-file.mjs";
 import { storedClusterConfig, withDerivedCluster } from "./user-cluster.mjs";
 import { putOviComments, separateOviComments, withOviComments } from "./ovi-comments.mjs";
 import { checkScalarValue, valueFromFile, valueToFile } from "./constant-values.mjs";
 import { fileJsonText, parseFileJson } from "./file-json.mjs";
 
 /** A free label in the file: where it is, its text, its structure and frame, and its size once it was resized. */
-const freeLabelToFile = (n, place, inside, frame) => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto });
+const freeLabelToFile = (n, place, inside, frame, region) => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto, region });
 const freeLabelSize = (label) => (label.width === undefined ? undefined : limpio({ ancho: label.width, alto: label.height }));
 
-export const VERSION = 13;
+export const VERSION = 14;
 
 /** Solder's own numbering of 4-2-2-4's cells in version 1: 0–3 the left column down, 4–7 the middle, 8–11 the right column down. */
 const VERSION_1_PATTERN = "4-2-2-4";
@@ -115,12 +117,15 @@ const withGlobalsVersion = (vi) => ({ ...vi, solder: 12 });
  */
 const withConditionalForLoopsVersion = (vi) => ({ ...vi, solder: 13 });
 
+/** Version 13 → 14 (DT-131): `layout.context-regions` and a member's `region` may name Context Regions. Optional too. */
+const withContextRegionsVersion = (vi) => ({ ...vi, solder: 14 });
+
 /**
  * The format is frozen from 0.4.0-beta on (DT-055, spec/02 §4.1): a change to it raises VERSION and adds here the
  * function that turns a file of the version before into one of the new version, so every file a released Solder
  * saved still opens. `MIGRATIONS[n - 1]` migrates version n to n + 1.
  */
-export const MIGRATIONS = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion];
+export const MIGRATIONS = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion];
 
 /** A file of an older version brought up to `version`, one migration after another. */
 export function migrar(vi, migrations = MIGRATIONS, version = VERSION) {
@@ -216,9 +221,10 @@ export function escribir(g, cat) {
   for (const n of g.nodos) {
     if (isFreeLabel(n)) {
       if (n.panel) freeLabels.panel.push(freeLabelToFile(n, n.panel));
-      else freeLabels.diagram.push(freeLabelToFile(n, n, porId.get(n.dentro)?.name, n.marco));
+      else freeLabels.diagram.push(freeLabelToFile(n, n, porId.get(n.dentro)?.name, n.marco, porId.get(n.region)?.name));
       continue;
     }
+    if (isContextRegion(n)) continue;
     const b = cat.bloque(n.tipo);
     const etiqueta = n.label ? { text: n.label.text } : undefined;
     if (BORDE.has(n.tipo)) {
@@ -282,6 +288,7 @@ export function escribir(g, cat) {
       if (n.panel) placPanel[n.name] = limpio({ x: n.panel.x, y: n.panel.y, w: n.panel.w, h: n.panel.h, label: etiqueta, "label-offset": n.panel.etiqueta });
     }
   }
+  withMembershipInLayout(g, diagram, (id) => porId.get(id).name);
   /** La referencia de un puerto en el fichero (spec/02 §5.1). */
   const referencia = (id, puerto) => {
     const n = porId.get(id);
@@ -336,6 +343,7 @@ export function escribir(g, cat) {
     diagram: ordenado,
     panel: Object.keys(placPanel).length ? placPanel : undefined,
     wires: Object.keys(recorridos).length ? recorridos : undefined,
+    "context-regions": regionsToFile(g, (id) => porId.get(id).name),
     "free-labels": freeLabels.diagram.length || freeLabels.panel.length ? limpio({ diagram: freeLabels.diagram.length ? freeLabels.diagram : undefined, panel: freeLabels.panel.length ? freeLabels.panel : undefined }) : undefined,
     windows: g.windows,
   });
@@ -484,11 +492,17 @@ export function leer(datos, cat) {
     for (const w of a.wires ?? []) cablesPendientes.push({ ...w, marco });
   }
   leerAmbito(bd, undefined);
+  const failing = (message) => {
+    throw new ErrorQvi(message);
+  };
+  const regions = regionsFromFile(g, cat, lay["context-regions"], (name) => estructuras.get(name)?.id, failing);
+  g = membershipFromLayout(regions.g, lay.diagram, regions.idByName, failing);
   for (const label of lay["free-labels"]?.diagram ?? []) {
     const inside = label.inside === undefined ? undefined : estructuras.get(label.inside);
     if (label.inside !== undefined && !inside) throw new ErrorQvi(`a free label is inside "${label.inside}", which is not in the diagram`);
     g = crearNodo(g, cat, FREE_LABEL, label.x, label.y).g;
     retocar((n) => limpio({ ...n, name: undefined, label: { text: label.text }, dentro: inside?.id, marco: label.frame, tam: freeLabelSize(label) }));
+    if (label.region !== undefined) g = joinedTo(g, regions.idByName, g.nodos.at(-1).id, label.region, failing);
   }
   for (const label of lay["free-labels"]?.panel ?? []) {
     g = crearNodo(g, cat, FREE_LABEL, undefined, undefined).g;

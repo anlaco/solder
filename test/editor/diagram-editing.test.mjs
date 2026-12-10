@@ -10,6 +10,7 @@ import { MEDIDAS_COMPUESTO, SOURCE_STUB, caja, contenido, contexto, extremos, gl
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as Gr from "../../core/model/graph.mjs";
 import { tipos } from "../../core/model/graph.mjs";
+import { pixelAlignedPoint } from "../../editor/src/block-diagram/wire-pixels.mjs";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
 import { CAT, INV } from "../helpers.mjs";
 import { oldSchoolToken } from "./old-school-theme.mjs";
@@ -81,6 +82,12 @@ test("a new wire turns 7 px after its source, whichever end it starts from", () 
 /** The junction dots the diagram draws, as [x, y]. */
 const junctionDots = (d) => [...D_contenido(d).matchAll(/class="union" cx="([^"]+)" cy="([^"]+)"/g)].map(([, x, y]) => [Number(x), Number(y)]);
 
+/**
+ * Where the dots at these wire points are drawn: wires and their dots sit on the pixel grid (wire-pixels.mjs), here for
+ * the 1 px scalar wires these tests use.
+ */
+const onGrid = (points) => points.map((point) => pixelAlignedPoint(point, 1));
+
 /** Drags a node by (dx, dy). */
 function moveNode(d, id, dx, dy) {
   const node = d.g.nodos.find((n) => n.id === id);
@@ -114,7 +121,7 @@ test("wires from a wired output share one trunk with a dot where each branch lea
   const trunkX = source.x + SOURCE_STUB;
   assert.ok(d.g.cables.every((wire) => wire.codos[0] === trunkX), "one vertical");
   assert.ok(d.g.cables.every((wire) => !("union" in wire)), "the dot is not stored");
-  assert.deepEqual(junctionDots(d), [[trunkX, inputY(d, sinks[0])], [trunkX, inputY(d, sinks[1])]]);
+  assert.deepEqual(junctionDots(d), onGrid([[trunkX, inputY(d, sinks[0])], [trunkX, inputY(d, sinks[1])]]));
 });
 
 // Q3: with one sink above the source and one below, the branches part at the source's elbow.
@@ -125,7 +132,7 @@ test("a sink above and one below the source part at the elbow", () => {
   d = cablear(d, terminal(d, c, "result"), terminal(d, lower, "x"));
   d = cablear(d, terminal(d, c, "result"), terminal(d, upper, "x"));
   const source = extremos(d.g, CTX).get(`${c}.result`);
-  assert.deepEqual(junctionDots(d), [[source.x + SOURCE_STUB, source.y]]);
+  assert.deepEqual(junctionDots(d), onGrid([[source.x + SOURCE_STUB, source.y]]));
 });
 
 // 2026-10-28-wire-junctions-b.md Q2, Q1: the dot stays on the wire when nodes move, because it is where the routes part.
@@ -133,11 +140,11 @@ test("a junction follows the sink whose branch leaves there and stays on the wir
   let { d, c, sinks, source, inputY } = threeSinks();
   const trunkX = source.x + SOURCE_STUB;
   d = moveNode(d, sinks[0], 0, 30);
-  assert.deepEqual(junctionDots(d)[0], [trunkX, inputY(d, sinks[0])], "it slides down with the branch");
+  assert.deepEqual(junctionDots(d)[0], onGrid([[trunkX, inputY(d, sinks[0])]])[0], "it slides down with the branch");
   d = moveNode(d, sinks[0], 30, 0);
-  assert.deepEqual(junctionDots(d)[0], [trunkX, inputY(d, sinks[0])], "moving the sink sideways leaves it");
+  assert.deepEqual(junctionDots(d)[0], onGrid([[trunkX, inputY(d, sinks[0])]])[0], "moving the sink sideways leaves it");
   d = moveNode(d, c, 0, 20);
-  assert.deepEqual(junctionDots(d), [[trunkX, inputY(d, sinks[0])], [trunkX, inputY(d, sinks[1])]], "the source moving down leaves them");
+  assert.deepEqual(junctionDots(d), onGrid([[trunkX, inputY(d, sinks[0])], [trunkX, inputY(d, sinks[1])]]), "the source moving down leaves them");
 });
 
 // 2026-10-28-wire-junctions-b.md Q3: the shared vertical is one segment of the tree; every branch and its dots follow it.
@@ -147,7 +154,7 @@ test("dragging a shared segment moves every branch on it, with its junctions", (
   const midTrunk = (source.y + inputY(d, sinks[0])) / 2;
   d = dragSegment(d, d.g.cables[0].id, 1, { x: trunkX, y: midTrunk }, { x: trunkX + 20, y: midTrunk });
   assert.ok(d.g.cables.every((wire) => wire.codos[0] === trunkX + 20), "all three verticals moved");
-  assert.deepEqual(junctionDots(d), [[trunkX + 20, inputY(d, sinks[0])], [trunkX + 20, inputY(d, sinks[1])]]);
+  assert.deepEqual(junctionDots(d), onGrid([[trunkX + 20, inputY(d, sinks[0])], [trunkX + 20, inputY(d, sinks[1])]]));
 });
 
 // 2026-10-28-wire-junctions-b.md Q4: dragging a branch's own horizontal slides its dot along the trunk; the others stay.
@@ -159,7 +166,7 @@ test("dragging the horizontal that leaves a junction slides the dot along the tr
   const othersBefore = others.map((wire) => wire.codos);
   d = dragSegment(d, first.id, 2, { x: trunkX + 50, y: branchY }, { x: trunkX + 50, y: branchY + 20 });
   assert.deepEqual(d.g.cables.slice(1).map((wire) => wire.codos), othersBefore, "the other branches do not move");
-  assert.deepEqual(junctionDots(d)[0], [trunkX, branchY + 20]);
+  assert.deepEqual(junctionDots(d)[0], onGrid([[trunkX, branchY + 20]])[0]);
 });
 
 test("un cable también se hace con dos clics", () => {
@@ -521,10 +528,10 @@ test("a wire finished on a horizontal above its input branches down at the click
   assert.deepEqual([branch.de, branch.a], [wire.de, { nodo: add, puerto: "b" }], "it carries the data of the wire it leaves");
   assert.deepEqual(branch.codos, [trunkX, wireY, clickX]);
   assert.equal(tipos(d.g, CAT).cables.get(branch.id).roto, null);
-  assert.deepEqual(junctionDots(d), [[clickX, wireY]]);
+  assert.deepEqual(junctionDots(d), onGrid([[clickX, wireY]]));
 
   d = branchOnto(start, input, wire, 2, { x: input[1].x + 10, y: wireY });
-  assert.deepEqual(junctionDots(d), [[input[1].x - 3, wireY]], "a click past the input stops 3 px before it");
+  assert.deepEqual(junctionDots(d), onGrid([[input[1].x - 3, wireY]]), "a click past the input stops 3 px before it");
 
   // From an output it cannot be: that wire already has a source.
   d = poner(d, "const", { x: 20, y: 200 });
@@ -540,7 +547,7 @@ test("a wire finished on a horizontal below its input branches up next to the in
   const [trunkX, wireY] = route.at(-2);
   const input = terminal(start, add, "a");
   const d = branchOnto(start, input, wire, 2, { x: trunkX + 20, y: wireY });
-  assert.deepEqual(junctionDots(d), [[input[1].x - 5, wireY]]);
+  assert.deepEqual(junctionDots(d), onGrid([[input[1].x - 5, wireY]]));
 });
 
 // Q2: finished on a vertical, the branch leaves from the point of the segment nearest its input, never at the click.
@@ -554,7 +561,7 @@ test("a wire finished on a vertical branches from the point nearest its input", 
   const input = terminal(d, middle, "x");
   d = branchOnto(d, input, wire, 1, { x: trunkX, y: input[1].y - 40 });
   assert.deepEqual(d.g.cables[1].codos, [trunkX]);
-  assert.deepEqual(junctionDots(d), [[trunkX, input[1].y]]);
+  assert.deepEqual(junctionDots(d), onGrid([[trunkX, input[1].y]]));
 });
 
 function D_contenido(d) {
@@ -1759,8 +1766,8 @@ test("a wire of a 2D array is 3 px with a white line in the middle, between the 
     d = cablear(d, terminal(d, a, "result"), terminal(d, b, "value"));
     return contenido(d, CTX, tipos(d.g, CAT));
   };
-  assert.match(cable({ array: "number", dims: 2 }), /stroke="#ff7f00" stroke-width="3"\/><polyline[^>]*stroke="#fff" stroke-width="1"/);
-  assert.match(cable({ array: "number" }), /stroke="#ff7f00" stroke-width="2"/);
+  assert.match(cable({ array: "number", dims: 2 }), /stroke="#ff7f00" stroke-width="3" shape-rendering="crispEdges"\/><polyline[^>]*stroke="#fff" stroke-width="1" shape-rendering="crispEdges"/);
+  assert.match(cable({ array: "number" }), /stroke="#ff7f00" stroke-width="2" shape-rendering="crispEdges"/);
 });
 
 // array-2d/indexarray-2d-node-icon.png, indexarray-2d-wired-array-only.png: with a 2D array wired, Index Array is
@@ -1886,19 +1893,12 @@ test("a terminal lying under a wire takes the mouse before the wire", () => {
   assert.equal(ED.preferTerminalUnderWire([]), null);
 });
 
-test("a wire leaving a tunnel starts at the pixel where the tunnel's hit zone still reaches (S3-#2)", () => {
-  // The wire's own hit zone starts at the glyph's edge; a press just past a 9 px tunnel grabbed the wire's first
-  // segment and dragging it left a stub instead of starting a wire. Each face reaches 3 px toward its wire.
-  for (const [type, face, dir] of [["tunnel-in", "y", "out"], ["tunnel-in", "x", "in"]]) {
-    const tunnel = { id: "t1", tipo: type, x: 100, y: 50, dentro: "case" };
-    const zone = terminales(tunnel, CTX).find((terminal) => terminal.puerto === face && terminal.dir === dir).zona;
-    const wireSide = dir === "out" ? tunnel.x + 9 + 2.5 : tunnel.x - 2.5;
-    assert.ok(wireSide >= zone.x && wireSide < zone.x + zone.ancho, `${face} face reaches ${wireSide}`);
-    const glyphSide = dir === "out" ? tunnel.x + 9 - 1 : tunnel.x + 1;
-    assert.ok(glyphSide >= zone.x && glyphSide < zone.x + zone.ancho);
-    const awayFromTunnel = dir === "out" ? tunnel.x + 9 + 4 : tunnel.x - 4;
-    assert.ok(awayFromTunnel < zone.x || awayFromTunnel >= zone.x + zone.ancho, "the wire away from the tunnel stays the wire's");
-  }
+test("a wire leaving a tunnel is no longer the tunnel's: only its free side has a zone, 6 px beyond the box (tunnel-select report)", () => {
+  // Supersedes S3-#2's 3 px reach: the tunnel's whole box is the positioning arrow, and a wired side has the wire's zones only.
+  const tunnel = { id: "t1", tipo: "tunnel-in", x: 100, y: 50, dentro: "case" };
+  const faces = terminales(tunnel, CTX, undefined, { cables: [{ id: "w", de: { nodo: "a", puerto: "result" }, a: { nodo: "t1", puerto: "x" } }] });
+  assert.deepEqual(faces.find((terminal) => terminal.dir === "in").zonas, [], "the wired side has no zone");
+  assert.deepEqual(faces.find((terminal) => terminal.dir === "out").zonas, [{ x: 109, y: 50, ancho: 6, alto: 9 }]);
 });
 
 test("a tunnel made by a wire does not land on top of a shift register", () => {

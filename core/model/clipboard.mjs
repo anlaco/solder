@@ -54,6 +54,9 @@ export function pasteFragment(g, fragment, { dx = 0, dy = 0, panelDx = dx, panel
       delete node.marco;
     } else node.dentro = newId.get(n.dentro);
     if (node.config?.par) node.config.par = newId.get(node.config.par);
+    // A member keeps a region pasted with it; without it, it belongs to none until it is dropped in one (DT-131 §3).
+    if (newId.has(n.region)) node.region = newId.get(n.region);
+    else delete node.region;
     if (node.panel) {
       node.panel = { ...node.panel, x: node.panel.x + panelDx, y: node.panel.y + panelDy };
       // A free label keeps its text: only a control's label is numbered to stay unique.

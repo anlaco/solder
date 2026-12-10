@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 13
+      "maximum": 14
     },
 
     "kind": {
@@ -118,6 +118,10 @@
             }
           }
         },
+        "context-regions": {
+          "description": "Context Regions (DT-131): Solder's own, behind Experimental. Presentation only: the compiler does not read them.",
+          "type": "array", "items": { "$ref": "#/$defs/contextRegion" }
+        },
         "free-labels": {
           "description": "Free labels (DT-085): text comments on the panel and the diagram, as LabVIEW's. Presentation only: the compiler does not read them.",
           "type": "object",
@@ -165,7 +169,34 @@
         "inside": { "$ref": "#/$defs/name", "description": "The structure it sits in (diagram only)." },
         "frame": { "type": "integer", "minimum": 0, "description": "The frame of that structure, for a Case or a sequence." },
         "width": { "type": "number", "exclusiveMinimum": 0 },
-        "height": { "type": "number", "exclusiveMinimum": 0 }
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "region": { "$ref": "#/$defs/name", "description": "The Context Region it belongs to, by name (DT-131): Solder's own, presentation only." }
+      }
+    },
+
+    "contextRegion": {
+      "description": "A Context Region (DT-131): Solder's own named frame that groups part of the diagram, never compiled. Its top-left corner and size, the label its title shows, its size mode (free when absent), the structure and frame it sits in, and the region it belongs to.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "x", "y", "width", "height"],
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
+        "name": { "$ref": "#/$defs/name" },
+        "label": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "size": {
+          "description": "fixed: its size never changes and it holds only what fits; free (the default) grows to hold its members.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": { "mode": { "enum": ["free", "fixed"] } }
+        },
+        "inside": { "$ref": "#/$defs/name", "description": "The structure it sits in." },
+        "frame": { "type": "integer", "minimum": 0, "description": "The frame of that structure, for a Case or a sequence." },
+        "region": { "$ref": "#/$defs/name", "description": "The Context Region it belongs to." }
       }
     },
 
@@ -337,6 +368,7 @@
       "additionalProperties": false,
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
+        "region": { "$ref": "#/$defs/name", "description": "The Context Region it belongs to, by name (DT-131): Solder's own, presentation only." },
         "x": { "type": "number" },
         "y": { "type": "number" },
         "w": { "type": "number", "exclusiveMinimum": 0 },

@@ -147,7 +147,7 @@ Wires encode the data type through **three visual channels**:
 > `#008000` or `#FF33CC` pixel appears in those captures. `COLORES` in `core/model/types.mjs` uses them since that day (before,
 > `#008000` and `#FF33CC`, never measured), so every Boolean and string wire, terminal, constant border and type label follows;
 > the head of a broken String wire (§15), measured `#FF00FF`, is no longer an exception. Test: `test/core/types.test.mjs`. The
-> patterns (finding #37 of `docs/design/real-programs-0.2.md`) are measured but **not drawn yet**: Solder draws both solid, 1.33 px.
+> patterns (finding #37 of `docs/design/real-programs-0.2.md`) are measured but **not drawn yet**: Solder draws both solid, 1 px.
 
 *Arrays, clusters and composite types will be defined when implemented in Phase 2.*
 
@@ -155,7 +155,7 @@ Wires encode the data type through **three visual channels**:
 > [DT-038](../design/05-decisions.md#dt-038)): orange `#ff7f00` for DBL and
 > SGL, blue `#0000ff` for integers and enums —measured on the border of the
 > constants and on the wires (first read as `#fb7c00` from the videos; corrected on 2026-10-08 with 1:1 captures of the wires and the connector pane); the palette icons
-> use another orange, `#ff6633`—; 1.33 px for the scalar, 2 px for the 1D array and
+> use another orange, `#ff6633`—; 1 px for the scalar (1.33 before 2026-12-10, see §4.3), 2 px for the 1D array and
 > 3 px for the 2D (see §4.3). The broken wire, dashed black with a red X in the middle and its reason
 > in the tip strip. Wires run at right angles: they leave horizontally, turn at
 > their elbows and enter horizontally; a new wire turns 7 px after its source
@@ -194,7 +194,10 @@ Wires encode the data type through **three visual channels**:
 
 Measured in LabVIEW 2026 Q3 at 1:1 (`labview-captures/array/array-indicador-terminal.png`, `labview-captures/array-2d/wire-2d-dbl.png`,
 `wire-2d-vs-1d-diagram.png`, `wire-2d-i32-initarray.png`):
-- **Scalar** → 1 px (1.33 in the editor's scale).
+- **Scalar** → exactly 1 px, in every stretch: no halo, no anti-aliasing, nothing changes near a terminal, at a bend or across a tunnel
+  (measured at 1:1, `labview-captures/reports/2026-12-10-wire-look.md`). The "1.33" this line used to carry was wrong at 1:1. The editor snaps
+  every wire point to the pixel that contains it (`editor/src/block-diagram/wire-pixels.mjs`) and draws the stroke on whole pixels with
+  `crispEdges`; a 1D array is the same with 2 px, a 2D array and a cluster 3 px.
 - **1D array** → 2 px, a solid line in the type's color.
 - **2D array** → 3 px: the type's color, a white line and the type's color again, solid.
 - **3 dimensions or more** → drawn like the 2D until they are measured (the editor only makes two).

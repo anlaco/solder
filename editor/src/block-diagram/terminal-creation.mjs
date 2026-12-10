@@ -8,6 +8,7 @@
 // the editor state (selection, text being typed) is set by diagram-editing.mjs.
 
 import { caja, esBorde, esEstructura, terminales, visibles } from "./diagram-view.mjs";
+import { isContextRegion } from "../../../core/model/context-region.mjs";
 import { ALTO_LINEA } from "../common/labels.mjs";
 import { CONTROLES, MEDIDAS_PANEL, cajaObjeto, caja as panelBox } from "../front-panel/front-panel.mjs";
 import * as Gr from "../../../core/model/graph.mjs";
@@ -137,7 +138,7 @@ function scopeOfTerminal(g, cat, node, terminal) {
 }
 
 /** Nodes a new object must not sit on: everything but structures (they hold what is inside) and their border nodes. */
-const obstacles = (g, ctx, ignored) => visibles(g).nodos.filter((n) => n.id !== ignored && !esEstructura(n, ctx) && !esBorde(n)).map((n) => caja(n, ctx, undefined, g));
+const obstacles = (g, ctx, ignored) => visibles(g).nodos.filter((n) => n.id !== ignored && !esEstructura(n, ctx) && !isContextRegion(n) && !esBorde(n)).map((n) => caja(n, ctx, undefined, g));
 
 /**
  * Pushes `box` up until it touches the first object it would otherwise sit on

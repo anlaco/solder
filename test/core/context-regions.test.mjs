@@ -1,0 +1,171 @@
+// Context Regions (DT-131): Solder's own named frames, kept in `layout.context-regions`, ignored by the compiler.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import Ajv2020 from "ajv/dist/2020.js";
+import * as Gr from "../../core/model/graph.mjs";
+import { compilar } from "../../core/compiler/compiler.mjs";
+import { FREE_LABEL } from "../../core/model/free-label.mjs";
+import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, SIZE_MODE, createContextRegion, fitToSize, joinRegions, regionTree, setRegionLabel, setSizeMode, stretchedRect } from "../../core/model/context-region.mjs";
+import { VERSION, aTexto, leer } from "../../core/model/qvi-format.mjs";
+import { copyFragment, pasteFragment } from "../../core/model/clipboard.mjs";
+import { CAT, buildAdder, leer as leerJson } from "../helpers.mjs";
+
+const validate = new Ajv2020({ allErrors: true, strict: false }).compile(leerJson("docs/schema/qvi.schema.json"));
+
+/** The box of a node as these tests draw it: a sized node by its size, any other 20 × 20. */
+const NODE_SIDE = 20;
+const boxOf = (node) => (node.tam ? { x: node.x, y: node.y, ancho: node.tam.ancho, alto: node.tam.alto } : { x: node.x, y: node.y, ancho: NODE_SIDE, alto: NODE_SIDE });
+
+const nodeOf = (g, id) => g.nodos.find((node) => node.id === id);
+
+/** `g` with a region placed at (x, y, width, height), labelled `label`; returns the graph and its id. */
+function withRegion(g, x, y, width, height, label) {
+  const created = createContextRegion(g, CAT, x, y, width, height);
+  return { g: setRegionLabel(created.g, created.id, label), id: created.id };
+}
+
+/**
+ * The adder with an outer "UI" region (fixed) holding a While Loop and an inner "Acquisition" region (free), which holds
+ * the Add and a free label; inside the loop, a third region "Loop body".
+ */
+function adderWithRegions() {
+  let { g, ids } = buildAdder();
+  const outer = withRegion(g, 100, 0, 600, 400, "UI");
+  const inner = withRegion(outer.g, 120, 20, 200, 120, "Acquisition");
+  g = inner.g;
+  const loop = Gr.crearEstructura(g, CAT, "while-loop", 400, 100, 200, 150);
+  g = loop.g;
+  const body = withRegion(g, 420, 120, 100, 80, "Loop body");
+  g = Gr.cambiarNodo(body.g, body.id, (node) => ({ ...node, dentro: loop.id }));
+  const label = Gr.crearNodo(g, CAT, FREE_LABEL, 130, 100);
+  g = Gr.cambiarNodo(label.g, label.id, (node) => ({ ...node, label: { text: "adds" } }));
+  g = setSizeMode(g, outer.id, { mode: SIZE_MODE.FIXED });
+  const joined = joinRegions(g, [inner.id, ids.add, label.id, loop.id], boxOf);
+  assert.equal(joined.refused, undefined);
+  return { g: joined.g, ids: { ...ids, outer: outer.id, inner: inner.id, loop: loop.id, body: body.id, label: label.id } };
+}
+
+test("regions are written in the layout, valid against the schema, and read back the same", () => {
+  const { g } = adderWithRegions();
+  const text = aTexto(g, CAT);
+  const file = JSON.parse(text);
+  assert.ok(validate(file), JSON.stringify(validate.errors));
+  assert.equal(file.solder, VERSION);
+  assert.deepEqual(file.layout["context-regions"], [
+    { name: "context-region_1", label: "UI", x: 100, y: 0, width: 600, height: 400, size: { mode: "fixed" } },
+    { name: "context-region_2", label: "Acquisition", x: 120, y: 20, width: 200, height: 120, region: "context-region_1" },
+    { name: "context-region_3", label: "Loop body", x: 420, y: 120, width: 100, height: 80, inside: "while-loop_1" },
+  ]);
+  assert.equal(file.layout.diagram.add_1.region, "context-region_2");
+  assert.equal(file.layout.diagram["while-loop_1"].region, "context-region_1");
+  assert.equal(file.layout["free-labels"].diagram[0].region, "context-region_2");
+  assert.equal(aTexto(leer(text, CAT), CAT), text);
+});
+
+test("a member of a region that is not in the file is refused", () => {
+  const file = JSON.parse(aTexto(adderWithRegions().g, CAT));
+  file.layout.diagram.add_1.region = "context-region_9";
+  assert.throws(() => leer(file, CAT), /context-region_9/);
+});
+
+test("a version 13 file opens and is saved as the current version", () => {
+  const file = JSON.parse(aTexto(buildAdder().g, CAT));
+  file.solder = 13;
+  assert.equal(JSON.parse(aTexto(leer(file, CAT), CAT)).solder, VERSION);
+});
+
+test("regions do not change what an OVI compiles to", () => {
+  const { g, ids } = buildAdder();
+  const region = withRegion(g, 100, 0, 200, 200, "Sum");
+  const grouped = compilar(joinRegions(region.g, [ids.add], boxOf).g, CAT);
+  const plain = compilar(g, CAT);
+  assert.equal(grouped.errores, undefined);
+  assert.deepEqual(grouped.bytes, plain.bytes);
+});
+
+test("an object joins the innermost region of its own scope that holds its centre", () => {
+  const { g, ids } = adderWithRegions();
+  assert.equal(nodeOf(g, ids.add).region, ids.inner);
+  assert.equal(nodeOf(g, ids.inner).region, ids.outer);
+  assert.equal(nodeOf(g, ids.loop).region, ids.outer);
+  assert.equal(nodeOf(g, ids.body).region, undefined, "inside the loop it is in another scope than the UI region");
+  const moved = joinRegions(Gr.mover(g, [ids.add], 1000, 0), [ids.add], boxOf).g;
+  assert.equal(nodeOf(moved, ids.add).region, undefined, "dropped outside every region, it leaves");
+});
+
+test("a free region grows to hold a member dropped on its border; a fixed one refuses", () => {
+  let { g, id } = withRegion(Gr.nuevo(), 0, 0, 100, 100, "free");
+  const add = Gr.crearNodo(g, CAT, "add", 85, 40);
+  g = add.g;
+  const grown = joinRegions(g, [add.id], boxOf);
+  assert.deepEqual(nodeOf(grown.g, id).tam, { ancho: 85 + NODE_SIDE + REGION_PADDING, alto: 100 });
+  const fixed = setSizeMode(g, id, { mode: SIZE_MODE.FIXED });
+  assert.deepEqual(joinRegions(fixed, [add.id], boxOf), { g: fixed, refused: id });
+});
+
+test("stretching a fixed region is refused; a free one stays above the minimum and around its members", () => {
+  const region = (size) => ({ x: 0, y: 0, tam: { ancho: 300, alto: 200 }, config: { size } });
+  const wanted = { x: 0, y: 0, ancho: 30, alto: 30 };
+  assert.equal(stretchedRect(region({ mode: SIZE_MODE.FIXED }), wanted), undefined);
+  assert.deepEqual(stretchedRect(region({ mode: SIZE_MODE.FREE }), wanted), { x: 0, y: 0, ancho: REGION_MINIMUM, alto: REGION_MINIMUM });
+  const members = { x: 10, y: 10, ancho: 100, alto: 20 };
+  assert.deepEqual(stretchedRect(region({ mode: SIZE_MODE.FREE }), wanted, members), { x: 0, y: 0, ancho: 110 + REGION_PADDING, alto: REGION_MINIMUM });
+});
+
+test("Fit to Visible Area gives a region the size seen, keeping its corner and mode, unless its members or a fixed parent refuse", () => {
+  const { g, ids } = adderWithRegions();
+  const fitted = fitToSize(g, ids.inner, { ancho: 300, alto: 200 }, boxOf);
+  assert.equal(fitted.refused, undefined);
+  assert.deepEqual(nodeOf(fitted.g, ids.inner).tam, { ancho: 300, alto: 200 });
+  assert.equal(nodeOf(fitted.g, ids.inner).x, 120);
+  assert.deepEqual(fitToSize(g, ids.inner, { ancho: 30, alto: 30 }, boxOf), { g, refused: ids.inner }, "the Add would be left outside");
+  assert.deepEqual(fitToSize(g, ids.inner, { ancho: 900, alto: 200 }, boxOf), { g, refused: ids.outer }, "the fixed UI region cannot hold it");
+});
+
+test("moving and deleting a region take its members, at any depth", () => {
+  const { g, ids } = adderWithRegions();
+  const moved = Gr.mover(g, [ids.outer], 10, 5);
+  for (const id of [ids.inner, ids.add, ids.label, ids.loop, ids.body]) assert.equal(nodeOf(moved, id).x, nodeOf(g, id).x + 10);
+  const deleted = Gr.borrar(g, [ids.inner]);
+  assert.deepEqual([ids.inner, ids.add, ids.label].map((id) => nodeOf(deleted, id)), [undefined, undefined, undefined]);
+  assert.ok(nodeOf(deleted, ids.loop), "a member of the outer region stays");
+});
+
+test("a region put into a structure takes its members along; a member put in alone leaves it", () => {
+  const { g, ids } = adderWithRegions();
+  const together = Gr.meter(g, CAT, [ids.inner], ids.loop);
+  assert.equal(nodeOf(together, ids.add).dentro, ids.loop);
+  assert.equal(nodeOf(together, ids.add).region, ids.inner);
+  assert.equal(nodeOf(together, ids.inner).region, undefined, "the UI region stays outside the loop");
+  const alone = Gr.meter(g, CAT, [ids.add], ids.loop);
+  assert.equal(nodeOf(alone, ids.add).region, undefined);
+});
+
+test("a pasted region keeps its members; a member pasted alone belongs to none", () => {
+  const { g, ids } = adderWithRegions();
+  const pasted = pasteFragment(g, copyFragment(g, [ids.inner]), { dx: 0, dy: 600 });
+  const regions = pasted.g.nodos.filter((node) => node.tipo === CONTEXT_REGION);
+  const copy = regions.at(-1);
+  assert.equal(regions.length, 4);
+  assert.equal(copy.region, undefined, "the copy is not in the UI region until it is dropped there");
+  assert.equal(pasted.g.nodos.filter((node) => node.region === copy.id).length, 2);
+  const lone = pasteFragment(g, copyFragment(g, [ids.add]), { dy: 600 });
+  assert.equal(nodeOf(lone.g, lone.ids[0]).region, undefined);
+});
+
+test("the index is a tree through regions and structures, in reading order", () => {
+  const { g, ids } = adderWithRegions();
+  const second = withRegion(g, 0, 450, 50, 50, "Logging");
+  assert.deepEqual(regionTree(second.g), [
+    {
+      id: ids.outer,
+      label: "UI",
+      children: [
+        { id: ids.inner, label: "Acquisition", children: [] },
+        { id: ids.body, label: "Loop body", children: [] },
+      ],
+    },
+    { id: second.id, label: "Logging", children: [] },
+  ]);
+});

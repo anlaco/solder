@@ -7,7 +7,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { ipcMain, screen, webContents } from "electron";
 import { PageWindow, allPages, pageOfContents } from "./page-window.mjs";
 import { createDock } from "./dock-window.mjs";
-import { LAYOUTS, preferencesText, readPreferences } from "./dock-layout.mjs";
+import { DEFAULT_SIZES, LAYOUTS, preferencesText, readPreferences } from "./dock-layout.mjs";
 
 /** How much of the work area a new docked window takes (a first version, DT-101 §5). */
 const DOCK_SHARE_OF_WORK_AREA = 0.9;
@@ -32,6 +32,7 @@ export const broadcast = (channel, ...values) => {
  */
 export function createLayoutManager(host) {
   let layout = LAYOUTS.FLOATING;
+  let dockSizes = DEFAULT_SIZES;
   const dock = createDock({
     bounds: dockBounds, // a function: `screen` can only be asked once the application is ready
     backgroundColor: host.backgroundColor,
@@ -39,10 +40,17 @@ export function createLayoutManager(host) {
     webPreferences: host.webPreferences,
     tabBarUrl: "solder://editor/dock.html",
     toolbarUrl: "solder://editor/dock-toolbar.html",
+    splitterUrl: "solder://editor/dock-splitter.html",
+    onSizesSettled: (sizes) => {
+      dockSizes = sizes;
+      return savePreferences();
+    },
     tabLabel: host.tabLabel,
     onCloseTab: host.closeOVI,
     onCloseWindow: host.exit,
   });
+
+  const savePreferences = () => writeFile(host.preferencesFile, preferencesText({ layout, dockSizes })).catch(() => {});
 
   const isDocked = () => layout === LAYOUTS.DOCKED;
 
@@ -58,7 +66,7 @@ export function createLayoutManager(host) {
     layout = readPreferences(JSON.stringify({ layout: newLayout })).layout;
     apply();
     broadcast("layout:changed", layout);
-    await writeFile(host.preferencesFile, preferencesText({ layout })).catch(() => {});
+    await savePreferences();
   }
 
   /** A page for an OVI's window or a project's explorer, docked at once when the docked view is on. */
@@ -80,6 +88,11 @@ export function createLayoutManager(host) {
     ipcMain.on("dock:close-tab", (_event, id) => dock.closeTab(id));
     ipcMain.on("dock:toggle-shown", () => dock.toggleShown());
     ipcMain.on("dock:toggle-split", () => dock.toggleSplit());
+    // DT-101 §5: the splitters between the docked window's parts.
+    ipcMain.on("dock:splitter-begin", (_event, divider, screenX) => dock.beginDrag(divider, screenX));
+    ipcMain.on("dock:splitter-drag", (_event, screenX) => dock.dragTo(screenX));
+    ipcMain.on("dock:splitter-end", () => dock.endDrag());
+    ipcMain.on("dock:splitter-reset", (_event, divider) => dock.resetSplitter(divider));
     // DT-101 §7: a docked page's menus and toolbar, and what is chosen in the docked window's own.
     ipcMain.on("dock:page-model", (event, model) => {
       const page = pageOfContents(event.sender);
@@ -94,7 +107,10 @@ export function createLayoutManager(host) {
   return {
     /** Reads the preference; called once at start-up, before any page is made. */
     async load() {
-      layout = readPreferences(await readFile(host.preferencesFile, "utf8").catch(() => null)).layout;
+      const preferences = readPreferences(await readFile(host.preferencesFile, "utf8").catch(() => null));
+      layout = preferences.layout;
+      dockSizes = preferences.dockSizes;
+      dock.setSizes(dockSizes);
     },
     isDocked,
     createPage,

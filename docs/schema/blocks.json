@@ -45,6 +45,7 @@
                      "config": { "default": { "type": "number", "value": 0.0 } } },
 
     "free-label":  { "cat": "decoration", "desc": "Free label: a comment on the panel or the diagram, kept in the layout and never compiled (DT-085)", "in": [], "out": [], "decoracion": true },
+    "context-region": { "cat": "decoration", "desc": "Context Region: a named frame that groups part of the diagram, with a size mode; Solder's own, behind Experimental, kept in the layout and never compiled (DT-131)", "in": [], "out": [], "decoracion": true },
     "str-const":   { "cat": "input",  "desc": "Constante de cadena",
                      "in": [], "out": [{ "name": "result", "type": "string" }],
                      "config": { "default": { "type": "string", "value": "" } } },

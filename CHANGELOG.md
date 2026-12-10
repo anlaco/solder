@@ -13,6 +13,27 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   LabVIEW's timeouts, errors and named queues, for the producer/consumer pattern. Queues of any element type; a wait never
   blocks a thread (DT-130, measured).
 
+- A wire keeps its bends when a node it is wired to moves, as in LabVIEW, while they still lead the right way; a bend left
+  behind its source is redone 7 px after the source, and a wire whose input is now behind its output goes round the
+  input's node 5 px outside it instead of looping back across the diagram (measured, labview-captures/reports/
+  2026-12-10-wire-move.md). Moving the Add of x + y no longer leaves its wires in long detours over each other.
+- A click selects a tunnel or a shift register, as in LabVIEW, instead of always starting a wire: the box (9 x 9 for a tunnel,
+  16 x 12 for a shift register terminal) is the arrow, a click on either terminal of a shift register selects both, and the wire
+  starts from a 6 px zone just outside the box on a side with no wire. "i", the conditional terminal and the Case selector wire
+  only by the zone measured on their data side.
+- Wires are drawn like LabVIEW's, on whole pixels: a scalar wire is exactly 1 px and a 1D array's 2 px in every stretch, with no
+  halo and no change near a terminal, a bend or a tunnel (before, each stretch anti-aliased differently). Junction dots and the
+  selection sit on the wire.
+- Experimental: the docked view has splitters (DT-101 §5). Drag the strip between the Project Explorer and the middle, and,
+  with the middle split (Ctrl+T), the one between the Front Panel and the Block Diagram; a double click puts a division
+  back to its first size. The sizes are kept in the application's preferences, and no part can be dragged below its minimum.
+- Experimental: **Context Regions**, Solder's own and not LabVIEW's (DT-131). With the Experimental switch on (the
+  docked view's), Functions ▸ Programming ▸ Structures offers a Context Region: a named frame that groups part of a
+  block diagram into a chapter. What it encloses belongs to it and moves and is deleted with it; wires cross it freely
+  and the compiled OVI does not change. It is Free (it grows to hold what is dropped in it) or Fixed (it refuses what
+  does not fit), and Fit to Visible Area sizes it to what the diagram shows, so a big diagram can be read one screen at
+  a time. View ▸ Context Region Index opens a panel beside the diagram that lists the regions as a tree and brings the
+  one clicked to the centre. A file that holds regions opens and runs the same with the switch off. The `.ovi` format goes to version 14; older files open as before.
 - The editor runs OVIs on the wasmtime engine by default, the engine built applications will run on, so that faults of
   the engine are found while programming (DT-114). `--engine=v8` (or `SOLDER_ENGINE=v8`) runs them on V8 as before.
   Trying it found that on wasmtime every Run after the first of an OVI failed with "this host gives no external
