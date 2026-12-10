@@ -1,5 +1,5 @@
 # Node dependencies of the editor (DT-037)
-node_modules/
+node_modules
 
 # LabVIEW 2026 Q3 captures (DT-035): local evidence to clone from.
 # They are NI's interface, not ours: they are never published.
