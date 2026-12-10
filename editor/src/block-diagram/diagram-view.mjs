@@ -44,6 +44,8 @@ import * as Gr from "../../../core/model/graph.mjs";
 import { EMPTY_PATH, hostPathRules, pathToText } from "../../../core/model/paths.mjs";
 import { brokenWireMarks, endPoint } from "./broken-wire.mjs";
 import { junctionPoints } from "./wire-tree.mjs";
+import { pixelAlignedPoint, pixelAlignedRoute } from "./wire-pixels.mjs";
+import { SOURCE_STUB, effectiveBends } from "./wire-reroute.mjs";
 import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.mjs";
 import { isErrorFrameValue, isNoError } from "../../../core/model/error-case.mjs";
 import { shownText } from "../../../core/model/backslash-codes.mjs";
@@ -54,6 +56,7 @@ import { MAX_EDITOR_DIMENSIONS, cellAddress, dimensionsOfNode, firstShown, isDef
 import { holdsValue, ringItems, ringText } from "../../../core/model/ring.mjs";
 import { isPanelRing, isRingConstant, ringMenuRoot } from "../common/ring-editing.mjs";
 import { constantTerminalZone, panelTerminalZone } from "./panel-terminal-zone.mjs";
+import { borderTerminalZones } from "./border-node-zone.mjs";
 import { ELEMENT_MENU, FRAME_MENU, clusterBox, isClusterConstant, isElementNode, outputTerminal } from "./cluster-constant-geometry.mjs";
 import { clusterConstantBody, clusterConstantHandles } from "./cluster-constant-view.mjs";
 import { reorderLayerHtml } from "./cluster-constant-reorder-view.mjs";
@@ -689,14 +692,8 @@ function terminalZoneWidth(n, k, ctx, ins, outs) {
   return Math.max(MIN_TERMINAL_ZONE, k.ancho * (ins.length ? 0.36 : 0.5));
 }
 
-/**
- * How far a border node's faces reach past the glyph, toward the wire. The wire's own hit zone (stroke-width
- * 6 in styles.css, half of it each side) starts right at the glyph's edge, so a press on the pixel just past a
- * 9 px tunnel would grab the wire's first segment, not the tunnel: it reaches that far so that a press on either
- * half of a wired tunnel starts a wire, as LabVIEW does (reports/2026-11-14-editing-fixes.md §4; S3-#2 of
- * daq-plugin-findings.md). How far LabVIEW's own hot spot reaches past the glyph is unverified.
- */
-const BORDER_FACE_REACH = 3;
+/** Whether a wire ends on `port` of `n`: a wired side of a tunnel or a shift register has no wiring zone of its own. */
+const isWired = (g, n, port) => !!g?.cables.some((wire) => (wire.de.nodo === n.id && wire.de.puerto === port) || (wire.a.nodo === n.id && wire.a.puerto === port));
 
 /**
  * Nodes whose terminals are not spread evenly over their edges, measured in LabVIEW 2026 Q3 (path-diagram-compare.md): Path Type's
@@ -763,7 +760,9 @@ export function terminales(n, ctx, edicion, g) {
       const alto = fija ? PASO_ENTRADAS_DOS_DIMENSIONES : k.alto / cuantos;
       const arriba = fija ? k.y + ENTRADAS_DOS_DIMENSIONES[i] - alto / 2 : k.y + alto * i;
       const faceZone = flecha !== null ? panelTerminalZone(k, dir, flecha) : CONSTANTES[n.tipo] && dir === "out" ? constantTerminalZone(k) : { x: dir === "in" ? k.x : k.x + k.ancho - anchoZona, y: arriba, ancho: anchoZona, alto };
-      const zona = esBorde(n) ? widenTowardWire(faceZone, dir) : faceZone;
+      // A border node's press zones are its own (border-node-zone.mjs); the one not measured keeps the whole face.
+      const borderZones = esBorde(n) ? borderTerminalZones(n, k, faceZone, dir, isWired(g, n, p.name)) : undefined;
+      const zonas = borderZones ?? [faceZone];
       return {
         puerto: p.name,
         // Una constante no tiene nombre en su terminal: LabVIEW no enseña tip.
@@ -771,18 +770,12 @@ export function terminales(n, ctx, edicion, g) {
         dir,
         x: dir === "in" ? k.x : k.x + k.ancho - (rows?.[dir]?.fromRight ?? 0),
         y: rows?.[dir] ? k.y + rows[dir].y : flecha !== null ? k.y + flecha : fija ? k.y + ENTRADAS_DOS_DIMENSIONES[i] : k.y + alto * (i + 0.5),
-        zona,
+        zona: borderZones?.[0] ?? faceZone,
+        zonas,
         centro: { x: faceZone.x + faceZone.ancho / 2, y: faceZone.y + faceZone.alto / 2 },
       };
     });
   return [...reparte(ins, "in"), ...reparte(outs, "out")];
-}
-
-/** A face's zone grown by `BORDER_FACE_REACH` on the side the wire leaves or arrives from. */
-export function widenTowardWire(zone, dir) {
-  return dir === "in"
-    ? { ...zone, x: zone.x - BORDER_FACE_REACH, ancho: zone.ancho + BORDER_FACE_REACH }
-    : { ...zone, ancho: zone.ancho + BORDER_FACE_REACH };
 }
 
 /**
@@ -816,11 +809,7 @@ export function extremos(g, ctx, edicion) {
   return m;
 }
 
-/**
- * How far right of its source a new wire turns: 7 px, whatever the distance to the input and whichever end the
- * wire was drawn from (measured in LabVIEW 2026 Q3, labview-captures/reports/2026-10-15-wire-bends.md §1, §2, §5).
- */
-export const SOURCE_STUB = 7;
+export { SOURCE_STUB };
 
 /**
  * The bends LabVIEW gives a new wire: one vertical just after the source. If the input lies behind the output,
@@ -829,6 +818,28 @@ export const SOURCE_STUB = 7;
 export function codosPorDefecto(a, b) {
   if (b.x - a.x >= 2 * SOURCE_STUB) return [a.x + SOURCE_STUB];
   return [a.x + 8, f2((a.y + b.y) / 2), b.x - 8];
+}
+
+/** The box of the node a wire enters, or undefined for a loose end; the boxes are measured once per call. */
+export function sinkBoxOf(g, ctx, edicion) {
+  const nodes = new Map(g.nodos.map((n) => [n.id, n]));
+  const boxes = new Map();
+  return (wire) => {
+    const node = nodes.get(wire.a.nodo);
+    if (!node) return undefined;
+    if (!boxes.has(node.id)) boxes.set(node.id, caja(node, ctx, edicion, g));
+    return boxes.get(node.id);
+  };
+}
+
+/**
+ * The bends a wire is drawn with: its own, or the automatic ones when it has none (wire-reroute.mjs). A move replaces
+ * its stored bends when they stop holding (keepEffectiveBends in diagram-editing.mjs), so the drawing needs no check
+ * of them: a bend the user dragged behind the source stays where it was put (wire-move.md, "User-made bends").
+ * `from` and `to` are the points of its ends.
+ */
+export function wireBends(wire, from, to, sinkBoxFor) {
+  return wire.codos ?? effectiveBends(undefined, from, to, sinkBoxFor(wire));
 }
 
 /**
@@ -934,24 +945,45 @@ const PATH_WIRE_ROWS = {
 };
 const dashedRows = (points, color, rows) => rows.map(([shift, dashOffset]) => `<polyline points="${puntos(points)}" transform="translate(${shift} ${shift})" stroke="${color}" stroke-width="1" stroke-dasharray="${PATH_WIRE_DASHES}" stroke-dashoffset="${dashOffset}" shape-rendering="crispEdges"/>`).join("");
 
-/** Pinta un cable: su color es el de su tipo y su grosor, el de su dimensión. Uno roto se pinta aparte (broken-wire.mjs). */
-function trazo(r, tipo) {
+/**
+ * How many pixel rows or columns a wire of this look covers, which decides where its stroke is centred on the grid
+ * (wire-pixels.mjs): a scalar 1; a 1D array, an undefined array, a squiggle and a scalar path 2; a cluster, an error
+ * wire, a 2D array and an array of paths 3 (each measured where its drawing below cites it).
+ */
+export function wireWidth(type) {
+  if (isUndefinedArray(type)) return 2;
+  const { dimension, error, squiggle, dashed, cluster } = aspecto(type);
+  if (squiggle) return 2;
+  if (dashed) return PATH_WIRE_ROWS[dimension] ? dimension + 2 : 3;
+  if (cluster || error) return 3;
+  return Math.min(dimension + 1, 3);
+}
+
+/**
+ * Pinta un cable: su color es el de su tipo y su grosor, el de su dimensión. Uno roto se pinta aparte (broken-wire.mjs).
+ * Every stroke is drawn on whole pixels (wire-pixels.mjs) and with crisp edges, so each stretch looks the same.
+ */
+function trazo(route, tipo) {
+  const r = pixelAlignedRoute(route, wireWidth(tipo));
+  const points = puntos(r);
+  const crisp = 'shape-rendering="crispEdges"';
   // An array with no element yet: 2 px like any 1D wire, each pixel row dashed 2 on and 2 off in black, the second
   // row one pixel ahead of the first (measured at 1:1 on labview-captures/array-typing/const-wire.png).
-  if (isUndefinedArray(tipo)) return UNDEFINED_ARRAY_ROWS.map(([shift, dashOffset]) => `<polyline points="${puntos(r)}" transform="translate(${shift} ${shift})" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="${dashOffset}" shape-rendering="crispEdges"/>`).join("");
+  if (isUndefinedArray(tipo)) return UNDEFINED_ARRAY_ROWS.map(([shift, dashOffset]) => `<polyline points="${points}" transform="translate(${shift} ${shift})" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="${dashOffset}" ${crisp}/>`).join("");
   const { color, dimension, error, squiggle, dashed, cluster } = aspecto(tipo);
   if (squiggle) return squiggleRows(r, color);
   if (dashed && PATH_WIRE_ROWS[dimension]) return dashedRows(r, color, PATH_WIRE_ROWS[dimension]);
   // A user's cluster: 3 px, the outer rows in its colour and the middle row alternating colour and white every pixel (measured, DT-095).
-  if (cluster) return `<polyline points="${puntos(r)}" stroke="${color}" stroke-width="3"/><polyline points="${puntos(r)}" stroke="#fff" stroke-width="1" stroke-dasharray="1 1" shape-rendering="crispEdges"/>`;
+  if (cluster) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" stroke-dasharray="1 1" ${crisp}/>`;
   // Un cable de error mide 3 px: borde oliva y, en el centro, trazos de 2 px amarillos y negros (YYKK).
-  if (error) return `<polyline points="${puntos(r)}" stroke="${color}" stroke-width="3"/><polyline points="${puntos(r)}" stroke="#ffff00" stroke-width="1" stroke-dasharray="2 2"/><polyline points="${puntos(r)}" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="-2"/>`;
-  if (dimension === 0) return `<polyline points="${puntos(r)}" stroke="${color}" stroke-width="1.33"/>`;
-  // Un array de una dimensión: 2 px, de un color sólido (medido a 1:1 en labview-captures/array/array-indicador-terminal.png).
-  if (dimension === 1) return `<polyline points="${puntos(r)}" stroke="${color}" stroke-width="2"/>`;
+  if (error) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#ffff00" stroke-width="1" stroke-dasharray="2 2" ${crisp}/><polyline points="${points}" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="-2" ${crisp}/>`;
+  // A scalar: exactly 1 px, and a 1D array 2 px solid in the type's colour (measured at 1:1, reports/2026-12-10-wire-look.md;
+  // labview-captures/array/array-indicador-terminal.png).
+  if (dimension === 0) return `<polyline points="${points}" stroke="${color}" stroke-width="1" ${crisp}/>`;
+  if (dimension === 1) return `<polyline points="${points}" stroke="${color}" stroke-width="2" ${crisp}/>`;
   // Two dimensions or more: 3 px, the type color, white and the type color, solid (labview-captures/array-2d/wire-2d-dbl.png
   // and wire-2d-vs-1d-diagram.png). Three dimensions are drawn the same until they are measured.
-  return `<polyline points="${puntos(r)}" stroke="${color}" stroke-width="3"/><polyline points="${puntos(r)}" stroke="#fff" stroke-width="1"/>`;
+  return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" ${crisp}/>`;
 }
 
 /** How far from a loose end a click still takes it (px): the end itself is not drawn, so this is the whole target. */
@@ -988,7 +1020,11 @@ function addRouteOfSource(routesBySource, wire, route, type) {
 function junctionDots(routesBySource) {
   let dots = "";
   for (const { type, routes } of routesBySource.values()) {
-    for (const [x, y] of junctionPoints(routes)) dots += `<circle class="union" cx="${f2(x)}" cy="${f2(y)}" r="2.2" fill="${aspecto(type).color}"/>`;
+    // Centred on the wire as it is drawn on the pixel grid, not on the raw point.
+    for (const point of junctionPoints(routes)) {
+      const [x, y] = pixelAlignedPoint(point, wireWidth(type));
+      dots += `<circle class="union" cx="${f2(x)}" cy="${f2(y)}" r="2.2" fill="${aspecto(type).color}"/>`;
+    }
   }
   return dots;
 }
@@ -1009,21 +1045,24 @@ export function contenido(d0, ctx, resueltos) {
   let cunas = "";
   let tuneles = "";
   const routesBySource = new Map();
+  const sinkBoxFor = sinkBoxOf(g, ctx, edicion);
   for (const c of g.cables) {
     const a = endPoint(c.de, ext);
     const b = endPoint(c.a, ext);
     const info = resueltos.cables.get(c.id);
-    const r = ruta(a, b, c.codos);
+    const r = ruta(a, b, wireBends(c, a, b, sinkBoxFor));
     const entero = elegidos.has(c.id);
     const tip = info.roto ? ` data-tip="${esc(info.roto)}"` : "";
     cables += `<g class="cable${entero ? " seleccionado" : ""}${info.roto ? " roto" : ""}${d.debug?.litWires.has(c.id) ? " dep-encendido" : ""}" data-cable="${esc(c.id)}"${tip}>`;
     const broken = info.roto && brokenWireMarks(r, { sourceColor: endColor(c.de, resueltos.salidas), sinkColor: endColor(c.a, resueltos.entradas) });
     cables += broken ? broken.dashes : trazo(r, info.tipo);
+    // The selection sits on the wire as it is drawn on the pixel grid; the hit zone stays on the raw route.
+    const drawn = pixelAlignedRoute(r, wireWidth(info.tipo));
     for (let k = 0; k < r.length - 1; k++) {
       const [[x1, y1], [x2, y2]] = [r[k], r[k + 1]];
       if (x1 === x2 && y1 === y2) continue;
       const sel = entero || elegidos.has(`${c.id}#${k}`);
-      if (sel) cables += `<line class="tramo-elegido" x1="${f2(x1)}" y1="${f2(y1)}" x2="${f2(x2)}" y2="${f2(y2)}"/>`;
+      if (sel) cables += `<line class="tramo-elegido" x1="${f2(drawn[k][0])}" y1="${f2(drawn[k][1])}" x2="${f2(drawn[k + 1][0])}" y2="${f2(drawn[k + 1][1])}"/>`;
       cables += `<line class="tramo-zona" data-cable="${esc(c.id)}" data-tramo="${k}" x1="${f2(x1)}" y1="${f2(y1)}" x2="${f2(x2)}" y2="${f2(y2)}"/>`;
     }
     if (broken) {
@@ -1456,10 +1495,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
   }
   let zonas = terminales(n, ctx, d.edicion, d.completo ?? d.g)
     .filter((t) => terminalVisible(n, t, d.g) && !(elegido && (esDelPanel(n, ctx) || CONSTANTES[n.tipo] || isClusterConstant(n))))
-    .map(
-      (t) =>
-        `<div class="terminal" data-nodo="${esc(n.id)}" data-puerto="${esc(t.puerto)}" data-dir="${t.dir}"${t.etiqueta ? ` data-tip="${esc(t.etiqueta)}"` : ""} style="left:${px(t.zona.x - k.x)};top:${px(t.zona.y - k.y)};width:${px(t.zona.ancho)};height:${px(t.zona.alto)}"></div>`,
-    )
+    .flatMap((t) => (t.zonas ?? [t.zona]).map((zone) => `<div class="terminal" data-nodo="${esc(n.id)}" data-puerto="${esc(t.puerto)}" data-dir="${t.dir}"${t.etiqueta ? ` data-tip="${esc(t.etiqueta)}"` : ""} style="left:${px(zone.x - k.x)};top:${px(zone.y - k.y)};width:${px(zone.ancho)};height:${px(zone.alto)}"></div>`))
     .join("");
   const editable = c?.editable ? " editable" : "";
   // Hidden handles are still drawn to catch the mouse: hovering one is what shows them on a node that is not selected.

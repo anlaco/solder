@@ -301,6 +301,11 @@ one that may come from the architecture is diagnosed first, since later work bui
   `-bend.png`). Unverified guess: the wire is drawn as separate segments, some on whole pixels and some across a half
   pixel (anti-aliased, hence lighter and wider), or each segment restarts its dash pattern. Diagnose first (it may be
   how wires are built, `diagram-view.mjs` and `wire-tree.mjs`), comparing with the same wires in LabVIEW, then fix.
+  *Done on 2026-12-10: measured (reports/2026-12-10-wire-look.md: LabVIEW draws a scalar as one pixel row and a 1D
+  array as two, unchanged along the wire); the cause was Solder's points at mixed sub-pixel positions with a 1.33 px
+  stroke and no crispEdges. Wires are now snapped to whole pixels when drawn (`wire-pixels.mjs`), 1 px for a scalar.
+  Debt: terminals' stored coordinates stay fractional; snapped at drawing only. Not changed: broken wires, hover tips,
+  the wire being pulled.*
 - **Wires route badly when a node is moved** (reported by the developer on 2026-12-10, to be reviewed "como lo hace
   LabVIEW" together with the item above). Moving the Add of x + y down and to the right left its three wires in long
   detours that loop back to the left of the terminals, overlap each other and run together into the node's inputs;
@@ -308,6 +313,15 @@ one that may come from the architecture is diagnosed first, since later work bui
   committed: `labview-captures/solder-faults/2026-12-10-wire-route-before.png`, `-after-move.png`). Measure in LabVIEW
   how a wire's bends are kept or redone when one end moves (which segment stretches, when the route is recomputed,
   how branches into one node are spread) before touching the router; likely the same design question as the item above.
+  *Done on 2026-12-10: measured (reports/2026-12-10-wire-move.md) and built (`wire-reroute.mjs`): bends kept while
+  valid, a bend behind its source or past its sink redone, a backward wire goes round the sink's node 5 px outside it,
+  checked on every step of a drag and stored. Not done: the Add's lower input entered by a vertical; the midpoint jog;
+  new wires still use the old backward default (`codosPorDefecto`, which knows no node box); a hand-drawn Add → Add
+  wire bent near the sink, against the 7 px after the source measured for a control: to measure per source kind.*
+- **Selecting a tunnel or a shift register** (reported by the developer on 2026-12-10: only a marquee selected them).
+  *Done on 2026-12-10: measured (reports/2026-12-10-tunnel-select.md) and built (`border-node-zone.mjs`): the box selects
+  (a shift register's two terminals together), the wire starts only from the measured zones. Not done: the left shift
+  register terminal's resize handles.*
 
 0. **Close what is half done.**
    1. Type definitions, stage (a3): Save names the file and moves the links; saving an OVI whose definition is

@@ -28,7 +28,7 @@
 //              node or one of its terminals; `en`, the canvas point where it was opened
 //   aviso      why the last action could not be done (spec/05 rule 31)
 
-import { CONSTANTES, MEDIDAS_ARRAY_2D, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, tamBorde, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, terminales } from "./diagram-view.mjs";
+import { CONSTANTES, MEDIDAS_ARRAY_2D, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, tamBorde, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, sinkBoxOf, terminales, wireBends } from "./diagram-view.mjs";
 import * as FN from "./format-nodes.mjs";
 import * as UN from "./unbundle-by-name.mjs";
 import * as BN from "./bundle-nodes.mjs";
@@ -47,6 +47,7 @@ import { daqNameMenuMarks, daqNameMenuVariants, isDaqNamePanelMenu } from "../co
 import * as CLT from "./call-library-terminal-menu.mjs";
 import { isPanelRing, isRing, isRingConstant, isRingMenu, toggledAllowUndefined, withPickedRingItem, withRingRepresentation, allowsUndefined } from "../common/ring-editing.mjs";
 import { endPoint } from "./broken-wire.mjs";
+import { effectiveBends } from "./wire-reroute.mjs";
 import { sharedSegmentCount } from "./wire-tree.mjs";
 import * as CP from "../front-panel/connector-pane.mjs";
 import * as PanelReplace from "../common/panel-replace.mjs";
@@ -569,13 +570,38 @@ function desplazar(g, ctx, ids, dx, dy) {
   const resto = ids.filter((id) => !esBorde(nodos(id)));
   const llevados = Gr.conContenido(g, resto);
   let r = Gr.mover(g, resto, dx, dy);
+  const slid = new Set();
   for (const id of ids) {
     const n = nodos(id);
-    if (!esBorde(n) || llevados.has(id) || n.tipo.startsWith("loop-") || n.tipo === "case-selector") continue;
+    if (!esBorde(n) || llevados.has(id) || slid.has(id) || n.tipo.startsWith("loop-") || n.tipo === "case-selector") continue;
+    // Both terminals of a shift register are selected together: each pair slides once, not once per terminal.
     const par = n.config?.par;
+    slid.add(id).add(par);
     r = { ...r, nodos: r.nodos.map((k) => (k.id === id || k.id === par ? { ...k, y: k.y + dy } : k)) };
   }
-  return fijarBordes(r, ctx.cat);
+  return keepEffectiveBends(g, fijarBordes(r, ctx.cat), ctx);
+}
+
+/**
+ * After a move, a wire whose own bends held before and no longer hold for where its ends are takes the automatic ones
+ * and keeps them (LabVIEW lost the user's bend when the node came back: wire-move.md case h). Bends that still hold,
+ * or that the user had already put behind the source, stay as they are; a wire with none keeps none, its route is
+ * computed when drawn.
+ */
+function keepEffectiveBends(before, after, ctx) {
+  const [terminalsBefore, terminalsAfter] = [extremos(before, ctx), extremos(after, ctx)];
+  const [boxesBefore, boxesAfter] = [sinkBoxOf(before, ctx), sinkBoxOf(after, ctx)];
+  const holds = (wire, terminals, boxOf) => {
+    const [from, to] = [endPoint(wire.de, terminals), endPoint(wire.a, terminals)];
+    return effectiveBends(wire.codos, from, to, boxOf(wire)) === wire.codos;
+  };
+  const cables = after.cables.map((wire) => {
+    if (!wire.codos || !Gr.conectado(wire) || !holds(wire, terminalsBefore, boxesBefore)) return wire;
+    if (holds(wire, terminalsAfter, boxesAfter)) return wire;
+    const [from, to] = [endPoint(wire.de, terminalsAfter), endPoint(wire.a, terminalsAfter)];
+    return { ...wire, codos: effectiveBends(undefined, from, to, boxesAfter(wire)) };
+  });
+  return { ...after, cables };
 }
 
 /**
@@ -1087,7 +1113,10 @@ export function pulsar(d, ctx, sobre, p, shift = false, duplicate = false) {
   const elegir = (id) => {
     const ya = d.seleccion.includes(id);
     // Regla 22: el clic selecciona sólo ese; con Shift, se suma o se quita.
-    return shift ? (ya ? d.seleccion.filter((s) => s !== id) : [...d.seleccion, id]) : ya ? d.seleccion : [id];
+    // The two terminals of a shift register are one object: a click on either selects both (tunnel-select report).
+    const partner = nodoPor(d.g, id)?.config?.par;
+    const pair = partner ? [id, partner] : [id];
+    return shift ? (ya ? d.seleccion.filter((s) => !pair.includes(s)) : [...new Set([...d.seleccion, ...pair])]) : ya ? d.seleccion : pair;
   };
   if (sobre.tipo === "nodo" && CC.isElementId(sobre.id)) return CC.pressElement(d0, sobre.id, p);
   if (sobre.tipo === "nodo") {
@@ -1147,7 +1176,7 @@ export function moverA(d, ctx, p) {
       const horizontal = accion.k % 2 === 0;
       const delta = Math.round(horizontal ? p.y - accion.y : p.x - accion.x);
       if (!delta) return d;
-      const { g, k } = dragSegment(d.g, ext, c, accion.k, delta);
+      const { g, k } = dragSegment(d.g, ctx, ext, c, accion.k, delta);
       const seleccion = d.seleccion.map((s) => (s === `${c.id}#${accion.k}` ? `${c.id}#${k}` : s));
       const avance = horizontal ? { y: accion.y + delta } : { x: accion.x + delta };
       return { ...d, g, seleccion, accion: { ...accion, k, ...avance } };
@@ -1249,9 +1278,9 @@ function indexedTunnelIfLoop(g, ctx, tunnelId, source) {
 }
 
 /** A wire's bends, the default ones when it has none of its own, and its route. */
-function bendsAndRoute(wire, terminals) {
+function bendsAndRoute(wire, terminals, sinkBoxFor) {
   const [from, to] = [endPoint(wire.de, terminals), endPoint(wire.a, terminals)];
-  const bends = wire.codos ?? codosPorDefecto(from, to);
+  const bends = wireBends(wire, from, to, sinkBoxFor);
   return { from, to, bends, route: ruta(from, to, bends) };
 }
 
@@ -1261,15 +1290,16 @@ function bendsAndRoute(wire, terminals) {
  * labview-captures/reports/2026-10-28-wire-junctions-b.md Q3, Q5). Returns the graph and the index the dragged
  * segment has now.
  */
-function dragSegment(g, terminals, wire, k, delta) {
-  const dragged = bendsAndRoute(wire, terminals);
+function dragSegment(g, ctx, terminals, wire, k, delta) {
+  const sinkBoxFor = sinkBoxOf(g, ctx);
+  const dragged = bendsAndRoute(wire, terminals, sinkBoxFor);
   const moved = moverTramo(dragged.bends, dragged.from, dragged.to, k, delta);
   let result = Gr.fijarCodos(g, wire.id, moved.codos);
   if (Gr.esSuelto(wire.de)) return { g: result, k: moved.k };
   for (const sibling of g.cables) {
     const sameSource = sibling.id !== wire.id && !Gr.esSuelto(sibling.de) && sibling.de.nodo === wire.de.nodo && sibling.de.puerto === wire.de.puerto;
     if (!sameSource || Gr.esSuelto(sibling.a)) continue;
-    const branch = bendsAndRoute(sibling, terminals);
+    const branch = bendsAndRoute(sibling, terminals, sinkBoxFor);
     if (sharedSegmentCount(dragged.route, branch.route) <= k) continue;
     result = Gr.fijarCodos(result, sibling.id, moverTramo(branch.bends, branch.from, branch.to, k, delta).codos);
   }
@@ -1322,7 +1352,7 @@ function unirACable(d, ctx, sobre, p) {
   const ext = extremos(d.g, ctx);
   const [a, b] = [endPoint(c.de, ext), endPoint(c.a, ext)];
   const destino = ext.get(`${desde.nodo}.${desde.puerto}`);
-  const r = rama(c.codos ?? codosPorDefecto(a, b), a, b, sobre.k, destino, p);
+  const r = rama(wireBends(c, a, b, sinkBoxOf(d.g, ctx)), a, b, sobre.k, destino, p);
   const hecho = unir(d.g, ctx, { ...c.de, dir: "out" }, desde, r.codos);
   if (hecho.motivo) return { ...d, accion: null, aviso: { texto: hecho.motivo, x: p.x, y: p.y } };
   return { ...d, g: ajustarSelectores(hecho.g, ctx), accion: null, seleccion: [] };

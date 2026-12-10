@@ -9,6 +9,17 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- A wire keeps its bends when a node it is wired to moves, as in LabVIEW, while they still lead the right way; a bend left
+  behind its source is redone 7 px after the source, and a wire whose input is now behind its output goes round the
+  input's node 5 px outside it instead of looping back across the diagram (measured, labview-captures/reports/
+  2026-12-10-wire-move.md). Moving the Add of x + y no longer leaves its wires in long detours over each other.
+- A click selects a tunnel or a shift register, as in LabVIEW, instead of always starting a wire: the box (9 x 9 for a tunnel,
+  16 x 12 for a shift register terminal) is the arrow, a click on either terminal of a shift register selects both, and the wire
+  starts from a 6 px zone just outside the box on a side with no wire. "i", the conditional terminal and the Case selector wire
+  only by the zone measured on their data side.
+- Wires are drawn like LabVIEW's, on whole pixels: a scalar wire is exactly 1 px and a 1D array's 2 px in every stretch, with no
+  halo and no change near a terminal, a bend or a tunnel (before, each stretch anti-aliased differently). Junction dots and the
+  selection sit on the wire.
 - Experimental: the docked view has splitters (DT-101 §5). Drag the strip between the Project Explorer and the middle, and,
   with the middle split (Ctrl+T), the one between the Front Panel and the Block Diagram; a double click puts a division
   back to its first size. The sizes are kept in the application's preferences, and no part can be dragged below its minimum.
