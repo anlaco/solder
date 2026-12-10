@@ -6832,7 +6832,7 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
 
 - **Status:** Accepted on 2026-12-09 by the developer ("Sí, apruébala"), after asking whether it was the best in the long
   term; the queue was widened from VISA to every external wait on the main session's answer. Being built on
-  `feature/visa-rust`, VISA first: stage 1 done on 2026-12-09 (below). Applies [DT-120](#dt-120) §1 and §5 and [DT-126](#dt-126) §3–§4 to the `io` family;
+  `feature/visa-rust`, VISA first: stage 1 done on 2026-12-09, stage 2 on 2026-12-10 (below). Applies [DT-120](#dt-120) §1 and §5 and [DT-126](#dt-126) §3–§4 to the `io` family;
   amends [DT-065](#dt-065) §4 (who writes a VISA function's outputs).
 - **Why:** read on 2026-12-09 (`core/runtime/instrument-io.mjs`): besides talking to the instrument, each VISA import
   passes an error in through, copies the resource name, gives the defaults and composes the error cluster with its
@@ -6873,6 +6873,18 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
    kept silently (the clump then never parked); it now throws. The VISA tests pass unchanged; three faults planted in
    the library each fail them.*
 2. The queue of finished operations in Rust and its driver call, exercised by a test operation.
+   *Done on 2026-12-10, in `native/solder-engine`: `completions.rs` (a queue per Run, found by its memory's id;
+   `start_external` parks the clump through `park_external` and runs the operation on an I/O thread; `drain`, the
+   driver's one call, writes each finished operation's outputs, bytes at an address or a string block through
+   `redimensionar`, then calls `wake_external`; a Run's queue is closed when it ends and what finishes later is dropped;
+   an operation that panics fails the drain instead of leaving its clump parked) and `io_threads.rs` (a pool that grows
+   whenever a job finds no idle thread, so an operation that never ends holds back no other, and lets a thread idle for
+   30 s end). The memory helpers moved to `memory_cells.rs`, shared with the store of globals. Exercised by
+   `native/solder-engine/tests/completions.rs`: a test operation over a small module with the scheduler's three
+   exports, the import on one thread's instance and the drain on another's over one shared memory. Four faults planted
+   (waking before writing, a pool of one thread, no catch of a panic, a closed queue that keeps what finishes): each
+   fails its test. The addon's side (a thread-safe function that asks the JavaScript driver for a turn, and the drain
+   as a function on the coordinator's exports) comes with stage 3, where VISA is the first real operation to try it.*
 3. VISA answered natively in wasmtime (`native/solder-engine` over `solder-io`), on one thread and on the pool.
 4. The addon rebuilt on Windows in the VM, and VISA tried against `tools/visa-bench` on both systems.
 
@@ -6881,8 +6893,8 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
 | Claim | What fails when it breaks | Status |
 |---|---|---|
 | The module gives LabVIEW's error out around a VISA function (error in passed, Close running with one, warnings, source with the call chain) | `test/core/visa.test.mjs` against the test instrument, on one thread, on the pool and through the I/O port (an error in worked, a warning of its own dropped, half the bytes read: each planted, the tests fail) | In use since 2026-12-09 (stage 1) |
-| A native wait never blocks a thread of the Run | A test whose operation never ends while another clump keeps counting, and an Abort that ends the Run at once | **Unverified** (not built) |
-| A finished operation's outputs are written before its clump runs again | A test reading the outputs right after the wait, on one thread and on the pool | **Unverified** (not built) |
+| A native wait never blocks a thread of the Run | In the queue: `tests/completions.rs` (the import returns while its operation waits; an operation that never ends holds back no other). In a Run: a test whose operation never ends while another clump keeps counting, and an Abort that ends the Run at once | Queue since 2026-12-10 (stage 2); in a Run **unverified** (stage 3) |
+| A finished operation's outputs are written before its clump runs again | In the queue: `tests/completions.rs` (what the clump sees when `wake_external` runs; waking first planted, it fails). In a Run: a test reading the outputs right after the wait, on one thread and on the pool | Queue since 2026-12-10 (stage 2); in a Run **unverified** (stage 3) |
 
 ### Open
 

@@ -180,6 +180,10 @@ the window repaints only what changed, once a frame, and the controls' inbox is 
 a viewer writes (Disabled in the record) and sends back what the diagram wrote to a control; every piece of a Run is off
 the bridges. Next: the bridged imports answered in Rust (§3b, 1c item 3).*
 
+*2026-12-10 (on `feature/visa-rust`): DT-128 stages 1 and 2: the VISA functions computed inside the module around one
+request (host contract 3), and the queue of finished operations in Rust that every external wait will complete through.
+Next: stage 3, VISA answered natively in wasmtime.*
+
 *2026-11-30 (on `feature/rust-engine`): local variables done (2026-11-28); global variables' core (2026-11-29, with the
 clocks ported to Rust) and their editor stage (2026-11-30): the node, the global's window, File ▸ New ▸ Global
 Variable, Open Front Panel and Select an OVI... on a global, all measured first. Next: a global's open panel showing its
@@ -610,6 +614,9 @@ Find and Replace).
       the file functions; host contract 3. Also: the pool's parallelism test waits until every thread has its instance
       before any runs, since a thread started late under load rightly left both loops to the other (rule 6; it failed
       once in a whole `npm test`, then passed 5 of 5 with every core busy). Next: stage 2, the queue in Rust.*
+      *2026-12-10: stage 2 done: the queue of finished operations and its drain in `native/solder-engine`
+      (`completions.rs`, `io_threads.rs`), exercised by a test operation (`tests/completions.rs`, four planted faults
+      each failing). Next: stage 3, VISA answered natively in wasmtime, with the addon's driver call.*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.

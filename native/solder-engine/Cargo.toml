@@ -9,3 +9,7 @@ publish.workspace = true
 [dependencies]
 # An LTS release (every multiple of 12 is supported for 24 months, docs.wasmtime.dev), pinned exactly (DT-114 §1).
 wasmtime = { version = "=48.0.0", default-features = false, features = ["cranelift", "threads", "runtime", "std", "parallel-compilation"] }
+
+[dev-dependencies]
+# The tests' small modules are written as text.
+wat = "=1.255.0"

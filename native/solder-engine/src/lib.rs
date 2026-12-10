@@ -4,10 +4,15 @@
 //!
 //! Each function the module imports is either native (Rust, in this crate) or a bridge to the host that embeds the
 //! engine: in stage 0 every one was a bridge, answered by the JavaScript runtime of today ([`Host`]); the store of
-//! globals and the clocks (DT-116) are the first answered in Rust.
+//! globals and the clocks (DT-116) are the first answered in Rust. An import that waits for the outside never blocks a
+//! thread of the Run: it parks its clump and finishes through the Run's queue of finished operations ([`completions`],
+//! DT-128 §2).
 
 mod clocks;
+pub mod completions;
 pub mod globals;
+mod io_threads;
+mod memory_cells;
 mod native_imports;
 mod registry;
 mod traps;
