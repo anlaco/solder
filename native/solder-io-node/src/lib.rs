@@ -177,6 +177,13 @@ pub fn read(session: u32, count: u32) -> AsyncTask<ReadTask> {
     AsyncTask::new(ReadTask { session, count: count as usize })
 }
 
+/// The session open on a resource string or alias, the latest when there are several, or 0: LabVIEW finds it by the name
+/// alone (DT-128 §3). It answers at once: it asks the resource manager, not the instrument.
+#[napi]
+pub fn session_named(resource: String) -> u32 {
+    resource_manager().session_named(&resource).unwrap_or(NO_SESSION)
+}
+
 /// VISA Close: its status.
 #[napi]
 pub fn close(session: u32) -> AsyncTask<CloseTask> {

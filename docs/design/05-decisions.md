@@ -6857,10 +6857,19 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
    coordinator's instance, writes each finished operation's outputs (growing blocks with the module's `redimensionar`)
    and calls `wake_external`. The driver knows nothing of VISA. The queue is for every external wait: VISA, files,
    libraries, later DAQ and the dialogs.
-3. **The sessions opened by name for a Run** (Write and Read on a name never opened open it, measured,
-   labview-captures/reports/2026-10-26-visa-edges.md) are the host's: a table per Run in Rust, emptied when the Run ends.
-   The state of a session is the hardware's, so it belongs with the host, and keeping the decision there spares the
-   module one wait per operation.
+3. **A resource's open sessions are found by its name in the process' resource manager** (`solder-io`), from any Run
+   and on both hosts. *Amended on 2026-12-10, measured* (labview-captures/reports/2026-12-10-visa-session-lifetime.md,
+   -visa-open-on-open-name.md); it said "a table per Run, emptied when the Run ends", which LabVIEW contradicts. With
+   "Automatically close VISA sessions" unchecked (LabVIEW's default) a session stays open when the VI stops, is aborted
+   or leaves memory; an Open of a name already open gives its session (the same refnum, one connection), and duplicate
+   session TRUE gives another (a second connection, its name out suffixed " (1)"); Write, Read and Close on a name whose
+   wire carries no live session use the one open on it, from another VI (Close by name closed the first of two, seen
+   once); Write and Read on a name with none open it (labview-captures/reports/2026-10-26-visa-edges.md). The state of a
+   session is the hardware's, so it belongs with the host, and keeping the decision there spares the module one wait
+   per operation; one table per process is NI-VISA's own shape, which also keeps `solder-io` usable as a library alone.
+   Not built yet: duplicate session TRUE (the compiler does not pass it; `ResourceManager::open_duplicate` exists
+   without the suffix) and the option "Automatically close VISA sessions", which closes a VI's sessions when it stops,
+   after an Abort too, and not when it leaves memory (measured).
 4. **The JavaScript host answers the same narrow imports** for V8 and the browser (DT-126 §4: in both hosts, or declared
    absent in one).
 
@@ -6887,8 +6896,10 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
    as a function on the coordinator's exports) comes with stage 3, where VISA is the first real operation to try it.*
 3. VISA answered natively in wasmtime (`native/solder-engine` over `solder-io`), on one thread and on the pool.
    *Done on 2026-12-10: `native_visa.rs` answers `io.visa_request` (the request read from its record on the Run's
-   thread, the I/O on an I/O thread, the answer, the session and the data written back by the drain), with the sessions
-   opened by name kept per Run and forgotten with its memory. `solder-io` now owns the process' one resource manager
+   thread, the I/O on an I/O thread, the answer, the session and the data written back by the drain); the sessions by
+   name, first kept per Run, moved to the resource manager the same day (§3 amended, `test/core/visa-sessions.test.mjs`:
+   a session a Run left open closed by another Run's Close of the name, a Write on that name using it, an OVI that
+   opens twice leaving one session; the reuse and the lookup each planted out, they fail on both engines). `solder-io` now owns the process' one resource manager
    (`default_resource_manager`), which the addon's JavaScript operations share, so the VISA Property Node, still
    answered in JavaScript, finds the sessions the native requests opened. The addon opens a Run's queue with a
    thread-safe function (`engineOpenFinishedQueue`) and gives the coordinator's exports `drain_finished(thread)`; the
@@ -6899,8 +6910,7 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
    VISA tests unchanged on wasmtime, and the queue left unopened planted: they fail at once. Two VISA tests are now
    the JavaScript host's only (a Run with no `io`, and the I/O process ending), skipped on wasmtime, where VISA does not
    go through `io`. Unverified: on Windows (the committed addon predates the queue and answers through the bridges until
-   stage 4); whether LabVIEW closes the sessions a VI opened by name when it stops (both hosts leave them open); a Read
-   still waiting when its Run is aborted keeps an I/O thread until its timeout.*
+   stage 4); a Read still waiting when its Run is aborted keeps an I/O thread until its timeout.*
 4. The addon rebuilt on Windows in the VM, and VISA tried against `tools/visa-bench` on both systems.
 
 ### Verification
@@ -6910,6 +6920,7 @@ driver drains with one call; in Rust no thread of a Run ever blocks on the outsi
 | The module gives LabVIEW's error out around a VISA function (error in passed, Close running with one, warnings, source with the call chain) | `test/core/visa.test.mjs` against the test instrument, on one thread, on the pool and through the I/O port (an error in worked, a warning of its own dropped, half the bytes read: each planted, the tests fail) | In use since 2026-12-09 (stage 1) |
 | A native wait never blocks a thread of the Run | In the queue: `tests/completions.rs` (the import returns while its operation waits; an operation that never ends holds back no other). In a Run: `test/core/visa-waits.test.mjs`, a Read waiting while a loop beside it counts, then Abort ending the Run at once (the I/O inside the import planted, it fails on one thread) | In use since 2026-12-10 (stages 2 and 3), on Linux |
 | A finished operation's outputs are written before its clump runs again | In the queue: `tests/completions.rs` (what the clump sees when `wake_external` runs; waking first planted, it fails). In a Run: `test/core/visa.test.mjs` on wasmtime, each function's outputs read right after its wait, on one thread and on the pool | In use since 2026-12-10 (stages 2 and 3), on Linux |
+| A resource's open session outlives its Run and is found by its name (Open, Write, Close), on both hosts | `test/core/visa-sessions.test.mjs` on V8 and wasmtime, one thread and pool; `native/solder-io/tests/socket_session.rs` (the reuse and the lookup each planted out, they fail) | In use since 2026-12-10, measured the same day |
 
 ### Open
 

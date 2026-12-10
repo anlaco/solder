@@ -146,3 +146,37 @@ fn a_read_on_one_session_does_not_hold_back_another() {
     assert!(started.elapsed() < PROMPT);
     assert_eq!(reader.join().unwrap().status, Status::ERROR_TIMEOUT);
 }
+
+// LabVIEW finds a resource's open session by its name alone, from another VI and after the VI that opened it stopped
+// (labview-captures/reports/2026-12-10-visa-session-lifetime.md).
+#[test]
+fn a_resource_names_its_open_session_until_it_is_closed() {
+    let manager = ResourceManager::new();
+    let resource = start_instrument();
+    assert_eq!(manager.session_named(&resource), None, "nothing is open yet");
+    let session = manager.open(&resource).unwrap().session;
+    assert_eq!(manager.session_named(&resource), Some(session));
+    assert_eq!(manager.session_named(&resource.to_ascii_lowercase()), Some(session), "the keywords' case does not matter");
+    assert_eq!(manager.close(session), Status::SUCCESS);
+    assert_eq!(manager.session_named(&resource), None);
+}
+
+// labview-captures/reports/2026-12-10-visa-open-on-open-name.md: Open with duplicate session FALSE gives the session open
+// on the resource; TRUE gives one of its own; Close by name closed the first.
+#[test]
+fn an_open_of_a_resource_already_open_gives_its_session_and_a_duplicate_gives_another() {
+    let manager = ResourceManager::new();
+    let resource = start_instrument();
+    let first = manager.open(&resource).unwrap().session;
+    assert_eq!(manager.open(&resource).unwrap().session, first, "the same session, no second connection");
+    let duplicate = manager.open_duplicate(&resource).unwrap().session;
+    assert_ne!(duplicate, first);
+    assert_eq!(manager.session_named(&resource), Some(first), "the name gives the first session");
+    manager.close(first);
+    assert_eq!(manager.session_named(&resource), Some(duplicate));
+}
+
+#[test]
+fn a_name_that_is_no_resource_names_no_session() {
+    assert_eq!(ResourceManager::new().session_named("not a resource"), None);
+}

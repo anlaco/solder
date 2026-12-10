@@ -7,7 +7,7 @@
 
 /** The operations a client may ask for: those of native/solder-io-node/solder-io.mjs. */
 export const IO_OPERATIONS = [
-  "open", "write", "read", "close", "attributes", "changeAttributes", "bytesAtPort",
+  "open", "write", "read", "close", "attributes", "changeAttributes", "bytesAtPort", "sessionNamed",
   "fileOpen", "fileClose", "fileWrite", "fileWriteLines", "fileRead", "fileReadLine", "fileReadLines", "fileSize", "fileMoveToEnd", "fileDelete", "fileName",
   "callLibrary",
   // The store of globals (DT-116 §4), which a page's Runs on V8 reach here, and an open global's front panel (§6).

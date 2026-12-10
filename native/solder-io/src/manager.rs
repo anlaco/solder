@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError, Weak};
 
-use crate::port_table::PortTable;
+use crate::port_table::{PortTable, Resolved};
 use crate::resource::ResourceAddress;
 use crate::session::{Attributes, AttributesChange, ReadResult, SerialPort, Session, SessionId, WriteResult};
 use crate::status::Status;
@@ -32,6 +32,10 @@ pub fn default_resource_manager() -> &'static ResourceManager {
 
 pub struct ResourceManager {
     sessions: Mutex<HashMap<SessionId, Arc<Mutex<Session>>>>,
+    /// The open sessions of each resource, the first opened first, for every embedder of the process: LabVIEW finds a
+    /// resource's open session by its name alone, from another VI, after the VI that opened it stopped or left memory
+    /// (measured, labview-captures/reports/2026-12-10-visa-session-lifetime.md).
+    by_resource: Mutex<HashMap<ResourceAddress, Vec<SessionId>>>,
     next_session: AtomicU32,
     /// By device: a port stays open while a session is on it, and a second Open shares it (measured: two
     /// sessions on ASRL1 both open, which Windows allows only through one handle).
@@ -59,6 +63,7 @@ impl ResourceManager {
     pub fn with_port_table(port_table: PortTable) -> Self {
         ResourceManager {
             sessions: Mutex::new(HashMap::new()),
+            by_resource: Mutex::new(HashMap::new()),
             next_session: AtomicU32::new(FIRST_SESSION),
             serial_ports: Mutex::new(HashMap::new()),
             port_table: Mutex::new(port_table),
@@ -72,9 +77,25 @@ impl ResourceManager {
         self
     }
 
-    /// VISA Open: a resource string or an alias.
+    /// VISA Open with duplicate session FALSE: the session already open on the resource, from any VI (measured: the same
+    /// refnum and one connection, labview-captures/reports/2026-12-10-visa-open-on-open-name.md), or a new one.
     pub fn open(&self, resource: &str) -> Result<Opened, Status> {
         let resolved = locked(&self.port_table).resolve(resource)?;
+        if let Some(&session) = locked(&self.by_resource).get(&resolved.address).and_then(|sessions| sessions.first()) {
+            return Ok(Opened { session, name_out: resolved.name_out });
+        }
+        self.open_session(resolved)
+    }
+
+    /// VISA Open with duplicate session TRUE: a new session even when one is open on the resource (measured: a second
+    /// connection; LabVIEW also suffixes its name out with " (1)", which this does not give yet).
+    pub fn open_duplicate(&self, resource: &str) -> Result<Opened, Status> {
+        let resolved = locked(&self.port_table).resolve(resource)?;
+        self.open_session(resolved)
+    }
+
+    /// A new session to the resource `resolved` names.
+    fn open_session(&self, resolved: Resolved) -> Result<Opened, Status> {
         let id = self.next_session.fetch_add(1, Ordering::Relaxed);
         let session = match &resolved.address {
             ResourceAddress::TcpSocket { host, port } => Session::open_socket(host, *port)?,
@@ -85,7 +106,15 @@ impl ResourceManager {
             }
         };
         locked(&self.sessions).insert(id, Arc::new(Mutex::new(session)));
+        locked(&self.by_resource).entry(resolved.address).or_default().push(id);
         Ok(Opened { session: id, name_out: resolved.name_out })
+    }
+
+    /// The open session of a resource string or alias, the first opened when there are several (measured once: Close by
+    /// name closed the first session and left a duplicate); none when it has none or the name is no resource.
+    pub fn session_named(&self, resource: &str) -> Option<SessionId> {
+        let address = locked(&self.port_table).resolve(resource).ok()?.address;
+        locked(&self.by_resource).get(&address)?.first().copied()
     }
 
     /// The port open on `device`, or the device opened now.
@@ -103,10 +132,13 @@ impl ResourceManager {
     /// VISA Close of a session that is open. (LabVIEW's warning for one that is not is given by the runtime,
     /// which knows whether the session was ever live.)
     pub fn close(&self, session: SessionId) -> Status {
-        match locked(&self.sessions).remove(&session) {
-            Some(_) => Status::SUCCESS,
-            None => Status::ERROR_INVALID_OBJECT,
+        if locked(&self.sessions).remove(&session).is_none() {
+            return Status::ERROR_INVALID_OBJECT;
         }
+        let mut by_resource = locked(&self.by_resource);
+        by_resource.values_mut().for_each(|sessions| sessions.retain(|&open| open != session));
+        by_resource.retain(|_, sessions| !sessions.is_empty());
+        Status::SUCCESS
     }
 
     /// VISA Write.

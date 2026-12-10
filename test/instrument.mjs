@@ -17,6 +17,8 @@ export async function startInstrument() {
   const server = createServer((connection) => {
     connections.add(connection);
     connection.on("close", () => connections.delete(connection));
+    // A session closed before reading the whole answer resets the connection, as a real instrument sees it: not a fault.
+    connection.on("error", () => {});
     let pending = "";
     connection.on("data", (chunk) => {
       pending += chunk;

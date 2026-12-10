@@ -5,7 +5,7 @@
 use crate::status::Status;
 
 /// Where a session goes, read from its resource string.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ResourceAddress {
     /// `TCPIP[board]::host::port::SOCKET`: a raw TCP socket.
     TcpSocket { host: String, port: u16 },

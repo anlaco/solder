@@ -190,12 +190,15 @@ fn what_a_session_set_does_not_survive_its_close() {
     assert_eq!(manager.attributes(again).unwrap().serial.unwrap().line.baud_rate, 9600);
 }
 
+// Measured 2026-10-30 (case D) with two Opens that gave two sessions: since an Open of an open name gives its session
+// (2026-12-10-visa-open-on-open-name.md), those were sessions of their own, as duplicate session TRUE gives, or constants
+// carrying refnums of their own (unverified which).
 #[test]
 fn a_second_session_on_the_port_opens_and_gets_nothing_of_the_first_ones_answer() {
     let manager = manager();
     let instrument = start_instrument();
     let first = manager.open(&instrument.resource).unwrap().session;
-    let second = manager.open(&instrument.resource).unwrap().session;
+    let second = manager.open_duplicate(&instrument.resource).unwrap().session;
     assert_ne!(first, second);
     let change = AttributesChange { timeout: Some(TEST_TIMEOUT), ..Default::default() };
     assert_eq!(manager.change_attributes(second, change), Status::SUCCESS);

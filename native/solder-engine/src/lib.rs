@@ -84,11 +84,10 @@ impl Default for Killed {
     }
 }
 
-/// Forgets the Run of memory `id` when it ends: its memory (freed once no store uses it), its queue of finished
-/// operations and the VISA sessions it opened by name.
+/// Forgets the Run of memory `id` when it ends: its memory (freed once no store uses it) and its queue of finished
+/// operations. The VISA sessions it left open stay open, as LabVIEW leaves them.
 pub fn forget_memory(id: u32) {
     completions::close_queue(id);
-    native_visa::forget_run(id);
     registry::forget_memory(id);
 }
 

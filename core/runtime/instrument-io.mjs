@@ -42,9 +42,9 @@ export function createVisaFunctions({ io, host, memory, compilado }) {
     if (!io) throw new Error("Instrument I/O is not available in this Run.");
     return io;
   };
-  const sessions = createSessionsByName(writeResource);
+  const sessions = createResourceSessions(writeResource);
   const handlers = {
-    [REQUEST.OPEN]: openRequest(sessions, writeResource),
+    [REQUEST.OPEN]: openRequest(writeResource),
     [REQUEST.WRITE]: async (visa, fields, answer) => {
       const session = await sessions.sessionOf(visa, fields.resource, fields.resourceAt);
       if (session.status !== undefined) return answer(session.status, 0);
@@ -87,13 +87,15 @@ function fieldsOf(memoryView, record, readResource) {
   return { request: word(RECORD.request), resourceAt, resource: readResource(resourceAt), number: word(RECORD.number), data: word(RECORD.data) };
 }
 
-/** Open: every Open gives a session of its own (measured: a new refnum each time), its name out as VISA writes it. */
-function openRequest(sessions, writeResource) {
+/**
+ * Open: the session already open on the name, from any Run, or a new one (measured,
+ * labview-captures/reports/2026-12-10-visa-open-on-open-name.md); its name out as VISA writes it.
+ */
+function openRequest(writeResource) {
   return async (visa, fields, answer) => {
     const name = fields.resource["resource name"];
     const { session, status, nameOut } = await visa.open(name);
     if (status >= 0) {
-      sessions.remember(name, session);
       writeResource(fields.resourceAt, { "resource name": nameOut ?? name, session });
     }
     return answer(status, 0);
@@ -101,36 +103,35 @@ function openRequest(sessions, writeResource) {
 }
 
 /**
- * The sessions a Run opened, by resource name (DT-128 §3). LabVIEW ties a resource name to its session (measured,
- * labview-captures/reports/2026-10-26-visa-edges.md): Write and Read on a name never opened, or whose session was
- * closed, open it from the name and go on, and the session is written into the resource out (whether LabVIEW closes
- * them when the VI stops: unverified).
+ * A resource's live session (DT-128 §3, amended): the one on its wire, else the one open on its name in the process'
+ * resource manager, from any Run (measured: LabVIEW finds it by the name alone, from another VI, after the VI that opened
+ * it stopped or left memory, labview-captures/reports/2026-12-10-visa-session-lifetime.md). Write and Read on a name with
+ * none open it from the name and go on (labview-captures/reports/2026-10-26-visa-edges.md), and hand the session on in
+ * the resource out.
  */
-function createSessionsByName(writeResource) {
-  const byName = new Map();
+function createResourceSessions(writeResource) {
   const isLive = async (visa, session) => session !== NO_SESSION && (await visa.attributes(session)).status === VI_SUCCESS;
+  const liveSession = async (visa, resource) => {
+    if (await isLive(visa, resource.session)) return resource.session;
+    return await visa.sessionNamed(resource["resource name"]);
+  };
   const use = (resource, resourceOut, session) => {
     if (resourceOut) writeResource(resourceOut, { ...resource, session });
     return { session };
   };
   return {
-    remember: (name, session) => byName.set(name, session),
     /** The live session of `resource`, opened from its name if it has none: `{ session }`, or `{ status }` when that Open failed. */
     async sessionOf(visa, resource, resourceOut) {
-      const name = resource["resource name"];
-      for (const session of [resource.session, byName.get(name) ?? NO_SESSION]) {
-        if (await isLive(visa, session)) return use(resource, resourceOut, session);
-      }
-      const opened = await visa.open(name);
+      const live = await liveSession(visa, resource);
+      if (live !== NO_SESSION) return use(resource, resourceOut, live);
+      const opened = await visa.open(resource["resource name"]);
       if (opened.status < 0) return { status: opened.status };
-      byName.set(name, opened.session);
       return use(resource, resourceOut, opened.session);
     },
-    /** Closes the session of `resource`: its status, or a warning when it is not open. */
+    /** Closes the session of `resource` (measured: Close of a name with refnum 0 closes it): its status, or a warning when there is none. */
     async close(visa, resource) {
-      if (!(await isLive(visa, resource.session))) return VI_WARN_NULL_OBJECT;
-      if (byName.get(resource["resource name"]) === resource.session) byName.delete(resource["resource name"]);
-      return visa.close(resource.session);
+      const live = await liveSession(visa, resource);
+      return live === NO_SESSION ? VI_WARN_NULL_OBJECT : visa.close(live);
     },
   };
 }

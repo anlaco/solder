@@ -619,8 +619,11 @@ Find and Replace).
       each failing). Next: stage 3, VISA answered natively in wasmtime, with the addon's driver call.*
       *2026-12-10: stage 3 done: VISA answered in Rust in wasmtime (`native_visa.rs`), the process' one resource manager
       in `solder-io`, the addon's queue and drain, the runtime draining between turns and on a pool's coordinator;
-      `test/core/visa-waits.test.mjs`. Next: stage 4, the addon rebuilt on Windows in the VM and VISA tried against
-      `tools/visa-bench` on both systems.*
+      `test/core/visa-waits.test.mjs`. The same day, measured in LabVIEW (reports/2026-12-10-visa-session-lifetime.md,
+      -visa-open-on-open-name.md) and fixed: sessions stay open after a Run, and a name finds its open session from any Run
+      (Open, Write, Close), in the process' resource manager, on both hosts (DT-128 §3 amended). Left: duplicate session
+      TRUE and the option "Automatically close VISA sessions". Next: stage 4, the addon rebuilt on Windows in the VM and
+      VISA tried against `tools/visa-bench` on both systems.*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.

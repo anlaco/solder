@@ -116,6 +116,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   behavior around them (an error in passed on, the defaults, the error out and its source) is computed inside the
   compiled OVI, so the same code will serve built applications (DT-128). A Read waiting for an instrument still holds
   back nothing else, and Abort still ends the Run at once. Linux only until the Windows engine is rebuilt.
+- Running an OVI that opens an instrument without closing it opened a new connection every time, which an instrument
+  that takes one connection refused; a VISA Close or Write given only a resource name did not find the session another
+  OVI had left open. As in LabVIEW, an Open of a resource already open now gives its session, and a name finds its open
+  session from any OVI, after the one that opened it stopped (DT-128, measured).
 
 ## 0.15.3-beta — 2026-11-27
 

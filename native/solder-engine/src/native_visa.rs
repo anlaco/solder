@@ -5,11 +5,10 @@
 //! the Run's driver when it drains the queue of finished operations ([`crate::completions`]). The same requests are
 //! answered in JavaScript by core/runtime/instrument-io.mjs for V8 and the browser (DT-128 §4): the two are kept alike.
 //!
-//! The sessions a Run opened by name are the host's (DT-128 §3): Write and Read on a name never opened, or whose session
-//! was closed, open it and go on, as LabVIEW does (labview-captures/reports/2026-10-26-visa-edges.md).
-
-use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex, MutexGuard};
+//! A resource's open sessions are found by its name in the process' resource manager (DT-128 §3, amended): Write, Read
+//! and Close on a name whose wire carries no live session use the session open on that name, from any Run, as LabVIEW
+//! does (labview-captures/reports/2026-12-10-visa-session-lifetime.md); Write and Read on a name with none open it and
+//! go on (labview-captures/reports/2026-10-26-visa-edges.md).
 
 use solder_io::{default_resource_manager, ResourceManager, SessionId, Status};
 use wasmtime::{Caller, Error, SharedMemory};
@@ -59,7 +58,7 @@ struct VisaRequest {
 /// Answers `io.visa_request(record)` for the Run `run` over `memory`: parks the clump and starts the request.
 pub fn visa_request<H>(caller: &mut Caller<'_, H>, memory: &SharedMemory, run: u32, record: i32) -> Result<i32, Error> {
     let request = VisaRequest::read(memory, record as u32)?;
-    completions::start_external(caller, run, move || request.answer(run, default_resource_manager()))?;
+    completions::start_external(caller, run, move || request.answer(default_resource_manager()))?;
     Ok(ANSWERED)
 }
 
@@ -80,31 +79,31 @@ impl VisaRequest {
     }
 
     /// Does the request: VISA's status and count in the record, and what it writes into the resource and the data.
-    fn answer(self, run: u32, manager: &ResourceManager) -> Completion {
+    fn answer(self, manager: &ResourceManager) -> Completion {
         let mut outputs = Vec::new();
         let (status, count) = match &self.asked {
-            Asked::Open => self.open(run, manager, &mut outputs),
-            Asked::Write { data } => self.with_session(run, manager, &mut outputs, |session| {
+            Asked::Open => self.open(manager, &mut outputs),
+            Asked::Write { data } => self.with_session(manager, &mut outputs, |session| {
                 let written = manager.write(session, data);
                 (written.status, written.count, None)
             }),
-            Asked::Read { count, data_cell } => self.with_session(run, manager, &mut outputs, |session| {
+            Asked::Read { count, data_cell } => self.with_session(manager, &mut outputs, |session| {
                 let read = manager.read(session, *count);
                 let read_count = read.data.len();
                 (read.status, read_count, Some(Output::Block { cell: *data_cell, bytes: read.data }))
             }),
-            Asked::Close => (self.close(run, manager), 0),
+            Asked::Close => (self.close(manager), 0),
         };
         outputs.push(Output::Bytes { address: self.record + RECORD_ANSWER_STATUS, bytes: status.0.to_le_bytes().to_vec() });
         outputs.push(Output::Bytes { address: self.record + RECORD_ANSWER_COUNT, bytes: (count as u32).to_le_bytes().to_vec() });
         Completion { answer: ANSWERED, outputs }
     }
 
-    /// Open: every Open gives a session of its own (measured: a new refnum each time), its name out as VISA writes it.
-    fn open(&self, run: u32, manager: &ResourceManager, outputs: &mut Vec<Output>) -> (Status, usize) {
+    /// Open: the session already open on the name, from any Run, or a new one (measured,
+    /// labview-captures/reports/2026-12-10-visa-open-on-open-name.md); its name out as VISA writes it.
+    fn open(&self, manager: &ResourceManager, outputs: &mut Vec<Output>) -> (Status, usize) {
         match manager.open(&self.name) {
             Ok(opened) => {
-                remember(run, &self.name, opened.session);
                 outputs.push(Output::Block { cell: self.resource_at, bytes: opened.name_out.into_bytes() });
                 outputs.push(self.session_out(opened.session));
                 (Status::SUCCESS, 0)
@@ -115,8 +114,8 @@ impl VisaRequest {
 
     /// Runs `operation` on the live session of the resource, opened from its name if it has none, and hands that
     /// session on in the resource; an Open that failed answers its status.
-    fn with_session(&self, run: u32, manager: &ResourceManager, outputs: &mut Vec<Output>, operation: impl FnOnce(SessionId) -> (Status, usize, Option<Output>)) -> (Status, usize) {
-        let session = match session_of(run, manager, &self.name, self.session) {
+    fn with_session(&self, manager: &ResourceManager, outputs: &mut Vec<Output>, operation: impl FnOnce(SessionId) -> (Status, usize, Option<Output>)) -> (Status, usize) {
+        let session = match session_of(manager, &self.name, self.session) {
             Ok(session) => session,
             Err(status) => return (status, 0),
         };
@@ -126,13 +125,13 @@ impl VisaRequest {
         (status, count)
     }
 
-    /// Close of the resource's session, which the host only reads: a warning when it is not open.
-    fn close(&self, run: u32, manager: &ResourceManager) -> Status {
-        if !is_live(manager, self.session) {
-            return Status::WARNING_NULL_OBJECT;
+    /// Close of the resource's session, which the host only reads: the one on its wire, else the one open on its name
+    /// (measured: Close of a name with refnum 0 closes it); a warning when there is none.
+    fn close(&self, manager: &ResourceManager) -> Status {
+        match live_session(manager, &self.name, self.session) {
+            Some(session) => manager.close(session),
+            None => Status::WARNING_NULL_OBJECT,
         }
-        forget_if_remembered(run, &self.name, self.session);
-        manager.close(self.session)
     }
 
     fn session_out(&self, session: SessionId) -> Output {
@@ -144,43 +143,18 @@ fn is_live(manager: &ResourceManager, session: SessionId) -> bool {
     session != NO_SESSION && manager.attributes(session).is_ok()
 }
 
-/// The live session of the resource: the one on its wire, else the one its name opened in this Run, else one opened
-/// now from the name; the status of that Open when it failed.
-fn session_of(run: u32, manager: &ResourceManager, name: &str, on_the_wire: SessionId) -> Result<SessionId, Status> {
-    if let Some(live) = [on_the_wire, remembered(run, name)].into_iter().find(|&session| is_live(manager, session)) {
-        return Ok(live);
+/// The live session on the resource's wire, else the one open on its name.
+fn live_session(manager: &ResourceManager, name: &str, on_the_wire: SessionId) -> Option<SessionId> {
+    if is_live(manager, on_the_wire) {
+        return Some(on_the_wire);
     }
-    let opened = manager.open(name)?;
-    remember(run, name, opened.session);
-    Ok(opened.session)
+    manager.session_named(name)
 }
 
-/// The sessions each Run opened, by resource name.
-static SESSIONS_BY_NAME: LazyLock<Mutex<HashMap<u32, HashMap<String, SessionId>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
-
-fn sessions_by_name() -> MutexGuard<'static, HashMap<u32, HashMap<String, SessionId>>> {
-    // Each change under the lock is one insert or remove.
-    SESSIONS_BY_NAME.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-fn remember(run: u32, name: &str, session: SessionId) {
-    sessions_by_name().entry(run).or_default().insert(name.to_string(), session);
-}
-
-fn remembered(run: u32, name: &str) -> SessionId {
-    sessions_by_name().get(&run).and_then(|names| names.get(name).copied()).unwrap_or(NO_SESSION)
-}
-
-fn forget_if_remembered(run: u32, name: &str, session: SessionId) {
-    if let Some(names) = sessions_by_name().get_mut(&run) {
-        if names.get(name) == Some(&session) {
-            names.remove(name);
-        }
+/// The live session of the resource, or one opened now from its name; the status of that Open when it failed.
+fn session_of(manager: &ResourceManager, name: &str, on_the_wire: SessionId) -> Result<SessionId, Status> {
+    match live_session(manager, name, on_the_wire) {
+        Some(session) => Ok(session),
+        None => manager.open(name).map(|opened| opened.session),
     }
-}
-
-/// Forgets the names of a Run that ended. Its sessions stay open, as they do in JavaScript (whether LabVIEW closes them
-/// when the VI stops: unverified).
-pub fn forget_run(run: u32) {
-    sessions_by_name().remove(&run);
 }

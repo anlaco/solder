@@ -3,7 +3,8 @@
 // { count, status }, read(session, count) → { data, status }, close(session) → status, and, at once,
 // attributes(session) (with `serial` on a serial session, DT-070), changeAttributes(session, { timeoutMs,
 // terminationCharacter, terminationCharacterEnabled, baudRate, dataBits, parity, stopBits, flowControl,
-// endModeForReads }) and bytesAtPort(session) → { count, status }. The file functions (DT-067) answer LabVIEW's error codes, 0 for none:
+// endModeForReads }), bytesAtPort(session) → { count, status } and sessionNamed(resource) → the session open on it or 0.
+// The file functions (DT-067) answer LabVIEW's error codes, 0 for none:
 // fileOpen(name, operation, access) → { refnum, error }, fileClose(refnum) → { name, error },
 // fileWrite(refnum, bytes, convertEol) → error, fileWriteLines(refnum, lines, convertEol) → error,
 // fileRead(refnum, count, convertEol) → { text, error }, fileReadLine(refnum, convertEol) → { text, error },
@@ -64,6 +65,8 @@ export function loadSolderIo() {
   solderIo = {
     ...addon,
     write: (session, bytes) => addon.write(session, asBuffer(bytes)),
+    // An addon built before DT-128's amendment (the Windows one until it is rebuilt) knows no session by name.
+    sessionNamed: addon.sessionNamed ?? (() => 0),
     fileWrite: (refnum, bytes, convertEol) => addon.fileWrite(refnum, asBuffer(bytes), convertEol),
     fileWriteLines: (refnum, lines, convertEol) => addon.fileWriteLines(refnum, lines.map(asBuffer), convertEol),
     callLibrary: async (request) => {
