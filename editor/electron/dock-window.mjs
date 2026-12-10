@@ -4,17 +4,20 @@
 
 import { BaseWindow, WebContentsView } from "electron";
 import { createDockChrome } from "./dock-chrome.mjs";
+import { createDockSplitters } from "./dock-splitters.mjs";
 import { isAppQuitting } from "./page-window.mjs";
+import { DEFAULT_SIZES, createSplitterDrag, horizontalLayout, resetDivider } from "./dock-sizes.mjs";
 import { BLOCK_DIAGRAM, FRONT_PANEL, activateTab, closeTab, dockBounds, emptyDock, isOnScreen, openTabBehind, toggleShown, toggleSplit } from "./dock-layout.mjs";
 
 const OVI_KINDS = new Set([FRONT_PANEL, BLOCK_DIAGRAM]);
 const DOCK_TITLE = "Solder";
 
 /**
- * `options`: `{ bounds(), backgroundColor, icon, webPreferences, tabBarUrl, toolbarUrl, tabLabel(id), onCloseTab(id),
- * onCloseWindow() }`.
+ * `options`: `{ bounds(), backgroundColor, icon, webPreferences, tabBarUrl, toolbarUrl, splitterUrl, tabLabel(id),
+ * onCloseTab(id), onCloseWindow(), onSizesSettled(sizes) }`.
  * `tabLabel` gives an OVI's tab text; `onCloseTab` closes that OVI as closing its Front Panel would; `onCloseWindow` is
- * the docked window's close button.
+ * the docked window's close button; `onSizesSettled` hears the sizes a splitter's drag or reset ended on (the preference
+ * is written then, not on every move).
  */
 export function createDock(options) {
   let state = emptyDock();
@@ -25,6 +28,10 @@ export function createDock(options) {
   /** The page clicked last: its menus and toolbar are the window's while it is on screen (DT-101 §7). */
   let focused = null;
   const chrome = createDockChrome({ webPreferences: options.webPreferences, backgroundColor: options.backgroundColor, url: options.toolbarUrl });
+  const splitters = createDockSplitters({ webPreferences: options.webPreferences, backgroundColor: options.backgroundColor, url: options.splitterUrl });
+  const drag = createSplitterDrag();
+  /** The preference's sizes (dock-sizes.mjs): kept apart from `state`, which is reset each time the window closes. */
+  let sizes = DEFAULT_SIZES;
 
   function ensureWindow() {
     if (frame && !frame.isDestroyed()) return frame;
@@ -71,16 +78,49 @@ export function createDock(options) {
     if (!frame || frame.isDestroyed()) return;
     // The menu bar first: putting it on shrinks the content area, and its "bounds-changed" lays the parts out again.
     showActiveChrome();
+    placeParts();
+    sendState();
+  }
+
+  const arrangement = () => ({ hasExplorer: !!activeExplorer(), split: state.split });
+
+  /** Every part in its rectangle; all a splitter's drag needs to redo, move by move. */
+  function placeParts() {
     const { width, height } = frame.contentView.getBounds();
     const explorer = activeExplorer();
-    const bounds = dockBounds({ width, height }, { hasExplorer: !!explorer, split: state.split });
+    const bounds = dockBounds({ width, height }, { ...arrangement(), sizes });
     for (const page of explorers) placePage(page, bounds.explorer, page === explorer);
     for (const [id, kinds] of ovis) {
       for (const [kind, page] of Object.entries(kinds)) placePage(page, bounds[kind], isOnScreen(state, id, kind));
     }
     tabBar.setBounds(bounds.tabBar);
     chrome.place(bounds.toolbar);
-    sendState();
+    splitters.place(frame, bounds.splitters);
+  }
+
+  /** The window's width and what is on screen: what the sizes' clamps and the horizontal layout depend on. */
+  const frameInfo = () => ({ width: frame.contentView.getBounds().width, ...arrangement() });
+
+  function beginDrag(divider, screenX) {
+    if (!frame || frame.isDestroyed()) return;
+    drag.begin(divider, screenX, horizontalLayout(frameInfo().width, arrangement(), sizes));
+  }
+
+  function dragTo(screenX) {
+    const dragged = frame && !frame.isDestroyed() ? drag.move(screenX, sizes, frameInfo()) : null;
+    if (!dragged) return;
+    sizes = dragged;
+    placeParts();
+  }
+
+  function endDrag() {
+    if (drag.end()) options.onSizesSettled(sizes);
+  }
+
+  function resetSplitter(divider) {
+    sizes = resetDivider(sizes, divider);
+    if (frame && !frame.isDestroyed()) placeParts();
+    options.onSizesSettled(sizes);
   }
 
   /** The window whose menus and toolbar the docked window shows: the one clicked last if on screen, else the shown OVI's. */
@@ -151,6 +191,7 @@ export function createDock(options) {
   function closeEmpty() {
     if (tabBar && !tabBar.webContents.isDestroyed()) tabBar.webContents.close();
     chrome.close();
+    splitters.close();
     if (frame && !frame.isDestroyed()) frame.destroy();
     frame = null;
     tabBar = null;
@@ -184,6 +225,14 @@ export function createDock(options) {
     hidePage,
     focusPage,
     refresh: () => sendState(),
+    /** The sizes read from the preferences, before any page is docked. */
+    setSizes(newSizes) {
+      sizes = newSizes;
+    },
+    beginDrag,
+    dragTo,
+    endDrag,
+    resetSplitter,
     isOnScreen: (page) => isOnScreenPage(page),
     /** A page sent its menus and toolbar (`chromeModel`): shown at once if it is the active one. */
     modelChanged: () => layout(),

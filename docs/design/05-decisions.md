@@ -5193,6 +5193,12 @@ experimental.**
    docks, if it does, is decided when it is built.
 4. **Remembered** as an application preference (`preferences.json` in the user's data folder), not per project.
 5. **Experimental:** the layout of the docked window (the left column's width, no splitter yet) is a first version.
+   *Amended on 2026-12-10 by the developer ("como tiene Siemens, todo se puede redimensionar en principio, y que cuando
+   tienes el FP y el BD separados también se pueda"): every division of the docked window has a splitter that is
+   dragged to resize the parts beside it, the Project Explorer's column against the middle and, split (Ctrl+T), the
+   Front Panel against the Block Diagram, as the tiled Context Region index already has (DT-131 §6). The sizes are
+   the application's preferences, kept beside the layout, never in an `.ovi`; each part keeps a minimum so that none
+   can be dragged away.*
 6. **The switch** sits in a strip of Solder's own at the foot of the Project Explorer, under the tree: LabVIEW's toolbar
    is wider than the explorer's default 374 px and is clipped, so at its end the switch could not be seen.
 7. **One menu bar and one toolbar** (amended on 2026-11-19, after the developer tried it: "no quiero que cada ventana

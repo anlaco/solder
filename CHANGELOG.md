@@ -9,6 +9,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Experimental: the docked view has splitters (DT-101 §5). Drag the strip between the Project Explorer and the middle, and,
+  with the middle split (Ctrl+T), the one between the Front Panel and the Block Diagram; a double click puts a division
+  back to its first size. The sizes are kept in the application's preferences, and no part can be dragged below its minimum.
 - Experimental: **Context Regions**, Solder's own and not LabVIEW's (DT-131). With the Experimental switch on (the
   docked view's), Functions ▸ Programming ▸ Structures offers a Context Region: a named frame that groups part of a
   block diagram into a chapter. What it encloses belongs to it and moves and is deleted with it; wires cross it freely

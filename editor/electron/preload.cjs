@@ -204,6 +204,13 @@ contextBridge.exposeInMainWorld("solder", {
     requestToolbar: () => ipcRenderer.send("dock:request-toolbar"),
     /** `at`: where in the button the click fell, as fractions of its size (the connector pane's cells). */
     toolbarClick: (id, from, at) => ipcRenderer.send("dock:toolbar-click", id, from, at),
+    /** A splitter's page (DT-101 §5): a drag of `divider` began at `screenX`, moved to another, ended; or a double click reset it. */
+    splitter: {
+      begin: (divider, screenX) => ipcRenderer.send("dock:splitter-begin", divider, screenX),
+      drag: (screenX) => ipcRenderer.send("dock:splitter-drag", screenX),
+      end: () => ipcRenderer.send("dock:splitter-end"),
+      reset: (divider) => ipcRenderer.send("dock:splitter-reset", divider),
+    },
   },
   /** The Create Project dialog's own page. */
   createProject: {
