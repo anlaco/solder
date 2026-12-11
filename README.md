@@ -86,11 +86,14 @@ written in English.
 
 ## License
 
-Copyright (C) 2026 anlaco.
+Copyright (C) 2026 Angel Laforga Olabarria (ANLACO). See [NOTICE](NOTICE) for what is under which licence.
 
 Solder is free software under the [GNU Affero General Public License v3.0](LICENSE)
 (`AGPL-3.0-only`). If you run a modified version for others over a network,
-you must offer them its source code.
+you must offer them its source code. The specification of the `.ovi` format is open
+([CC-BY-4.0 and Apache-2.0](docs/spec/LICENSE.md)): anyone may implement it without asking or paying.
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Contributors sign the
-[Contributor License Agreement](CLA.md) once, keeping their copyright.
+[Contributor License Agreement](CLA.md) once: they keep their copyright, and the public Solder stays under the AGPL for
+ever, or their rights come back to them. "Solder" and "ANLACO" are trademarks: see [TRADEMARKS.md](TRADEMARKS.md).
+The licensing texts are pending review by an intellectual property lawyer.

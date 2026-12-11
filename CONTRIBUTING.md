@@ -8,8 +8,11 @@ first. A new feature or a change of architecture is agreed in an issue before an
 ## The Contributor License Agreement
 
 Before a pull request can be merged, every author of its commits signs the [Contributor License Agreement](CLA.md)
-once. You keep the copyright in your code and give anlaco a licence to use it and to license it under other terms as
-well as the AGPL (decision DT-117). A bot comments on your first pull request; sign by replying with:
+once (version 1.1, decision DT-132). You keep the copyright in your code and give Angel Laforga Olabarria (ANLACO) a
+licence to use it and to offer it under additional terms, commercial ones included, but never instead of the AGPL: the
+public Solder stays under the AGPL for ever, and if that promise is broken or the project is abandoned, the rights come
+back to you. The text is pending review by an intellectual property lawyer. A bot comments on your first pull request;
+sign by replying with:
 
 > I have read the CLA Document and I hereby sign the CLA
 
