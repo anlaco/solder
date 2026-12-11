@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
 import path from "node:path";
 import { test } from "node:test";
 
@@ -16,7 +17,7 @@ const CHECK = path.join(RAIZ, "test/fixtures/electron/io-process-check.mjs");
 const SEGMENTATION_FAULT_EXIT = 139;
 const ON_WINDOWS = process.platform === "win32";
 /** Longer than the check ever takes; past it Electron is stuck (it stays open when its script fails to load). */
-const CHECK_TIME_LIMIT_MS = 60_000;
+const CHECK_TIME_LIMIT_MS = 30_000;
 const hasDisplay = process.platform !== "linux" || !!process.env.DISPLAY || !!process.env.WAYLAND_DISPLAY;
 
 /** Runs the check in Electron and gives the report it prints. */
@@ -28,7 +29,9 @@ function runCheck(resource) {
     let output = "";
     electron.stdout.on("data", (chunk) => (output += chunk));
     electron.stderr.on("data", (chunk) => (output += chunk));
-    const stuck = setTimeout(() => electron.kill(), CHECK_TIME_LIMIT_MS);
+    const T0=Date.now(); electron.stdout.on("data",(c)=>process.stderr.write(`[${Date.now()-T0}] ${c}`)); electron.stderr.on("data",(c)=>process.stderr.write(`[${Date.now()-T0}] E ${c}`));
+    const stuck = setTimeout(() => { process.stderr.write(`[${Date.now()-T0}] KILLING\n`); require("node:child_process").execSync("ps -ef --forest >&2", {stdio:"inherit"}); electron.kill("SIGKILL"); }, CHECK_TIME_LIMIT_MS);
+    electron.on("exit",(c,s)=>process.stderr.write(`[${Date.now()-T0}] EXIT ${c} ${s}\n`));
     electron.on("error", reject);
     electron.on("close", () => {
       clearTimeout(stuck);

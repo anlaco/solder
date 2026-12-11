@@ -1,33 +1,18 @@
-# Runs `npm test` (the Rust tests and every Node test) on every pull request and every push to `main`, so a change
-# from anyone is checked before it is merged. It runs on `pull_request`, not `pull_request_target`: a fork's code runs
-# with a read-only token and no secrets. Electron's tests get a virtual display from xvfb-run.
 name: Tests
-
 on:
   pull_request:
-  push:
-    branches: [main]
-
 permissions:
   contents: read
-
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
-      # rustup reads rust-toolchain.toml and installs the pinned version on the first cargo call.
       - uses: actions/cache@v4
         with:
           path: |
@@ -35,7 +20,9 @@ jobs:
             ~/.cargo/git
             target
           key: cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-
       - run: npm ci
-
-      - run: xvfb-run --auto-servernum npm test
+      - run: node -e 'import("./scripts/build-native.mjs").then(m=>m.buildNative())'
+      - run: env | grep -i -E "dbus|display|xdg" ; cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
+      - run: xvfb-run --auto-servernum node --test test/end-to-end/io-process.test.mjs
+        env:
+          ELECTRON_ENABLE_LOGGING: "1"

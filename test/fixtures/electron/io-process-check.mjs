@@ -5,11 +5,13 @@
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { app, MessageChannelMain, utilityProcess } from "electron";
+const T0=Date.now(); const stage=(w)=>console.log(`STAGE ${Date.now()-T0} ${w}`); stage("loaded electron");
 
 const REPOSITORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 // As URLs: on Windows an absolute path is not one the module loader takes.
 const repositoryModule = (relativePath) => import(pathToFileURL(path.join(REPOSITORY, relativePath)).href);
 const { createInstrumentIoProcess } = await repositoryModule("editor/electron/instrument-io-process.mjs");
+stage("imported instrument-io-process");
 const { createIoClient } = await repositoryModule("core/runtime/io-protocol.mjs");
 /**
  * How the I/O process is made to crash: a segmentation fault where there are signals; Windows has none to send from
@@ -37,23 +39,24 @@ const clientOf = (port) =>
   });
 
 async function askIdentity(client) {
-  const { session } = await client.open(process.env.SOLDER_TEST_RESOURCE);
+  stage("open"); const { session } = await client.open(process.env.SOLDER_TEST_RESOURCE); stage("opened");
   await client.changeAttributes(session, { terminationCharacterEnabled: true });
   await client.write(session, new TextEncoder().encode("*IDN?\n"));
-  const { data } = await client.read(session, 100);
+  stage("read"); const { data } = await client.read(session, 100); stage("got read");
   await client.close(session);
   return new TextDecoder().decode(data);
 }
 
-app.whenReady().then(async () => {
+stage("imported all"); app.whenReady().then(async () => {
+  stage("ready");
   const report = {};
   try {
     report.first = await askIdentity(clientOf(instrumentIo.connect()));
     const crashed = lastChild;
     const exited = new Promise((resolve) => crashed.once("exit", resolve));
-    process.kill(crashed.pid, CRASH_SIGNAL);
+    stage("kill "+crashed.pid); process.kill(crashed.pid, CRASH_SIGNAL);
     report.exitCode = await exited;
-    report.exitsTold = exitsTold;
+    stage("exited "+report.exitCode); report.exitsTold = exitsTold;
     report.afterCrash = await askIdentity(clientOf(instrumentIo.connect()));
     report.newProcess = lastChild.pid !== crashed.pid;
   } catch (error) {
