@@ -62,8 +62,8 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · being built |
 | [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
-| [132](#dt-132) | The copyright holder is Angel Laforga Olabarria (ANLACO); CLA v1.1: additional licences only, the AGPL for ever, reversion to the authors | Proposed · pending legal review |
-| [133](#dt-133) | The `.ovi` format is an open standard (CC-BY-4.0 text, Apache-2.0 schema); trademarks, REUSE and a licence audit in CI | Proposed · pending legal review |
+| [132](#dt-132) | The copyright holder is Angel Laforga Olabarria (ANLACO); CLA v1.1: additional licences only, the AGPL for ever, reversion to the authors | Accepted · legal review pending |
+| [133](#dt-133) | The `.ovi` format is an open standard (CC-BY-4.0 text, Apache-2.0 schema); trademarks, REUSE and a licence audit in CI | Accepted · legal review pending |
 
 ## The 34 Red decisions
 
@@ -7110,9 +7110,10 @@ give a licence that allows additional licences, commercial ones included, never 
 bound, against its own future too, to publish Solder under the AGPL for ever; and if it breaks that, transfers its
 position outside ANLACO or abandons Solder, the rights go back to the authors.**
 
-- **Status:** Proposed on 2026-12-11 by the developer (a brief on ordering ANLACO's licences, holder and CLA across its
-  repositories, and in the session: "hazlo, mi nombre es Angel Laforga Olabarria"). **Pending review by an intellectual
-  property lawyer before it is merged.** Amends [DT-117](#dt-117).
+- **Status:** Accepted on 2026-12-11 by the developer (a brief on ordering ANLACO's licences, holder and CLA across its
+  repositories, and in the session: "hazlo, mi nombre es Angel Laforga Olabarria"; merged the same day without waiting
+  for a lawyer: "ya hablaremos con un abogado cuando tengamos más de 10 euros en la cuenta"). **Review by an
+  intellectual property lawyer still pending**; the texts say so. Amends [DT-117](#dt-117).
 - **Why:** DT-117's CLA gave "anlaco" the right to license contributions "under any terms", with only the promise of
   "a licence approved by the Open Source Initiative". That left closing Solder, or moving it to a permissive licence,
   open to its owner or to whoever bought it: the objection usually made to CLAs in AGPL projects, and what let Elastic,
@@ -7157,8 +7158,8 @@ under Apache-2.0, and anyone may read, write and implement it without asking or 
 one ANLACO publishes. "ANLACO" and "Solder" are trademarks a fork does not use for its own version. Every file's licence
 is recorded in `REUSE.toml`, and the dependencies' licences are checked in CI.**
 
-- **Status:** Proposed on 2026-12-11 by the developer, in the same brief as [DT-132](#dt-132). **Pending review by an
-  intellectual property lawyer before it is merged.**
+- **Status:** Accepted on 2026-12-11 by the developer, in the same brief as [DT-132](#dt-132), and merged with it.
+  **Review by an intellectual property lawyer still pending**; the texts say so.
 - **Why:** a format that only an AGPL program can read is not a format others build on: an AI that writes `.ovi`
   files (the goal of 2026-10-09), a viewer, a converter from LabVIEW. CC-BY-4.0 is the usual licence for a
   specification's prose and Apache-2.0 for its machine-readable part, which carries a patent licence. Per-file SPDX
