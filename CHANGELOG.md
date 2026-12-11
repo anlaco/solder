@@ -9,6 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.16.1-beta — 2026-12-11
+
 - In Gummy, a Waveform Chart's plot no longer runs across the whole panel: the gummy worms' shadow had undone the
   clip of the plot area, so the chart's history showed outside the graph.
 
