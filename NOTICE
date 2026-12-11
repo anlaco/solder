@@ -1,0 +1,27 @@
+Solder
+Copyright (C) 2026 Angel Laforga Olabarria (ANLACO)
+
+Pending review by an intellectual property lawyer.
+
+Solder is free software under the GNU Affero General Public License version 3
+(AGPL-3.0-only, see LICENSE), except for the parts below. REUSE.toml records the
+licence of every file in machine-readable form; the full texts are in LICENSES/.
+
+- docs/spec/: the specification of the .ovi format, under CC-BY-4.0.
+- docs/schema/qvi.schema.json, octl.schema.json, sdp.schema.json,
+  sdproj.schema.json and docs/schema/examples/: the format's schemas and
+  examples, under Apache-2.0. See docs/spec/LICENSE.md.
+
+Third-party works included:
+
+- CORE-MATH (native/solder-library/core-math/binary64/), MIT licence,
+  https://core-math.gitlabpages.inria.fr/
+- Liberation Sans (editor/src/fonts/), Copyright (c) 2012 Red Hat, Inc.,
+  SIL Open Font License 1.1.
+- Fredoka (editor/src/panel-styles/gummy/), Copyright 2016 The Fredoka Project
+  Authors, SIL Open Font License 1.1.
+- Nunito (editor/src/panel-styles/gummy/), Copyright 2014 The Nunito Project
+  Authors, SIL Open Font License 1.1.
+
+Contributions are accepted under the Contributor License Agreement in CLA.md.
+"ANLACO" and "Solder" are trademarks: see TRADEMARKS.md.

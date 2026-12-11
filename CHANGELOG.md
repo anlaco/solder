@@ -9,6 +9,12 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Licensing (DT-132, DT-133, pending review by an intellectual property lawyer): the copyright holder is Angel Laforga
+  Olabarria (ANLACO); the Contributor License Agreement 1.1 keeps Solder under the AGPL for ever and gives contributors
+  their rights back if that promise is broken; the `.ovi` format's specification is under CC-BY-4.0 and its schemas
+  under Apache-2.0, free for anyone to implement; `TRADEMARKS.md`, `NOTICE`, `REUSE.toml`, and a licence check of
+  every file and dependency in CI.
+
 ## 0.16.1-beta — 2026-12-11
 
 - In Gummy, a Waveform Chart's plot no longer runs across the whole panel: the gummy worms' shadow had undone the

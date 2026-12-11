@@ -54,7 +54,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [114](#dt-114) | The engine addon: wasmtime LTS inside solder-io-node, bridges on the calling thread, the memory wasmtime's and seen by calls in Electron | Accepted · being built |
 | [115](#dt-115) | The way to a WebApp stays open (its pure crate replaced by DT-120, its host by DT-126's JavaScript host) | Accepted · amended |
 | [116](#dt-116) | A Global Variable is an `.ovi` of kind global, read and written by item label; its values live in the engine's store of globals, in Rust | Accepted · built |
-| [117](#dt-117) | Contributors sign a CLA: they keep their copyright and give anlaco a licence to use and relicense their code | Accepted · built |
+| [117](#dt-117) | Contributors sign a CLA: they keep their copyright and give anlaco a licence to use and relicense their code | Accepted · amended by DT-132 |
 | [118](#dt-118) | The For Loop may have a conditional terminal: it stops at N, at an indexed input's end or when its condition stops it, read after each iteration | Accepted · built |
 | [119](#dt-119) | A loop's output tunnel: Last Value, Indexing or Concatenating, and Conditional on top of any of them | Accepted · built |
 | [120](#dt-120) | A compiled OVI leaves its module only for hardware, the computer and the user; everything else is computed inside, in WebAssembly | Accepted · being built |
@@ -62,6 +62,8 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · being built |
 | [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
+| [132](#dt-132) | The copyright holder is Angel Laforga Olabarria (ANLACO); CLA v1.1: additional licences only, the AGPL for ever, reversion to the authors | Proposed · pending legal review |
+| [133](#dt-133) | The `.ovi` format is an open standard (CC-BY-4.0 text, Apache-2.0 schema); trademarks, REUSE and a licence audit in CI | Proposed · pending legal review |
 
 ## The 34 Red decisions
 
@@ -6229,6 +6231,8 @@ always keeps it available under an OSI-approved licence. A GitHub Action signs a
   the right to contribute under the AGPL and gives no relicensing. The Action keeps the signatures in this repository,
   with no third-party service.
 - **Unverified:** the CLA's wording is our own and has not been reviewed by a lawyer.
+- **Amended by [DT-132](#dt-132)** (2026-12-11): the holder is a person, not "anlaco", and version 1.1 replaces the
+  right to license under any terms by additional licences only, with the AGPL for ever and a reversion clause.
 
 ### Decision
 
@@ -7097,3 +7101,85 @@ listed in an index that brings it to the centre of the window. It is a decoratio
 | Membership by the innermost region of the scope; moving, deleting, putting into a structure and pasting keep members right; a fixed region refuses, a free one grows; Fit to Visible Area refused when members or a fixed parent do not fit | `test/core/context-regions.test.mjs` (the region left out of `conContenido`, or of the layout, planted: they fail) | **Verified** (2026-12-10) |
 | The editor offers it only with Experimental on, encloses what it is drawn around, refuses a drop or a size that does not fit a fixed region, refuses stretching a fixed one | `test/editor/context-regions.test.mjs` (each planted out once: it fails) | **Verified** (2026-12-10); tried by hand on 2026-12-10 (the index panel then tiled); the window's glue otherwise **unverified** |
 | The index lists the regions as a tree (collapsible), a click selects the region, shows the Case or Stacked frame that hides it and brings it to the centre (to its top left when bigger than the canvas); the View row only with Experimental on | `test/editor/context-region-index.test.mjs` (each planted out once: it fails) | **Verified** (2026-12-10); the real scroll and the panel's layout **unverified** until tried by hand |
+
+## DT-132
+
+**Solder's copyright holder is Angel Laforga Olabarria, who acts under the name ANLACO: "anlaco" is not a legal person
+and cannot hold rights nor be party to a contract. Contributors sign the CLA version 1.1: they keep their copyright and
+give a licence that allows additional licences, commercial ones included, never instead of the AGPL; the Maintainer is
+bound, against its own future too, to publish Solder under the AGPL for ever; and if it breaks that, transfers its
+position outside ANLACO or abandons Solder, the rights go back to the authors.**
+
+- **Status:** Proposed on 2026-12-11 by the developer (a brief on ordering ANLACO's licences, holder and CLA across its
+  repositories, and in the session: "hazlo, mi nombre es Angel Laforga Olabarria"). **Pending review by an intellectual
+  property lawyer before it is merged.** Amends [DT-117](#dt-117).
+- **Why:** DT-117's CLA gave "anlaco" the right to license contributions "under any terms", with only the promise of
+  "a licence approved by the Open Source Initiative". That left closing Solder, or moving it to a permissive licence,
+  open to its owner or to whoever bought it: the objection usually made to CLAs in AGPL projects, and what let Elastic,
+  MongoDB, Redis and HashiCorp change terms. Anvil decided the same shape for its own contributions (its ADR-0032:
+  additional licences yes, closing the public one no, "aunque cambie de decisión yo"); this applies it to Solder. The
+  commercial lane DT-117 kept open (the Solder Runtime and built applications, DT-103, DT-112) needs only additional
+  licences, so nothing it needs is lost.
+- **Unverified:** the wording is our own, not a lawyer's, and has not been checked against Spanish law. Anvil's
+  ADR-0032 takes the FSFE's Fiduciary Licence Agreement 2.0 as its starting point instead; which text both projects end
+  up with is the holder's decision after the legal review.
+
+### Decision
+
+1. **Holder.** Copyright notices say `Copyright (C) 2026 Angel Laforga Olabarria (ANLACO)` (README, `NOTICE`).
+   `authors` in the manifests is authorship and stays as it is. When an ANLACO Entity exists, it can take the position.
+2. **`CLA.md` version 1.1** keeps what 1.0 did: the contributor keeps the copyright, a wide non-exclusive licence, a
+   patent licence, moral rights left with the author, signing through the GitHub Action. It changes:
+   1. **The Maintainer** is Angel Laforga Olabarria acting as ANLACO. The position passes only to an ANLACO Entity (a
+      non-profit or a company ANLACO creates, which accepts every obligation); on death, to the heirs with every
+      obligation and the same limit. Any other transfer is a breach.
+   2. **The AGPL for ever.** Every version of Solder with contributions is published under the Public Licence: the
+      AGPL-3.0-only, or a later GNU AGPL the Maintainer moves Solder to. The promise names the AGPL family and not
+      version 3 alone, so that it never stops Solder from following a future AGPL version.
+   3. **Additional licences only.** Section 3 allows other terms, commercial ones included, only beside the AGPL: none
+      exclusive, none narrowing anyone's AGPL rights.
+   4. **Reversion.** Publishing a version only under other terms, a transfer in breach, or abandonment ends the rights of
+      sections 2 and 3 over every contribution, which return to their authors. What survives: the AGPL rights over
+      every version already published, commercial licences granted before that date (not renewable), and the patent
+      licences. A licence sold to a customer in good faith has to survive, or no customer could take one.
+   5. **Abandonment** is 24 consecutive months with no release and no reply of the Maintainer in its repositories,
+      followed by a public notice in an issue and 90 more days without either. Why 24: Solder publishes far more often
+      (25 tagged releases since 9 October 2026), so twice a slow year is a long silence without being a trap for a pause
+      (an illness, a busy year); the notice and its 90 days stop the clause from firing on an oversight.
+3. **Signatures.** The `cla-signatures` branch had no `signatures/cla.json` on 2026-12-11: nobody signed version 1.0,
+   so 1.1 replaces it with nobody to tell. A later version is signed again.
+4. **`CONTRIBUTING.md`** and the README's licence section sum version 1.1 up in a few sentences.
+
+## DT-133
+
+**The `.ovi` format is an open standard: its specification's text is under CC-BY-4.0, its schemas and their examples
+under Apache-2.0, and anyone may read, write and implement it without asking or paying; the normative version is the
+one ANLACO publishes. "ANLACO" and "Solder" are trademarks a fork does not use for its own version. Every file's licence
+is recorded in `REUSE.toml`, and the dependencies' licences are checked in CI.**
+
+- **Status:** Proposed on 2026-12-11 by the developer, in the same brief as [DT-132](#dt-132). **Pending review by an
+  intellectual property lawyer before it is merged.**
+- **Why:** a format that only an AGPL program can read is not a format others build on: an AI that writes `.ovi`
+  files (the goal of 2026-10-09), a viewer, a converter from LabVIEW. CC-BY-4.0 is the usual licence for a
+  specification's prose and Apache-2.0 for its machine-readable part, which carries a patent licence. Per-file SPDX
+  headers would touch about a thousand files and every open branch; REUSE (the FSFE's specification) gives every file
+  the same SPDX identifiers from one `REUSE.toml`, checked by `reuse lint`.
+- **Unverified:** whether "Solder" can be registered as a trademark, and whether a registration has been applied for
+  (`TRADEMARKS.md` claims neither); the non-assertion pledge's wording; the schema's `$id`, under `solder.dev`, a domain
+  this decision does not know to be ANLACO's.
+
+### Decision
+
+1. **`docs/spec/LICENSE.md`**: the text of `docs/spec/` under CC-BY-4.0; the format's schemas (`qvi`, `octl`, `sdp`,
+   `sdproj`) and `docs/schema/examples/` under Apache-2.0; the pledge not to assert copyright or patents against an
+   implementation of the format; ANLACO's published version is the normative one, and a fork may extend the format
+   but not present its extension as an official "OVI" version.
+2. **`TRADEMARKS.md`**: "ANLACO" and "Solder" (and their logos) are trademarks of Angel Laforga Olabarria, without ®; a
+   fork uses the code under its licence but not those names nor the logo for its modified version, and may say "based
+   on Solder"; LabVIEW, NI-DAQmx and TestStand are National Instruments' trademarks and Solder is not affiliated.
+3. **`REUSE.toml`** and **`LICENSES/`**: AGPL-3.0-only by default; the exceptions above; the third-party files with
+   their own licences (CORE-MATH, MIT; Liberation Sans, Fredoka, Nunito, OFL-1.1). `NOTICE` says the same for people.
+4. **Licence audit** in `.github/workflows/licenses.yml`: `cargo deny check licenses` over the Rust workspace
+   (`deny.toml`: permissive licences, the weak copyleft MPL-2.0 and LGPL, and GPL-3.0 and AGPL-3.0, which the AGPL
+   accepts), `license-checker --production --onlyAllow` over npm, and `reuse lint`. A dependency that fails is listed in
+   the pull request and not changed.
