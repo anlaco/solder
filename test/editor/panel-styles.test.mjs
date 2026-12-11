@@ -235,6 +235,17 @@ test("a panel style's fonts are named Solder …, go with it, and carry their li
   }
 });
 
+test("no panel style sets a filter, mask or clip-path on the plots' svg, which would undo the plot area's clip", () => {
+  // Measured on 2026-12-11 in Electron: a drop-shadow on svg.sd-traces let a chart's history run across the whole panel in Gummy.
+  for (const sheet of readdirSync(PANEL_STYLES_DIRECTORY).filter((name) => name.endsWith(".css"))) {
+    const rules = readSheet(sheet).replace(KEYFRAMES_BLOCK, "").replace(FONT_FACE_BLOCK, "");
+    for (const [, list, body] of rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const onTracesSvg = selectorsOf(list).some((selector) => /\.sd-traces$/.test(selector));
+      if (onTracesSvg) assert.doesNotMatch(body, /(^|[;\s])(filter|mask|clip-path)\s*:/, `${sheet}: ${list.trim()}`);
+    }
+  }
+});
+
 test("every panel style's sheet exists, and so does every shipped sheet it imports", () => {
   const sheets = readdirSync(PANEL_STYLES_DIRECTORY);
   for (const { stylesheet } of Object.values(PANEL_STYLES).filter(({ stylesheet }) => stylesheet)) {

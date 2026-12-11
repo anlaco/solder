@@ -218,6 +218,8 @@
 .sd-panel .sd-traces .sd-trace:nth-child(4n + 3) { stroke: var(--sd-trace-2); }
 .sd-panel .sd-traces .sd-trace:nth-child(4n + 4) { stroke: var(--sd-trace-3); }
 /* The plots are clipped to the plot area. */
+/* The plot area clips the plots (a chart's history runs left of it). A style never sets filter, mask or clip-path on
+   this svg: Chromium then drops the clip (panel-styles.test.mjs). */
 .sd-panel svg.sd-traces { overflow: hidden; }
 .sd-panel .sd-tick { fill: var(--sd-muted); }
 .sd-panel .sd-tick-text,

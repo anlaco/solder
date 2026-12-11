@@ -329,8 +329,10 @@
 .sd-panel .sd-plot { fill: var(--sd-plot); stroke: rgba(255, 255, 255, 0.95); stroke-width: 2; rx: 10px; }
 .sd-panel .sd-grid-line { stroke-linecap: round; stroke-width: 1.6; stroke-dasharray: 0 6; }
 .sd-panel .sd-grid-major { stroke-width: 2.2; stroke-dasharray: 0 8; }
-.sd-panel svg.sd-traces { filter: drop-shadow(0 1.5px 0 rgba(76, 20, 122, 0.45)) drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)); }
+/* The shadow goes on each worm, never on svg.sd-traces: a filter on that nested svg makes Chromium drop its
+   overflow clip, and a chart's history then runs across the whole panel. */
 .sd-panel .sd-trace { stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.sd-panel .sd-traces .sd-trace { filter: drop-shadow(0 1.5px 0 rgba(76, 20, 122, 0.45)) drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)); }
 .sd-panel .sd-tick { fill: #ffffff; }
 .sd-panel .sd-tick-text,
 .sd-panel .sd-axis-name { fill: #ffffff; font-weight: 700; paint-order: stroke; stroke: rgba(76, 20, 122, 0.45); stroke-width: 2px; }
