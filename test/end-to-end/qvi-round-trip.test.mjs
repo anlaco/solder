@@ -130,7 +130,8 @@ test("the windows saved with an OVI are read and written again unchanged (DT-078
 test("lo que no se sabe leer se rechaza con el motivo", () => {
   assert.throws(() => leer({ solder: VERSION + 1, "block-diagram": {} }, CAT), ErrorQvi);
   assert.throws(() => leer({ solder: 1, "block-diagram": { nodes: [{ name: "a", type: "no-existe" }] } }, CAT), /is not in the catalog/);
-  assert.throws(() => leer({ solder: 1, "block-diagram": { structures: [{ name: "s", kind: "timed-loop" }] } }, CAT), /cannot be read yet/);
+  // The schema refuses the unknown kind first, naming the structure (DT-132); the reader's own message stays for what the schema cannot say.
+  assert.throws(() => leer({ solder: 1, "block-diagram": { structures: [{ name: "s", kind: "timed-loop" }] } }, CAT), /the structure \"s\".*must be one of/);
   const malCable = { solder: 1, "block-diagram": { nodes: [{ name: "s", type: "add" }], wires: [{ from: "s.result", to: "s.nada" }] } };
   assert.throws(() => leer(malCable, CAT), /has no input port "nada"/);
 });

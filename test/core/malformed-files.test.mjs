@@ -39,7 +39,7 @@ test("a node of type \"toString\" is refused by the reader, naming the node", ()
     ],
     wires: [],
   });
-  refusedByReader(file, "k", /is not in the catalog/);
+  refusedByReader(file, "k", /pattern/);
 });
 
 test("a node of type \"constructor\" is refused by the reader, naming the node", () => {
@@ -96,15 +96,15 @@ test("a panel type that is an array of arrays is refused by the reader, naming t
     { nodes: [{ name: "r", type: "arr-indicator" }], wires: [] },
     [{ name: "r", role: "indicator", type: { array: { array: "number" } } }],
   );
-  refusedByReader(file, "r", /array of arrays/);
+  refusedByReader(file, "r", /one of/);
 });
 
 test("a node configuration whose type is an array of arrays is refused by the reader, naming the node", () => {
   const file = ovi({
-    nodes: [{ name: "a", type: "arr-const", config: { type: { array: { array: "number" } }, value: [[1, 2], [3, 4]] } }],
+    nodes: [{ name: "a", type: "arr-const", config: { type: { array: { array: "number" } }, default: [[1, 2], [3, 4]] } }],
     wires: [],
   });
-  refusedByReader(file, "a", /array of arrays/);
+  refusedByReader(file, "a", /one of/);
 });
 
 // ——— A tunnel wired on the wrong side of its structure ———
@@ -222,10 +222,10 @@ test("check and run refuse every malformed file with a message, never a JavaScri
   const dir = mkdtempSync(path.join(tmpdir(), "solder-malformed-"));
   context.after(() => rmSync(dir, { recursive: true, force: true }));
   const expectations = {
-    "to-string.ovi": /"k".*is not in the catalog/,
+    "to-string.ovi": /"k".*pattern/,
     "constructor.ovi": /"k".*is not in the catalog/,
     "case-match-string.ovi": /case_1.*Selector values have wrong type/,
-    "array-of-arrays.ovi": /"r".*array of arrays/,
+    "array-of-arrays.ovi": /"r".*one of/,
     "tunnel-in-from-inside.ovi": /"t".*wired from the wrong side/,
   };
   for (const [name, file] of Object.entries(FILES)) {

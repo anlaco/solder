@@ -11,6 +11,7 @@
   "main": "editor/electron/main.mjs",
   "scripts": {
     "app": "node scripts/start-editor.mjs",
+    "schemas": "node scripts/build-schema-validators.mjs",
     "test": "node scripts/run-tests.mjs",
     "dist": "node scripts/build-native.mjs --release --for-release && node scripts/pack-addons.mjs --for-release && electron-builder --linux AppImage deb --win nsis --publish never"
   },

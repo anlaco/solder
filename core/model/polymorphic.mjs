@@ -11,6 +11,8 @@
 
 import { commentTable, fromTable, putComments, takeComments } from "./file-comments.mjs";
 import { conversion } from "./types.mjs";
+import { validateOrThrow } from "./schema-errors.mjs";
+import validateSdp from "./schema/sdp.mjs";
 
 export const POLYMORPHIC_EXTENSION = ".sdp";
 
@@ -45,9 +47,11 @@ export function readPolymorphic(text) {
   } catch (error) {
     throw new PolymorphicFileError(`not a polymorphic OVI: ${error.message}`);
   }
-  const { file, comments } = read && typeof read === "object" ? takeComments(read) : { file: read, comments: [] };
-  const version = file?.["solder-polymorphic"];
+  // A newer file is refused first, by its own message; then it is validated against its schema (DT-132).
+  const version = read?.["solder-polymorphic"];
   if (!Number.isInteger(version) || version < 1 || version > POLYMORPHIC_VERSION) throw new PolymorphicFileError(`polymorphic format version ${version}: this Solder reads versions 1 to ${POLYMORPHIC_VERSION}`);
+  validateOrThrow(read, validateSdp, PolymorphicFileError);
+  const { file, comments } = read && typeof read === "object" ? takeComments(read) : { file: read, comments: [] };
   if (!Array.isArray(file.instances)) throw new PolymorphicFileError("a polymorphic OVI lists its instances");
   const instances = file.instances.map((instance, index) => {
     if (typeof instance?.ovi !== "string" || !instance.ovi) throw new PolymorphicFileError(`instance ${index + 1} names no OVI`);

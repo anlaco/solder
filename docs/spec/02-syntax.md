@@ -407,7 +407,7 @@ violated.)*
 | [`../schema/examples/suma-basica.qvi.json`](../schema/examples/suma-basica.qvi.json) | A real simple OVI validates |
 | [`../schema/examples/while-loop-suma.qvi.json`](../schema/examples/while-loop-suma.qvi.json) | Structures, shift registers and terminals validate |
 | [`../schema/examples/escalar-array.qvi.json`](../schema/examples/escalar-array.qvi.json) | Composite types (`array`, `cluster`) and tunnels validate |
-| [`../schema/examples/casos-no-validos.json`](../schema/examples/casos-no-validos.json) | **22 cases that the schema MUST reject** |
+| [`../schema/examples/casos-no-validos.json`](../schema/examples/casos-no-validos.json) | **33 cases that the reader MUST refuse** (run by `test/core/schema-validation.test.mjs`, DT-132) |
 
 The last one is what keeps the schema from going soft over time: a schema
 that accepts everything would pass the positive examples just as well.

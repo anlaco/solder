@@ -315,7 +315,7 @@
     },
 
     "clusterType": {
-      "description": "Registro de campos con nombre y tipo. El orden es significativo: el compilador emite un struct posicional.",
+      "description": "Registro de campos con nombre y tipo. El orden es significativo: el compilador emite un struct posicional. Un cluster vacío (`{ \"cluster\": [] }`) es el de un control de cluster de usuario que aún no tiene elementos (DT-095): su tipo se deriva de ellos y, sin ninguno, está vacío.",
       "type": "object",
       "required": ["cluster"],
       "additionalProperties": false,
@@ -323,7 +323,6 @@
         "comment": { "$ref": "#/$defs/comment" },
         "cluster": {
           "type": "array",
-          "minItems": 1,
           "items": { "$ref": "#/$defs/field" }
         }
       }
@@ -656,6 +655,54 @@
               "description": "For time-delay: the seconds it waits when its Delay Time terminal is unwired (DT-069); never negative.",
               "type": "number", "minimum": 0
             },
+            "initializerLoopsOut": {
+              "description": "For feedback-node: how many loops out its initializer sits (Move Initializer One Loop Out, DT-109); 0, on the node.",
+              "type": "integer", "minimum": 0
+            },
+            "direction": {
+              "description": "For feedback-node: which way the arrow of its icon points.",
+              "type": "string"
+            },
+            "showEnable": {
+              "description": "For feedback-node: whether its Enable terminal is shown.",
+              "type": "boolean"
+            },
+            "header": {
+              "description": "For feedback-node: the icon's header style.",
+              "type": "string"
+            },
+            "selection": {
+              "description": "For file-dialog: what it selects, `file`, `folder` or `file-or-folder`.",
+              "type": "string"
+            },
+            "existence": {
+              "description": "For file-dialog: whether the file must exist, be new, or either.",
+              "type": "string"
+            },
+            "multiple": {
+              "description": "For file-dialog: Multi-select, several items at once.",
+              "type": "boolean"
+            },
+            "llb-files": {
+              "description": "For file-dialog: whether LLB files are listed too.",
+              "type": "boolean"
+            },
+            "convert-eol": {
+              "description": "For read-from-text-file and write-to-text-file: Convert EOL.",
+              "type": "boolean"
+            },
+            "read-lines": {
+              "description": "For read-from-text-file: whether it reads the file as lines.",
+              "type": "boolean"
+            },
+            "global": {
+              "description": "For global-variable: the name of the global it reads or writes; null while none is chosen.",
+              "type": ["string", "null"]
+            },
+            "item": {
+              "description": "For global-variable: the item of the global it reads or writes; null while none is chosen.",
+              "type": ["string", "null"]
+            },
             "class": {
               "description": "For property-node: the class whose properties it offers (DT-072), a class of docs/schema/properties.json.",
               "type": "string"
@@ -833,7 +880,7 @@
           "$ref": "#/$defs/scope"
         },
         "frames": {
-          "description": "Marcos de case-structure o de una secuencia, en el orden de LabVIEW. Los de una secuencia sólo llevan `body`. En un Case, como mucho uno es el Default, y puede tener además valores («0, Default»); un selector booleano no lo necesita. El selector se cablea: `estructura.selector` (DT-041).",
+          "description": "Marcos de case-structure o de una secuencia, en el orden de LabVIEW. Los de una secuencia sólo llevan `body`. En un Case, como mucho uno es el Default, y puede tener además valores («0, Default»); un selector booleano no lo necesita. Cada marco de un Case declara `match` o `default` (spec/02 §5.2): un marco al que no se puede llegar es código muerto declarado. El selector se cablea: `estructura.selector` (DT-041).",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -877,6 +924,7 @@
           "if": { "properties": { "kind": { "const": "case-structure" } }, "required": ["kind"] },
           "then": {
             "required": ["frames"],
+            "properties": { "frames": { "items": { "anyOf": [{ "required": ["match"] }, { "required": ["default"] }] } } },
             "not": { "anyOf": [
               { "required": ["condition-mode"] },
               { "required": ["body"] }

@@ -28,6 +28,8 @@ import { putOviComments, separateOviComments, withOviComments } from "./ovi-comm
 import { checkScalarValue, valueFromFile, valueToFile } from "./constant-values.mjs";
 import { esArray, esCluster } from "./types.mjs";
 import { fileJsonText, parseFileJson } from "./file-json.mjs";
+import { validateOrThrow } from "./schema-errors.mjs";
+import validateQvi from "./schema/qvi.mjs";
 
 /** A free label in the file: where it is, its text, its structure and frame, and its size once it was resized. */
 const freeLabelToFile = (n, place, inside, frame, region) => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto, region });
@@ -396,12 +398,44 @@ function hasPort(cat, n, port, direction) {
   }
 }
 
+/**
+ * The connector's own rules, which JSON Schema cannot say (DT-132 §5, issue #14, spec/02 §4.5): every terminal
+ * names a front-panel element, no element is named twice, one terminal per cell of the pattern, and no output is
+ * Required (an output is Recommended or Optional, measured in LabVIEW 2026 Q3, DT-045).
+ */
+function checkConnector(vi) {
+  const connector = vi.connector;
+  if (!connector) return;
+  const panel = new Set((vi["front-panel"] ?? []).map((item) => item.name));
+  const named = new Set();
+  const cells = new Map();
+  for (const side of ["inputs", "outputs"]) {
+    for (const terminal of connector[side] ?? []) {
+      const name = typeof terminal === "string" ? terminal : terminal.name;
+      if (!panel.has(name)) throw new ErrorQvi(`the connector terminal "${name}" names no front-panel item of the OVI (spec/02 §4.5)`);
+      if (named.has(name)) throw new ErrorQvi(`the connector names the front-panel item "${name}" twice (spec/02 §4.5)`);
+      named.add(name);
+      if (typeof terminal === "object" && terminal.cell !== undefined) {
+        const other = cells.get(terminal.cell);
+        if (other !== undefined) throw new ErrorQvi(`the connector terminals "${other}" and "${name}" share the cell ${terminal.cell} of the pattern (spec/02 §4.5)`);
+        cells.set(terminal.cell, name);
+      }
+      if (side === "outputs" && typeof terminal === "object" && terminal.connection === "required") throw new ErrorQvi(`the connector output "${name}" cannot be required: an output is recommended or optional (spec/02 §4.5)`);
+    }
+  }
+}
+
 export function leer(datos, cat) {
   const read = typeof datos === "string" ? parseFileJson(datos) : datos;
   // A newer file is refused rather than read halfway; an older one is migrated first.
   if (!Number.isInteger(read.solder) || read.solder < 1 || read.solder > VERSION) throw new ErrorQvi(`format version ${read.solder}: this Solder reads versions 1 to ${VERSION}`);
+  // The file is validated against its schema once it is in the current version (DT-132): what the schema cannot
+  // say is checked beside it, below.
+  const migrated = migrar(read);
+  validateOrThrow(migrated, validateQvi, ErrorQvi);
+  checkConnector(migrated);
   // The comments are the user's (DT-100 §6): taken out here, so that nothing read below sees them, and put on the graph at the end.
-  const { file: vi, ...comments } = separateOviComments(migrar(read));
+  const { file: vi, ...comments } = separateOviComments(migrated);
   const bd = vi["block-diagram"] ?? {};
   const lay = vi.layout ?? {};
   // spec/02 §3.1: the namespace is flat, so a name is unique across the whole OVI.

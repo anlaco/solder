@@ -13,6 +13,8 @@
 import { isPolymorphicPath } from "./polymorphic.mjs";
 import { OVI_EXTENSIONS } from "./ovi-lib.mjs";
 import { CONTROL_FILE_EXTENSION } from "./type-definition.mjs";
+import { validateOrThrow } from "./schema-errors.mjs";
+import validateSdproj from "./schema/sdproj.mjs";
 
 export const PROJECT_EXTENSION = ".sdproj";
 
@@ -130,6 +132,8 @@ export function readProject(text) {
   }
   const version = file?.["solder-project"];
   if (!Number.isInteger(version) || version < 1 || version > PROJECT_VERSION) throw new ProjectFileError(`project format version ${version}: this Solder reads versions 1 to ${PROJECT_VERSION}`);
+  // Validated against its schema once the version is known to be readable (DT-132).
+  validateOrThrow(file, validateSdproj, ProjectFileError);
   if (!Array.isArray(file.items) || !file.items.some((item) => item?.kind === ITEM_KINDS.TARGET)) throw new ProjectFileError("a project holds the target My Computer");
   const window = windowFromFile(file.window);
   return { ...commentOf(file), items: file.items.map((item) => itemFromFile(item, "")), ...(window && { window }) };

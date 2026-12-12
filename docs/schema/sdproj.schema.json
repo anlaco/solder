@@ -48,7 +48,7 @@
         "items": { "description": "What a target or a virtual folder holds. Dependencies is never written with contents.", "type": "array", "items": { "$ref": "#/$defs/item" } }
       },
       "allOf": [
-        { "if": { "properties": { "kind": { "enum": ["ovi", "document"] } } }, "then": { "required": ["path"], "not": { "required": ["items"] } } },
+        { "if": { "properties": { "kind": { "enum": ["ovi", "document"] } }, "required": ["kind"] }, "then": { "anyOf": [{ "required": ["path"] }, { "required": ["unsaved-ovi"] }], "not": { "required": ["items"] } } },
         { "if": { "required": ["auto-populating"] }, "then": { "required": ["path"], "properties": { "kind": { "const": "folder" } }, "not": { "required": ["items"] } } },
         { "if": { "properties": { "kind": { "const": "dependencies" } } }, "then": { "not": { "required": ["items"] } } }
       ]

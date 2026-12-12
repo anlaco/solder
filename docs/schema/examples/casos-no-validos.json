@@ -1,42 +1,60 @@
 {
   "_comentario": [
-    "Cada entrada de `casos` DEBE ser RECHAZADA por qvi.schema.json.",
-    "Un esquema que los acepte tiene un agujero. Estos casos son la prueba de que",
-    "el esquema verifica algo: sin ellos, un esquema vacío pasaría igual de bien.",
-    "Verificado el 2026-07-29: los 29 se rechazan, contra jsonschema 4.26",
-    "(Draft 2020-12). Los 3 ejemplos positivos de ejemplos/*.qvi.json validan."
+    "Cada entrada de `casos` DEBE ser RECHAZADA al leer el documento con el lector del core (DT-132, issue #14):",
+    "test/core/schema-validation.test.mjs los recorre uno a uno y exige que cada uno se rechace con un mensaje",
+    "que nombra el objeto. Un esquema que los acepte tiene un agujero: estos casos son la prueba de que el",
+    "esquema verifica algo; sin ellos, un esquema vacío pasaría igual de bien.",
+    "Los documentos están en el formato vigente (versión 14); los casos antiguos que usaban campos que el formato",
+    "ya no tiene (`selector`, `count` y `condition` de las estructuras, `fields` suelto) se actualizaron al formato",
+    "actual sin perder su motivo. Verificado el 2026-07-29 contra jsonschema 4.26 (formato de entonces); desde",
+    "DT-132 los verifica los validadores generados de docs/schema/*.schema.json."
   ],
   "casos": [
     {
-      "nombre": "version futura",
+      "nombre": "versión futura",
       "porque": "Un lector DEBE rechazar un formato más nuevo que el que entiende",
-      "doc": { "solder": 2, "block-diagram": { "nodes": [], "wires": [] } }
+      "doc": { "solder": 999, "block-diagram": { "nodes": [], "wires": [] } }
     },
     {
       "nombre": "wire sin puerto",
       "porque": "Un extremo de wire DEBE nombrar el puerto, no sólo el nodo",
-      "doc": { "solder": 1, "block-diagram": { "wires": [{ "from": "ctrl_1.result", "to": "add_1" }] } }
+      "doc": { "solder": 14, "block-diagram": { "wires": [{ "from": "ctrl_1.result", "to": "add_1" }] } }
     },
     {
-      "nombre": "wire con puerto vacio",
+      "nombre": "wire con puerto vacío",
       "porque": "`nodo.` no identifica ningún puerto",
-      "doc": { "solder": 1, "block-diagram": { "wires": [{ "from": "ctrl_1.", "to": "add_1.a" }] } }
+      "doc": { "solder": 14, "block-diagram": { "wires": [{ "from": "ctrl_1.", "to": "add_1.a" }] } }
     },
     {
       "nombre": "nombre con punto",
       "porque": "El punto separa nombre de puerto; permitirlo en el nombre haría ambiguo todo wire",
-      "doc": { "solder": 1, "block-diagram": { "nodes": [{ "name": "a.b", "type": "add" }] } }
+      "doc": { "solder": 14, "block-diagram": { "nodes": [{ "name": "a.b", "type": "add" }] } }
+    },
+    {
+      "nombre": "nombre con espacio",
+      "porque": "Un nombre sólo lleva letras, dígitos, guiones y subrayados, y empieza por letra o subrayado (spec/02 §3.1)",
+      "doc": { "solder": 14, "block-diagram": { "nodes": [{ "name": "a b", "type": "add" }] } }
+    },
+    {
+      "nombre": "nombre que empieza por dígito",
+      "porque": "Un nombre empieza por letra o subrayado (spec/02 §3.1)",
+      "doc": { "solder": 14, "block-diagram": { "nodes": [{ "name": "1x", "type": "add" }] } }
+    },
+    {
+      "nombre": "nombre vacío",
+      "porque": "Todo objeto del diagrama tiene nombre (spec/02 §3.1)",
+      "doc": { "solder": 14, "block-diagram": { "nodes": [{ "name": "", "type": "add" }] } }
     },
     {
       "nombre": "propiedad desconocida",
       "porque": "Un typo como `nodez` DEBE fallar, no ignorarse en silencio",
-      "doc": { "solder": 1, "block-diagram": { "nodez": [] } }
+      "doc": { "solder": 14, "block-diagram": { "nodez": [] } }
     },
     {
       "nombre": "tipo de dato inexistente",
       "porque": "El catálogo de tipos es cerrado",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "front-panel": [{ "name": "x", "role": "control", "type": "float64" }],
         "block-diagram": {}
       }
@@ -45,16 +63,16 @@
       "nombre": "cluster sin fields",
       "porque": "Un cluster sin campos declarados no tiene forma conocida",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "front-panel": [{ "name": "c", "role": "control", "type": "cluster" }],
         "block-diagram": {}
       }
     },
     {
       "nombre": "fields en algo que no es cluster",
-      "porque": "`fields` sólo tiene sentido en un cluster",
+      "porque": "`fields` sólo tiene sentido dentro del `type` de un cluster",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "front-panel": [
           { "name": "n", "role": "control", "type": "number", "fields": [{ "name": "a", "type": "number" }] }
         ],
@@ -62,48 +80,70 @@
       }
     },
     {
-      "nombre": "case-structure sin selector",
-      "porque": "Sin selector no se puede elegir marco",
+      "nombre": "case-structure sin marcos",
+      "porque": "Sin `frames` no hay nada que ejecutar",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "block-diagram": {
-          "structures": [{ "name": "cs", "kind": "case-structure", "frames": [{ "default": true, "body": {} }] }]
+          "structures": [{ "name": "cs", "kind": "case-structure" }]
         }
       }
     },
     {
-      "nombre": "while-loop sin condition",
-      "porque": "Sin condición de parada el bucle no termina nunca",
+      "nombre": "case-structure con la lista de marcos vacía",
+      "porque": "La lista de marcos tiene al menos uno",
       "doc": {
-        "solder": 1,
-        "block-diagram": { "structures": [{ "name": "w", "kind": "while-loop", "body": {} }] }
+        "solder": 14,
+        "block-diagram": {
+          "structures": [{ "name": "cs", "kind": "case-structure", "frames": [] }]
+        }
       }
     },
     {
-      "nombre": "for-loop sin count",
-      "porque": "Sin número de iteraciones el bucle no está definido",
+      "nombre": "while-loop sin body",
+      "porque": "Sin cuerpo el bucle no está definido",
       "doc": {
-        "solder": 1,
-        "block-diagram": { "structures": [{ "name": "f", "kind": "for-loop", "body": {} }] }
+        "solder": 14,
+        "block-diagram": { "structures": [{ "name": "w", "kind": "while-loop" }] }
       }
     },
     {
-      "nombre": "frame sin match ni default",
-      "porque": "Un marco al que no se puede llegar es código muerto declarado",
+      "nombre": "for-loop sin body",
+      "porque": "Sin cuerpo el bucle no está definido",
       "doc": {
-        "solder": 1,
+        "solder": 14,
+        "block-diagram": { "structures": [{ "name": "f", "kind": "for-loop" }] }
+      }
+    },
+    {
+      "nombre": "marco sin match ni default",
+      "porque": "Un marco al que no se puede llegar es código muerto declarado (spec/02 §5.2)",
+      "doc": {
+        "solder": 14,
         "block-diagram": {
           "structures": [
-            { "name": "cs", "kind": "case-structure", "selector": "ctrl_1.result", "frames": [{ "body": {} }] }
+            { "name": "cs", "kind": "case-structure", "frames": [{ "body": {} }, { "default": true, "body": {} }] }
+          ]
+        }
+      }
+    },
+    {
+      "nombre": "marco con match vacío",
+      "porque": "`match` declara al menos un valor de selector",
+      "doc": {
+        "solder": 14,
+        "block-diagram": {
+          "structures": [
+            { "name": "cs", "kind": "case-structure", "frames": [{ "match": [], "body": {} }, { "default": true, "body": {} }] }
           ]
         }
       }
     },
     {
       "nombre": "capacidad no reconocida",
-      "porque": "Una puerta que el host no conoce nunca se abriría; declararla es un error, no un permiso",
+      "porque": "Una puerta que el host no conoce nunca se abriría; declararla es un error, no un permiso (spec/02 §4.3)",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "capabilities": { "bluetooth": { "allow": ["*"] } },
         "block-diagram": {}
       }
@@ -112,21 +152,21 @@
       "nombre": "layout sin separar lienzo",
       "porque": "Un control tiene una posición en el panel y otra en el diagrama: hay que decir cuál",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "layout": { "add_1": { "x": 1, "y": 2 } },
         "block-diagram": {}
       }
     },
     {
       "nombre": "falta block-diagram",
-      "porque": "Un VI sin diagrama no es un programa",
-      "doc": { "solder": 1 }
+      "porque": "Un OVI sin diagrama no es un programa",
+      "doc": { "solder": 14 }
     },
     {
       "nombre": "array sin parametrizar",
-      "porque": "El compilador necesita saber el tipo de elemento para emitir (array (mut f64)) o (array (mut i8))",
+      "porque": "El compilador necesita saber el tipo de elemento para emitir (array (mut f64)) o (array (mut i8)) (spec/03 Rule 2b)",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "front-panel": [{ "name": "a", "role": "control", "type": "array" }],
         "block-diagram": {}
       }
@@ -135,17 +175,17 @@
       "nombre": "array de un tipo inexistente",
       "porque": "La recursión del tipo se valida hasta el fondo, no sólo en el primer nivel",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "front-panel": [{ "name": "a", "role": "control", "type": { "array": "patata" } }],
         "block-diagram": {}
       }
     },
     {
-      "nombre": "cluster sin campos",
-      "porque": "Un cluster vacío no tiene forma y no se puede emitir como struct",
+      "nombre": "campo de cluster sin tipo",
+      "porque": "Cada campo de un cluster declara su `name` y su `type`; sin tipo no tiene forma (spec/03 Rule 2b). (Un cluster entero vacío, `{ \"cluster\": [] }`, sí es válido: es el de un control de cluster de usuario sin elementos aún, DT-095.)",
       "doc": {
-        "solder": 1,
-        "front-panel": [{ "name": "c", "role": "control", "type": { "cluster": [] } }],
+        "solder": 14,
+        "front-panel": [{ "name": "c", "role": "control", "type": { "cluster": [{ "name": "a" }] } }],
         "block-diagram": {}
       }
     },
@@ -153,7 +193,7 @@
       "nombre": "tipo que es array y cluster a la vez",
       "porque": "Un tipo compuesto DEBE ser de una sola clase",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "front-panel": [
           {
             "name": "x", "role": "control",
@@ -167,7 +207,7 @@
       "nombre": "campo `fields` del formato antiguo",
       "porque": "La forma del cluster va dentro de `type`; `fields` suelto ya no existe",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "front-panel": [
           { "name": "c", "role": "control", "type": "number", "fields": [{ "name": "a", "type": "number" }] }
         ],
@@ -175,13 +215,13 @@
       }
     },
     {
-      "nombre": "tunel sin direccion",
+      "nombre": "túnel sin dirección",
       "porque": "Sin `dir` no se sabe si el valor entra o sale de la estructura",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "block-diagram": {
           "structures": [{
-            "name": "f", "kind": "for-loop", "count": "n.result",
+            "name": "f", "kind": "for-loop",
             "tunnels": [{ "name": "t", "type": "number" }],
             "body": {}
           }]
@@ -189,13 +229,13 @@
       }
     },
     {
-      "nombre": "tunel con direccion inventada",
+      "nombre": "túnel con dirección inventada",
       "porque": "Sólo hay dos direcciones posibles",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "block-diagram": {
           "structures": [{
-            "name": "f", "kind": "for-loop", "count": "n.result",
+            "name": "f", "kind": "for-loop",
             "tunnels": [{ "name": "t", "type": "number", "dir": "inout" }],
             "body": {}
           }]
@@ -204,56 +244,44 @@
     },
     {
       "nombre": "marco con default false",
-      "porque": "`default` marca el marco por defecto; `false` no es un valor válido, es ausencia de decisión — para excluir un marco se omite `default`, no se pone a false",
+      "porque": "`default` marca el marco por defecto; `false` no es un valor válido — para excluir un marco se omite `default`, no se pone a false",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "block-diagram": {
-          "structures": [{ "name": "cs", "kind": "case-structure", "selector": "c.result",
+          "structures": [{ "name": "cs", "kind": "case-structure",
             "frames": [{ "default": false, "body": {} }] }]
         }
       }
     },
     {
       "nombre": "dos marcos por defecto",
-      "porque": "Exactamente un marco DEBE ser el por defecto; dos lo hacen ambiguo",
+      "porque": "A lo sumo un marco es el por defecto; dos lo hacen ambiguo",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "block-diagram": {
-          "structures": [{ "name": "cs", "kind": "case-structure", "selector": "c.result",
+          "structures": [{ "name": "cs", "kind": "case-structure",
             "frames": [{ "default": true, "body": {} }, { "default": true, "body": {} }] }]
         }
       }
     },
     {
-      "nombre": "case sin marco por defecto",
-      "porque": "Sin un marco por defecto, un selector fuera de todos los `match` deja el caso sin ejecutar",
-      "doc": {
-        "solder": 1,
-        "block-diagram": {
-          "structures": [{ "name": "cs", "kind": "case-structure", "selector": "c.result",
-            "frames": [{ "match": [0], "body": {} }, { "match": [1], "body": {} }] }]
-        }
-      }
-    },
-    {
       "nombre": "while-loop con frames de case",
-      "porque": "`frames` es campo de case-structure, no de bucles; mezclar los campos de cada tipo de estructura es un error",
+      "porque": "`frames` es campo de case-structure y de las secuencias, no de bucles; mezclar los campos de cada tipo de estructura es un error",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "block-diagram": {
-          "structures": [{ "name": "w", "kind": "while-loop", "condition": "c.result",
+          "structures": [{ "name": "w", "kind": "while-loop",
             "body": {}, "frames": [{ "default": true, "body": {} }] }]
         }
       }
     },
     {
       "nombre": "case-structure con campos de bucle",
-      "porque": "`condition` y `count` son terminales de bucles, no de case",
+      "porque": "`condition-mode` es de los bucles, no de un Case",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "block-diagram": {
-          "structures": [{ "name": "cs", "kind": "case-structure", "selector": "c.result",
-            "condition": "x.result", "count": "y.result",
+          "structures": [{ "name": "cs", "kind": "case-structure", "condition-mode": "stop-if-true",
             "frames": [{ "default": true, "body": {} }] }]
         }
       }
@@ -262,21 +290,21 @@
       "nombre": "shift-register llamado i",
       "porque": "`i` lo reserva el terminal de iteración (`estructura.i`); un shift register con ese nombre haría ambigua la referencia",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "block-diagram": {
-          "structures": [{ "name": "w", "kind": "while-loop", "condition": "c.result",
-            "shift-registers": [{ "name": "i", "type": "number", "init": 0 }],
+          "structures": [{ "name": "w", "kind": "while-loop",
+            "shift-registers": [{ "name": "i", "type": "number" }],
             "body": {} }]
         }
       }
     },
     {
-      "nombre": "tunel llamado i",
+      "nombre": "túnel llamado i",
       "porque": "Mismo motivo que el shift register: `estructura.i` es el contador de iteración",
       "doc": {
-        "solder": 1,
+        "solder": 14,
         "block-diagram": {
-          "structures": [{ "name": "f", "kind": "for-loop", "count": "n.result",
+          "structures": [{ "name": "f", "kind": "for-loop",
             "tunnels": [{ "name": "i", "type": "number", "dir": "in" }],
             "body": {} }]
         }

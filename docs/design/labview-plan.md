@@ -161,6 +161,22 @@ message that names it (flat namespace over nodes, structures, tunnels, shift reg
 its node (`test/end-to-end/command-line.test.mjs`; both shown to fail without the fix). Next: issue #14 with #12
 (the reader does not apply the schema; malformed files crash), then DT-128 stage 4.*
 
+*2026-12-12: issue #12 fixed (by a Mistral worker, GLM 5.3, reviewed): file-given names look up only own properties
+of the catalog, the property classes and the mechanical styles (`toString`, `constructor`); a Case value of the wrong
+kind on a numeric or Boolean selector breaks the Case ("Selector values have wrong type") instead of crashing the
+encoder; the reader refuses an array of arrays (spec/03 §3.3) and a wire reaching a border terminal from the wrong side
+(Rule 5c), each naming the object (`test/core/malformed-files.test.mjs`, shown to fail without the fixes; the long
+property hunt passed). Unverified: LabVIEW with a decimal range bound (refused here). DT-128 stage 4, first half: the
+addon built on Windows in the VM from `88cebbc`, the Windows suite green, the engine and the finished queue in it
+(`engineOpenFinishedQueue`). Next: issue #14 (its design, applying the schema on read, to be decided), then stage 4's
+second half, VISA against `tools/visa-bench` on both systems (the bench's Raspberry Pi was off).*
+
+*2026-12-12: issue #14 closed by DT-132 (accepted the same day; built by a Mistral worker, Mistral Large 4, reviewed):
+every `.ovi`, `.octl`, `.sdp` and `.sdproj` is validated on read, after migration, by validators generated from the
+schemas (`scripts/build-schema-validators.mjs`, `core/model/schema/`, a drift test); the connector rules are the
+reader's own checks; the negative corpus runs in `npm test`; the schemas were corrected where Solder's own writers
+disagreed (DT-132's amendment). Next: DT-128 stage 4's second half (VISA against the bench, when its instrument is on).*
+
 *2026-11-23: phase 0 step 1, type definitions' stage (a3), done: saving an OVI that follows an untitled definition asks
 first and saves the definition, as LabVIEW does. Next: stage (b).*
 
@@ -662,6 +678,9 @@ one that may come from the architecture is diagnosed first, since later work bui
       (Open, Write, Close), in the process' resource manager, on both hosts (DT-128 §3 amended). Left: duplicate session
       TRUE and the option "Automatically close VISA sessions". Next: stage 4, the addon rebuilt on Windows in the VM and
       VISA tried against `tools/visa-bench` on both systems.*
+      *2026-12-12: stage 4, first half: the addon rebuilt on Windows in the VM (Windows suite green; the release's three
+      binaries, with the engine and the finished queue, copied where `npm run dist` packs them). Next: VISA against
+      `tools/visa-bench` on both systems, when the bench's instrument is on.*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.

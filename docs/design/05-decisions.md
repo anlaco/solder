@@ -7097,3 +7097,64 @@ listed in an index that brings it to the centre of the window. It is a decoratio
 | Membership by the innermost region of the scope; moving, deleting, putting into a structure and pasting keep members right; a fixed region refuses, a free one grows; Fit to Visible Area refused when members or a fixed parent do not fit | `test/core/context-regions.test.mjs` (the region left out of `conContenido`, or of the layout, planted: they fail) | **Verified** (2026-12-10) |
 | The editor offers it only with Experimental on, encloses what it is drawn around, refuses a drop or a size that does not fit a fixed region, refuses stretching a fixed one | `test/editor/context-regions.test.mjs` (each planted out once: it fails) | **Verified** (2026-12-10); tried by hand on 2026-12-10 (the index panel then tiled); the window's glue otherwise **unverified** |
 | The index lists the regions as a tree (collapsible), a click selects the region, shows the Case or Stacked frame that hides it and brings it to the centre (to its top left when bigger than the canvas); the View row only with Experimental on | `test/editor/context-region-index.test.mjs` (each planted out once: it fails) | **Verified** (2026-12-10); the real scroll and the panel's layout **unverified** until tried by hand |
+
+## DT-132
+
+**Every file the core reads (`.ovi`, `.octl`, `.sdp`, `.sdproj`) is validated against its JSON schema when it is read,
+after its version is migrated, by a validator generated from the schema ahead of time and kept in the repository. A file
+that does not validate is refused with a message that names the object and the rule; the rules a schema cannot say get
+checks of their own beside it.**
+
+- **Status:** Accepted on 2026-12-12 by the developer ("Sí, adelante"), to the main session's proposal; closes issue #14.
+  Builds on spec/02 §1 (a file that does not validate is not a conforming file) and keeps [DT-046](#dt-046): a broken
+  wire is valid, so a file the editor saves always opens again.
+- **Why:** the schemas were normative but applied only in tests, so the reader accepted names, connectors, frames and
+  types the specification forbids, and the compiler met shapes it was never meant to see (issues #12, #14). One validator
+  per format, made from the schema itself, is the only check that cannot drift from it.
+- **Alternatives not taken:** Ajv compiling the schema at run time (a runtime dependency in every package, the schema
+  compiled at each start, and code made with `new Function`, which a strict Content Security Policy and the web target
+  refuse); checks written by hand (they drift from the schema, the fault this DT closes).
+
+### Decision
+
+1. **Generated validators.** `scripts/build-schema-validators.mjs` compiles each schema with Ajv's standalone code
+   generation (draft 2020-12, a development dependency only) into a plain ES module under `core/model/schema/`, one per
+   format, committed. They import nothing at run time but what Ajv's standalone output needs, bundled with them.
+2. **No drift.** A test regenerates every validator and fails if the committed one differs from what its schema gives.
+3. **Where.** Each reader validates the file after `migrar` (or its format's migration) and before reading anything
+   else: the schema describes the current version, and an older file is first brought up to it. A newer version is
+   still refused first, by its own message.
+4. **The message.** The first error is turned into a sentence that names the object (its `name`, or the item, node,
+   structure or frame that holds the failing path), the schema path, and what was expected, in the style of issue #5's
+   messages. Never a JavaScript stack.
+5. **Beyond the schema.** What JSON Schema cannot say is checked beside the validation, in the same reader: a connector
+   names a panel item that exists, no item twice, one terminal per cell (issue #14), plus the checks the reader already
+   has (repeated names, issue #5; wrong-side wires and arrays of arrays, issue #12).
+6. **The negative corpus.** `docs/schema/examples/casos-no-validos.json` runs in `npm test`: every case must be refused.
+7. **Real files win over a wrong schema.** Every file in the repository (examples, test fixtures, files saved by older
+   releases) and every file the editor writes must validate. Where one written by Solder itself does not, the schema
+   is what is corrected, and the correction is listed; a file the editor can save is never refused on reading.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| Each committed validator is what its schema generates | `test/core/schema-validation.test.mjs` (`sdp.schema.json` edited without regenerating, planted by the main session: it fails) | **Verified** (2026-12-12) |
+| Every row of issue #14 is refused, naming the object | `test/core/schema-validation.test.mjs`, one case per row (46 of its cases fail with the validation unwired) | **Verified** (2026-12-12); an empty cluster `{cluster: []}` is not refused, see the amendment |
+| The negative corpus is refused, case by case | the same suite over `casos-no-validos.json` (33 cases, brought to today's format) | **Verified** (2026-12-12) |
+| Every file in the repository and every file the editor writes validates | `test/core/schema-validation.test.mjs` over every such file in the repository, and the round-trip tests | **Verified** (2026-12-12) for the repository and the writers the tests exercise; files saved by users' older releases **unverified** beyond the repository's own |
+| Reading costs little more than before | — | **Measured** once (2026-12-12): 51 `.ovi` files, 983 → 1150 µs a file (+17 %); no test holds it |
+
+### Amendment of 2026-12-12: what the files Solder writes taught the schemas
+
+Built by a Mistral worker (Mistral Large 4) and reviewed by the main session. Applying §7, the schemas were corrected
+where Solder's own writers disagreed with them: an empty user cluster `{"cluster": []}` is valid (the editor saves a
+new cluster control so, and 0.16's files must open; Rule 2b's bare `"cluster"` stays refused); the node `config` keys the
+writer emits from `blocks.json` (Feedback Node, File Dialog, the text-file functions, global variables) are allowed; a
+Case frame needs `match` or `default` (spec/02 §5.2), but a Case needs no Default frame (a Boolean selector's two frames
+cover it, as the repository's examples show); an `.octl` object needs only `kind`; an `.sdproj` item may carry
+`unsaved-ovi` instead of `path`. The generated validators (`core/model/schema/*.mjs`, `npm run schemas`) import
+nothing; the message picks Ajv's deepest error and names its object (`core/model/schema-errors.mjs`). The connector
+rules of §5 and a subOVI output marked `required` are the `.ovi` reader's own checks. Left: the doc example
+`docs/schema/examples/escalar-array.qvi.json` is a stale version-1 file, outside the four formats.
+

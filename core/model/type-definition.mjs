@@ -12,6 +12,8 @@
 import { commentTable, fromTable, putComments, takeComments } from "./file-comments.mjs";
 import { elementFromFile, elementToFile, ErrorQvi, VERSION } from "./qvi-format.mjs";
 import { fileJsonText, parseFileJson } from "./file-json.mjs";
+import { validateOrThrow } from "./schema-errors.mjs";
+import validateOctl from "./schema/octl.mjs";
 
 /** The control editor's three kinds, in the ring's order (measured), as the `.octl` stores them. */
 export const TYPE_DEFINITION_KINDS = Object.freeze(["control", "type-def", "strict-type-def"]);
@@ -100,7 +102,10 @@ function objectFromFile(stored, catalog) {
 export function readTypeDefinition(data, catalog) {
   const parsed = typeof data === "string" ? parseFileJson(data) : data;
   if (!Number.isInteger(parsed.solder) || parsed.solder < 1 || parsed.solder > VERSION) throw new ErrorQvi(`format version ${parsed.solder}: this Solder reads versions 1 to ${VERSION}`);
-  const { file: read, comments } = takeComments(withObjectsList(parsed));
+  // Validated against its schema once it is in the current shape (DT-132): the list of `objects` first, then the schema.
+  const migrated = withObjectsList(parsed);
+  validateOrThrow(migrated, validateOctl, ErrorQvi);
+  const { file: read, comments } = takeComments(migrated);
   const kind = read["type-definition"];
   if (!TYPE_DEFINITION_KINDS.includes(kind)) throw new ErrorQvi(`"${kind}" is not one of the control editor's kinds`);
   if (!Array.isArray(read.objects)) throw new ErrorQvi("a type definition holds a list of objects");

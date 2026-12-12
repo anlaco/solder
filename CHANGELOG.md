@@ -9,6 +9,16 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Every file the core reads (`.ovi`, `.octl`, `.sdp`, `.sdproj`) is validated against its JSON schema when it is
+  read, after its version is migrated, by a validator generated from the schema ahead of time (`npm run schemas`,
+  kept in `core/model/schema/`; DT-132, issue #14). A file that does not validate is refused with a message that
+  names the object — the item, node, structure, frame or wire that holds the failing rule — and the connector's
+  own rules are checked beside the schema: a terminal that names no panel element, an element named twice, two
+  terminals in one cell, and an output that is `required` (spec/02 §4.5). Before, names like `a b` or `1x`, a Case
+  frame with neither `match` nor `default`, two Default frames, an empty cluster and an unknown capability
+  section all read without a word.
+- The negative corpus `docs/schema/examples/casos-no-validos.json` now runs in `npm test`, case by case
+  (DT-132 §6).
 - An `.ovi` with a **repeated name** is refused when opened, with a message that names it: the namespace is flat,
   every name unique across the whole OVI — nodes, structures, tunnels, shift registers and panel items alike
   (spec/02 §3.1, spec/03 Rule 6; issue #5). Before, `check` accepted two nodes named `k` and `run` used the last one,

@@ -31,9 +31,9 @@
   },
   "$defs": {
     "object": {
-      "description": "The panel object: its block (`kind`), its label, its configuration as a front-panel item's (a cluster's `elements`, an enum's type, a default) and its place in the control editor's panel.",
+      "description": "The panel object: its block (`kind`), its label, its configuration as a front-panel item's (a cluster's `elements`, an enum's type, a default) and its place in the control editor's panel. `x` and `y` only when it has a place yet: an object made without one (as `typeDefinitionText` takes it) is read at 0, 0.",
       "type": "object",
-      "required": ["kind", "x", "y"],
+      "required": ["kind"],
       "not": { "required": ["typedef"] },
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
