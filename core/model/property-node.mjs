@@ -40,7 +40,9 @@ export function loadProperties(data) {
   const { classes } = data;
 
   function classEntry(className) {
-    const entry = classes[className];
+    // The classes are a plain object, so only its own properties count: a name of Object.prototype is a
+    // class that does not exist, never the inherited one (issue #12).
+    const entry = Object.hasOwn(classes, className) ? classes[className] : undefined;
     if (!entry) throw new Error(`the class "${className}" is not in the catalog of properties`);
     return entry;
   }
@@ -108,7 +110,7 @@ export function loadProperties(data) {
     const outputs = implicit ? [] : [{ name: "reference-out", label: "reference out", type: referenceType(className) }];
     inputs.push({ name: "error-in", label: "error in (no error)", type: "error", default: 0 });
     rows.forEach((row, index) => {
-      const property = className && classes[className] ? find(className, row.property) : undefined;
+      const property = className && Object.hasOwn(classes, className) ? find(className, row.property) : undefined;
       if (!property?.done) return;
       const port = { name: `row-${index}`, label: row.property, type: rowType(property) };
       (row.write ? inputs : outputs).push(port);

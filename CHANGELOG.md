@@ -16,6 +16,13 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   determined."
 - Every error `cli/solder.mjs check` reports now says what it is about: `the wire b.result → r.value: …` or
   `the node "Add": …`, instead of the reason alone (issue #5).
+- A hand-written `.ovi` that gets past the reader no longer crashes with a JavaScript stack: it is refused with a
+  message that names the object (issue #12, spec/03 §1). A node whose type is a name of `Object.prototype`
+  (`toString`, `constructor`) is refused by the reader as a block that is not in the catalog; a Case frame that
+  matches a value of another kind on an integer selector, a panel or constant type that is an array of arrays
+  (spec/03 §3.3) and a tunnel wired on the wrong side of its structure (spec/03 Rule 5c) are refused too. Before,
+  the first two died in the compiler with a `TypeError`, the third in the encoder with a `RangeError`, and the last
+  two gave wrong results or a nameless "Stackless: a sequence ends with values left on the stack."
 
 ## 0.16.1-beta — 2026-12-11
 

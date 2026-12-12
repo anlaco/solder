@@ -33,8 +33,10 @@ import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, arrayOf, comun, convertirValo
 export function cargarCatalogo(datos, propertiesData) {
   const bloques = datos.blocks;
   const properties = propertiesData ? loadProperties(propertiesData) : null;
+  // The catalog is a plain object, so a lookup goes to the own properties only: a name of Object.prototype
+  // ("toString", "constructor") is a block that does not exist, never the inherited one (issue #12).
   function bloque(tipo) {
-    const b = bloques[tipo];
+    const b = Object.hasOwn(bloques, tipo) ? bloques[tipo] : undefined;
     if (!b) throw new Error(`the block "${tipo}" is not in the catalog`);
     return b;
   }
@@ -132,7 +134,7 @@ export function cargarCatalogo(datos, propertiesData) {
     if (!p) throw new Error(`"${nodo.tipo}" has no ${dir === "in" ? "input" : "output"} port "${nombrePuerto}"`);
     return p;
   }
-  return { datos, bloque, puertos, puerto, tiene: (tipo) => tipo in bloques, properties };
+  return { datos, bloque, puertos, puerto, tiene: (tipo) => Object.hasOwn(bloques, tipo), properties };
 }
 
 /**

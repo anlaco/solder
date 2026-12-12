@@ -26,6 +26,7 @@ import { joinedTo, membershipFromLayout, regionsFromFile, regionsToFile, withMem
 import { storedClusterConfig, withDerivedCluster } from "./user-cluster.mjs";
 import { putOviComments, separateOviComments, withOviComments } from "./ovi-comments.mjs";
 import { checkScalarValue, valueFromFile, valueToFile } from "./constant-values.mjs";
+import { esArray, esCluster } from "./types.mjs";
 import { fileJsonText, parseFileJson } from "./file-json.mjs";
 
 /** A free label in the file: where it is, its text, its structure and frame, and its size once it was resized. */
@@ -159,6 +160,7 @@ export function elementFromFile(item, cat) {
   const { kind, label, x, y, ...config } = item;
   if (!cat.tiene(kind)) throw new ErrorQvi(`the block "${kind}" of a cluster element is not in the catalog`);
   const read = aGrafo(config);
+  typeFromFile(read.type, label ?? kind);
   if (read.value !== undefined) read.value = storedValue(label ?? kind, read.type ?? cat.bloque(kind).config?.default?.type, read.value);
   // An element that is itself a user's cluster holds its own elements (DT-095), its type and value derived from them.
   if (Array.isArray(read.elements)) read.elements = read.elements.map((inner) => elementFromFile(inner, cat));
@@ -189,6 +191,22 @@ const graphFromFile = (graph) => Object.fromEntries(Object.entries(GRAPH_SETTING
 function storedValue(name, type, value) {
   checkScalarValue({ name, type, value, ErrorType: ErrorQvi });
   return valueFromFile(value, type);
+}
+
+/**
+ * A type of the file, checked: an array's element is never an array, not even inside a cluster's field
+ * (spec/03 §3.3 — LabVIEW has no arrays of arrays, and wherever one would appear a multidimensional array
+ * appears instead). Before, such a type reached the compiler, which treats it as an array of references
+ * and gives wrong results (issue #12), so it is refused here, naming the object, as issue #5's messages do.
+ */
+function typeFromFile(type, name) {
+  if (esArray(type)) {
+    if (esArray(type.array)) throw new ErrorQvi(`the type of "${name}" is an array of arrays: an array's element is never an array (spec/03 §3.3)`);
+    typeFromFile(type.array, name);
+  } else if (esCluster(type)) {
+    for (const field of type.cluster) typeFromFile(field.type, name);
+  }
+  return type;
 }
 
 /** Quita las claves sin valor, para que el fichero no lleve `undefined` ni objetos vacíos. */
@@ -390,6 +408,7 @@ export function leer(datos, cat) {
   const fp = new Map();
   for (const item of vi["front-panel"] ?? []) {
     if (fp.has(item.name)) throw new ErrorQvi(`the front-panel item "${item.name}" is repeated: every name must be unique in the OVI (spec/02 §3.1)`);
+    typeFromFile(item.type, item.name);
     fp.set(item.name, item);
   }
   let g = nuevo();
@@ -408,7 +427,7 @@ export function leer(datos, cat) {
 
   function leerAmbito(a, dentro, marco) {
     for (const nodo of a.nodes ?? []) {
-      if (!cat.tiene(nodo.type)) throw new ErrorQvi(`the block "${nodo.type}" of ${nodo.name} is not in the catalog`);
+      if (!cat.tiene(nodo.type)) throw new ErrorQvi(`the block "${nodo.type}" of the node "${nodo.name}" is not in the catalog`);
       const d = lay.diagram?.[nodo.name] ?? {};
       g = crearNodo(g, cat, nodo.type, d.x ?? 0, d.y ?? 0).g;
       const n = retocar((n) => {
@@ -426,6 +445,7 @@ export function leer(datos, cat) {
           if (!Object.keys(n.config).length) delete n.config;
         } else if (nodo.config) {
           const read = aGrafo(nodo.config);
+          typeFromFile(read.type, nodo.name);
           if (read.value !== undefined) read.value = storedValue(nodo.name, read.type ?? cat.bloque(nodo.type).config?.default?.type, read.value);
           if (Array.isArray(read.elements)) read.elements = read.elements.map((element) => elementFromFile(element, cat));
           n.config = { ...n.config, ...read };
@@ -566,6 +586,34 @@ export function leer(datos, cat) {
   if (Object.keys(extra).length) g.vi = extra;
   // The windows are the main process's (editor/electron/window-layout.mjs); the graph only carries them to the next save.
   if (lay.windows) g.windows = lay.windows;
+  // A port on the border of a structure says which side it faces (`lado`, blocks.json); a wire that reaches it
+  // from the other side crosses the boundary the wrong way (spec/03 Rule 5c) and used to reach the compiler, which
+  // died in a nameless "Stackless: a sequence ends with values left on the stack." (issue #12). The tunnel names
+  // the fault, as the reader's other messages do (issue #5). A wire with a loose end is broken already (DT-046)
+  // and opens as it was saved, so only two terminals are checked. A node of a structure nested inside another is
+  // inside both: what crosses the inner one goes through its own tunnels.
+  const insideOf = (node, structureId) => {
+    for (let id = node?.dentro; id; id = porId.get(id)?.dentro) if (id === structureId) return true;
+    return false;
+  };
+  const borderPort = (extremo, dir) => {
+    if (esSuelto(extremo)) return null;
+    const node = porId.get(extremo.nodo);
+    const port = node && cat.puertos(node)[dir].find((p) => p.name === extremo.puerto);
+    return port?.lado ? { node, port } : null;
+  };
+  const checkSide = (end, dir, other) => {
+    const border = borderPort(end, dir);
+    if (!border || esSuelto(other)) return;
+    if ((border.port.lado === "dentro") !== insideOf(porId.get(other.nodo), border.node.dentro)) {
+      const structure = porId.get(border.node.dentro);
+      throw new ErrorQvi(`"${border.node.name}" of "${structure?.name}" is wired from the wrong side: its terminal "${border.port.name}" is ${border.port.lado === "dentro" ? "inside" : "outside"} the structure (spec/03 Rule 5c)`);
+    }
+  };
+  for (const c of cables) {
+    checkSide(c.de, "out", c.a);
+    checkSide(c.a, "in", c.de);
+  }
   // The same flat namespace over everything the graph ended with: nodes, structures, tunnels, shift registers and
   // context regions all carry a name, and a repeated one would have silently won in the maps above (issue #5).
   const vistos = new Set();

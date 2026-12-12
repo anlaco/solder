@@ -16,7 +16,11 @@ import { clusterLayout, wasmTypeOf } from "./wasm-types.mjs";
 export function mechanicalAction(catalog, panelNode) {
   const byDefault = catalog.bloque(panelNode.tipo).config?.mechanical;
   if (!byDefault) return undefined;
-  return panelNode.config?.mechanical ?? byDefault["by-style"]?.[panelNode.config?.style] ?? byDefault.value;
+  // The style comes from the file, so only the table's own properties count: a name of Object.prototype
+  // is not a style, and its default is used instead (issue #12).
+  const byStyle = byDefault["by-style"];
+  const styled = byStyle && Object.hasOwn(byStyle, panelNode.config?.style) ? byStyle[panelNode.config?.style] : undefined;
+  return panelNode.config?.mechanical ?? styled ?? byDefault.value;
 }
 
 /**

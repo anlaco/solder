@@ -30,13 +30,26 @@ test("two nodes with the same name are refused, naming the name", () => {
 });
 
 test("a shift register name repeated in two loops is refused, naming it", () => {
+  // The shift register's initial value comes from a constant outside the loop: wired from the iteration
+  // terminal inside, the wire would cross the border the wrong way (spec/03 Rule 5c) and be refused for
+  // that, not for the repeated name this test is about.
   const loop = (name) => ({
     name,
     kind: "for-loop",
     "shift-registers": [{ name: "sr" }],
-    body: { nodes: [], wires: [{ from: `${name}.i`, to: `${name}.sr` }] },
+    body: { nodes: [], wires: [] },
   });
-  const file = ovi({ nodes: [{ name: "r", type: "indicator" }], structures: [loop("for_1"), loop("for_2")], wires: [] });
+  const file = ovi({
+    nodes: [
+      { name: "r", type: "indicator" },
+      { name: "k", type: "const", config: { default: 1 } },
+    ],
+    structures: [loop("for_1"), loop("for_2")],
+    wires: [
+      { from: "k.result", to: "for_1.sr" },
+      { from: "k.result", to: "for_2.sr" },
+    ],
+  });
   assert.throws(() => leer(file, CAT), (error) => named(error, "sr"));
 });
 
@@ -72,8 +85,16 @@ test("distinct names everywhere still read", () => {
       { name: "r", type: "indicator" },
       { name: "k", type: "const", config: { default: 1 } },
     ],
-    structures: [{ name: "for_1", kind: "for-loop", "shift-registers": [{ name: "sr" }], tunnels: [{ name: "t", dir: "out" }], body: { nodes: [] } }],
-    wires: [{ from: "k.result", to: "for_1.t" }, { from: "for_1.t", to: "r.value" }],
+    structures: [
+      {
+        name: "for_1",
+        kind: "for-loop",
+        "shift-registers": [{ name: "sr" }],
+        tunnels: [{ name: "t", dir: "out" }],
+        body: { nodes: [{ name: "k2", type: "const", config: { default: 2 } }], wires: [{ from: "k2.result", to: "for_1.t" }] },
+      },
+    ],
+    wires: [{ from: "for_1.t", to: "r.value" }],
   });
   const g = leer(file, CAT);
   assert.ok(g.nodos.length > 0);

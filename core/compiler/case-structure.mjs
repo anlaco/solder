@@ -11,6 +11,57 @@ import { ins } from "./instructions.mjs";
 import { convertValue, wasmTypeOf } from "./wasm-types.mjs";
 import { i32 } from "./linear-memory.mjs";
 
+/**
+ * A frame value that no longer names an item — a stale name left by deleting the item in Edit Items — breaks the
+ * Case, as in LabVIEW; the wire stays whole (measured, DT-049).
+ */
+function reportStaleEnumItems(t, frames, errores, sid) {
+  const isItem = (name) => t.enum.includes(name);
+  for (const frame of frames) {
+    for (const value of frame.valores ?? []) {
+      const wrongType = typeof value === "string" ? !isItem(value) : value && typeof value === "object" ? (value.min !== undefined && !isItem(value.min)) || (value.max !== undefined && !isItem(value.max)) : true;
+      if (wrongType) errores.push({ nodo: sid, motivo: "Case Structure: Selector values have wrong type" });
+    }
+  }
+}
+
+/** Whether a frame value of a numeric or Boolean selector is of its kind: a number, a Boolean, or a range of integers. */
+const isWrongKind = (value) =>
+  typeof value === "number" || typeof value === "boolean"
+    ? false
+    : value && typeof value === "object"
+      ? [value.min, value.max].some((bound) => bound !== undefined && !Number.isInteger(bound))
+      : true;
+
+/**
+ * A frame value of another kind on a numeric or Boolean selector — a string, as a hand-written file carries (issue
+ * #12) — breaks the Case as a stale enum name does (DT-049), with the same words: the selector's kind is known only
+ * once it is wired, so the check belongs to the compiler's error list.
+ */
+function reportWrongKindValues(frames, errores, sid) {
+  for (const frame of frames) {
+    for (const value of frame.valores ?? []) if (isWrongKind(value)) errores.push({ nodo: sid, motivo: "Case Structure: Selector values have wrong type" });
+  }
+}
+
+/**
+ * The i32 a numeric or Boolean selector compares a frame value with, rounded as the selector is; null when the value
+ * is of another kind, which contributes no comparison (its error is reported above) instead of a NaN that would die
+ * in the encoder (issue #12).
+ */
+const i32OfValue = (value) => (value === true ? 1 : value === false ? 0 : typeof value === "number" ? Math.round(value) : null);
+
+/**
+ * The comparisons a range `{ min, max }` leaves on the stack for the selector in local `sel`, in order; a bound that
+ * is not an integer contributes none (its error is reported above; only an integer can be an i32 constant).
+ */
+function rangeCondition(sel, bounds) {
+  const partes = [];
+  if (Number.isInteger(bounds.min)) partes.push([ins("local.get", sel), ins("i32.const", bounds.min), ins("i32.ge_s")]);
+  if (Number.isInteger(bounds.max)) partes.push([ins("local.get", sel), ins("i32.const", bounds.max), ins("i32.le_s")]);
+  return partes;
+}
+
 export function createCaseStructure(ovi) {
   const { porId, llegaA, cadena, valor, errores, ids } = ovi;
   const borderHook = (...args) => ovi.borderHook(...args);
@@ -101,15 +152,10 @@ export function createCaseStructure(ovi) {
     }
     // A frame value that no longer names an item — a stale name left by deleting the item in
     // Edit Items — breaks the Case, as in LabVIEW; the wire stays whole (measured, DT-049).
-    if (enumSelector) {
-      const esItem = (name) => enumSelector.enum.includes(name);
-      for (const m of marcos) {
-        for (const v of m.valores ?? []) {
-          const wrongType = typeof v === "string" ? !esItem(v) : v && typeof v === "object" ? (v.min !== undefined && !esItem(v.min)) || (v.max !== undefined && !esItem(v.max)) : true;
-          if (wrongType) errores.push({ nodo: sid, motivo: "Case Structure: Selector values have wrong type" });
-        }
-      }
-    }
+    if (enumSelector) reportStaleEnumItems(enumSelector, marcos, errores, sid);
+    // A frame value of another kind (a string, as a hand-written file carries) reached `valorI32` and died in the
+    // encoder, NaN into BigInt (issue #12); it breaks the Case as a stale name does, with the same words.
+    if (!stringSelector && !enumSelector && !errorSelector) reportWrongKindValues(marcos, errores, sid);
     // Its input tunnels show their values once the selector has arrived, as the frame starts (measured).
     for (const id of deAqui.filter((x) => porId.get(x).tipo === "tunnel-in")) c.push(...borderHook(id, "y", valor.get(`${id}.y`).local, k));
     c.push(...frameHook(sid, "start"));
@@ -126,7 +172,6 @@ export function createCaseStructure(ovi) {
         c.push(...t.x.entrada(m), ins("local.set", t.l));
       }
     };
-    const valorI32 = (v) => (v === true ? 1 : v === false ? 0 : Math.round(v));
     // A string selector compares on the host: equal to a value, or min ≤ selector < max in a range.
     const compareSelectorTo = (text) => [ins("local.get", sel), ins("i32.const", cadena(text)), callRuntimeLibrary(s.config?.caseInsensitive ? "cmp_ci" : "cmp")];
     const stringCondition = (v) => {
@@ -155,13 +200,10 @@ export function createCaseStructure(ovi) {
       return [];
     };
     // An integer value or range over the code, held only when the status is T; No Error, only when it is F.
+    // A value of the wrong kind contributes nothing: its error was reported above (issue #12).
     const errorCondition = (v) => {
       if (v?.noError) return [ins("local.get", errorStatus), ins("i32.eqz")];
-      const partes = [];
-      if (v && typeof v === "object") {
-        if (v.min !== undefined && v.min !== null) partes.push([ins("local.get", sel), ins("i32.const", v.min), ins("i32.ge_s")]);
-        if (v.max !== undefined && v.max !== null) partes.push([ins("local.get", sel), ins("i32.const", v.max), ins("i32.le_s")]);
-      } else partes.push([ins("local.get", sel), ins("i32.const", valorI32(v)), ins("i32.eq")]);
+      const partes = v && typeof v === "object" ? rangeCondition(sel, v) : Number.isInteger(v) ? [[ins("local.get", sel), ins("i32.const", v), ins("i32.eq")]] : [];
       partes.push([ins("local.get", errorStatus), ins("i32.const", 0), ins("i32.ne")]);
       return [...partes.flat(), ...partes.slice(1).map(() => ins("i32.and"))];
     };
@@ -174,12 +216,12 @@ export function createCaseStructure(ovi) {
           if (enumSelector) return enumCondition(v);
           if (errorSelector) return errorCondition(v);
           if (v && typeof v === "object") {
-            const partes = [];
-            if (v.min !== undefined && v.min !== null) partes.push([ins("local.get", sel), ins("i32.const", v.min), ins("i32.ge_s")]);
-            if (v.max !== undefined && v.max !== null) partes.push([ins("local.get", sel), ins("i32.const", v.max), ins("i32.le_s")]);
+            const partes = rangeCondition(sel, v);
             return [...partes.flat(), ...(partes.length === 2 ? [ins("i32.and")] : partes.length ? [] : [ins("i32.const", 1)])];
           }
-          return [ins("local.get", sel), ins("i32.const", valorI32(v)), ins("i32.eq")];
+          // A value of another kind contributes nothing: its error was reported above (issue #12).
+          const i32Value = i32OfValue(v);
+          return i32Value === null ? [] : [ins("local.get", sel), ins("i32.const", i32Value), ins("i32.eq")];
         })
         .filter((trozo) => trozo.length);
       const r = trozos.flatMap((trozo, j) => (j ? [...trozo, ins("i32.or")] : trozo));
