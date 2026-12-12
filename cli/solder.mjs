@@ -103,7 +103,21 @@ if (hierarchy.errors.length) process.exit(1);
 const { g, cat: rootCatalog } = hierarchy.ovis.get(hierarchy.root);
 const c = compilar(g, rootCatalog, { name: path.basename(fichero) });
 if (c.errores) {
-  for (const e of c.errores) console.error(`${fichero}: ${e.motivo}`);
+  // Each error says what it is about: the wire's two ends or the node (issue #5).
+  const porId = new Map(g.nodos.map((n) => [n.id, n]));
+  const extremo = (e) => (e.suelto ? "a loose end" : `${porId.get(e.nodo)?.name ?? e.nodo}.${e.puerto}`);
+  const de = (e) => {
+    if (e.cable !== undefined) {
+      const w = g.cables.find((x) => x.id === e.cable);
+      return w ? `the wire ${extremo(w.de)} → ${extremo(w.a)}` : `the wire ${e.cable}`;
+    }
+    if (e.nodo !== undefined) return `the node "${porId.get(e.nodo)?.label?.text ?? porId.get(e.nodo)?.name ?? e.nodo}"`;
+    return null;
+  };
+  for (const e of c.errores) {
+    const donde = de(e);
+    console.error(`${fichero}: ${donde ? `${donde}: ` : ""}${e.motivo}`);
+  }
   process.exit(1);
 }
 if (orden === "check") {

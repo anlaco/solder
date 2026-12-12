@@ -9,6 +9,14 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- An `.ovi` with a **repeated name** is refused when opened, with a message that names it: the namespace is flat,
+  every name unique across the whole OVI — nodes, structures, tunnels, shift registers and panel items alike
+  (spec/02 §3.1, spec/03 Rule 6; issue #5). Before, `check` accepted two nodes named `k` and `run` used the last one,
+  and a shift register repeated in two loops failed with a nameless "The type of one of the ends cannot be
+  determined."
+- Every error `cli/solder.mjs check` reports now says what it is about: `the wire b.result → r.value: …` or
+  `the node "Add": …`, instead of the reason alone (issue #5).
+
 ## 0.16.1-beta — 2026-12-11
 
 - In Gummy, a Waveform Chart's plot no longer runs across the whole panel: the gummy worms' shadow had undone the

@@ -155,6 +155,12 @@ When the developer says "keep going":
 unique functions, about 198 in Solder. DT-105 orders the work by importance for programming, in seven phases (§3b).
 Next: phase 0, type definitions' stage (a3).*
 
+*2026-12-11: issue #5 fixed before the next step, as DT-105 orders: the reader refuses a repeated name with a
+message that names it (flat namespace over nodes, structures, tunnels, shift registers and panel items;
+`test/core/reader-names.test.mjs`), and `cli/solder.mjs` prints each compiler error with its wire's two ends or
+its node (`test/end-to-end/command-line.test.mjs`; both shown to fail without the fix). Next: issue #14 with #12
+(the reader does not apply the schema; malformed files crash), then DT-128 stage 4.*
+
 *2026-11-23: phase 0 step 1, type definitions' stage (a3), done: saving an OVI that follows an untitled definition asks
 first and saves the definition, as LabVIEW does. Next: stage (b).*
 

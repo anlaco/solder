@@ -58,3 +58,54 @@ test("the command line finds a subOVI of an installed add-on through its <ovilib
   const withoutAddons = { ...environment, XDG_DATA_HOME: path.join(userData, "none"), APPDATA: path.join(userData, "none") };
   assert.throws(() => check(withoutAddons), (error) => error.status === 1 && /cannot be found/.test(error.stderr), "without the add-on the subOVI is missing");
 });
+
+// Issue #5: a repeated name is refused when the file is read, with a message that names it (spec/02 §3.1,
+// spec/03 Rule 6), and every error the compiler reports says which wire or node it is about.
+const DUP_NAME_OVI = {
+  solder: 14,
+  "front-panel": [{ name: "r", role: "indicator", type: "number" }],
+  "block-diagram": {
+    nodes: [
+      { name: "r", type: "indicator" },
+      { name: "k", type: "const", config: { default: 1 } },
+      { name: "k", type: "const", config: { default: 2 } },
+    ],
+    wires: [{ from: "k.result", to: "r.value" }],
+  },
+};
+const BAD_WIRE_OVI = {
+  solder: 14,
+  "front-panel": [{ name: "r", role: "indicator", type: "string" }],
+  "block-diagram": {
+    nodes: [
+      { name: "r", type: "indicator" },
+      { name: "b", type: "bool-const", config: { default: true } },
+    ],
+    wires: [{ from: "b.result", to: "r.value" }],
+  },
+};
+
+test("check and run refuse an OVI with a repeated name, naming the name", (context) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "solder-dup-name-"));
+  context.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "dup.ovi");
+  writeFileSync(file, JSON.stringify(DUP_NAME_OVI));
+  for (const orden of ["check", "run"]) {
+    assert.throws(
+      () => execFileSync(process.execPath, [path.join(RAIZ, "cli/solder.mjs"), orden, file, ...FEW_THREADS], { stdio: "pipe" }),
+      (error) => error.status === 1 && /"k" is repeated/.test(error.stderr),
+      `${orden} refuses the repeated name "k"`,
+    );
+  }
+});
+
+test("a wire error says which wire it is about, with its two ends", (context) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "solder-bad-wire-"));
+  context.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "badwire.ovi");
+  writeFileSync(file, JSON.stringify(BAD_WIRE_OVI));
+  assert.throws(
+    () => execFileSync(process.execPath, [path.join(RAIZ, "cli/solder.mjs"), "check", file, ...FEW_THREADS], { stdio: "pipe" }),
+    (error) => error.status === 1 && /the wire b\.result → r\.value: Incompatible types/.test(error.stderr),
+  );
+});

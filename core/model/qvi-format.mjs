@@ -386,7 +386,12 @@ export function leer(datos, cat) {
   const { file: vi, ...comments } = separateOviComments(migrar(read));
   const bd = vi["block-diagram"] ?? {};
   const lay = vi.layout ?? {};
-  const fp = new Map((vi["front-panel"] ?? []).map((i) => [i.name, i]));
+  // spec/02 §3.1: the namespace is flat, so a name is unique across the whole OVI.
+  const fp = new Map();
+  for (const item of vi["front-panel"] ?? []) {
+    if (fp.has(item.name)) throw new ErrorQvi(`the front-panel item "${item.name}" is repeated: every name must be unique in the OVI (spec/02 §3.1)`);
+    fp.set(item.name, item);
+  }
   let g = nuevo();
   const porNombre = new Map();
   // Lo que se escribe en el último nodo creado.
@@ -561,5 +566,13 @@ export function leer(datos, cat) {
   if (Object.keys(extra).length) g.vi = extra;
   // The windows are the main process's (editor/electron/window-layout.mjs); the graph only carries them to the next save.
   if (lay.windows) g.windows = lay.windows;
+  // The same flat namespace over everything the graph ended with: nodes, structures, tunnels, shift registers and
+  // context regions all carry a name, and a repeated one would have silently won in the maps above (issue #5).
+  const vistos = new Set();
+  for (const n of g.nodos) {
+    if (n.name === undefined) continue; // a free label carries no name
+    if (vistos.has(n.name)) throw new ErrorQvi(`the name "${n.name}" is repeated: every name must be unique in the OVI (spec/02 §3.1)`);
+    vistos.add(n.name);
+  }
   return withOviComments(g, comments);
 }

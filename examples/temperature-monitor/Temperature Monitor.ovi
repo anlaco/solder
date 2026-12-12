@@ -1,5 +1,5 @@
 {
-  "solder": 1,
+  "solder": 14,
   "front-panel": [
     {
       "name": "control_1",
@@ -20,18 +20,18 @@
       "default": 100
     },
     {
-      "name": "indicator_1",
-      "role": "indicator",
-      "type": "number",
-      "default": 0
-    },
-    {
       "name": "bool-control_1",
       "role": "control",
       "type": "boolean",
       "default": false,
       "style": "stop-button",
       "mechanical-action": "latch-when-released"
+    },
+    {
+      "name": "indicator_1",
+      "role": "indicator",
+      "type": "number",
+      "default": 0
     },
     {
       "name": "bool-indicator_1",
@@ -61,10 +61,6 @@
         "type": "control"
       },
       {
-        "name": "bool-control_1",
-        "type": "bool-control"
-      },
-      {
         "name": "const_1",
         "type": "const",
         "config": {
@@ -80,10 +76,6 @@
       {
         "from": "control_3.result",
         "to": "while-loop_1.tunnel-in_2"
-      },
-      {
-        "from": "bool-control_1.result",
-        "to": "while-loop_1.tunnel-in_3"
       },
       {
         "from": "control_1.result",
@@ -108,10 +100,6 @@
             "dir": "in"
           },
           {
-            "name": "tunnel-in_3",
-            "dir": "in"
-          },
-          {
             "name": "tunnel-in_4",
             "dir": "in"
           }
@@ -123,6 +111,10 @@
         ],
         "body": {
           "nodes": [
+            {
+              "name": "bool-control_1",
+              "type": "bool-control"
+            },
             {
               "name": "indicator_1",
               "type": "indicator"
@@ -237,12 +229,12 @@
               "to": "greater-or-equal_1.y"
             },
             {
-              "from": "while-loop_1.tunnel-in_3",
-              "to": "or-op_1.x"
-            },
-            {
               "from": "while-loop_1.tunnel-in_4",
               "to": "wait-until-next-ms-multiple_1.multiple"
+            },
+            {
+              "from": "bool-control_1.result",
+              "to": "or-op_1.x"
             }
           ]
         }
@@ -272,13 +264,6 @@
           "text": "Samples"
         }
       },
-      "bool-control_1": {
-        "x": 131,
-        "y": 393,
-        "label": {
-          "text": "Stop"
-        }
-      },
       "const_1": {
         "x": 246,
         "y": 509
@@ -305,10 +290,6 @@
         "x": 330,
         "y": 310
       },
-      "tunnel-in_3": {
-        "x": 330,
-        "y": 369
-      },
       "tunnel-in_4": {
         "x": 330,
         "y": 111
@@ -320,6 +301,13 @@
       "shift-register-left_1.right": {
         "x": 1027,
         "y": 507
+      },
+      "bool-control_1": {
+        "x": 413,
+        "y": 359,
+        "label": {
+          "text": "Stop"
+        }
       },
       "indicator_1": {
         "x": 901,
@@ -397,18 +385,18 @@
           "text": "Samples"
         }
       },
-      "indicator_1": {
-        "x": 673,
-        "y": 391,
-        "label": {
-          "text": "Average"
-        }
-      },
       "bool-control_1": {
         "x": 131,
         "y": 393,
         "label": {
           "text": "Stop"
+        }
+      },
+      "indicator_1": {
+        "x": 673,
+        "y": 391,
+        "label": {
+          "text": "Average"
         }
       },
       "bool-indicator_1": {
@@ -501,6 +489,20 @@
         "bends": [
           326
         ]
+      }
+    },
+    "windows": {
+      "front-panel": {
+        "x": 525,
+        "y": 188,
+        "width": 1090,
+        "height": 696
+      },
+      "block-diagram": {
+        "x": 476,
+        "y": 158,
+        "width": 1090,
+        "height": 696
       }
     }
   }
