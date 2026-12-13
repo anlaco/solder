@@ -177,6 +177,10 @@ schemas (`scripts/build-schema-validators.mjs`, `core/model/schema/`, a drift te
 reader's own checks; the negative corpus runs in `npm test`; the schemas were corrected where Solder's own writers
 disagreed (DT-132's amendment). Next: DT-128 stage 4's second half (VISA against the bench, when its instrument is on).*
 
+*2026-12-13: DT-128 stage 4 done: VISA against the bench from Linux and from Windows matches NI-VISA in statuses and
+bytes; the VXI-11 io_timeout (1999) and term_char (0 with the flag clear) still differ, as on 2026-11-28. Next: the
+pieces of a Run inside the module (DT-126 §6).*
+
 *2026-11-23: phase 0 step 1, type definitions' stage (a3), done: saving an OVI that follows an untitled definition asks
 first and saves the definition, as LabVIEW does. Next: stage (b).*
 
@@ -681,6 +685,13 @@ one that may come from the architecture is diagnosed first, since later work bui
       *2026-12-12: stage 4, first half: the addon rebuilt on Windows in the VM (Windows suite green; the release's three
       binaries, with the engine and the finished queue, copied where `npm run dist` packs them). Next: VISA against
       `tools/visa-bench` on both systems, when the bench's instrument is on.*
+      *2026-12-13: stage 4 done: VISA against `tools/visa-bench` on both systems (a Mistral worker on Windows,
+      reviewed; .claude/mistral/runs/2026-12-13-visa-bench-windows/report.md). Linux and Windows, through the compiler,
+      the runtime and the release addon, give the statuses and bytes NI-VISA gives on every SOCKET and INSTR case
+      (timeouts after ~2 s, VI_SUCCESS_TERM_CHAR with the termination character, INSTR in 14-122 ms). Still different
+      from NI-VISA, as on 2026-11-28 and without an effect seen: VXI-11's io_timeout 1999 (NI-VISA 2000) and term_char 0
+      while the termination flag is clear (NI-VISA 10). The bench ran from 88cebbc; later commits touch only the reader.
+      DT-128 is done; next: "The pieces of a Run inside the module" (DT-126 §6), item 2 below.*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.
