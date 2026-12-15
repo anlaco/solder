@@ -7241,7 +7241,8 @@ is the Solder Runtime (DT-103), whose OVIs run in wasmtime, not in a browser.**
      wasmtime and whose dependencies are few and pinned (DT-103 §8), so its computing does not age with a browser.
      **Open:** DT-103 §4 shows the Runtime's own window in a webview (WebView2 on Windows, which is Chromium in a pinned
      *Fixed Version*, or CEF), while the developer's remark here says the App Builder's applications will not run on
-     Chromium; which of the two holds is decided with the developer, and DT-103 §4 is amended to match.
+     Chromium; the developer has not decided it yet (2026-12-15): it is decided when the first App Builder is built,
+     after an exposition of the options with what each brings, and DT-103 §4 is amended to match.
 5. **Install scripts.** npm 11 runs a dependency's install script only when `allowScripts` in `package.json` names it,
    each with its exact version, so a new version is reviewed when it is installed (`electron-winstaller` today).
    Electron has no install script since 42: its binary is downloaded the first time `require("electron")` asks for its
