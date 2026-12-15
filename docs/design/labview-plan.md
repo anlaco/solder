@@ -694,7 +694,18 @@ one that may come from the architecture is diagnosed first, since later work bui
       DT-128 is done; next: "The pieces of a Run inside the module" (DT-126 §6), item 2 below.*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
+      *Done by the amendment of 2026-12-08 to DT-126 §6: only the panel walk and the controls written into the panel are
+      computing and moved inside (the outbox, 2026-12-08; the inbox, 2026-12-09); the turn driver, the pool coordinator
+      and the state between Runs are what a host is. `engine-coverage` counts 6 of 6 pieces off the bridges.*
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.
+      *2026-12-13: designed (DT-126's amendment of 2026-12-13): an engine connection per engine and one run client
+      over any of them, the session the unit to which viewers attach. A Mistral worker's build of it is uncommitted
+      in the worktree of `mistral/engine-interface-build` (`core/runtime/engine-interface.mjs` and its tests); its
+      report is empty and it was not reviewed (checked 2026-12-15), so it is not on `main` yet.*
+   3b. **The Run's session out of the window** (DT-126's amendment of 2026-12-13 §2, DT-127 §7): the session lives in
+      a service the windows attach to as viewers (the Front Panel, the Block Diagram, the docked view, later a remote
+      browser), instead of the window that pressed Run relaying to the other through a `BroadcastChannel`. First
+      check what happens today when the window that pressed Run is closed while it runs.
    4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
       debugger, the file requests), their JavaScript kept as the browser's host.
    5. Then 1b, the desktop build. A profile `threads: off` and its test come with the first web target.

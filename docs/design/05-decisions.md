@@ -6700,6 +6700,32 @@ runs OVIs through the same swappable engine interface the built applications use
     JavaScript kept as the browser's host instead of deleted; then DT-112's desktop build. The other targets after it,
     each a profile and, where its engine is new, a host adapter.
 
+### Amendment of 2026-12-13: §8 in two layers, the session as the unit
+
+Accepted by the developer on 2026-12-13 ("Sí, así"), after a proposal by a Mistral worker
+(`.claude/mistral/runs/2026-12-13-engine-interface-proposal/report.md`) reviewed by the main session, which changed its
+layering:
+
+1. **Two layers, as a language client over its connection** (LSP's JSON-RPC connection under its client is the pattern).
+   An **engine connection**, one per engine and small: send a message of DT-113 §1's protocol, receive them, kill (each
+   host's own hard stop: a worker's `terminate()`, wasmtime's `engineKillGroup`, a remote channel closed) and close. It
+   owns what is its engine's alone: the browser pool and the instrument I/O port for V8; the session's pool and I/O
+   for wasmtime. A **run client**, written once over any connection: one named operation per message that goes in
+   (run, write a control, answer, the debugger's three, abort), one stream of events for every message that comes
+   out, and the abort of last resort (abort, then kill after 500 ms, today in `editor-window.mjs`) kept there once.
+   No generic `send` beside the named operations, no promise beside the `fin` event: one way for each thing.
+2. **The session is the unit, viewers attach to it.** The client is shaped so that zero, one or several viewers can
+   attach and detach (DT-127 §2, §7), though the editor still has one per Run. Moving the session out of the window that
+   pressed Run, into a service the windows attach to as viewers, is the step after this one, not this one.
+3. **Names:** `createEngine` and the client in `core/runtime/engine-interface.mjs` (not `run-engine.mjs`, which is
+   already `editor/electron/run-engine.mjs`); engines keep the core's names, `v8` and `wasmtime`; a remote target adds
+   its address when one is built.
+4. **Not now:** a remote connection (WebSocket) is designed for, not built, until the Runtime's executable or a board
+   is at its other end. The tests and the command line keep calling `ejecutar`; the interface is for clients that see
+   a Run from outside. A contract test runs one OVI through the interface on both engines and expects the same events.
+5. The protocol of DT-113 §1 is unchanged. The `{ orden: "kill" }` that the wasmtime port carries today is the
+   connection's kill, not a message of the protocol, and is documented as such.
+
 ### Amendments to earlier decisions
 
 - **DT-113:** "one execution engine" becomes one protocol and one contract, with several engines. The JavaScript
