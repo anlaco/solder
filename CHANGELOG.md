@@ -17,6 +17,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **No window of the editor leaves Solder's own pages** (DT-133 §4). Before, a page could send its window to any web
   address, where that page found the editor's bridge to files, Runs and instruments, or open windows of its own; now
   any navigation outside `solder://editor/` is cancelled and every window a page asks for is refused.
+- `npm test` runs as many test files at once as the cores **and the free memory** allow, about half a gibibyte each,
+  instead of one per core. On a machine with many cores and little memory (28 and 14 GB) the suite rose to 12.8 GB and
+  Ubuntu's `systemd-oomd` killed it with the session that ran it; with the limit it also runs faster. Set it by hand
+  with `SOLDER_TEST_CONCURRENCY=N` or `npm test -- --test-concurrency=N`.
 - Every file the core reads (`.ovi`, `.octl`, `.sdp`, `.sdproj`) is validated against its JSON schema when it is
   read, after its version is migrated, by a validator generated from the schema ahead of time (`npm run schemas`,
   kept in `core/model/schema/`; DT-132, issue #14). A file that does not validate is refused with a message that

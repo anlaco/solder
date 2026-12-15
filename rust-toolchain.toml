@@ -1,3 +1,6 @@
 # Version pinned in docs/reference/history/00-provisional-plan.md §2.2.
 [toolchain]
 channel = "1.97.1"
+# The runtime library (native/solder-library, DT-121) is built for this target; naming it here lets rustup install it
+# with the toolchain on a new machine, instead of the check that the library is up to date being skipped.
+targets = ["wasm32-unknown-unknown"]

@@ -1,20 +1,33 @@
 // `npm test`: every test of the repository. First Solder's addon (its VISA, DT-065, and the engine, DT-114) is
 // built and its Rust tests run, since the Node tests load it. Arguments are passed on to `node --test`; with no file
-// among them, every test file runs.
+// among them, every test file runs. As many test files run at once as the cores and the free memory allow
+// (test-concurrency.mjs); `--test-concurrency=N` or SOLDER_TEST_CONCURRENCY=N sets it by hand.
 
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { availableParallelism } from "node:os";
 import { buildNative } from "./build-native.mjs";
+import { setsConcurrency, testConcurrency } from "./test-concurrency.mjs";
 
 const EVERY_TEST_FILE = "test/**/*.test.mjs";
 
-const passedArguments = process.argv.slice(2);
-const namesAFile = passedArguments.some((argument) => !argument.startsWith("-"));
+const argumentsGiven = process.argv.slice(2);
+const namesAFile = argumentsGiven.some((argument) => !argument.startsWith("-"));
 const testFiles = namesAFile ? [] : [EVERY_TEST_FILE];
 
 buildNative();
 const rustTests = spawnSync("cargo", ["test", "--quiet", "--workspace"], { stdio: "inherit" });
 if (rustTests.status !== 0) process.exit(rustTests.status ?? 1);
+
+/** `--test-concurrency` from the cores and the memory left once the Rust side is built, unless the caller set it. */
+function withConcurrency(givenArguments) {
+  if (setsConcurrency(givenArguments)) return givenArguments;
+  const concurrency = testConcurrency({ cores: availableParallelism(), availableBytes: process.availableMemory(), environment: process.env });
+  console.log(`Test files run ${concurrency} at a time (the cores' and the free memory's limit).`);
+  return [`--test-concurrency=${concurrency}`, ...givenArguments];
+}
+
+const passedArguments = withConcurrency(argumentsGiven);
 
 /**
  * Runs `node --test` on `files` with `engine` as the Runs' engine (DT-114 §7); exits if they fail. `executable` runs
