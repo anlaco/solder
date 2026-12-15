@@ -62,6 +62,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · being built |
 | [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
+| [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
 
 ## The 34 Red decisions
 
@@ -7184,3 +7185,73 @@ nothing; the message picks Ajv's deepest error and names its object (`core/model
 rules of §5 and a subOVI output marked `required` are the `.ovi` reader's own checks. Left: the doc example
 `docs/schema/examples/escalar-array.qvi.json` is a stale version-1 file, outside the four formats.
 
+
+## DT-133
+
+**The editor always ships an Electron major that Electron still patches. Each release takes the latest patch of its
+major; the major is changed rarely and in one jump, to the newest stable one that has had a few weeks out, before the
+one in use falls out of support. Because Solder's users include defence installations that update seldom and often
+offline, the editor never relies on its Chromium being recent: it shows only its own pages, and what goes to the field
+is the Solder Runtime (DT-103), whose OVIs run in wasmtime, not in a browser.**
+
+- **Status:** Accepted on 2026-12-15 by the developer ("si dale"), to the main session's proposal, with the remark that
+  Solder works in the defence sector, where it is likely not to be updated often, "es la razón de que appbuilder no
+  funcione con chromium en un futuro". Amends [DT-037](#dt-037) (Electron is the editor's shell) with how its version
+  is kept, and restates the reason behind [DT-103](#dt-103) §1.
+- **Why:** on 2026-12-15 Solder 0.16.1 still shipped Electron 40 (Chromium 144), which Electron stopped patching on
+  2026-07-01, when 43 came out; `npm audit` listed high-severity faults of Electron 40 in sandboxing, popups and
+  protocol handlers, fixed only in 41 to 45. Electron releases a major about every eight weeks and patches the newest
+  three, so a major lives about six months. Pinning a major ships an unpatched Chromium within months; following every
+  major brings a new Chromium and V8 every two months for nothing a user sees.
+- **The pattern:** VS Code's (from `microsoft/vscode`'s history of 2026, read on 2026-12-15): patches of its major every
+  week or two, reverted when one breaks; majors skipped and jumped late (39 until May, then 42 on 27 May, 43 on 16
+  September, still 43 at the end of November while 45 was out), a few weeks to two and a half months after each was
+  released. Solder releases far less often, so it jumps to the newest stable major, which gives the most months of
+  support from one jump.
+- **Alternatives not taken:** following every major as it comes out (churn without a gain); pinning a major until
+  something breaks (what happened with 40); a long-term-support Electron (Electron offers none); the system's webview
+  instead of Electron (WebKitGTK on Linux and WebView2 on Windows behave differently, while DT-037 chose one engine
+  that draws the editor the same everywhere).
+
+### Decision
+
+1. **Patches every release.** Every Solder release, MINOR or PATCH, moves Electron to the latest patch of its major
+   (`npm install electron@<major>`); a patch that breaks a test or the editor is reverted to the previous one, and the
+   release says so.
+2. **The major.** Kept while Electron patches it. Before a release after which the major in use would be out of support,
+   it jumps to the newest stable major released at least three weeks earlier (never an alpha or beta), skipping the
+   ones between. The jump is a feature (DT-062): it goes out in a MINOR, after the whole suite passes under the new
+   binary (the third pass of `npm test`, DT-114 §3) and the editor is tried by hand; the change of Chromium is listed in
+   the CHANGELOG.
+3. **Seen in each release.** The CHANGELOG names the Electron and Chromium versions whenever they change, so a
+   customer's security office can tell what an installed Solder carries without running it.
+4. **Installations that do not update.** A defence installation may keep one Solder, and its Chromium, for years and
+   with no network. So:
+   - the editor shows only its own pages: everything comes from the `solder://` scheme, with `contextIsolation`,
+     `sandbox` and a Content Security Policy on every window, and no window navigates to, or opens, a page that is not
+     Solder's: `editor/electron/navigation-guard.mjs` cancels every `will-frame-navigate` and `will-redirect` that
+     leaves `solder://editor/`, and denies every window a page asks to open, on every web contents from the first one
+     on. The preload gives `window.solder` to whatever page a window shows, so without the guard a foreign page would
+     hold the bridge to files, Runs and instruments;
+   - every package Solder publishes is a whole installer, not one that downloads Solder (the NSIS installer, the
+     `.deb`, the AppImage; whether the `.deb`'s system dependencies are all present on an offline machine is
+     unverified), and the update check of DT-082 only logs a failure offline and can be turned off
+     (`SOLDER_NO_UPDATE_CHECK`);
+   - what is deployed to the field is a compiled application on the Solder Runtime (DT-103), whose OVIs run in
+     wasmtime and whose dependencies are few and pinned (DT-103 §8), so its computing does not age with a browser.
+     **Open:** DT-103 §4 shows the Runtime's own window in a webview (WebView2 on Windows, which is Chromium in a pinned
+     *Fixed Version*, or CEF), while the developer's remark here says the App Builder's applications will not run on
+     Chromium; which of the two holds is decided with the developer, and DT-103 §4 is amended to match.
+5. **Install scripts.** npm 11 runs a dependency's install script only when `allowScripts` in `package.json` names it,
+   each with its exact version, so a new version is reviewed when it is installed (`electron-winstaller` today).
+   Electron has no install script since 42: its binary is downloaded the first time `require("electron")` asks for its
+   path, so scripts ask for the path that way and never hard-code `node_modules/electron/dist`.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| The OVIs run the same under the editor's Electron | the third pass of `npm test`, under Electron's binary (DT-114 §3) | **Verified** for 45.7.0 (2026-12-15) |
+| The editor works on the new major | — | 45.7.0 starts on Linux with no visible screen, its start window renders and logs no error (2026-12-15); **unverified** by hand, on Windows, and with OVIs open and running: tried before the release |
+| The major in use is still patched | — (a release checklist item, not a test: support ends by date) | **Unverified** |
+| No window leaves Solder's own pages | `test/editor/navigation-guard.test.mjs` (fails with the cancel, the host check, the denial or the call in `main.mjs` taken out, each tried) | **Verified** (2026-12-15). In the running editor (Electron 45, headless, over the DevTools protocol): unguarded, `location.href = "https://example.com/"` took the Getting Started window there with `window.solder` defined, and `window.open` opened a window; guarded, the window stayed and `window.open` gave `null`. `file://` and `data:` were already stopped by Chromium. A file dropped from the desktop **unverified**: a drop sent over the DevTools protocol navigated neither with nor without the guard |

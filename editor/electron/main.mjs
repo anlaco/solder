@@ -45,6 +45,7 @@ import { mergeAddonPalettes } from "../../core/model/palette.mjs";
 import { registerRunReservations } from "./run-reservations.mjs";
 import { DEFER_ANSWERS, DEFER_BUTTONS, DEFER_BUTTON_ANSWERS, canDefer, heldInMemoryText, releasedBy } from "./deferred-close.mjs";
 import { runEngineAskedFor } from "./run-engine.mjs";
+import { guardEveryPage } from "./navigation-guard.mjs";
 import { NEW_FILES_BUTTONS, createSaveGuard, createTextWaiters, saveUntitledDefinitionsFirst, untitledDefinitionsOf } from "./unsaved-files.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -1393,6 +1394,9 @@ const instrumentIo = createInstrumentIoProcess({
 
 /** The OVI (or project) file named on the command line: a double click on a file in the system's file manager starts Solder with it. */
 const oviFileInArguments = (argv) => argv.slice(1).find((argument) => (isOVIFile(argument) || isPolymorphicPath(argument) || isProjectPath(argument)) && !argument.startsWith("-"));
+
+// Every window stays on Solder's own pages (DT-133 §4); set before the first window is created.
+guardEveryPage(app);
 
 // One Solder at a time: opening an OVI file while it runs opens it in the running one.
 if (!app.requestSingleInstanceLock()) app.quit();

@@ -18,7 +18,7 @@
   "devDependencies": {
     "@xmldom/xmldom": "^0.8.15",
     "ajv": "^8.17.1",
-    "electron": "^40.10.6",
+    "electron": "^45.7.0",
     "electron-builder": "^26.15.3",
     "typescript": "7.0.2"
   },
@@ -121,5 +121,8 @@
   "desktopName": "solder.desktop",
   "dependencies": {
     "electron-updater": "^6.8.11"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
   }
 }

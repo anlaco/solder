@@ -9,6 +9,14 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- The editor runs on **Electron 45.7.0 (Chromium 156, Node 24.23)** instead of Electron 40.10.6 (Chromium 144),
+  which Electron stopped patching on 2026-07-01; 40 carried high-severity faults in sandboxing, popups and protocol
+  handlers. From now on every release takes the latest patch of its Electron major, and the major is jumped before it
+  falls out of support (DT-133). The development tools behind `npm run dist` were brought up to their patched
+  versions too (electron-builder 26.18).
+- **No window of the editor leaves Solder's own pages** (DT-133 §4). Before, a page could send its window to any web
+  address, where that page found the editor's bridge to files, Runs and instruments, or open windows of its own; now
+  any navigation outside `solder://editor/` is cancelled and every window a page asks for is refused.
 - Every file the core reads (`.ovi`, `.octl`, `.sdp`, `.sdproj`) is validated against its JSON schema when it is
   read, after its version is migrated, by a validator generated from the schema ahead of time (`npm run schemas`,
   kept in `core/model/schema/`; DT-132, issue #14). A file that does not validate is refused with a message that
