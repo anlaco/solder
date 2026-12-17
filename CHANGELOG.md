@@ -9,6 +9,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Inside the editor, a Run now goes through one engine interface over V8 and wasmtime (DT-126 §8): an Abort pressed
+  while a Run still waits for its instrument port now stops it, and a Run after the engine process restarted while
+  idle starts a new session instead of leaving the windows stuck in Run mode. A contract test runs one OVI on both
+  engines and expects the same events.
 - The editor runs on **Electron 45.7.0 (Chromium 156, Node 24.23)** instead of Electron 40.10.6 (Chromium 144),
   which Electron stopped patching on 2026-07-01; 40 carried high-severity faults in sandboxing, popups and protocol
   handlers. From now on every release takes the latest patch of its Electron major, and the major is jumped before it

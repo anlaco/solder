@@ -702,6 +702,14 @@ one that may come from the architecture is diagnosed first, since later work bui
       over any of them, the session the unit to which viewers attach. A Mistral worker's build of it is uncommitted
       in the worktree of `mistral/engine-interface-build` (`core/runtime/engine-interface.mjs` and its tests); its
       report is empty and it was not reviewed (checked 2026-12-15), so it is not on `main` yet.*
+      *2026-12-18: reviewed by running and brought to `main`. Kept the worker's design; fixed five asynchronous
+      faults (an Abort lost while V8 waited for the I/O port, messages out of order, a listener per connection, a
+      wasmtime session that ended while idle reused by the next Run, a contract test that hung on a dead engine),
+      each new test shown to fail. `npm test` green; tried by hand on both engines (Mistral workers,
+      `.claude/mistral/runs/2026-12-17-engine-interface-trial-*`): Run, Stop, second Run, Abort from either window,
+      the debugger, the error and file dialogs, a loop that never yields, the docked view. Unverified: the kill of
+      last resort in the real editor (both engines answered Abort in ~300 ms, so it never fired). Done 2026-12-18;
+      next: 3b, the Run's session out of the window.*
    3b. **The Run's session out of the window** (DT-126's amendment of 2026-12-13 §2, DT-127 §7): the session lives in
       a service the windows attach to as viewers (the Front Panel, the Block Diagram, the docked view, later a remote
       browser), instead of the window that pressed Run relaying to the other through a `BroadcastChannel`. First

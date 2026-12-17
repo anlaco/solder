@@ -211,8 +211,9 @@ test("a Run that uses globals gets its port to the I/O process, which holds thei
   assert.equal(runReachesIoProcess(compilar(writer.g, catalog)), true);
   const plain = buildOVI(CAT, (b) => b.node("k", "const", { value: 5 }));
   assert.equal(runReachesIoProcess(compilar(plain.g, CAT)), false);
-  const page = (await import("node:fs")).readFileSync(new URL("../../editor/src/window/editor-window.mjs", import.meta.url), "utf8");
-  assert.match(page, /const ioPort = runReachesIoProcess\(c\) && !onWasmtime/);
+  // On V8 the engine connection fills the port in (DT-126 §8); on wasmtime the session has Solder's I/O itself.
+  const connection = (await import("node:fs")).readFileSync(new URL("../../editor/src/window/v8-connection.mjs", import.meta.url), "utf8");
+  assert.match(connection, /const ioPort = runReachesIoProcess\(message\.compilado\) \? await instrumentIoPort\(\) : null/);
 });
 
 test("a node linked to an untitled global made for it has only the unwired row, naming its Global N (stage 2 Q1a; tried in the editor)", () => {

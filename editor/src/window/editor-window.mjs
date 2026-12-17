@@ -25,8 +25,9 @@ import * as DS from "../debugging/debug-state.mjs";
 import * as DV from "../debugging/debug-view.mjs";
 import * as EL from "../debugging/error-list.mjs";
 import { buildDebugPlan, nodeDisplayName } from "../debugging/debug-plan.mjs";
-import { createBrowserPool } from "./browser-pool.mjs";
-import { createEngineRunWorker, runEngineName } from "./engine-run-worker.mjs";
+import { createEngine, registerEngine } from "../../../core/runtime/engine-interface.mjs";
+import { createV8Connection } from "./v8-connection.mjs";
+import { createWasmtimeConnection, runEngineName } from "./engine-run-worker.mjs";
 import * as D from "../block-diagram/diagram-view.mjs";
 import * as DC from "../block-diagram/diagram-clipboard.mjs";
 import * as ED from "../block-diagram/diagram-editing.mjs";
@@ -34,7 +35,7 @@ import * as LVM from "../block-diagram/local-variable-menus.mjs";
 import * as GVM from "../block-diagram/global-variable-menus.mjs";
 import { GLOBAL_KIND, GLOBAL_VARIABLE, isGlobalText, placedGlobalConfig } from "../../../core/model/global-variable.mjs";
 import { unknownGlobalKeys } from "../block-diagram/global-variable-geometry.mjs";
-import { runReachesIoProcess } from "./run-io.mjs";
+import { instrumentIoPort } from "./run-io.mjs";
 import { globalMenuVariant } from "./global-window.mjs";
 import { globalPanelItems, startGlobalPanelLink } from "./global-panel-link.mjs";
 import { DAQ_NAME_DROPDOWN_MENU } from "../common/daq-name-menus.mjs";
@@ -102,6 +103,11 @@ import * as RegionIndex from "../block-diagram/context-region-index.mjs";
 import * as ContextRegions from "../block-diagram/context-region-editing.mjs";
 import { isContextRegion } from "../../../core/model/context-region.mjs";
 import { menuBarModel } from "../common/native-menu-model.mjs";
+
+// The editor's two engine connections, registered by the engines' core names (DT-126 §8, amendment of 2026-12-13):
+// V8 in the page's own worker, wasmtime in an engine session of the I/O process.
+registerEngine("v8", createV8Connection);
+registerEngine("wasmtime", createWasmtimeConnection);
 
 const nombre = new URLSearchParams(location.search).get("ventana") ?? "front-panel";
 /** The style the Front Panel is drawn in (DT-058), chosen by the main process; Tools ▸ Options changes it live. */
@@ -495,27 +501,45 @@ const abrirOVI = () => window.solder?.abrir();
 
 // ——— Run ———
 //
-// Run compiles the OVI to WebAssembly (core/compiler/compiler.mjs) and runs it in
-// a worker (run-worker.mjs) by dataflow (DT-040). While it runs, both windows
+// Run compiles the OVI to WebAssembly (core/compiler/compiler.mjs) and runs it on the window's engine
+// (DT-126 §8: the run client over its connection, V8 in the page's worker or wasmtime in an engine session)
+// by dataflow (DT-040). While it runs, both windows
 // are in Run mode, as in LabVIEW (labview-captures/run/): the arrow is filled,
 // Abort lights up, the editing tools disappear, the panel loses its grid and the
 // diagram cannot be edited. Indicators are painted as their data arrives;
-// controls can be operated and the worker reads their new value; a Latch that
+// controls can be operated and the engine reads their new value; a Latch that
 // has been read returns to FALSE by itself. With a broken arrow, Run says why,
 // like LabVIEW's error list.
 
-let trabajador = null;
-/** The threads that run this window's OVIs, created at the first Run and kept (DT-063 §11). */
-let pool = null;
+/** The engine this window's Runs execute on (DT-126 §8): created at the first Run and kept while it lives. */
+let engine = null;
+/** Detaches this window's viewer from the engine (DT-127 §2). */
+let detachEngine = null;
 /** The OVI Properties dialog while it is open (ovi-properties.mjs), or `null`. */
 let propiedades = null;
 /** El OVI corre (en cualquiera de las dos ventanas): las dos están en modo Run. */
 let ejecutando = false;
-/** Esta ventana lanzó el Run: el worker es suyo. */
+/** Esta ventana lanzó el Run: el engine es suyo. */
 let lanzado = false;
-/** El valor de cada control que ya sabe el worker, para mandarle sólo lo que cambie. */
+/** El valor de cada control que ya sabe el engine, para mandarle sólo lo que cambie. */
 let vistos = {};
-let plazoAbort = null;
+
+/**
+ * Creates the engine for the engine the editor runs on and attaches this window as its viewer: every message
+ * of the protocol that comes back reaches `alMensaje`.
+ */
+async function nuevoEngine() {
+  engine = await createEngine(await runEngineName());
+  detachEngine = engine.attach(alMensaje);
+}
+
+/** Drops an engine whose connection ended —a killed worker, a session lost with the I/O process— so the next Run gets a new one. */
+function soltarEngine() {
+  detachEngine?.();
+  detachEngine = null;
+  engine?.dispose();
+  engine = null;
+}
 
 /**
  * What reaches the indicators: it is shown on the panel and does not change the OVI. `series`: each value
@@ -627,13 +651,13 @@ function modoRun(si, { reserved = false } = {}) {
   pintar();
 }
 
-/** Un control cambiado mientras corre: el worker lo lee en la siguiente lectura. */
+/** Un control cambiado mientras corre: el engine lo lee en la siguiente lectura. */
 function mandarControles(g) {
   if (!ejecutando) return;
   for (const [nodo, valor] of Object.entries(valoresDeControles(g))) {
     if (RV.sameValue(vistos[nodo], valor)) continue;
     vistos[nodo] = valor;
-    if (lanzado) trabajador.postMessage({ orden: "control", nodo, valor });
+    if (lanzado) engine.writeControl(nodo, valor);
     else canal.postMessage({ control: { nodo, valor } });
   }
 }
@@ -664,10 +688,10 @@ const runPanelState = {
   },
 };
 
-/** A Property Node's row for the panel (DT-072 §6), asked by the worker that runs, answered to that same worker. */
+/** A Property Node's row for the panel (DT-072 §6), asked by the engine that runs, answered to that same engine. */
 function answerWorkerPanelRequest({ id, kind, request }) {
-  const worker = trabajador;
-  const answer = (valor) => worker && worker === trabajador && worker.postMessage({ orden: "respuesta", id, valor });
+  const client = engine;
+  const answer = (valor) => client && client === engine && client.answer(id, valor);
   answerPanelRequest({ kind, request }, runPanelState, answer);
 }
 
@@ -699,35 +723,38 @@ function alMensaje(data) {
     for (const [nodo, valor] of Object.entries(data.controlesEscritos)) setControlFromRun(nodo, valor);
     canal.postMessage({ controlesEscritos: data.controlesEscritos });
   }
-  if (data.fin) acabar(data);
+  if (data.fin) {
+    acabar(data);
+    // A killed worker or a session lost with the I/O process is gone for good: the next Run gets a new engine.
+    if (engine?.closed) soltarEngine();
+  }
 }
 
 /**
  * A Run's file dialog or confirmation (DT-067, amendment of 2026-10-29): the main process shows the system's own,
- * and the answer goes back to the worker that asked, if it is still the one running.
+ * and the answer goes back to the engine that asked, if it is still the one running.
  */
 async function answerFileDialog({ id, kind, request }) {
-  const worker = trabajador;
+  const client = engine;
   const ask = { confirm: window.solder.confirmRun, "file-dialog": window.solder.fileDialogRun, "choose-file": window.solder.chooseRunFile }[kind];
   const answer = await ask(request);
-  if (worker && worker === trabajador) worker.postMessage({ orden: "respuesta", id, valor: answer ?? null });
+  if (client && client === engine) client.answer(id, answer ?? null);
 }
 
 /**
- * El diálogo de error que espera al usuario (DT-043), en la ventana que lanzó el OVI: el worker ha
- * parado el OVI en la importación y sigue cuando se contesta. Sin él, el OVI espera.
+ * El diálogo de error que espera al usuario (DT-043), en la ventana que lanzó el OVI: el engine ha parado el OVI
+ * en la importación y sigue cuando se contesta. Sin él, el OVI espera.
  */
 let dialogoError = null;
 function responderDialogo(valor) {
-  if (!dialogoError || !trabajador) return;
-  trabajador.postMessage({ orden: "respuesta", id: dialogoError.id, valor });
+  if (!dialogoError || !engine) return;
+  engine.answer(dialogoError.id, valor);
   dialogoError = null;
   pintar();
 }
 
 /** El OVI ha acabado, solo, con un error o abortado: las dos ventanas vuelven a editar. */
 function acabar(data) {
-  clearTimeout(plazoAbort);
   dialogoError = null;
   lanzado = false;
   canal.postMessage({ ejecutando: false });
@@ -748,70 +775,35 @@ async function ejecutarOVI({ stepFirst = false } = {}) {
   if (errorRows().length) return openErrorList();
   const c = compilar(g, cat, { name: currentOVIName() });
   if (c.errores) return window.solder?.avisar("The OVI cannot run.", c.errores.map((e) => e.motivo).join("\n"));
-  // On wasmtime the Run goes to an engine session of the I/O process, which has its own pool and Solder's I/O (DT-114 §8).
-  const onWasmtime = (await runEngineName()) === "wasmtime";
-  // An OVI that talks to instruments, or uses globals, whose store the I/O process holds (DT-116 §4), gets a port to it for this Run (DT-065 §3).
-  const ioPort = runReachesIoProcess(c) && !onWasmtime ? await instrumentIoPort() : null;
-  if (ejecutando) return ioPort?.close();
   const debugging = allowsDebugging(g) ? { plan: (debugPlan = buildDebugPlan(g, c.debugNodes, ctx, inv)), config: DS.controllerConfig(debug, g), stepFirst } : null;
-  if (!trabajador) {
-    trabajador = onWasmtime ? await createEngineRunWorker() : new Worker(new URL("./run-worker.mjs", import.meta.url), { type: "module" });
-    trabajador.onmessage = ({ data }) => alMensaje(data);
+  // A session that ended while idle (the I/O process restarted under wasmtime) sends no fin: drop it here.
+  if (engine?.closed) soltarEngine();
+  if (!engine) {
+    await nuevoEngine();
+    // The other window may have started the Run while the engine was being created.
+    if (ejecutando) return soltarEngine();
   }
-  if (!onWasmtime) pool ??= createBrowserPool();
-  const poolPorts = onWasmtime ? [] : pool.connect();
   lanzado = true;
   canal.postMessage({ ejecutando: true });
   window.solder?.runState?.(hierarchyKeys.filter((key) => key !== oviKey));
   modoRun(true);
-  const transferred = ioPort ? [...poolPorts, ioPort] : poolPorts;
-  trabajador.postMessage({ orden: "run", clave: oviKey, compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores), estadoPanel: pan.runProps, separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id), poolPorts, ioPort }, transferred);
+  // What is the engine's alone —the pool's ports and the I/O port on V8, the session's pool and I/O on wasmtime— the connection fills in.
+  await engine.run({ clave: oviKey, compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores), estadoPanel: pan.runProps, separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id) });
 }
 
-/**
- * A port to the instrument I/O process, which the main process sends as a window message because a port
- * cannot cross the context bridge (preload.cjs). Outside Electron there is none: the Run says so if it
- * reaches a VISA function.
- */
-function instrumentIoPort() {
-  if (!window.solder?.io) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const receive = (event) => {
-      if (event.source !== window || !event.data?.solderIoPort) return;
-      window.removeEventListener("message", receive);
-      resolve(event.ports[0]);
-    };
-    window.addEventListener("message", receive);
-    window.solder.io.conectar();
-  });
-}
-
-// When the I/O process ends, a Run waiting for an instrument fails instead of waiting for ever; a Run on wasmtime ran
-// in that process, so it is over, and the next one gets a new engine session.
-window.solder?.io?.alTerminar(async () => {
-  if ((await runEngineName()) !== "wasmtime") return trabajador?.postMessage({ orden: "io-exited" });
-  trabajador = null;
-  if (ejecutando) alMensaje({ fin: true, error: "The engine process stopped." });
-});
+// When the I/O process ends, a Run waiting for an instrument fails instead of waiting for ever. A session that
+// lived in that process (wasmtime) ends with it: its connection closes and says so, and the next Run gets a new engine.
+window.solder?.io?.alTerminar(() => engine?.ioExited());
 
 /**
- * Abort: el OVI para en el acto, aunque esté esperando. Si en medio segundo el
- * worker no contesta —un cálculo que no cede—, se termina el worker entero.
+ * Abort: el OVI para en el acto, aunque esté esperando. Si en medio segundo no llega el `fin` —un cálculo que no
+ * cede—, el client mata la conexión entera (engine-interface.mjs).
  */
 function abortar() {
   // A reserved OVI does not run itself: its caller is aborted from the caller's windows.
   if (!ejecutando || reservado) return;
   if (!lanzado) return canal.postMessage({ abortar: true });
-  trabajador.postMessage({ orden: "abort" });
-  clearTimeout(plazoAbort);
-  plazoAbort = setTimeout(() => {
-    trabajador.terminate();
-    trabajador = null;
-    // Its coordinator is gone, so the pool's threads may still be running that Run: a new pool for the next one.
-    pool?.close();
-    pool = null;
-    acabar({ abortado: true });
-  }, 500);
+  engine.abort();
 }
 
 /**
@@ -1048,15 +1040,22 @@ function setDebug(next) {
   pintar();
 }
 
-/** What the controller in the worker must know now: Highlight Execution, probes, breakpoints. */
+/** What the controller in the engine must know now: Highlight Execution, probes, breakpoints. */
 function sendDebugConfig() {
-  if (ejecutando) toWorker({ orden: "debug-config", config: DS.controllerConfig(debug, grafo()) });
+  if (ejecutando) alMotor("debugConfig", [DS.controllerConfig(debug, grafo())]);
 }
 
-/** A message for the run worker, which lives in the window that launched the Run (the other one asks over the channel). */
-function toWorker(message) {
-  if (lanzado) trabajador?.postMessage(message);
-  else canal.postMessage({ workerMessage: message });
+/** The client's operations the other window may ask for over the channel: the debugger's three, nothing else. */
+const DEBUGGER_OPERATIONS = new Set(["debugConfig", "debugPause", "debugResume"]);
+
+/**
+ * A debugger control for the engine that runs, which lives in the window that launched the Run (the other one asks
+ * over the channel). One named operation of the client per control (DT-126 §8).
+ */
+function alMotor(metodo, args) {
+  if (!DEBUGGER_OPERATIONS.has(metodo)) return;
+  if (lanzado) engine?.[metodo](...args);
+  else canal.postMessage({ alMotor: { metodo, args } });
 }
 
 /** What the run worker said about the OVI: it is applied here and the other window gets it too. */
@@ -1097,8 +1096,8 @@ const clickRetain = () => allowsDebugging(grafo()) && setDebug(DS.toggleRetain(d
 function clickPause() {
   if (!allowsDebugging(grafo())) return;
   if (!ejecutando) return;
-  if (debug.run.paused) return toWorker({ orden: "debug-resume", modo: "continue" });
-  toWorker({ orden: "debug-pause" });
+  if (debug.run.paused) return alMotor("debugResume", ["continue"]);
+  alMotor("debugPause", []);
 }
 
 function clickStep(mode) {
@@ -1106,7 +1105,7 @@ function clickStep(mode) {
   if (!ejecutando) return mode === "out" ? undefined : ejecutarOVI({ stepFirst: true });
   if (!debug.run.paused) return;
   if (mode === "into" && !debugToolbar()["step-into"].enabled) return;
-  toWorker({ orden: "debug-resume", modo: mode });
+  alMotor("debugResume", [mode]);
 }
 
 /** What each debugging button does, by the last segment of its id. */
@@ -1833,7 +1832,7 @@ canal.onmessage = ({ data }) => {
     return pintar();
   }
   if (data.debugEvent) return applyDebugEvent(data.debugEvent, true);
-  if (data.workerMessage) return lanzado && trabajador.postMessage(data.workerMessage);
+  if (data.alMotor) return lanzado && alMotor(data.alMotor.metodo, data.alMotor.args);
   if (data.showTool) return conDiagrama && (data.showTool === "debug-window" ? openDebugWindow() : openErrorList());
   if (data.selectObject) return selectObjectInPanel(data.selectObject);
   if (data.pickUpLocal) return pickUpLocalOnDiagram(data.pickUpLocal);
@@ -1844,7 +1843,7 @@ canal.onmessage = ({ data }) => {
   if (data.controlesEscritos) return Object.entries(data.controlesEscritos).forEach(([nodo, valor]) => setControlFromRun(nodo, valor));
   if (data.runProps) return setRunProps(data.runProps);
   if (data.control) {
-    if (lanzado) trabajador.postMessage({ orden: "control", ...data.control });
+    if (lanzado) engine.writeControl(data.control.nodo, data.control.valor);
     vistos[data.control.nodo] = data.control.valor;
     return;
   }
