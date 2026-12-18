@@ -7334,6 +7334,18 @@ trial of the window cases on both engines, by a Mistral worker (decision 1 of `.
 
 ### Open
 
-- Not measured in LabVIEW: closing the panel of a modified running VI with no reference held (the Save / Defer
-  Decision / Cancel dialog seen on 2026-12-18 had a reference held); Exit with a modified running VI. Measured before
-  stage (c) builds the dialogs.
+- Measured on 2026-12-18 with no reference held (`labview-captures/reports/2026-12-18-window-close-labview-3.md`),
+  for stage (c) to build; LabVIEW's behavior, which §3 and §4 follow:
+  - **Closing the Front Panel of a modified running VI** (X or Ctrl+W) does not abort it at once: a modal "save
+    changes before closing" dialog (Save / Don't Save / Cancel) comes up and the Run goes on behind it. Cancel leaves
+    the window and the Run untouched; Don't Save aborts the Run and takes the VI out of memory, the edit lost. The
+    Save / Defer Decision / Cancel dialog of the first measurement belonged to the held reference.
+  - **Exit with a modified running VI:** "Abort Running VIs" first (Quit / Cancel; Cancel leaves it running). Quit is
+    only a step: "Save changes? (Exit)" follows, and its Cancel cancels the whole Exit with the Run still alive.
+    Nothing is aborted or unloaded until every save question is answered; Don't Save then quits.
+  - **Several modified VIs on Exit:** one save dialog with an "apply the same action to the remaining items" checkbox,
+    checked by default (Save - All / Don't Save - All), and the list of affected items; unchecked, one dialog per item,
+    and a Cancel at any of them cancels the Exit with nothing applied.
+  - While a VI runs, its title loses "Front Panel" and the " *"; the modified state stays.
+- Still not measured: the Save answers (never pressed on scratch VIs), whether the Run counts on behind "Save changes?
+  (Exit)", and what "List unsaved changes…" shows.
