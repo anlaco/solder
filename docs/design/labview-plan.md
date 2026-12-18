@@ -712,8 +712,12 @@ one that may come from the architecture is diagnosed first, since later work bui
       next: 3b, the Run's session out of the window.*
    3b. **The Run's session out of the window** (DT-126's amendment of 2026-12-13 §2, DT-127 §7): the session lives in
       a service the windows attach to as viewers (the Front Panel, the Block Diagram, the docked view, later a remote
-      browser), instead of the window that pressed Run relaying to the other through a `BroadcastChannel`. First
-      check what happens today when the window that pressed Run is closed while it runs.
+      browser), instead of the window that pressed Run relaying to the other through a `BroadcastChannel`. Decided in
+      [DT-134](05-decisions.md#dt-134) (2026-12-18): a run service in its own process; a session lives while its OVI
+      is held (a window or a reference), as a VI in LabVIEW; closing and quitting as LabVIEW does. Measured 2026-12-18:
+      Solder today (a window closed mid-Run orphans the wasmtime session) and LabVIEW. Stages: (a) *done 2026-12-18:*
+      LabVIEW's rules measured; (b) the run service and its tests on the virtual host; (c) the windows as viewers,
+      closing and quitting as LabVIEW does; (d) the hand trial of the window cases on both engines.
    4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
       debugger, the file requests), their JavaScript kept as the browser's host.
    5. Then 1b, the desktop build. A profile `threads: off` and its test come with the first web target.

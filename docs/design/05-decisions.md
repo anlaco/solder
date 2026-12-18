@@ -63,6 +63,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
 | [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
+| [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it | Accepted · not implemented |
 
 ## The 34 Red decisions
 
@@ -7256,3 +7257,83 @@ is the Solder Runtime (DT-103), whose OVIs run in wasmtime, not in a browser.**
 | The editor works on the new major | — | 45.7.0 starts on Linux with no visible screen, its start window renders and logs no error (2026-12-15); **unverified** by hand, on Windows, and with OVIs open and running: tried before the release |
 | The major in use is still patched | — (a release checklist item, not a test: support ends by date) | **Unverified** |
 | No window leaves Solder's own pages | `test/editor/navigation-guard.test.mjs` (fails with the cancel, the host check, the denial or the call in `main.mjs` taken out, each tried) | **Verified** (2026-12-15). In the running editor (Electron 45, headless, over the DevTools protocol): unguarded, `location.href = "https://example.com/"` took the Getting Started window there with `window.solder` defined, and `window.open` opened a window; guarded, the window stayed and `window.open` gave `null`. `file://` and `data:` were already stopped by Chromium. A file dropped from the desktop **unverified**: a drop sent over the DevTools protocol navigated neither with nor without the guard |
+
+## DT-134
+
+**A Run lives in a run service of its own process, never in a window. Every window, the editor's included, is a viewer
+that attaches to a Run's session and detaches from it, and the session's life follows LabVIEW's rule for a VI in
+memory: it lives while something holds its OVI. A window is one holder and a reference is another (a remote viewer,
+later a VI Server reference). Closing the Front Panel of a running top-level OVI that nothing else holds aborts it and
+takes it out of memory, as in LabVIEW; held by something else, it runs on with no window and File ▸ Open shows the same
+Run again. No Run is ever left without an owner.**
+
+- **Status:** Accepted on 2026-12-18 by the developer ("Me parece bien"), to the main session's proposal, with the
+  instruction to find out how LabVIEW lets a user back to a running VI with no window and to copy it. The proposal said
+  a session lives with no viewer, from a first measurement that a held reference had spoiled; the second measurement
+  the developer asked for showed LabVIEW's real rule, and §2 and §3 follow it (CLAUDE.md rule 2: LabVIEW wins). Carries
+  out what [DT-126](#dt-126)'s amendment of 2026-12-13 §2 left as the next step, and [DT-127](#dt-127) §7 (the editor
+  is a viewer like any other). Plan §3b, step 3b.
+- **Why:** measured on 2026-12-18.
+  - **Solder today** (`.claude/mistral/runs/2026-12-18-window-close-trial/report.md`): the Run lives in the window that
+    pressed Run. Closing the Front Panel takes the OVI out of memory: on V8 the Run dies with the page (LabVIEW's
+    result, by accident); on wasmtime the session goes on in the I/O process with no window and no port to abort it
+    through (29 threads, about 340 MB and 5 % of a core each time, adding up). The Block Diagram's close only hides it,
+    so a Run started there survives in a hidden page. The other window learns the Run's state through a
+    `BroadcastChannel` that the launching page relays.
+  - **LabVIEW 2026 Q3** (`labview-captures/reports/2026-12-18-window-close-labview-2.md`, which corrects
+    `…-window-close-labview.md`): with no outside reference, closing the Front Panel of a running top-level VI (X,
+    Ctrl+W or File ▸ Close) closes both windows, aborts the VI and takes it out of memory; Getting Started comes back.
+    With a reference held, the VI runs on with no window, and File ▸ Open or Recent Files shows its panel on the same
+    Run. Closing the Block Diagram closes only it. Exit with a VI running asks "Abort Running VIs" (Quit / Cancel);
+    with unsaved changes, "Save changes? (Exit)" (Save / Don't Save / Cancel).
+- **The pattern:** a server with attached viewers, the shape of the Solder Runtime (DT-103, DT-127): one process owns
+  the sessions; viewers speak one protocol to it over a port. Holders counted as references, as LabVIEW counts the
+  references that keep a VI in memory.
+
+### Decision
+
+1. **A run service in its own process** (an Electron `utilityProcess`), started with the editor. It holds the sessions
+   by OVI and owns every engine connection (DT-126 §8: V8 and wasmtime alike, so V8's Runs leave the page too). Each
+   window attaches over a `MessagePort` it is given by the main process. The protocol is the run client's operations
+   and events (DT-126's amendment of 2026-12-13 §1) plus attach and detach; a remote viewer will speak the same over a
+   WebSocket (not built now).
+2. **A session lives while its OVI is held.** Holders: its windows, and references (a remote viewer, later VI Server's
+   Open VI Reference). When the last holder goes while it runs, the service aborts the Run and the OVI leaves memory,
+   as LabVIEW does. While another holder keeps it, it runs with no window, and opening the OVI (File ▸ Open, Recent
+   Files) attaches its windows to the same session.
+3. **Closing windows as LabVIEW does:** the Front Panel (X, Ctrl+W, File ▸ Close) closes both windows of its OVI; the
+   Block Diagram closes only itself (closed, not hidden: the BroadcastChannel relay and the hidden page that owns a Run
+   both go).
+4. **Quitting as LabVIEW does:** with OVIs running, "Abort Running VIs" with its list and Quit / Cancel (Cancel leaves
+   them running); with unsaved changes, "Save changes? (Exit)" with Save / Don't Save / Cancel. Texts written anew
+   (CLAUDE.md rule 3).
+5. **No Run without an owner:** every session is the service's, so every one can be aborted, and the wasmtime orphan
+   of today cannot happen.
+6. The engines, the protocol of DT-113 §1 and the run client are unchanged; what moves is where the client lives.
+
+### Before building
+
+Tests on the virtual host (DT-061 §6) for: the order of events to every viewer; an Abort in every gap (before the
+first event, while a viewer attaches, after the end); an engine that dies; viewers that attach and detach in mid-Run;
+the last holder leaving mid-Run (the Run aborted, the OVI unloaded) and a reference keeping it alive. Then the hand
+trial of the window cases on both engines, by a Mistral worker (decision 1 of `.claude/mistral/notes.md`).
+
+### Alternatives not taken
+
+- The session in Electron's main process: one engine that blocks freezes every window of the application.
+- The session in a hidden window: a page kept only to hold state, and Chromium slows the timers of pages not shown.
+- Keeping the Run in the launching window and only ending the orphan: a patch; the Run's life would stay tied to a
+  page, and DT-127 §7's viewer and the remote viewer would never exist.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| The last holder leaving aborts the Run; a reference keeps it alive with no window | Run-service tests on the virtual host | **Unverified** (not written) |
+| No engine thread or process is left after a session ends | A thread count in the hand trial, as in the 2026-12-18 trial | **Unverified** |
+
+### Open
+
+- Not measured in LabVIEW: closing the panel of a modified running VI with no reference held (the Save / Defer
+  Decision / Cancel dialog seen on 2026-12-18 had a reference held); Exit with a modified running VI. Measured before
+  stage (c) builds the dialogs.
