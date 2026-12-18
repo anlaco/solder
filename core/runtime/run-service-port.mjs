@@ -20,11 +20,13 @@ const OPERATIONS = {
 
 /**
  * Holds the OVI `key` in `service` for `port`: `port.post(message)` sends to it, `port.onMessage(listener)` and
- * `port.onClose(listener)` are its two events. With `view` false the port only holds: it is sent nothing, as the main
- * process holds every OVI in memory (DT-134 stage c §1). Gives the holder.
+ * `port.onClose(listener)` are its two events. With `view` false the port does not view the Run: it is sent only
+ * `{ running }` each time the OVI starts or stops running, as the main process holds every OVI in memory (DT-134 stage
+ * c §1). Gives the holder.
  */
 export function serveHolderOnPort(service, key, port, { view = true } = {}) {
-  const holder = service.open(key, view ? { onEvent: (message) => port.post(message) } : {});
+  const post = (message) => port.post(message);
+  const holder = service.open(key, view ? { onEvent: post } : { onRunning: (running) => post({ running }) });
   port.onMessage((message) => OPERATIONS[message?.orden]?.(holder, message));
   port.onClose(() => holder.close());
   return holder;

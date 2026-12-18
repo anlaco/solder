@@ -13,6 +13,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   (DT-134 stage c1): Run, Abort, controls, the debugger and the Run's dialogs work the same from either window, a Run
   no longer dies or is orphaned with the page that pressed Run, and an OVI's state between Runs survives its first
   Save. If that process ends, its Runs end with a message and the next Run starts a new one.
+- While an OVI runs, its Front Panel's title drops "Front Panel" and the asterisk, in the window and in the Window
+  menu, as in LabVIEW (DT-134 stage c2). Closing the Front Panel of a modified running OVI asks to save while the Run
+  goes on; Don't Save aborts it.
 - Inside the editor, a run service in the engine process holds the OVIs in memory and their Runs, on V8 or
   wasmtime, apart from any window (DT-134, not yet wired to the windows): an OVI lives while a window or a reference holds it, the last one to let go of a running OVI
   aborts it and takes it out of memory as LabVIEW does, and every window sees the same Run, one opened in mid-Run

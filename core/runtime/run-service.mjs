@@ -47,18 +47,19 @@ export function createRunService({ engineName, clock, createEngine = createEngin
     ended.then(() => departing.delete(ended));
   };
 
-  /** @param {string} key @param {{ onEvent?: (message: object) => void }} [options] */
-  const open = (key, { onEvent } = {}) => {
+  /** @param {string} key @param {{ onEvent?: (message: object) => void, onRunning?: (running: boolean) => void }} [options] */
+  const open = (key, { onEvent, onRunning } = {}) => {
     let entry = memory.get(key);
     if (!entry) memory.set(key, (entry = createOVIInMemory(key, newEngine, () => forget(key, entry))));
-    return entry.addHolder(onEvent);
+    return entry.addHolder(onEvent, onRunning);
   };
 
   return {
     /**
      * Holds the OVI `key` in memory, as a window or a reference does, and gives the holder: the operations of a Run
      * and `close()`, which lets go. `onEvent(message)`, when given, makes the holder a viewer; it gets the snapshot of
-     * the Run first.
+     * the Run first. `onRunning(running)`, when given, hears only whether the OVI runs, each time that changes: from
+     * the moment a Run is asked for until it ends (the main process's titles and Exit's list, DT-134 stage c).
      */
     open,
     /** The OVIs in memory: `[{ key, running, holders }]`, `running` true from the moment a Run is asked for. */
@@ -85,11 +86,20 @@ export function createRunService({ engineName, clock, createEngine = createEngin
 function createOVIInMemory(key, newEngine, forget) {
   const holders = new Set();
   const viewers = new Set();
+  /** Those who hear only whether the OVI runs (`onRunning`). */
+  const runningListeners = new Set();
   const record = createRunRecord();
   let engine = null;
   let enginePending = null;
   /** @type {string} One of PHASE's. */
   let phase = PHASE.IDLE;
+  /** The phase changes; whoever listens hears when the OVI starts or stops running. */
+  const setPhase = (next) => {
+    const wasRunning = phase !== PHASE.IDLE;
+    phase = next;
+    const running = phase !== PHASE.IDLE;
+    if (running !== wasRunning) for (const listener of [...runningListeners]) listener(running);
+  };
   let abortAsked = false;
   let leaving = false;
   let markEnded;
@@ -106,7 +116,7 @@ function createOVIInMemory(key, newEngine, forget) {
 
   /** The Run is over: the next one may start, and an OVI that was leaving memory is gone. */
   const runEnded = () => {
-    phase = PHASE.IDLE;
+    setPhase(PHASE.IDLE);
     abortAsked = false;
     // A connection that ended (a killed worker, a session lost with its process) is no use to the next Run.
     if (engine?.closed || leaving) disposeEngine();
@@ -139,7 +149,7 @@ function createOVIInMemory(key, newEngine, forget) {
 
   const run = async (request) => {
     if (leaving || phase !== PHASE.IDLE) return false;
-    phase = PHASE.STARTING;
+    setPhase(PHASE.STARTING);
     record.start(request.valores);
     broadcast({ runStarted: true });
     let client;
@@ -154,7 +164,7 @@ function createOVIInMemory(key, newEngine, forget) {
       endWithoutEngine(ABORTED_FIN);
       return false;
     }
-    phase = PHASE.RUNNING;
+    setPhase(PHASE.RUNNING);
     await client.run({ ...request, clave: key });
     return true;
   };
@@ -173,6 +183,7 @@ function createOVIInMemory(key, newEngine, forget) {
       leaving = true;
       for (const holder of [...holders]) holder.letGo();
       viewers.clear();
+      runningListeners.clear();
       if (phase === PHASE.IDLE) runEnded();
       else abort();
     }
@@ -181,9 +192,10 @@ function createOVIInMemory(key, newEngine, forget) {
 
   const engineOfRun = () => (phase === PHASE.RUNNING ? engine : null);
 
-  const addHolder = (viewer) => {
+  const addHolder = (viewer, onRunning) => {
     const holder = createHolder({ record, viewer, engineOfRun, run, abort, broadcast });
     holders.add(holder);
+    if (onRunning) runningListeners.add(onRunning);
     if (viewer) {
       viewers.add(viewer);
       viewer({ session: record.snapshot() });
@@ -191,6 +203,7 @@ function createOVIInMemory(key, newEngine, forget) {
     holder.whenClosed = () => {
       holders.delete(holder);
       viewers.delete(viewer);
+      runningListeners.delete(onRunning);
       // The last holder let go: as LabVIEW does, the OVI leaves memory and a Run in progress is aborted.
       if (!holders.size && !leaving) forget();
     };

@@ -729,7 +729,10 @@ one that may come from the architecture is diagnosed first, since later work bui
       a viewer's port (`run:attach`, `run-viewer.mjs`), the Front Panel answers the Run's questions; the window's own
       engine (`v8-connection.mjs`, `engine-run-worker.mjs`) and the BroadcastChannel relay of the Run are gone. Tried
       under Xvfb on both engines (`.claude/mistral/runs/2026-12-18-run-viewers-trial/`). **(c1) done 2026-12-18;
-      next: (c2), closing as LabVIEW does.**
+      next: (c2), closing as LabVIEW does.** *(c2) 2026-12-18:* the Block Diagram stays hidden on close (DT-134 §3
+      amended, the developer's choice); the run service tells the main process when an OVI starts or stops running, and
+      the Front Panel's title follows it; closing a modified running OVI asks while the Run goes on. Tried under Xvfb on
+      wasmtime (`.claude/mistral/runs/2026-12-18-run-close-trial/`). **(c2) done 2026-12-18; next: (c3), quitting.**
       After 3b, a step of its own: foreign libraries in a Rust host process, once the round trip is measured.*
    4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
       debugger, the file requests), their JavaScript kept as the browser's host.

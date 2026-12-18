@@ -82,3 +82,14 @@ test("a global is a Front Panel alone, numbered Global N from its own count; one
   recordSave(second, "/work/G.ovi", "empty");
   assert.equal(isDirty(second), false);
 });
+
+test("while it runs, the Front Panel's title drops 'Front Panel' and the asterisk; the changes stay unsaved (reports/2026-12-18-window-close-labview-3.md)", () => {
+  const registry = createRegistry();
+  const { entry } = registry.open({ path: "/ovis/Loop.ovi", initialText: "a" });
+  recordChange(entry, "a");
+  recordChange(entry, "b");
+  assert.equal(windowTitle(entry, "front-panel", { running: true }), "Loop.ovi");
+  assert.equal(isDirty(entry), true);
+  assert.equal(windowTitle(entry, "block-diagram", { running: true }), "Loop.ovi Block Diagram *", "unmeasured: kept");
+  assert.equal(windowTitle(entry, "front-panel"), "Loop.ovi Front Panel *", "idle again, as before");
+});

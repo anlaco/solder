@@ -423,7 +423,7 @@ test("a window that closes in order over its port lets go the same way", async (
   assert.deepEqual(service.inMemory(), []);
 });
 
-test("a port that only holds is sent nothing, and while it holds a viewer's port closing aborts nothing (DT-134 stage c §1)", async () => {
+test("a port that only holds hears only whether the OVI runs, and while it holds a viewer's port closing aborts nothing (DT-134 stage c §1)", async () => {
   const { fake, service } = serviceOnFake();
   const mainProcess = fakePort();
   serveHolderOnPort(service, "Loop", mainProcess.port, { view: false });
@@ -433,10 +433,34 @@ test("a port that only holds is sent nothing, and while it holds a viewer's port
   await settle();
   fake.connections[0].receive({ escritos: { i: 1 } });
   window.closeOtherEnd();
-  assert.deepEqual(mainProcess.received, [], "no snapshot, no event");
+  assert.deepEqual(mainProcess.received, [{ running: true }], "no snapshot, no event of the Run");
   assert.deepEqual(service.inMemory(), [{ key: "Loop", running: true, holders: 1 }]);
   assert.equal(fake.connections[0].sent.at(-1).orden, "run", "the Run goes on");
   mainProcess.closeOtherEnd();
   assert.deepEqual(service.inMemory(), []);
   assert.deepEqual(fake.connections[0].sent.at(-1), { orden: "abort" });
+});
+
+test("whoever listens hears the OVI start running when a Run is asked for and stop when it ends, once each", async () => {
+  const { fake, service } = serviceOnFake();
+  const heard = [];
+  const window = service.open("Loop", { ...viewer(), onRunning: (running) => heard.push(running) });
+  await window.run(RUN);
+  fake.connections[0].receive({ escritos: { i: 1 } });
+  assert.deepEqual(heard, [true], "the engine's start is no second change");
+  fake.connections[0].receive({ fin: true });
+  assert.deepEqual(heard, [true, false]);
+  await window.run(RUN);
+  window.abort();
+  fake.connections[0].receive({ fin: true, abortado: true });
+  assert.deepEqual(heard, [true, false, true, false]);
+});
+
+test("a Run that never reaches its engine still says the OVI stopped running", async () => {
+  const { fake, service } = serviceOnFake();
+  fake.failWith = "no engine";
+  const heard = [];
+  const holder = service.open("Loop", { onRunning: (running) => heard.push(running) });
+  await holder.run(RUN);
+  assert.deepEqual(heard, [true, false]);
 });

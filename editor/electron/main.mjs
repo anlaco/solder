@@ -354,10 +354,13 @@ async function folderOfStart(startPath) {
 
 const keyOf = (entry) => (entry.path ? pathKey(entry.path) : untitledKey(entry.id));
 
+/** The title of one window of an open entry now: while its OVI runs it is not the same (ovi-registry.mjs). */
+const titleOf = (entry, kind) => windowTitle(entry, kind, { running: runHolds.isRunning(entry.id) });
+
 function setTitles(open) {
   for (const [kind, window] of Object.entries(open.windows)) {
     if (window.isDestroyed()) continue;
-    window.setTitle(windowTitle(open.entry, kind));
+    window.setTitle(titleOf(open.entry, kind));
     // The project rows of its menus and its footer follow the project it is open in (project-menus.mjs), null for none.
     window.webContents.send("ovi:in-project", open.entry.instance ?? null);
   }
@@ -593,7 +596,7 @@ function showWindow(window) {
 let windowActivations = 0;
 const oviWindowList = () =>
   [...openOVIs.values()]
-    .flatMap((open) => windowKindsOf(open.entry).map((kind) => ({ key: `ovi:${open.entry.id}:${kind}`, title: windowTitle(open.entry, kind), activation: open.activations?.[kind] ?? 0 })))
+    .flatMap((open) => windowKindsOf(open.entry).map((kind) => ({ key: `ovi:${open.entry.id}:${kind}`, title: titleOf(open.entry, kind), activation: open.activations?.[kind] ?? 0 })))
     .sort((first, second) => second.activation - first.activation)
     .map(({ key, title }) => ({ key, title }));
 
@@ -1401,8 +1404,22 @@ const instrumentIo = createInstrumentIoProcess({
   },
 });
 
-/** The main process's hold on every OVI in memory in the run service (DT-134 stage c §1). */
-const runHolds = createRunHolds({ hold: (key) => instrumentIo.holdInRunService(key, { view: false }) });
+/**
+ * The main process's hold on every OVI in memory in the run service (DT-134 stage c §1); the service says over it when
+ * each starts or stops running, which its titles follow.
+ */
+const runHolds = createRunHolds({
+  hold: (key, onMessage) => {
+    const port = instrumentIo.holdInRunService(key, { view: false });
+    port.on("message", ({ data }) => onMessage(data));
+    port.start();
+    return port;
+  },
+  onRunningChanged: (key) => {
+    const open = openOVIs.get(key);
+    if (open) setTitles(open);
+  },
+});
 
 /** The OVI (or project) file named on the command line: a double click on a file in the system's file manager starts Solder with it. */
 const oviFileInArguments = (argv) => argv.slice(1).find((argument) => (isOVIFile(argument) || isPolymorphicPath(argument) || isProjectPath(argument)) && !argument.startsWith("-"));

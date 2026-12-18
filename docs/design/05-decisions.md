@@ -7302,8 +7302,8 @@ Run again. No Run is ever left without an owner.**
    as LabVIEW does. While another holder keeps it, it runs with no window, and opening the OVI (File ▸ Open, Recent
    Files) attaches its windows to the same session.
 3. **Closing windows as LabVIEW does:** the Front Panel (X, Ctrl+W, File ▸ Close) closes both windows of its OVI; the
-   Block Diagram closes only itself (closed, not hidden: the BroadcastChannel relay and the hidden page that owns a Run
-   both go).
+   Block Diagram closes only itself (*amended 2026-12-18, stage c2: it stays hidden, as before; see "How it is built
+   (stage c)"*).
 4. **Quitting as LabVIEW does:** with OVIs running, "Abort Running VIs" with its list and Quit / Cancel (Cancel leaves
    them running); with unsaved changes, "Save changes? (Exit)" with Save / Don't Save / Cancel. Texts written anew
    (CLAUDE.md rule 3).
@@ -7373,6 +7373,24 @@ does not view (`test/core/run-service.test.mjs`). Tried in the editor under Xvfb
 (`.claude/mistral/runs/2026-12-18-run-viewers-trial/`): Run, Stop and Abort from either window, the debugger from the
 Block Diagram seen in both, ten Runs in a row, no engine thread left per Run. **Unverified:** a Run's file dialog
 shown once (no example OVI has one), a window attached in mid-Run in the editor, the run process ending in mid-Run.
+
+(c2) decided and built on 2026-12-18. **§3 amended** (accepted by the developer, "Si", to the main session's
+proposal): the Block Diagram's close keeps hiding it. §3 asked for a real close for two reasons, the BroadcastChannel
+relay and the hidden page that owned a Run, and (c1) removed both: no page owns a Run. Hidden or closed looks the same
+as LabVIEW to the user; hidden, Ctrl+E shows it at once with its scroll, selection and probes, where a new page would
+flash for 100–300 ms and lose them. The cost is the hidden page's memory, tens of MB per OVI whose diagram was closed;
+reopen this if that is ever measured to matter. The rest of §3 already held after (c1): closing the Front Panel of a
+modified running OVI asks "Save changes before closing?" while the Run goes on in the run process; Cancel leaves both;
+Don't Save closes the windows, the main process lets go of the OVI and the service aborts its Run. Added: the run
+service tells a holder that does not view `{ running }` each time the OVI starts or stops running
+(`run-service.mjs` `onRunning`), so the main process knows which OVIs run (`run-holds.mjs` `running()`, for (c3)'s
+"Abort Running VIs" list too), and the Front Panel's title while it runs drops "Front Panel" and the asterisk
+(`ovi-registry.mjs` `windowTitle`), in the window and in the Window menu. **Unverified:** the Block Diagram's title
+while it runs, and an OVI in a project while it runs (both kept as they were); Save in the close dialog of a running
+OVI (never pressed in LabVIEW). Tried under Xvfb on wasmtime by a Mistral worker
+(`.claude/mistral/runs/2026-12-18-run-close-trial/`): the titles, the Block Diagram closed and shown again in Run
+mode, the save dialog with the Run going on, Cancel, Don't Save (the file untouched, the session thread gone), an
+unmodified close. **Unverified:** the same on V8, two OVIs running, the window manager's X button (none under Xvfb).
 
 ### Alternatives not taken
 

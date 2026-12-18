@@ -98,9 +98,14 @@ const UNTITLED_PREFIXES = { [ENTRY_KINDS.CONTROL]: "Control", [ENTRY_KINDS.GLOBA
  * is that "project/target". The control editor's title carries its kind, from the one the entry was opened with
  * (`controlKind`, measured: the title follows the ring only on reopening).
  */
-export const windowTitle = (entry, kind) => {
+export const windowTitle = (entry, kind, { running = false } = {}) => {
+  const where = entry.instance ? ` on ${entry.instance}` : "";
+  // While it runs, the Front Panel's title drops "Front Panel" and the asterisk, though the changes are still unsaved
+  // (measured: reports/2026-12-18-window-close-labview-3.md). The Block Diagram's while it runs is unmeasured, and an
+  // OVI in a project was not measured running: both keep their titles.
+  if (running && kind === "front-panel" && entry.kind === ENTRY_KINDS.OVI) return `${oviName(entry)}${where}`;
   const suffix = entry.kind === ENTRY_KINDS.CONTROL ? KIND_TITLES[entry.controlKind ?? "type-def"] : WINDOW_TITLES[kind];
-  return `${oviName(entry)} ${suffix}${entry.instance ? ` on ${entry.instance}` : ""}${isDirty(entry) ? " *" : ""}`;
+  return `${oviName(entry)} ${suffix}${where}${isDirty(entry) ? " *" : ""}`;
 };
 
 /** The windows report the OVI as it is now. The first report is its saved version. */
