@@ -10,13 +10,8 @@ import { serveHolderOnPort } from "../../core/runtime/run-service-port.mjs";
 import { RUN_ENGINES } from "./run-engine.mjs";
 import { createSessionThreadConnection } from "./session-thread-connection.mjs";
 
-/**
- * The first session of the run service. Windows that still own their Runs number theirs from 1 in the main process
- * (main.mjs `lastEngineSession`), and both share this process's group ids (DT-114 §5), so the service's never meet
- * theirs until that path goes in stage (c).
- */
-const FIRST_SERVICE_SESSION = 1_000_000_000;
-let lastSession = FIRST_SERVICE_SESSION;
+/** The last session number given: each OVI's engine is one session thread of this process. */
+let lastSession = 0;
 
 for (const engine of Object.values(RUN_ENGINES)) {
   registerEngine(engine, () => createSessionThreadConnection({ engine, session: ++lastSession }));
@@ -24,12 +19,13 @@ for (const engine of Object.values(RUN_ENGINES)) {
 
 /**
  * The run service of this process, whose Runs execute on `engineName` ("v8" or "wasmtime", run-engine.mjs), and the
- * way a port holds an OVI in it: `serve(key, port)`, `port` being `{ post, onMessage, onClose }`.
+ * way a port holds an OVI in it: `serve(key, port, { view })`, `port` being `{ post, onMessage, onClose }` and `view`
+ * false for a holder that is sent nothing (run-service-port.mjs).
  */
 export function createRunHost({ engineName }) {
   const service = createRunService({ engineName });
   return {
     service,
-    serve: (key, port) => serveHolderOnPort(service, key, port),
+    serve: (key, port, options) => serveHolderOnPort(service, key, port, options),
   };
 }

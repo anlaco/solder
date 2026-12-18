@@ -1,9 +1,5 @@
-// Reaching the editor's instrument I/O process (DT-065 §3): whether a Run on V8 needs its port, and the port
-// itself. Without it a Run that uses globals stops at once: "there is no store of globals"
-// (core/runtime/global-store.mjs).
-
-/** `compiled` is the compiler's result. */
-export const runReachesIoProcess = (compiled) => compiled.usesInstrumentIo || compiled.globalItems?.length > 0;
+// Reaching the editor's instrument I/O process (DT-065 §3) from a page: a global's Front Panel follows its store
+// there (global-panel-link.mjs). A Run gets its own port in the run process (engine-session.mjs).
 
 /**
  * A port to the instrument I/O process, which the main process sends as a window message because a port cannot

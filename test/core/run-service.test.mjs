@@ -422,3 +422,21 @@ test("a window that closes in order over its port lets go the same way", async (
   window.send({ orden: "close" });
   assert.deepEqual(service.inMemory(), []);
 });
+
+test("a port that only holds is sent nothing, and while it holds a viewer's port closing aborts nothing (DT-134 stage c §1)", async () => {
+  const { fake, service } = serviceOnFake();
+  const mainProcess = fakePort();
+  serveHolderOnPort(service, "Loop", mainProcess.port, { view: false });
+  const window = fakePort();
+  serveHolderOnPort(service, "Loop", window.port);
+  window.send({ orden: "run", ...RUN });
+  await settle();
+  fake.connections[0].receive({ escritos: { i: 1 } });
+  window.closeOtherEnd();
+  assert.deepEqual(mainProcess.received, [], "no snapshot, no event");
+  assert.deepEqual(service.inMemory(), [{ key: "Loop", running: true, holders: 1 }]);
+  assert.equal(fake.connections[0].sent.at(-1).orden, "run", "the Run goes on");
+  mainProcess.closeOtherEnd();
+  assert.deepEqual(service.inMemory(), []);
+  assert.deepEqual(fake.connections[0].sent.at(-1), { orden: "abort" });
+});

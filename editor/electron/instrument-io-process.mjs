@@ -24,21 +24,15 @@ export function createInstrumentIoProcess({ fork, createChannel, onExit }) {
       child.postMessage(null, [port1]);
       return port2;
     },
-    /** A port to a new engine session of the process (DT-114 §8), named `session`, starting the process if it is not running. */
-    connectEngineSession(session) {
-      child ??= start();
-      const { port1, port2 } = createChannel();
-      child.postMessage({ engineSession: session }, [port1]);
-      return port2;
-    },
     /**
      * A port that holds the OVI `key` in the run service of the process (DT-134) while it lives, starting the process
-     * if it is not running. The window speaks a run client's messages over it and hears every event of its Run.
+     * if it is not running. A window speaks a run client's messages over it and hears every event of its Run; with
+     * `view` false it is only a holder, sent nothing (the main process's, DT-134 stage c §1).
      */
-    holdInRunService(key) {
+    holdInRunService(key, { view = true } = {}) {
       child ??= start();
       const { port1, port2 } = createChannel();
-      child.postMessage({ runHolder: key }, [port1]);
+      child.postMessage({ runHolder: key, view }, [port1]);
       return port2;
     },
     /**

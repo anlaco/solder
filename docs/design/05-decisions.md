@@ -7340,6 +7340,40 @@ trial of the window cases on both engines, by a Mistral worker (decision 1 of `.
   from 1 000 000 000 so they never meet the windows' own while both paths live.
 - Not yet: the windows as viewers (stage c); until then no window asks for that port and the editor runs as before.
 
+### How it is built (stage c, decided 2026-12-18)
+
+Accepted by the developer on 2026-12-18 ("Sí, empieza (c1)"), to three points the main session found reading the
+editor before building:
+
+1. **The main process holds every OVI in memory; windows are viewers.** A page that reloads, or moves between the
+   docked view and its own window, closes its port: had it been the only holder, the Run would be aborted. So the main
+   process holds one port per OVI in its registry for as long as the OVI is in memory (LabVIEW's VI in memory, as the
+   registry already is), and lets it go when the OVI leaves memory: closing the Front Panel takes it out of the registry,
+   and that release, not a page's port, aborts a Run nothing else holds. A deferred subOVI (DT-102) stays held while it
+   stays in memory. The main process's port is a holder that does not view (`{ runHolder, view: false }`), so no event
+   is sent to it. Each window attaches its own viewer port; it holds too, which changes nothing while the main process
+   holds. If the run process ends, the main process holds every OVI again in the new one and the windows attach again.
+2. **The service's key is the registry's id of the OVI**, not its path: an untitled OVI's key changes when it is saved,
+   and the state between Runs (run-worker.mjs, by `clave`) would be lost; the id stays while the OVI is in memory and is
+   new when it is opened again, which is the identity of a VI in memory. The main process gives a window the port of
+   its own entry; a window never names the key.
+3. **The Front Panel answers the Run's questions** (`dialogo`, `archivo`, `panel`) and tells the main process the Run's
+   hierarchy for the reservation of subOVIs (DT-102); the Block Diagram only shows the Run. Two windows answering would
+   put two system dialogs up, which no code can take down. With §3 a Block Diagram never lives without its Front Panel,
+   so a window that has questions always answers them. **Open:** a Run held only by a reference (no window) has no one
+   to answer; decided when references are built.
+
+Stages: (c1) the windows as viewers on both engines, the window's own engine and the BroadcastChannel relay of the Run
+removed; (c2) closing as LabVIEW does (§3, the modified running OVI of "Open"); (c3) quitting (§4).
+
+(c1) built on 2026-12-18: `editor/electron/run-holds.mjs` (the main process's holds, `test/editor/run-holds.test.mjs`),
+`run:attach` and `editor/src/window/run-viewer.mjs` (a window's operations reach the engine as the run client's, and
+one attached in mid-Run takes the Run in as the engine's messages: `test/editor/run-viewer.test.mjs`), a holder that
+does not view (`test/core/run-service.test.mjs`). Tried in the editor under Xvfb on both engines by a Mistral worker
+(`.claude/mistral/runs/2026-12-18-run-viewers-trial/`): Run, Stop and Abort from either window, the debugger from the
+Block Diagram seen in both, ten Runs in a row, no engine thread left per Run. **Unverified:** a Run's file dialog
+shown once (no example OVI has one), a window attached in mid-Run in the editor, the run process ending in mid-Run.
+
 ### Alternatives not taken
 
 - The session in Electron's main process: one engine that blocks freezes every window of the application.

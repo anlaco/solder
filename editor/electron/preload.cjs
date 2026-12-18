@@ -119,12 +119,11 @@ contextBridge.exposeInMainWorld("solder", {
     alTerminar: (callback) => ipcRenderer.on("io:exited", () => callback()),
   },
   /**
-   * The engine of this window's Runs (DT-114 §8): `nombre()` answers "v8" or "wasmtime"; `conectar()` asks for a port
-   * to a new engine session, which reaches the page as a window message `{ solderEnginePort: true }`.
+   * The Run of this window's OVI in the run service (DT-134 stage c): `attach()` asks for a viewer's port to it, which
+   * reaches the page as a window message `{ solderRunPort: true }`, since a port cannot cross the context bridge.
    */
-  engine: {
-    nombre: () => ipcRenderer.invoke("engine:name"),
-    conectar: () => ipcRenderer.send("engine:connect"),
+  run: {
+    attach: () => ipcRenderer.send("run:attach"),
   },
   /** Projects (DT-099): the Project Explorer window, and File ▸ Create Project... and Open Project... of any window. */
   project: {
@@ -252,4 +251,4 @@ contextBridge.exposeInMainWorld("solder", {
 });
 
 ipcRenderer.on("io:port", (event) => window.postMessage({ solderIoPort: true }, "*", event.ports));
-ipcRenderer.on("engine:port", (event) => window.postMessage({ solderEnginePort: true }, "*", event.ports));
+ipcRenderer.on("run:port", (event) => window.postMessage({ solderRunPort: true }, "*", event.ports));

@@ -724,6 +724,12 @@ one that may come from the architecture is diagnosed first, since later work bui
       24 tests on the virtual host, each bug put back and seen to fail. The run process the same day (DT-134's
       amendment of 2026-12-18): the engine process holds the service (`editor/electron/run-host.mjs`), both engines
       through session threads; 6 tests with real engines. **(b) done 2026-12-18; next: (c), the windows as viewers.**
+      (c) split into (c1) viewers, (c2) closing, (c3) quitting, and three decisions added to DT-134 ("How it is built
+      (stage c)"). *(c1) 2026-12-18:* the main process holds every OVI in memory (`run-holds.mjs`), each window attaches
+      a viewer's port (`run:attach`, `run-viewer.mjs`), the Front Panel answers the Run's questions; the window's own
+      engine (`v8-connection.mjs`, `engine-run-worker.mjs`) and the BroadcastChannel relay of the Run are gone. Tried
+      under Xvfb on both engines (`.claude/mistral/runs/2026-12-18-run-viewers-trial/`). **(c1) done 2026-12-18;
+      next: (c2), closing as LabVIEW does.**
       After 3b, a step of its own: foreign libraries in a Rust host process, once the round trip is measured.*
    4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
       debugger, the file requests), their JavaScript kept as the browser's host.

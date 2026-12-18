@@ -1,5 +1,5 @@
 // The editor's instrument I/O process (DT-065 §3), also its engine process (DT-114 §8) and, by DT-134's amendment of
-// 2026-12-18, its run process: an Electron utilityProcess that loads Solder's addon, native code, so that a fault in
+// 2026-12-18, its run process, where every Run executes (DT-134 stage c: no window has an engine of its own): an Electron utilityProcess that loads Solder's addon, native code, so that a fault in
 // it ends this process and not the editor. The main process hands it one message port per Run that talks to
 // instruments; the Run's coordinator asks through it (core/runtime/io-protocol.mjs). One resource manager serves
 // every Run, as VISA's default one does. It also holds the run service (run-host.mjs): a port given with
@@ -10,7 +10,6 @@ import { loadSolderIo, withLibraryLocator } from "../../native/solder-io-node/so
 import { addonLibraryLocator, handedLibraryFolders } from "./installed-addons.mjs";
 import { createRunHost } from "./run-host.mjs";
 import { runEngineAskedFor } from "./run-engine.mjs";
-import { createSessionThreadConnection } from "./session-thread-connection.mjs";
 
 /** Solder's VISA and files, or, when this build has no addon, operations that each say so. */
 function solderIoOrMissing() {
@@ -38,16 +37,18 @@ function holderPort(port) {
   };
 }
 
-/** Holds the OVI `key` in the run service for the window at the other end of `port`, as long as the port lives. */
-function serveRunHolder(key, port) {
+/**
+ * Holds the OVI `key` in the run service for whoever is at the other end of `port`, as long as the port lives: a
+ * window, which views it, or the main process, which only holds it (`view` false).
+ */
+function serveRunHolder(key, port, view) {
   runHost ??= createRunHost({ engineName: runEngineAskedFor([], process.env) });
-  runHost.serve(key, holderPort(port));
+  runHost.serve(key, holderPort(port), { view });
   port.start();
 }
 
 process.parentPort.on("message", ({ data, ports }) => {
-  if (data?.engineSession !== undefined) return startEngineSession(data.engineSession, ports[0]);
-  if (data?.runHolder !== undefined) return serveRunHolder(data.runHolder, ports[0]);
+  if (data?.runHolder !== undefined) return serveRunHolder(data.runHolder, ports[0], data.view !== false);
   // The editor's word that these globals left memory (DT-116 §5); a key that is not a global's forgets nothing.
   if (data?.forgetGlobals) return data.forgetGlobals.forEach((key) => solderIo.globalForget?.(key));
   for (const port of ports) {
@@ -58,16 +59,3 @@ process.parentPort.on("message", ({ data, ports }) => {
     port.start();
   }
 });
-
-/**
- * A window's engine session (DT-114 §8): its Runs execute on wasmtime in a session thread of this process, whose
- * messages this thread relays, since an Electron port cannot be handed to a worker. The window's `{ orden: "kill" }`
- * is the abort of last resort: every Run of the session traps and its thread ends.
- */
-function startEngineSession(session, port) {
-  const connection = createSessionThreadConnection({ engine: "wasmtime", session });
-  connection.onmessage = ({ data }) => port.postMessage(data);
-  port.on("message", ({ data }) => (data?.orden === "kill" ? connection.kill() : connection.send(data)));
-  port.on("close", () => connection.close());
-  port.start();
-}

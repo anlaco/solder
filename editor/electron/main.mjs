@@ -37,6 +37,7 @@ import { createPreferencesFile, preferencesFileIn } from "./preferences-file.mjs
 import { dialogOwner, hostWindowOf } from "./page-window.mjs";
 import { readWindowStyle, watchWindowStyle } from "./window-style.mjs";
 import { createInstrumentIoProcess } from "./instrument-io-process.mjs";
+import { createRunHolds } from "./run-holds.mjs";
 import { createGlobalMemory, keysInMemory } from "./global-memory.mjs";
 import { chosenFileOf, chosenFilesOf, confirmationBoxFor, confirmedBy, fileDialogFor, folderAfter, systemDialogFor } from "./file-dialog-options.mjs";
 import { UPDATE_BUTTONS, UPDATE_BUTTON_ANSWERS, checkForUpdatesAtStart, shouldCheckForUpdates } from "./update-check.mjs";
@@ -468,6 +469,8 @@ function openOviWindows(entry) {
   const origins = Object.fromEntries(WINDOW_KINDS.map((kind) => [kind, saved?.[kind]?.origin ?? null]));
   const open = { entry, windows: {}, origins, closing: false, activations: {} };
   openOVIs.set(entry.id, open);
+  // In memory from now on, for the run service too (DT-134 stage c §1); before its windows attach to it.
+  if (entry.kind === ENTRY_KINDS.OVI) runHolds.hold(entry.id);
   // The Block Diagram is created first so that the Front Panel is shown over it; a global has only its Front Panel (DT-116 §1).
   for (const kind of [...windowKindsOf(entry)].reverse()) {
     const window = createWindow(entry, kind, bounds[kind]);
@@ -515,6 +518,7 @@ function leaveMemoryOrDefer(open) {
   openOVIs.delete(open.entry.id);
   if (open.deferring) return deferredEntries.set(open.entry.id, open.entry);
   registry.close(open.entry.id);
+  runHolds.release(open.entry.id);
   // A new OVI of a project leaves it with its windows when it was never saved (measured: reports/2026-11-19-project-new-vi.md Q4).
   if (open.entry.project !== undefined && !open.entry.path) projects.newOVISettled(open.entry.project, open.entry.id, null);
   // Its callers go back to the file: closing without saving discards the edits they were showing.
@@ -526,6 +530,7 @@ function leaveMemoryOrDefer(open) {
 function forgetDeferred(entry) {
   deferredEntries.delete(entry.id);
   registry.close(entry.id);
+  runHolds.release(entry.id);
   announceEdit(entry);
   refreshGlobalMemory();
 }
@@ -1369,13 +1374,14 @@ function handleRequests() {
   });
   // A Run that talks to instruments gets its own port to the I/O process (DT-065 §3).
   ipcMain.on("io:connect", (event) => event.sender.postMessage("io:port", null, [instrumentIo.connect()]));
-  // A window whose Runs go to wasmtime gets one engine session of the I/O process (DT-114 §8).
-  ipcMain.handle("engine:name", () => RUN_ENGINE);
-  ipcMain.on("engine:connect", (event) => event.sender.postMessage("engine:port", null, [instrumentIo.connectEngineSession(++lastEngineSession)]));
+  // A window attaches to the Run of its own OVI in the run service as a viewer (DT-134 stage c); it never names the OVI.
+  ipcMain.on("run:attach", (event) => {
+    const open = openOf(event);
+    if (open?.entry.kind === ENTRY_KINDS.OVI) event.sender.postMessage("run:port", null, [instrumentIo.holdInRunService(open.entry.id)]);
+  });
 }
 
 const RUN_ENGINE = runEngineAskedFor(process.argv, process.env);
-let lastEngineSession = 0;
 
 // Solder's VISA runs in a process of its own, so that a fault of its native code does not end the editor.
 // When it ends, every window is told: a Run waiting for an instrument fails instead of hanging.
@@ -1389,9 +1395,14 @@ const instrumentIo = createInstrumentIoProcess({
   createChannel: () => new MessageChannelMain(),
   onExit: () => {
     if (quitting) return;
+    // The OVIs in memory are held in a new run process, then the windows attach to it again (DT-134 stage c §1).
+    runHolds.holdAgain();
     broadcast("io:exited");
   },
 });
+
+/** The main process's hold on every OVI in memory in the run service (DT-134 stage c §1). */
+const runHolds = createRunHolds({ hold: (key) => instrumentIo.holdInRunService(key, { view: false }) });
 
 /** The OVI (or project) file named on the command line: a double click on a file in the system's file manager starts Solder with it. */
 const oviFileInArguments = (argv) => argv.slice(1).find((argument) => (isOVIFile(argument) || isPolymorphicPath(argument) || isProjectPath(argument)) && !argument.startsWith("-"));

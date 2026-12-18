@@ -199,21 +199,10 @@ test("a Global Variable dropped with a global the hierarchy has not read asks fo
   assert.deepEqual(GV.unknownGlobalKeys(g, ["/work/G.ovi"], "/work/main.ovi", ""), []);
 });
 
-test("a Run that uses globals gets its port to the I/O process, which holds their store (tried in the editor: it stopped with no store)", async () => {
-  const { runReachesIoProcess } = await import("../../editor/src/window/run-io.mjs");
-  const { compilar } = await import("../../core/compiler/compiler.mjs");
-  const catalog = callerCatalog({ "G.ovi": globalG() });
-  const writer = buildOVI(catalog, (b) => {
-    b.node("k", "const", { value: 5 });
-    b.node("w", "global-variable", { global: "G.ovi", item: "g", write: true });
-    b.wire("k.result", "w.value");
-  });
-  assert.equal(runReachesIoProcess(compilar(writer.g, catalog)), true);
-  const plain = buildOVI(CAT, (b) => b.node("k", "const", { value: 5 }));
-  assert.equal(runReachesIoProcess(compilar(plain.g, CAT)), false);
-  // On V8 the engine connection fills the port in (DT-126 §8); on wasmtime the session has Solder's I/O itself.
-  const connection = (await import("node:fs")).readFileSync(new URL("../../editor/src/window/v8-connection.mjs", import.meta.url), "utf8");
-  assert.match(connection, /const ioPort = runReachesIoProcess\(message\.compilado\) \? await instrumentIoPort\(\) : null/);
+test("every Run gets its port to the I/O process, which holds the globals' store (tried in the editor: it stopped with no store)", async () => {
+  // Every Run executes in an engine session of the run process (DT-134 stage c), which gives each its I/O port.
+  const session = (await import("node:fs")).readFileSync(new URL("../../editor/electron/engine-session.mjs", import.meta.url), "utf8");
+  assert.match(session, /orden === "run"\) globalThis\.onmessage\(\{ data: \{ \.\.\.data, poolPorts: pool\.connect\(\), ioPort: ioPortForRun\(\) \} \}\)/);
 });
 
 test("a node linked to an untitled global made for it has only the unwired row, naming its Global N (stage 2 Q1a; tried in the editor)", () => {

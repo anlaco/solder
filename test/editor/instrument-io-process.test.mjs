@@ -63,6 +63,12 @@ test("a window's port into the run service names the OVI it holds, and starts th
   const { io, children } = fakeElectron();
   assert.equal(io.holdInRunService("C:/Loop.ovi"), "Run end 1");
   assert.equal(children.length, 1);
-  assert.deepEqual(children[0].messages, [{ runHolder: "C:/Loop.ovi" }]);
+  assert.deepEqual(children[0].messages, [{ runHolder: "C:/Loop.ovi", view: true }]);
   assert.deepEqual(children[0].ports, ["child end 1"]);
+});
+
+test("the main process's port into the run service only holds its OVI: it views nothing (DT-134 stage c §1)", () => {
+  const { io, children } = fakeElectron();
+  io.holdInRunService("7", { view: false });
+  assert.deepEqual(children[0].messages, [{ runHolder: "7", view: false }]);
 });

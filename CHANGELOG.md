@@ -9,6 +9,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Every Run now executes in the run process, on V8 as on wasmtime, and both windows of an OVI are viewers of it
+  (DT-134 stage c1): Run, Abort, controls, the debugger and the Run's dialogs work the same from either window, a Run
+  no longer dies or is orphaned with the page that pressed Run, and an OVI's state between Runs survives its first
+  Save. If that process ends, its Runs end with a message and the next Run starts a new one.
 - Inside the editor, a run service in the engine process holds the OVIs in memory and their Runs, on V8 or
   wasmtime, apart from any window (DT-134, not yet wired to the windows): an OVI lives while a window or a reference holds it, the last one to let go of a running OVI
   aborts it and takes it out of memory as LabVIEW does, and every window sees the same Run, one opened in mid-Run
