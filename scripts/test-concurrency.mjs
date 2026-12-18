@@ -2,6 +2,11 @@
 // with many cores and little memory is more than the memory holds: on 2026-12-15, 27 processes on 28 cores and 14 GB
 // rose to 12.8 GB and Ubuntu's systemd-oomd killed the whole session that ran them. So the count is the cores' or the
 // memory's, whichever is smaller.
+//
+// The memory is what `process.availableMemory()` says, which already counts a cgroup's limit: inside a systemd scope
+// with MemoryHigh or MemoryMax it is the lower limit less what the scope holds, not the machine's free memory
+// (measured 2026-12-18, Node 26.15, Ubuntu 26.04). So a suite run in a capped scope sizes itself to the cap, and the
+// cap and the count come from one figure. Unverified on Windows, which has no cgroups: there it is the free memory.
 
 /**
  * What one test process may hold, with its compiler, its WebAssembly memories and its pool of threads, rounded up from
