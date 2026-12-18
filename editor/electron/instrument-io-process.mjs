@@ -32,6 +32,16 @@ export function createInstrumentIoProcess({ fork, createChannel, onExit }) {
       return port2;
     },
     /**
+     * A port that holds the OVI `key` in the run service of the process (DT-134) while it lives, starting the process
+     * if it is not running. The window speaks a run client's messages over it and hears every event of its Run.
+     */
+    holdInRunService(key) {
+      child ??= start();
+      const { port1, port2 } = createChannel();
+      child.postMessage({ runHolder: key }, [port1]);
+      return port2;
+    },
+    /**
      * The globals whose keys are `keys` left memory (DT-116 §5): their store forgets their values. Nothing to do while
      * the process is not running, since a new one starts with an empty store.
      */

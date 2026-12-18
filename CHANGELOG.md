@@ -9,8 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
-- Inside the editor, a run service holds the OVIs in memory and their Runs apart from any window (DT-134, not yet
-  wired to the windows): an OVI lives while a window or a reference holds it, the last one to let go of a running OVI
+- Inside the editor, a run service in the engine process holds the OVIs in memory and their Runs, on V8 or
+  wasmtime, apart from any window (DT-134, not yet wired to the windows): an OVI lives while a window or a reference holds it, the last one to let go of a running OVI
   aborts it and takes it out of memory as LabVIEW does, and every window sees the same Run, one opened in mid-Run
   included.
 - Inside the editor, a Run now goes through one engine interface over V8 and wasmtime (DT-126 §8): an Abort pressed

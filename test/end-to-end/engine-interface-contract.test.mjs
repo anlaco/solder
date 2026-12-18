@@ -2,55 +2,29 @@
 // Loop, a Stop control, an indicator— run through `createEngine` on `v8` and on `wasmtime`, and the same events
 // must come out in the same order on both engines. Each connection is a Node worker thread running the editor's
 // own run worker (run-worker.mjs), as engine-session.mjs does for wasmtime in the editor (see
-// engine-session.test.mjs): the worker thread is engine-session.mjs with `workerData.engine` naming the engine,
-// and the connection wraps it with send/onmessage/kill/close. The kill is what the I/O process does on the
-// window's `{ orden: "kill" }` (io-process.mjs): the group's Runs trap and the thread ends.
+// engine-session.test.mjs): session-thread-connection.mjs, the connection the run process uses.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Worker } from "node:worker_threads";
 
 import { compilar, runnableOVI } from "../../core/compiler/compiler.mjs";
 import { createEngine, registerEngine } from "../../core/runtime/engine-interface.mjs";
-import { loadEngineAddon } from "../../native/solder-io-node/solder-io.mjs";
+import { createSessionThreadConnection } from "../../editor/electron/session-thread-connection.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 
-const workers = [];
 let lastSession = 5000;
+/** Every connection made, so that a test that times out cannot leave its threads running. */
+const connections = [];
 
 /**
- * The connection factory of the engine `engine` ("v8" or "wasmtime"): a worker thread of engine-session.mjs, which
- * runs run-worker.mjs on that engine with its own pool and Solder's I/O, reached as a connection.
+ * The connection factory of the engine `engine` ("v8" or "wasmtime"): a session thread of engine-session.mjs, which
+ * runs run-worker.mjs on that engine with its own pool and Solder's I/O, as the run process does.
  */
-function nodeEngineConnection(engine) {
-  return () => {
-    const session = ++lastSession;
-    const worker = new Worker(new URL("../../editor/electron/engine-session.mjs", import.meta.url), {
-      workerData: { session, engine },
-      env: { ...process.env, SOLDER_ENGINE_MEMORY: "calls" },
-    });
-    workers.push(worker);
-    const connection = {
-      onmessage: null,
-      closed: false,
-      send: (message) => worker.postMessage(message),
-      kill: () => {
-        connection.closed = true;
-        // The connection's kill, as the I/O process answers `{ orden: "kill" }` (io-process.mjs).
-        if (engine === "wasmtime") loadEngineAddon().engineKillGroup(session);
-        worker.terminate();
-      },
-      close: () => {
-        connection.closed = true;
-        worker.terminate();
-      },
-    };
-    worker.on("message", (data) => connection.onmessage?.({ data }));
-    // A thread that dies (a missing addon, a crash) says so as a fin, so the test fails instead of waiting for ever.
-    worker.on("error", (error) => connection.onmessage?.({ data: { fin: true, error: `engine thread: ${error.message}` } }));
-    return connection;
-  };
-}
+const nodeEngineConnection = (engine) => () => {
+  const connection = createSessionThreadConnection({ engine, session: ++lastSession, environment: { ...process.env, SOLDER_ENGINE_MEMORY: "calls" } });
+  connections.push(connection);
+  return connection;
+};
 
 registerEngine("v8", nodeEngineConnection("v8"));
 registerEngine("wasmtime", nodeEngineConnection("wasmtime"));
@@ -118,8 +92,7 @@ const signaturesOf = (events) => {
 };
 
 test("the same OVI through the interface on v8 and on wasmtime gives the same events in the same order", { timeout: 60_000 }, async (t) => {
-  // A session always ends, so a test that times out cannot leave the threads running.
-  t.after(() => workers.forEach((worker) => worker.terminate()));
+  t.after(() => connections.forEach((connection) => connection.close()));
   const vi = loopWithStop();
   const onV8 = await runThroughEngine("v8", vi);
   const onWasmtime = await runThroughEngine("wasmtime", vi);

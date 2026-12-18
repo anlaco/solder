@@ -1383,7 +1383,8 @@ const instrumentIo = createInstrumentIoProcess({
   fork: () =>
     utilityProcess.fork(path.join(HERE, "io-process.mjs"), [], {
       serviceName: "Solder instrument I/O",
-      env: { ...process.env, [ADDON_LIBRARY_FOLDERS_VARIABLE]: JSON.stringify(INSTALLED_ADDONS.libraryFolders) },
+      // The run service there runs OVIs on the engine this editor was started with (DT-134, run-engine.mjs).
+      env: { ...process.env, SOLDER_ENGINE: RUN_ENGINE, [ADDON_LIBRARY_FOLDERS_VARIABLE]: JSON.stringify(INSTALLED_ADDONS.libraryFolders) },
     }),
   createChannel: () => new MessageChannelMain(),
   onExit: () => {

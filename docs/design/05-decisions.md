@@ -7332,7 +7332,13 @@ trial of the window cases on both engines, by a Mistral worker (decision 1 of `.
   `{ controlesEscritos }` for a control another viewer changed.
 - `core/runtime/run-service-port.mjs`: one holder per message port, speaking DT-113 §1's messages plus
   `{ orden: "close" }`; the port's own close lets go too, so a crashed window leaves no Run without an owner.
-- Not yet: the run process that hosts the service (amendment of 2026-12-18), and the windows as viewers (stage c).
+- The run process (amendment of 2026-12-18), the same day: `editor/electron/run-host.mjs` holds the service in the
+  engine process (`io-process.mjs`), on the engine the editor was started with (`SOLDER_ENGINE`, given by the main
+  process); the main process's `holdInRunService(key)` (`instrument-io-process.mjs`) gives a port that holds an OVI
+  there. Both engines are reached through `editor/electron/session-thread-connection.mjs`, a session thread of
+  `engine-session.mjs`, which the window's wasmtime relay and the contract test now share; its sessions are numbered
+  from 1 000 000 000 so they never meet the windows' own while both paths live.
+- Not yet: the windows as viewers (stage c); until then no window asks for that port and the editor runs as before.
 
 ### Alternatives not taken
 
@@ -7349,7 +7355,8 @@ trial of the window cases on both engines, by a Mistral worker (decision 1 of `.
 | Every viewer sees the same events in the same order; one that attaches in mid-Run gets the Run as it stands | `test/core/run-service.test.mjs` | Verified |
 | An Abort in every gap (while the engine is created, after the end), an engine that dies or cannot start, Quit waits for every engine | `test/core/run-service.test.mjs` | Verified |
 | A window whose port closes without a word (a crash) lets go of its OVI | `test/core/run-service.test.mjs`, over a fake port | Verified; the Electron port's `close` event unverified |
-| No engine thread or process is left after a session ends | A thread count in the hand trial, as in the 2026-12-18 trial | **Unverified** |
+| No engine thread or process is left after a session ends | `test/end-to-end/run-host.test.mjs` counts the session threads on both engines (Node); a thread count in the hand trial of stage (d) for Electron | Verified under Node; **unverified** in Electron |
+| A real Run on V8 and on wasmtime: two windows see it, the last one closing aborts it, a reference keeps it going | `test/end-to-end/run-host.test.mjs` | Verified |
 
 ### Open
 
