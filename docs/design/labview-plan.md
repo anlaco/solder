@@ -732,7 +732,12 @@ one that may come from the architecture is diagnosed first, since later work bui
       next: (c2), closing as LabVIEW does.** *(c2) 2026-12-18:* the Block Diagram stays hidden on close (DT-134 §3
       amended, the developer's choice); the run service tells the main process when an OVI starts or stops running, and
       the Front Panel's title follows it; closing a modified running OVI asks while the Run goes on. Tried under Xvfb on
-      wasmtime (`.claude/mistral/runs/2026-12-18-run-close-trial/`). **(c2) done 2026-12-18; next: (c3), quitting.**
+      wasmtime (`.claude/mistral/runs/2026-12-18-run-close-trial/`). **(c2) done 2026-12-18; next: (c3), quitting.** *(c3)
+      2026-12-18:* File ▸ Exit asks "Abort Running OVIs" first, then every save question in one sequence that can
+      answer for the rest (`save-questions.mjs`, shared with Close All and Close Project, whose box now counts as
+      LabVIEW's); a Cancel anywhere keeps every Run. Tried under Xvfb on both engines
+      (`.claude/mistral/runs/2026-12-18-exit-trial/`). **(c3) done 2026-12-18; next: (d), the hand trial of window
+      cases on both engines.**
       After 3b, a step of its own: foreign libraries in a Rust host process, once the round trip is measured.*
    4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
       debugger, the file requests), their JavaScript kept as the browser's host.

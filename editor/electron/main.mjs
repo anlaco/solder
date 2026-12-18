@@ -15,8 +15,9 @@ import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../core/model/polym
 import { CONTROL_FILE_EXTENSION, isControlPath, kindOfText } from "../../core/model/type-definition.mjs";
 import { isGlobalText } from "../../core/model/global-variable.mjs";
 import { OVI_EXTENSIONS, isOVIFile, isUntitledKey, pathKey, polymorphicSavePathFor, polymorphicSaveProposal, readHierarchyTexts, rebaseText, relinkUntitledFileText, saveAsProposal, savePathFor, untitledKey, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
-import { CLOSE_ALL_BUTTONS, CLOSE_ANSWERS, CLOSE_BUTTONS, CLOSE_BUTTON_ANSWERS, closeAllDialogText, closeAllOrder, closeDialogText, confirmCloseAll } from "./close-flow.mjs";
-import { EXIT_ANSWERS, EXIT_BUTTONS, EXIT_BUTTON_ANSWERS, confirmExit, exitDialogText } from "./exit-flow.mjs";
+import { closeAllDialogText, closeAllOrder, closeDialogText } from "./close-flow.mjs";
+import { ABORT_BUTTONS, abortRunningDialogText, confirmExit, exitDialogText } from "./exit-flow.mjs";
+import { SAVE_ANSWERS, askAboutEach, saveQuestionBox, saveQuestionReply } from "./save-questions.mjs";
 import { moveOVIFile, rebaserFor } from "./ovi-file-rename.mjs";
 import { createProjectManager } from "./project-manager.mjs";
 import { PROJECT_EXTENSION, isProjectPath } from "../../core/model/project.mjs";
@@ -564,15 +565,19 @@ async function saveDeferred(entry, owner) {
 async function releaseDeferred(closingId, owner) {
   for (const entry of releasedBy([...deferredEntries.values()], [...openOVIs.values()], keyOf, closingId)) {
     if (isDirty(entry)) {
-      const { title, message, detail } = closeDialogText(oviName(entry));
-      const { response } = await dialog.showMessageBox(owner, { type: "question", title, message, detail, buttons: CLOSE_BUTTONS, defaultId: 0, cancelId: CLOSE_BUTTONS.length - 1 });
-      const answer = CLOSE_BUTTON_ANSWERS[response] ?? CLOSE_ANSWERS.cancel;
-      if (answer === CLOSE_ANSWERS.cancel) return false;
-      if (answer === CLOSE_ANSWERS.save && !(await saveDeferred(entry, owner))) return false;
+      const answer = await askToClose(entry, owner);
+      if (answer === SAVE_ANSWERS.cancel) return false;
+      if (answer === SAVE_ANSWERS.save && !(await saveDeferred(entry, owner))) return false;
     }
     forgetDeferred(entry);
   }
   return true;
+}
+
+/** LabVIEW's Close dialog for `entry` (Save, Don't Save, Cancel): one of `SAVE_ANSWERS`. */
+async function askToClose(entry, owner) {
+  const text = closeDialogText(oviName(entry));
+  return saveQuestionReply(text, await dialog.showMessageBox(owner, saveQuestionBox(text))).answer;
 }
 
 /** The window that stands for an open entry: the Front Panel of an OVI, the only window of a polymorphic OVI. */
@@ -626,25 +631,64 @@ function tileWindows(open) {
   }
 }
 
+/** Whether File ▸ Exit is asking its questions now: a second Ctrl+Q meanwhile does nothing. */
+let exitAsking = false;
+
 /**
- * File ▸ Exit: LabVIEW asks about every VI with unsaved changes (Save, Don't
- * Save, Cancel; Cancel keeps everything open) and then quits, without opening
- * a blank OVI (labview-captures/editor-checks/REPORT.md §3).
+ * File ▸ Exit (Ctrl+Q): "Abort Running VIs" when OVIs run, then the save questions, and only once every one is answered
+ * the application quits, which aborts every Run as the run process ends (exit-flow.mjs, DT-134 §4). A Cancel anywhere
+ * leaves everything as it was, the Runs going on. No blank OVI is opened afterwards (editor-checks/REPORT.md §3).
  */
 async function exitApplication() {
-  const owner = BaseWindow.getFocusedWindow() ?? undefined;
-  const ask = async (open) => {
-    const { title, message, detail } = exitDialogText(oviName(open.entry));
-    const { response } = await dialog.showMessageBox(owner, { type: "question", title, message, detail, buttons: EXIT_BUTTONS, defaultId: 0, cancelId: EXIT_BUTTONS.length - 1 });
-    return EXIT_BUTTON_ANSWERS[response] ?? EXIT_ANSWERS.cancel;
-  };
-  const save = async (open) => (await writeOVI(open, dialogOwner(primaryWindow(open)), open.entry.current, false)) !== null;
-  if (!(await confirmExit([...openOVIs.values()], { isDirty: (open) => isDirty(open.entry), ask, save }))) return;
-  if (!(await releaseDeferred(null, owner))) return;
-  if (!(await projects.confirmQuit(owner))) return;
+  if (exitAsking) return;
+  exitAsking = true;
+  try {
+    const owner = BaseWindow.getFocusedWindow() ?? undefined;
+    if (!(await confirmExit(exitState(owner), exitQuestions(owner)))) return;
+  } finally {
+    exitAsking = false;
+  }
   quitting = true;
   for (const open of openOVIs.values()) open.closing = true;
   app.quit();
+}
+
+/**
+ * What Exit asks about: the top-level OVIs that run, as the run service last said (run-holds.mjs), and what leaves
+ * memory. The open OVIs come created last first, as Close All asks (Exit's order is consistent with the one measured,
+ * Sub.vi before Loop.vi, but not measured on purpose), then the deferred subOVIs (DT-102), then the projects.
+ */
+function exitState(owner) {
+  const runningNames = runHolds.running().map((id) => openOVIs.get(id)?.entry ?? deferredEntries.get(id)).filter(Boolean).map(oviName);
+  const openItems = closeAllOrder(openOVIs.values(), (open) => Number(open.entry.id)).map((open) => ({
+    name: oviName(open.entry),
+    isDirty: () => isDirty(open.entry),
+    save: async () => (await writeOVI(open, dialogOwner(primaryWindow(open)), open.entry.current, false)) !== null,
+  }));
+  const deferredItems = [...deferredEntries.values()].map((entry) => ({
+    name: oviName(entry),
+    isDirty: () => isDirty(entry),
+    save: () => saveDeferred(entry, owner),
+  }));
+  return { runningNames, items: [...openItems, ...deferredItems, ...projects.exitItems()] };
+}
+
+/** The dialogs of Exit over `owner`, as `confirmExit` takes them. Quit as the default button is unverified. */
+function exitQuestions(owner) {
+  const show = (options) => (owner ? dialog.showMessageBox(owner, options) : dialog.showMessageBox(options));
+  return {
+    confirmAbort: async (runningNames) => {
+      const options = { type: "warning", ...abortRunningDialogText(runningNames), buttons: ABORT_BUTTONS, defaultId: 0, cancelId: ABORT_BUTTONS.length - 1 };
+      return (await show(options)).response === 0;
+    },
+    isDirty: (item) => item.isDirty(),
+    nameOf: (item) => item.name,
+    ask: async (item, affected) => {
+      const text = exitDialogText(item.name, affected);
+      return saveQuestionReply(text, await show(saveQuestionBox(text)));
+    },
+    save: (item) => item.save(),
+  };
 }
 
 /**
@@ -889,11 +933,9 @@ function closeNewDialog() {
 async function canDiscard(open, owner) {
   if (!isDirty(open.entry)) return true;
   if (canDefer(open, [...openOVIs.values()], keyOf)) return askToDefer(open, owner);
-  const { title, message, detail } = closeDialogText(oviName(open.entry));
-  const { response } = await dialog.showMessageBox(owner, { type: "question", title, message, detail, buttons: CLOSE_BUTTONS, defaultId: 0, cancelId: CLOSE_BUTTONS.length - 1 });
-  const answer = CLOSE_BUTTON_ANSWERS[response] ?? CLOSE_ANSWERS.cancel;
-  if (answer === CLOSE_ANSWERS.cancel) return false;
-  if (answer === CLOSE_ANSWERS.dontSave) return true;
+  const answer = await askToClose(open.entry, owner);
+  if (answer === SAVE_ANSWERS.cancel) return false;
+  if (answer === SAVE_ANSWERS.dontSave) return true;
   return (await writeOVI(open, owner, open.entry.current, false)) !== null;
 }
 
@@ -929,19 +971,13 @@ async function closeOVI(open, { force = false } = {}) {
  * the rest, and then every OVI leaves, those without changes too.
  */
 async function closeAllOVIs(owner) {
-  const ask = async (open, remaining) => {
-    const { title, message, detail, checkboxLabel } = closeAllDialogText(oviName(open.entry), remaining);
-    // The box can only be checked when there are others to apply the answer to; while checked LabVIEW says "Save - All".
-    const buttons = checkboxLabel ? CLOSE_ALL_BUTTONS : CLOSE_BUTTONS;
-    const { response, checkboxChecked } = await dialog.showMessageBox(owner, {
-      type: "question", title, message, detail, buttons, defaultId: 0, cancelId: buttons.length - 1,
-      ...(checkboxLabel && { checkboxLabel, checkboxChecked: true }),
-    });
-    return { answer: CLOSE_BUTTON_ANSWERS[response] ?? CLOSE_ANSWERS.cancel, applyToRemaining: !!checkboxLabel && checkboxChecked };
+  const ask = async (open, affected) => {
+    const text = closeAllDialogText(oviName(open.entry), affected);
+    return saveQuestionReply(text, await dialog.showMessageBox(owner, saveQuestionBox(text)));
   };
   const save = async (open) => (await writeOVI(open, dialogOwner(primaryWindow(open)), open.entry.current, false)) !== null;
   const order = closeAllOrder(openOVIs.values(), (open) => Number(open.entry.id));
-  if (!(await confirmCloseAll(order, { isDirty: (open) => isDirty(open.entry), ask, save }))) return;
+  if (!(await askAboutEach(order, { isDirty: (open) => isDirty(open.entry), nameOf: (open) => oviName(open.entry), ask, save }))) return;
   if (!(await releaseDeferred(null, owner))) return;
   for (const open of order) await closeOVI(open, { force: true });
 }

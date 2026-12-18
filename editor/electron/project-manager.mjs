@@ -11,8 +11,7 @@ import { BrowserWindow, dialog, ipcMain, screen } from "electron";
 import { dialogOwner, hostWindowOf } from "./page-window.mjs";
 import { MY_COMPUTER, ProjectFileError, blankProject, readProject } from "../../core/model/project.mjs";
 import { unsavedOviIds, withNewOviSaved } from "../../core/model/project-new-ovis.mjs";
-import { CLOSE_ALL_BUTTONS, CLOSE_ANSWERS, CLOSE_BUTTONS, CLOSE_BUTTON_ANSWERS, confirmCloseAll } from "./close-flow.mjs";
-import { EXIT_BUTTONS, EXIT_BUTTON_ANSWERS, EXIT_ANSWERS, confirmExit, exitDialogText } from "./exit-flow.mjs";
+import { askAboutEach, saveQuestionBox, saveQuestionReply } from "./save-questions.mjs";
 import { closeProjectDialogText, hasOVIsOutsideProjects, openProjectDialog, projectSavePathFor, renameOviDialog, saveProjectDialog } from "./project-dialogs.mjs";
 import { NEW_FILES_BUTTONS, newUnsavedFilesText } from "./unsaved-files.mjs";
 import { savePathFor } from "../src/common/ovi-paths.mjs";
@@ -208,20 +207,15 @@ export function createProjectManager(host) {
   }
 
   /**
-   * The close question for each of `items` with unsaved changes ("Save changes? (Close Project)"), which can answer for the
-   * rest while its box is checked (Save - All, Don't Save - All). Returns whether the project may go.
+   * The close question for each of `items` with unsaved changes ("Save changes? (Close Project)"), the first of several
+   * able to answer for the rest (Save - All, Don't Save - All). Returns whether the project may go.
    */
   function confirmDiscard(items, owner) {
-    const ask = async (item, remaining) => {
-      const { title, message, detail, checkboxLabel } = closeProjectDialogText(item.name, remaining);
-      const buttons = checkboxLabel ? CLOSE_ALL_BUTTONS : CLOSE_BUTTONS;
-      const { response, checkboxChecked } = await dialog.showMessageBox(owner, {
-        type: "question", title, message, detail, buttons, defaultId: 0, cancelId: buttons.length - 1,
-        ...(checkboxLabel && { checkboxLabel, checkboxChecked: true }),
-      });
-      return { answer: CLOSE_BUTTON_ANSWERS[response] ?? CLOSE_ANSWERS.cancel, applyToRemaining: !!checkboxLabel && checkboxChecked };
+    const ask = async (item, affected) => {
+      const text = closeProjectDialogText(item.name, affected);
+      return saveQuestionReply(text, await dialog.showMessageBox(owner, saveQuestionBox(text)));
     };
-    return confirmCloseAll(items, { isDirty: (item) => item.isDirty(), ask, save: (item) => item.save() });
+    return askAboutEach(items, { isDirty: (item) => item.isDirty(), nameOf: (item) => item.name, ask, save: (item) => item.save() });
   }
 
   /**
@@ -244,14 +238,16 @@ export function createProjectManager(host) {
     return true;
   }
 
-  /** File ▸ Exit asks about every project with unsaved changes too ("Save changes? (Exit)"). Returns whether the application may quit. */
-  function confirmQuit(owner) {
-    const ask = async (entry) => {
-      const { title, message, detail } = exitDialogText(projectName(entry));
-      const { response } = await dialog.showMessageBox(owner, { type: "question", title, message, detail, buttons: EXIT_BUTTONS, defaultId: 0, cancelId: EXIT_BUTTONS.length - 1 });
-      return EXIT_BUTTON_ANSWERS[response] ?? EXIT_ANSWERS.cancel;
-    };
-    return confirmExit(registry.list(), { isDirty: isModified, ask, save: (entry) => saveProject(entry, dialogOwner(windowOf(entry))) });
+  /**
+   * What File ▸ Exit takes out of memory besides the OVIs: every project, as the items its save questions ask about
+   * (exit-flow.mjs). Their place in LabVIEW's list, after the VIs, is unverified.
+   */
+  function exitItems() {
+    return registry.list().map((entry) => ({
+      name: projectName(entry),
+      isDirty: () => isModified(entry),
+      save: () => saveProject(entry, dialogOwner(windowOf(entry))),
+    }));
   }
 
   // ——— The Create Project dialog ———
@@ -441,5 +437,5 @@ export function createProjectManager(host) {
     if (window && !window.isDestroyed()) window.webContents.send("project:new-control", { entryId: created.id, name: created.name });
   }
 
-  return { openPath, chooseAndOpen, showCreateDialog, confirmQuit, registerRequests, newOVISettled, newItemAdded, placeOfPage, filesChanged, runForProject, count: () => windows.size };
+  return { openPath, chooseAndOpen, showCreateDialog, exitItems, registerRequests, newOVISettled, newItemAdded, placeOfPage, filesChanged, runForProject, count: () => windows.size };
 }

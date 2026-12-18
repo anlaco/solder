@@ -7392,6 +7392,22 @@ OVI (never pressed in LabVIEW). Tried under Xvfb on wasmtime by a Mistral worker
 mode, the save dialog with the Run going on, Cancel, Don't Save (the file untouched, the session thread gone), an
 unmodified close. **Unverified:** the same on V8, two OVIs running, the window manager's X button (none under Xvfb).
 
+(c3) built on 2026-12-18, §4 as measured: File ▸ Exit asks "Abort Running OVIs" (the running top-level OVIs as the
+run service last said, `run-holds.mjs` `running()`; Quit / Cancel) before any save question, and Quit is only a step;
+then every modified item that leaves memory, the open OVIs created last first, the deferred subOVIs and the projects,
+in one "Save changes? (Exit)" sequence that can answer for the rest; a Cancel anywhere ends the Exit with every Run
+alive, and the application quits, which ends the run process and its Runs, only after the last answer
+(`editor/electron/exit-flow.mjs`, `test/editor/exit-flow.test.mjs`). The apply-to-all questions of Close All, Close
+Project and Exit are one module now (`save-questions.mjs`, `test/editor/save-questions.test.mjs`), and the box counts
+every affected item as LabVIEW does (it said one fewer) and is shown only on the first question, with the affected
+items listed under its text. **Unverified** (never pressed in LabVIEW): whether Save writes at once or after the last
+answer (here at once, so a later Cancel leaves it saved); whether the Run counts on behind "Save changes? (Exit)" (here
+it does); Quit as the default button; the order of the items (consistent with the one measured).
+Tried under Xvfb on both engines by a Mistral worker (`.claude/mistral/runs/2026-12-18-exit-trial/`): Abort first with
+only the running OVIs listed, the Run going on behind it, Cancel, Quit then the save questions, their Cancel, one
+dialog for two OVIs (the box checked, N = 2, the list), unchecked then Cancel on the second, Don't Save - All quitting
+with the files untouched, no question when nothing is modified or running, one dialog for a repeated Ctrl+Q.
+
 ### Alternatives not taken
 
 - The session in Electron's main process: one engine that blocks freezes every window of the application.

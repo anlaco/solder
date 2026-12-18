@@ -3834,7 +3834,7 @@
       "id": "window.front-panel.menu.file.close",
       "etiqueta": "Close",
       "estado": "built",
-      "prueba": "test/editor/close-flow.test.mjs::the_Close_dialog_has_LabVIEW's_title,_texts_and_buttons,_without_«(Close)»_in_the_title",
+      "prueba": "test/editor/close-flow.test.mjs::the_Close_dialog_has_LabVIEW's_title_and_texts,_without_«(Close)»_in_the_title",
       "atajo": "Ctrl+W",
       "captura": "front-panel/menu-file.png"
     },
@@ -3842,7 +3842,7 @@
       "id": "window.front-panel.menu.file.close-all",
       "etiqueta": "Close All",
       "estado": "built",
-      "prueba": "test/editor/close-flow.test.mjs::Don't_Save_-_All_answers_once_for_every_VI_with_changes_and_skips_the_ones_without",
+      "prueba": "test/editor/save-questions.test.mjs::Don't_Save_-_All_answers_once_for_every_item_with_changes_and_skips_the_ones_without",
       "captura": "front-panel/menu-file.png"
     },
     {
@@ -3971,7 +3971,7 @@
       "id": "window.front-panel.menu.file.exit",
       "etiqueta": "Exit",
       "estado": "built",
-      "prueba": "test/editor/exit-flow.test.mjs::Exit_asks_only_about_the_VIs_with_unsaved_changes,_and_Don't_Save_lets_the_application_quit",
+      "prueba": "test/editor/exit-flow.test.mjs::without_OVIs_running_there_is_no_Abort_Running_question",
       "atajo": "Ctrl+Q",
       "captura": "front-panel/menu-file.png",
       "separado": true
@@ -4803,7 +4803,7 @@
       "id": "window.block-diagram.menu.file.close",
       "etiqueta": "Close",
       "estado": "built",
-      "prueba": "test/editor/close-flow.test.mjs::the_Close_dialog_has_LabVIEW's_title,_texts_and_buttons,_without_«(Close)»_in_the_title",
+      "prueba": "test/editor/close-flow.test.mjs::the_Close_dialog_has_LabVIEW's_title_and_texts,_without_«(Close)»_in_the_title",
       "atajo": "Ctrl+W",
       "captura": "block-diagram/menu-file.png"
     },
@@ -4811,7 +4811,7 @@
       "id": "window.block-diagram.menu.file.close-all",
       "etiqueta": "Close All",
       "estado": "built",
-      "prueba": "test/editor/close-flow.test.mjs::Don't_Save_-_All_answers_once_for_every_VI_with_changes_and_skips_the_ones_without",
+      "prueba": "test/editor/save-questions.test.mjs::Don't_Save_-_All_answers_once_for_every_item_with_changes_and_skips_the_ones_without",
       "captura": "block-diagram/menu-file.png"
     },
     {
@@ -4940,7 +4940,7 @@
       "id": "window.block-diagram.menu.file.exit",
       "etiqueta": "Exit",
       "estado": "built",
-      "prueba": "test/editor/exit-flow.test.mjs::Exit_asks_only_about_the_VIs_with_unsaved_changes,_and_Don't_Save_lets_the_application_quit",
+      "prueba": "test/editor/exit-flow.test.mjs::without_OVIs_running_there_is_no_Abort_Running_question",
       "atajo": "Ctrl+Q",
       "captura": "block-diagram/menu-file.png",
       "separado": true

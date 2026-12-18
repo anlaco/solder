@@ -1358,12 +1358,17 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/editor-checks/REPORT.md`; the cap
 > a rubber band started on an empty point of the loop interior (the band does not move the loop) and Delete (REPORT §2).
 > Tested in `test/editor/diagram-editing.test.mjs` and checked in the real window.
 
-> **Rule 98 — File ▸ Exit (Ctrl+Q).** It asks about each OVI with unsaved changes, one after the other: "Save changes? (Exit)",
-> "<OVI> has unsaved changes. <OVI> is about to leave memory. Its unsaved changes will be lost.", with **Save**, **Don't Save**
-> and **Cancel** (Cancel keeps everything open). Then it **quits the application**: no blank OVI is opened afterwards. With nothing
-> modified it quits at once, without a question (REPORT §3). The "List unsaved changes..." link of LabVIEW's dialog is not
-> there (the dialog is the system's). **Unverified:** Exit with a new untitled OVI that was never modified. Tested in
-> `test/editor/exit-flow.test.mjs`.
+> **Rule 98 — File ▸ Exit (Ctrl+Q).** With OVIs running it first asks **"Abort Running OVIs"** (LabVIEW's "Abort Running VIs",
+> DT-071): that quitting aborts every running OVI, a warning about outside resources and the list "Top-Level Running OVIs", with
+> **Quit** and **Cancel**; Cancel ends the Exit and the Runs go on. Quit is only a step. Then every modified item in memory (the
+> open OVIs created last first, the subOVIs kept in memory, the projects) is asked about as in rule 103, titled "Save changes?
+> (Exit)", Cancel in its subtitle ending the Exit; with one item there is no box. A Cancel anywhere leaves everything open and
+> every Run going on; nothing is aborted until every question is answered. Then it **quits the application**, which aborts the
+> Runs: no blank OVI is opened afterwards. With nothing modified and nothing running it quits at once (REPORT §3;
+> `labview-captures/reports/2026-12-18-window-close-labview-2.md`, `-3.md`). The "List unsaved changes..." link is not there.
+> **Unverified:** Exit with a new untitled OVI that was never modified; whether Save writes at once or after the last answer;
+> whether the Runs go on behind the save questions (here they do); the order of the items (consistent with the one
+> measured); Quit as the default button. Tested in `test/editor/exit-flow.test.mjs` and `test/editor/save-questions.test.mjs`.
 
 > **Rule 99 — Where the windows of an OVI go.** A new OVI (and the first start) opens its Front Panel in front and its Block Diagram
 > behind it, 49 px to the left and 30 px up, both 1090 x 696 outer; scaled down if the screen is smaller. The pair starts where
@@ -1403,10 +1408,12 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/reports/2026-10-15-file-close.md`
 > **Rule 103 — File ▸ Close All** (no shortcut). One dialog, "Save changes? (Close All)", about the OVI **created last** among
 > those with changes (not the one in front), with the texts of rule 102 and a box **"Apply same action to the remaining N affected
 > items"**, checked; its buttons are **Save - All** (the default), **Don't Save - All** and **Cancel**. Checked, the answer is
-> applied to all; unchecked, each OVI gets its own dialog, the last one without the box. The OVIs without changes are not asked
-> about but close too. Cancel, or a cancelled Save As, closes nothing. The "List unsaved changes..." link and LabVIEW's list of
-> affected items are not there (the dialog is the system's), and its buttons do not turn into Save / Don't Save when the box is
-> unchecked. Tested in `test/editor/close-flow.test.mjs`.
+> applied to all; unchecked, each OVI gets its own dialog, the later ones without the box. The OVIs without changes are not asked
+> about but close too. Cancel, or a cancelled Save As, closes nothing. N counts every OVI with changes, the one asked about
+> included (measured: two read "the remaining 2", three "the remaining 3"), and only the first dialog has the box and the list
+> of affected items, written under its text since the dialog is the system's. The "List unsaved changes..." link is not there,
+> and its buttons do not turn into Save / Don't Save when the box is unchecked. Close Project asks the same way. Tested in
+> `test/editor/close-flow.test.mjs` and `test/editor/save-questions.test.mjs`.
 
 ## 20. VISA resource name (2026-10-26, DT-065, DT-066)
 

@@ -9,12 +9,10 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { PROJECT_EXTENSION, blankProject, readProject } from "../../core/model/project.mjs";
-import { EXIT_ANSWERS } from "../../editor/electron/exit-flow.mjs";
-import { CLOSE_ALL_BUTTONS, CLOSE_ANSWERS, CLOSE_BUTTONS, confirmCloseAll } from "../../editor/electron/close-flow.mjs";
+import { SAVE_ANSWERS, askAboutEach } from "../../editor/electron/save-questions.mjs";
 import { PROJECT_FILTERS, closeProjectDialogText, hasOVIsOutsideProjects, openProjectDialog, projectSavePathFor, saveProjectDialog } from "../../editor/electron/project-dialogs.mjs";
 import { createProjectRegistry, isModified, projectBody, projectFileText, projectName, recordChange, recordSave } from "../../editor/electron/project-registry.mjs";
 import { projectWindowTitle } from "../../editor/electron/project-window.mjs";
-import { confirmExit } from "../../editor/electron/exit-flow.mjs";
 import { windowListRows } from "../../editor/electron/project-window-list.mjs";
 import * as State from "../../editor/src/project-explorer/project-explorer-state.mjs";
 import * as View from "../../editor/src/project-explorer/project-explorer-view.mjs";
@@ -111,38 +109,34 @@ test("closing a project asks only when it has changes, with the text and buttons
     detail: "P1.sdproj is about to leave memory. Its unsaved changes will be lost.",
     checkboxLabel: null,
   });
-  assert.deepEqual(CLOSE_BUTTONS, ["Save", "Don't Save", "Cancel"]);
   const asked = [];
-  const flow = (answer) => ({ isDirty: isModified, ask: async (entry) => (asked.push(projectName(entry)), answer), save: async (entry) => (recordSave(entry, "/work/saved.sdproj"), true) });
+  const flow = (answer) => ({ isDirty: isModified, nameOf: projectName, ask: async (entry) => (asked.push(projectName(entry)), { answer }), save: async (entry) => (recordSave(entry, "/work/saved.sdproj"), true) });
   // No changes: closes silently. Changes: asks; Cancel keeps it, Don't Save lets it go, Save saves first.
-  assert.equal(await confirmExit([saved], flow(EXIT_ANSWERS.cancel)), true);
+  assert.equal(await askAboutEach([saved], flow(SAVE_ANSWERS.cancel)), true);
   assert.deepEqual(asked, []);
-  assert.equal(await confirmExit([fresh], flow(EXIT_ANSWERS.cancel)), false);
-  assert.equal(await confirmExit([fresh], flow(EXIT_ANSWERS.dontSave)), true);
+  assert.equal(await askAboutEach([fresh], flow(SAVE_ANSWERS.cancel)), false);
+  assert.equal(await askAboutEach([fresh], flow(SAVE_ANSWERS.dontSave)), true);
   assert.deepEqual(asked, ["Untitled Project 1", "Untitled Project 1"]);
-  assert.equal(await confirmExit([fresh], flow(EXIT_ANSWERS.save)), true);
+  assert.equal(await askAboutEach([fresh], flow(SAVE_ANSWERS.save)), true);
   assert.equal(isModified(fresh), false);
-  assert.equal(await confirmExit([fresh], flow(EXIT_ANSWERS.cancel)), true, "saved now, so it no longer asks");
+  assert.equal(await askAboutEach([fresh], flow(SAVE_ANSWERS.cancel)), true, "saved now, so it no longer asks");
   // A Save As that is cancelled keeps the project open.
   const another = registry.open({ text: blankText() }).entry;
-  assert.equal(await confirmExit([another], { ...flow(EXIT_ANSWERS.save), save: async () => false }), false);
+  assert.equal(await askAboutEach([another], { ...flow(SAVE_ANSWERS.save), save: async () => false }), false);
 });
 
 test("Close Project asks about its OVIs first and the project last, and one answer can serve the rest", async () => {
   // Measured (s3 "Extras"): an OVI of the project first, "Untitled 1 has unsaved changes.", with the box for the remaining 2.
-  assert.deepEqual(closeProjectDialogText("Untitled 1", 2), {
-    title: "Save changes? (Close Project)",
-    message: "Untitled 1 has unsaved changes.",
-    detail: "Untitled 1 is about to leave memory. Its unsaved changes will be lost.",
-    checkboxLabel: "Apply same action to the remaining 2 affected items",
-  });
-  assert.deepEqual(CLOSE_ALL_BUTTONS, ["Save - All", "Don't Save - All", "Cancel"]);
+  const text = closeProjectDialogText("Untitled 1", ["Untitled 1", "P1.sdproj"]);
+  assert.equal(text.title, "Save changes? (Close Project)");
+  assert.equal(text.message, "Untitled 1 has unsaved changes.");
+  assert.equal(text.checkboxLabel, "Apply same action to the remaining 2 affected items");
   const items = ["Untitled 2", "Untitled 1", "clean.ovi", "P1.sdproj"].map((name) => ({ name, dirty: name !== "clean.ovi" }));
   const asked = [];
   const saved = [];
-  const hooks = (reply) => ({ isDirty: (item) => item.dirty, ask: async (item, remaining) => (asked.push([item.name, remaining]), reply), save: async (item) => (saved.push(item.name), true) });
-  assert.equal(await confirmCloseAll(items, hooks({ answer: CLOSE_ANSWERS.save, applyToRemaining: true })), true);
-  assert.deepEqual(asked, [["Untitled 2", 2]], "Save - All answers for the other OVI and the project");
+  const hooks = (reply) => ({ isDirty: (item) => item.dirty, nameOf: (item) => item.name, ask: async (item, affected) => (asked.push([item.name, affected.length]), reply), save: async (item) => (saved.push(item.name), true) });
+  assert.equal(await askAboutEach(items, hooks({ answer: SAVE_ANSWERS.save, applyToRemaining: true })), true);
+  assert.deepEqual(asked, [["Untitled 2", 3]], "Save - All answers for the other OVI and the project");
   assert.deepEqual(saved, ["Untitled 2", "Untitled 1", "P1.sdproj"], "the project is saved after its OVIs");
 });
 
@@ -203,8 +197,8 @@ test("the main process wires the project commands and no longer needs the develo
   const manager = readFileSync(path.join(RAIZ, "editor/electron/project-manager.mjs"), "utf8");
   assert.equal(main.includes("SOLDER_PROJECT"), false, "File ▸ Create Project... opens a project now");
   assert.match(main, /projects\.registerRequests\(\)/);
-  // Exit asks about the projects with changes too, after the OVIs.
-  assert.match(main, /await projects\.confirmQuit\(owner\)/);
+  // Exit asks about the projects with changes too, after the OVIs, in the same questions.
+  assert.match(main, /\.\.\.openItems, \.\.\.deferredItems, \.\.\.projects\.exitItems\(\)/);
   // After the last project closes the Getting Started window is minimized, not shown (s3 Q4); the last OVI still shows it.
   assert.match(main, /function afterLastProjectClosed\(\)[\s\S]*window\.minimize\(\)/);
   for (const channel of ["project:init", "project:close", "project:save", "project:create", "project:open", "project:window-list", "project:activate-window", "create-project:init", "create-project:finish", "create-project:cancel"]) {

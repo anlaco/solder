@@ -16,6 +16,12 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - While an OVI runs, its Front Panel's title drops "Front Panel" and the asterisk, in the window and in the Window
   menu, as in LabVIEW (DT-134 stage c2). Closing the Front Panel of a modified running OVI asks to save while the Run
   goes on; Don't Save aborts it.
+- File ▸ Exit with OVIs running first asks "Abort Running OVIs" with the list of the running top-level OVIs (Quit /
+  Cancel), then the save questions, as in LabVIEW (DT-134 stage c3); a Cancel at any of them leaves every Run going on,
+  and nothing is aborted until every question is answered. Exit now asks about every modified OVI, subOVI kept in
+  memory and project in one "Save changes? (Exit)" dialog that can answer for the rest (Save - All / Don't Save - All).
+- The "Apply same action to the remaining N affected items" box of Close All, Close Project and Exit counts every
+  modified item, as LabVIEW does (it said one fewer), lists the affected items, and is shown only on the first question.
 - Inside the editor, a run service in the engine process holds the OVIs in memory and their Runs, on V8 or
   wasmtime, apart from any window (DT-134, not yet wired to the windows): an OVI lives while a window or a reference holds it, the last one to let go of a running OVI
   aborts it and takes it out of memory as LabVIEW does, and every window sees the same Run, one opened in mid-Run
