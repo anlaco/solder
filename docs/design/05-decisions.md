@@ -63,7 +63,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
 | [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
-| [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it | Accepted · partly built |
+| [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own | Accepted · partly built |
 
 ## The 34 Red decisions
 
@@ -7332,7 +7332,7 @@ trial of the window cases on both engines, by a Mistral worker (decision 1 of `.
   `{ controlesEscritos }` for a control another viewer changed.
 - `core/runtime/run-service-port.mjs`: one holder per message port, speaking DT-113 §1's messages plus
   `{ orden: "close" }`; the port's own close lets go too, so a crashed window leaves no Run without an owner.
-- Not yet: the process that hosts the service and its engine connections in Node, and the windows as viewers (stage c).
+- Not yet: the run process that hosts the service (amendment of 2026-12-18), and the windows as viewers (stage c).
 
 ### Alternatives not taken
 
@@ -7368,3 +7368,73 @@ trial of the window cases on both engines, by a Mistral worker (decision 1 of `.
   - While a VI runs, its title loses "Front Panel" and the " *"; the modified state stays.
 - Still not measured: the Save answers (never pressed on scratch VIs), whether the Run counts on behind "Save changes?
   (Exit)", and what "List unsaved changes…" shows.
+
+### Amendment of 2026-12-18: the run process, and foreign libraries in a host of their own
+
+Accepted by the developer on 2026-12-18 ("escribe la enmienda de DT-134"), to be put to the test as soon as there are
+means (the measurements below). §1 said "a run service in its own process" but not which one, nor where native code
+lives. Asked of four advisors with no context and one neutral brief (two Opus subagents, two GLM 5.3 workers,
+`.claude/mistral/runs/2026-12-18-hosting-opinion-glm-{a,b}/`); all four chose this layout. The brief was written by
+the main session and described every option, so the agreement is weighed by the facts below, not by the vote.
+
+**Why.** Solder runs two kinds of native code. Its **own** (wasmtime, its VISA in Rust, files, the globals store) is
+written and tested here, in a memory-safe language. **Foreign** code (the libraries a Call Library Function Node loads
+with `libloading` and `libffi`, `native/solder-io/src/library.rs`, and vendor drivers such as `nicaiu.dll`) can write
+through a bad pointer, which ends the whole process with nothing to catch it, or hang in a call no thread can be taken
+out of. Facts that decide it:
+
+- [DT-080](#dt-080) §2 promised that a fault in a library ends only the I/O process, which is restarted, and the node
+  gives 1097. Since [DT-114](#dt-114) §8 put the wasmtime sessions in that same process, **that promise is not kept
+  today**: a crashing library ends every wasmtime Run with it. Putting the run service there too (option A) would
+  make it end every Run of every engine.
+- A library call that hangs can be ended only by ending its process. In a host of its own, Abort can do it; LabVIEW
+  cannot, and a crashing DLL takes all of LabVIEW down. For a bench left running for days this is the difference
+  between one Run failing and the bench stopping.
+- The globals store is one per process and shared by every Run ([DT-116](#dt-116) §4), and Solder's VISA keeps one
+  resource manager for every Run: the Runs and Solder's own native code belong in one process.
+- A library call already crosses a message port as copied bytes (`core/runtime/io-protocol.mjs`, `callLibrary`;
+  `engine-session.mjs` serves it over a `MessageChannel`), and nothing a library is given points into a module's
+  memory: another process makes that hop longer, not a new kind of boundary. The handle table of [DT-088](#dt-088) §4
+  lives where the libraries are loaded, so it moves with them and no handle crosses processes.
+
+**Decision.**
+
+1. **The run process.** Today's engine process (`editor/electron/io-process.mjs`, DT-065, DT-114 §8) becomes the run
+   process: the run service of §1, both engines (V8 runs there through `engine-session.mjs`, which can already run it),
+   and Solder's own native code (VISA, files, globals). DT-134 §1's "own process" is this one; no relay process is
+   added between the service and its engines.
+2. **The foreign library host.** The Call Library Function Node's libraries, the handle table and memory bridge of
+   DT-088 §4, and any vendor driver go to a separate process: a small **Rust executable**, not an Electron process, so
+   that the standalone Runtime of [DT-103](#dt-103) starts the same host. It is reached over the I/O port protocol. When
+   it dies, every Run waiting on it gets 1097 (DT-080 §2) and so does every later call of a Run that used a library
+   (what the library kept between calls is gone); the next call starts a new host; the other Runs and the editor go
+   on. Abort of a Run whose library call does not return ends the host, as the abort of last resort ends an engine.
+3. **One host shared by every library**, as LabVIEW loads every library into one process and some vendors' libraries
+   share state between them. A host per library (or an "isolate" setting per node) is added only when a real case asks
+   for it: with one host, a faulty library also takes down the state of every other one (a DAQmx task, say).
+4. **Two steps, in this order.** First the run process (this is what is left of stage b); then the library host, as a
+   plan step of its own, after the measurements below. The run process is still a single point of failure for Solder's
+   own code: the windows survive its end, say which Runs ended, and start a new one (stage c).
+
+**Timing in data acquisition** (reasoning, **unverified** until measured). The host adds one hop to each call of a
+foreign library, estimated at tens of microseconds. Hardware-timed acquisition reads many samples per call and its
+timing is the board's clock: not affected. Software-timed single-point reads already carry the operating system's
+jitter, about a millisecond on Windows: not affected in practice. Hardware-timed single-point control loops at 1 to
+10 kHz are the one sensitive case (100 µs a turn at 10 kHz); NI runs them on LabVIEW Real-Time or FPGA, not on desktop
+Windows, and Solder's own drivers in Rust ([DT-076](#dt-076)) live in the run process with no hop. Should it ever
+matter, the fix is a ring of shared memory between the two processes for the stream of samples, not the library back
+in the run process.
+
+**To measure** before step 2 is built: the round trip of a call to a trivial library in the same process and in
+another, with its jitter, on Windows and Linux; a DAQmx Read of 1000 samples in a loop through each layout; whether the
+`lvrt.dll` bridge of DT-088 §4 behaves the same in a second executable; how an Electron `utilityProcess` reports its
+end on Windows.
+
+**Open.** Callbacks from a library into the diagram and Interface to Data (DT-080 §6) need a way back across
+processes; whether LabVIEW users pass a raw pointer from one library to another (it works within one host, not across
+two) is not known.
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| A crashing library ends only the host; the calling Run gets 1097, the others go on | A library that dereferences null, called from two Runs | **Unverified** (not built) |
+| The extra hop costs tens of microseconds | The round-trip measurement above | **Unverified** |

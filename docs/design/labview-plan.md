@@ -721,8 +721,9 @@ one that may come from the architecture is diagnosed first, since later work bui
       *2026-12-18: (a) completed for modified VIs (reports/2026-12-18-window-close-labview-3.md: closing asks to save
       while the Run goes on; Exit asks Abort, then the save questions, and aborts nothing until they are answered).
       (b) the service built in `core/runtime/` (run-service, run-record, run-service-port; DT-134 "How it is built"),
-      24 tests on the virtual host, each bug put back and seen to fail. Left of (b): the process that hosts it and its
-      engine connections in Node.*
+      24 tests on the virtual host, each bug put back and seen to fail. Left of (b): the run process (DT-134's
+      amendment of 2026-12-18: today's engine process holds the service, both engines and Solder's own native code).
+      After 3b, a step of its own: foreign libraries in a Rust host process, once the round trip is measured.*
    4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
       debugger, the file requests), their JavaScript kept as the browser's host.
    5. Then 1b, the desktop build. A profile `threads: off` and its test come with the first web target.
