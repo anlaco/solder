@@ -63,7 +63,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
 | [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
-| [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it | Accepted · not implemented |
+| [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it | Accepted · partly built |
 
 ## The 34 Red decisions
 
@@ -7318,6 +7318,22 @@ first event, while a viewer attaches, after the end); an engine that dies; viewe
 the last holder leaving mid-Run (the Run aborted, the OVI unloaded) and a reference keeping it alive. Then the hand
 trial of the window cases on both engines, by a Mistral worker (decision 1 of `.claude/mistral/notes.md`).
 
+### How it is built (stage b, 2026-12-18)
+
+- `core/runtime/run-service.mjs`: the OVIs in memory by key, each with its holders, its viewers and one run client
+  (DT-126 §8) created at its first Run. `open(key, { onEvent })` holds an OVI and gives the operations of a Run and
+  `close()`; `inMemory()` lists them (Exit's list of running OVIs); `closeAll()` is Quit. Any viewer may run, abort,
+  answer or debug, not only the one that pressed Run; a second Run while one is in progress is refused.
+- `core/runtime/run-record.mjs`: what a viewer that attaches in mid-Run needs (indicators' last values, controls,
+  Property Node changes, charts' writes, the questions that wait, where the debugger holds it). It outlives the Run,
+  as a VI in memory keeps its indicators, and goes when the OVI leaves memory (reopened, it is idle with i = 0).
+- Besides the engine's messages a viewer gets `{ session }` first, `{ runStarted }` (the BroadcastChannel's
+  `ejecutando`), `{ answered: id }` (the first answer to a question wins; the others take it down) and
+  `{ controlesEscritos }` for a control another viewer changed.
+- `core/runtime/run-service-port.mjs`: one holder per message port, speaking DT-113 §1's messages plus
+  `{ orden: "close" }`; the port's own close lets go too, so a crashed window leaves no Run without an owner.
+- Not yet: the process that hosts the service and its engine connections in Node, and the windows as viewers (stage c).
+
 ### Alternatives not taken
 
 - The session in Electron's main process: one engine that blocks freezes every window of the application.
@@ -7329,7 +7345,10 @@ trial of the window cases on both engines, by a Mistral worker (decision 1 of `.
 
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
-| The last holder leaving aborts the Run; a reference keeps it alive with no window | Run-service tests on the virtual host | **Unverified** (not written) |
+| The last holder leaving aborts the Run; a reference keeps it alive with no window | `test/core/run-service.test.mjs` on the virtual host | Verified |
+| Every viewer sees the same events in the same order; one that attaches in mid-Run gets the Run as it stands | `test/core/run-service.test.mjs` | Verified |
+| An Abort in every gap (while the engine is created, after the end), an engine that dies or cannot start, Quit waits for every engine | `test/core/run-service.test.mjs` | Verified |
+| A window whose port closes without a word (a crash) lets go of its OVI | `test/core/run-service.test.mjs`, over a fake port | Verified; the Electron port's `close` event unverified |
 | No engine thread or process is left after a session ends | A thread count in the hand trial, as in the 2026-12-18 trial | **Unverified** |
 
 ### Open
