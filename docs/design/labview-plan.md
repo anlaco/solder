@@ -737,7 +737,13 @@ one that may come from the architecture is diagnosed first, since later work bui
       answer for the rest (`save-questions.mjs`, shared with Close All and Close Project, whose box now counts as
       LabVIEW's); a Cancel anywhere keeps every Run. Tried under Xvfb on both engines
       (`.claude/mistral/runs/2026-12-18-exit-trial/`). **(c3) done 2026-12-18; next: (d), the hand trial of window
-      cases on both engines.**
+      cases on both engines.** *(d) 2026-12-19:* tried by hand under Xvfb on both engines by three Mistral workers
+      (`.claude/mistral/runs/2026-12-19-dt134d-*`): closing on V8 as on wasmtime, two OVIs, a page reloaded and the
+      docked view switched in mid-Run, the run process killed (one warning, the next Run works), threads constant over
+      ten cycles (a pool per OVI in memory, not a leak), one chooser per Run, Exit on V8. Found and left open, the
+      developer's choice: a Run pressed on the Block Diagram draws its automatic error dialog in the Front Panel behind
+      it; LabVIEW to be measured first (DT-134, "(d)"). **(d) done 2026-12-19; 3b done but that open point. Stop for the
+      developer's recap before step 4.**
       After 3b, a step of its own: foreign libraries in a Rust host process, once the round trip is measured.*
    4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
       debugger, the file requests), their JavaScript kept as the browser's host.
