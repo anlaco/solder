@@ -742,12 +742,16 @@ one that may come from the architecture is diagnosed first, since later work bui
       docked view switched in mid-Run, the run process killed (one warning, the next Run works), threads constant over
       ten cycles (a pool per OVI in memory, not a leak), one chooser per Run, Exit on V8. Found and left open, the
       developer's choice: a Run pressed on the Block Diagram draws its automatic error dialog in the Front Panel behind
-      it; LabVIEW to be measured first (DT-134, "(d)"). **(d) done 2026-12-19; 3b done but that open point. Stop for the
-      developer's recap before step 4.**
+      it; LabVIEW to be measured first (DT-134, "(d)"). **(d) done 2026-12-19; 3b done but that open point.** Recap
+      given to the developer the same day.
       After 3b, a step of its own: foreign libraries in a Rust host process, once the round trip is measured.*
    4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
       debugger, the file requests), their JavaScript kept as the browser's host.
    5. Then 1b, the desktop build. A profile `threads: off` and its test come with the first web target.
+   ***Parked on 2026-12-19 by the developer** ("aparcamos el Rust, seguimos el orden de DT-105"): the foreign library
+   host in Rust and step 4, the bridged imports answered in Rust, wait; with them step 5, since 1b needs every import
+   answered in Rust. Work goes on with the first item not done in DT-105's order: phase 1, step 1, **stacked shift
+   registers**.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

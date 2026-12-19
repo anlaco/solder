@@ -7454,6 +7454,9 @@ with the files untouched, no question when nothing is modified or running, one d
 - Found in passing, not of DT-134: the editor's message boxes with no `buttons` show GTK's "Ok", where LabVIEW says
   "OK". **Unverified:** the window manager's X button (none under Xvfb); the Electron port's `close` event of a
   crashed page (a reload closes it cleanly).
+- After the recap (2026-12-19) the developer parked §3b's next steps, the foreign library host in Rust and the bridged
+  imports answered in Rust ("aparcamos el Rust, seguimos el orden de DT-105"); next is DT-105's first item not done,
+  phase 1 step 1, stacked shift registers (plan §3b).
 
 ### Alternatives not taken
 
