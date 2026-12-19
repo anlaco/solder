@@ -13,7 +13,6 @@ import { reorderToolbarHtml } from "../front-panel/cluster-reorder-view.mjs";
 import { hidesToolbarItem } from "./global-window.mjs";
 import { esHueco, nombreVeredicto, ultimo } from "../common/labview-inventory.mjs";
 import { PALETTE_FOOT_ENTRIES, PALETTE_TITLE_ENTRIES, paletteElements } from "../common/palette-elements.mjs";
-import { CODIGOS, explicar } from "../../../core/runtime/error-codes.mjs";
 
 /** The classes that make a Front Panel's canvas the root of its panel style (DT-058), whichever it is. */
 const panelStyleClasses = (panelStyle) => (panelStyle ? ` sd-panel sd-style-${panelStyle}` : "");
@@ -366,7 +365,6 @@ export function ventana(inv, nombre, estado, extra = {}) {
   ${extra.flotantes ?? ""}
   ${encima}
   ${estado.abierta ? explicacionFlotante(inv, estado.abierta) : ""}
-  ${extra.dialogo ? dialogoError(extra.dialogo) : ""}
 </div>`;
 }
 
@@ -592,42 +590,6 @@ function explicacionFlotante(inv, abierta) {
   const e = inv.resolver(abierta.id);
   if (!e) return "";
   return `<div class="explicacion" data-explicacion="${esc(abierta.id)}" style="left:${px(abierta.x)};top:${px(abierta.y)}">${explicacion(inv, e)}</div>`;
-}
-
-/**
- * The two error dialogs (DT-043), modal over the window that launched the OVI. `d`:
- * `{ id, pregunta, status, code, source }`.
- *
- * - `error-automatico` (automatic error handling, labview-captures/errores/44b-dialogo-x3.png):
- *   the red ✘ icon, the first line in bold, "Possible reason(s):" in bold, the text, the
- *   source detail, "Search ni.com for error" (greyed out: not yet) and the buttons Continue, the
- *   default one, and Stop.
- * - `dialogo-error` (Simple Error Handler): for a defined code it looks like the automatic one but has
- *   only Continue (labview-captures/reports/2026-10-15-seh-85.md); for an undefined code there is no
- *   icon and no bold, the text runs together, and the buttons are OK and "Why not found?" (greyed
- *   out: not yet; 102b-dialogo-x2.png).
- * The text is written by core/runtime/error-codes.mjs.
- */
-export function dialogoError(d) {
-  const t = explicar(d);
-  const definido = d.code in CODIGOS;
-  const razones = t.razones.map((r) => `<p>${esc(r)}</p>`).join(`<p class="separador-razones">${"=".repeat(26)}</p>`);
-  const detalle = t.detalle ? `<p>${esc(t.detalle)}</p>` : "";
-  const barra = `<div class="dialogo-barra"><span class="dialogo-icono-app">${G.ICONO_APP}</span><span class="dialogo-cerrar" aria-hidden="true">✕</span></div>`;
-  let cuerpo;
-  let pie;
-  const automatic = d.pregunta === "error-automatico";
-  if (automatic || definido) {
-    cuerpo = `<div class="dialogo-cabecera"><span class="dialogo-icono-error">${G.ICONO_ERROR}</span><strong>${esc(t.cabecera)}</strong></div><div class="dialogo-texto">${t.titulo ? `<p><strong>${esc(t.titulo)}</strong></p>` : ""}${razones}${detalle}</div>`;
-    // Continue answers the automatic dialog's question; for Simple Error Handler it is its OK.
-    const continueButton = `<button class="boton-dialogo defecto" data-boton="${automatic ? "continuar" : "ok"}" autofocus>Continue</button>`;
-    const stopButton = automatic ? `<button class="boton-dialogo" data-boton="parar">Stop</button>` : "";
-    pie = `<span class="dialogo-enlace hueco">Search ni.com for error</span><span class="dialogo-botones">${continueButton}${stopButton}</span>`;
-  } else {
-    cuerpo = `<div class="dialogo-texto"><p>${esc(t.cabecera)}</p>${razones}${detalle}</div>`;
-    pie = `<span class="dialogo-botones centrado"><button class="boton-dialogo defecto" data-boton="ok" autofocus>OK</button>${definido ? "" : `<button class="boton-dialogo hueco" disabled>Why not found?</button>`}</span>`;
-  }
-  return `<div class="modal-error" data-dialogo="${esc(d.id)}"><div class="dialogo-error ${d.pregunta}">${barra}<div class="dialogo-cuerpo">${cuerpo}</div><div class="dialogo-pie">${pie}</div></div></div>`;
 }
 
 /** Los ids del inventario pintados en un HTML, en orden. Para los tests. */

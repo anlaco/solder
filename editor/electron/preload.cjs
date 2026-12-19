@@ -39,6 +39,8 @@ contextBridge.exposeInMainWorld("solder", {
   fileDialogRun: (request) => ipcRenderer.invoke("run:file-dialog", request),
   /** A Run's confirmation `{ message, detail }`: whether OK was pressed. */
   confirmRun: (question) => ipcRenderer.invoke("run:confirm", question),
+  /** A Run's error dialog `{ id, pregunta, status, code, source }` (DT-137): the button pressed, or nothing if it went unanswered. */
+  errorDialogRun: (question) => ipcRenderer.invoke("run:error-dialog", question),
   /** The text of every OVI reached from this one, by absolute path: `{ texts, missing }`. */
   textosDeSubOVIs: (texto) => ipcRenderer.invoke("ovi:subovi-texts", texto),
   /** The same for the OVI at an absolute path, which is included. */
@@ -177,6 +179,12 @@ contextBridge.exposeInMainWorld("solder", {
     readDisk: () => ipcRenderer.invoke("project:read-disk"),
     /** Files changed (an OVI was saved, a watched folder changed): `callback()`, which reads the disk again. */
     onDiskChanged: (callback) => ipcRenderer.on("project:disk-changed", () => callback()),
+  },
+  /** The page of a Run's error dialog (DT-137): its question, the size it drew at, and the button pressed. */
+  runErrorDialog: {
+    question: () => ipcRenderer.invoke("error-dialog:question"),
+    shown: (size) => ipcRenderer.send("error-dialog:shown", size),
+    answer: (value) => ipcRenderer.send("error-dialog:answer", value),
   },
   /** Tools ▸ Options...: the Options dialog, over this window; `close` is what its OK and Cancel do at the end. */
   options: {

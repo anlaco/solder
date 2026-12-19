@@ -39,6 +39,7 @@ import { dialogOwner, hostWindowOf } from "./page-window.mjs";
 import { readWindowStyle, watchWindowStyle } from "./window-style.mjs";
 import { createInstrumentIoProcess } from "./instrument-io-process.mjs";
 import { createRunHolds } from "./run-holds.mjs";
+import { createRunErrorDialogs, electronDialogHost } from "./run-error-dialogs.ts";
 import { createGlobalMemory, keysInMemory } from "./global-memory.mjs";
 import { chosenFileOf, chosenFilesOf, confirmationBoxFor, confirmedBy, fileDialogFor, folderAfter, systemDialogFor } from "./file-dialog-options.mjs";
 import { UPDATE_BUTTONS, UPDATE_BUTTON_ANSWERS, checkForUpdatesAtStart, shouldCheckForUpdates } from "./update-check.mjs";
@@ -275,6 +276,10 @@ const panelStyles = createPanelStyleManager({
 });
 /** Tools ▸ Options (options-dialog.mjs). */
 const optionsDialog = createOptionsDialog({ BrowserWindow, ipcMain, backgroundColor: THEME.windowBackground.color, icon: APP_ICON, preload: path.join(HERE, "preload.cjs") });
+/** A Run's error dialogs, each a window of its own (run-error-dialogs.ts, DT-137). */
+const runErrorDialogs = createRunErrorDialogs(
+  electronDialogHost({ BrowserWindow, screen, hostOf: dialogOwner, icon: APP_ICON, backgroundColor: THEME.windowBackground.color, preload: path.join(HERE, "preload.cjs") }),
+);
 const layouts = createLayoutManager({
   preferences,
   backgroundColor: THEME.windowBackground.color,
@@ -1329,6 +1334,16 @@ function handleRequests() {
   });
   // A Run's confirmation (op 5, Delete with confirm): whether OK was pressed.
   ipcMain.handle("run:confirm", async (event, question) => confirmedBy(await dialog.showMessageBox(ownerOf(event), confirmationBoxFor(question))));
+  // A Run's error dialog (DT-043, DT-137): a window of its own over the OVI's windows; the button pressed, or nothing.
+  ipcMain.handle("run:error-dialog", (event, question) => {
+    const open = openOf(event);
+    if (!open) return null;
+    const windows = { panel: open.windows["front-panel"], diagram: open.windows["block-diagram"] };
+    return runErrorDialogs.ask(open.entry.id, question, windows);
+  });
+  ipcMain.handle("error-dialog:question", (event) => runErrorDialogs.questionOf(event.sender.id));
+  ipcMain.on("error-dialog:shown", (event, size) => runErrorDialogs.shown(event.sender.id, size));
+  ipcMain.on("error-dialog:answer", (event, value) => runErrorDialogs.answer(event.sender.id, value));
   // The text of every OVI that an OVI reaches, as it is in memory: an open subOVI with its unsaved edits (issue #20).
   ipcMain.handle("ovi:subovi-texts", (event, text) => {
     const entry = openOf(event).entry;
@@ -1468,6 +1483,8 @@ const runHolds = createRunHolds({
   onRunningChanged: (key) => {
     const open = openOVIs.get(key);
     if (open) setTitles(open);
+    // A Run that ended or was aborted asks nothing any more (DT-137).
+    if (!runHolds.isRunning(key)) runErrorDialogs.closeFor(key);
   },
 });
 

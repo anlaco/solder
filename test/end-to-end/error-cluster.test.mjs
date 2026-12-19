@@ -181,7 +181,7 @@ test("search and replace string lleva error in y error out y pasa el error", asy
 test("el cable de error es amarillo con trazos negros y borde oliva, la constante de error se edita y los dos diálogos salen calcados", async () => {
   const D = await import("../../editor/src/block-diagram/diagram-view.mjs");
   const ED = await import("../../editor/src/block-diagram/diagram-editing.mjs");
-  const V = await import("../../editor/src/window/window-view.mjs");
+  const V = await import("../../editor/src/run-error-dialog/error-dialog-view.ts");
   const { INV } = await import("../helpers.mjs");
   const ctx = D.contexto(CAT, D.glifosPorBloque(INV), ".");
   const v = vi([constante("k", err(false, 0, "")), clusterIndicador()], [["k.result", "r.value"]]);
@@ -210,7 +210,7 @@ test("el cable de error es amarillo con trazos negros y borde oliva, la constant
   assert.deepEqual(d.g.nodos.find((n) => n.id === k.id).config.value, { status: true, code: 42, source: "h\ni" });
   assert.equal(ED.editar(d, ctx, k.id, "status"), d, "el status no se escribe: se alterna");
   // El diálogo del manejo automático: icono, cabecera en negrita, razones, Continue y Stop.
-  const auto = V.dialogoError({ id: 1, pregunta: "error-automatico", status: true, code: 7, source: "Leer in VI<APPEND>\nC:\\x.txt" });
+  const auto = V.errorDialogHtml({ id: 1, pregunta: "error-automatico", status: true, code: 7, source: "Leer in VI<APPEND>\nC:\\x.txt" });
   assert.match(auto, /<strong>Error 7 occurred at Leer in VI<\/strong>/);
   assert.match(auto, /<strong>Possible reason\(s\):<\/strong>/);
   assert.match(auto, /C:\\x\.txt/);
@@ -218,19 +218,19 @@ test("el cable de error es amarillo con trazos negros y borde oliva, la constant
   assert.match(auto, /data-boton="parar"[^>]*>Stop</);
   assert.match(auto, /dialogo-icono-error/);
   // El de Simple Error Handler: sin icono ni negritas, con OK; «Why not found?» sólo en un código sin definir.
-  const simple = V.dialogoError({ id: 2, pregunta: "dialogo-error", status: true, code: 5000, source: "prueba" });
+  const simple = V.errorDialogHtml({ id: 2, pregunta: "dialogo-error", status: true, code: 5000, source: "prueba" });
   assert.doesNotMatch(simple, /dialogo-icono-error|<strong>/);
   assert.match(simple, /Error 5000 occurred at prueba/);
   assert.match(simple, /data-boton="ok"[^>]*>OK</);
   assert.match(simple, /Why not found\?/);
-  assert.doesNotMatch(V.dialogoError({ id: 3, pregunta: "dialogo-error", status: true, code: 7, source: "x" }), /Why not found/);
+  assert.doesNotMatch(V.errorDialogHtml({ id: 3, pregunta: "dialogo-error", status: true, code: 7, source: "x" }), /Why not found/);
 });
 
 test("Simple Error Handler shows a defined code as LabVIEW does: the automatic dialog's look with Continue alone", async () => {
-  const V = await import("../../editor/src/window/window-view.mjs");
+  const V = await import("../../editor/src/run-error-dialog/error-dialog-view.ts");
   // labview-captures/reports/2026-10-15-seh-85.md: Instrument Protocol with FOO.
   const source = "Scan From String (arg 1) in Parse Reply.sdg->Instrument Protocol.sdg";
-  const dialog = V.dialogoError({ id: 4, pregunta: "dialogo-error", status: true, code: 85, source });
+  const dialog = V.errorDialogHtml({ id: 4, pregunta: "dialogo-error", status: true, code: 85, source });
   assert.match(dialog, /dialogo-icono-error/);
   assert.match(dialog, /<strong>Error 85 occurred at Scan From String \(arg 1\) in Parse Reply\.sdg-&gt;Instrument Protocol\.sdg<\/strong>/);
   assert.match(dialog, /<strong>Possible reason\(s\):<\/strong>/);

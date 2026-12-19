@@ -608,6 +608,10 @@ svg { display: block; overflow: visible; }
 .boton-dialogo { min-width: 70px; height: 22px; padding: 0 10px; font: inherit; color: var(--text); background: var(--button-background); border: 1px solid var(--button-border); border-radius: 3px; cursor: default; }
 .boton-dialogo.defecto { border: 1px solid var(--button-default-border); outline: 1px dotted var(--button-focus-outline); outline-offset: -3px; }
 .boton-dialogo.hueco { color: var(--dialog-disabled-text); font-style: italic; }
+/* A Run's error dialog in its own window (DT-137): the system draws the frame, the page only what is inside it. */
+body.run-error-dialog { margin: 0; background: var(--dialog-background); overflow: hidden; }
+/* 332 px: the client width of LabVIEW's dialog, 348 px with its frame (reports/2026-12-19-error-dialog-window.md). */
+body.run-error-dialog .dialogo-error { width: 332px; max-width: none; max-height: none; border: none; box-shadow: none; }
 
 /* La constante de array: el índice y la caja de sus elementos (array/constante-array.png). */
 .constante-array { position: absolute; left: 0; top: 0; font-size: var(--fuente); line-height: 1; }

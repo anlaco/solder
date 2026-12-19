@@ -66,6 +66,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own | Accepted · partly built |
 | [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Accepted · infrastructure built |
 | [136](#dt-136) | The next work, in order: the hidden dialog of 0.17 (0.17.1), DT-135's step 4.3, the bridges to JavaScript removed (§3b's parked Rust steps), the Event Structure (phase 2, step 2) brought forward in two stages, then the Application Builder's basics (1b) | Accepted · not started |
+| [137](#dt-137) | A Run's error dialogs are windows of their own, opened by the main process over the OVI's windows as LabVIEW's: centred on the work area, modal; the automatic one brings the Block Diagram forward | Accepted · built |
 
 ## The 34 Red decisions
 
@@ -1286,6 +1287,8 @@ nobody wires it.**
   developer. Replaces levels 1 and 2 of DT-029 and §8 of spec/04.
 - **Based on:** [DT-042](#dt-042) (clusters in memory) and what was measured in
   LabVIEW 2026 Q3, [`../reference/labview-errors.md`](../reference/labview-errors.md).
+- **Amended by** [DT-137](#dt-137) (2026-12-19): the error dialogs are windows of their own, opened by the main
+  process over the OVI's windows, no longer drawn in the page.
 
 ### Decision
 
@@ -7455,7 +7458,8 @@ with the files untouched, no question when nothing is modified or running, one d
   only the Front Panel answers (stage c §3); with the Block Diagram in front the user sees no dialog and the Run looks
   hung until the Front Panel is raised. Before (c1) the window that pressed Run drew it. The developer's choice
   (2026-12-19): measure first what LabVIEW does (whether the panel comes forward, where its dialog appears) and decide
-  then. The system dialogs (file chooser, save questions) are windows of their own and are seen.
+  then. The system dialogs (file chooser, save questions) are windows of their own and are seen. *Fixed by [DT-137](#dt-137) the same day:
+  the dialog is a window of its own and the automatic one brings the Block Diagram forward, as LabVIEW does.*
 - Found in passing, not of DT-134: the editor's message boxes with no `buttons` show GTK's "Ok", where LabVIEW says
   "OK". **Unverified:** the window manager's X button (none under Xvfb); the Electron port's `close` event of a
   crashed page (a reload closes it cleanly).
@@ -7735,3 +7739,66 @@ something new ([DT-129](#dt-129)).**
 | Claim | What fails when it breaks | Status |
 |---|---|---|
 | The order is followed | The plan's §3b marks each step done in this order | Not checkable by a test; read at each step |
+
+## DT-137
+
+**A Run's error dialogs (the automatic one and Simple Error Handler's) are windows of their own, opened by the main
+process over the OVI's windows, as LabVIEW's are: centred on the work area, modal over the OVI's windows; the
+automatic one brings the Block Diagram forward first. The Front Panel still hears the question and passes the answer
+back to the Run.**
+
+- **Status:** Accepted on 2026-12-19 by the developer ("sí, ventana propia con su DT"), on the main session's proposal
+  of the same day, against a patch that drew the dialog in the Block Diagram's page. Amends [DT-043](#dt-043) §3 (where
+  the dialog is drawn) and closes what [DT-134](#dt-134) left found and not fixed after stage (d). Step 1 of
+  [DT-136](#dt-136); released in 0.17.1-beta.
+- **Why:** 0.17.0-beta drew the dialog as HTML inside the Front Panel's page, the one window that answers a Run's
+  questions since DT-134 stage c §3. A Run pressed on the Block Diagram then waited on a dialog hidden behind it and
+  looked hung. Measured in LabVIEW on 2026-12-19 (labview-captures/reports/2026-12-19-error-dialog-window.md, by window
+  enumeration): the dialog is a top-level window of its own (class `LVDChild`, empty title, the program's icon and ×),
+  owned by the application's hidden frame like the VI's windows, not topmost; centred on the work area (rect
+  466,254,814,499 on a 1280 × 752 work area); modal (clicks on the Front Panel and the Block Diagram are refused). The
+  automatic dialog raises the Block Diagram above the Front Panel, even when Run was pressed on the panel, and the
+  Block Diagram stays in front after Continue or Stop; a minimized Front Panel stays minimized. Simple Error Handler's
+  dialog is the same kind of window but raises nothing.
+- **The pattern:** the one a Run's file dialogs and confirmations already follow ([DT-067](#dt-067)): the page that
+  answers for the Run asks the main process, which owns the windows, and passes the answer back. Drawing it in a page
+  ties a window-manager matter (which window is on top, what is modal) to one page; any page could be hidden or
+  docked behind another. Considered and not taken: drawing it in the Block Diagram's page as a patch (not a window,
+  not centred on the screen, not modal over the other window); the main process as a viewer of each Run, hearing the
+  questions itself instead of the Front Panel. That is the shape a Run with no window at all will need (the Solder
+  Runtime, [DT-103](#dt-103)); when it comes, every question of the Run moves there together, file dialogs included,
+  not this one alone.
+
+### Decision
+
+1. **A window of its own.** `editor/electron/run-error-dialogs.ts` opens `run-error-dialog.html` in a `BrowserWindow`
+   with the system's frame and no title, not resizable, modal over its parent. The page draws the dialog
+   (`editor/src/run-error-dialog/error-dialog-view.ts`, the HTML that was `window-view.mjs`'s `dialogoError`, without
+   the title bar it drew for itself) and tells the main process the size it drew at; the window takes that content
+   size, is centred on the work area of the screen its parent is on, and only then shows.
+2. **What comes forward.** The automatic dialog shows and focuses the Block Diagram first when it is open (not closed,
+   which hides it, and not minimized; docked, its tab is shown even when the Front Panel's was in front, as a window
+   behind is raised) and is modal over it; Simple Error Handler's is over the OVI's window that has the focus, else the Front
+   Panel. The OVI's other window is disabled while the dialog is up (an Electron modal window blocks only its parent);
+   docked, both pages share the dock, which the modal window already blocks. After the answer its parent has the
+   focus, so the Block Diagram stays in front after the automatic dialog.
+3. **The answer.** The Front Panel hears the question as before (DT-134 stage c §3), asks the main process
+   (`run:error-dialog`) and gives the button pressed to the Run. Enter presses the button with the focus, the default
+   one at first. One dialog at a time per OVI: a second question waits for the first. The same question asked again
+   (a Front Panel reloaded in mid-Run hears the pending questions again) gets the window already open. When the Run
+   ends or is aborted (the run service says the OVI stopped), its dialogs close unanswered.
+4. **Closing it.** The title-bar × is enabled; closing the window (×, Esc, Alt+F4) answers Stop for the automatic
+   dialog and Continue for Simple Error Handler's (measured the same day: "Closing it" in the report). The page's
+   client area is 332 px wide, LabVIEW's (348 with its frame); the height follows the text.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| The automatic dialog raises the Block Diagram, is modal over both windows, centred on the work area, and leaves the Block Diagram focused | `test/editor/run-error-dialogs.test.mjs` (shown failing with the raise and the disabling removed) | Tested |
+| Simple Error Handler's raises nothing | the same file | Tested |
+| One dialog at a time per OVI; a repeated question reuses the window; a Run that ended closes it unanswered | the same file | Tested |
+| Closing it answers Stop (automatic) or Continue (Simple Error Handler) | the same file | Tested |
+| The dialog's text and buttons | `test/end-to-end/error-cluster.test.mjs` | Tested |
+| The window on screen, on both engines, floating and docked | hand trial under Xvfb, `.claude/mistral/runs/2026-12-19-dt137-*` | Tried by hand on 2026-12-19 |
+| Multi-monitor placement (the parent's screen; LabVIEW's unmeasured), a hidden or closed Block Diagram, the other OVIs' windows while it is up | — | Unverified |

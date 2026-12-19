@@ -9,6 +9,12 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- **Fixed:** a Run pressed on the Block Diagram that stopped on an error showed its error dialog inside the Front Panel,
+  hidden behind the diagram, so the Run looked hung. The error dialogs (automatic error handling and Simple Error
+  Handler) are now windows of their own, as in LabVIEW (DT-137): centred on the screen, modal over the OVI's windows;
+  the automatic one brings the Block Diagram forward. Closing one with its ×, Esc or Alt+F4 answers Stop for the
+  automatic dialog and Continue for Simple Error Handler's, as LabVIEW does.
+
 ## 0.17.0-beta — 2026-12-19
 
 - A release that nobody has chosen a panel style for opens in **Solder** again: Gummy's run as the default, the joke of

@@ -128,6 +128,11 @@ export class PageWindow extends EventEmitter {
     this.view.webContents.focus();
   }
 
+  /** Whether it is open: shown in its window or as a tab, even behind another page; false once hidden or closed. */
+  isShown() {
+    return this.wanted;
+  }
+
   isVisible() {
     return this.dock ? this.dock.isOnScreen(this) : this.frame.isVisible();
   }

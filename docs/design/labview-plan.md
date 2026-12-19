@@ -323,6 +323,15 @@ order:**
 
 1. **The dialog shown behind the Block Diagram**, released in 0.17.0-beta (phase 0's step 3b, "(d)"): measure which
    window LabVIEW brings forward, fix it with a test, release 0.17.1-beta.
+   *2026-12-19: measured (labview-captures/reports/2026-12-19-error-dialog-window.md: the dialog is a window of its
+   own, centred on the work area, modal; the automatic one raises the Block Diagram; closing it is Stop, or Continue
+   for Simple Error Handler) and built as [DT-137](05-decisions.md#dt-137) (`editor/electron/run-error-dialogs.ts`,
+   `editor/src/run-error-dialog/`), tests in `test/editor/run-error-dialogs.test.mjs`, shown failing with the raise,
+   the disabling and the closing answer removed. Tried under Xvfb on both engines, floating and docked, by three Mistral
+   workers (`.claude/mistral/runs/2026-12-19-dt137-*`), which found two faults fixed the same day: a docked Block
+   Diagram tab behind the panel's was not raised, and a dialog that followed Simple Error Handler's opened before its
+   window closed and was left below the panel. **Step 1 done 2026-12-19 but the release**: 0.17.1-beta when the
+   developer asks.*
 2. **DT-135 step 4.3**, `core/compiler` to TypeScript ("TypeScript, erasable, with no build" in §4). No feature touches
    `core/compiler` meanwhile.
 3. **The bridges removed** (phase 0, the steps after 3b and step 4, unparked; "primero quitamos los puentes"): foreign

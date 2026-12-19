@@ -712,10 +712,7 @@ function runStarted() {
 
 /** The Run's questions, which only the Front Panel answers (DT-134 stage c §3). */
 function askedByRun(data) {
-  if (data.dialogo) {
-    dialogoError = data.dialogo;
-    pintar();
-  }
+  if (data.dialogo) answerErrorDialog(data.dialogo);
   if (data.archivo) answerFileDialog(data.archivo);
   if (data.panel) answerWorkerPanelRequest(data.panel);
 }
@@ -729,10 +726,6 @@ function alMensaje(data) {
   if (data.debug) applyDebugEvent(data.debug);
   if (data.soltar) soltarLatch(data.soltar);
   if (answersRun) askedByRun(data);
-  if ("answered" in data && dialogoError?.id === data.answered) {
-    dialogoError = null;
-    pintar();
-  }
   for (const [nodo, valor] of Object.entries(data.controlesEscritos ?? {})) setControlFromRun(nodo, valor);
   if (data.fin) acabar(data);
 }
@@ -748,21 +741,18 @@ async function answerFileDialog({ id, kind, request }) {
 }
 
 /**
- * The error dialog that waits for the user (DT-043), on the Front Panel: the engine has stopped the OVI in the import
- * and goes on once it is answered. Without an answer, the OVI waits.
+ * The error dialog that waits for the user (DT-043): a window of its own, opened by the main process over the OVI's
+ * windows (DT-137), as a Run's file dialogs are. The engine has stopped the OVI in the import and goes on once it is
+ * answered; a dialog that went away unanswered (the Run ended) answers nothing, and the service drops a late answer.
  */
-let dialogoError = null;
-function responderDialogo(valor) {
-  if (!dialogoError || !run) return;
-  run.answer(dialogoError.id, valor);
-  dialogoError = null;
-  pintar();
+async function answerErrorDialog(question) {
+  const answer = await window.solder.errorDialogRun(question);
+  if (answer !== null && answer !== undefined) run?.answer(question.id, answer);
 }
 
 /** The OVI ended, by itself, with an error or aborted: both windows edit again; the Front Panel says why it failed. */
 function acabar(data) {
   if (!ejecutando || reservado) return;
-  dialogoError = null;
   if (answersRun) window.solder?.runState?.(null);
   modoRun(false);
   if (data.error && answersRun) window.solder?.avisar("The OVI stopped with an error.", data.error);
@@ -1889,7 +1879,7 @@ function pintar({ chromeChanged = true } = {}) {
   const charts = GS.reconciledCharts(pan.charts, grafo(), resueltos);
   if (charts !== pan.charts) pan = { ...pan, charts };
   const floating = floatingWindows();
-  const extra = { toolbar: toolbarButtons(), resaltando: debug.highlight.on && ejecutando, flotantes: floating.windows, runRoto: !Gr.ejecutable(grafo(), cat, resueltos) || hierarchyProblems().length > 0, ejecutando, conAvisos: !ejecutando && EL.showsWarningButton(warningRows(), errorList.showWarnings), dialogo: dialogoError, numeroOVI: oviInfo.untitledNumber ?? undefined, global: globalCorner, applicationInstance: projectInstance ?? undefined, controlTypeLabel: esEditorControl ? KIND_TITLES[controlKind] : undefined, propiedades: (propiedades ? VP.view(inv, propiedades) : "") + dibujarDialogoModal() };
+  const extra = { toolbar: toolbarButtons(), resaltando: debug.highlight.on && ejecutando, flotantes: floating.windows, runRoto: !Gr.ejecutable(grafo(), cat, resueltos) || hierarchyProblems().length > 0, ejecutando, conAvisos: !ejecutando && EL.showsWarningButton(warningRows(), errorList.showWarnings), numeroOVI: oviInfo.untitledNumber ?? undefined, global: globalCorner, applicationInstance: projectInstance ?? undefined, controlTypeLabel: esEditorControl ? KIND_TITLES[controlKind] : undefined, propiedades: (propiedades ? VP.view(inv, propiedades) : "") + dibujarDialogoModal() };
   if (conDiagrama) {
     extra.lienzo = D.contenido({ ...dia, debug: DV.canvasView(debug, dia.g, ejecutando) }, ctx, resueltos) + DV.overlay(debug, dia.g, ctx, resueltos, { now: Date.now(), separator: separador, running: ejecutando, pausedAt: debug.run.paused, errorFocus });
     extra.encima = (dia.menu ? D.menuContextual(inv, dia.menu, ED.marcados(dia, ctx), medirMenu, DV.mergeVariants(ED.variantes(dia, ctx, inv), DV.menuVariants(debug, dia.g, resueltos, dia.menu)), windowSize()) : "") + floating.popup;
@@ -2194,8 +2184,6 @@ addEventListener("mousedown", (ev) => {
     // The frame of Show Error stays until something is clicked on the diagram (unverified how LabVIEW clears it).
     if (errorFocus && ev.target.closest(".lienzo")) errorFocus = null;
   }
-  // An error dialog is modal: only its buttons answer.
-  if (document.querySelector(".modal-error")) return;
   // OVI Properties is modal too: its buttons answer to the click event.
   if (propiedades && !estado.menuBarra) return;
   // Con un menú de la barra abierto, pulsar fuera de él y de los títulos lo cierra.
@@ -2672,9 +2660,6 @@ addEventListener("click", (ev) => {
   if (conDiagrama && clickFloating(ev)) return;
   // The Edit menu is greyed while a cluster is reordered.
   if (ev.target.closest(".menu.desactivado")) return;
-  const boton = ev.target.closest(".modal-error .boton-dialogo:not([disabled])");
-  if (boton) return responderDialogo(boton.dataset.boton);
-  if (ev.target.closest(".modal-error")) return;
   if (ev.target.closest(".explicacion")) return;
   if (propiedades && !ev.target.closest(".menu-contextual")) return conExplicacionCerrada(() => clicPropiedades(ev));
   const enDialogo = dialogoModal();
@@ -2788,11 +2773,6 @@ addEventListener("contextmenu", (ev) => {
 
 addEventListener("keydown", (ev) => {
   const ctrl = ev.ctrlKey || ev.metaKey;
-  // Con un diálogo de error abierto, Intro pulsa su botón de fábrica.
-  if (dialogoError) {
-    if (ev.key === "Enter") responderDialogo(dialogoError.pregunta === "error-automatico" ? "continuar" : "ok");
-    return ev.preventDefault();
-  }
   // OVI Properties: Esc cancels (or closes what is open over it) and Enter accepts.
   if (propiedades) {
     ev.preventDefault();
