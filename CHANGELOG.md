@@ -9,6 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.17.0-beta — 2026-12-19
+
 - A release that nobody has chosen a panel style for opens in **Solder** again: Gummy's run as the default, the joke of
   0.16, ends (DT-058 §6). Gummy stays in Tools ▸ Options, and a style chosen there is always kept.
 - An enum wired to Split Number or Join Numbers no longer throws an error each time the diagram works out its types: the
