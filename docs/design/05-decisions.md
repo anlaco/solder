@@ -5916,7 +5916,9 @@ memory belongs to wasmtime; JavaScript sees it directly in Node and through call
 - **Status:** Accepted on 2026-11-28 by the developer ("si no afecta al rendimiento me parece bien el Acceso por
   llamadas"; "hay que asegurar poder compilar todo a un solo release con .exe .deb y appimage como ahora"; "dale me
   parece bien" to the engine process being the I/O process, one addon, and this DT). It details stage 0 of
-  [DT-113](#dt-113) and builds on [DT-063](#dt-063) §8–11 and [DT-065](#dt-065).
+  [DT-113](#dt-113) and builds on [DT-063](#dt-063) §8–11 and [DT-065](#dt-065). **Amended on 2026-12-19** by the
+  developer ("Sí, añádela"): §1 says how the pinned wasmtime and the Rust toolchain are kept patched, after 48.0.0 had
+  gone four months without twelve patch releases of its LTS, one of them for a critical fault in Cranelift.
 
 ### What was tried first (2026-11-28, a throwaway addon in the scratchpad)
 
@@ -5943,6 +5945,19 @@ memory belongs to wasmtime; JavaScript sees it directly in Node and through call
    `native/solder-io-node` links it and exposes it to Node next to VISA, files and the Call Library Function Node:
    one `.node` per platform, so the release still packs one addon (Linux built here, Windows in the virtual machine,
    `requireReleaseAddons` failing when one is missing or lacks the engine). wasmtime is pinned to an exact LTS version.
+   *Amended 2026-12-19:* an exact pin says which release is built, not that it stays the right one, so it is kept
+   patched as [DT-133](#dt-133) keeps Electron:
+   - **Patches every release.** Every Solder release, MINOR or PATCH, moves the pin of both crates to the latest patch
+     of the LTS in use (`=48.0.N`) and runs `cargo update` for the other crates; a patch that breaks a test is reverted
+     to the previous one, and the release says so. A wasmtime security advisory rated high or critical that touches
+     what Solder uses (Cranelift, threads, shared memory; not WASI, components or Winch) is a serious fix
+     ([DT-057](#dt-057) §7): it goes out at once, without waiting for a release.
+   - **The LTS.** Kept while wasmtime supports it (every twelfth release, for 24 months: 48 until about August 2028).
+     Before it falls out of support it jumps to the newest LTS, skipping the releases between; the jump is a feature
+     ([DT-062](#dt-062)), in a MINOR, after the whole suite passes on both engines.
+   - **The Rust toolchain** (`rust-toolchain.toml`), which Rust patches only in its newest stable release, moves to the
+     newest stable one at least two weeks old in every release, and never below the `rust-version` the LTS in use asks
+     for (1.95 for 48). The CHANGELOG names wasmtime's version and Rust's whenever they change.
 2. **Control passes on one thread.** The JavaScript thread that today instantiates the module (the coordinator, each
    pool worker) asks the addon instead; wasmtime runs on that thread and a bridged import calls its JavaScript
    function synchronously, inside the same native call. No thread hop and no threadsafe function. The pool keeps its
@@ -6045,6 +6060,7 @@ the addon for an external buffer, which Electron refuses (reports/2026-12-09-eng
 | The editor's path is tested where external buffers are refused (amendment of 2026-12-09) | `npm test`'s third pass runs under Electron's binary as Node, the probe choosing calls (`CallsMemory`) | **Verified** (2026-12-09: 930 pass, the 5 buffer cases of the contract skipped there). The old "by calls" pass in Node had not seen the second-Run failure |
 | The three memories keep one contract: grow, past the old end, a snapshot restored, another thread's growth, the maximum | `test/native/memory-contract.test.mjs`; a planted call for a buffer in the calls access fails four of its cases | **Verified** |
 | Every Run after the first of a loaded OVI gives what the first gives | `test/core/second-run.test.mjs` (a memory the first Run grew); `compiler-properties` runs each placement's panels as successive Runs; a restore shifted by 8 bytes fails it | **Verified** |
+| The pinned wasmtime is its LTS's latest patch, and Rust a recent stable one, at each release (amendment of 2026-12-19) | — (a step of the release, in the main session's local `CLAUDE.md`, not a test: patches come out by date) | **Unverified**; 48.0.12 and its advisories checked by hand on 2026-12-19 |
 | The editor runs on wasmtime by default, V8 asked for with `--engine=v8` | `test/editor/run-engine.test.mjs` (fails with the old default); tried under Xvfb (reports/2026-12-09-engine-editor-try-2.md, -3.md) | **Verified** |
 
 ## DT-115
