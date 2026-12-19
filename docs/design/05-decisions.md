@@ -2077,8 +2077,8 @@ in that order, through companion `.css` files.**
    - **Order:** `SOLDER_PANEL_STYLE` (development) > the preference > the default.
    - **Featured style:** now and then a release shows a sample style to whoever has not chosen one, as a joke that shows
      what styles can do, for one release or a few; then the default goes back to Solder. `FEATURED_PANEL_STYLE` in
-     `front-panel/panel-style.mjs` names it (null when no joke is on). The first is Gummy, from 0.16. A chosen style is
-     always kept, so the joke never overrides anyone.
+     `front-panel/panel-style.mjs` names it (null when no joke is on). The first was Gummy, in 0.16 only; 0.17 is back
+     to Solder. A chosen style is always kept, so the joke never overrides anyone.
 7. **First the editor and window levels.** The project level waits for projects (`.sdproj`) and the executable for
    the application builder; this decision already fixes how they will take part.
 8. **The look follows the pattern of the mockup**: a quiet base with color only for meaning, depth on what is
