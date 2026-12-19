@@ -957,7 +957,7 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
       const v = vars[t.num] ?? DBL;
       return t.flotante && esEntero(v) ? DBL : v;
     }
-    // Las funciones que parten o juntan números: la mitad o el doble de bits, sin signo. Un enum cuenta como su U16.
+    // The functions that split or join numbers: half or double the bits, unsigned. An enum counts as its U16.
     if ("mitad" in t || "doble" in t) {
       const v = vars[(t as Partial<HalfPattern & DoublePattern>).mitad ?? (t as DoublePattern).doble];
       if (!esNumerico(v)) return undefined;

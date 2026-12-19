@@ -12,7 +12,7 @@ import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as V from "../../editor/src/window/window-view.mjs";
 import { ORNAMENT_CLASSES, PLAIN_KINDS } from "../../editor/src/front-panel/html-controls.mjs";
 import { OLD_SCHOOL_ART_DIRECTORY, oldSchoolArt, themeTokensOf } from "../../editor/src/panel-styles/old-school-art.mjs";
-import { FEATURED_PANEL_STYLE, PANEL_STYLES, defaultPanelStyle, isPanelStyle, panelStyleFromQuery, panelStyleToShow } from "../../editor/src/front-panel/panel-style.mjs";
+import { FEATURED_PANEL_STYLE, PANEL_STYLES, defaultPanelStyle, panelStyleFromQuery, panelStyleToShow } from "../../editor/src/front-panel/panel-style.mjs";
 import { CAT, INV } from "../helpers.mjs";
 
 const PANEL_STYLES_DIRECTORY = new URL("../../editor/src/panel-styles/", import.meta.url);
@@ -70,9 +70,9 @@ function htmlRoots(html) {
 
 test("development starts in Old School, and a release in the featured style, or Solder when no joke is on", () => {
   assert.equal(panelStyleToShow({ isPackaged: false }), "old-school");
-  assert.equal(panelStyleToShow({ isPackaged: true }), FEATURED_PANEL_STYLE ?? "solder");
-  assert.equal(FEATURED_PANEL_STYLE, "gummy", "the joke of 0.16: Gummy (DT-058, amended on 2026-12-10)");
-  assert.ok(isPanelStyle(FEATURED_PANEL_STYLE), "the featured style is one of the styles");
+  assert.equal(FEATURED_PANEL_STYLE, null, "Gummy was the joke of 0.16 only; from 0.17 no joke is on (DT-058, amended on 2026-12-10)");
+  assert.equal(panelStyleToShow({ isPackaged: true }), "solder");
+  assert.equal(defaultPanelStyle(true), "solder");
 });
 
 test("a style chosen in Options wins over the default, and SOLDER_PANEL_STYLE over both", () => {

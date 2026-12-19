@@ -2077,8 +2077,8 @@ in that order, through companion `.css` files.**
    - **Order:** `SOLDER_PANEL_STYLE` (development) > the preference > the default.
    - **Featured style:** now and then a release shows a sample style to whoever has not chosen one, as a joke that shows
      what styles can do, for one release or a few; then the default goes back to Solder. `FEATURED_PANEL_STYLE` in
-     `front-panel/panel-style.mjs` names it (null when no joke is on). The first is Gummy, from 0.16. A chosen style is
-     always kept, so the joke never overrides anyone.
+     `front-panel/panel-style.mjs` names it (null when no joke is on). The first was Gummy, in 0.16 only; 0.17 is back
+     to Solder. A chosen style is always kept, so the joke never overrides anyone.
 7. **First the editor and window levels.** The project level waits for projects (`.sdproj`) and the executable for
    the application builder; this decision already fixes how they will take part.
 8. **The look follows the pattern of the mockup**: a quiet base with color only for meaning, depth on what is
@@ -7426,6 +7426,35 @@ only the running OVIs listed, the Run going on behind it, Cancel, Quit then the 
 dialog for two OVIs (the box checked, N = 2, the list), unchecked then Cancel on the second, Don't Save - All quitting
 with the files untouched, no question when nothing is modified or running, one dialog for a repeated Ctrl+Q.
 
+(d) tried by hand on 2026-12-19, under Xvfb on both engines, by three Mistral workers
+(`.claude/mistral/runs/2026-12-19-dt134d-{v8-windows,attach-kill-threads,wasmtime-dialog-exit}/`):
+- (c2)'s cases on V8, as on wasmtime: the titles while running ("A.ovi" in the window and the Window menu, back after
+  STOP), the Block Diagram closed and shown again in Run mode, a modified running OVI's close (the save question with
+  the Run going on behind it; Cancel keeps both; Don't Save closes both, ends the Run, the file's hash unchanged), an
+  unmodified close with no question. Two OVIs running on both engines: closing one ends only its Run, its session's
+  threads go (104 → 75 on wasmtime, 76 → 47 on V8), the other runs on.
+- A window attached in mid-Run: a reload of either page (CDP `Page.reload`) and the docked view switched on and off
+  while it runs; after each the windows show the same Run and Abort or STOP from them ends it, on both engines.
+- The run process killed (`kill -9`) in mid-Run: one warning ("The OVI stopped with an error." / "The process that
+  runs OVIs ended."), both windows out of Run mode, a new run process started; the next Run and a newly opened OVI
+  run, on both engines.
+- Threads over ten open/run/close cycles per engine (STOP then close, and close while running): constant (74 ↔ 103
+  on wasmtime, 47 ↔ 76 on V8). The ~29 extra threads are the `WorkerThread`s of one OVI's engine session, made at its
+  first Run, kept while the OVI is in memory (STOP or Abort leaves them) and gone when it leaves: a pool per OVI in
+  memory, not a leak. The "28 threads left after an OVI left memory" of (c1)'s trial did not reproduce.
+- A Run's file dialog (Open/Create/Replace File unwired, on both engines): one chooser, from either window.
+- File ▸ Exit on V8 with A running and modified and B running: "Abort Running OVIs" lists both; Cancel keeps both
+  Runs; Quit then the save question for A only; its Cancel keeps everything; Don't Save quits with the files untouched.
+- **Found, not fixed:** a Run pressed on the Block Diagram that asks the user something drawn in the page (the
+  automatic error dialog, DT-043 §3: error 43 after the chooser's Cancel) draws it in the Front Panel's page, since
+  only the Front Panel answers (stage c §3); with the Block Diagram in front the user sees no dialog and the Run looks
+  hung until the Front Panel is raised. Before (c1) the window that pressed Run drew it. The developer's choice
+  (2026-12-19): measure first what LabVIEW does (whether the panel comes forward, where its dialog appears) and decide
+  then. The system dialogs (file chooser, save questions) are windows of their own and are seen.
+- Found in passing, not of DT-134: the editor's message boxes with no `buttons` show GTK's "Ok", where LabVIEW says
+  "OK". **Unverified:** the window manager's X button (none under Xvfb); the Electron port's `close` event of a
+  crashed page (a reload closes it cleanly).
+
 ### Alternatives not taken
 
 - The session in Electron's main process: one engine that blocks freezes every window of the application.
@@ -7441,8 +7470,9 @@ with the files untouched, no question when nothing is modified or running, one d
 | Every viewer sees the same events in the same order; one that attaches in mid-Run gets the Run as it stands | `test/core/run-service.test.mjs` | Verified |
 | An Abort in every gap (while the engine is created, after the end), an engine that dies or cannot start, Quit waits for every engine | `test/core/run-service.test.mjs` | Verified |
 | A window whose port closes without a word (a crash) lets go of its OVI | `test/core/run-service.test.mjs`, over a fake port | Verified; the Electron port's `close` event unverified |
-| No engine thread or process is left after a session ends | `test/end-to-end/run-host.test.mjs` counts the session threads on both engines (Node); a thread count in the hand trial of stage (d) for Electron | Verified under Node; **unverified** in Electron |
+| No engine thread or process is left after a session ends | `test/end-to-end/run-host.test.mjs` counts the session threads on both engines (Node); thread counts over ten cycles per engine in stage (d)'s hand trial (Electron) | Verified under Node; measured by hand in Electron on 2026-12-19 (constant) |
 | A real Run on V8 and on wasmtime: two windows see it, the last one closing aborts it, a reference keeps it going | `test/end-to-end/run-host.test.mjs` | Verified |
+| The window cases in the editor (closing, two OVIs, a page reloaded or the docked view switched in mid-Run, the run process killed, Exit) on both engines | stage (d)'s hand trial, `.claude/mistral/runs/2026-12-19-dt134d-*` | Measured by hand on 2026-12-19; a Block Diagram's Run's in-page dialog hidden in the Front Panel: **open** |
 
 ### Open
 

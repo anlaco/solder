@@ -31,7 +31,7 @@ const LASTING_RELEASE_PANEL_STYLE = "solder";
  * not chosen one, for a release or a few, and then this goes back to null and the releases to Solder. A style chosen
  * in Tools ▸ Options is always kept.
  */
-export const FEATURED_PANEL_STYLE = "gummy";
+export const FEATURED_PANEL_STYLE = null;
 
 /** The style a panel shows when nobody chose one: Old School in development, the featured one or Solder in a release. */
 export const defaultPanelStyle = (isPackaged) => (isPackaged ? (FEATURED_PANEL_STYLE ?? LASTING_RELEASE_PANEL_STYLE) : DEVELOPMENT_PANEL_STYLE);
