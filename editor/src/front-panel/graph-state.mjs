@@ -6,8 +6,8 @@
 //
 // Pure functions: the window holds `charts` and the OVI's last `valores`.
 
-import { isFreeLabel } from "../../../core/model/free-label.mjs";
-import { hasElements } from "../../../core/model/user-cluster.mjs";
+import { isFreeLabel } from "../../../core/model/free-label.ts";
+import { hasElements } from "../../../core/model/user-cluster.ts";
 import { AXIS_MIN_SPACING, DEFAULT_CHART_HISTORY, DEFAULT_SCALES, autoscale, chartAppend, chartPlots, emptyHistory, graphPlots, stripXScale, xyPlots } from "./plot-data.mjs";
 
 export const GRAPH_KINDS = ["waveform-chart", "waveform-graph", "xy-graph"];

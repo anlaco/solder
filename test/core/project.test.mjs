@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import * as Project from "../../core/model/project.mjs";
+import * as Project from "../../core/model/project.ts";
 import { leer as leerJson } from "../helpers.mjs";
 
 const validate = new Ajv2020({ allErrors: true, strict: false }).compile(leerJson("docs/schema/sdproj.schema.json"));

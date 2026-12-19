@@ -10,7 +10,7 @@ import * as D from "../block-diagram/diagram-view.mjs";
 import { endPoint } from "../block-diagram/broken-wire.mjs";
 import * as G from "../common/glyphs.mjs";
 import { esHueco } from "../common/labview-inventory.mjs";
-import { nombre as typeName } from "../../../core/model/types.mjs";
+import { nombre as typeName } from "../../../core/model/types.ts";
 import * as State from "./debug-state.mjs";
 import * as ErrorList from "./error-list.mjs";
 

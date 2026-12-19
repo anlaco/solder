@@ -9,9 +9,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { blockForTerminal } from "../../core/model/create-on-terminal.mjs";
-import { COLORES, FILE_REFNUM, PATH, aspecto } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { blockForTerminal } from "../../core/model/create-on-terminal.ts";
+import { COLORES, FILE_REFNUM, PATH, aspecto } from "../../core/model/types.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";

@@ -10,7 +10,7 @@
 // screen pixels at 150 %, divided by 1.5.
 //
 // The state:
-//   g          the graph (core/model/graph.mjs), the same one the diagram edits
+//   g          the graph (core/model/graph.ts), the same one the diagram edits
 //   seleccion  ids of nodes and of labels ("n3#etiqueta")
 //   accion     what is half done:
 //     { tipo: "colocar", bloque, x, y, arrastrado }   a control picked from the palette
@@ -23,27 +23,27 @@
 //   menu       { raiz, nodo, x, y, abierto } the right-click menu of a boolean control
 //              (handled with the same functions as the diagram's: diagram-editing.mjs)
 
-import * as CV from "../../../core/model/control-values.mjs";
+import * as CV from "../../../core/model/control-values.ts";
 import * as Et from "../common/labels.mjs";
 import * as FL from "../common/free-labels.mjs";
-import { FREE_LABEL, isFreeLabel } from "../../../core/model/free-label.mjs";
+import { FREE_LABEL, isFreeLabel } from "../../../core/model/free-label.ts";
 import { BOOLEANOS } from "../common/glyphs.mjs";
-import { isUndefinedArray } from "../../../core/model/types.mjs";
-import { ringItems } from "../../../core/model/ring.mjs";
+import { isUndefinedArray } from "../../../core/model/types.ts";
+import { ringItems } from "../../../core/model/ring.ts";
 import { arrowRingValue, isPanelRing, ringMenuRoot, shownRingText, withPickedRingItem } from "../common/ring-editing.mjs";
 import { ringLabel, ringListHtml, ringMeasures } from "./panel-rings.mjs";
-import { daqNameText, isDaqName } from "../../../core/model/daq-name.mjs";
+import { daqNameText, isDaqName } from "../../../core/model/daq-name.ts";
 import { daqNamePanelMenuRoot, isDaqNamePanelObject } from "../common/daq-name-menus.mjs";
 import { controlForElement, elementMenuRoot, emptyArrayAgain, isEmptyArrayShell, panelArrayFromElement, typeEmptyArray } from "../common/array-typing.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 import { withLabelText } from "../block-diagram/local-variable-geometry.mjs";
-import { setClusterElements } from "../../../core/model/user-cluster.mjs";
+import { setClusterElements } from "../../../core/model/user-cluster.ts";
 import { REPEATED_PASTE_STEP } from "../common/paste-memory.mjs";
 import { duplicated } from "./cluster-element-clipboard.mjs";
-import { EMPTY_PATH, hostPathRules, isNotAPath, pathFromText, pathToText } from "../../../core/model/paths.mjs";
+import { EMPTY_PATH, hostPathRules, isNotAPath, pathFromText, pathToText } from "../../../core/model/paths.ts";
 import { abbreviatePath } from "../common/path-text.mjs";
-import { PATH, convertirValor, elementoPorDefecto, esEnum, formatear, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.mjs";
-import { isWideInteger } from "../../../core/model/wide-integers.mjs";
+import { PATH, convertirValor, elementoPorDefecto, esEnum, formatear, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.ts";
+import { isWideInteger } from "../../../core/model/wide-integers.ts";
 import { GRAPH_MEASURES, LABEL_PLACEMENT, graphSvg } from "./graph-view.mjs";
 import { CLUSTER_MEASURES, interiorBox, isUserCluster, selectsLockedElement, shellBox, withShellBox } from "./cluster-panel.mjs";
 import { clusterTaking, createdInCluster, graftedOnto, movedWithTheirElements, settleDrop, topLevelOf, withDescendants, withShellAndElements } from "./cluster-elements.mjs";
@@ -52,7 +52,7 @@ import { clusterObject } from "./cluster-view.mjs";
 import { CLUSTER_MENU_ROOT } from "./cluster-menus.mjs";
 import * as HC from "./html-controls.mjs";
 import * as SM from "../block-diagram/string-menus.mjs";
-import { shownText, typedValue } from "../../../core/model/backslash-codes.mjs";
+import { shownText, typedValue } from "../../../core/model/backslash-codes.ts";
 import { controlHandlesHtml, isTall, resizeRule, sizedBox, stretchedControl } from "./control-resize.mjs";
 import { DISABLED, disabledOf, isVisible } from "./panel-properties.mjs";
 import { isGraph, labelShown, wireTypeOf } from "./graph-state.mjs";

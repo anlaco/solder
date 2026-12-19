@@ -9,12 +9,12 @@
 //              or an indicator to be clicked
 //   menu       as for any right-click menu, plus `conector: { celda }`, the cell
 //              under the cursor when it was opened (`null` outside every cell)
-// The connector itself is `g.vi.connector` (core/model/connector.mjs).
+// The connector itself is `g.vi.connector` (core/model/connector.ts).
 
-import { assignPanelElement, cellAt, changePattern, connectorTerminals, disconnectAll, disconnectCell, patternOf, setConnection, terminalAt } from "../../../core/model/connector.mjs";
-import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.mjs";
-import { connectorPorts } from "../../../core/model/graph.mjs";
-import { aspecto } from "../../../core/model/types.mjs";
+import { assignPanelElement, cellAt, changePattern, connectorTerminals, disconnectAll, disconnectCell, patternOf, setConnection, terminalAt } from "../../../core/model/connector.ts";
+import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.ts";
+import { connectorPorts } from "../../../core/model/graph.ts";
+import { aspecto } from "../../../core/model/types.ts";
 import { conectorPane } from "../common/glyphs.mjs";
 
 export const MENU_ROOT = "context.connector-pane";

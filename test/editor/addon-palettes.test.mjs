@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { mergeAddonPalettes } from "../../core/model/palette.mjs";
+import { mergeAddonPalettes } from "../../core/model/palette.ts";
 import { cargarInventario, esHueco } from "../../editor/src/common/labview-inventory.mjs";
 import { clic, inicial, paletaNueva } from "../../editor/src/window/window-state.mjs";
 import { paleta, subpaletas } from "../../editor/src/window/window-view.mjs";

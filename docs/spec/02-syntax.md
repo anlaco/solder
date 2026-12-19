@@ -125,7 +125,7 @@ A reader **MUST** reject a value greater than the one it knows, instead of tryin
 
 **The format is frozen from `0.4.0-beta` on** (DT-055). Any later change to it
 raises this number and comes with an **automatic migration** from the version before
-(`MIGRATIONS` in `core/model/qvi-format.mjs`): a reader brings an older file up to its own
+(`MIGRATIONS` in `core/model/ovi-format.ts`): a reader brings an older file up to its own
 version, one migration after another, so every file a released Solder saved still opens.
 The OVIs saved by each release are kept in `test/fixtures/released/<version>/`, and
 `test/end-to-end/format-versions.test.mjs` opens and compiles all of them; a release adds its
@@ -229,7 +229,7 @@ and which as outputs, by their `name`:
 A terminal can also say which cell of the pattern it occupies and how it must
 be wired (DT-045). `pattern` is LabVIEW's pattern number, 4800–4835 (DT-075); left out,
 LabVIEW's default 4815, the 4-2-2-4. A `cell` is LabVIEW's connector index in that pattern,
-as `core/model/connector-patterns.mjs` lists it from NI's table (measured): in 4815 the index
+as `core/model/connector-patterns.ts` lists it from NI's table (measured): in 4815 the index
 runs from the bottom right up each column, right to left, so 11 is the top of the left column
 and 3 the top of the right one:
 
@@ -287,7 +287,7 @@ correct program that the editor will arrange as best it can.
 > **Normative requirement.** Writing an OVI, reading it and writing it again **MUST**
 > give the same text, and what is read **MUST** be drawn the same as what was saved. It is
 > checked by `test/end-to-end/qvi-round-trip.test.mjs` ("lo que se guarda se abre igual"), with
-> the reading and writing of `core/model/qvi-format.mjs`.
+> the reading and writing of `core/model/ovi-format.ts`.
 
 ## 5. Structures
 
@@ -430,7 +430,7 @@ cases are rejected, against `jsonschema` 0.49.
 ## 9. Projects: `.sdproj` (DT-099)
 
 A project is LabVIEW's `.lvproj` copied one to one in JSON ([`../schema/sdproj.schema.json`](../schema/sdproj.schema.json),
-`core/model/project.mjs`): `solder-project`, the format's version, and `items`, one tree under the target
+`core/model/project.ts`): `solder-project`, the format's version, and `items`, one tree under the target
 `my-computer`. Each item has a `name` and a `kind` (`ovi` for an OVI, a polymorphic OVI or a control; `document` for
 any other file; `folder`; and the fixed `dependencies` and `build`), and a file or an auto-populating folder its
 `path`, relative to the `.sdproj`'s folder. The user's items are written folders first, then the rest, each by name
@@ -460,7 +460,7 @@ unchanged. Where the editor shows a comment is decided when each place is built.
     { "comment": "LabVIEW's Add: wraps on overflow.", "name": "add_1", "type": "add" } ] } }
 ```
 
-The reader keeps each comment by the place of its object (`core/model/file-comments.mjs`): an element of a list is
+The reader keeps each comment by the place of its object (`core/model/file-comments.ts`): an element of a list is
 named by its `name`, an instance by its `ovi`, a wire by its two ends, anything else by its position. In an `.ovi`
 a comment on any object of a node (its entry, its front-panel item, its places in `layout`, its configuration) goes
-with the node in the editor's graph (`core/model/ovi-comments.mjs`); a project item keeps its own.
+with the node in the editor's graph (`core/model/ovi-comments.ts`); a project item keeps its own.

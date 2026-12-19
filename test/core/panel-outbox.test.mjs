@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createVirtualHost } from "../../core/runtime/scheduler.mjs";
-import { PATH_KIND } from "../../core/model/paths.mjs";
+import { PATH_KIND } from "../../core/model/paths.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 const ENGINES = ["v8", "wasmtime"];

@@ -7,12 +7,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
-import { mismatchReason } from "../../core/model/type-definition-follow.mjs";
-import { definitionObjectOf } from "../../core/model/control-editor.mjs";
-import { typeDefinitionText } from "../../core/model/type-definition.mjs";
-import { setClusterElements } from "../../core/model/user-cluster.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as Q from "../../core/model/ovi-format.ts";
+import { mismatchReason } from "../../core/model/type-definition-follow.ts";
+import { definitionObjectOf } from "../../core/model/control-editor.ts";
+import { typeDefinitionText } from "../../core/model/type-definition.ts";
+import { setClusterElements } from "../../core/model/user-cluster.ts";
 // The diagram's editing comes first: front-panel.mjs cannot be the first module loaded of its import cycle.
 import "../../editor/src/block-diagram/diagram-editing.mjs";
 import { CLUSTER_MENU_ROOT } from "../../editor/src/front-panel/cluster-menus.mjs";

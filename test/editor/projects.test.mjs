@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import { PROJECT_EXTENSION, blankProject, readProject } from "../../core/model/project.mjs";
+import { PROJECT_EXTENSION, blankProject, readProject } from "../../core/model/project.ts";
 import { SAVE_ANSWERS, askAboutEach } from "../../editor/electron/save-questions.mjs";
 import { PROJECT_FILTERS, closeProjectDialogText, hasOVIsOutsideProjects, openProjectDialog, projectSavePathFor, saveProjectDialog } from "../../editor/electron/project-dialogs.mjs";
 import { createProjectRegistry, isModified, projectBody, projectFileText, projectName, recordChange, recordSave } from "../../editor/electron/project-registry.mjs";

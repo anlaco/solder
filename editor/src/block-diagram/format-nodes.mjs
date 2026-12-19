@@ -12,8 +12,8 @@
 //
 // Pure geometry and drawing, like diagram-view.mjs: no DOM.
 
-import { tipos } from "../../../core/model/graph.mjs";
-import { DBL, aspecto, nombre } from "../../../core/model/types.mjs";
+import { tipos } from "../../../core/model/graph.ts";
+import { DBL, aspecto, nombre } from "../../../core/model/types.ts";
 
 export const FORMAT_NODE_WIDTH = 32;
 /** Each row added by stretching makes the node this much taller (16-node-stretched.png, 36-scan-created.png). */

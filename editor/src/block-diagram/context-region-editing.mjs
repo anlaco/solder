@@ -1,12 +1,12 @@
 // Editing a Context Region (DT-131) on the Block Diagram: placing it with a rectangle, deciding what belongs to it after a
 // drop, stretching it, its size menu and renaming it. Pure functions over the diagram state of diagram-editing.mjs, which
-// calls them from the few places where a gesture ends. The model (membership, fitting, sizes) is core/model/context-region.mjs;
+// calls them from the few places where a gesture ends. The model (membership, fitting, sizes) is core/model/context-region.ts;
 // what is here is only what the editor adds: the boxes as drawn, the warnings and the undo of a refused gesture.
 
-import { cambiarNodo } from "../../../core/model/graph.mjs";
+import { cambiarNodo } from "../../../core/model/graph.ts";
 import {
   REGION_MINIMUM, SIZE_MODE, fitRegions, fitToSize, isContextRegion, joinRegions, membersOf, setRegionLabel, setSizeMode, sizeModeOf, stretchedRect,
-} from "../../../core/model/context-region.mjs";
+} from "../../../core/model/context-region.ts";
 import { caja, esBorde } from "./diagram-view.mjs";
 import { MENU_ROOT, TITLE_BAR_HEIGHT } from "./context-region-view.mjs";
 

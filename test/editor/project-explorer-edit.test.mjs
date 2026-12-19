@@ -9,8 +9,8 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import * as Project from "../../core/model/project.mjs";
-import * as Tree from "../../core/model/project-tree.mjs";
+import * as Project from "../../core/model/project.ts";
+import * as Tree from "../../core/model/project-tree.ts";
 import { moveOVIFile } from "../../editor/electron/ovi-file-rename.mjs";
 import * as Dialogs from "../../editor/electron/project-dialogs.mjs";
 import * as Paths from "../../editor/electron/project-paths.mjs";

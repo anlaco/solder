@@ -9,7 +9,7 @@ import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as FL from "../../editor/src/common/free-labels.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import { idsPintados } from "../../editor/src/window/window-view.mjs";
-import { FREE_LABEL } from "../../core/model/free-label.mjs";
+import { FREE_LABEL } from "../../core/model/free-label.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const MEASURED_TEXT_WIDTHS = { "": 0, Hello: 27, World: 31 };

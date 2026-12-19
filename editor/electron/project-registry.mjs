@@ -7,7 +7,7 @@
 // was never saved has them always, which is why a new project's title has the asterisk (measured: "Untitled Project 1 *").
 
 import { basename } from "node:path";
-import { readProject, withoutWindow, writeProject } from "../../core/model/project.mjs";
+import { readProject, withoutWindow, writeProject } from "../../core/model/project.ts";
 import { untitledProjectName } from "./project-window.mjs";
 
 /** A project's text as the registry compares it: the file's text without the window's place. */

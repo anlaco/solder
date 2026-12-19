@@ -8,11 +8,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import * as CV from "../../core/model/control-values.mjs";
-import { DAQ_NAME_KINDS, DAQ_TASK, daqName } from "../../core/model/daq-name.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { blockForTerminal } from "../../core/model/create-on-terminal.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as CV from "../../core/model/control-values.ts";
+import { DAQ_NAME_KINDS, DAQ_TASK, daqName } from "../../core/model/daq-name.ts";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
+import { blockForTerminal } from "../../core/model/create-on-terminal.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";

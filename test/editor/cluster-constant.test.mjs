@@ -7,9 +7,9 @@ import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { setClusterElements } from "../../core/model/user-cluster.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
+import { setClusterElements } from "../../core/model/user-cluster.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as CC from "../../editor/src/block-diagram/cluster-constant.mjs";

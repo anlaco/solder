@@ -439,7 +439,7 @@ function carpeta(inv, e, left, top, abierta, conEtiqueta = false) {
   return `<div class="${clases(inv, e.id, `carpeta${abierta ? " abierta" : ""}`)}" data-id="${esc(e.id)}"${nombre} style="left:${px(left)};top:${px(top)};width:${px(P.anchoCarpeta)};height:${px(P.altoCarpeta)}">${marco}<div class="pestana"></div><div class="lomo"></div><div class="caja-carpeta">${glifo}</div>${etiqueta}</div>`;
 }
 
-/** A palette's measured grid, or the one an add-on's palette file gives (`columns` and spacers, core/model/palette.mjs). */
+/** A palette's measured grid, or the one an add-on's palette file gives (`columns` and spacers, core/model/palette.ts). */
 const gridOf = (inv, id) => REJILLAS[id] ?? inv.entrada(id)?.rejilla;
 
 function rejilla(inv, categoria, abierta) {

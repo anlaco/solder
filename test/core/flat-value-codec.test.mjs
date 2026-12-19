@@ -10,8 +10,8 @@ import { test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { decodeFlatValue, encodeFlatValue } from "../../core/runtime/flat-value-codec.mjs";
-import { GLOBAL_KIND } from "../../core/model/global-variable.mjs";
-import { NUMERICOS, esArray, esCluster, dimensionsOf } from "../../core/model/types.mjs";
+import { GLOBAL_KIND } from "../../core/model/global-variable.ts";
+import { NUMERICOS, esArray, esCluster, dimensionsOf } from "../../core/model/types.ts";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 import { randomSource } from "./random-diagrams.mjs";
 

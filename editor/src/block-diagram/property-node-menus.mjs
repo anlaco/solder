@@ -7,8 +7,8 @@
 // `hm-pane`) and 2026-10-26-visa-property-node.md (§1, §3, §4). Pure functions over the diagram state of
 // diagram-editing.mjs.
 
-import { classOfPanelBlock, isImplicit } from "../../../core/model/property-node.mjs";
-import { crearNodo, fijarConfig, tipos } from "../../../core/model/graph.mjs";
+import { classOfPanelBlock, isImplicit } from "../../../core/model/property-node.ts";
+import { crearNodo, fijarConfig, tipos } from "../../../core/model/graph.ts";
 import { caja } from "./diagram-view.mjs";
 import * as PN from "./property-nodes.mjs";
 import { typePaletteLabel } from "./unbundle-by-name.mjs";

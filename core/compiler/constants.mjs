@@ -4,8 +4,8 @@
 // every cluster. compile-ovi.mjs reserves it once it knows the largest cluster of the OVI, and says where it is with
 // `setZeroClusterAddress`; until then it is address 0.
 
-import { ERROR, esArray, esCluster } from "../model/types.mjs";
-import { wideIntegerBits } from "../model/wide-integers.mjs";
+import { ERROR, esArray, esCluster } from "../model/types.ts";
+import { wideIntegerBits } from "../model/wide-integers.ts";
 import { ins } from "./instructions.mjs";
 import { isByReference } from "./memory-ops.mjs";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.mjs";

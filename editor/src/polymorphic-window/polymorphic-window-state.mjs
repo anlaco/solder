@@ -2,13 +2,13 @@
 // (labview-captures/reports/2026-11-05-polymorphic-window.md). Pure: the page only turns DOM events into these calls,
 // so the list, the buttons and the dialog are tested without a browser.
 //
-// The state maps onto core/model/polymorphic.mjs: `fromText` reads a `.sdp`, `toText` writes one. An instance keeps the
+// The state maps onto core/model/polymorphic.ts: `fromText` reads a `.sdp`, `toText` writes one. An instance keeps the
 // names as the user typed them: an empty name means "the default" and stores nothing in the file (a menu name left out is
 // the instance's file name, a selector name left out is the menu name), and it goes on following its default when the
 // other name changes.
 
-import { DRAW_ICON, emptyPolymorphic, readPolymorphic, writePolymorphic } from "../../../core/model/polymorphic.mjs";
-import { SELECTOR_LINE_HEIGHT, SELECTOR_LINE_SEPARATOR, selectorLines } from "../../../core/model/polymorphic-menu.mjs";
+import { DRAW_ICON, emptyPolymorphic, readPolymorphic, writePolymorphic } from "../../../core/model/polymorphic.ts";
+import { SELECTOR_LINE_HEIGHT, SELECTOR_LINE_SEPARATOR, selectorLines } from "../../../core/model/polymorphic-menu.ts";
 import { inicial as windowState } from "../window/window-state.mjs";
 
 export { DRAW_ICON };

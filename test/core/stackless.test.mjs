@@ -8,7 +8,7 @@ import { compilar } from "../../core/compiler/compiler.mjs";
 import { makeStackless } from "../../core/compiler/stackless.mjs";
 import { codificar } from "../../core/compiler/wasm-encoder.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { CAT } from "../helpers.mjs";
 
 const ins = (op, arg) => (arg === undefined ? { op } : { op, arg });

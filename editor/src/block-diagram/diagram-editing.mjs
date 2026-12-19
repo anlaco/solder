@@ -6,7 +6,7 @@
 // clones the video labview-captures/block-diagram/numeric-cablear.mp4.
 //
 // The state:
-//   g          the graph (core/model/graph.mjs)
+//   g          the graph (core/model/graph.ts)
 //   seleccion  ids of nodes, of whole wires and of wire segments ("c3#1")
 //   accion     what is half done:
 //     { tipo: "colocar", bloque, x, y, arrastrado }   a block picked from the palette; a
@@ -33,7 +33,7 @@ import * as FN from "./format-nodes.mjs";
 import * as UN from "./unbundle-by-name.mjs";
 import * as BN from "./bundle-nodes.mjs";
 import * as BM from "./bundle-menus.mjs";
-import { ANY_ERROR, NO_ERROR, errorValuesFromBoolean, isAnyErrorValue, isNoError } from "../../../core/model/error-case.mjs";
+import { ANY_ERROR, NO_ERROR, errorValuesFromBoolean, isAnyErrorValue, isNoError } from "../../../core/model/error-case.ts";
 import * as PN from "./property-nodes.mjs";
 import * as PNM from "./property-node-menus.mjs";
 import * as CR from "./control-references.mjs";
@@ -41,7 +41,7 @@ import * as CC from "./cluster-constant.mjs";
 import * as CCM from "./cluster-constant-menus.mjs";
 import * as VSR from "./ovi-server-references.mjs";
 import * as EI from "./edit-items-dialog.mjs";
-import { RING_REPRESENTATION } from "../../../core/model/ring.mjs";
+import { RING_REPRESENTATION } from "../../../core/model/ring.ts";
 import * as RI from "./ring-items-dialog.mjs";
 import { daqNameMenuMarks, daqNameMenuVariants, isDaqNamePanelMenu } from "../common/daq-name-menus.mjs";
 import * as CLT from "./call-library-terminal-menu.mjs";
@@ -58,9 +58,9 @@ import { typeDefinitionMarks, typeDefinitionVariants } from "../front-panel/type
 import { applicationInstanceVariants } from "../common/application-instance-menu.mjs";
 import * as Et from "../common/labels.mjs";
 import * as FL from "../common/free-labels.mjs";
-import { FREE_LABEL, isFreeLabel } from "../../../core/model/free-label.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
-import { pathFromText } from "../../../core/model/paths.mjs";
+import { FREE_LABEL, isFreeLabel } from "../../../core/model/free-label.ts";
+import * as Gr from "../../../core/model/graph.ts";
+import { pathFromText } from "../../../core/model/paths.ts";
 import * as TC from "./terminal-creation.mjs";
 import * as FileNodes from "./file-nodes.mjs";
 import * as ExpressNodes from "./express-nodes.mjs";
@@ -77,14 +77,14 @@ import * as GVM from "./global-variable-menus.mjs";
 import * as SM from "./string-menus.mjs";
 import * as CRE from "./context-region-editing.mjs";
 import { isPlacedByRectangle } from "./context-region-view.mjs";
-import { CONTEXT_REGION, REGION_MINIMUM, createContextRegion, isContextRegion } from "../../../core/model/context-region.mjs";
+import { CONTEXT_REGION, REGION_MINIMUM, createContextRegion, isContextRegion } from "../../../core/model/context-region.ts";
 import { connectedToMovedOutInitializer, initializersInTheirLoops, isMovedOutInitializerWire } from "./feedback-node-edits.mjs";
 import { insertedFeedbackNode } from "./feedback-node-insertion.mjs";
-import { copyFragment, pasteFragment } from "../../../core/model/clipboard.mjs";
+import { copyFragment, pasteFragment } from "../../../core/model/clipboard.ts";
 import { constantElementType, constantForElement, emptyArrayAgain, flipArrayKind, isEmptyArrayShell, setArrayRepresentation, typeEmptyArray } from "../common/array-typing.mjs";
-import { typedValue } from "../../../core/model/backslash-codes.mjs";
-import { CONSTANT_DIGITS, DBL, NUMERICOS, PATH, POR_ABREVIATURA, VISA_RESOURCE, convertirValor, esArray, isUndefinedArray, esEntero, esEnum, esError, esNumerico, formatear, leerElemento, leerNumero } from "../../../core/model/types.mjs";
-import * as CV from "../../../core/model/control-values.mjs";
+import { typedValue } from "../../../core/model/backslash-codes.ts";
+import { CONSTANT_DIGITS, DBL, NUMERICOS, PATH, POR_ABREVIATURA, VISA_RESOURCE, convertirValor, esArray, isUndefinedArray, esEntero, esEnum, esError, esNumerico, formatear, leerElemento, leerNumero } from "../../../core/model/types.ts";
+import * as CV from "../../../core/model/control-values.ts";
 import * as SI from "./select-item-dialog.mjs";
 import * as PolymorphicNodes from "./polymorphic-nodes.mjs";
 import { MAX_EDITOR_DIMENSIONS, addDimensionPatch, dimensionsOfNode, firstShown, readCell, removeDimensionPatch, visibleGrid, visibleSetting, writeCell } from "../common/array-grid.mjs";

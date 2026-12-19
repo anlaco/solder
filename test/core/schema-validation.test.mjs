@@ -11,10 +11,10 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { FORMATS, validatorModule } from "../../scripts/build-schema-validators.mjs";
-import { ErrorQvi, VERSION, leer } from "../../core/model/qvi-format.mjs";
-import { PolymorphicFileError, readPolymorphic } from "../../core/model/polymorphic.mjs";
-import { ProjectFileError, readProject } from "../../core/model/project.mjs";
-import { readTypeDefinition } from "../../core/model/type-definition.mjs";
+import { ErrorOvi, VERSION, leer } from "../../core/model/ovi-format.ts";
+import { PolymorphicFileError, readPolymorphic } from "../../core/model/polymorphic.ts";
+import { ProjectFileError, readProject } from "../../core/model/project.ts";
+import { readTypeDefinition } from "../../core/model/type-definition.ts";
 import { CAT, RAIZ, leer as leerJson } from "../helpers.mjs";
 
 /** An OVI in today's format: an indicator `r` on the panel and on the diagram, plus what the case adds. */
@@ -25,22 +25,22 @@ const ovi = (extra, frontPanel, blockDiagram) => ({
   ...extra,
 });
 
-/** The reader refuses the file with an ErrorQvi whose message names `name` and matches `pattern`. */
+/** The reader refuses the file with an ErrorOvi whose message names `name` and matches `pattern`. */
 const refusedByReader = (file, name, pattern) =>
   assert.throws(
     () => leer(file, CAT),
-    (error) => error instanceof ErrorQvi && error.message.includes(`"${name}"`) && pattern.test(error.message),
+    (error) => error instanceof ErrorOvi && error.message.includes(`"${name}"`) && pattern.test(error.message),
   );
 
 // ——— The drift test: a schema edited without regenerating fails here ———
 
 for (const [name, schemaPath] of FORMATS) {
   test(`the committed ${name} validator is what ${schemaPath} generates`, () => {
-    assert.equal(readFileSync(path.join(RAIZ, "core/model/schema", `${name}.mjs`), "utf8"), validatorModule(schemaPath));
+    assert.equal(readFileSync(path.join(RAIZ, "core/model/schema", `${name}.ts`), "utf8"), validatorModule(schemaPath));
   });
 
   test(`the committed ${name} validator imports nothing at run time`, () => {
-    const code = readFileSync(path.join(RAIZ, "core/model/schema", `${name}.mjs`), "utf8");
+    const code = readFileSync(path.join(RAIZ, "core/model/schema", `${name}.ts`), "utf8");
     assert.doesNotMatch(code, /^\s*import\s/m, "no import statement");
     assert.ok(!code.includes("require("), "no require call: Ajv's runtime helpers are inlined");
   });
@@ -62,7 +62,7 @@ test("a node with an empty name is refused, naming it (spec/02 §3.1)", () => {
 
 test("a file given as text is validated too, not only an already parsed object", () => {
   const file = ovi({}, undefined, { nodes: [{ name: "a b", type: "const", config: { default: 1 } }] });
-  assert.throws(() => leer(JSON.stringify(file), CAT), (error) => error instanceof ErrorQvi && error.message.includes(`"a b"`));
+  assert.throws(() => leer(JSON.stringify(file), CAT), (error) => error instanceof ErrorOvi && error.message.includes(`"a b"`));
 });
 
 test("a connector output that is required is refused, naming the terminal (spec/02 §4.5)", () => {
@@ -176,7 +176,7 @@ test("a connector that follows the rules still reads", () => {
 test("an .octl that does not validate is refused with a named message", () => {
   assert.throws(
     () => readTypeDefinition({ solder: VERSION, "type-definition": "type-def", objects: [{ x: 1, y: 2 }] }, CAT),
-    (error) => error instanceof ErrorQvi && /objects/.test(error.message) && /"kind"/.test(error.message),
+    (error) => error instanceof ErrorOvi && /objects/.test(error.message) && /"kind"/.test(error.message),
   );
 });
 
@@ -202,7 +202,7 @@ for (const caso of corpus.casos) {
   test(`the negative corpus refuses "${caso.nombre}"`, () => {
     assert.throws(
       () => leer(caso.doc, CAT),
-      (error) => error instanceof ErrorQvi && error.message.length > 0 && !error.message.includes("\n"),
+      (error) => error instanceof ErrorOvi && error.message.length > 0 && !error.message.includes("\n"),
       `"${caso.nombre}" must be refused with a one-line message: ${caso.porque}`,
     );
   });

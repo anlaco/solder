@@ -2389,7 +2389,13 @@ whole suite green and the `.wat` of every OVI the same before and after a move:
    (`editor/electron/typescript-source.mjs`); a `.ts` loaded in every kind of process, in real Electron
    (`test/end-to-end/typescript-processes.test.mjs`) and under both Nodes (`test/core/typescript-loading.test.mjs`).
    TypeScript 7.1.2, `@types/node` 24. From now on new files are `.ts`.
-2. `core/model`, whose types everything else imports.
+2. *Done 2026-12-19:* `core/model`, whose types everything else imports: its 55 files are `.ts` (the four schema
+   validators generated, unchecked), strict, with the model's shapes in two modules of types,
+   `core/model/graph-shapes.ts` (nodes, wires and their ends, the configuration) and `core/model/catalog-shapes.ts`
+   (the catalog's blocks, ports and type patterns), and LabVIEW's types as a discriminated union in `types.ts`; `qvi-format` became
+   `ovi-format.ts` (DT-094's name for the file). The
+   `.wat` of the repository's 51 OVIs is the same before and after. The types found one wrong result: an enum wired
+   to Split Number or Join Numbers threw when the types were worked out; fixed, the enum taken as its U16.
 3. `core/compiler`, DT-093 §3's new types as discriminated unions as they come, and DT-134's messages as one module of
    types both ends import.
 4. `core/runtime` and `cli/`.

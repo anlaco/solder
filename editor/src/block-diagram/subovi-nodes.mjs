@@ -1,9 +1,9 @@
 // The `subvi` nodes of a diagram: what the editor needs besides what any node
 // has (DT-045). Pure, over the graph and the catalog view of the OVI.
 
-import { cellAnchor } from "../../../core/model/connector.mjs";
+import { cellAnchor } from "../../../core/model/connector.ts";
 import { resolveRelative } from "../common/ovi-paths.mjs";
-import { isPolymorphicPath, polymorphicNodeConfig, readPolymorphic } from "../../../core/model/polymorphic.mjs";
+import { isPolymorphicPath, polymorphicNodeConfig, readPolymorphic } from "../../../core/model/polymorphic.ts";
 
 export const isSubOVI = (node) => node?.tipo === "subvi";
 

@@ -6,8 +6,8 @@ import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { graphAccepts } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { graphAccepts } from "../../core/model/types.ts";
 import { CAT } from "../helpers.mjs";
 
 const A = (e, dims) => (dims ? { array: e, dims } : { array: e });

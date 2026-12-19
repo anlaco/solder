@@ -3,7 +3,7 @@
 // legs of 8 px, drawn from the outer corner over the border, its rows 8, 7, … 1 px wide with no anti-aliasing. A linked
 // constant's is dark grey; a linked control's terminal's is black. The Front Panel object shows none.
 
-import { typeDefinitionLink } from "../../../core/model/type-definition.mjs";
+import { typeDefinitionLink } from "../../../core/model/type-definition.ts";
 
 const LEG = 8;
 

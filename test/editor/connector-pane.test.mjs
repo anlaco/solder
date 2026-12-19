@@ -1,6 +1,6 @@
 // The connector pane on the Front Panel and its menus (DT-045, spec/05 §12),
 // measured in LabVIEW 2026 Q3 (labview-captures/subvi/). No browser needed:
-// connector.mjs, connector-pane.mjs and the menu code are pure functions.
+// connector.ts, connector-pane.mjs and the menu code are pure functions.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -11,8 +11,8 @@ import * as CP from "../../editor/src/front-panel/connector-pane.mjs";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
-import { assignPanelElement, cellAnchor, cellAt, cellRect, connectorTerminals, pruneConnector } from "../../core/model/connector.mjs";
+import * as Q from "../../core/model/ovi-format.ts";
+import { assignPanelElement, cellAnchor, cellAt, cellRect, connectorTerminals, pruneConnector } from "../../core/model/connector.ts";
 import { CAT, INV, buildAdder } from "../helpers.mjs";
 
 const filas = (raiz) => INV.hijos(raiz).map((e) => `${e.etiqueta}${e.separado ? " |" : ""}`);

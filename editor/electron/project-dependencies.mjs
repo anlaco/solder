@@ -3,7 +3,7 @@
 // read again from the files whenever the project is opened, changed or refreshed. Pure but for `readText`, which the
 // main process gives (the disk, or an open OVI's unsaved text): the rules are tested without files.
 
-import { dependencyKeys, itemKindOf, ITEM_KINDS } from "../../core/model/project.mjs";
+import { dependencyKeys, itemKindOf, ITEM_KINDS } from "../../core/model/project.ts";
 import { resolveRelative, storedCalleePaths } from "../src/common/ovi-paths.mjs";
 
 /** Only an OVI, a polymorphic OVI or a type definition can call anything; a document is never read. */

@@ -7,8 +7,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { callLibraryPrototype, newParameter, PARAMETER_TYPES, RETURN_TYPES, DATA_TYPES } from "../../core/model/call-library.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { callLibraryPrototype, newParameter, PARAMETER_TYPES, RETURN_TYPES, DATA_TYPES } from "../../core/model/call-library.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";

@@ -1,5 +1,5 @@
 // Resizing a control or indicator by its handles with the Positioning tool (GitHub issue #21). The size is kept in the
-// placement's `w` and `h`, which the .ovi already stores for every panel object (qvi-format.mjs); a size equal to the
+// placement's `w` and `h`, which the .ovi already stores for every panel object (ovi-format.ts); a size equal to the
 // default is not kept. Arrays, users' clusters and free labels have handles of their own (front-panel.mjs).
 
 import { HANDLE_SIDES, handlesHtml, stretchedBox } from "../common/free-labels.mjs";

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "../../core/compiler/runtime-functions.mjs";
 import { wasmTypeOf } from "../../core/compiler/wasm-types.mjs";

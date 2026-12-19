@@ -14,9 +14,9 @@
 //
 // Pure geometry, drawing and menus, like unbundle-by-name.mjs: no DOM.
 
-import { PROPERTY_NODE, isImplicit } from "../../../core/model/property-node.mjs";
-import { COLORES, aspecto, esCluster, esEnum } from "../../../core/model/types.mjs";
-import { fijarConfig, linkedControlType } from "../../../core/model/graph.mjs";
+import { PROPERTY_NODE, isImplicit } from "../../../core/model/property-node.ts";
+import { COLORES, aspecto, esCluster, esEnum } from "../../../core/model/types.ts";
+import { fijarConfig, linkedControlType } from "../../../core/model/graph.ts";
 import { strictHeaderText } from "./control-references.mjs";
 
 export { PROPERTY_NODE };

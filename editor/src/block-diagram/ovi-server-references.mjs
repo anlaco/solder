@@ -8,9 +8,9 @@
 //
 // Pure geometry, drawing and menu rules, like control-references.mjs: no DOM.
 
-import { OVI_SERVER_REFERENCE, APPLICATION_CLASS, OVI_CLASS, THIS_APPLICATION_TYPE, THIS_OVI_TYPE, linkText } from "../../../core/model/ovi-server-reference.mjs";
-import { fijarConfig } from "../../../core/model/graph.mjs";
-import { aspecto } from "../../../core/model/types.mjs";
+import { OVI_SERVER_REFERENCE, APPLICATION_CLASS, OVI_CLASS, THIS_APPLICATION_TYPE, THIS_OVI_TYPE, linkText } from "../../../core/model/ovi-server-reference.ts";
+import { fijarConfig } from "../../../core/model/graph.ts";
+import { aspecto } from "../../../core/model/types.ts";
 import { constantBody, constantGrabPoint, constantSize, constantTerminals } from "./control-references.mjs";
 import { labelWithText } from "./property-nodes.mjs";
 

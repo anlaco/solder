@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://solder.dev/schema/sdproj-1.json",
   "title": "Solder project",
-  "description": "A project (DT-099): LabVIEW's .lvproj copied one to one in JSON. One item tree under the target My Computer: the user's items (folders first, then the rest, each by name), then Dependencies and Build Specifications. Normative: a .sdproj file that does not validate against this schema is not conformant. Read and written by core/model/project.mjs.",
+  "description": "A project (DT-099): LabVIEW's .lvproj copied one to one in JSON. One item tree under the target My Computer: the user's items (folders first, then the rest, each by name), then Dependencies and Build Specifications. Normative: a .sdproj file that does not validate against this schema is not conformant. Read and written by core/model/project.ts.",
   "type": "object",
   "required": ["solder-project", "items"],
   "additionalProperties": false,

@@ -144,14 +144,14 @@ Wires encode the data type through **three visual channels**:
 
 > **Boolean and string, measured at 1:1** (2026-10-15, `labview-captures/reports/2026-10-15-unbundle-by-name.md` Q1 and Q7,
 > `cluster/w4.png`, `w12.png`, `w28.png`): the wires, and the names of an Unbundle By Name, are `#007F00` and `#FF00FF`; no
-> `#008000` or `#FF33CC` pixel appears in those captures. `COLORES` in `core/model/types.mjs` uses them since that day (before,
+> `#008000` or `#FF33CC` pixel appears in those captures. `COLORES` in `core/model/types.ts` uses them since that day (before,
 > `#008000` and `#FF33CC`, never measured), so every Boolean and string wire, terminal, constant border and type label follows;
 > the head of a broken String wire (§15), measured `#FF00FF`, is no longer an exception. Test: `test/core/types.test.mjs`. The
 > patterns (finding #37 of `docs/design/real-programs-0.2.md`) are measured but **not drawn yet**: Solder draws both solid, 1 px.
 
 *Arrays, clusters and composite types will be defined when implemented in Phase 2.*
 
-> **Implemented in the web editor** (2026-09-29, `core/model/types.mjs`,
+> **Implemented in the web editor** (2026-09-29, `core/model/types.ts`,
 > [DT-038](../design/05-decisions.md#dt-038)): orange `#ff7f00` for DBL and
 > SGL, blue `#0000ff` for integers and enums —measured on the border of the
 > constants and on the wires (first read as `#fb7c00` from the videos; corrected on 2026-10-08 with 1:1 captures of the wires and the connector pane); the palette icons
@@ -643,7 +643,7 @@ Measured at 1:1 in LabVIEW 2026 Q3 (`labview-captures/reports/2026-10-15-unbundl
 
 Measured at 1:1 in LabVIEW 2026 Q3 (`labview-captures/reports/2026-10-26-visa-resource-name-look.md`, captures
 `labview-captures/visa/resource-name-*.png`; the picture is drawn anew, only sizes, colours and order are taken). Code: `aspecto` and
-`COLORES.visa` in `core/model/types.mjs`, `squiggleRows`, `MEDIDAS_VISA_CONSTANT` and `visaConstant` in
+`COLORES.visa` in `core/model/types.ts`, `squiggleRows`, `MEDIDAS_VISA_CONSTANT` and `visaConstant` in
 `editor/src/block-diagram/diagram-view.mjs`, the VISA section of `editor/src/common/glyphs.mjs`, `MEDIDAS_VISA_PANEL` in
 `editor/src/front-panel/front-panel.mjs` and `.sd-visa` in `editor/src/panel-styles/`. Tests: `test/editor/visa-resource-name.test.mjs`.
 
@@ -700,7 +700,7 @@ the colours and the layout are taken. Code: `editor/src/block-diagram/visa-nodes
 ## 19. The path (2026-10-26, DT-067)
 
 Measured in LabVIEW 2026 Q3 (`labview-captures/reports/2026-10-26-path-type.md` §1 and §2, captures `labview-captures/file-io/path/`;
-the glyphs are drawn anew, only sizes, colours and order of parts are taken). Code: `aspecto` and `COLORES.path` in `core/model/types.mjs`;
+the glyphs are drawn anew, only sizes, colours and order of parts are taken). Code: `aspecto` and `COLORES.path` in `core/model/types.ts`;
 `PATH_WIRE_ROWS`, `MEDIDAS_PATH_CONSTANT`, `MEDIDAS_TERMINAL_PATH` and `pathConstant` in `editor/src/block-diagram/diagram-view.mjs`; the Path
 section of `editor/src/common/glyphs.mjs`; `MEDIDAS_PATH_PANEL` in `editor/src/front-panel/front-panel.mjs`; `abbreviatePath` in
 `editor/src/common/path-text.mjs`; `.sd-path` and `.sd-browse` in `editor/src/panel-styles/`. Tests: `test/editor/path-objects.test.mjs`.

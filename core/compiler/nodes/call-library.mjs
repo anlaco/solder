@@ -3,9 +3,9 @@
 // the value word, written before the call and read after it; a string's or an array's handle in the value word and
 // the cell its output goes to in the bits word.
 
-import { callLibraryConfig, callLibraryReturnKind, returnsString, whyCallLibraryCannotRun } from "../../model/call-library.mjs";
-import { DAQ_TASK_LAYOUT, isDaqTask } from "../../model/daq-name.mjs";
-import { ERROR, esArray, esRefnum } from "../../model/types.mjs";
+import { callLibraryConfig, callLibraryReturnKind, returnsString, whyCallLibraryCannotRun } from "../../model/call-library.ts";
+import { DAQ_TASK_LAYOUT, isDaqTask } from "../../model/daq-name.ts";
+import { ERROR, esArray, esRefnum } from "../../model/types.ts";
 import { importIndex } from "../host-imports.mjs";
 import { i32Const, ins } from "../instructions.mjs";
 import { fullClusterLayout, panelData } from "../panel-data.mjs";

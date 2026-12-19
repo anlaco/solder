@@ -1,8 +1,8 @@
 // SubOVI calls (DT-045): the instance a subOVI node calls, the slots of its connector in the data space, and the call
 // itself, each input written into its slot and each output read back.
 
-import { connectorPorts } from "../model/graph.mjs";
-import { esArray, esCluster, inMemory } from "../model/types.mjs";
+import { connectorPorts } from "../model/graph.ts";
+import { esArray, esCluster, inMemory } from "../model/types.ts";
 import { constantOf } from "./constants.mjs";
 import { ins } from "./instructions.mjs";
 import { copyValueTo, isByReference } from "./memory-ops.mjs";

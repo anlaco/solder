@@ -15,8 +15,8 @@ import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { createIoClient, serveSolderIo } from "../../core/runtime/io-protocol.mjs";
-import { ERROR } from "../../core/model/types.mjs";
-import { EMPTY_PATH, NOT_A_PATH, pathFromText } from "../../core/model/paths.mjs";
+import { ERROR } from "../../core/model/types.ts";
+import { EMPTY_PATH, NOT_A_PATH, pathFromText } from "../../core/model/paths.ts";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 

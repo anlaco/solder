@@ -5,7 +5,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ErrorQvi, leer } from "../../core/model/qvi-format.mjs";
+import { ErrorOvi, leer } from "../../core/model/ovi-format.ts";
 import { CAT } from "../helpers.mjs";
 
 /** An OVI of one While Loop that selects between two String Constants by a button, as the issue's file. */
@@ -39,24 +39,24 @@ const selectBetweenStrings = (trueValue, falseValue, stopValue = false) => ({
 
 test("a String Constant whose value is not text is refused, naming it", () => {
   const file = selectBetweenStrings({ type: "string", value: "X" }, "");
-  assert.throws(() => leer(file, CAT), (error) => error instanceof ErrorQvi && /"when-true"/.test(error.message) && /text/.test(error.message));
+  assert.throws(() => leer(file, CAT), (error) => error instanceof ErrorOvi && /"when-true"/.test(error.message) && /text/.test(error.message));
 });
 
 test("a Boolean Constant whose value is not true or false is refused, naming it", () => {
   const file = selectBetweenStrings("X", "", { type: "boolean", value: false });
-  assert.throws(() => leer(file, CAT), (error) => error instanceof ErrorQvi && /"stop"/.test(error.message));
+  assert.throws(() => leer(file, CAT), (error) => error instanceof ErrorOvi && /"stop"/.test(error.message));
 });
 
 test("a Numeric Constant whose value is an object is refused, naming it", () => {
   const file = selectBetweenStrings("X", "");
   file["block-diagram"].structures[0].body.nodes.push({ name: "count", type: "const", config: { default: { type: "number", value: 42 } } });
-  assert.throws(() => leer(file, CAT), (error) => error instanceof ErrorQvi && /"count"/.test(error.message));
+  assert.throws(() => leer(file, CAT), (error) => error instanceof ErrorOvi && /"count"/.test(error.message));
 });
 
 test("a control on the panel whose default is not of its type is refused, naming it", () => {
   const file = selectBetweenStrings("X", "");
   file["front-panel"][0].default = { type: "boolean", value: false };
-  assert.throws(() => leer(file, CAT), (error) => error instanceof ErrorQvi && /"button"/.test(error.message));
+  assert.throws(() => leer(file, CAT), (error) => error instanceof ErrorOvi && /"button"/.test(error.message));
 });
 
 test("the same OVI with its values written as Solder writes them is read", () => {

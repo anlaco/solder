@@ -6,7 +6,7 @@
 // Every element of an array of strings, arrays or clusters takes at least one byte (LabVIEW has no empty cluster and no
 // array of arrays), so an array that claims more elements than bytes left is refused before its elements are walked.
 
-import { dimensionsOf, esArray } from "../model/types.mjs";
+import { dimensionsOf, esArray } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { arrayElement, isByReference } from "./memory-ops.mjs";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.mjs";

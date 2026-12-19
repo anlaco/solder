@@ -4,14 +4,14 @@
 // cursor. A plain Control, several objects, and the other kinds of object were not tried there, and place nothing here. A
 // pure module: the file's text and the path to store come from the caller.
 
-import { esEnum } from "../../../core/model/types.mjs";
-import { linkFor, readTypeDefinition } from "../../../core/model/type-definition.mjs";
+import { esEnum } from "../../../core/model/types.ts";
+import { linkFor, readTypeDefinition } from "../../../core/model/type-definition.ts";
 import { BLOCK as CLUSTER_CONSTANT } from "../block-diagram/cluster-constant-geometry.mjs";
 import { toInstanceElement } from "./type-definition-instances.mjs";
 
 /**
  * The constant of the `.octl` `text`, `{ bloque, config }`, linked to the file as stored at `storedPath`; null when the file
- * is not a type definition of one numeric control (the only measured case). An unreadable file throws its `ErrorQvi`.
+ * is not a type definition of one numeric control (the only measured case). An unreadable file throws its `ErrorOvi`.
  */
 export function constantToPlace(text, catalog, storedPath) {
   const { kind, object } = readTypeDefinition(text, catalog);

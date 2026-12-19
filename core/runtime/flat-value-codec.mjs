@@ -8,9 +8,9 @@
 // the size of each dimension (I32) and its elements, a scalar element packed as the array holds it; a cluster as its
 // fields in order.
 
-import { dimensionsOf, esArray, flattenArrayValue, nestArrayValue } from "../model/types.mjs";
-import { elementValueIn, isNamedCluster } from "../model/cluster-values.mjs";
-import { bytesToText, textToBytes } from "../model/string-bytes.mjs";
+import { dimensionsOf, esArray, flattenArrayValue, nestArrayValue } from "../model/types.ts";
+import { elementValueIn, isNamedCluster } from "../model/cluster-values.ts";
+import { bytesToText, textToBytes } from "../model/string-bytes.ts";
 import { arrayElement, isByReference } from "../compiler/memory-ops.mjs";
 import { clusterLayout, wasmTypeOf } from "../compiler/wasm-types.mjs";
 import { fromWasm, toWasm } from "./wasm-values.mjs";

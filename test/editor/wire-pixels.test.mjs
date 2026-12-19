@@ -6,8 +6,8 @@ import { test } from "node:test";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
-import { ERROR } from "../../core/model/types.mjs";
-import { tipos } from "../../core/model/graph.mjs";
+import { ERROR } from "../../core/model/types.ts";
+import { tipos } from "../../core/model/graph.ts";
 import { pixelAlignedPoint, pixelAlignedRoute, pixelOf, strokeCentre } from "../../editor/src/block-diagram/wire-pixels.mjs";
 import { CAT, INV } from "../helpers.mjs";
 

@@ -1,13 +1,13 @@
 // Lo que comparten los tests: la raíz del repositorio, el inventario real y el
 // catálogo de bloques real.
 
-import { setConditionalTunnel, setTunnelMode } from "../core/model/loop-tunnels.mjs";
+import { setConditionalTunnel, setTunnelMode } from "../core/model/loop-tunnels.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import * as Gr from "../core/model/graph.mjs";
-import { cargarCatalogo as cargarCatalogo_ } from "../core/model/graph.mjs";
+import * as Gr from "../core/model/graph.ts";
+import { cargarCatalogo as cargarCatalogo_ } from "../core/model/graph.ts";
 import { cargarInventario } from "../editor/src/common/labview-inventory.mjs";
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

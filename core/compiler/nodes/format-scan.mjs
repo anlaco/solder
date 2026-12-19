@@ -4,7 +4,7 @@
 // Each argument or output row is a row record (host-rows.mjs). For a string row the bits word holds the cell where Scan
 // From String writes the string it read.
 
-import { ERROR } from "../../model/types.mjs";
+import { ERROR } from "../../model/types.ts";
 import { ins } from "../instructions.mjs";
 import { callRuntimeLibrary } from "../runtime-functions.mjs";
 import { clusterLayout } from "../wasm-types.mjs";

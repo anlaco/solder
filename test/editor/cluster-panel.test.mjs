@@ -5,11 +5,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as CV from "../../core/model/control-values.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { setClusterElements } from "../../core/model/user-cluster.mjs";
-import { aspecto, COLORES } from "../../core/model/types.mjs";
+import * as CV from "../../core/model/control-values.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
+import { setClusterElements } from "../../core/model/user-cluster.ts";
+import { aspecto, COLORES } from "../../core/model/types.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";

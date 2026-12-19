@@ -9,8 +9,8 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { loadHierarchy } from "../../core/model/hierarchy.mjs";
-import { ErrorQvi, MIGRATIONS, VERSION, aTexto, leer, migrar } from "../../core/model/qvi-format.mjs";
+import { loadHierarchy } from "../../core/model/hierarchy.ts";
+import { ErrorOvi, MIGRATIONS, VERSION, aTexto, leer, migrar } from "../../core/model/ovi-format.ts";
 import { CAT, RAIZ } from "../helpers.mjs";
 
 const RELEASED = path.join(RAIZ, "test", "fixtures", "released");
@@ -39,14 +39,14 @@ for (const release of readdirSync(RELEASED)) {
 
 test("a file of a newer format version is refused, and an older one is migrated step by step", () => {
   const newer = { ...JSON.parse(readFileSync(filesOf(path.join(RELEASED, "0.4.0-beta"))[0], "utf8")), solder: VERSION + 1 };
-  assert.throws(() => leer(newer, CAT), ErrorQvi);
+  assert.throws(() => leer(newer, CAT), ErrorOvi);
   const steps = [(vi) => ({ ...vi, solder: 2, first: true }), (vi) => ({ ...vi, solder: 3, second: vi.first })];
   assert.deepEqual(migrar({ solder: 1 }, steps, 3), { solder: 3, first: true, second: true });
 });
 
 // DT-075: version 2 numbers a connector's cells by LabVIEW's connector index and names the pattern by its number.
 test("a version 1 connector is migrated to LabVIEW's indices of 4-2-2-4, and its terminals stay where they were drawn", async () => {
-  const { cellRect } = await import("../../core/model/connector.mjs");
+  const { cellRect } = await import("../../core/model/connector.ts");
   const OLD_4_2_2_4_RECTS = { 1: { x: 0, y: 8 }, 9: { x: 24, y: 8 } };
   const text = readFileSync(path.join(RELEASED, "0.4.0-beta", "temperature-monitor", "Read Sensor.sdg"), "utf8");
   const original = JSON.parse(text);
@@ -59,7 +59,7 @@ test("a version 1 connector is migrated to LabVIEW's indices of 4-2-2-4, and its
     const { x, y } = cellRect(newCell, 4815);
     assert.deepEqual({ x, y }, OLD_4_2_2_4_RECTS[oldCell], `cell ${oldCell} of version 1 is the same place as LabVIEW's ${newCell}`);
   }
-  assert.throws(() => migrar({ solder: 1, connector: { pattern: "5-3-3-5", inputs: [], outputs: [] } }), ErrorQvi);
+  assert.throws(() => migrar({ solder: 1, connector: { pattern: "5-3-3-5", inputs: [], outputs: [] } }), ErrorOvi);
 });
 
 // DT-100 §6: version 8 of the .ovi and .octl, and version 2 of the .sdp and .sdproj, allow a `comment` on any object.
@@ -75,7 +75,7 @@ test("an .ovi or .octl of version 8 opens as version 9 with nothing else changed
   assert.deepEqual(migrar(version8, MIGRATIONS, 9), { ...version8, solder: 9 });
 });
 
-// DT-107: version 10 gives an .octl its list of `objects` (type-definition.mjs reads a version 9 `object` as that list,
+// DT-107: version 10 gives an .octl its list of `objects` (type-definition.ts reads a version 9 `object` as that list,
 // test/core/type-definitions.test.mjs); an .ovi has nothing to change.
 test("an .ovi of version 9 opens as version 10 with nothing else changed", () => {
   const version9 = { solder: 9, "front-panel": [{ name: "Pt", typedef: { path: "PointTD.octl", strict: false, "auto-update": false } }] };
@@ -108,8 +108,8 @@ test("an .ovi of version 13 opens as version 14 with nothing else changed", () =
 });
 
 test("a .sdp and a .sdproj of version 1 open unchanged and are saved as version 2; version 3 is refused", async () => {
-  const Polymorphic = await import("../../core/model/polymorphic.mjs");
-  const Project = await import("../../core/model/project.mjs");
+  const Polymorphic = await import("../../core/model/polymorphic.ts");
+  const Project = await import("../../core/model/project.ts");
   assert.deepEqual([Polymorphic.POLYMORPHIC_VERSION, Project.PROJECT_VERSION], [2, 2]);
   const polymorphic = Polymorphic.readPolymorphic({ "solder-polymorphic": 1, instances: [{ ovi: "Add I32.ovi" }] });
   assert.equal(JSON.parse(Polymorphic.writePolymorphic(polymorphic))["solder-polymorphic"], 2);

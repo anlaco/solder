@@ -18,7 +18,7 @@
 // and the enable cell, the height with the initializer moved out and another cell shown, where the enable wire attaches, where
 // exactly the loop's border terminal sits, and where its wire attaches.
 
-import { enclosingLoops, feedbackDelay } from "../../../core/model/feedback-node.mjs";
+import { enclosingLoops, feedbackDelay } from "../../../core/model/feedback-node.ts";
 
 export const FEEDBACK_NODE = "feedback-node";
 export const isFeedbackNode = (node) => node?.tipo === FEEDBACK_NODE;

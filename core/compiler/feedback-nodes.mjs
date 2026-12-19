@@ -5,10 +5,10 @@
 
 import { copyValueTo, isByReference } from "./memory-ops.mjs";
 import { constantOf } from "./constants.mjs";
-import { esCluster } from "../model/types.mjs";
+import { esCluster } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.mjs";
-import { FEEDBACK_NODE, feedbackDelay, initializingLoop } from "../model/feedback-node.mjs";
+import { FEEDBACK_NODE, feedbackDelay, initializingLoop } from "../model/feedback-node.ts";
 
 /** Every slot is 8-byte aligned, the widest scalar's alignment. */
 const SLOT_ALIGNMENT = 8;

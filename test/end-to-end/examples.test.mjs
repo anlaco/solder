@@ -14,9 +14,9 @@ import path from "node:path";
 import { after, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { startValue } from "../../core/model/control-values.mjs";
-import { loadHierarchy } from "../../core/model/hierarchy.mjs";
-import { leer } from "../../core/model/qvi-format.mjs";
+import { startValue } from "../../core/model/control-values.ts";
+import { loadHierarchy } from "../../core/model/hierarchy.ts";
+import { leer } from "../../core/model/ovi-format.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createControlInbox } from "../../core/runtime/panel-inbox-writer.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";

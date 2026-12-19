@@ -3,7 +3,7 @@
 //
 // Each emitter takes the node's emitting context (`node`, compile-ovi's `e`) and returns its instructions.
 
-import { esEntero } from "../../model/types.mjs";
+import { esEntero } from "../../model/types.ts";
 import { i32Const, ins, localGet } from "../instructions.mjs";
 import { callByName, callMemory, callRuntimeLibrary } from "../runtime-functions.mjs";
 import { bitWidth, convertValue, isSigned } from "../wasm-types.mjs";

@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
-import { DAQ_TASK } from "../../core/model/daq-name.mjs";
+import { DAQ_TASK } from "../../core/model/daq-name.ts";
 import { GRAPH_MEASURES, graphMeasures } from "../../editor/src/front-panel/graph-view.mjs";
 import { CAT, INV } from "../helpers.mjs";
 

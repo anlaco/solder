@@ -9,10 +9,10 @@ import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { INVALID_REFNUM_ERROR, LATCH_VALUE_READ_ERROR } from "../../core/runtime/property-node.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import { ERROR } from "../../core/model/types.ts";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { blockForTerminal } from "../../core/model/create-on-terminal.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { blockForTerminal } from "../../core/model/create-on-terminal.ts";
 
 const THREADS = 2;
 const pool = createNodePool(THREADS);

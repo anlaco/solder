@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CONSTANTES, caja, contexto, glifosPorBloque, terminales } from "../../editor/src/block-diagram/diagram-view.mjs";
-import { CONSTANTES_MATEMATICAS } from "../../core/model/math-constants.mjs";
+import { CONSTANTES_MATEMATICAS } from "../../core/model/math-constants.ts";
 import * as G from "../../editor/src/common/glyphs.mjs";
-import { borrar, conectar, crearNodo, ejecutable, fijarConfig, nuevo, orden, tipos } from "../../core/model/graph.mjs";
+import { borrar, conectar, crearNodo, ejecutable, fijarConfig, nuevo, orden, tipos } from "../../core/model/graph.ts";
 import { esHueco, ultimo } from "../../editor/src/common/labview-inventory.mjs";
 import { CAT, INV } from "../helpers.mjs";
 

@@ -5,7 +5,7 @@
 // A value is a BigInt for an integer type, a number for a float type and a boolean for a Boolean. Each rule is
 // LabVIEW's, as the catalog and labview-captures/reports/2026-11-16-numeric-edges.md give it.
 
-import { NUMERICOS } from "../../core/model/types.mjs";
+import { NUMERICOS } from "../../core/model/types.ts";
 
 const isInteger = (type) => type !== "boolean" && NUMERICOS[type].entero;
 const isFloat = (type) => type !== "boolean" && !NUMERICOS[type].entero;

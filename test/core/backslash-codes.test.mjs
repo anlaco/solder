@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { bytesToCodes, codesToBytes, codesToValue, shownText, typedValue, valueToCodes } from "../../core/model/backslash-codes.mjs";
-import { bytesToText, textToBytes } from "../../core/model/string-bytes.mjs";
+import { bytesToCodes, codesToBytes, codesToValue, shownText, typedValue, valueToCodes } from "../../core/model/backslash-codes.ts";
+import { bytesToText, textToBytes } from "../../core/model/string-bytes.ts";
 
 const hex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).toUpperCase().padStart(2, "0")).join(" ");
 const bytesOf = (hexText) => Uint8Array.from(hexText.split(" ").filter(Boolean), (pair) => parseInt(pair, 16));

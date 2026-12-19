@@ -9,15 +9,15 @@ import { arrayElement, dimensionSize, elementCount, isByReference, reserveArray 
 import { ERROR_FIELDS, constantOf } from "./constants.mjs";
 import { callSubOVI, storeInSlot, subOVIControl } from "./subovi-calls.mjs";
 import { writeIndicator } from "./panel-io.mjs";
-import { LOCAL_VARIABLE } from "../model/local-variable.mjs";
-import { GLOBAL_VARIABLE } from "../model/global-variable.mjs";
-import { dimensionsOf, esArray } from "../model/types.mjs";
+import { LOCAL_VARIABLE } from "../model/local-variable.ts";
+import { GLOBAL_VARIABLE } from "../model/global-variable.ts";
+import { dimensionsOf, esArray } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { convertValue, wasmTypeOf } from "./wasm-types.mjs";
 import { i32 } from "./linear-memory.mjs";
 import { DEFAULT_CHART_HISTORY } from "./panel-memory.mjs";
 import { NODE_EMITTERS } from "./node-table.mjs";
-import { FEEDBACK_NODE } from "../model/feedback-node.mjs";
+import { FEEDBACK_NODE } from "../model/feedback-node.ts";
 
 /** The panel blocks that are indicators: what reaches their terminal is written, never read. */
 const INDICATOR_BLOCKS = new Set(["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "waveform-chart", "waveform-graph", "xy-graph"]);

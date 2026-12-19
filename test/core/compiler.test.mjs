@@ -8,8 +8,8 @@ import { test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { convertValue } from "../../core/compiler/wasm-types.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { leer } from "../../core/model/qvi-format.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { leer } from "../../core/model/ovi-format.ts";
 import { CAT, leer as leerJson } from "../helpers.mjs";
 
 /**
@@ -221,6 +221,14 @@ test("join numbers junta dos enteros en uno sin signo del doble de bits", async 
   assert.deepEqual(await caso(0xdeadbeef | 0, 0xcafebabe | 0, "i32", "u64"), { r: 0xdeadbeefcafebaben });
 });
 
+// An enum is a U16 to these two, as to every conversion (`representacion`); before DT-135 step 4.2 typing the model
+// turned it up, the type of their outputs threw a TypeError for an enum. Unverified in LabVIEW: what it gives for one.
+test("split number and join numbers take an enum as its U16", async () => {
+  const enumOf = (value) => ["enum-const", { type: { enum: ["a", "b", "c"] }, value }];
+  assert.deepEqual(await bits([["x", ...enumOf(2)], ["s", "split-number"]], [["x.result", "s.x"], ["s.hi", "h.value"], ["s.lo", "l.value"]], { h: "u8", l: "u8" }), { h: 0, l: 2 });
+  assert.deepEqual(await bits([["h", ...enumOf(1)], ["l", ...enumOf(2)], ["j", "join-numbers"]], [["h.result", "j.hi"], ["l.result", "j.lo"], ["j.result", "r.value"]], { r: "u32" }), { r: 0x10002 });
+});
+
 test("swap bytes y swap words cambian el orden dentro de cada palabra", async () => {
   const caso = async (bloque, valor, tipo) =>
     bits([["x", ...K(valor, tipo)], ["s", bloque]], [["x.result", "s.data"], ["s.result", "r.value"]], { r: tipo });
@@ -273,11 +281,11 @@ test("mantissa and exponent cumple número = mantisa por dos elevado al exponent
 });
 
 test("las constantes matemáticas se emiten con su valor", async () => {
-  const nombres = Object.keys((await import("../../core/model/math-constants.mjs")).CONSTANTES_MATEMATICAS);
+  const nombres = Object.keys((await import("../../core/model/math-constants.ts")).CONSTANTES_MATEMATICAS);
   const nodos = nombres.map((n) => [n, n]);
   const ind = nombres.map((n) => [`i_${n}`, "indicator"]);
   const r = await correr(vi([...nodos, ...ind], nombres.map((n) => [`${n}.result`, `i_${n}.value`])));
-  const { CONSTANTES_MATEMATICAS: K } = await import("../../core/model/math-constants.mjs");
+  const { CONSTANTES_MATEMATICAS: K } = await import("../../core/model/math-constants.ts");
   for (const n of nombres) assert.equal(r[`i_${n}`], K[n].valor, n);
 });
 

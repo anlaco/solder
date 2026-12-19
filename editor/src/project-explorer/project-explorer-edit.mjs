@@ -3,16 +3,16 @@
 // (labview-captures/reports/2026-11-18-project-explorer-s4.md, -s2.md). Pure, as project-explorer-state.mjs: each call
 // takes the window's state and gives the next one, so the page only turns events into calls.
 //
-// The project's own edits are core/model/project-tree.mjs's; what this adds is what the window keeps in step with them:
+// The project's own edits are core/model/project-tree.ts's; what this adds is what the window keeps in step with them:
 // every edit re-sorts a list, so a row's key (its place) may change, and the selection and the expanded rows follow the
 // items, not the keys.
 
-import { ITEM_KINDS, NEW_FOLDER_NAME, withoutWindow, writeProject } from "../../../core/model/project.mjs";
-import { addAutoPopulatingFolderInto, addFilesInto, addInto, addSnapshotFolderInto, addVirtualFolderInto, holdsItems, isEditable, itemAt, moveItem, removeItem, renameFileItem, renameItem } from "../../../core/model/project-tree.mjs";
-import { newControlItem, newOviItem, withNewOviSaved, withoutNewOvi } from "../../../core/model/project-new-ovis.mjs";
+import { ITEM_KINDS, NEW_FOLDER_NAME, withoutWindow, writeProject } from "../../../core/model/project.ts";
+import { addAutoPopulatingFolderInto, addFilesInto, addInto, addSnapshotFolderInto, addVirtualFolderInto, holdsItems, isEditable, itemAt, moveItem, removeItem, renameFileItem, renameItem } from "../../../core/model/project-tree.ts";
+import { newControlItem, newOviItem, withNewOviSaved, withoutNewOvi } from "../../../core/model/project-new-ovis.ts";
 import { ROOT_KEY, ROW_KINDS, keyOfPlace, nodeAt, placeOfKey, targetKeyOf, visibleRows } from "./project-explorer-state.mjs";
 import { ROW_ICONS } from "./disk-rows.mjs";
-import { autoPopulatingPlaces, convertToAutoPopulating as convertFolder, stopAutoPopulating as stopFolder, withFolderGone } from "../../../core/model/auto-populating.mjs";
+import { autoPopulatingPlaces, convertToAutoPopulating as convertFolder, stopAutoPopulating as stopFolder, withFolderGone } from "../../../core/model/auto-populating.ts";
 
 /**
  * The project as the main process compares it with the saved one (editor/electron/project-registry.mjs `projectBody`: no
@@ -206,7 +206,7 @@ export function dropOnto(state, fromKey, targetKey) {
 /** Can the row `fromKey` be dropped on the row `targetKey`? The page allows the drop only then. */
 export const canDrop = (state, fromKey, targetKey) => dropOnto(state, fromKey, targetKey) !== state;
 
-// ——— New ▸ OVI (core/model/project-new-ovis.mjs) ———
+// ——— New ▸ OVI (core/model/project-new-ovis.ts) ———
 
 /**
  * The new OVI `name`, open as `entryId`, as an item of the row `key` when it holds items, else of My Computer (the

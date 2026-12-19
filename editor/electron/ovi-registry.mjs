@@ -12,7 +12,7 @@
 // is its saved version.
 
 import { basename } from "node:path";
-import { KIND_TITLES } from "../../core/model/type-definition.mjs";
+import { KIND_TITLES } from "../../core/model/type-definition.ts";
 import { withoutWindows } from "./saved-windows.mjs";
 
 /** The two windows of an OVI, in the order they are opened. */

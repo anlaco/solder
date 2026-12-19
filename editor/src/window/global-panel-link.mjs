@@ -3,9 +3,9 @@
 // process ends, the next look connects again, and the new process's store is given the panel's values.
 
 import { createIoClient } from "../../../core/runtime/io-protocol.mjs";
-import { panelObjectsOf } from "../../../core/model/global-variable.mjs";
-import { panelObjectType } from "../../../core/model/graph.mjs";
-import { currentValue, defaultValue } from "../../../core/model/control-values.mjs";
+import { panelObjectsOf } from "../../../core/model/global-variable.ts";
+import { panelObjectType } from "../../../core/model/graph.ts";
+import { currentValue, defaultValue } from "../../../core/model/control-values.ts";
 import { isFlattenable } from "../../../core/compiler/flat-values.mjs";
 import { isUnfoldedElement } from "../front-panel/cluster-unfolding.mjs";
 import { LOOK_PERIOD_MS, createGlobalPanelStore } from "./global-panel-store.mjs";

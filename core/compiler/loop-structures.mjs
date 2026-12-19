@@ -6,7 +6,7 @@ import { callMemory, callScheduler } from "./runtime-functions.mjs";
 import { arrayElement, copyValue, copyValueTo, dimensionSize, isByReference, loadElement } from "./memory-ops.mjs";
 import { constantOf } from "./constants.mjs";
 import { loopRowOfIteration } from "./array-rows.mjs";
-import { esArray, esCluster } from "../model/types.mjs";
+import { esArray, esCluster } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { createOutputTunnels } from "./loop-output-tunnels.mjs";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.mjs";

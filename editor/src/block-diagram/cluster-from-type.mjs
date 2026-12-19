@@ -5,9 +5,9 @@
 //
 // Pure functions over the graph. Where the terminal goes on the diagram is terminal-creation.mjs's.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { blockForTerminal } from "../../../core/model/create-on-terminal.mjs";
-import { setClusterElements } from "../../../core/model/user-cluster.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { blockForTerminal } from "../../../core/model/create-on-terminal.ts";
+import { setClusterElements } from "../../../core/model/user-cluster.ts";
 import { cajaObjeto } from "../front-panel/front-panel.mjs";
 import { CLUSTER_MEASURES, canBeElement, elementBlock, elementConfig, withShellBox } from "../front-panel/cluster-panel.mjs";
 

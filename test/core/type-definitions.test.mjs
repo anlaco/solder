@@ -9,11 +9,11 @@ import Ajv2020 from "ajv/dist/2020.js";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { loadHierarchy } from "../../core/model/hierarchy.mjs";
-import { aTexto, ErrorQvi, leer, VERSION } from "../../core/model/qvi-format.mjs";
-import { linkFor, missingTypeDefinitionReason, readTypeDefinition, typeDefinitionText, writeTypeDefinition } from "../../core/model/type-definition.mjs";
-import { setClusterElements } from "../../core/model/user-cluster.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { loadHierarchy } from "../../core/model/hierarchy.ts";
+import { aTexto, ErrorOvi, leer, VERSION } from "../../core/model/ovi-format.ts";
+import { linkFor, missingTypeDefinitionReason, readTypeDefinition, typeDefinitionText, writeTypeDefinition } from "../../core/model/type-definition.ts";
+import { setClusterElements } from "../../core/model/user-cluster.ts";
 import { CAT, leer as leerJson } from "../helpers.mjs";
 
 const OVI_KEY = "/work/point.ovi";
@@ -96,13 +96,13 @@ test("an .octl holds one object and its kind, valid against its schema, and read
   const read = readTypeDefinition(typeDefinitionText("type-def", [POINT_DEFINITION]), CAT);
   assert.equal(read.kind, "type-def");
   assert.equal(typeDefinitionText(read.kind, [read.object]), typeDefinitionText("type-def", [POINT_DEFINITION]));
-  assert.throws(() => writeTypeDefinition("typedef", [POINT_DEFINITION]), ErrorQvi, "only the control editor's three kinds");
-  assert.throws(() => readTypeDefinition({ ...file, solder: VERSION + 1 }, CAT), ErrorQvi, "a newer file is refused");
+  assert.throws(() => writeTypeDefinition("typedef", [POINT_DEFINITION]), ErrorOvi, "only the control editor's three kinds");
+  assert.throws(() => readTypeDefinition({ ...file, solder: VERSION + 1 }, CAT), ErrorOvi, "a newer file is refused");
   // Before version 10 the file held its one `object` (DT-107): it still reads, as the list of it.
   const { objects: [stored], ...rest } = file;
   const older = readTypeDefinition({ ...rest, solder: 9, object: stored }, CAT);
   assert.deepEqual([older.objects.length, older.object.label?.text], [1, read.object.label?.text]);
-  assert.throws(() => readTypeDefinition({ ...rest, solder: 9 }, CAT), ErrorQvi, "a version 9 file without its object is refused");
+  assert.throws(() => readTypeDefinition({ ...rest, solder: 9 }, CAT), ErrorOvi, "a version 9 file without its object is refused");
   assert.ok(validate({ ...rest, solder: 9, object: stored }), "the schema takes a version 9 file");
   assert.ok(!validate({ ...rest, solder: 10, object: stored }), "but not `object` in version 10");
   assert.ok(validate({ ...rest, objects: [] }), "an empty control is a valid file");

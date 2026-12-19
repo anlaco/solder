@@ -8,7 +8,7 @@ import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { LATCH_VALUE_READ_ERROR } from "../../core/runtime/property-node.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import { ERROR } from "../../core/model/types.ts";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { HAS_SERIAL_TEST_INSTRUMENT, startInstrument, startSerialInstrument } from "../instrument.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";

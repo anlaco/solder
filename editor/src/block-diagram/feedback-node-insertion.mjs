@@ -12,8 +12,8 @@
 // where the forward case's centre is, the threshold for going below, and a closing wire between two scopes (it keeps the old
 // behaviour: a wire into a tunnel, which the type resolution reports as a cycle).
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { storeHalfId, withFeedbackHalves } from "../../../core/model/feedback-node.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { storeHalfId, withFeedbackHalves } from "../../../core/model/feedback-node.ts";
 import { ARROW_WIRE_Y, BASE_WIDTH, DIRECTION_LEFT, DIRECTION_RIGHT, FEEDBACK_NODE, isFeedbackNode } from "./feedback-node-geometry.mjs";
 import { MEDIDAS_ESTRUCTURA, MEDIDAS_SECUENCIA, codosPorDefecto, esSecuencia, extremos } from "./diagram-view.mjs";
 

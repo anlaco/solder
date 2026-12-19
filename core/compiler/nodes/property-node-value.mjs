@@ -4,7 +4,7 @@
 // (DT-127 §3): the viewers read it from the panel outbox at their own pace. Any other Property Node is run by the host
 // row by row (property-node.mjs).
 
-import { ERROR } from "../../model/types.mjs";
+import { ERROR } from "../../model/types.ts";
 import { constantOf, ERROR_FIELDS } from "../constants.mjs";
 import { ins } from "../instructions.mjs";
 import { readControl, writeIndicator } from "../panel-io.mjs";

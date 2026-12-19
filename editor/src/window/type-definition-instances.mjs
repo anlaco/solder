@@ -1,13 +1,13 @@
 // What a page does with the objects of its OVI that follow a type definition (DT-096 §4, DT-104 stage b), as measured in
 // LabVIEW 2026 Q3 (labview-captures/reports/2026-11-23-typedef-instances.md): Disconnect from Type Def., Auto-Update
-// from Type Def., and the following itself, which is core/model/type-definition-follow.mjs over the editor's blocks.
+// from Type Def., and the following itself, which is core/model/type-definition-follow.ts over the editor's blocks.
 // Pure functions over a graph; the page asks the questions and makes the edits.
 
-import { followDefinitions, followsAutomatically } from "../../../core/model/type-definition-follow.mjs";
-import { typeDefinitionLink } from "../../../core/model/type-definition.mjs";
+import { followDefinitions, followsAutomatically } from "../../../core/model/type-definition-follow.ts";
+import { typeDefinitionLink } from "../../../core/model/type-definition.ts";
 import { elementBlock, elementConfig } from "../front-panel/cluster-panel.mjs";
 import { BLOCK as CLUSTER_CONSTANT } from "../block-diagram/cluster-constant-geometry.mjs";
-import { DBL } from "../../../core/model/types.mjs";
+import { DBL } from "../../../core/model/types.ts";
 import { resolveRelative } from "../common/ovi-paths.mjs";
 import { blockWithRole, roleOf } from "../common/panel-replace.mjs";
 
@@ -64,7 +64,7 @@ function panelElement(element, clusterBlock) {
 
 /**
  * An element of the definition (a control, as the `.octl` holds it) as `instance` holds its elements: controls in a
- * cluster control, indicators in an indicator, constants in a Cluster Constant (type-definition-update.mjs asks for it).
+ * cluster control, indicators in an indicator, constants in a Cluster Constant (type-definition-update.ts asks for it).
  */
 export const toInstanceElement = (element, instance) =>
   instance.tipo === CLUSTER_CONSTANT ? constantElement(element) : panelElement(element, instance.tipo);
@@ -80,7 +80,7 @@ export function toInstanceBlock(definition, instance, catalog) {
 }
 
 /**
- * `g` with the objects it follows made to follow their definitions (core/model/type-definition-follow.mjs). `typeDefinitions`
+ * `g` with the objects it follows made to follow their definitions (core/model/type-definition-follow.ts). `typeDefinitions`
  * is the hierarchy's map of definition keys to what each holds (null when missing, an error of the hierarchy); `apply`
  * and `only` (the ids of the objects to follow, all by default) say which are updated and which are left behind.
  * Returns `{ g, broken }`: the graph and the Error list's texts of the instances left behind.

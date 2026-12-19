@@ -6,7 +6,7 @@
 // read row's the node's own buffer, which the host fills. The host runs the rows top to bottom with LabVIEW's rules
 // (core/runtime/property-node.mjs).
 
-import { ERROR, VISA_RESOURCE_LAYOUT, esCluster } from "../../model/types.mjs";
+import { ERROR, VISA_RESOURCE_LAYOUT, esCluster } from "../../model/types.ts";
 import { importIndex } from "../host-imports.mjs";
 import { i32Const, ins } from "../instructions.mjs";
 import { fullClusterLayout } from "../panel-data.mjs";
@@ -15,7 +15,7 @@ import { FORMAT_ROW_BYTES, ROW_BITS_OFFSET, ROW_VALUE_OFFSET, readRow, writeRow 
 
 /**
  * What the host needs of a property's value when it is a cluster (Position, Bounds): one of LabVIEW's own type
- * definitions, whose names are fixed, so the host answers and takes it as a record by name (cluster-values.mjs).
+ * definitions, whose names are fixed, so the host answers and takes it as a record by name (cluster-values.ts).
  */
 const propertyClusterLayout = (type) => (esCluster(type) ? { disposicion: { ...fullClusterLayout(type), byName: true } } : {});
 

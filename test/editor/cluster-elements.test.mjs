@@ -11,7 +11,7 @@ import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as PC from "../../editor/src/front-panel/panel-clipboard.mjs";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
-import { aTexto } from "../../core/model/qvi-format.mjs";
+import { aTexto } from "../../core/model/ovi-format.ts";
 import { foldClusters, unfoldClusters } from "../../editor/src/front-panel/cluster-unfolding.mjs";
 import { clipPathOf } from "../../editor/src/front-panel/cluster-element-view.mjs";
 import { duplicated } from "../../editor/src/front-panel/cluster-element-clipboard.mjs";

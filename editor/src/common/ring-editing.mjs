@@ -1,11 +1,11 @@
 // What the editor does with a ring (DT-091): telling one apart, the edits its menus make, and the list it opens. The
-// model (items as pairs, the text a ring shows, how values wrap) is core/model/ring.mjs; this is the graph's side.
+// model (items as pairs, the text a ring shows, how values wrap) is core/model/ring.ts; this is the graph's side.
 // Measured in LabVIEW 2026 Q3: labview-captures/reports/2026-11-15-rings.md.
 
-import * as CV from "../../../core/model/control-values.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
-import { POR_ABREVIATURA } from "../../../core/model/types.mjs";
-import { RING_REPRESENTATION, RING_REPRESENTATIONS, RING_STYLES, holdsValue, itemsInRepresentation, ringItems, ringText } from "../../../core/model/ring.mjs";
+import * as CV from "../../../core/model/control-values.ts";
+import * as Gr from "../../../core/model/graph.ts";
+import { POR_ABREVIATURA } from "../../../core/model/types.ts";
+import { RING_REPRESENTATION, RING_REPRESENTATIONS, RING_STYLES, holdsValue, itemsInRepresentation, ringItems, ringText } from "../../../core/model/ring.ts";
 
 const RING_CONSTANT = "ring-const";
 const PANEL_NUMERIC_BLOCKS = new Set(["control", "indicator"]);

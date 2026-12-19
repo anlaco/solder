@@ -1,11 +1,11 @@
-// Create ▸ Constant / Control / Indicator on a terminal (core/model/create-on-terminal.mjs).
+// Create ▸ Constant / Control / Indicator on a terminal (core/model/create-on-terminal.ts).
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { blockForTerminal, createOnTerminal } from "../../core/model/create-on-terminal.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { blockForTerminal, createOnTerminal } from "../../core/model/create-on-terminal.ts";
+import { ERROR } from "../../core/model/types.ts";
 import { CAT } from "../helpers.mjs";
 
 test("each type gets the constant, control and indicator of its own type", () => {

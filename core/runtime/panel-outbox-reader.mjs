@@ -2,7 +2,7 @@
 // (core/compiler/panel-outbox.mjs), and a client turns its flat values back into the values a panel shows. Each record
 // of the block is a panel object's index, how many values follow and the values.
 
-import { decodePath } from "../model/paths.mjs";
+import { decodePath } from "../model/paths.ts";
 import { FlatReader } from "./flat-value-codec.mjs";
 
 const WORD_TYPE = "i32";

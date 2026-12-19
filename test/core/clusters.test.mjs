@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { CAT } from "../helpers.mjs";
 
 const PUNTO = { cluster: [{ name: "x", type: "number" }, { name: "ok", type: "boolean" }, { name: "nombre", type: "string" }] };

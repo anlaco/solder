@@ -2,13 +2,13 @@
 // Ctrl+V and Ctrl+A), as measured in labview-captures/create-paste/ (REPORT.md §C).
 // Pure functions over the panel state of front-panel.mjs.
 //
-// The fragment is the same plain data the diagram uses (core/model/clipboard.mjs),
+// The fragment is the same plain data the diagram uses (core/model/clipboard.ts),
 // so a control copied on the panel can be pasted on a diagram and the other way
 // round. Pasted on the panel it is centred on the pointer with a numbered label
 // and gets its diagram terminal, unwired.
 
 import { ALTO_LINEA } from "../common/labels.mjs";
-import { copyFragment } from "../../../core/model/clipboard.mjs";
+import { copyFragment } from "../../../core/model/clipboard.ts";
 import { MEDIDAS_PANEL, borrarSeleccion, caja, elementFragment, objetos, selectedElementArray } from "./front-panel.mjs";
 import { REPEATED_PASTE_STEP, remember, repeatCount } from "../common/paste-memory.mjs";
 import { selectsLockedElement } from "./cluster-panel.mjs";

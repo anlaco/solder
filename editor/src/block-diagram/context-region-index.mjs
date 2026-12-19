@@ -3,7 +3,7 @@
 // Experimental (common/solder-extensions.mjs), and it lives in the window, not in the file: whether it is open and which
 // branches are collapsed are `state`, never saved. Pure: the window draws the HTML and applies the scroll.
 
-import { regionTree } from "../../../core/model/context-region.mjs";
+import { regionTree } from "../../../core/model/context-region.ts";
 import { esc, px } from "../common/free-labels.mjs";
 import { mostrarMarco } from "./diagram-editing.mjs";
 import { esApilada, esCase } from "./diagram-view.mjs";

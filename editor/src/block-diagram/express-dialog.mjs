@@ -12,7 +12,7 @@
 // state after a key typed into it, optionally `click(state, part)` what a click on one of its parts (`dialog.express-vi.<part>`) means: `{ body }` its new state or `{ explain: true }` for a part that is greyed with a reason (DT-035), and optionally `BUTTONS` where its row of buttons is when it is not the usual one, `changes(state)` the configuration an OK sets, and `view(state)` the markup of its
 // own parts, placed from the dialog's top left corner.
 
-import { configure } from "../../../core/model/express.mjs";
+import { configure } from "../../../core/model/express.ts";
 import { esHueco } from "../common/labview-inventory.mjs";
 import { configureTitle } from "./express-nodes.mjs";
 import * as FileDialog from "./file-dialog-express-dialog.mjs";

@@ -12,9 +12,9 @@
 // The globe is drawn pixel by pixel from the measured pattern: at 10 px no shape of our own would match it better.
 // Pure drawing, like local-variable-view.mjs: no DOM.
 
-import { aspecto } from "../../../core/model/types.mjs";
-import { globalVariableType } from "../../../core/model/graph.mjs";
-import { writesItsItem } from "../../../core/model/global-variable.mjs";
+import { aspecto } from "../../../core/model/types.ts";
+import { globalVariableType } from "../../../core/model/graph.ts";
+import { writesItsItem } from "../../../core/model/global-variable.ts";
 import { escapeText } from "./control-references.mjs";
 import { FONT_SIZE, GLOBAL_STATES, NODE_HEIGHT, globalState, globalText } from "./global-variable-geometry.mjs";
 

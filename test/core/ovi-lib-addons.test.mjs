@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as OviLib from "../../core/model/ovi-lib.mjs";
+import * as OviLib from "../../core/model/ovi-lib.ts";
 
 const OVI_LIB = "/opt/solder/ovi.lib";
 const DAQ = "/home/ana/.local/share/solder/addons/daq/1/ovi.lib";

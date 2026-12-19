@@ -5,7 +5,7 @@
 // it at once on the pool, so a scalar is one atomic load or store and a string, array or cluster is copied under a
 // reader-writer lock: a read never hands on the place itself, which a later write would change under it.
 
-import { esCluster } from "../model/types.mjs";
+import { esCluster } from "../model/types.ts";
 import { READ_WRITE_LOCK_BYTES } from "./linear-memory.mjs";
 import { ins } from "./instructions.mjs";
 import { atomicLoad, atomicStore, copyValueTo, isByReference } from "./memory-ops.mjs";

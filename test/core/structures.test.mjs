@@ -11,8 +11,8 @@ import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createControlInbox } from "../../core/runtime/panel-inbox-writer.mjs";
 import { createVirtualHost } from "../../core/runtime/scheduler.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
 import { CAT, leer as leerJson } from "../helpers.mjs";
 
 /**

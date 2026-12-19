@@ -2,14 +2,14 @@
 // Ctrl+X, Ctrl+V and Ctrl+A), as measured in labview-captures/create-paste/
 // (REPORT.md §B). Pure functions over the diagram state of diagram-editing.mjs.
 //
-// A copied fragment is plain data (core/model/clipboard.mjs), so the window can
+// A copied fragment is plain data (core/model/clipboard.ts), so the window can
 // keep it for any other OVI that is open. What the window also keeps is the
 // "paste memory": where the last paste was done, to move the next one.
 
 import { alojar, borrarConCables, copyableIds } from "./diagram-editing.mjs";
 import { caja } from "./diagram-view.mjs";
 import { settleInRegions } from "./context-region-editing.mjs";
-import { copyFragment, pasteFragment } from "../../../core/model/clipboard.mjs";
+import { copyFragment, pasteFragment } from "../../../core/model/clipboard.ts";
 import { REPEATED_PASTE_STEP, remember, repeatCount } from "../common/paste-memory.mjs";
 import { placePastedPanelObjects } from "./terminal-creation.mjs";
 

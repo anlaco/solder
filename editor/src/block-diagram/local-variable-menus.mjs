@@ -12,9 +12,9 @@
 // Pure functions over the diagram state of diagram-editing.mjs, like feedback-node-menus.mjs. What needs the other window (Find ▸
 // Control, Open Front Panel, and Create ▸ Local Variable from the panel) is a `windowRequest` that the window carries out.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { isFreeLabel } from "../../../core/model/free-label.mjs";
-import { LOCAL_VARIABLE, linkedObject, writesItsObject } from "../../../core/model/local-variable.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { isFreeLabel } from "../../../core/model/free-label.ts";
+import { LOCAL_VARIABLE, linkedObject, writesItsObject } from "../../../core/model/local-variable.ts";
 import { byCharacterCode, flippedDirection, paletteLabel, removedAndRewired, toggledLabel } from "./variable-menu-edits.mjs";
 import { MENU_ROOT, isLocalVariable, keepLocalsCentred } from "./local-variable-geometry.mjs";
 

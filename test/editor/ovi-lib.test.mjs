@@ -7,12 +7,12 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import * as OviLib from "../../core/model/ovi-lib.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as OviLib from "../../core/model/ovi-lib.ts";
+import * as Q from "../../core/model/ovi-format.ts";
 import * as Paths from "../../editor/src/common/ovi-paths.mjs";
 import * as SN from "../../editor/src/block-diagram/subovi-nodes.mjs";
-import { assignPanelElement } from "../../core/model/connector.mjs";
+import { assignPanelElement } from "../../core/model/connector.ts";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { buildHierarchy } from "../../editor/src/window/hierarchy-client.mjs";

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://solder.dev/schema/sdp-1.json",
   "title": "Solder polymorphic OVI",
-  "description": "A polymorphic OVI (DT-074): the OVIs it groups, its instances, in order, and how a node that calls it looks and picks one. Normative: a .sdp file that does not validate against this schema is not conformant. Read and written by core/model/polymorphic.mjs.",
+  "description": "A polymorphic OVI (DT-074): the OVIs it groups, its instances, in order, and how a node that calls it looks and picks one. Normative: a .sdp file that does not validate against this schema is not conformant. Read and written by core/model/polymorphic.ts.",
   "type": "object",
   "required": ["solder-polymorphic", "instances"],
   "additionalProperties": false,

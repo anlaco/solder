@@ -11,9 +11,9 @@ import path from "node:path";
 import { before, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { defaultCallLibraryConfig } from "../../core/model/call-library.mjs";
-import { DAQ_TASK, daqName } from "../../core/model/daq-name.mjs";
-import { conversion, inMemory, nombre } from "../../core/model/types.mjs";
+import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
+import { DAQ_TASK, daqName } from "../../core/model/daq-name.ts";
+import { conversion, inMemory, nombre } from "../../core/model/types.ts";
 import { SOLDER_VERSION } from "./daq-plugin-harness.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { addonLibraryLocator, loadInstalledAddons } from "../../editor/electron/installed-addons.mjs";

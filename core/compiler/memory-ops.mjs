@@ -1,7 +1,7 @@
 // The instructions that move values in linear memory (DT-042, DT-044): atomic loads and stores, array elements and
 // their sizes, reserving an array's block, and copying strings, clusters and arrays into places of their own.
 
-import { NUMERICOS, dimensionsOf, esArray, esCluster, representacion } from "../model/types.mjs";
+import { NUMERICOS, dimensionsOf, esArray, esCluster, representacion } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { callMemory } from "./runtime-functions.mjs";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.mjs";

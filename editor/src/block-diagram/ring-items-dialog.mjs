@@ -5,8 +5,8 @@
 // Pure, with the same interface as the enum's (`open`, `key`, `click`, `apply`, `view`), so that modal-dialog.mjs routes
 // it by the dialog's state (`ring: true`). Measured in LabVIEW 2026 Q3: labview-captures/reports/2026-11-15-rings.md §1.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { hasDuplicateValues, holdsValue, ringItems, typedRingValue } from "../../../core/model/ring.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { hasDuplicateValues, holdsValue, ringItems, typedRingValue } from "../../../core/model/ring.ts";
 import { isRingConstant, ringType } from "../common/ring-editing.mjs";
 import { DIALOG_ID, LAYOUT, bottomHtml, buttonsHtml, checkboxHtml, esc, px, revealed, scrollbarHtml, tabsHtml, wheel } from "./edit-items-dialog.mjs";
 

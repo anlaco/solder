@@ -12,8 +12,8 @@
 // Function Node in <OVI>" and a return value of 0; an empty path calls nothing and gives no error.
 
 import { memoryAccess } from "./memory-access.mjs";
-import { returnsString } from "../model/call-library.mjs";
-import { NOT_A_PATH, PATH_KIND, isEmptyPath, isNotAPath, pathToText } from "../model/paths.mjs";
+import { returnsString } from "../model/call-library.ts";
+import { NOT_A_PATH, PATH_KIND, isEmptyPath, isNotAPath, pathToText } from "../model/paths.ts";
 
 /** The record of one value, as the compiler lays it out (compiler.mjs, FORMAT_ROW_BYTES). */
 const RECORD_BYTES = 16;

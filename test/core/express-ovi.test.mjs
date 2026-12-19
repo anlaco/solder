@@ -8,9 +8,9 @@ import { test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createVirtualHost } from "../../core/runtime/scheduler.mjs";
-import { configure, configuredAsLines, expansionRowPorts, isConfigured, isExpress } from "../../core/model/express.mjs";
-import { ERROR } from "../../core/model/types.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import { configure, configuredAsLines, expansionRowPorts, isConfigured, isExpress } from "../../core/model/express.ts";
+import { ERROR } from "../../core/model/types.ts";
+import * as Gr from "../../core/model/graph.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 const NO_ERROR = { status: false, code: 0, source: "" };

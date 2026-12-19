@@ -18,8 +18,8 @@
 //
 // Pure geometry, drawing and the choices of its menus, like diagram-view.mjs: no DOM.
 
-import { esCluster, esError, aspecto, esArray, esNumerico } from "../../../core/model/types.mjs";
-import { resizeUnbundleRows, tipos } from "../../../core/model/graph.mjs";
+import { esCluster, esError, aspecto, esArray, esNumerico } from "../../../core/model/types.ts";
+import { resizeUnbundleRows, tipos } from "../../../core/model/graph.ts";
 
 export const BLOCK = "unbundle-by-name";
 export const BUNDLE_BLOCK = "bundle-by-name";

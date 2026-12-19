@@ -2,19 +2,19 @@
 // All Controls and Indicators / All Constants on a node: where each new object
 // goes on the diagram and on the panel.
 //
-// What is created and wired is decided by core/model/create-on-terminal.mjs;
+// What is created and wired is decided by core/model/create-on-terminal.ts;
 // this module only adds the placement LabVIEW gives, measured in
 // labview-captures/create-paste/ (REPORT.md §A). Pure functions over the graph:
 // the editor state (selection, text being typed) is set by diagram-editing.mjs.
 
 import { caja, esBorde, esEstructura, terminales, visibles } from "./diagram-view.mjs";
-import { isContextRegion } from "../../../core/model/context-region.mjs";
+import { isContextRegion } from "../../../core/model/context-region.ts";
 import { ALTO_LINEA } from "../common/labels.mjs";
 import { CONTROLES, MEDIDAS_PANEL, cajaObjeto, caja as panelBox } from "../front-panel/front-panel.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
-import { blockForTerminal, createOnTerminal } from "../../../core/model/create-on-terminal.mjs";
-import { daqNameText, isDaqName } from "../../../core/model/daq-name.mjs";
-import { esCluster, esError } from "../../../core/model/types.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { blockForTerminal, createOnTerminal } from "../../../core/model/create-on-terminal.ts";
+import { daqNameText, isDaqName } from "../../../core/model/daq-name.ts";
+import { esCluster, esError } from "../../../core/model/types.ts";
 import { withElementsOfType } from "./cluster-from-type.mjs";
 import { isLocalVariable, localText } from "./local-variable-geometry.mjs";
 import { isGlobalVariable } from "./global-variable-geometry.mjs";

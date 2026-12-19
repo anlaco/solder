@@ -13,9 +13,9 @@ import * as H from "../../editor/src/block-diagram/undo-history.mjs";
 import * as PN from "../../editor/src/block-diagram/property-nodes.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import { pasteAt } from "../../editor/src/block-diagram/diagram-clipboard.mjs";
-import { copyFragment } from "../../core/model/clipboard.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { aspecto } from "../../core/model/types.mjs";
+import { copyFragment } from "../../core/model/clipboard.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { aspecto } from "../../core/model/types.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 /**

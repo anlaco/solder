@@ -4,8 +4,8 @@
 // has the frame and badge the panel's mode draws, with a 3 px bar in the colour of its type on top of the badge. The
 // mode itself (the order, the field, ✓ and ✗) is front-panel/cluster-reorder.mjs.
 
-import { elementType } from "../../../core/model/user-cluster.mjs";
-import { aspecto } from "../../../core/model/types.mjs";
+import { elementType } from "../../../core/model/user-cluster.ts";
+import { aspecto } from "../../../core/model/types.ts";
 import { reorderFramesHtml } from "../front-panel/cluster-reorder-view.mjs";
 import { clusterBox, elementNode, interiorBox } from "./cluster-constant-geometry.mjs";
 

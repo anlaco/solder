@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as DS from "../../editor/src/debugging/debug-state.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { buildDebugPlan } from "../../editor/src/debugging/debug-plan.mjs";
 import { compilar, runnableOVI } from "../../core/compiler/compiler.mjs";
 import { CAT, INV } from "../helpers.mjs";

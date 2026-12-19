@@ -8,10 +8,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as Paths from "../../editor/src/common/ovi-paths.mjs";
-import * as Poly from "../../core/model/polymorphic.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
+import * as Poly from "../../core/model/polymorphic.ts";
+import * as Q from "../../core/model/ovi-format.ts";
 import * as Registry from "../../editor/electron/ovi-registry.mjs";
 import * as State from "../../editor/src/polymorphic-window/polymorphic-window-state.mjs";
 import * as View from "../../editor/src/polymorphic-window/polymorphic-window-view.mjs";

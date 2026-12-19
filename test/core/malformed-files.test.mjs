@@ -13,7 +13,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { ErrorQvi, VERSION, leer } from "../../core/model/qvi-format.mjs";
+import { ErrorOvi, VERSION, leer } from "../../core/model/ovi-format.ts";
 import { CAT, RAIZ } from "../helpers.mjs";
 
 const ovi = (blockDiagram, frontPanel) => ({
@@ -26,7 +26,7 @@ const ovi = (blockDiagram, frontPanel) => ({
 const refusedByReader = (file, name, pattern) =>
   assert.throws(
     () => leer(file, CAT),
-    (error) => error instanceof ErrorQvi && error.message.includes(`"${name}"`) && pattern.test(error.message),
+    (error) => error instanceof ErrorOvi && error.message.includes(`"${name}"`) && pattern.test(error.message),
   );
 
 // ——— A node whose type is a name of Object.prototype ———

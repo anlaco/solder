@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.mjs";
-import { setClusterElements } from "../../core/model/user-cluster.mjs";
-import { clipboardPacket, clipboardText } from "../../core/model/constant-values.mjs";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
+import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.ts";
+import { setClusterElements } from "../../core/model/user-cluster.ts";
+import { clipboardPacket, clipboardText } from "../../core/model/constant-values.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 /** Saves the OVI and opens it again, as the editor does. */

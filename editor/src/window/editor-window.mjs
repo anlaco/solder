@@ -31,14 +31,14 @@ import * as DC from "../block-diagram/diagram-clipboard.mjs";
 import * as ED from "../block-diagram/diagram-editing.mjs";
 import * as LVM from "../block-diagram/local-variable-menus.mjs";
 import * as GVM from "../block-diagram/global-variable-menus.mjs";
-import { GLOBAL_KIND, GLOBAL_VARIABLE, isGlobalText, placedGlobalConfig } from "../../../core/model/global-variable.mjs";
+import { GLOBAL_KIND, GLOBAL_VARIABLE, isGlobalText, placedGlobalConfig } from "../../../core/model/global-variable.ts";
 import { unknownGlobalKeys } from "../block-diagram/global-variable-geometry.mjs";
 import { instrumentIoPort } from "./run-io.mjs";
 import { globalMenuVariant } from "./global-window.mjs";
 import { globalPanelItems, startGlobalPanelLink } from "./global-panel-link.mjs";
 import { DAQ_NAME_DROPDOWN_MENU } from "../common/daq-name-menus.mjs";
 import * as UN from "../block-diagram/unbundle-by-name.mjs";
-import { followWiredClusters } from "../../../core/model/wired-clusters.mjs";
+import { followWiredClusters } from "../../../core/model/wired-clusters.ts";
 import * as PN from "../block-diagram/property-nodes.mjs";
 import * as EM from "./edit-menu.mjs";
 import * as PM from "./project-menus.mjs";
@@ -46,9 +46,9 @@ import { listedIndexOf } from "../common/window-list-menu.mjs";
 import * as Et from "../common/labels.mjs";
 import * as E from "./window-state.mjs";
 import * as G from "../common/glyphs.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
-import { isFreeLabel } from "../../../core/model/free-label.mjs";
-import { clipboardPacket, clipboardText } from "../../../core/model/constant-values.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { isFreeLabel } from "../../../core/model/free-label.ts";
+import { clipboardPacket, clipboardText } from "../../../core/model/constant-values.ts";
 import * as H from "../block-diagram/undo-history.mjs";
 import { cargarInventario, esHueco, shortcutBlocked, ultimo } from "../common/labview-inventory.mjs";
 import { addressFromText } from "../common/array-grid.mjs";
@@ -65,14 +65,14 @@ import { controlToPlace, unknownDefinitionKeys } from "../front-panel/chosen-con
 import { constantToPlace } from "./chosen-constant.mjs";
 import { FILE_DRAG_TYPE, carriesFile, constantDroppedOnDiagram, controlDroppedOnPanel } from "../common/dropped-file.mjs";
 import * as Paths from "../common/ovi-paths.mjs";
-import * as Q from "../../../core/model/qvi-format.mjs";
-import { controlEditorGraph, controlEditorText, definitionObjectOf, editedObjectsOf } from "../../../core/model/control-editor.mjs";
+import * as Q from "../../../core/model/ovi-format.ts";
+import { controlEditorGraph, controlEditorText, definitionObjectOf, editedObjectsOf } from "../../../core/model/control-editor.ts";
 import { controlOfConstant } from "../block-diagram/cluster-constant-panel.mjs";
-import { followsAutomatically } from "../../../core/model/type-definition-follow.mjs";
+import { followsAutomatically } from "../../../core/model/type-definition-follow.ts";
 import { FOLLOW } from "../common/type-definition-publishing.mjs";
 import { applyMenuVariant, createApplyTracker } from "./control-editor-apply.mjs";
 import { createFollower, disconnectQuestion, fileNameOfDefinition, withAutoUpdateToggled, withoutTypeDefinition } from "./type-definition-instances.mjs";
-import { KIND_TITLES, TYPE_DEFINITION_KINDS, isControlPath, linkFor, typeDefinitionLink, typeDefinitionText } from "../../../core/model/type-definition.mjs";
+import { KIND_TITLES, TYPE_DEFINITION_KINDS, isControlPath, linkFor, typeDefinitionLink, typeDefinitionText } from "../../../core/model/type-definition.ts";
 import * as SN from "../block-diagram/subovi-nodes.mjs";
 import * as PolymorphicNodes from "../block-diagram/polymorphic-nodes.mjs";
 import * as ExpressNodes from "../block-diagram/express-nodes.mjs";
@@ -92,14 +92,14 @@ import { applyWindowStyle } from "../front-panel/window-stylesheet.mjs";
 import { buildHierarchy } from "./hierarchy-client.mjs";
 import * as PP from "../front-panel/panel-properties.mjs";
 import { compilar, runnableOVI } from "../../../core/compiler/compiler.mjs";
-import { patternOf, pruneConnector } from "../../../core/model/connector.mjs";
-import * as CV from "../../../core/model/control-values.mjs";
-import { pathFromText } from "../../../core/model/paths.mjs";
+import { patternOf, pruneConnector } from "../../../core/model/connector.ts";
+import * as CV from "../../../core/model/control-values.ts";
+import { pathFromText } from "../../../core/model/paths.ts";
 import { connectDockedPage, outerHtmlOf } from "../common/docked-page.mjs";
 import { CONTEXT_REGION_INDEX_ID, experimentalLabels, inventoryWithExtensions, isExperimentalOn } from "../common/solder-extensions.mjs";
 import * as RegionIndex from "../block-diagram/context-region-index.mjs";
 import * as ContextRegions from "../block-diagram/context-region-editing.mjs";
-import { isContextRegion } from "../../../core/model/context-region.mjs";
+import { isContextRegion } from "../../../core/model/context-region.ts";
 import { menuBarModel } from "../common/native-menu-model.mjs";
 
 const nombre = new URLSearchParams(location.search).get("ventana") ?? "front-panel";
@@ -400,7 +400,7 @@ window.solder?.onOVIEdited(({ id, key, follow }) => {
 // Leaving this window (switching to the other one) commits what is being typed, as clicking outside does.
 addEventListener("blur", () => confirmarEscritura());
 
-// ——— Save and open (core/model/qvi-format.mjs) ———
+// ——— Save and open (core/model/ovi-format.ts) ———
 //
 // The page only turns the OVI into text and back; the disk, the system dialogs
 // and the asterisk in the title belong to the main process
@@ -1369,7 +1369,7 @@ function moveFloatingDrag(ev) {
 
 // ——— Edit: undo, copy, cut, paste, delete and select all ———
 //
-// What is copied is plain data (core/model/clipboard.mjs). It is kept here for
+// What is copied is plain data (core/model/clipboard.ts). It is kept here for
 // this window and, through the main process, for every other open OVI: the
 // system clipboard is not used, so that copying in one OVI and pasting in another
 // does not depend on what else the user copied (spec/05 rule 73).

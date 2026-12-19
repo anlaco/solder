@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Addons from "../../core/model/addons.mjs";
+import * as Addons from "../../core/model/addons.ts";
 
 /** An in-memory file system from `{ "/path/to/file": "text" }`; folders exist wherever a file lies under them. */
 function fakeFileSystem(files) {

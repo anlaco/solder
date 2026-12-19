@@ -13,10 +13,10 @@ import * as CR from "../../editor/src/block-diagram/control-references.mjs";
 import * as TC from "../../editor/src/block-diagram/terminal-creation.mjs";
 import * as FP from "../../editor/src/front-panel/front-panel.mjs";
 import { pasteAt } from "../../editor/src/block-diagram/diagram-clipboard.mjs";
-import { copyFragment } from "../../core/model/clipboard.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { aspecto } from "../../core/model/types.mjs";
+import { copyFragment } from "../../core/model/clipboard.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
+import { aspecto } from "../../core/model/types.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 /**

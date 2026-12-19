@@ -3,7 +3,7 @@
 // Pure: the dialogs and the disk are the main process's.
 
 import path from "node:path";
-import { ALREADY_IN_PROJECT, PROJECT_EXTENSION, isProjectPath } from "../../core/model/project.mjs";
+import { ALREADY_IN_PROJECT, PROJECT_EXTENSION, isProjectPath } from "../../core/model/project.ts";
 import { OVI_EXTENSION, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
 import { saveQuestionText } from "./save-questions.mjs";
 import { untitledProjectName } from "./project-window.mjs";

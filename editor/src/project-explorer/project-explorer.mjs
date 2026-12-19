@@ -3,7 +3,7 @@
 // files (creating, opening, saving and closing a project, the Window menu's list, the dialogs that choose what to add) is
 // asked of the main process; the tree's own edits are project-explorer-edit.mjs's, run through project-explorer-commands.mjs.
 
-import { ProjectFileError, blankProject, readProject } from "../../../core/model/project.mjs";
+import { ProjectFileError, blankProject, readProject } from "../../../core/model/project.ts";
 import { atajo, cargarInventario, esHueco, pulsa, ultimo } from "../common/labview-inventory.mjs";
 import { FILE_DRAG_TYPE, draggableFilePath } from "../common/dropped-file.mjs";
 import { installPageFont } from "../common/page-font.mjs";

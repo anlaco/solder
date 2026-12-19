@@ -8,9 +8,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { THIS_APPLICATION_TYPE, THIS_OVI_TYPE, OVI_SERVER_REFERENCE } from "../../core/model/ovi-server-reference.mjs";
-import { aspecto } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { THIS_APPLICATION_TYPE, THIS_OVI_TYPE, OVI_SERVER_REFERENCE } from "../../core/model/ovi-server-reference.ts";
+import { aspecto } from "../../core/model/types.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import { caja, contexto, glifosPorBloque, terminales } from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";

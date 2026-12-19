@@ -5,7 +5,7 @@
 // cell where its caller writes its own index before calling it (NO_CALLER for the top level). The names follow the
 // table in the same reserved region.
 
-import { textToBytes } from "../model/string-bytes.mjs";
+import { textToBytes } from "../model/string-bytes.ts";
 
 const CALL_CHAIN_ENTRY_BYTES = 8;
 const NO_CALLER = -1;

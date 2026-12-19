@@ -2,12 +2,12 @@
 // (labview-captures/reports/2026-11-17-project-explorer-s1.md and -s2.md). Pure: the page only turns DOM events into
 // these calls, so the tree, the menus and the selection are tested without a browser.
 //
-// The state keeps the project (core/model/project.mjs), the key of the selected row, the keys of the expanded rows and
+// The state keeps the project (core/model/project.ts), the key of the selected row, the keys of the expanded rows and
 // the open menu. A row's key is its place in the tree (`project/0/2`), so it never depends on a name: two items may
 // share one.
 
-import { ITEM_KINDS } from "../../../core/model/project.mjs";
-import { itemAt } from "../../../core/model/project-tree.mjs";
+import { ITEM_KINDS } from "../../../core/model/project.ts";
+import { itemAt } from "../../../core/model/project-tree.ts";
 import { DISK_ROW_KINDS, EMPTY_DISK, ROW_ICONS, isTypeDefinition, dependencyNodes, folderNodes } from "./disk-rows.mjs";
 import { inicial as windowState } from "../window/window-state.mjs";
 

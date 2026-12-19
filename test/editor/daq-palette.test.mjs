@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import { mergeAddonPalettes } from "../../core/model/palette.mjs";
+import { mergeAddonPalettes } from "../../core/model/palette.ts";
 import { cargarInventario, esHueco, ultimo } from "../../editor/src/common/labview-inventory.mjs";
 import { celdasSubpaleta } from "../../editor/src/window/window-view.mjs";
 import { INV, RAIZ } from "../helpers.mjs";

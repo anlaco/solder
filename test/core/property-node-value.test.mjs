@@ -8,7 +8,7 @@ import { after, test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import { ERROR } from "../../core/model/types.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 const ENGINES = ["v8", "wasmtime"];

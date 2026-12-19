@@ -3,7 +3,7 @@
 //
 // Each emitter takes the node's emitting context (`node`, compile-ovi's `e`) and returns its instructions.
 
-import { PATH, esCluster } from "../../model/types.mjs";
+import { PATH, esCluster } from "../../model/types.ts";
 import { constantOf } from "../constants.mjs";
 import { callByName, callRuntimeLibrary } from "../runtime-functions.mjs";
 import { i32Const, ins } from "../instructions.mjs";

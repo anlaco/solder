@@ -5,7 +5,7 @@
 
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { fileNameOf } from "../../core/model/project.mjs";
+import { fileNameOf } from "../../core/model/project.ts";
 import { pathKey, resolveRelative } from "../src/common/ovi-paths.mjs";
 import { addFileDialog, addFolderDialog, connectFolderDialog, unableToAddDialogText } from "./project-dialogs.mjs";
 import { snapshotOfFolder, storedProjectPath } from "./project-paths.mjs";

@@ -10,7 +10,7 @@ import { MessageChannel } from "node:worker_threads";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import { ERROR } from "../../core/model/types.ts";
 import { HAS_SERIAL_TEST_INSTRUMENT, IDENTITY, SERIAL_IDENTITY, startInstrument, startSerialInstrument } from "../instrument.mjs";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { createIoClient, serveSolderIo } from "../../core/runtime/io-protocol.mjs";

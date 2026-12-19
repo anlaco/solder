@@ -6,12 +6,12 @@ import { test } from "node:test";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import * as CV from "../../core/model/control-values.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as CV from "../../core/model/control-values.ts";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import { shownRingText } from "../../editor/src/common/ring-editing.mjs";
-import { DBL } from "../../core/model/types.mjs";
+import { DBL } from "../../core/model/types.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const CTX = D.contexto(CAT, D.glifosPorBloque(INV), ",");

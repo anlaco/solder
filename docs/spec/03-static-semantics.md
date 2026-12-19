@@ -537,7 +537,7 @@ fails when it is broken.)*
 | 10 unconnected inputs | Negative `check` case | Pending |
 | All | The 14 files of the repaired corpus **MUST** pass `check` | Pending |
 
-Those marked "in the editor" are so in `core/model/graph.mjs`: since DT-039 it is the
+Those marked "in the editor" are so in `core/model/graph.ts`: since DT-039 it is the
 core, which the editor uses just the same and, when they exist, so will the
 compiler and `check`.
 **The rest is not verified**: it describes rules whose implementation does not

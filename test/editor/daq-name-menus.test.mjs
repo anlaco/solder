@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as CV from "../../core/model/control-values.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { DAQ_NAME_KINDS, daqName } from "../../core/model/daq-name.mjs";
+import * as CV from "../../core/model/control-values.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { DAQ_NAME_KINDS, daqName } from "../../core/model/daq-name.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";

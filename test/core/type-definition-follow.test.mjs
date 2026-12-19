@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { FOLLOWING, followDefinition, followDefinitions, followsAutomatically, hasChangesToApply, mismatchReason, reviewReason } from "../../core/model/type-definition-follow.mjs";
-import { typeDefinitionText } from "../../core/model/type-definition.mjs";
-import { withDerivedCluster } from "../../core/model/user-cluster.mjs";
+import { FOLLOWING, followDefinition, followDefinitions, followsAutomatically, hasChangesToApply, mismatchReason, reviewReason } from "../../core/model/type-definition-follow.ts";
+import { typeDefinitionText } from "../../core/model/type-definition.ts";
+import { withDerivedCluster } from "../../core/model/user-cluster.ts";
 import { CAT } from "../helpers.mjs";
 
 const NON_STRICT = { path: "PointTD.octl", strict: false };

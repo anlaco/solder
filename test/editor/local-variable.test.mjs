@@ -5,8 +5,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { DBL, ERROR } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { DBL, ERROR } from "../../core/model/types.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as LV from "../../editor/src/block-diagram/local-variable-geometry.mjs";

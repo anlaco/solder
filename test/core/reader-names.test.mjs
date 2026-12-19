@@ -6,7 +6,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ErrorQvi, VERSION, leer } from "../../core/model/qvi-format.mjs";
+import { ErrorOvi, VERSION, leer } from "../../core/model/ovi-format.ts";
 import { CAT } from "../helpers.mjs";
 
 const ovi = (blockDiagram, frontPanel) => ({
@@ -15,7 +15,7 @@ const ovi = (blockDiagram, frontPanel) => ({
   "block-diagram": blockDiagram,
 });
 
-const named = (error, name) => error instanceof ErrorQvi && error.message.includes(`"${name}"`) && /repeated/.test(error.message);
+const named = (error, name) => error instanceof ErrorOvi && error.message.includes(`"${name}"`) && /repeated/.test(error.message);
 
 test("two nodes with the same name are refused, naming the name", () => {
   const file = ovi({

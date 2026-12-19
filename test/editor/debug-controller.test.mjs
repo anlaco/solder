@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { SPEEDS, createDebugController, paceFor } from "../../editor/src/debugging/debug-controller.mjs";
 import { buildDebugPlan } from "../../editor/src/debugging/debug-plan.mjs";
 import { compilar } from "../../core/compiler/compiler.mjs";

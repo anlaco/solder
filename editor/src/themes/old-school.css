@@ -2,7 +2,7 @@
  * Every color the editor draws and that a theme may change is a token here; styles.css, getting-started.css and the
  * glyphs and views only ask for a token. A new theme is another file that gives the same names other values.
  * Tokens say the role, not the color: two roles that share a value here are still two tokens, because another theme
- * may split them. The type colors (core/model/types.mjs), the drawing inside the palette icons and the Old School
+ * may split them. The type colors (core/model/types.ts), the drawing inside the palette icons and the Old School
  * front panel controls are not tokens: they are the same in every theme. */
 
 /* Ink and paper: Line art and surfaces of the glyphs and views: every drawing takes its lines from the ink and its boxes from the paper. */
@@ -412,7 +412,7 @@
 }
 
 /* The same mode on the Block Diagram (reports/2026-11-17-cluster-constant-elements.md Q5): the white diagram goes #666666,
-   which is white under a 60% black layer; the bars on the badges are the colours of the element types (types.mjs). */
+   which is white under a 60% black layer; the bars on the badges are the colours of the element types (types.ts). */
 :root {
   --reorder-diagram-darkening: rgba(0, 0, 0, 0.6);
 }

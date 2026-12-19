@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { tipos } from "../../core/model/graph.mjs";
+import { tipos } from "../../core/model/graph.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 async function run(vi, values = {}) {

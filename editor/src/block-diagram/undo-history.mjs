@@ -1,6 +1,6 @@
 // Undo and redo (spec/05-editor.md rule 42) on the diagram.
 //
-// Since the graph is never mutated (core/model/graph.mjs), each stable state is a
+// Since the graph is never mutated (core/model/graph.ts), each stable state is a
 // snapshot that takes no more space than what changed. A gesture —dragging a
 // node or a segment, or typing into a constant— is stored as a single step: the
 // window records when the diagram comes to rest, not on every mouse move.

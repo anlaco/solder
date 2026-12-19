@@ -1,8 +1,8 @@
 // A scalar as JavaScript holds it on a panel and as the module holds it in WebAssembly: a Boolean is an i32 0 or 1, an
 // I64 or U64 a BigInt both ways (DT-122), every other number a JavaScript number cut to its representation.
 
-import { NUMERICOS, representacion } from "../model/types.mjs";
-import { wideIntegerBits } from "../model/wide-integers.mjs";
+import { NUMERICOS, representacion } from "../model/types.ts";
+import { wideIntegerBits } from "../model/wide-integers.ts";
 import { wasmTypeOf } from "../compiler/wasm-types.mjs";
 
 /** A control's value as the module takes it, for a scalar of type `type`. */

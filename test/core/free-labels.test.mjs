@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { FREE_LABEL, isDiagramFreeLabel, isPanelFreeLabel } from "../../core/model/free-label.mjs";
-import { VERSION, aTexto, leer } from "../../core/model/qvi-format.mjs";
+import { FREE_LABEL, isDiagramFreeLabel, isPanelFreeLabel } from "../../core/model/free-label.ts";
+import { VERSION, aTexto, leer } from "../../core/model/ovi-format.ts";
 import { CAT, buildAdder, leer as leerJson } from "../helpers.mjs";
 
 const validate = new Ajv2020({ allErrors: true, strict: false }).compile(leerJson("docs/schema/qvi.schema.json"));

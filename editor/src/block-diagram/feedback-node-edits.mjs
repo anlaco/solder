@@ -2,8 +2,8 @@
 // (`direction`, `showEnable`, `header`), its `delay`, and where its initializer is (`initializerLoopsOut`, DT-109 §1 and §6).
 // Pure functions of a graph, like the other editing modules.
 
-import { enclosingLoops } from "../../../core/model/feedback-node.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
+import { enclosingLoops } from "../../../core/model/feedback-node.ts";
+import * as Gr from "../../../core/model/graph.ts";
 import {
   DIRECTION_LEFT, DIRECTION_RIGHT, FEEDBACK_NODE, HEADER_Z_TRANSFORM, cellStack, feedbackConfig, initializerLoopId, isFeedbackNode,
 } from "./feedback-node-geometry.mjs";

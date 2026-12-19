@@ -5,7 +5,8 @@
 //   When that check came in (2026-11-16) it found 48 errors, all JSDoc that says less than the code (an optional
 //   parameter not marked so, a type guessed from a default); they are listed by file and code in
 //   test/fixtures/typecheck/baseline.json, as a ratchet: a file may lose errors, never gain one, and the list follows
-//   when they are fixed. A file moved to .ts leaves the list.
+//   when they are fixed. A file moved to .ts leaves the list. The .ts files a .mjs imports are checked again here, not
+//   strict, which says nothing the strict check does not: only the .mjs files' errors count.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -27,12 +28,12 @@ function check(project) {
   return { status: run.status, output: run.stdout + run.stderr };
 }
 
-/** The errors of the .mjs check today, counted by `file code`. */
+/** The errors of the .mjs check today in the .mjs files, counted by `file code`. */
 function checkjsErrors() {
   const counts = {};
   for (const line of check(CHECKJS_PROJECT).output.split("\n")) {
     const match = ERROR_LINE.exec(line);
-    if (match) counts[`${match[1]} ${match[2]}`] = (counts[`${match[1]} ${match[2]}`] ?? 0) + 1;
+    if (match?.[1].endsWith(".mjs")) counts[`${match[1]} ${match[2]}`] = (counts[`${match[1]} ${match[2]}`] ?? 0) + 1;
   }
   return counts;
 }

@@ -5,8 +5,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { CAT } from "../helpers.mjs";
 

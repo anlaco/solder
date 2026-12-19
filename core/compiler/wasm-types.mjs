@@ -1,7 +1,7 @@
 // How Solder's types are held in WebAssembly (DT-039, DT-042): the value type of each, the layout of a cluster in
 // linear memory, and the instructions that convert a value from one numeric type to another, as LabVIEW's coercion dot.
 
-import { NUMERICOS, esArray, esCluster, esEntero, esNumerico, representacion } from "../model/types.mjs";
+import { NUMERICOS, esArray, esCluster, esEntero, esNumerico, representacion } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { NOT_A_NUMBER_TO_INFINITY } from "./runtime-functions.mjs";
 

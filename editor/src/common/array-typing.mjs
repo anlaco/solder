@@ -1,7 +1,7 @@
 // Dropping an element into an empty Array shell types the array (DT-060), as LabVIEW does
 // (labview-captures/reports/2026-10-18-array-typing-stage1.md, Q3 and Q4). Pure functions over the graph.
 
-import { VOID, convertirValor, esNumerico, isUndefinedArray } from "../../../core/model/types.mjs";
+import { VOID, convertirValor, esNumerico, isUndefinedArray } from "../../../core/model/types.ts";
 
 const DEFAULT_NUMERIC_REPRESENTATION = "number";
 

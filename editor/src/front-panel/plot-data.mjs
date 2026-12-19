@@ -5,8 +5,8 @@
 //
 // A pure module: the front panel calls it with the indicator's value and type.
 
-import { elementValueIn } from "../../../core/model/cluster-values.mjs";
-import { dimensionsOf, esArray, esCluster } from "../../../core/model/types.mjs";
+import { elementValueIn } from "../../../core/model/cluster-values.ts";
+import { dimensionsOf, esArray, esCluster } from "../../../core/model/types.ts";
 import { DEFAULT_CHART_HISTORY } from "../../../core/compiler/panel-memory.mjs";
 
 export { DEFAULT_CHART_HISTORY };
@@ -77,7 +77,7 @@ export function graphPlots(value, type) {
   return [indexedPlot(value ?? [])];
 }
 
-/** The values of the elements of a cluster of type `type`, in cluster order (core/model/cluster-values.mjs). */
+/** The values of the elements of a cluster of type `type`, in cluster order (core/model/cluster-values.ts). */
 const clusterValues = (value, type) => type.cluster.map((field, index) => elementValueIn(value, index, field.name));
 
 const indexedPlot = (values) => values.map((y, x) => ({ x, y: Number(y) }));

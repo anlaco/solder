@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DAQ_TASK } from "../../core/model/daq-name.mjs";
+import { DAQ_TASK } from "../../core/model/daq-name.ts";
 import { buildOVI } from "../helpers.mjs";
 import { NO_ERROR, PLUGIN, callPlugin, installAddonForTheseTests, run, showError } from "./daq-plugin-harness.mjs";
 

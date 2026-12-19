@@ -1,11 +1,11 @@
-// The path rules of core/model/paths.mjs against LabVIEW 2026 Q3 on Windows, case by case
+// The path rules of core/model/paths.ts against LabVIEW 2026 Q3 on Windows, case by case
 // (labview-captures/reports/2026-10-26-path-type.md §3, §4).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   EMPTY_PATH, NOT_A_PATH, PATH_KIND, arrayOfStringsToPath, buildPath, decodePath, encodePath, isEmptyPath, isNotAPath,
   pathFromText, pathToArrayOfStrings, pathToText, pathsEqual, stripPath,
-} from "../../core/model/paths.mjs";
+} from "../../core/model/paths.ts";
 
 const WINDOWS = "windows";
 const fromText = (text) => pathFromText(text, WINDOWS);

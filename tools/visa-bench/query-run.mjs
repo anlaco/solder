@@ -3,7 +3,7 @@
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import { ERROR } from "../../core/model/types.ts";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { CAT, buildOVI } from "../../test/helpers.mjs";
 import { QUERIES, describeQuery, resourcesOf } from "./queries.mjs";

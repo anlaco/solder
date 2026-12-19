@@ -1,5 +1,5 @@
 // The path functions computed inside the module by the runtime library (native/solder-library, DT-120, DT-121) against
-// core/model/paths.mjs, which the panel and the editor still use: random texts with separators, drives, shares, "."
+// core/model/paths.ts, which the panel and the editor still use: random texts with separators, drives, shares, "."
 // and "..", non-ASCII letters and bytes outside UTF-8, read with Windows' and with POSIX's rules, on both engines.
 // SOLDER_PROPERTY_DIAGRAMS sets how many texts (default 60).
 
@@ -8,8 +8,8 @@ import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { arrayOfStringsToPath, buildPath, isEmptyPath, NOT_A_PATH_TEXT, pathFromText, pathsEqual, pathToArrayOfStrings, pathToText, stripPath } from "../../core/model/paths.mjs";
-import { textToBytes, bytesToText } from "../../core/model/string-bytes.mjs";
+import { arrayOfStringsToPath, buildPath, isEmptyPath, NOT_A_PATH_TEXT, pathFromText, pathsEqual, pathToArrayOfStrings, pathToText, stripPath } from "../../core/model/paths.ts";
+import { textToBytes, bytesToText } from "../../core/model/string-bytes.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 const CASES = Number(process.env.SOLDER_PROPERTY_DIAGRAMS ?? 60);
@@ -76,7 +76,7 @@ function pathsOVI() {
   });
 }
 
-/** What paths.mjs says, as the runtime gave it: texts read as Solder strings, paths written as UTF-8. */
+/** What paths.ts says, as the runtime gave it: texts read as Solder strings, paths written as UTF-8. */
 function expected({ one, two, name }, rules) {
   // A path's block is written with TextEncoder: an escaped byte of a string becomes U+FFFD there.
   const asStored = (text) => bytesToText(new TextEncoder().encode(text));
@@ -93,7 +93,7 @@ function expected({ one, two, name }, rules) {
   };
 }
 
-test("the path functions inside the module give what paths.mjs gives, with both systems' rules, on both engines", async () => {
+test("the path functions inside the module give what paths.ts gives, with both systems' rules, on both engines", async () => {
   const ovi = pathsOVI();
   const compiled = compilar(ovi.g, CAT);
   assert.ok(!compiled.errores, JSON.stringify(compiled.errores));

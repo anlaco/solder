@@ -7,8 +7,8 @@ import { after, test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, pathFromText } from "../../core/model/paths.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, pathFromText } from "../../core/model/paths.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 const THREADS = 2;
@@ -139,7 +139,7 @@ test("Build Path takes a path as its name, and a path never wires to a string (m
 });
 
 test("a path is saved in the .sdg as its kind and components, never as text, and opens the same", async () => {
-  const { aTexto, leer } = await import("../../core/model/qvi-format.mjs");
+  const { aTexto, leer } = await import("../../core/model/ovi-format.ts");
   const { default: Ajv2020 } = await import("ajv/dist/2020.js");
   const { leer: readJson } = await import("../helpers.mjs");
   const vi = buildOVI(CAT, (b) => {

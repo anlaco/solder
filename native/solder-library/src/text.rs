@@ -1,4 +1,4 @@
-//! How a Solder string's bytes become a path component's (core/model/string-bytes.mjs): the runtime read a string as
+//! How a Solder string's bytes become a path component's (core/model/string-bytes.ts): the runtime read a string as
 //! text, each byte that is not part of valid UTF-8 escaped on its own, and wrote a path with TextEncoder, which turns
 //! each escaped byte into U+FFFD. So valid UTF-8 stays, and every byte outside it becomes one U+FFFD of its own (not one
 //! for a whole cut sequence, as Rust's `from_utf8_lossy` does).
@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 /// U+FFFD in UTF-8.
 const REPLACEMENT: [u8; 3] = [0xef, 0xbf, 0xbd];
 
-/// The length of the valid UTF-8 sequence at the start of `bytes`, or None (readSequence of string-bytes.mjs).
+/// The length of the valid UTF-8 sequence at the start of `bytes`, or None (readSequence of string-bytes.ts).
 fn valid_sequence_length(bytes: &[u8]) -> Option<usize> {
     let lead = *bytes.first()?;
     let length = match lead {

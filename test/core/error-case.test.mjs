@@ -7,9 +7,9 @@ import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { ANY_ERROR, NO_ERROR, coversEveryError, errorValuesFromBoolean, isErrorFrameValue } from "../../core/model/error-case.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { ANY_ERROR, NO_ERROR, coversEveryError, errorValuesFromBoolean, isErrorFrameValue } from "../../core/model/error-case.ts";
+import { ERROR } from "../../core/model/types.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 /** A Case fed by the error control `errorIn`; frame k wires the constant k + 1 to the indicator `ran`. */

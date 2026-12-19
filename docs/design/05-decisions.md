@@ -7542,7 +7542,7 @@ at a time, the core's model first, and a file that has moved never goes back.**
 
 - **Status:** **Accepted** on 2026-12-19 by the developer ("Sí, acéptalo"), as the main session proposed it the same
   day at the developer's request ("redacta el DT con .ts erasable"). **Step 4.1 built on 2026-12-19**: from then on
-  new files are `.ts`; the moves of steps 4.2 to 4.5 are not done. Amends [DT-039](#dt-039) (the core is written in JavaScript:
+  new files are `.ts`; **step 4.2 (`core/model`) built the same day**; the moves of steps 4.3 to 4.5 are not done. Amends [DT-039](#dt-039) (the core is written in JavaScript:
   it is written in TypeScript, and still runs with no step between the source and the engine) and extends
   [DT-093](#dt-093) §2 (`tsc --checkJs` over `core/`, non-strict, with a ratchet).
 - **Why:** DT-093 §2's check finds little, because it has almost nothing to check: measured on 2026-12-19 at `b8871b5`,
@@ -7613,7 +7613,15 @@ at a time, the core's model first, and a file that has moved never goes back.**
       `tsconfig.json` out. A finding on the way: an Electron main process that waits with a top-level `await` for
       `app.whenReady()` never gets ready, since Electron fires it only after the main module has finished loading,
       `.ts` or `.mjs` alike; Solder's main process does not, and a new `.ts` one must not either;
-   2. `core/model`, whose types everything else imports;
+   2. `core/model`, whose types everything else imports; *built 2026-12-19:* every file moved with `git mv`, the
+      model's shapes as types in `core/model/graph-shapes.ts` and `core/model/catalog-shapes.ts`, LabVIEW's types a
+      discriminated union in `types.ts`, `any` only on JSON not yet checked, each with a comment; `qvi-format` renamed
+      `ovi-format.ts`, its `ErrorQvi` and `QviFile` `ErrorOvi` and `OviFile` (DT-094: old `.qvi` files still open). The ratchet of the
+      `.mjs` now counts only `.mjs` files (it also checks, not strict, the `.ts` they import) and imports `.ts`
+      (`allowImportingTsExtensions`); the compiler and the runtime gained 7 errors on it from the model's types being
+      exact (a Case's `marcos` is a list, a Case tunnel's a number; `Value` is wider than what they take), none a wrong
+      result, left to step 4.3. One wrong result found: Split Number and Join Numbers threw on an enum, fixed with a
+      test (the enum is its U16, as `representacion` takes it; unverified in LabVIEW);
    3. `core/compiler`, taking DT-093 §3's new types as discriminated unions as they come, and DT-134's messages as
       one module of types both ends import;
    4. `core/runtime` and `cli/`;
@@ -7631,5 +7639,5 @@ at a time, the core's model first, and a file that has moved never goes back.**
 | Electron's main process, a `utilityProcess` and a Node worker thread start from `.ts`, in a folder and from an `app.asar` as the packages carry them | `test/end-to-end/typescript-processes.test.mjs` (folder); the `app.asar` by hand, packed with `@electron/asar` | **Verified** (2026-12-19) in a folder; from an `app.asar` measured by hand, on Linux; on Windows **unverified** |
 | A window runs a `.ts` served with its types deleted, imports another and starts a Web Worker from one, and an error thrown in it names the line written | `test/end-to-end/typescript-processes.test.mjs` (a scheme serving through `typescript-source.mjs`, as `solder://` does; fails, each tried, with the stripping taken out); `test/editor/typescript-source.test.mjs` (lengths and columns kept) | **Verified** (2026-12-19). `main.mjs`'s own `solder://` branch for `.ts` is **unverified** in the running editor until the first `.ts` of `editor/src` |
 | Every `.ts` file is free of errors under strict mode; `.mjs` files gain none | `test/core/typecheck.test.mjs` (fails, tried, with a wrong assignment in a Node `.ts` and in a window's) | **Verified** (2026-12-19) |
-| Moving a file changes no code that runs | the whole suite, and the `.wat` of every OVI compared before and after | **Unverified** (no file moved yet) |
+| Moving a file changes no code that runs | the whole suite, and the `.wat` of every OVI compared before and after | **Verified** for `core/model` (2026-12-19: the `.wat` of the 51 OVIs of the repository identical, the suite green); steps 4.3 to 4.5 to come |
 | No non-erasable syntax enters | `erasableSyntaxOnly` in `test/core/typecheck.test.mjs` (fails, tried, with an `enum`); the stripping refuses such a file with an `ERR_` code (`test/editor/typescript-source.test.mjs`), which `main.mjs` answers with an error, not as missing | **Verified** (2026-12-19); `main.mjs`'s answer **unverified** in the running editor |

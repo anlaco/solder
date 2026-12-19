@@ -3,7 +3,7 @@
 // structures' frames. Like a structure it takes the mouse only on its title bar and its border bands, so a click inside
 // is a click on the background. Pure: the diagram view decides the layer and the selection.
 
-import { CONTEXT_REGION, SIZE_MODE, isContextRegion, sizeModeOf } from "../../../core/model/context-region.mjs";
+import { CONTEXT_REGION, SIZE_MODE, isContextRegion, sizeModeOf } from "../../../core/model/context-region.ts";
 import { esc, px } from "../common/free-labels.mjs";
 
 export { isContextRegion };

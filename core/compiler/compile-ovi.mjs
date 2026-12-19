@@ -2,15 +2,15 @@
 // clumps (clumps.mjs), each node emitted by its entry of the node table (node-table.mjs), the structures with their
 // tunnels and shift registers, the panel (panel-io.mjs) and the subOVI calls (subovi-calls.mjs).
 
-import { CONDITION_PORT, isConditionalTunnel } from "../model/loop-tunnels.mjs";
-import { ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.mjs";
+import { CONDITION_PORT, isConditionalTunnel } from "../model/loop-tunnels.ts";
+import { ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
 import { LARGOS } from "./node-kinds.mjs";
 import { ARRAY_HEADER_BYTES, arrayElement, SECOND_SIZE_OFFSET } from "./memory-ops.mjs";
 import { constantOf, scalarBytes, setZeroClusterAddress } from "./constants.mjs";
 import { subOVIInstance } from "./subovi-calls.mjs";
-import { dimensionsOf, esCluster, flattenArrayValue, inMemory } from "../model/types.mjs";
-import { elementValueIn } from "../model/cluster-values.mjs";
-import { wideIntegerBits } from "../model/wide-integers.mjs";
+import { dimensionsOf, esCluster, flattenArrayValue, inMemory } from "../model/types.ts";
+import { elementValueIn } from "../model/cluster-values.ts";
+import { wideIntegerBits } from "../model/wide-integers.ts";
 import { clusterLayout } from "./wasm-types.mjs";
 import { bloqueCadena, i32 } from "./linear-memory.mjs";
 import { splitIntoClumps, topologicalOrder } from "./clumps.mjs";
@@ -23,7 +23,7 @@ import { createPanelRegistry } from "./panel-registry.mjs";
 import { createFeedbackNodes } from "./feedback-nodes.mjs";
 import { createLocalVariables, localVariableErrors } from "./local-variables.mjs";
 import { createGlobalVariables, globalVariableErrors } from "./global-variables.mjs";
-import { withFeedbackHalves, wiredTerminals } from "../model/feedback-node.mjs";
+import { withFeedbackHalves, wiredTerminals } from "../model/feedback-node.ts";
 
 /** The resolved types of an OVI with each terminal's type as it is laid out in memory (`inMemory`). */
 function laidOutInMemory(resolved) {

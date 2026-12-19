@@ -1,8 +1,8 @@
 // The modes of a loop's output tunnel in the editor (DT-119), as measured in LabVIEW 2026 Q3
 // (labview-captures/reports/2026-12-03-tunnel-modes-look.md, local evidence never committed): the Tunnel Mode submenu's
-// rows and ticks, and the size of a tunnel that has the conditional terminal. The model is core/model/loop-tunnels.mjs.
+// rows and ticks, and the size of a tunnel that has the conditional terminal. The model is core/model/loop-tunnels.ts.
 
-import { TUNNEL_MODES, isConditionalTunnel, setConditionalTunnel, setTunnelMode, tunnelModeOf } from "../../../core/model/loop-tunnels.mjs";
+import { TUNNEL_MODES, isConditionalTunnel, setConditionalTunnel, setTunnelMode, tunnelModeOf } from "../../../core/model/loop-tunnels.ts";
 
 const MENU_ROOT = "context.loop-tunnel-output.tunnel-mode";
 const CONDITIONAL_ROW = `${MENU_ROOT}.conditional`;

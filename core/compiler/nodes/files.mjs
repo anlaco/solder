@@ -2,7 +2,7 @@
 // steps between requests to the host (DT-125; core/runtime/file-requests.mjs answers them through the same I/O as
 // VISA), and the spreadsheet functions on strings (DT-067 §9). Each file function's outputs get places of their own.
 
-import { ERROR, NUMERICOS, PATH, dimensionsOf, representacion } from "../../model/types.mjs";
+import { ERROR, NUMERICOS, PATH, dimensionsOf, representacion } from "../../model/types.ts";
 import { i32Const, ins } from "../instructions.mjs";
 import { callRuntimeLibrary } from "../runtime-functions.mjs";
 import { runRequestSteps } from "./request-steps.mjs";

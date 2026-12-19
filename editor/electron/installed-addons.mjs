@@ -1,12 +1,12 @@
 // The add-ons installed on this machine (DT-081): where Solder looks for them, reading them from the disk, and the
-// locator that `<ovilib>/…` paths are resolved with. The rules live in core/model/addons.mjs and core/model/ovi-lib.mjs;
+// locator that `<ovilib>/…` paths are resolved with. The rules live in core/model/addons.ts and core/model/ovi-lib.ts;
 // this file is only the part that touches the file system, kept apart from main.mjs so that it can be tested.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { addonLibraryFolders, findAddonLibrary, findAddons, oviLibRoots } from "../../core/model/addons.mjs";
-import { buildOviLibLocator } from "../../core/model/ovi-lib.mjs";
-import { paletteFileKey } from "../../core/model/palette.mjs";
+import { addonLibraryFolders, findAddonLibrary, findAddons, oviLibRoots } from "../../core/model/addons.ts";
+import { buildOviLibLocator } from "../../core/model/ovi-lib.ts";
+import { paletteFileKey } from "../../core/model/palette.ts";
 
 /** Solder's name for a platform, as an add-on's `SupportedPlatform` writes it: `linux-x64`, `windows-x64`. */
 export const platformName = (nodePlatform, architecture) => `${nodePlatform === "win32" ? "windows" : nodePlatform}-${architecture}`;

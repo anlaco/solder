@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { VISA_RESOURCE } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { VISA_RESOURCE } from "../../core/model/types.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as DS from "../../editor/src/debugging/debug-state.mjs";

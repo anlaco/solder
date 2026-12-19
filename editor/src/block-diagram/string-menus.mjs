@@ -2,8 +2,8 @@
 // their terminals (labview-captures/reports/2026-11-27-string-menus.md; local evidence, never committed). Their built
 // rows are the display styles, Normal and '\' Codes (DT-110); the rest is greyed with its reason (DT-035).
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { DISPLAY, displayOf } from "../../../core/model/backslash-codes.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { DISPLAY, displayOf } from "../../../core/model/backslash-codes.ts";
 
 export const CONSTANT_MENU = "context.string-constant";
 const PANEL_MENUS = { "str-control": "context.string-control", "str-indicator": "context.string-indicator" };

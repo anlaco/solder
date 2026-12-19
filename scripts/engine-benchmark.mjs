@@ -9,7 +9,7 @@ import path from "node:path";
 
 import { compilar } from "../core/compiler/compiler.mjs";
 import { ejecutar } from "../core/runtime/runtime.mjs";
-import { aTexto } from "../core/model/qvi-format.mjs";
+import { aTexto } from "../core/model/ovi-format.ts";
 import { CAT, buildOVI } from "../test/helpers.mjs";
 
 const RUNS = 5;

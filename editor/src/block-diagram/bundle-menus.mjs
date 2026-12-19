@@ -6,9 +6,9 @@
 //
 // Pure functions over the diagram's state `d`; diagram-editing.mjs only calls them.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { esNumerico } from "../../../core/model/types.mjs";
-import { bundleRowCount } from "../../../core/model/cluster-node-ports.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { esNumerico } from "../../../core/model/types.ts";
+import { bundleRowCount } from "../../../core/model/cluster-node-ports.ts";
 import { addedRow, followsCluster, isBundle, removedRow, rowOfPort } from "./bundle-nodes.mjs";
 import { bodyTerminalPort } from "./terminal-creation.mjs";
 

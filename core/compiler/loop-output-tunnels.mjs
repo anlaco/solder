@@ -11,8 +11,8 @@ import { callMemory } from "./runtime-functions.mjs";
 import { NULL_HANDLE, arrayElement, copyRow, copyValue, isByReference, reserveArrayAt, storeElement, dimensionSize } from "./memory-ops.mjs";
 import { constantOf } from "./constants.mjs";
 import { gatherRowsInto2dArray } from "./array-rows.mjs";
-import { esArray, esCluster, dimensionsOf } from "../model/types.mjs";
-import { TUNNEL_MODES, tunnelModeOf } from "../model/loop-tunnels.mjs";
+import { esArray, esCluster, dimensionsOf } from "../model/types.ts";
+import { TUNNEL_MODES, tunnelModeOf } from "../model/loop-tunnels.ts";
 import { ins } from "./instructions.mjs";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.mjs";
 

@@ -961,7 +961,7 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/subvi/`).
 > (centre to centre) to where it was, nearest pairs first, one per cell; a terminal left without a cell is dropped and
 > its control stays on the panel (measured, `reports/2026-11-13-connector-pattern-change.md`; ties go to the lower
 > new index, then the lower old one, unverified). Choosing the pattern in use only closes the menu. The shapes are in
-> `core/model/connector-patterns.mjs`. Unverified: LabVIEW's names for the 35 other patterns. Not built: LabVIEW
+> `core/model/connector-patterns.ts`. Unverified: LabVIEW's names for the 35 other patterns. Not built: LabVIEW
 > marks every caller of the OVI broken after its pattern changes, even when the wired terminals survive. A deleted
 > control leaves the connector. Written as `vi.connector`.
 > Unverified: how LabVIEW marks the cell that waits for an element (ours: blue frame); the edge of the icon for the
@@ -997,7 +997,7 @@ unverified is unverified here too.
 > Writer..., | All Controls and Indicators, All Constants. It acts on the terminal under the pointer when the menu
 > opened; on the body of a node Constant, Control and Indicator are greyed (`subvi-node-menu-create.png`) and the
 > two All items work. Constant, Control and Indicator on a terminal of the right direction make an object of the
-> terminal's type (`core/model/create-on-terminal.mjs`), wired, and one undo removes all of it. On an input a
+> terminal's type (`core/model/create-on-terminal.ts`), wired, and one undo removes all of it. On an input a
 > constant is `gap` px left of the node's left edge, centred on the terminal, with its value typed in (selected, not
 > an object selection); `gap` is 16 for Add, Quotient & Remainder and And and 8 for Index Array, String Length, Array
 > Size, Unbundle and Simple Error Handler (`CONSTANT_GAP_BY_BLOCK`; why they differ is unknown, and a block that was
@@ -1034,7 +1034,7 @@ unverified is unverified here too.
 > constant or a label), Ctrl+A selects all of it and the next key replaces it (LabVIEW: click in the box, then Ctrl+A; tested for the path
 > control, a string control and a constant). Copy takes the selected nodes with everything inside
 > a structure among them and the wires whose two ends are in the copy; the wires to what is left out are not copied
-> (`core/model/clipboard.mjs`). Cut removes the nodes and their wires (no broken wire is left; Delete, in contrast, leaves them
+> (`core/model/clipboard.ts`). Cut removes the nodes and their wires (no broken wire is left; Delete, in contrast, leaves them
 > broken: rule 91) and one undo brings them back. Paste puts the copy, by the centre of its box with the labels, on the last click on the canvas (its middle before any
 > click), not where the pointer is now (measured, `reports/2026-11-14-editing-fixes.md` §1; Edit ▸ Paste uses the
 > same; unverified: LabVIEW's place for the menu), selects only the copy, makes every pasted node a new id and name, and
@@ -1150,7 +1150,7 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/graphs/`, with `REPORT.md`); how 
 > Smith Plot, Min-Max Plot, Distribution Plot and Radar Plot Indicators, 2D Picture and the folder Datatypes), a free cell, 3D Picture
 > and 3D Graph. The three first are built; the others are greyed with their reason. A graph is placed as any control (it hangs from
 > the pointer by its centre), with its label ("Waveform Chart", "Waveform Graph", "XY Graph") and its terminal on the diagram. The
-> terminal is an indicator that takes the wire in; it accepts what `graphAccepts` (`core/model/types.mjs`) says and breaks
+> terminal is an indicator that takes the wire in; it accepts what `graphAccepts` (`core/model/types.ts`) says and breaks
 > any other wire with "This waveform chart does not accept …": a chart takes a number, a 1D or 2D array of numbers or a cluster of
 > numbers (a cluster of arrays breaks it, 73); a graph, a 1D or 2D array or a cluster of x0, dx and an array (87); an XY Graph, a
 > cluster of two arrays (85). Unverified: an array of timed clusters on the graph, an array of points on the XY Graph, a 2D array on the chart.
@@ -1295,7 +1295,7 @@ looks is in [`06-visual.md`](06-visual.md) §14. What the report marks unverifie
 
 ## 17. Broken wires with a loose end (DT-046, 2026-10-09)
 
-Measured in LabVIEW 2026 Q3 (`labview-captures/broken-wires/REPORT.md`, cited by section). The model is in `core/model/graph.mjs`
+Measured in LabVIEW 2026 Q3 (`labview-captures/broken-wires/REPORT.md`, cited by section). The model is in `core/model/graph.ts`
 (`{ suelto: [x, y] }`, `borrarDejandoCables`, `aflojarCablesHuerfanos`, `quitarCablesRotos`); the editor, in
 `editor/src/block-diagram/diagram-editing.mjs` and `broken-wire.mjs`. Tested in `test/editor/broken-wires.test.mjs`.
 
@@ -1425,7 +1425,7 @@ The look is in [`06-visual.md`](06-visual.md) §17. Tests: `test/editor/visa-res
 > does in a numeric one, and what is typed is kept as it is, in `config.value` (the constant) or as the current value (the control; the
 > default the file saves does not change, DT-053). The constant grows to the right with its text; typing does not move its left edge. The
 > indicator shows the string the OVI leaves in it after a Run. Create ▸ Constant, Control and Indicator on a terminal of type
-> `visa-resource` make these blocks, wired (`core/model/create-on-terminal.mjs`). A Run starts from the current value of the control
+> `visa-resource` make these blocks, wired (`core/model/create-on-terminal.ts`). A Run starts from the current value of the control
 > and the VISA functions open a session from that name (DT-066). Tested.
 
 > **Rule 105 — The dropdown arrow lists the VISA resources, and Solder has none to list yet.** The arrow of the constant, and the button
@@ -1832,7 +1832,7 @@ Tests: `test/editor/daq-name-controls.test.mjs`.
 
 > **Rule 133 — The terminals and the menus.** The terminals are a VISA resource name's (38 × 38 with View As Icon, 32 × 16 without, in
 > #7f007f), the picture saying DAQ. Create ▸ Constant, Control and Indicator on any DAQ name terminal, or on the constant's body, make
-> the DAQ name constant, control or indicator **of the same kind**, wired when the sides fit (`core/model/create-on-terminal.mjs`):
+> the DAQ name constant, control or indicator **of the same kind**, wired when the sides fit (`core/model/create-on-terminal.ts`):
 > this is how the constant is reached. Change to Indicator and Change to Control on a terminal flip it, keeping its wires (a wire left
 > facing the wrong way is broken). The constant's menu (`context.daq-name-constant`) has the rows measured on a channel and a
 > terminal constant; the terminals' (`context.daq-name-control-terminal`, `…-indicator-terminal`) are the VISA resource name's
@@ -1868,7 +1868,7 @@ Tests: `test/editor/daq-name-controls.test.mjs`.
 Measured in LabVIEW 2026 Q3 (`labview-captures/reports/2026-11-16-cluster-panel.md` and `2026-11-16-cluster-diagram.md`). Code:
 `editor/src/front-panel/cluster-panel.mjs` (geometry and drops), `cluster-view.mjs` (drawing), `cluster-menus.mjs` (the menu). Tests:
 `test/editor/cluster-panel.test.mjs`. A cluster made by the user is a `cluster-control` whose `config.elements` is the list of its
-elements in cluster order (`core/model/user-cluster.mjs`); its type and value follow them. The error clusters keep their style and are
+elements in cluster order (`core/model/user-cluster.ts`); its type and value follow them. The error clusters keep their style and are
 not touched. Stage (a) is the shell, dropping controls into it, its terminal and wire and its menu; stage (b), Change to Indicator and
 Reorder Controls In Cluster..., is below; AutoSizing, the Cluster Constant, Bundle and Unbundle are the next stages.
 

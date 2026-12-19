@@ -2,7 +2,7 @@
 // as one node of its scope (`representativeOf`), and it takes time. `extraEdges` are the dependencies that are not
 // wires, as the order of the error chain.
 
-import { feedbackOrderEdges } from "../model/feedback-node.mjs";
+import { feedbackOrderEdges } from "../model/feedback-node.ts";
 
 /**
  * The edges of a scope between the representatives of its wires' ends, then those that are not wires: each Feedback

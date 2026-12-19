@@ -1,4 +1,4 @@
-//! LabVIEW's path functions (DT-067), as core/model/paths.mjs computes them, inside the module (DT-120). Measured in
+//! LabVIEW's path functions (DT-067), as core/model/paths.ts computes them, inside the module (DT-120). Measured in
 //! LabVIEW 2026 Q3 on Windows (labview-captures/reports/2026-10-26-path-type.md); the POSIX rules beyond "/" are
 //! unverified, as there. In memory a path is one block: its kind in one byte, then each component as its UTF-8 length
 //! (U32) and its bytes; an empty block is the empty path. Which system's rules apply is a datum of the Run, written into
@@ -204,7 +204,7 @@ fn lowercase(component: &[u8]) -> alloc::string::String {
     core::str::from_utf8(component).map(str::to_lowercase).unwrap_or_default()
 }
 
-/// A path's block (encodePath of paths.mjs).
+/// A path's block (encodePath of paths.ts).
 pub fn encode(path: &Path) -> Vec<u8> {
     if path.kind == ABSOLUTE && path.components.is_empty() {
         return Vec::new();
@@ -217,7 +217,7 @@ pub fn encode(path: &Path) -> Vec<u8> {
     bytes
 }
 
-/// A path from its block (decodePath of paths.mjs), each component decoded as TextDecoder does.
+/// A path from its block (decodePath of paths.ts), each component decoded as TextDecoder does.
 pub fn decode(bytes: &[u8]) -> Path {
     const LENGTH_BYTES: usize = 4;
     let Some((&kind, mut rest)) = bytes.split_first() else { return Path::empty() };

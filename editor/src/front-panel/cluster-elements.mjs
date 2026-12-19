@@ -9,7 +9,7 @@
 //
 // Pure functions over the unfolded graph.
 
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 import { canBeElement, clusterAt, elementBlock, elementConfig, freshLabel, interiorBox, isLinkedCluster, shellBox } from "./cluster-panel.mjs";
 
 const nodeOf = (g, id) => g.nodos.find((node) => node.id === id);

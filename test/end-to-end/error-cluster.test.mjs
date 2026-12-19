@@ -7,8 +7,8 @@ import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { ERROR } from "../../core/model/types.ts";
 import { CAT } from "../helpers.mjs";
 
 function vi(nodos, cables) {
@@ -186,7 +186,7 @@ test("el cable de error es amarillo con trazos negros y borde oliva, la constant
   const ctx = D.contexto(CAT, D.glifosPorBloque(INV), ".");
   const v = vi([constante("k", err(false, 0, "")), clusterIndicador()], [["k.result", "r.value"]]);
   let d = { ...ED.inicial(), g: v.g };
-  const html = D.contenido(d, ctx, (await import("../../core/model/graph.mjs")).tipos(d.g, CAT));
+  const html = D.contenido(d, ctx, (await import("../../core/model/graph.ts")).tipos(d.g, CAT));
   assert.match(html, /stroke="#7f7f00" stroke-width="3"/, "3 px, borde oliva");
   assert.match(html, /stroke="#ffff00"[^>]*stroke-dasharray="2 2"/);
   assert.match(html, /stroke="#000"[^>]*stroke-dasharray="2 2" stroke-dashoffset="-2"/);

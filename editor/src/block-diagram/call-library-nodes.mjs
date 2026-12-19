@@ -15,8 +15,8 @@
 //
 // Pure geometry, drawing and menus, like visa-nodes.mjs and property-nodes.mjs: no DOM.
 
-import { CALL_LIBRARY, DATA_TYPES, callLibraryConfig, callLibraryPorts } from "../../../core/model/call-library.mjs";
-import { aspecto, nombre } from "../../../core/model/types.mjs";
+import { CALL_LIBRARY, DATA_TYPES, callLibraryConfig, callLibraryPorts } from "../../../core/model/call-library.ts";
+import { aspecto, nombre } from "../../../core/model/types.ts";
 import { ERROR_GLYPH, pixels } from "./property-nodes.mjs";
 
 export { CALL_LIBRARY };

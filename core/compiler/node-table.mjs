@@ -1,10 +1,10 @@
 // The table from each node kind of the catalog to the function that emits it (DT-089). The emitters of whole families
 // live in nodes/; the short ones are still written here inline.
 
-import { CONSTANTES_MATEMATICAS } from "../model/math-constants.mjs";
+import { CONSTANTES_MATEMATICAS } from "../model/math-constants.ts";
 import { bundle, bundleByName, clusterConstant, unbundle, unbundleByName } from "./nodes/clusters.mjs";
-import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.mjs";
-import { OVI_CLASS, refnumOfClass } from "../model/ovi-server-reference.mjs";
+import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.ts";
+import { OVI_CLASS, refnumOfClass } from "../model/ovi-server-reference.ts";
 import { importIndex } from "./host-imports.mjs";
 import { callByName, callMemory, callRuntimeLibrary, callScheduler, runtimeFunctionIndex } from "./runtime-functions.mjs";
 import { arrayElement, copyValue, copyValueTo, loadElement, storeElement } from "./memory-ops.mjs";
@@ -23,8 +23,8 @@ import { addToArrayElement, arraySizes, asArray, buildArray2d, callArrayFunction
 import { readControl } from "./panel-io.mjs";
 import { quotientAndRemainder, scaleByPowerOf2 } from "./nodes/integer-arithmetic.mjs";
 import { joinNumbers, logicalShift, mantissaAndExponent, rotate, rotateWithCarry, splitNumber, swapBytes, swapWords } from "./nodes/data-manipulation.mjs";
-import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.mjs";
-import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.mjs";
+import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.ts";
+import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.ts";
 import { QUEUE_EMITTERS } from "./nodes/queues.mjs";
 import { i32Const, ins, localGet } from "./instructions.mjs";
 import { convertValue, isFloat, isSigned, narrowInteger, wasmTypeOf } from "./wasm-types.mjs";

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://solder.dev/schema/octl-1.json",
   "title": "Solder type definition",
-  "description": "A custom control, type definition or strict type definition (DT-096 §6, DT-107): the control editor's panel, zero or more objects, each held as a user's cluster holds an element; only a file with exactly one object is placed or followed. Normative: an .octl file that does not validate against this schema is not conformant. Read and written by core/model/type-definition.mjs.",
+  "description": "A custom control, type definition or strict type definition (DT-096 §6, DT-107): the control editor's panel, zero or more objects, each held as a user's cluster holds an element; only a file with exactly one object is placed or followed. Normative: an .octl file that does not validate against this schema is not conformant. Read and written by core/model/type-definition.ts.",
   "type": "object",
   "required": ["solder", "type-definition"],
   "oneOf": [{ "required": ["objects"] }, { "required": ["object"], "properties": { "solder": { "maximum": 9 } } }],

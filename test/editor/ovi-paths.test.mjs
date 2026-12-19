@@ -8,9 +8,9 @@ import path from "node:path";
 import { test } from "node:test";
 
 import * as Paths from "../../editor/src/common/ovi-paths.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
+import * as Q from "../../core/model/ovi-format.ts";
 import * as SN from "../../editor/src/block-diagram/subovi-nodes.mjs";
-import { buildOviLibLocator } from "../../core/model/ovi-lib.mjs";
+import { buildOviLibLocator } from "../../core/model/ovi-lib.ts";
 import { CAT, RAIZ } from "../helpers.mjs";
 
 test("a path is resolved and written relative to a folder, on either kind of system", () => {

@@ -2,13 +2,13 @@
 // Part of compileOVI (compile-ovi.mjs): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
-import { orden } from "../model/graph.mjs";
+import { orden } from "../model/graph.ts";
 import { callScheduler } from "./runtime-functions.mjs";
 import { ins } from "./instructions.mjs";
 import { wasmTypeOf } from "./wasm-types.mjs";
 import { i32 } from "./linear-memory.mjs";
 import { splitIntoClumps, topologicalOrder } from "./clumps.mjs";
-import { FEEDBACK_STORE } from "../model/feedback-node.mjs";
+import { FEEDBACK_STORE } from "../model/feedback-node.ts";
 
 export function createSequences(ovi) {
   const { g, porId, esEstructura, deMarco, esLargo, marcoEnFlat, representante, conMarcos, clumpDe, valor, planes, ids, clumps } = ovi;

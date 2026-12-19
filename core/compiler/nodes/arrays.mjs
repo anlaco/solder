@@ -4,7 +4,7 @@
 //
 // Each emitter takes the node's emitting context (`node`, compile-ovi's `e`) and returns its instructions.
 
-import { dimensionsOf, esArray } from "../../model/types.mjs";
+import { dimensionsOf, esArray } from "../../model/types.ts";
 import { constantOf } from "../constants.mjs";
 import { ins } from "../instructions.mjs";
 import { MAX_COMPILED_DIMENSIONS, NULL_HANDLE, SECOND_SIZE_OFFSET, arrayElement, copyElement, copyRow, copyValueTo, dimensionSize, loadElement, reserveArray, storeElement } from "../memory-ops.mjs";

@@ -6,9 +6,9 @@ import { test } from "node:test";
 
 import Ajv2020 from "ajv/dist/2020.js";
 
-import * as Gr from "../../core/model/graph.mjs";
-import * as Ring from "../../core/model/ring.mjs";
-import { VERSION, aTexto, leer } from "../../core/model/qvi-format.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as Ring from "../../core/model/ring.ts";
+import { VERSION, aTexto, leer } from "../../core/model/ovi-format.ts";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, leer as leerJson } from "../helpers.mjs";

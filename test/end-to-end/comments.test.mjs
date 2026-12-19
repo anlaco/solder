@@ -8,13 +8,13 @@ import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { putComments, takeComments } from "../../core/model/file-comments.mjs";
-import { borrar, crearNodo, meter } from "../../core/model/graph.mjs";
-import { readPolymorphic, writePolymorphic } from "../../core/model/polymorphic.mjs";
-import { readProject, withoutWindow, writeProject } from "../../core/model/project.mjs";
-import { moveItem } from "../../core/model/project-tree.mjs";
-import { aTexto, leer, VERSION } from "../../core/model/qvi-format.mjs";
-import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.mjs";
+import { putComments, takeComments } from "../../core/model/file-comments.ts";
+import { borrar, crearNodo, meter } from "../../core/model/graph.ts";
+import { readPolymorphic, writePolymorphic } from "../../core/model/polymorphic.ts";
+import { readProject, withoutWindow, writeProject } from "../../core/model/project.ts";
+import { moveItem } from "../../core/model/project-tree.ts";
+import { aTexto, leer, VERSION } from "../../core/model/ovi-format.ts";
+import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.ts";
 import { projectFileText } from "../../editor/electron/project-registry.mjs";
 import { CAT, RAIZ, leer as readJson } from "../helpers.mjs";
 

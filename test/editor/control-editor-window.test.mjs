@@ -10,8 +10,8 @@ import { test } from "node:test";
 import { CONTROL_WINDOW_KIND, ENTRY_KINDS, createRegistry, hasOviWindows, oviName, recordChange, windowKindsOf, windowTitle } from "../../editor/electron/ovi-registry.mjs";
 import { shortcutBlocked } from "../../editor/src/common/labview-inventory.mjs";
 import { menuBarModel } from "../../editor/src/common/native-menu-model.mjs";
-import { controlEditorGraph, controlEditorText } from "../../core/model/control-editor.mjs";
-import { kindOfText, typeDefinitionText } from "../../core/model/type-definition.mjs";
+import { controlEditorGraph, controlEditorText } from "../../core/model/control-editor.ts";
+import { kindOfText, typeDefinitionText } from "../../core/model/type-definition.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const source = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");

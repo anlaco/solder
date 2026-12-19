@@ -4,7 +4,7 @@
 // -new-custom-control.md, -empty-and-multi-control.md, -placing-a-control.md). Pure: what such an entry holds and how its
 // title and its asterisk behave; main.mjs opens its window.
 
-import { kindOfText, typeDefinitionText } from "../../core/model/type-definition.mjs";
+import { kindOfText, typeDefinitionText } from "../../core/model/type-definition.ts";
 
 /**
  * The control editor's window, without its 33 px title bar as the other windows are given. Every editor is 1092 × 697

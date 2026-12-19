@@ -5,8 +5,8 @@
 // OVI Hierarchy and Explore.... The inventory lists both groups under the menu's root; this file hides the group that
 // does not apply. Pure, as the other menu files.
 
-import { followsAutomatically } from "../../../core/model/type-definition-follow.mjs";
-import { typeDefinitionLink } from "../../../core/model/type-definition.mjs";
+import { followsAutomatically } from "../../../core/model/type-definition-follow.ts";
+import { typeDefinitionLink } from "../../../core/model/type-definition.ts";
 
 const MAKE_ROW = "make-type-def";
 const AUTO_UPDATE_ROW = "auto-update-from-type-def";

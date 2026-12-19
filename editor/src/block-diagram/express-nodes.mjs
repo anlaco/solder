@@ -17,8 +17,8 @@
 //
 // Pure geometry and drawing, like format-nodes.mjs: no DOM.
 
-import { expansionRowPorts, isConfigured, isExpress } from "../../../core/model/express.mjs";
-import { aspecto } from "../../../core/model/types.mjs";
+import { expansionRowPorts, isConfigured, isExpress } from "../../../core/model/express.ts";
+import { aspecto } from "../../../core/model/types.ts";
 import { EXPRESS_ICONS } from "../common/glyphs.mjs";
 
 export const EXPRESS_NODE_WIDTH = 96;

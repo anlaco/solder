@@ -15,7 +15,7 @@ function writeField(node, field, input, address) {
   return [ins("i32.const", address), ...node.entrada(input), ins(`${wasmTypeOf(field.tipo)}.store`)];
 }
 
-/** Bundle's inputs: the top cluster first, then one per element (cluster-node-ports.mjs). */
+/** Bundle's inputs: the top cluster first, then one per element (cluster-node-ports.ts). */
 const BUNDLE_CLUSTER_INPUT = 0;
 const bundleRowInput = (row) => row + 1;
 

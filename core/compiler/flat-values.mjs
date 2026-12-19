@@ -6,7 +6,7 @@
 // as an i32); a string as its byte count (I32) and its bytes; an array as the size of each dimension (I32) and its
 // elements, a row of fixed-size ones copied as the array holds them; a cluster as its fields in order.
 
-import { dimensionsOf, esArray, esCluster } from "../model/types.mjs";
+import { dimensionsOf, esArray, esCluster } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { arrayElement, dimensionSize, elementCount, isByReference, reserveArrayAt } from "./memory-ops.mjs";
 import { callMemory } from "./runtime-functions.mjs";

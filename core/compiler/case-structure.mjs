@@ -2,11 +2,11 @@
 // Part of compileOVI (compile-ovi.mjs): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
-import { orden } from "../model/graph.mjs";
-import { coversEveryError, isErrorFrameValue } from "../model/error-case.mjs";
+import { orden } from "../model/graph.ts";
+import { coversEveryError, isErrorFrameValue } from "../model/error-case.ts";
 import { callRuntimeLibrary } from "./runtime-functions.mjs";
 import { ERROR_FIELDS, constantOf } from "./constants.mjs";
-import { esCluster, esEnum, esError } from "../model/types.mjs";
+import { esCluster, esEnum, esError } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { convertValue, wasmTypeOf } from "./wasm-types.mjs";
 import { i32 } from "./linear-memory.mjs";

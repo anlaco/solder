@@ -7,8 +7,8 @@
 // Values Default then makes it the indicator's default, as in LabVIEW
 // (labview-captures/reports/2026-10-15-default-values.md, stage 2).
 
-import * as CV from "../../../core/model/control-values.mjs";
-import { localsOf, writesItsObject } from "../../../core/model/local-variable.mjs";
+import * as CV from "../../../core/model/control-values.ts";
+import { localsOf, writesItsObject } from "../../../core/model/local-variable.ts";
 
 export const isControl = CV.isControl;
 

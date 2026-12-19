@@ -9,9 +9,9 @@ import Ajv2020 from "ajv/dist/2020.js";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { aTexto, leer, VERSION } from "../../core/model/qvi-format.mjs";
-import { clusterTypeOf, setClusterElements } from "../../core/model/user-cluster.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { aTexto, leer, VERSION } from "../../core/model/ovi-format.ts";
+import { clusterTypeOf, setClusterElements } from "../../core/model/user-cluster.ts";
 import { CAT, buildOVI, leer as leerJson } from "../helpers.mjs";
 
 /** The elements of the measured cluster in its reversed order: String 0, Boolean 1, Numeric 2. */

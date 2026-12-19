@@ -15,17 +15,17 @@
 // only the clocks, the dialogs, the debugger and the functions written in
 // JavaScript: it touches nothing it is not given.
 //
-// Types are the ones resolved by core/model/graph.mjs, with their coercions:
+// Types are the ones resolved by core/model/graph.ts, with their coercions:
 // each value is converted from the wire's type to the type of the terminal it
 // enters, like LabVIEW's coercion dot. Whatever the compiler cannot emit yet is
 // returned as an error, with its node; nothing is emitted halfway.
 
 import { joinLibraryCalls } from "./library-calls.mjs";
-import { orden, tipos } from "../model/graph.mjs";
+import { orden, tipos } from "../model/graph.ts";
 import { HOST_CONTRACT_SECTION, HOST_CONTRACT_VERSION, HOST_IMPORTS } from "./host-imports.mjs";
 import { CLUMP_TYPE, FIRST_COMPILED_FUNCTION, MAXIMUM_PAGES, pagesFor, PARK_PRIMITIVES, RUNTIME_FUNCTIONS, runtimeFunctionIndex, SHARED_MEMORY_IMPORT, THREAD_GLOBALS } from "./runtime-functions.mjs";
 import { fullClusterLayout } from "./panel-data.mjs";
-import { ERROR, VISA_RESOURCE_LAYOUT } from "../model/types.mjs";
+import { ERROR, VISA_RESOURCE_LAYOUT } from "../model/types.ts";
 import { codificar } from "./wasm-encoder.mjs";
 import { ins } from "./instructions.mjs";
 import { CELDAS, CIMA, EXPORTADAS, i32 } from "./linear-memory.mjs";

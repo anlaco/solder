@@ -10,8 +10,8 @@ import { after, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { ERROR } from "../../core/model/types.mjs";
-import { hostPathRules, pathFromText } from "../../core/model/paths.mjs";
+import { ERROR } from "../../core/model/types.ts";
+import { hostPathRules, pathFromText } from "../../core/model/paths.ts";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 

@@ -10,11 +10,11 @@ import path from "node:path";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import * as Gr from "../../core/model/graph.mjs";
-import * as Poly from "../../core/model/polymorphic.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as Poly from "../../core/model/polymorphic.ts";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { loadHierarchy } from "../../core/model/hierarchy.mjs";
+import { loadHierarchy } from "../../core/model/hierarchy.ts";
 import { CAT, RAIZ, buildOVI } from "../helpers.mjs";
 
 const SDP = "/lib/Step.sdp";
@@ -154,7 +154,7 @@ test("Automatic is not offered when the polymorphic OVI does not adapt to the da
 });
 
 test("the page reads a .sdp and its instances with the caller, and the call's config survives its file", async () => {
-  const { aTexto, leer } = await import("../../core/model/qvi-format.mjs");
+  const { aTexto, leer } = await import("../../core/model/ovi-format.ts");
   const Paths = await import("../../editor/src/common/ovi-paths.mjs");
   const { buildHierarchy } = await import("../../editor/src/window/hierarchy-client.mjs");
   const vi = wiredWith("number");

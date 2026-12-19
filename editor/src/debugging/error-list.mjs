@@ -7,10 +7,10 @@
 // LabVIEW warns about without breaking the VI (labview-captures/reports/2026-10-16-warnings-frame-stops.md §A),
 // shown only with Show Warnings, a setting of the session shared by every OVI.
 
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 import { nodeDisplayName } from "./debug-plan.mjs";
-import { localVariableProblems } from "../../../core/model/local-variable.mjs";
-import { globalVariableProblems } from "../../../core/model/global-variable.mjs";
+import { localVariableProblems } from "../../../core/model/local-variable.ts";
+import { globalVariableProblems } from "../../../core/model/global-variable.ts";
 import { mechanicalAction } from "../../../core/compiler/panel-io.mjs";
 
 /** The name of an OVI not saved yet, which a local's error quotes as LabVIEW quotes "Untitled 1". */

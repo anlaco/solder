@@ -2,7 +2,7 @@
 // that value is the object's record in the panel memory (DT-063 §10); in a subOVI, the instance's storage of it. Part of
 // compileOVI (compile-ovi.mjs): `ovi` is the state of the OVI being compiled, shared by its parts.
 
-import { linkedObject, localVariableProblems, localsOf, writesItsObject } from "../model/local-variable.mjs";
+import { linkedObject, localVariableProblems, localsOf, writesItsObject } from "../model/local-variable.ts";
 import { createSubOVIPanel, readShared, writeShared } from "./subovi-panel.mjs";
 import { DEFAULT_CHART_HISTORY, PANEL_RECORD } from "./panel-memory.mjs";
 import { mechanicalAction, readControl, writeIndicator } from "./panel-io.mjs";

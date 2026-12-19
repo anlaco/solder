@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import * as E from "../../editor/src/window/window-state.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
+import * as Q from "../../core/model/ovi-format.ts";
 import * as VP from "../../editor/src/window/ovi-properties.mjs";
 import { esHueco } from "../../editor/src/common/labview-inventory.mjs";
 import { CAT, INV, buildAdder } from "../helpers.mjs";

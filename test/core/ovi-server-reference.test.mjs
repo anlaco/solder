@@ -8,11 +8,11 @@ import path from "node:path";
 import { before, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { defaultCallLibraryConfig } from "../../core/model/call-library.mjs";
-import { DAQ_TASK } from "../../core/model/daq-name.mjs";
-import { crearNodo } from "../../core/model/graph.mjs";
-import { nombre } from "../../core/model/types.mjs";
-import { THIS_APPLICATION_TYPE, THIS_OVI_TYPE, OVI_SERVER_REFERENCE, refnumOfClass } from "../../core/model/ovi-server-reference.mjs";
+import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
+import { DAQ_TASK } from "../../core/model/daq-name.ts";
+import { crearNodo } from "../../core/model/graph.ts";
+import { nombre } from "../../core/model/types.ts";
+import { THIS_APPLICATION_TYPE, THIS_OVI_TYPE, OVI_SERVER_REFERENCE, refnumOfClass } from "../../core/model/ovi-server-reference.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";

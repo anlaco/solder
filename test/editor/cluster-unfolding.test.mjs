@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 import { foldClusters, isUnfoldedElement, unfoldClusters, unfoldedElementId } from "../../editor/src/front-panel/cluster-unfolding.mjs";
 import { interiorBox, shellBox } from "../../editor/src/front-panel/cluster-panel.mjs";
-import { withDerivedCluster } from "../../core/model/user-cluster.mjs";
+import { withDerivedCluster } from "../../core/model/user-cluster.ts";
 import { CAT } from "../helpers.mjs";
 
 const numeric = (label, value, x = 4, y = 19) => ({ tipo: "control", label: { text: label }, config: { type: "number", value }, x, y });

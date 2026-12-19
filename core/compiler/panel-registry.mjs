@@ -2,11 +2,11 @@
 // Part of compileOVI (compile-ovi.mjs): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
-import { panelObjectType } from "../model/graph.mjs";
+import { panelObjectType } from "../model/graph.ts";
 import { PANEL_CONTROLS, RESOURCE_NAME_PANEL_OBJECTS } from "./node-kinds.mjs";
 import { panelDataOf, taskPanelData } from "./panel-data.mjs";
 import { mechanicalAction } from "./panel-io.mjs";
-import { PATH, esCluster, inMemory } from "../model/types.mjs";
+import { PATH, esCluster, inMemory } from "../model/types.ts";
 import { clusterLayout } from "./wasm-types.mjs";
 import { recordBytes, slotBytes } from "./panel-memory.mjs";
 

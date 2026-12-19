@@ -2,8 +2,8 @@
 // diagram drawn from a seed, the OVI built from it in one of several placements, and what it must give by the
 // reference evaluator (numeric-oracle.mjs).
 
-import * as Gr from "../../core/model/graph.mjs";
-import { TUNNEL_MODES } from "../../core/model/loop-tunnels.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { TUNNEL_MODES } from "../../core/model/loop-tunnels.ts";
 import { buildOVI } from "../helpers.mjs";
 import { FUNCTIONS, controlValue, convert } from "./numeric-oracle.mjs";
 

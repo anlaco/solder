@@ -4,7 +4,7 @@
 // scheduler's `park_queue` (queue-waits.mjs) and its step reads how it ended. Each output gets a place of its own and
 // they are left on the stack in the catalog's order.
 
-import { ERROR, esCluster, inMemory, isQueueRefnum } from "../../model/types.mjs";
+import { ERROR, esCluster, inMemory, isQueueRefnum } from "../../model/types.ts";
 import { defaultFlatBytes, flattenInto, isFlattenable, unflattenFrom, unflattenListFrom } from "../flat-values.mjs";
 import { i32Const, ins } from "../instructions.mjs";
 import { callRuntimeLibrary, callScheduler } from "../runtime-functions.mjs";

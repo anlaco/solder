@@ -5,9 +5,9 @@
 // A constant's elements become the elements of a panel cluster, in cluster order, with empty labels (hidden). Pure
 // functions over the graph; the menus that call them are cluster-constant-menus.mjs.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { setClusterElements } from "../../../core/model/user-cluster.mjs";
-import { DBL } from "../../../core/model/types.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { setClusterElements } from "../../../core/model/user-cluster.ts";
+import { DBL } from "../../../core/model/types.ts";
 import { elementBlock, elementConfig, freshLabel, withShellBox } from "../front-panel/cluster-panel.mjs";
 import { caja } from "./diagram-view.mjs";
 import { nextPanelSlot } from "./terminal-creation.mjs";

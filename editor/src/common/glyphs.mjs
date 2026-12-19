@@ -3,12 +3,12 @@
 // Se calca dónde está cada botón y qué hace, no su dibujo (DT-035 §1): los
 // iconos de LabVIEW son de NI. Cada glifo se dibuja en una rejilla de 16 × 16.
 
-import { DEFAULT_PATTERN, cellRect } from "../../../core/model/connector.mjs";
+import { DEFAULT_PATTERN, cellRect } from "../../../core/model/connector.ts";
 import { FILE_NODE_SIZE } from "../block-diagram/file-nodes.mjs";
 import { QUEUE_NODE_SIZE } from "../block-diagram/queue-nodes.mjs";
 import { queueGlyphs } from "./queue-glyphs.mjs";
-import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.mjs";
-import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.mjs";
+import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.ts";
+import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
 
 const INK = "var(--ink)";
 const PAPER = "var(--paper)";
@@ -1538,7 +1538,7 @@ export const ACCIONES_MECANICAS = {
 //
 // 32 × 32, a white box with 1 px black lines, one rectangle per cell, no labels
 // (labview-captures/subvi/connector-menu-patterns.png at 1:1). Drawn anew from
-// the cells of core/model/connector-patterns.mjs.
+// the cells of core/model/connector-patterns.ts.
 
 const patternCellBox = ({ left, top, right, bottom }) =>
   `<rect x="${left + 0.5}" y="${top + 0.5}" width="${right - left}" height="${bottom - top}" fill="none" stroke="#000" stroke-width="1"/>`;

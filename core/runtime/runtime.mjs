@@ -9,8 +9,8 @@
 // gates other than what is imported into it (DT-039, decision 4). The editor's
 // worker and the command line, in Node, use it the same way.
 
-import { flattenArrayValue, nestArrayValue } from "../model/types.mjs";
-import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.mjs";
+import { flattenArrayValue, nestArrayValue } from "../model/types.ts";
+import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.ts";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
 import { answerContract, checkModuleContract } from "./host-contract.mjs";
 import { readOutbox } from "./panel-outbox-reader.mjs";
@@ -21,8 +21,8 @@ import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { mensaje as mensajeDeError } from "./error-codes.mjs";
 import { abortedError, createRealHost } from "./scheduler.mjs";
 import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/pool-scheduler.mjs";
-import { elementValueIn } from "../model/cluster-values.mjs";
-import { bytesToText, textToBytes } from "../model/string-bytes.mjs";
+import { elementValueIn } from "../model/cluster-values.ts";
+import { bytesToText, textToBytes } from "../model/string-bytes.ts";
 import { SCHEDULER } from "../compiler/linear-memory.mjs";
 import { publishRunClock } from "./run-clock.mjs";
 import { PANEL_RECORD } from "../compiler/panel-memory.mjs";
@@ -116,7 +116,7 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
   const readBytes = (handle) => access.handleBytes(handle);
   const ponerCadena = (celda, texto) => putBytes(celda, textToBytes(texto));
   const leerCadena = (handle) => bytesToText(readBytes(handle));
-  // A cluster's value is a list in cluster order, or a record by name for Solder's own clusters (cluster-values.mjs).
+  // A cluster's value is a list in cluster order, or a record by name for Solder's own clusters (cluster-values.ts).
   const ponerCluster = (dir, d, v = []) => {
     for (const [index, c] of d.campos.entries()) {
       const x = elementValueIn(v, index, c.nombre);

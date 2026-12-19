@@ -12,8 +12,8 @@
 // Pure functions over the diagram state of diagram-editing.mjs, like local-variable-menus.mjs. What needs another window
 // (Open Front Panel, Find ▸ Global Definition) is a `windowRequest` that the window carries out.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { itemObject, selectableItems, writesItsItem } from "../../../core/model/global-variable.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { itemObject, selectableItems, writesItsItem } from "../../../core/model/global-variable.ts";
 import { MENU_ROOT, globalOfNode, isGlobalVariable, keepGlobalsCentred } from "./global-variable-geometry.mjs";
 import { flippedDirection, paletteLabel, removedAndRewired, toggledLabel } from "./variable-menu-edits.mjs";
 

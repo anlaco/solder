@@ -4,10 +4,10 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 
 /** Runs `vi` (with `estado`, its memory from one Run to the next); the writes come back by the names `vi` gave its nodes. */

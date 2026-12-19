@@ -3,12 +3,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { FREE_LABEL } from "../../core/model/free-label.mjs";
-import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, SIZE_MODE, createContextRegion, fitToSize, joinRegions, regionTree, setRegionLabel, setSizeMode, stretchedRect } from "../../core/model/context-region.mjs";
-import { VERSION, aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { copyFragment, pasteFragment } from "../../core/model/clipboard.mjs";
+import { FREE_LABEL } from "../../core/model/free-label.ts";
+import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, SIZE_MODE, createContextRegion, fitToSize, joinRegions, regionTree, setRegionLabel, setSizeMode, stretchedRect } from "../../core/model/context-region.ts";
+import { VERSION, aTexto, leer } from "../../core/model/ovi-format.ts";
+import { copyFragment, pasteFragment } from "../../core/model/clipboard.ts";
 import { CAT, buildAdder, leer as leerJson } from "../helpers.mjs";
 
 const validate = new Ajv2020({ allErrors: true, strict: false }).compile(leerJson("docs/schema/qvi.schema.json"));

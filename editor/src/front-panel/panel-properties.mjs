@@ -9,7 +9,7 @@
 // Label.Text and Position written while running do; here the label and the place change as an edit would.
 
 import { caja } from "./front-panel.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 
 /** The values of Disabled, in the order of its enum (measured). */
 export const DISABLED = Object.freeze({ enabled: 0, disabled: 1, grayed: 2 });

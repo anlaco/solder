@@ -10,11 +10,11 @@
 import { typeDefinitionMarkHtml } from "./type-definition-mark.mjs";
 import * as Et from "../common/labels.mjs";
 import * as FL from "../common/free-labels.mjs";
-import { isFreeLabel, isPanelFreeLabel } from "../../../core/model/free-label.mjs";
+import { isFreeLabel, isPanelFreeLabel } from "../../../core/model/free-label.ts";
 import * as G from "../common/glyphs.mjs";
 import { esHueco, ultimo } from "../common/labview-inventory.mjs";
-import * as CV from "../../../core/model/control-values.mjs";
-import { PANE_SIZE } from "../../../core/model/connector.mjs";
+import * as CV from "../../../core/model/control-values.ts";
+import { PANE_SIZE } from "../../../core/model/connector.ts";
 import { isSubOVI, portsWithAnchors } from "./subovi-nodes.mjs";
 import * as FN from "./format-nodes.mjs";
 import * as UN from "./unbundle-by-name.mjs";
@@ -35,26 +35,26 @@ import * as QueueNodes from "./queue-nodes.mjs";
 import * as ExpressNodes from "./express-nodes.mjs";
 import * as SpreadsheetNodes from "./spreadsheet-nodes.mjs";
 import * as PolymorphicNodes from "./polymorphic-nodes.mjs";
-import { selectorLines } from "../../../core/model/polymorphic-menu.mjs";
+import { selectorLines } from "../../../core/model/polymorphic-menu.ts";
 import * as PN from "./property-nodes.mjs";
 import * as CR from "./control-references.mjs";
 import * as VSR from "./ovi-server-references.mjs";
 import * as TM from "./tunnel-modes.mjs";
-import { isConditionalTunnel, tunnelModeOf } from "../../../core/model/loop-tunnels.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
-import { EMPTY_PATH, hostPathRules, pathToText } from "../../../core/model/paths.mjs";
+import { isConditionalTunnel, tunnelModeOf } from "../../../core/model/loop-tunnels.ts";
+import * as Gr from "../../../core/model/graph.ts";
+import { EMPTY_PATH, hostPathRules, pathToText } from "../../../core/model/paths.ts";
 import { brokenWireMarks, endPoint } from "./broken-wire.mjs";
 import { junctionPoints } from "./wire-tree.mjs";
 import { pixelAlignedPoint, pixelAlignedRoute } from "./wire-pixels.mjs";
 import { SOURCE_STUB, effectiveBends } from "./wire-reroute.mjs";
-import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.mjs";
-import { isErrorFrameValue, isNoError } from "../../../core/model/error-case.mjs";
-import { shownText } from "../../../core/model/backslash-codes.mjs";
-import { COLORES, CONSTANT_DIGITS, PATH, VISA_RESOURCE, aspecto, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.mjs";
+import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
+import { isErrorFrameValue, isNoError } from "../../../core/model/error-case.ts";
+import { shownText } from "../../../core/model/backslash-codes.ts";
+import { COLORES, CONSTANT_DIGITS, PATH, VISA_RESOURCE, aspecto, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.ts";
 import { GRAPH_KINDS, labelShown } from "../front-panel/graph-state.mjs";
 import { elementMenuRoot } from "../common/array-typing.mjs";
 import { MAX_EDITOR_DIMENSIONS, cellAddress, dimensionsOfNode, firstShown, isDefined, readCell, visibleGrid } from "../common/array-grid.mjs";
-import { holdsValue, ringItems, ringText } from "../../../core/model/ring.mjs";
+import { holdsValue, ringItems, ringText } from "../../../core/model/ring.ts";
 import { isPanelRing, isRingConstant, ringMenuRoot } from "../common/ring-editing.mjs";
 import { constantTerminalZone, panelTerminalZone } from "./panel-terminal-zone.mjs";
 import { borderTerminalZones } from "./border-node-zone.mjs";
@@ -86,7 +86,7 @@ export function glifosPorBloque(inv) {
  */
 /**
  * What the diagram and the panel need to draw and to measure. `pathRules` is the host's by default ("windows" or
- * "posix"): the rules a path is shown and read with (core/model/paths.mjs).
+ * "posix"): the rules a path is shown and read with (core/model/paths.ts).
  */
 export const contexto = (cat, glifos, separador = ".", medir = Et.medirAproximado, pathRules = hostPathRules()) => ({ cat, glifos, separador, medir, pathRules });
 
@@ -787,7 +787,7 @@ export function terminales(n, ctx, edicion, g) {
  */
 const SUBVI_TERMINAL_ZONE = 6;
 
-/** The terminals of a subOVI node: each one on the edge of the icon next to its connector cell (core/model/connector.mjs). */
+/** The terminals of a subOVI node: each one on the edge of the icon next to its connector cell (core/model/connector.ts). */
 function terminalesSubOVI(n, k, ctx) {
   const half = SUBVI_TERMINAL_ZONE / 2;
   return portsWithAnchors(n, ctx.cat).map((port) => {

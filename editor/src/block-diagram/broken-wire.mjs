@@ -8,7 +8,7 @@
 // the cross, each in the colour of the type at its end (black where the end is
 // loose). Nothing is drawn at a loose end: the dashes just stop.
 
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 
 /** Dash and gap of the broken wire, in px (REPORT §5: 4 on, 4 off, 1 px thick, horizontal and vertical alike). */
 export const DASH_LENGTH = 4;

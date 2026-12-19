@@ -5,15 +5,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as CV from "../../core/model/control-values.mjs";
+import * as CV from "../../core/model/control-values.ts";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as EI from "../../editor/src/block-diagram/edit-items-dialog.mjs";
 import * as G from "../../editor/src/common/glyphs.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { createOnTerminal } from "../../core/model/create-on-terminal.mjs";
+import { createOnTerminal } from "../../core/model/create-on-terminal.ts";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import { CAT, INV } from "../helpers.mjs";
 

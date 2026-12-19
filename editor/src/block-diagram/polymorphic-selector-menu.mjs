@@ -1,10 +1,10 @@
 // The rows of the menus that choose a polymorphic OVI's instance (DT-074): Select Type ▸ on the node's menu and the
-// dropdown its selector ring opens. Both show the same tree (core/model/polymorphic-menu.mjs), as the right-click
+// dropdown its selector ring opens. Both show the same tree (core/model/polymorphic-menu.ts), as the right-click
 // menus draw submenus: rows with an id, `submenus` by parent id, and the ids to tick. Measured in LabVIEW 2026 Q3
 // (labview-captures/reports/2026-11-15-poly-selector.md). Pure.
 
-import { isAutomatic, selectedInstance } from "../../../core/model/polymorphic.mjs";
-import { selectorMenu } from "../../../core/model/polymorphic-menu.mjs";
+import { isAutomatic, selectedInstance } from "../../../core/model/polymorphic.ts";
+import { selectorMenu } from "../../../core/model/polymorphic-menu.ts";
 
 /** What a click on Automatic chooses; an instance is its index. */
 export const AUTOMATIC = null;

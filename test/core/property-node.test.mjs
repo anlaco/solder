@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { classOfPanelBlock, isImplicit } from "../../core/model/property-node.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { VISA_RESOURCE } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { classOfPanelBlock, isImplicit } from "../../core/model/property-node.ts";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
+import { VISA_RESOURCE } from "../../core/model/types.ts";
 import { CAT, leer as leerJson } from "../helpers.mjs";
 
 const PROPERTIES = CAT.properties;

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as EL from "../../editor/src/debugging/error-list.mjs";
 import * as RV from "../../editor/src/window/run-values.mjs";
 import { CAT, buildOVI, leer as readJson } from "../helpers.mjs";

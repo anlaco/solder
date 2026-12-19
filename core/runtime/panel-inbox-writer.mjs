@@ -7,10 +7,10 @@
 // control's type (a text for a number, a number for an array) is refused here, before it becomes bytes. A remote viewer
 // will hand the flat bytes themselves, which only the module's checks meet.
 
-import { EMPTY_PATH, encodePath } from "../model/paths.mjs";
-import { dimensionsOf, esArray } from "../model/types.mjs";
-import { elementValueIn } from "../model/cluster-values.mjs";
-import { isIntegerText } from "../model/wide-integers.mjs";
+import { EMPTY_PATH, encodePath } from "../model/paths.ts";
+import { dimensionsOf, esArray } from "../model/types.ts";
+import { elementValueIn } from "../model/cluster-values.ts";
+import { isIntegerText } from "../model/wide-integers.ts";
 import { isByReference } from "../compiler/memory-ops.mjs";
 import { clusterLayout, wasmTypeOf } from "../compiler/wasm-types.mjs";
 import { encodeFlatValue } from "./flat-value-codec.mjs";

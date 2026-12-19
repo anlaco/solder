@@ -3,11 +3,11 @@
 // instance Automatic picks up to date as the diagram changes. Measured in LabVIEW 2026 Q3 on VISA Configure Serial
 // Port (labview-captures/reports/2026-11-05-polymorphic-vi.md). Pure, over the graph and the catalog view of the OVI.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { DRAW_ICON, isPolymorphicNode, selectedInstance } from "../../../core/model/polymorphic.mjs";
-import { PANE_SIZE } from "../../../core/model/connector.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { DRAW_ICON, isPolymorphicNode, selectedInstance } from "../../../core/model/polymorphic.ts";
+import { PANE_SIZE } from "../../../core/model/connector.ts";
 import * as G from "../common/glyphs.mjs";
-import { selectorHeight, selectorLines } from "../../../core/model/polymorphic-menu.mjs";
+import { selectorHeight, selectorLines } from "../../../core/model/polymorphic-menu.ts";
 import * as SelectorMenu from "./polymorphic-selector-menu.mjs";
 
 export { isPolymorphicNode };

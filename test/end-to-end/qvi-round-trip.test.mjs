@@ -1,4 +1,4 @@
-// Saving and opening an OVI (core/model/qvi-format.mjs): what is saved opens the
+// Saving and opening an OVI (core/model/ovi-format.ts): what is saved opens the
 // same. The OVI is built with the same operations the editor uses, written, read
 // back, and both the text and what gets drawn are checked to be the same.
 
@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { ErrorQvi, VERSION, aTexto, escribir, leer } from "../../core/model/qvi-format.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { ErrorOvi, VERSION, aTexto, escribir, leer } from "../../core/model/ovi-format.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
@@ -128,7 +128,7 @@ test("the windows saved with an OVI are read and written again unchanged (DT-078
 });
 
 test("lo que no se sabe leer se rechaza con el motivo", () => {
-  assert.throws(() => leer({ solder: VERSION + 1, "block-diagram": {} }, CAT), ErrorQvi);
+  assert.throws(() => leer({ solder: VERSION + 1, "block-diagram": {} }, CAT), ErrorOvi);
   assert.throws(() => leer({ solder: 1, "block-diagram": { nodes: [{ name: "a", type: "no-existe" }] } }, CAT), /is not in the catalog/);
   // The schema refuses the unknown kind first, naming the structure (DT-132); the reader's own message stays for what the schema cannot say.
   assert.throws(() => leer({ solder: 1, "block-diagram": { structures: [{ name: "s", kind: "timed-loop" }] } }, CAT), /the structure \"s\".*must be one of/);
@@ -313,7 +313,7 @@ test("the visible elements and the index of 2D arrays are saved as pairs and ope
 });
 
 test("a hierarchy with a subOVI is saved, validated and read back through its relative path (DT-045)", async () => {
-  const { loadHierarchy } = await import("../../core/model/hierarchy.mjs");
+  const { loadHierarchy } = await import("../../core/model/hierarchy.ts");
   let sub = Gr.nuevo();
   let r = Gr.crearEnPanel(sub, CAT, "control", 50, 50, "x");
   sub = Gr.fijarConfig(r.g, r.id, { value: 4 });

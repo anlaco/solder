@@ -7,9 +7,9 @@ import Ajv2020 from "ajv/dist/2020.js";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { TUNNEL_MODES, setConditionalTunnel } from "../../core/model/loop-tunnels.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
+import { TUNNEL_MODES, setConditionalTunnel } from "../../core/model/loop-tunnels.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
 import { CAT, buildOVI, leer as readJson } from "../helpers.mjs";
 
 const { lastValue, indexing, concatenating } = TUNNEL_MODES;

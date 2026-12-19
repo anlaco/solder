@@ -7,7 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isRunDirectly } from "./entry-point.mjs";
-import { ADDON_RESOURCE_FOLDER } from "../core/model/addons.mjs";
+import { ADDON_RESOURCE_FOLDER } from "../core/model/addons.ts";
 import { platformName } from "../editor/electron/installed-addons.mjs";
 import { ADDON_PATH, MEMORY_BRIDGE_PATH, addonFileName, memoryBridgeRelativePath } from "../native/solder-io-node/solder-io.mjs";
 

@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import { defaultCallLibraryConfig } from "../../core/model/call-library.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
+import { ERROR } from "../../core/model/types.ts";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";

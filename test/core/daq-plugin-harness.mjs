@@ -10,9 +10,9 @@ import path from "node:path";
 import { after, before } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { leer } from "../../core/model/qvi-format.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { leer } from "../../core/model/ovi-format.ts";
+import { ERROR } from "../../core/model/types.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { addonLibraryLocator, loadInstalledAddons } from "../../editor/electron/installed-addons.mjs";
 import { loadSolderIo, withLibraryLocator } from "../../native/solder-io-node/solder-io.mjs";

@@ -4,8 +4,8 @@
 // module uses has a cell where the runtime writes the item's slot in the store when the Run starts (`globalItems`).
 // Part of compileOVI (compile-ovi.mjs): `ovi` is the state of the OVI being compiled, shared by its parts.
 
-import { globalVariableProblems, itemObject, writesItsItem } from "../model/global-variable.mjs";
-import { esCluster } from "../model/types.mjs";
+import { globalVariableProblems, itemObject, writesItsItem } from "../model/global-variable.ts";
+import { esCluster } from "../model/types.ts";
 import { importIndex } from "./host-imports.mjs";
 import { ins } from "./instructions.mjs";
 import { isByReference } from "./memory-ops.mjs";

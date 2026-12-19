@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { GLOBAL_KIND } from "../../core/model/global-variable.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { GLOBAL_KIND } from "../../core/model/global-variable.ts";
 import * as EL from "../../editor/src/debugging/error-list.mjs";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
@@ -182,7 +182,7 @@ test("while a caller runs, a global's Edit menu greys Make Current Values Defaul
 // ——— Placing a saved global (window report stage 5) ———
 
 test("Select an OVI... on a global places a writing Global Variable on its first item in creation order, not by name", async () => {
-  const { placedGlobalConfig, isGlobalText } = await import("../../core/model/global-variable.mjs");
+  const { placedGlobalConfig, isGlobalText } = await import("../../core/model/global-variable.ts");
   const global = globalWith({ g: "number", arr: "number", n: "u8" });
   assert.deepEqual(placedGlobalConfig("globals/G.ovi", { g: global.g, cat: CAT }), { global: "globals/G.ovi", item: "g", write: true });
   assert.equal(placedGlobalConfig("E.ovi", { g: { ...Gr.nuevo(), vi: { kind: GLOBAL_KIND } }, cat: CAT }).item, null, "a global with no item: '?'");

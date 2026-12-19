@@ -6,8 +6,8 @@
 //
 // Pure functions over a graph.
 
-import * as CV from "../../../core/model/control-values.mjs";
-import { hasElements, setClusterElements, withDerivedCluster } from "../../../core/model/user-cluster.mjs";
+import * as CV from "../../../core/model/control-values.ts";
+import { hasElements, setClusterElements, withDerivedCluster } from "../../../core/model/user-cluster.ts";
 import { interiorBox, shellBox } from "./cluster-panel.mjs";
 
 /** The id an element takes while unfolded: where it was when the panel was unfolded, kept until the next unfolding. */

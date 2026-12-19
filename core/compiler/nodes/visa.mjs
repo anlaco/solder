@@ -2,7 +2,7 @@
 // (native/solder-library/src/visa.rs), which asks the host only for the I/O through the node's request record; the clump
 // parks on `io.visa_request` while the host talks to the instrument (core/runtime/instrument-io.mjs).
 
-import { ERROR, VISA_RESOURCE_LAYOUT } from "../../model/types.mjs";
+import { ERROR, VISA_RESOURCE_LAYOUT } from "../../model/types.ts";
 import { i32Const, ins } from "../instructions.mjs";
 import { clusterLayout } from "../wasm-types.mjs";
 import { runRequestSteps } from "./request-steps.mjs";

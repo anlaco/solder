@@ -18,7 +18,7 @@
 //
 // Las funciones de aquí se emiten en cada módulo, antes que las del OVI.
 
-import { textToBytes } from "../model/string-bytes.mjs";
+import { textToBytes } from "../model/string-bytes.ts";
 import { LIBRARY_BASE } from "./library-join.mjs";
 import { LIBRARY_END } from "./library/runtime-library.mjs";
 

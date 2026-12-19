@@ -1,8 +1,8 @@
 // What the compiler knows about kinds of node and type: which nodes take time and run alone in a clump, which panel
 // objects are controls, which types it can carry on a wire, and the coercion between a DAQ task and a string.
 
-import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.mjs";
-import { dimensionsOf, esArray, esCluster, esNumerico } from "../model/types.mjs";
+import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.ts";
+import { dimensionsOf, esArray, esCluster, esNumerico } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { MAX_COMPILED_DIMENSIONS } from "./memory-ops.mjs";
 import { clusterLayout } from "./wasm-types.mjs";

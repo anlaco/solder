@@ -11,12 +11,12 @@
 //     cannot be stretched, and an Unbundle has no handle.
 //
 // Pure geometry, drawing and stretching, like unbundle-by-name.mjs: no DOM. The terminals' names and types come from
-// core/model/cluster-node-ports.mjs; keeping them in step with the cluster wired to them is the editor window's
+// core/model/cluster-node-ports.ts; keeping them in step with the cluster wired to them is the editor window's
 // `settleEdit`, which calls `followWiredClusters` after every change of the graph.
 
-import { aspecto, esCluster, esNumerico, NUMERICOS } from "../../../core/model/types.mjs";
-import { bundleRowCount, rowOfPort, rowPort } from "../../../core/model/cluster-node-ports.mjs";
-import { fijarConfig } from "../../../core/model/graph.mjs";
+import { aspecto, esCluster, esNumerico, NUMERICOS } from "../../../core/model/types.ts";
+import { bundleRowCount, rowOfPort, rowPort } from "../../../core/model/cluster-node-ports.ts";
+import { fijarConfig } from "../../../core/model/graph.ts";
 
 export const BUNDLE = "bundle";
 export const UNBUNDLE = "unbundle";

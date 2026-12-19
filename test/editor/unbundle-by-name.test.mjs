@@ -11,8 +11,8 @@ import { caja, contexto, glifosPorBloque, terminales } from "../../editor/src/bl
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
 import * as UN from "../../editor/src/block-diagram/unbundle-by-name.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { COLORES } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { COLORES } from "../../core/model/types.ts";
 import { esHueco } from "../../editor/src/common/labview-inventory.mjs";
 import { CAT, INV } from "../helpers.mjs";
 import { oldSchoolToken } from "./old-school-theme.mjs";

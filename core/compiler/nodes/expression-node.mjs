@@ -2,7 +2,7 @@
 // even (checked in LabVIEW: with an I32, 3/2 gives 2, 5/2 gives 2 and 5*2.7 gives 14). `^` is the exclusive or and
 // works only on integers; the power is `**`.
 
-import { esEntero } from "../../model/types.mjs";
+import { esEntero } from "../../model/types.ts";
 import { FUNCIONES, analizar } from "../expression-parser.mjs";
 import { callRuntimeLibrary, callScheduler } from "../runtime-functions.mjs";
 import { ins } from "../instructions.mjs";

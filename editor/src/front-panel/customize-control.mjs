@@ -3,7 +3,7 @@
 // the Edit row is enabled with exactly one panel object selected, by its frame, and greyed with a free label or its text
 // selected. A pure module over the panel's state.
 
-import { definitionObjectOf, editedObjectsOf } from "../../../core/model/control-editor.mjs";
+import { definitionObjectOf, editedObjectsOf } from "../../../core/model/control-editor.ts";
 import { selectedObjects } from "./panel-clipboard.mjs";
 
 /** The one object Customize Control... acts on: the only thing selected, an object a control editor holds; else null. */

@@ -4,7 +4,7 @@
 // so it stores absolute paths and rebases them when it is first saved. Pure, on strings: the dialogs and the disk are the
 // main process's.
 
-import { readProject } from "../../core/model/project.mjs";
+import { readProject } from "../../core/model/project.ts";
 import { directoryOf, pathKey, rebaseStoredPath, relativeBetween, resolveRelative } from "../src/common/ovi-paths.mjs";
 import { projectBody } from "./project-registry.mjs";
 

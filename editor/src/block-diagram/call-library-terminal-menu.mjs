@@ -3,7 +3,7 @@
 // rest of the node, and the terminals that are not a parameter's (path, error, return value), keep the node's menu
 // (`context.call-library`): their own menus were not opened, so they are unverified.
 
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 import { MENU_ROOT } from "./call-library-nodes.mjs";
 
 export const TERMINAL_MENU_ROOT = "context.call-library-terminal";

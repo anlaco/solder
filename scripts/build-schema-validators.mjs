@@ -18,7 +18,7 @@ const REPOSITORY = new URL("../", import.meta.url);
 
 /** Each format the core reads: its module's name, the schema it is generated from and the file extension. */
 export const FORMATS = [
-  ["qvi", "docs/schema/qvi.schema.json", ".ovi"],
+  ["ovi", "docs/schema/qvi.schema.json", ".ovi"],
   ["octl", "docs/schema/octl.schema.json", ".octl"],
   ["sdp", "docs/schema/sdp.schema.json", ".sdp"],
   ["sdproj", "docs/schema/sdproj.schema.json", ".sdproj"],
@@ -92,9 +92,9 @@ function main() {
   const outputDirectory = fileURLToPath(new URL(`${OUTPUT_DIRECTORY}/`, REPOSITORY));
   mkdirSync(outputDirectory, { recursive: true });
   for (const [name, schemaPath] of FORMATS) {
-    const modulePath = path.join(outputDirectory, `${name}.mjs`);
+    const modulePath = path.join(outputDirectory, `${name}.ts`);
     writeFileSync(modulePath, validatorModule(schemaPath));
-    console.log(`${OUTPUT_DIRECTORY}/${name}.mjs  <-  ${schemaPath}`);
+    console.log(`${OUTPUT_DIRECTORY}/${name}.ts  <-  ${schemaPath}`);
   }
 }
 

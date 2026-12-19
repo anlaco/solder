@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Menu from "../../core/model/polymorphic-menu.mjs";
+import * as Menu from "../../core/model/polymorphic-menu.ts";
 
 const instance = (menuName, selectorName = menuName) => ({ path: `${menuName}.sdg`, menuName, selectorName });
 const polymorphic = (menuNames, adaptToDataType = true) => ({ instances: menuNames.map((name) => instance(name)), adaptToDataType });

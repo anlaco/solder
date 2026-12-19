@@ -68,7 +68,7 @@
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "pattern": {
-          "description": "The connector pattern by LabVIEW's number, 4800–4835 (DT-075); left out, LabVIEW's default 4815 (4-2-2-4). A terminal's `cell` is LabVIEW's connector index in that pattern (core/model/connector-patterns.mjs). Version 1 wrote \"4-2-2-4\" and numbered its cells its own way: 0–3 the left column down, 4–7 the middle, 8–11 the right column down; reading migrates it.",
+          "description": "The connector pattern by LabVIEW's number, 4800–4835 (DT-075); left out, LabVIEW's default 4815 (4-2-2-4). A terminal's `cell` is LabVIEW's connector index in that pattern (core/model/connector-patterns.ts). Version 1 wrote \"4-2-2-4\" and numbered its cells its own way: 0–3 the left column down, 4–7 the middle, 8–11 the right column down; reading migrates it.",
           "oneOf": [{ "type": "integer", "minimum": 4800, "maximum": 4835 }, { "const": "4-2-2-4" }]
         },
         "inputs": { "type": "array", "items": { "$ref": "#/$defs/connectorTerminal" } },

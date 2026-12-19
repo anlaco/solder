@@ -13,8 +13,8 @@
 // the editor puts them, not at the node's row), what happens to a wire on the enable terminal (it goes with the node).
 // Pure functions of a graph, like the other editing modules; `repair` is the editor's repair of a changed graph (tunnels, borders).
 
-import { enclosingLoops } from "../../../core/model/feedback-node.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
+import { enclosingLoops } from "../../../core/model/feedback-node.ts";
+import * as Gr from "../../../core/model/graph.ts";
 import { loopsAround } from "./feedback-node-edits.mjs";
 import { FEEDBACK_NODE, feedbackConfig } from "./feedback-node-geometry.mjs";
 import { terminales } from "./diagram-view.mjs";

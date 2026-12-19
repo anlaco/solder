@@ -15,9 +15,9 @@ import { paletteElements } from "../../editor/src/common/palette-elements.mjs";
 import { CONTEXT_REGION_PALETTE_ID, inventoryWithExtensions, isExperimentalOn } from "../../editor/src/common/solder-extensions.mjs";
 import { cargarInventario } from "../../editor/src/common/labview-inventory.mjs";
 import { idsPintados } from "../../editor/src/window/window-view.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, SIZE_MODE, sizeModeOf } from "../../core/model/context-region.mjs";
-import { copyFragment } from "../../core/model/clipboard.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, SIZE_MODE, sizeModeOf } from "../../core/model/context-region.ts";
+import { copyFragment } from "../../core/model/clipboard.ts";
 import { CAT, DATOS, INV } from "../helpers.mjs";
 
 const CTX = D.contexto(CAT, D.glifosPorBloque(INV), ",");

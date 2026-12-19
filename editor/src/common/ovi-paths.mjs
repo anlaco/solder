@@ -6,13 +6,13 @@
 // Pure and independent of the system: it works on strings, with `/` as the
 // separator (a Windows path is read with its backslashes turned into `/`), so
 // the page and the main process share it. An OVI of ovi.lib is stored by its
-// symbolic `<ovilib>/…` path instead (DT-073, core/model/ovi-lib.mjs), which a
+// symbolic `<ovilib>/…` path instead (DT-073, core/model/ovi-lib.ts), which a
 // rebase leaves alone: it does not depend on where the caller is.
 
-import { OVI_EXTENSIONS, isOviLibPath, oviLibPathFor, resolveOviLibPath } from "../../../core/model/ovi-lib.mjs";
-import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../../core/model/polymorphic.mjs";
-import { GLOBAL_VARIABLE } from "../../../core/model/global-variable.mjs";
-import { fileJsonText, parseFileJson } from "../../../core/model/file-json.mjs";
+import { OVI_EXTENSIONS, isOviLibPath, oviLibPathFor, resolveOviLibPath } from "../../../core/model/ovi-lib.ts";
+import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../../core/model/polymorphic.ts";
+import { GLOBAL_VARIABLE } from "../../../core/model/global-variable.ts";
+import { fileJsonText, parseFileJson } from "../../../core/model/file-json.ts";
 
 const WINDOWS_DRIVE = /^[A-Za-z]:\//;
 
@@ -277,7 +277,7 @@ export function globalPathsInFile(file) {
   return paths;
 }
 
-/** The text of a `.qvi` with its subOVI paths rebased, formatted as the writer does (core/model/qvi-format.mjs). */
+/** The text of a `.qvi` with its subOVI paths rebased, formatted as the writer does (core/model/ovi-format.ts). */
 export function rebaseText(text, fromKey, toKey) {
   const file = parseFileJson(text);
   if (file["solder-polymorphic"] !== undefined) return rebasePolymorphicText(file, text, fromKey, toKey);
@@ -361,7 +361,7 @@ export function storedCalleePaths(key, file) {
  * gives the text of a file or `null`; `oviLibRoot` is where `<ovilib>` paths lead. Returns `{ texts, missing }`, with the
  * text of each file that was found by its key (the absolute path) and the keys
  * that could not be read. Whoever opens the hierarchy in the page passes the
- * result to `loadHierarchy`, which cannot read the disk (core/model/hierarchy.mjs).
+ * result to `loadHierarchy`, which cannot read the disk (core/model/hierarchy.ts).
  */
 export async function readHierarchyTexts(rootKey, rootText, readText, oviLibRoot = "") {
   const texts = {};

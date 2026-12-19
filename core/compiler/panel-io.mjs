@@ -2,7 +2,7 @@
 // from its own, with the record's locks and counters (panel-memory.mjs), so that the diagram never waits for the
 // editor.
 
-import { esCluster } from "../model/types.mjs";
+import { esCluster } from "../model/types.ts";
 import { ins } from "./instructions.mjs";
 import { atomicLoad, atomicStore, copyValueTo, isByReference } from "./memory-ops.mjs";
 import { PANEL_RECORD } from "./panel-memory.mjs";

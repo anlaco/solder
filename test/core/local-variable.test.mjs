@@ -11,7 +11,7 @@ import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
 import { CAT, buildOVI, callerCatalog, leer as readJson } from "../helpers.mjs";
 
 const THREADS = 2;

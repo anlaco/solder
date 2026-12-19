@@ -2,7 +2,7 @@
 // String and Scan From String, spec/04 Rule 21j; the Property Node, DT-072; the Call Library Function Node, DT-080).
 // Each row is FORMAT_ROW_BYTES in a buffer of the node: [kind I32][bits I32][value: f64, i64 or I32].
 
-import { esEntero } from "../../model/types.mjs";
+import { esEntero } from "../../model/types.ts";
 import { ins } from "../instructions.mjs";
 import { bitWidth, convertValue, isSigned } from "../wasm-types.mjs";
 

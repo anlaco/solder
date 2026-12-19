@@ -8,11 +8,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { typeDefinitionVariants } from "../../editor/src/front-panel/type-definition-menus.mjs";
 
-import { COLORES } from "../../core/model/types.mjs";
+import { COLORES } from "../../core/model/types.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { conectar, crearNodo, nuevo, tipos } from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { conectar, crearNodo, nuevo, tipos } from "../../core/model/graph.ts";
 import { idsPintados } from "../../editor/src/window/window-view.mjs";
 import { CAT, INV } from "../helpers.mjs";
 import { oldSchoolToken } from "./old-school-theme.mjs";
