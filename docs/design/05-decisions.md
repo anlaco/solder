@@ -64,7 +64,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
 | [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
 | [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own | Accepted · partly built |
-| [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Proposed |
+| [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Accepted · not built |
 
 ## The 34 Red decisions
 
@@ -576,7 +576,8 @@ only for the hardware host.**
 
 *Revisited by [DT-113](#dt-113) (one engine, the Solder Runtime in Rust on wasmtime) and sharpened by
 [DT-120](#dt-120): the compiled OVI computes everything inside its module and leaves it only for hardware, the computer
-and the user.*
+and the user. Amended by [DT-135](#dt-135) (2026-12-19): the core and the editor are written in TypeScript, its erasable
+subset, still run with no build.*
 
 - **Status:** Accepted on 2026-09-30. **Being implemented**: `core/` has the
   graph, the types, reading and writing of the `.qvi`, the compiler to
@@ -7539,8 +7540,9 @@ to run it: Node and Electron's Node run `.ts` as they find it, and the `solder:/
 serves to the windows. TypeScript only checks, in strict mode, inside `npm test`. Files move from `.mjs` to `.ts` one
 at a time, the core's model first, and a file that has moved never goes back.**
 
-- **Status:** **Proposed** on 2026-12-19 by the main session, at the developer's request ("redacta el DT con .ts
-  erasable"); waiting for the developer's acceptance. Amends [DT-039](#dt-039) (the core is written in JavaScript:
+- **Status:** **Accepted** on 2026-12-19 by the developer ("Sí, acéptalo"), as the main session proposed it the same
+  day at the developer's request ("redacta el DT con .ts erasable"). **Not built yet**: until step 4.1 is, new code is
+  still `.mjs`, since a `.ts` file would not load in the windows. Amends [DT-039](#dt-039) (the core is written in JavaScript:
   it is written in TypeScript, and still runs with no step between the source and the engine) and extends
   [DT-093](#dt-093) §2 (`tsc --checkJs` over `core/`, non-strict, with a ratchet).
 - **Why:** DT-093 §2's check finds little, because it has almost nothing to check: measured on 2026-12-19 at `b8871b5`,
