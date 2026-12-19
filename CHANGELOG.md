@@ -15,7 +15,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   Winch's table instructions). The editor runs on **Electron 45.8.2 (Chromium 156.0.8078.159, Node 24.24.0)**, the
   latest patch of its major (DT-133 §1). The `semver` that the update check carries (DT-082) goes to 7.8.6, which
   fixes a regular-expression denial of service. The Rust crates (napi, libffi, libloading and others) take their latest
-  compatible patches.
+  compatible patches, and Solder's native code is built with **Rust 1.100.1** instead of 1.97.1 (DT-114 §1).
 - Every Run now executes in the run process, on V8 as on wasmtime, and both windows of an OVI are viewers of it
   (DT-134 stage c1): Run, Abort, controls, the debugger and the Run's dialogs work the same from either window, a Run
   no longer dies or is orphaned with the page that pressed Run, and an OVI's state between Runs survives its first
