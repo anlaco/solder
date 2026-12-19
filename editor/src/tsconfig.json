@@ -1,0 +1,9 @@
+{
+  "//": "The windows' TypeScript (DT-135): the same rules as the root tsconfig.json, with the browser's types instead of Node's.",
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": []
+  },
+  "include": ["**/*.ts", "../../test/fixtures/typescript/window/**/*.ts"]
+}

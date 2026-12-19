@@ -1,14 +1,19 @@
 {
-  "//": "Type checking of core/ over its JSDoc (DT-093 §2): nothing is emitted. test/core/typecheck.test.mjs runs it.",
+  "//": "Solder's TypeScript (DT-135): erasable syntax only, run with no build (Node strips the types; solder:// strips them for the windows), checked strict by test/core/typecheck.test.mjs. This one checks the code that runs in Node: core/, cli/, the editor's main and run processes; editor/src/tsconfig.json checks the windows' code.",
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
+    "strict": true,
     "noEmit": true,
-    "target": "es2023",
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "skipLibCheck": true,
-    "strict": false
+    "target": "es2023",
+    "lib": ["es2023"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true
   },
-  "include": ["core/**/*.mjs"]
+  "include": ["core/**/*.ts", "cli/**/*.ts", "editor/electron/**/*.ts", "test/fixtures/typescript/node/**/*.ts"]
 }

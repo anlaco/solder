@@ -48,6 +48,7 @@ import { registerRunReservations } from "./run-reservations.mjs";
 import { DEFER_ANSWERS, DEFER_BUTTONS, DEFER_BUTTON_ANSWERS, canDefer, heldInMemoryText, releasedBy } from "./deferred-close.mjs";
 import { runEngineAskedFor } from "./run-engine.mjs";
 import { guardEveryPage } from "./navigation-guard.mjs";
+import { isTypeScript, javascriptOfTypeScriptFile } from "./typescript-source.mjs";
 import { NEW_FILES_BUTTONS, createSaveGuard, createTextWaiters, saveUntitledDefinitionsFirst, untitledDefinitionsOf } from "./unsaved-files.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +85,8 @@ const MEDIA_TYPES = {
   ".html": "text/html",
   ".mjs": "text/javascript",
   ".js": "text/javascript",
+  // Served with its types deleted (DT-135 §3, servedBody).
+  ".ts": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
   ".svg": "image/svg+xml",
@@ -119,13 +122,24 @@ function serve() {
     if (!Object.values(OUTSIDE).includes(file) && !file.startsWith(EDITOR + path.sep) && !file.startsWith(CORE + path.sep)) {
       return editorResponse("outside the editor", { status: 403 });
     }
+    let body;
     try {
-      const type = MEDIA_TYPES[path.extname(file)] ?? "application/octet-stream";
-      return editorResponse(route === "/inventario.json" ? await inventoryWithAddonPalettes() : await readFile(file), { type });
-    } catch {
-      return editorResponse("not found", { status: 404 });
+      body = await servedBody(route, file);
+    } catch (error) {
+      // A .ts with syntax that cannot be deleted (DT-135 §1) says so, instead of passing for a missing file: Node's
+      // stripping fails with an ERR_ code, reading a file with a system one (ENOENT, EISDIR...).
+      if (!error.code?.startsWith("ERR_")) return editorResponse("not found", { status: 404 });
+      return editorResponse(`${route}: ${error.message}`, { status: 500 });
     }
+    return editorResponse(body, { type: MEDIA_TYPES[path.extname(file)] ?? "application/octet-stream" });
   });
+}
+
+/** What solder:// serves for `file`: the inventory with the add-ons' palettes, a .ts as JavaScript, else the file. */
+async function servedBody(route, file) {
+  if (route === "/inventario.json") return inventoryWithAddonPalettes();
+  if (isTypeScript(file)) return javascriptOfTypeScriptFile(file);
+  return readFile(file);
 }
 
 /**

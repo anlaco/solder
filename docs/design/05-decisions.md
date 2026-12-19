@@ -64,7 +64,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
 | [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
 | [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own | Accepted · partly built |
-| [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Accepted · not built |
+| [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Accepted · infrastructure built |
 
 ## The 34 Red decisions
 
@@ -7541,8 +7541,8 @@ serves to the windows. TypeScript only checks, in strict mode, inside `npm test`
 at a time, the core's model first, and a file that has moved never goes back.**
 
 - **Status:** **Accepted** on 2026-12-19 by the developer ("Sí, acéptalo"), as the main session proposed it the same
-  day at the developer's request ("redacta el DT con .ts erasable"). **Not built yet**: until step 4.1 is, new code is
-  still `.mjs`, since a `.ts` file would not load in the windows. Amends [DT-039](#dt-039) (the core is written in JavaScript:
+  day at the developer's request ("redacta el DT con .ts erasable"). **Step 4.1 built on 2026-12-19**: from then on
+  new files are `.ts`; the moves of steps 4.2 to 4.5 are not done. Amends [DT-039](#dt-039) (the core is written in JavaScript:
   it is written in TypeScript, and still runs with no step between the source and the engine) and extends
   [DT-093](#dt-093) §2 (`tsc --checkJs` over `core/`, non-strict, with a ratchet).
 - **Why:** DT-093 §2's check finds little, because it has almost nothing to check: measured on 2026-12-19 at `b8871b5`,
@@ -7607,6 +7607,12 @@ at a time, the core's model first, and a file that has moved never goes back.**
 4. **Order of moving**, each step with the whole suite green and the `.wat` of every OVI of the repository the same
    before and after (as DT-093 §2's split did), since moving a file must change no code that runs:
    1. the infrastructure: `tsconfig.json`, the handler, the test runner's patterns, a `.ts` loaded in each process;
+      *built 2026-12-19:* DT-093's non-strict check of the `.mjs` moved to `tsconfig.checkjs.json`, its ratchet
+      unchanged (29 errors under TypeScript 7.1.2 as under 7.0.2); the test runner needed no change, since tests stay
+      `.mjs`; `@types/node` 24, the Node of Electron 45, pinned with TypeScript 7.1.2; the editor's packages leave
+      `tsconfig.json` out. A finding on the way: an Electron main process that waits with a top-level `await` for
+      `app.whenReady()` never gets ready, since Electron fires it only after the main module has finished loading,
+      `.ts` or `.mjs` alike; Solder's main process does not, and a new `.ts` one must not either;
    2. `core/model`, whose types everything else imports;
    3. `core/compiler`, taking DT-093 §3's new types as discriminated unions as they come, and DT-134's messages as
       one module of types both ends import;
@@ -7621,10 +7627,9 @@ at a time, the core's model first, and a file that has moved never goes back.**
 
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
-| Node and Electron's Node run `.ts` and refuse non-erasable syntax | `process.features.typescript`, a `.ts` probe and an `enum` probe on Node 26.15.0 and Electron 45.7.0 | **Measured** (2026-12-19, by hand); a test of it comes with step 4.1 |
-| Electron's main process starts from `.ts` | a `main.ts` importing a `.ts` under Electron 45.7.0 | **Measured** (2026-12-19, by hand) |
-| A `utilityProcess` loads `.ts` | — | **Unverified** |
-| A window runs a `.ts` served by `solder://` with its lines and columns unchanged | a test of the handler, and an error thrown in a served `.ts` whose stack names the written line | **Unverified** (not built) |
-| Every `.ts` file is free of errors under strict mode; `.mjs` files gain none | `test/core/typecheck.test.mjs` | **Unverified** (not built) |
-| Moving a file changes no code that runs | the whole suite, and the `.wat` of every OVI compared before and after | **Unverified** (not built) |
-| No non-erasable syntax enters | `erasableSyntaxOnly` in the check, and Node itself refusing it | **Unverified** (not built) |
+| Node and Electron's Node run `.ts`, a worker thread included | `test/core/typescript-loading.test.mjs`, which `npm test` runs under Node and under Electron's binary as Node | **Verified** (2026-12-19) |
+| Electron's main process, a `utilityProcess` and a Node worker thread start from `.ts`, in a folder and from an `app.asar` as the packages carry them | `test/end-to-end/typescript-processes.test.mjs` (folder); the `app.asar` by hand, packed with `@electron/asar` | **Verified** (2026-12-19) in a folder; from an `app.asar` measured by hand, on Linux; on Windows **unverified** |
+| A window runs a `.ts` served with its types deleted, imports another and starts a Web Worker from one, and an error thrown in it names the line written | `test/end-to-end/typescript-processes.test.mjs` (a scheme serving through `typescript-source.mjs`, as `solder://` does; fails, each tried, with the stripping taken out); `test/editor/typescript-source.test.mjs` (lengths and columns kept) | **Verified** (2026-12-19). `main.mjs`'s own `solder://` branch for `.ts` is **unverified** in the running editor until the first `.ts` of `editor/src` |
+| Every `.ts` file is free of errors under strict mode; `.mjs` files gain none | `test/core/typecheck.test.mjs` (fails, tried, with a wrong assignment in a Node `.ts` and in a window's) | **Verified** (2026-12-19) |
+| Moving a file changes no code that runs | the whole suite, and the `.wat` of every OVI compared before and after | **Unverified** (no file moved yet) |
+| No non-erasable syntax enters | `erasableSyntaxOnly` in `test/core/typecheck.test.mjs` (fails, tried, with an `enum`); the stripping refuses such a file with an `ERR_` code (`test/editor/typescript-source.test.mjs`), which `main.mjs` answers with an error, not as missing | **Verified** (2026-12-19); `main.mjs`'s answer **unverified** in the running editor |

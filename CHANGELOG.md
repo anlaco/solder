@@ -9,6 +9,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Inside the repository, Solder's code can be written in TypeScript (DT-135): only syntax that can be deleted, run
+  with no build step (Node strips the types; the editor's scheme strips them for its windows), and checked strict by
+  `npm test`. Files move from JavaScript one at a time, starting with the core's model; nothing a user sees changes.
 - **Security:** the engine's wasmtime goes from 48.0.0 to 48.0.12, the latest patch of the same long-term-support
   release; 48.0.0 lacked twelve patch releases with fixes for a critical fault in Cranelift (jump offsets that could
   overflow at the extremes of their range, fixed in 48.0.11) and high ones (Cranelift's loop-invariant code motion,

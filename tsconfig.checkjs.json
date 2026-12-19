@@ -1,0 +1,14 @@
+{
+  "//": "The .mjs files of core/ not yet moved to TypeScript (DT-135), checked over their JSDoc and not strict (DT-093 §2), as a ratchet: test/core/typecheck.test.mjs.",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "skipLibCheck": true,
+    "strict": false
+  },
+  "include": ["core/**/*.mjs"]
+}

@@ -2381,6 +2381,20 @@ probes and execution highlighting.
 2026-11-19-control-resizing.md, 2026-11-24-control-resizing-2.md, -3.md). Left unmeasured: the Menu Ring's arrow height
 when taller, text wrapping in a taller enum, a small Round LED's 4 handles, refnums other than the file refnum.
 
+**TypeScript, erasable, with no build** ([DT-135](05-decisions.md#dt-135), accepted 2026-12-19). Steps, each with the
+whole suite green and the `.wat` of every OVI the same before and after a move:
+1. *Done 2026-12-19:* the infrastructure. `tsconfig.json` (strict, erasable, Node's types) and `editor/src/tsconfig.json`
+   (the browser's) checked with no error by `test/core/typecheck.test.mjs`, the `.mjs` of `core/` kept on DT-093's
+   ratchet (`tsconfig.checkjs.json`); `solder://` serves a `.ts` with its types deleted
+   (`editor/electron/typescript-source.mjs`); a `.ts` loaded in every kind of process, in real Electron
+   (`test/end-to-end/typescript-processes.test.mjs`) and under both Nodes (`test/core/typescript-loading.test.mjs`).
+   TypeScript 7.1.2, `@types/node` 24. From now on new files are `.ts`.
+2. `core/model`, whose types everything else imports.
+3. `core/compiler`, DT-093 §3's new types as discriminated unions as they come, and DT-134's messages as one module of
+   types both ends import.
+4. `core/runtime` and `cli/`.
+5. `editor/`, file by file when a task touches it (the Boy Scout rule).
+
 ## 5. Log
 
 - 2026-09-30 — Plan written. Vertical slice closed: save, open and Run.

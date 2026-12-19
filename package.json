@@ -16,11 +16,12 @@
     "dist": "node scripts/build-native.mjs --release --for-release && node scripts/pack-addons.mjs --for-release && electron-builder --linux AppImage deb --win nsis --publish never"
   },
   "devDependencies": {
+    "@types/node": "24.19.5",
     "@xmldom/xmldom": "^0.8.15",
     "ajv": "^8.17.1",
     "electron": "^45.8.2",
     "electron-builder": "^26.15.3",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "build": {
     "appId": "dev.anlaco.solder",
@@ -45,7 +46,8 @@
       "docs/schema/properties.json",
       "docs/schema/inventario-labview.json",
       "build/icon.png",
-      "native/solder-io-node/solder-io.mjs"
+      "native/solder-io-node/solder-io.mjs",
+      "!**/tsconfig.json"
     ],
     "extraResources": [
       {
