@@ -65,6 +65,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
 | [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own | Accepted · partly built |
 | [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Accepted · infrastructure built |
+| [136](#dt-136) | The next work, in order: the hidden dialog of 0.17 (0.17.1), DT-135's step 4.3, the bridges to JavaScript removed (§3b's parked Rust steps), the Event Structure (phase 2, step 2) brought forward in two stages, then the Application Builder's basics (1b) | Accepted · not started |
 
 ## The 34 Red decisions
 
@@ -5489,6 +5490,8 @@ before the phase's next step.**
   "The language's everyday types" ([DT-093](#dt-093)) and the place of Core 1 and Core 2 in [DT-064](#dt-064) and
   [DT-079](#dt-079) §1; what those decided about how things are built stays. [DT-077](#dt-077) (1.0 is what a
   developer certified on Core 1 and Core 2 does) is unchanged: phases 1 and 2 reach it.
+- **Amended by** [DT-136](#dt-136) (2026-12-19): the hidden dialog of 0.17, DT-135's step 4.3, the bridges removed,
+  the Event Structure's stage A and then 1b go before the rest of this order.
 - **Why:** on 2026-11-23 the whole Functions palette was counted from LabVIEW's palette files
   ([`programming-gap.md`](programming-gap.md); labview-captures/reports/2026-11-23-programming-palettes-gap.md,
   -other-palettes-gap.md): about 2,272 unique functions, about 198 in Solder; in Programming 1,007, about 190 done.
@@ -5849,6 +5852,8 @@ Solder stays in beta until it is ready.**
 - **Status:** Accepted on 2026-11-28 by the developer ("vamos a adelantar application builder pero ya sacaremos la
   versión 1 más adelante… freecad ha estado muchos años en fase beta"; "después de la 1, lo básico, una aplicación de
   escritorio"). Amends DT-105's order, which had the Application Builder last, in phase 7.
+- **Amended by** [DT-136](#dt-136) (2026-12-19): the basics come after the bridges are removed and the Event
+  Structure's stage A, brought forward from phase 2.
 - **Why:** the goal is that Solder makes final applications, and an application is delivered as an executable that runs
   without the editor. With phase 1, acquisition and control programs with polling loops can already be applications;
   the Runtime built for them is also the base of ANLACO's own instruments, programmed in Solder.
@@ -7674,3 +7679,59 @@ at a time, the core's model first, and a file that has moved never goes back.**
 | Every `.ts` file is free of errors under strict mode; `.mjs` files gain none | `test/core/typecheck.test.mjs` (fails, tried, with a wrong assignment in a Node `.ts` and in a window's) | **Verified** (2026-12-19) |
 | Moving a file changes no code that runs | the whole suite, and the `.wat` of every OVI compared before and after | **Verified** for `core/model` (2026-12-19: the `.wat` of the 51 OVIs of the repository identical, the suite green); steps 4.3 to 4.5 to come |
 | No non-erasable syntax enters | `erasableSyntaxOnly` in `test/core/typecheck.test.mjs` (fails, tried, with an `enum`); the stripping refuses such a file with an `ERR_` code (`test/editor/typescript-source.test.mjs`), which `main.mjs` answers with an error, not as missing | **Verified** (2026-12-19); `main.mjs`'s answer **unverified** in the running editor |
+
+## DT-136
+
+**The next work goes in this order: the dialog that 0.17.0-beta shows behind the Block Diagram, fixed in a 0.17.1;
+step 4.3 of [DT-135](#dt-135) (`core/compiler` to TypeScript); the bridges to JavaScript removed, §3b's Rust steps
+parked earlier the same day; the Event Structure, brought forward from phase 2 of [DT-105](#dt-105) in two stages;
+then the Application Builder's basics ([DT-112](#dt-112), phase 1b). Stacked shift registers and the rest of phase 1 fill the gaps, as each release's
+something new ([DT-129](#dt-129)).**
+
+- **Status:** Accepted on 2026-12-19 by the developer ("vale, ese orden: diálogo, 4.3 y luego eventos … quiero los
+  eventos porque me parece básico para desarrollar apps. Y app builder justo después. Por lo menos una opción ya"), on
+  the main session's proposal of the same day; told that 1b needs an engine with no bridge left ([DT-113](#dt-113)),
+  the developer put the bridges first ("primero quitamos los puentes"), after step 4.3 and before the events. Amends [DT-105](#dt-105)'s order (the Event Structure was phase 2,
+  step 2, after phase 1), [DT-112](#dt-112) (the Application Builder's basics came right after phase 1) and the
+  parking of §3b's Rust steps decided earlier the same day ("aparcamos el Rust, seguimos el orden de DT-105").
+- **Why:** an application of acquisition and control answers its user through events: an Event Structure that takes
+  the panel's events and a queue that hands the work to another loop (producer/consumer, Core 2's pattern). Queues are
+  done ([DT-130](#dt-130)); without events an interface is a polling loop. The Event Structure's wait is the same
+  machinery as a queue's (the scheduler parks it, [DT-128](#dt-128)), and its events come in through the run service
+  and its viewers built in [DT-134](#dt-134), now tried by hand. An application is what the developer wants to deliver,
+  hence the Application Builder right after. The fault comes first because DT-105 puts a released fault before the
+  next step, and it lives in the same windows the events come through. Step 4.3 comes before the events so the
+  Event Structure's compiler code is written typed from the start, instead of written in `.mjs` and moved again. The
+  bridges come before the events so the Event Structure is built on the engine the applications will carry, with
+  nothing of it answered only by the editor's JavaScript, and 1b follows the events with no engine work left.
+
+### Decision
+
+1. **The hidden dialog (0.17.1).** A Run started from the Block Diagram draws its automatic error dialog in the Front
+   Panel, behind the diagram (DT-134, "(d)"). Which window LabVIEW brings forward is measured first, then fixed with a
+   test that fails without the fix, and released as a PATCH ([DT-062](#dt-062)), with other small fixes if ready.
+2. **Step 4.3 of DT-135**, `core/compiler` to TypeScript, as DT-135 describes it; no new feature touches
+   `core/compiler` meanwhile.
+3. **The bridges removed**, §3b's steps after 3b: foreign libraries (Call Library Function, the DAQ driver) in a Rust
+   host process, once the round trip is measured; then the bridged imports answered in Rust (VISA, the Property Node,
+   the dialogs, the debugger, the file requests), their JavaScript kept as the browser's host ([DT-126](#dt-126)).
+   Done when the wasmtime engine answers every import without the editor.
+4. **The Event Structure, in two stages**, each measured in LabVIEW before it is written (run-time behavior, look, the
+   Edit Events dialog), with an architecture decision of its own before code: how an event travels from a viewer
+   window through the run service to the structure that waits in the module, on wasmtime and V8, with several
+   structures and threads (a test on the pool, property tests).
+   - **Stage A:** static events of the panel's controls and the OVI (Value Change with OldVal and NewVal, the basic
+     mouse and keyboard events, Panel Close?), Timeout, several events per case, the event data node, the Edit Events
+     dialog. Milestone: a producer/consumer with events and enum or string messages, built in Solder and in LabVIEW.
+   - **Stage B:** dynamic registration, user events and Flush Event Queue, after the references they need (phase 2,
+     step 5); Variant (phase 2, step 3) right after stage A, so a queued message handler can carry data.
+5. **Then the Application Builder's basics (1b)**, on the engine with no bridge left ([DT-113](#dt-113)). The
+   developer wants "at least one option" soon: what the first build specification offers is decided in 1b's own DT,
+   proposed to the developer before it is built.
+6. **Stacked shift registers** and the rest of phase 1 go in as each release's something new (DT-129) when they fit.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| The order is followed | The plan's §3b marks each step done in this order | Not checkable by a test; read at each step |

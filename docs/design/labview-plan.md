@@ -9,7 +9,8 @@
 When the developer says "keep going":
 
 1. Read this document: §2 (where we are) and §3b (what is next). **Since 2026-11-23 the order is DT-105's, at the
-   top of §3b ("The order by importance for programming"): continue with its first step not done.** A fault reported
+   top of §3b ("The order by importance for programming"): continue with its first step not done.** **From 2026-12-19 [DT-136](05-decisions.md#dt-136) sets the next
+   steps ahead of it: "The next steps (DT-136)" at the top of §3b.** A fault reported
    in an issue goes before that step. What follows in this item is the history of the order before DT-105.
    The execution scheduler
    at the end of the road in §3b (DT-061, DT-063) is done and merged into `main`
@@ -316,6 +317,25 @@ the next step here**; a request for something new goes to its phase, and bringin
 goes out in several MINOR releases; a milestone is tried by hand before its release. Alongside every phase, one or two
 of the editor's tools that weigh most when programming (Create SubOVI from Selection, Clean Up Diagram, Quick Drop,
 Find and Replace).
+
+**The next steps ([DT-136](05-decisions.md#dt-136), decided by the developer on 2026-12-19), before the rest of this
+order:**
+
+1. **The dialog shown behind the Block Diagram**, released in 0.17.0-beta (phase 0's step 3b, "(d)"): measure which
+   window LabVIEW brings forward, fix it with a test, release 0.17.1-beta.
+2. **DT-135 step 4.3**, `core/compiler` to TypeScript ("TypeScript, erasable, with no build" in §4). No feature touches
+   `core/compiler` meanwhile.
+3. **The bridges removed** (phase 0, the steps after 3b and step 4, unparked; "primero quitamos los puentes"): foreign
+   libraries in a Rust host process, then the bridged imports answered in Rust, their JavaScript kept as the
+   browser's host. Done when wasmtime answers every import without the editor.
+4. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
+   Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
+   Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
+   built in Solder and in LabVIEW. Then Variant (phase 2, step 3); stage B (dynamic registration, user events) after
+   the references (phase 2, step 5).
+5. **The Application Builder's basics (1b)**, on the engine with no bridge left (DT-113); what the first build offers
+   is decided in 1b's own DT, proposed to the developer first.
+6. Stacked shift registers and the rest of phase 1 go in as each release's something new (DT-129).
 
 **Cosmetic list for the next MINOR** (the rule of 2026-11-20 in §0: a purely cosmetic fault is fixed before each MINOR;
 one that may come from the architecture is diagnosed first, since later work builds on it):
@@ -751,7 +771,8 @@ one that may come from the architecture is diagnosed first, since later work bui
    ***Parked on 2026-12-19 by the developer** ("aparcamos el Rust, seguimos el orden de DT-105"): the foreign library
    host in Rust and step 4, the bridged imports answered in Rust, wait; with them step 5, since 1b needs every import
    answered in Rust. Work goes on with the first item not done in DT-105's order: phase 1, step 1, **stacked shift
-   registers**.*
+   registers**.* *Amended the same day by [DT-136](05-decisions.md#dt-136): these steps come back right after DT-135's
+   step 4.3, before the Event Structure and 1b; see "The next steps (DT-136)" at the top of §3b.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;
@@ -880,6 +901,8 @@ one that may come from the architecture is diagnosed first, since later work bui
       of a timeout and the other side tested on the pool; queue refnum controls and constants; queues shared by two
       Runs at once.*
    2. The Event Structure: panel events, timeout, Value Change; dynamic registration, user events, Flush Event Queue.
+      *Brought forward on 2026-12-19 (DT-136): stage A (static events, Timeout, the Edit Events dialog) after DT-135's
+      step 4.3 and the bridges removed; stage B (dynamic registration, user events) after step 5's references.*
    3. Variant (To Variant, Variant To Data, attributes, Data Type Parsing); Map and Set.
    4. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
    5. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, Start and Wait On
@@ -2406,7 +2429,7 @@ whole suite green and the `.wat` of every OVI the same before and after a move:
    `ovi-format.ts` (DT-094's name for the file). The
    `.wat` of the repository's 51 OVIs is the same before and after. The types found one wrong result: an enum wired
    to Split Number or Join Numbers threw when the types were worked out; fixed, the enum taken as its U16.
-3. `core/compiler`, DT-093 §3's new types as discriminated unions as they come, and DT-134's messages as one module of
+3. *Next (DT-136, after the 0.17.1 fix):* `core/compiler`, DT-093 §3's new types as discriminated unions as they come, and DT-134's messages as one module of
    types both ends import.
 4. `core/runtime` and `cli/`.
 5. `editor/`, file by file when a task touches it (the Boy Scout rule).
