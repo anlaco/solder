@@ -64,6 +64,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
 | [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
 | [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own | Accepted · partly built |
+| [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Proposed |
 
 ## The 34 Red decisions
 
@@ -7529,3 +7530,99 @@ two) is not known.
 |-----------|-----------|--------|
 | A crashing library ends only the host; the calling Run gets 1097, the others go on | A library that dereferences null, called from two Runs | **Unverified** (not built) |
 | The extra hop costs tens of microseconds | The round-trip measurement above | **Unverified** |
+
+## DT-135
+
+**Solder's code is written in TypeScript, in its erasable subset only: type annotations that can be deleted, never
+syntax that has to be transformed into other JavaScript (`enum`, `namespace`, parameter properties). Nothing is built
+to run it: Node and Electron's Node run `.ts` as they find it, and the `solder://` scheme deletes the types of what it
+serves to the windows. TypeScript only checks, in strict mode, inside `npm test`. Files move from `.mjs` to `.ts` one
+at a time, the core's model first, and a file that has moved never goes back.**
+
+- **Status:** **Proposed** on 2026-12-19 by the main session, at the developer's request ("redacta el DT con .ts
+  erasable"); waiting for the developer's acceptance. Amends [DT-039](#dt-039) (the core is written in JavaScript:
+  it is written in TypeScript, and still runs with no step between the source and the engine) and extends
+  [DT-093](#dt-093) §2 (`tsc --checkJs` over `core/`, non-strict, with a ratchet).
+- **Why:** DT-093 §2's check finds little, because it has almost nothing to check: measured on 2026-12-19 at `b8871b5`,
+  `core/` carries 27 JSDoc tags for about 20,000 lines and `editor/` 12 for about 36,000, so TypeScript infers `any`
+  nearly everywhere. Turned strict over `core/` it gives about 4,600 errors: 3,704 parameters with no type (TS7006),
+  and 136 properties that do not exist on the type TypeScript inferred (TS2339), some of which may be real faults (not
+  read one by one). `editor/`, not checked today, gives 324 errors without strict mode. Three things make types worth
+  more here than in most projects:
+  1. the compiler's data (nodes, wires, terminals, LabVIEW's types) are tagged shapes; the types DT-093 §3 brings
+     (clusters, type definitions, time stamp, waveform, variant) each widen them, and a discriminated union makes the
+     compiler fail where a case or a renamed property was missed, not an OVI months later;
+  2. the code is written by models ([Mistral workers](../../.claude/mistral/), Sonnet subagents): types are the
+     contract they cannot step around, and a reviewer reads signatures instead of running;
+  3. [DT-134](#dt-134) put the Runs in their own process: the messages between the run process, the engines and the
+     windows are where a shape most easily drifts between its two ends, and one type shared by both ends stops it.
+- **What types do not catch:** the wrong results found in the audit of 2026-11-16 (a value kept by reference and
+  rewritten, state shared between threads of the pool, an `i32` narrower than it should be, an instruction of
+  WebAssembly that traps) are all `number` to TypeScript. The property tests and the adversarial reading stay the net
+  for those; this decision is not one.
+- **Where the platforms go** (measured on 2026-12-19 in this repository's machine; what Node and TypeScript intend is
+  from their documentation, as known by the main session, unverified against releases after mid-2026):
+  - Node runs `.ts` by default by deleting its types, and refuses what would need transforming: on Node 26.15.0, and on
+    Electron 45.7.0's Node 24.23.0, `process.features.typescript` is `"strip"`, a `.ts` with types runs, and one with an
+    `enum` fails with `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`. Electron 45.7.0's main process starts from a `main.ts` that
+    imports another `.ts`. Node never checks types and never reads `tsconfig.json`; imports name the `.ts` file.
+  - TypeScript follows it: `erasableSyntaxOnly` refuses what Node cannot delete, `allowImportingTsExtensions` lets
+    imports name `.ts`. TypeScript 7, the compiler rewritten in Go and already pinned here, only has to check.
+  - A browser runs no TypeScript. TC39's *Type Annotations* proposal (types a JavaScript engine would ignore) has been
+    at stage 1 since 2022; should it ever land, it would accept the erasable subset and nothing more. So the erasable
+    subset is where Node, TypeScript and, if it comes, the language itself meet.
+- **Alternatives not taken:**
+  - *A build* (`tsc`, esbuild, Vite): the whole of TypeScript, but a step between the source and what runs, its
+    configuration and its source maps, and the code that runs is not the code written. Erasable TypeScript gives up only
+    `enum`, `namespace` and parameter properties, which a union of literals, a module and a plain field replace.
+  - *Strict JSDoc over `.mjs`* (DT-093 §2, carried on): no step either, but the types live in comments, where
+    generics, discriminated unions and `satisfies` are awkward, and with almost no JSDoc today they would all have to
+    be written anyway, in the worse notation.
+  - *Node's `--experimental-transform-types`*: the whole syntax, but experimental and not Node's default.
+  - *Bun or Deno*, which run the whole of TypeScript: they are not the engines Solder runs on (DT-114).
+
+### Decision
+
+1. **The language.** New code and every file that moves are `.ts` (`.mts` is not used: the package is `"type":
+   "module"`). Only erasable syntax: no `enum` (a union of string literals, or an object `as const` with its type
+   derived), no `namespace` (a module), no parameter properties, no decorators. Types are imported with
+   `import type`. `any` is written only with a comment saying why (Clean Code: say why, not what).
+2. **The check.** `tsconfig.json` has `strict`, `noEmit`, `erasableSyntaxOnly`, `verbatimModuleSyntax`,
+   `allowImportingTsExtensions` and `module`/`moduleResolution` `nodenext`, over `core/`, `editor/` and `cli/`, with
+   the DOM's types for the windows' code. TypeScript stays pinned in `devDependencies` and runs inside `npm test`
+   (`test/core/typecheck.test.mjs`): every `.ts` file has no error under strict mode; the `.mjs` files keep DT-093 §2's
+   non-strict ratchet until they move.
+3. **Running it, with no build.**
+   - The CLI, the tests, Electron's main process and the run process (an Electron `utilityProcess`, DT-134) load `.ts`
+     through Node's own type stripping. That a `utilityProcess` does is **unverified** and is tried first.
+   - The windows are Chromium: the `solder://` handler (`editor/electron/main.mjs`) deletes the types of every `.ts` it
+     serves and serves it as `text/javascript`. Node's stripping puts spaces where the types were, so every line and
+     column of the code the window runs is the one written and no source map is needed (checked on 2026-12-19: same
+     length, same positions). The same path serves the packaged editor and the development one.
+   - Node 26 still marks `module.stripTypeScriptTypes` experimental (it warns when called). The handler calls it in one
+     function of its own; if Node changes or drops it, that function moves to `amaro`, the package Node uses inside,
+     pinned, and nothing else changes.
+4. **Order of moving**, each step with the whole suite green and the `.wat` of every OVI of the repository the same
+   before and after (as DT-093 §2's split did), since moving a file must change no code that runs:
+   1. the infrastructure: `tsconfig.json`, the handler, the test runner's patterns, a `.ts` loaded in each process;
+   2. `core/model`, whose types everything else imports;
+   3. `core/compiler`, taking DT-093 §3's new types as discriminated unions as they come, and DT-134's messages as
+      one module of types both ends import;
+   4. `core/runtime` and `cli/`;
+   5. `editor/`, file by file when a task touches it (the Boy Scout rule, rule 9): no separate move of the whole editor.
+   Tests may stay `.mjs`; they import `.ts` like any other module.
+5. **Words of the repository.** Once accepted, `CLAUDE.md` ("Everything is JavaScript"), `AGENTS.md`, the editor's
+   `CLAUDE.md` and Solder's contract for Mistral workers say TypeScript, erasable, and DT-039 gets a line saying it is
+   amended here.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| Node and Electron's Node run `.ts` and refuse non-erasable syntax | `process.features.typescript`, a `.ts` probe and an `enum` probe on Node 26.15.0 and Electron 45.7.0 | **Measured** (2026-12-19, by hand); a test of it comes with step 4.1 |
+| Electron's main process starts from `.ts` | a `main.ts` importing a `.ts` under Electron 45.7.0 | **Measured** (2026-12-19, by hand) |
+| A `utilityProcess` loads `.ts` | — | **Unverified** |
+| A window runs a `.ts` served by `solder://` with its lines and columns unchanged | a test of the handler, and an error thrown in a served `.ts` whose stack names the written line | **Unverified** (not built) |
+| Every `.ts` file is free of errors under strict mode; `.mjs` files gain none | `test/core/typecheck.test.mjs` | **Unverified** (not built) |
+| Moving a file changes no code that runs | the whole suite, and the `.wat` of every OVI compared before and after | **Unverified** (not built) |
+| No non-erasable syntax enters | `erasableSyntaxOnly` in the check, and Node itself refusing it | **Unverified** (not built) |
