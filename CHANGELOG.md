@@ -9,6 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- An enum wired to Split Number or Join Numbers no longer throws an error each time the diagram works out its types: the
+  enum counts as its U16, as in every conversion, and the outputs are U8 (Split) or U32 (Join).
 - Inside the repository, Solder's code can be written in TypeScript (DT-135): only syntax that can be deleted, run
   with no build step (Node strips the types; the editor's scheme strips them for its windows), and checked strict by
   `npm test`. Files move from JavaScript one at a time, starting with the core's model; nothing a user sees changes.

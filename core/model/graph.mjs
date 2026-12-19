@@ -24,7 +24,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.mjs";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum, representacion } from "./types.mjs";
 
 /**
  * The catalog of blocks, `docs/schema/blocks.json`, and of the Property Node's properties,
@@ -932,11 +932,11 @@ function sustituir(t, vars) {
       const v = vars[t.num] ?? DBL;
       return t.flotante && esEntero(v) ? DBL : v;
     }
-    // Las funciones que parten o juntan números: la mitad o el doble de bits, sin signo.
+    // The functions that split or join numbers: half or double the bits, unsigned. An enum counts as its U16.
     if ("mitad" in t || "doble" in t) {
       const v = vars[t.mitad ?? t.doble];
       if (!esNumerico(v)) return undefined;
-      return `u${Math.min(64, Math.max(8, NUMERICOS[v].bits * ("mitad" in t ? 0.5 : 2)))}`;
+      return `u${Math.min(64, Math.max(8, NUMERICOS[representacion(v)].bits * ("mitad" in t ? 0.5 : 2)))}`;
     }
     if ("elemOArray" in t) return vars[t.elemOArray] ?? DBL;
     if ("logico" in t) {
