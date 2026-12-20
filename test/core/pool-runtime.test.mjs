@@ -4,13 +4,13 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createControlInbox } from "../../core/runtime/panel-inbox-writer.mjs";
 import { engineNamed } from "../../core/runtime/engines.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
-import { HOST_IMPORTS } from "../../core/compiler/host-imports.mjs";
-import { FIRST_COMPILED_FUNCTION, runtimeFunctionIndex } from "../../core/compiler/runtime-functions.mjs";
+import { HOST_IMPORTS } from "../../core/compiler/host-imports.ts";
+import { FIRST_COMPILED_FUNCTION, runtimeFunctionIndex } from "../../core/compiler/runtime-functions.ts";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 
 const THREADS = 4;

@@ -16,7 +16,7 @@ import {
   whyCallLibraryCannotRun,
 } from "../../core/model/call-library.ts";
 import { aTexto, leer } from "../../core/model/ovi-format.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { CAT, buildOVI, leer as leerJson } from "../helpers.mjs";
 
 /** A graph with one Call Library Function Node configured with `config`. */

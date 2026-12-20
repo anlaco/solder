@@ -4,10 +4,10 @@
 // the module (DT-120) is no import any more: it is counted apart, as done. `--json` prints the counts as JSON, for a
 // test or another script.
 
-import { FUNCIONES } from "../core/compiler/expression-parser.mjs";
-import { HOST_IMPORTS } from "../core/compiler/host-imports.mjs";
-import { ARRAY_FUNCTION_NAMES } from "../core/compiler/array-functions.mjs";
-import { RUNTIME_LIBRARY } from "../core/compiler/library/runtime-library.mjs";
+import { FUNCIONES } from "../core/compiler/expression-parser.ts";
+import { HOST_IMPORTS } from "../core/compiler/host-imports.ts";
+import { ARRAY_FUNCTION_NAMES } from "../core/compiler/array-functions.ts";
+import { RUNTIME_LIBRARY } from "../core/compiler/library/runtime-library.ts";
 import { loadEngineAddon } from "../native/solder-io-node/solder-io.mjs";
 
 /**

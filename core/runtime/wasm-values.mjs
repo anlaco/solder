@@ -3,7 +3,7 @@
 
 import { NUMERICOS, representacion } from "../model/types.ts";
 import { wideIntegerBits } from "../model/wide-integers.ts";
-import { wasmTypeOf } from "../compiler/wasm-types.mjs";
+import { wasmTypeOf } from "../compiler/wasm-types.ts";
 
 /** A control's value as the module takes it, for a scalar of type `type`. */
 export function toWasm(value, type) {

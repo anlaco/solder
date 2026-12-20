@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { createGlobalPanelStore } from "../../editor/src/window/global-panel-store.mjs";
 import { encodeFlatValue } from "../../core/runtime/flat-value-codec.mjs";
-import { globalItemSignature } from "../../core/compiler/global-variables.mjs";
+import { globalItemSignature } from "../../core/compiler/global-variables.ts";
 
 const KEY = "/globals/G.ovi";
 

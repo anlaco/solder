@@ -1,4 +1,4 @@
-// Builds Solder's runtime library (DT-121) for wasm32 and writes its bytes into core/compiler/library/runtime-library-bytes.mjs,
+// Builds Solder's runtime library (DT-121) for wasm32 and writes its bytes into core/compiler/library/runtime-library-bytes.ts,
 // the generated module the compiler reads, so building and testing Solder needs no wasm32 target. `--check` builds it
 // and fails if the committed bytes differ, where the target is installed.
 //
@@ -10,12 +10,12 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { LIBRARY_BASE } from "../core/compiler/library-join.mjs";
+import { LIBRARY_BASE } from "../core/compiler/library-join.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TARGET = "wasm32-unknown-unknown";
 const BUILT = join(ROOT, "target", TARGET, "library", "solder_library.wasm");
-const GENERATED = join(ROOT, "core", "compiler", "library", "runtime-library-bytes.mjs");
+const GENERATED = join(ROOT, "core", "compiler", "library", "runtime-library-bytes.ts");
 /** The stack the linker places after the data, never used (each thread gets its own): as small as it lets. */
 const TOKEN_STACK_BYTES = 16;
 
@@ -34,7 +34,7 @@ const generated = (bytes) =>
 const text = generated(build());
 if (process.argv.includes("--check")) {
   if (readFileSync(GENERATED, "utf8") !== text) {
-    console.error("core/compiler/library/runtime-library-bytes.mjs is not what native/solder-library builds: run node scripts/build-library.mjs");
+    console.error("core/compiler/library/runtime-library-bytes.ts is not what native/solder-library builds: run node scripts/build-library.mjs");
     process.exit(1);
   }
 } else {

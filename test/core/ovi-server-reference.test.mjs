@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { before, test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
 import { DAQ_TASK } from "../../core/model/daq-name.ts";
 import { crearNodo } from "../../core/model/graph.ts";

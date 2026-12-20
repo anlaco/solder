@@ -248,7 +248,7 @@ so that the interface does not grow without a program behind it.
      File ▸ Open, Save and Save As and the asterisk for unsaved changes.)*
    - [x] A real **Run**: compile to WebAssembly and see the result in the
      indicator. Run and Save stop being placeholders. *(2026-09-30:
-     `core/compiler/compiler.mjs`, `core/compiler/wasm-encoder.mjs` and `core/runtime/runtime.mjs`; in the
+     `core/compiler/compiler.ts`, `core/compiler/wasm-encoder.ts` and `core/runtime/runtime.mjs`; in the
      editor, in a worker, with Ctrl+R. It also meets R0:
      `node cli/solder.mjs run docs/schema/examples/suma-basica.qvi.json`
      prints 8.)*

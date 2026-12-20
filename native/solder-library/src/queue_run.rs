@@ -1,6 +1,6 @@
 //! The queue table of the Run (queue_table.rs) inside the module (DT-130): where it is kept, its lock, and the
-//! scheduler's functions a wait goes through (core/compiler/queue-waits.mjs). A queue node's record (core/compiler/
-//! nodes/queues.mjs) holds the cell of its element's flat bytes, which a waiter on the other side of the queue reads or
+//! scheduler's functions a wait goes through (core/compiler/queue-waits.ts). A queue node's record (core/compiler/
+//! nodes/queues.ts) holds the cell of its element's flat bytes, which a waiter on the other side of the queue reads or
 //! writes.
 
 use alloc::boxed::Box;
@@ -19,13 +19,13 @@ unsafe extern "C" {
     fn current_clump() -> u32;
 }
 
-/// `SCHEDULER + HEADER.queueLock`, `.queueTable` and `.runGeneration` (core/compiler/pool-scheduler.mjs).
+/// `SCHEDULER + HEADER.queueLock`, `.queueTable` and `.runGeneration` (core/compiler/scheduler-layout.ts).
 const SCHEDULER: usize = 144;
 const QUEUE_LOCK: usize = SCHEDULER + 136;
 const QUEUE_TABLE: usize = SCHEDULER + 140;
 const RUN_GENERATION: usize = SCHEDULER + 144;
 
-/// A queue node's record: the cell of its element's flat bytes (core/compiler/nodes/queues.mjs `QUEUE_RECORD`).
+/// A queue node's record: the cell of its element's flat bytes (core/compiler/nodes/queues.ts `QUEUE_RECORD`).
 pub const ELEMENT_CELL: u32 = 0;
 
 /// The table of one Run: the memory is kept from one Run to the next (core/runtime/runtime.mjs restoreState), and with
@@ -95,7 +95,7 @@ pub fn put_element(record: u32, bytes: &[u8]) {
     unsafe { write_block(record + ELEMENT_CELL, bytes) };
 }
 
-/// A list of flat values as core/compiler/flat-values.mjs `unflattenListFrom` reads it: the count, then each.
+/// A list of flat values as core/compiler/flat-values.ts `unflattenListFrom` reads it: the count, then each.
 pub fn flat_list(elements: &[Vec<u8>]) -> Vec<u8> {
     let mut list = (elements.len() as u32).to_le_bytes().to_vec();
     for element in elements {

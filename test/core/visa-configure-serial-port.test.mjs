@@ -11,7 +11,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 import * as Gr from "../../core/model/graph.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { loadHierarchy } from "../../core/model/hierarchy.ts";
 import { isOviLibPath, resolveOviLibPath } from "../../core/model/ovi-lib.ts";

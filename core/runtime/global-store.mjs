@@ -1,9 +1,9 @@
 // The store of globals as a Run on V8 reaches it (DT-116 §4): the engine's store, in Rust, through Solder's addon in
 // Node or through the I/O process in a page (io-protocol.mjs). A Run on wasmtime reaches the same store natively for
 // its reads and writes (native/solder-engine/src/native_imports.rs) and through here only to find its items' slots.
-// Nothing here keeps a value: the bytes are the module's flat values (core/compiler/flat-values.mjs), moved as they are.
+// Nothing here keeps a value: the bytes are the module's flat values (core/compiler/flat-values.ts), moved as they are.
 
-import { GLOBAL_ABSENT } from "../compiler/global-variables.mjs";
+import { GLOBAL_ABSENT } from "../compiler/global-variables.ts";
 /** Solder's I/O loader, outside core/: named by a URL, so that the core's type check does not follow it into Node's code. */
 const SOLDER_IO_LOADER = new URL("../../native/solder-io-node/solder-io.mjs", import.meta.url).href;
 

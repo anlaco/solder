@@ -7,7 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { putComments, takeComments } from "../../core/model/file-comments.ts";
 import { borrar, crearNodo, meter } from "../../core/model/graph.ts";
 import { readPolymorphic, writePolymorphic } from "../../core/model/polymorphic.ts";

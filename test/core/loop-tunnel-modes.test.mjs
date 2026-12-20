@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { TUNNEL_MODES, setConditionalTunnel } from "../../core/model/loop-tunnels.ts";
 import * as Gr from "../../core/model/graph.ts";

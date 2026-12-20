@@ -1,4 +1,4 @@
-// Running a compiled OVI (core/compiler/compiler.mjs): instantiating its
+// Running a compiled OVI (core/compiler/compiler.ts): instantiating its
 // WebAssembly module and running its clumps by dataflow (DT-040).
 //
 // This is the module's host and the Run's coordinator: it carries what the viewers
@@ -11,21 +11,21 @@
 
 import { flattenArrayValue, nestArrayValue } from "../model/types.ts";
 import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.ts";
-import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
+import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.ts";
 import { answerContract, checkModuleContract } from "./host-contract.mjs";
 import { readOutbox } from "./panel-outbox-reader.mjs";
 import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
-import { wasmTypeOf } from "../compiler/wasm-types.mjs";
+import { wasmTypeOf } from "../compiler/wasm-types.ts";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { mensaje as mensajeDeError } from "./error-codes.mjs";
 import { abortedError, createRealHost } from "./scheduler.mjs";
-import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/pool-scheduler.mjs";
+import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/scheduler-layout.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
-import { SCHEDULER } from "../compiler/linear-memory.mjs";
+import { SCHEDULER } from "../compiler/linear-memory.ts";
 import { publishRunClock } from "./run-clock.mjs";
-import { PANEL_RECORD } from "../compiler/panel-memory.mjs";
+import { PANEL_RECORD } from "../compiler/panel-memory.ts";
 import { VISA_FUNCTION_NAMES, createVisaFunctions } from "./instrument-io.mjs";
 import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalStoreFor } from "./global-store.mjs";
 import { FILE_FUNCTION_NAMES, createFileRequests } from "./file-requests.mjs";

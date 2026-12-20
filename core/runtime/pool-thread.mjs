@@ -8,7 +8,7 @@
 
 import { GLOBAL_FUNCTION_NAMES } from "./global-store.mjs";
 import { NO_DEBUG_VALUE, createHostFunctions, debugValueReader, millisecondTimerOf, sharedClock } from "./runtime.mjs";
-import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
+import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.ts";
 import { engineNamed } from "./engines.mjs";
 import { answerContract } from "./host-contract.mjs";
 import { VISA_FUNCTION_NAMES } from "./instrument-io.mjs";

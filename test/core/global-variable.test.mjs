@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { GLOBAL_KIND } from "../../core/model/global-variable.ts";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";

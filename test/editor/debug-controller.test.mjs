@@ -9,7 +9,7 @@ import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as Gr from "../../core/model/graph.ts";
 import { SPEEDS, createDebugController, paceFor } from "../../editor/src/debugging/debug-controller.mjs";
 import { buildDebugPlan } from "../../editor/src/debugging/debug-plan.mjs";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, INV } from "../helpers.mjs";
 

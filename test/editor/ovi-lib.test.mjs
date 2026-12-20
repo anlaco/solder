@@ -13,7 +13,7 @@ import * as Q from "../../core/model/ovi-format.ts";
 import * as Paths from "../../editor/src/common/ovi-paths.mjs";
 import * as SN from "../../editor/src/block-diagram/subovi-nodes.mjs";
 import { assignPanelElement } from "../../core/model/connector.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { buildHierarchy } from "../../editor/src/window/hierarchy-client.mjs";
 import { CAT, RAIZ, buildAdder, buildOVI } from "../helpers.mjs";

@@ -1,5 +1,5 @@
 //! The string functions that work on a string's bytes (the former `cad` imports of the same names,
-//! core/compiler/host-imports.mjs), computed inside the module (DT-120). A LabVIEW string is bytes: each function works
+//! core/compiler/host-imports.ts), computed inside the module (DT-120). A LabVIEW string is bytes: each function works
 //! on them as they are, and changes the case of ASCII letters only. Measured in LabVIEW 2026 Q3
 //! (labview-captures/string/), unless a comment says otherwise. Output cells first.
 
@@ -17,7 +17,7 @@ const fn is_whitespace(byte: u8) -> bool {
 const TRIM_START_ONLY: i32 = 1;
 const TRIM_END_ONLY: i32 = 2;
 
-/// Search and Replace String's flags: ignore case? is bit 0, replace all? bit 1 (node-table.mjs).
+/// Search and Replace String's flags: ignore case? is bit 0, replace all? bit 1 (node-table.ts).
 const IGNORE_CASE: i32 = 1;
 const REPLACE_ALL: i32 = 2;
 

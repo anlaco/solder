@@ -1,6 +1,6 @@
 //! Solder's runtime library (DT-121): the functions a compiled OVI computes inside its module that are too large to
 //! write as WebAssembly by hand. Built for `wasm32-unknown-unknown` (`scripts/build-library.mjs`), its memory imported
-//! from the module; Solder's encoder joins the functions an OVI calls into its module (`core/compiler/library-join.mjs`).
+//! from the module; Solder's encoder joins the functions an OVI calls into its module (`core/compiler/library-join.ts`).
 //! On the host it builds too, without what reaches the module's memory, for its unit tests.
 
 #![cfg_attr(target_arch = "wasm32", no_std)]

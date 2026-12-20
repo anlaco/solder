@@ -1,5 +1,5 @@
 //! LabVIEW's queues (DT-130), the table of one Run: each queue holds its elements as their flat bytes
-//! (core/compiler/flat-values.mjs), so a queue holds any type, and the clumps that wait on it, to remove (Dequeue and
+//! (core/compiler/flat-values.ts), so a queue holds any type, and the clumps that wait on it, to remove (Dequeue and
 //! Preview on an empty queue) or to insert (Enqueue on a full one). A refnum names one Obtain of a queue: a named queue
 //! obtained twice has two refnums, and lives until the last is released or one is released with force destroy.
 //!
@@ -18,7 +18,7 @@ pub struct Waiter {
     pub record: u32,
 }
 
-/// How a waiting clump is told what happened, as core/compiler/queue-waits.mjs QUEUE_WAKE numbers it.
+/// How a waiting clump is told what happened, as core/compiler/queue-waits.ts QUEUE_WAKE numbers it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(i32)]
 pub enum Wake {

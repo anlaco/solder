@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { loadHierarchy } from "../../core/model/hierarchy.ts";
 import { ErrorOvi, MIGRATIONS, VERSION, aTexto, leer, migrar } from "../../core/model/ovi-format.ts";
 import { CAT, RAIZ } from "../helpers.mjs";

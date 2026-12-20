@@ -1,10 +1,4 @@
 {
-  "core/compiler/compile-ovi.mjs TS2339": 2,
-  "core/compiler/compile-ovi.mjs TS2353": 3,
-  "core/compiler/compiler.mjs TS2339": 1,
-  "core/compiler/node-table.mjs TS2739": 2,
-  "core/compiler/node-table.mjs TS2741": 1,
-  "core/compiler/subovi-calls.mjs TS2345": 1,
   "core/runtime/io-protocol.mjs TS2322": 2,
   "core/runtime/node-pool.mjs TS2591": 2,
   "core/runtime/number-text.mjs TS2365": 3,

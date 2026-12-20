@@ -1,13 +1,13 @@
 //! The request record of a VISA function (DT-128): a place of the node where the function keeps its inputs between its
 //! steps, the request the clump parks on (`io.visa_request`, answered by the host, core/runtime/instrument-io.mjs and,
 //! natively, native/solder-engine) and the answer the host writes back. The layout is shared with the hosts:
-//! `VISA_RECORD` in core/compiler/nodes/visa.mjs.
+//! `VISA_RECORD` in core/compiler/nodes/visa.ts.
 //!
 //! The host reads the resource (a VISA resource name cluster: the name's cell at 0, the session at 4) and writes the
 //! session it used back into it, so that a name never opened is opened by the host and its session handed on, as
 //! LabVIEW does (labview-captures/reports/2026-10-26-visa-edges.md). Everything else is the module's.
 
-/// The record's bytes: core/compiler/nodes/visa.mjs `VISA_RECORD_BYTES`.
+/// The record's bytes: core/compiler/nodes/visa.ts `VISA_RECORD_BYTES`.
 pub const RECORD_BYTES: usize = 64;
 /// How many inputs of its node a function keeps in the record.
 pub const INPUT_SLOTS: usize = 8;

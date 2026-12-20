@@ -1,4 +1,4 @@
-// The 1D array functions computed inside the module (core/compiler/array-functions.mjs, DT-120) against a reference that
+// The 1D array functions computed inside the module (core/compiler/array-functions.ts, DT-120) against a reference that
 // lives only here: what the JavaScript imports they replaced did, with LabVIEW's measured rules (DT-042): an index out of
 // [0, n] (Insert) or [0, n) (Delete) leaves the array as it was, an unwired index inserts at the end and deletes the last
 // elements; Replace drops what falls outside; Split clamps; Rotate wraps both ways; Sort is stable; Increment and
@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 

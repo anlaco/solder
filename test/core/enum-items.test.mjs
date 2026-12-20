@@ -9,7 +9,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 
 import * as Gr from "../../core/model/graph.ts";
 import { aTexto, leer } from "../../core/model/ovi-format.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { CAT, leer as leerJson } from "../helpers.mjs";
 
 /** A small OVI builder over the core graph functions; see `construir` in structures.test.mjs. */

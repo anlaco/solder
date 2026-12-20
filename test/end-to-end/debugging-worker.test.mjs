@@ -8,7 +8,7 @@ import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as DS from "../../editor/src/debugging/debug-state.mjs";
 import * as Gr from "../../core/model/graph.ts";
 import { buildDebugPlan } from "../../editor/src/debugging/debug-plan.mjs";
-import { compilar, runnableOVI } from "../../core/compiler/compiler.mjs";
+import { compilar, runnableOVI } from "../../core/compiler/compiler.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const answers = [];

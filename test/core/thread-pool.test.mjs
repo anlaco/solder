@@ -7,13 +7,13 @@ import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 
 import * as Gr from "../../core/model/graph.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
-import { MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "../../core/compiler/runtime-functions.mjs";
-import { wasmTypeOf } from "../../core/compiler/wasm-types.mjs";
-import { CIMA, MEMORY_FUNCTION_NAMES, funcionesMemoria } from "../../core/compiler/linear-memory.mjs";
-import { codificar } from "../../core/compiler/wasm-encoder.mjs";
-import { RUN_STATUS } from "../../core/compiler/pool-scheduler.mjs";
-import { PANEL_RECORD } from "../../core/compiler/panel-memory.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
+import { MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "../../core/compiler/runtime-functions.ts";
+import { wasmTypeOf } from "../../core/compiler/wasm-types.ts";
+import { CIMA, MEMORY_FUNCTION_NAMES, funcionesMemoria } from "../../core/compiler/linear-memory.ts";
+import { codificar } from "../../core/compiler/wasm-encoder.ts";
+import { RUN_STATUS } from "../../core/compiler/scheduler-layout.ts";
+import { PANEL_RECORD } from "../../core/compiler/panel-memory.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 

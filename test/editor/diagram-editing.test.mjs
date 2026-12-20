@@ -938,7 +938,7 @@ test("el menú de un túnel de salida marca last value", () => {
   assert.equal(ED.orden(d, "context.loop-tunnel-output.tunnel-mode.last-value", CTX).g, antes);
 });
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 
 // Lo hecho con el ratón es el mismo grafo que compila y ejecuta el núcleo: un

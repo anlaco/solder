@@ -9,7 +9,7 @@
 
 import { memoryAccess } from "./memory-access.mjs";
 import { CANCELLING_DIALOGS, deleteConfirmation, fileDialogOf, fileDialogRequest, replaceConfirmation } from "./file-dialogs.mjs";
-import { FILE_DIALOG_CODES } from "../compiler/nodes/files.mjs";
+import { FILE_DIALOG_CODES } from "../compiler/nodes/files.ts";
 import { textToBytes } from "../model/string-bytes.ts";
 
 /** What the import answers its clump with: the answer is in the record. */

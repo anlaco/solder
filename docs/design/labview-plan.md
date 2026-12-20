@@ -333,7 +333,8 @@ order:**
    window closed and was left below the panel. **Step 1 done 2026-12-19; released as 0.17.1-beta on
    2026-12-20.***
 2. **DT-135 step 4.3**, `core/compiler` to TypeScript ("TypeScript, erasable, with no build" in §4). No feature touches
-   `core/compiler` meanwhile.
+   `core/compiler` meanwhile. *Done 2026-12-20: every file `.ts` and strict, the `.wat` of every OVI unchanged; DT-134's
+   messages moved to step 4.4, with their ends in `core/runtime` (DT-135 §4).*
 3. **The bridges removed** (phase 0, the steps after 3b and step 4, unparked; "primero quitamos los puentes"): foreign
    libraries in a Rust host process, then the bridged imports answered in Rust, their JavaScript kept as the
    browser's host. Done when wasmtime answers every import without the editor.

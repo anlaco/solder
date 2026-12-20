@@ -21,7 +21,7 @@ import * as SN from "../../editor/src/block-diagram/subovi-nodes.mjs";
 import * as VP from "../../editor/src/window/ovi-properties.mjs";
 import { assignPanelElement } from "../../core/model/connector.ts";
 import { buildHierarchy } from "../../editor/src/window/hierarchy-client.mjs";
-import { compilar, runnableOVI } from "../../core/compiler/compiler.mjs";
+import { compilar, runnableOVI } from "../../core/compiler/compiler.ts";
 import { CAT, INV, buildAdder } from "../helpers.mjs";
 
 // The run worker listens to the global `onmessage` and answers with `postMessage`, as in a browser.

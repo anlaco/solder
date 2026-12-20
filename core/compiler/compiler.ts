@@ -1,0 +1,263 @@
+// Compiles an OVI's diagram into a WebAssembly module (DT-039).
+//
+// The diagram is split into clumps, as LabVIEW does (DT-040): each node that
+// takes time (Wait (ms)…) gets its own, and the instant ones are grouped by the
+// time-taking nodes they depend on. Each clump is a function (`c0`, `c1`…), and
+// the module's own scheduler (pool-scheduler.ts, DT-063 §9) runs them by
+// dataflow: each one once the ones it receives data from have finished, and in
+// parallel those that do not depend on each other. Values passed from one clump
+// to another travel through cells of the data space, which every thread shares;
+// inside a clump, through locals.
+//
+// The panel is in the shared memory too (panel-memory.ts, DT-063 §10): the
+// diagram reads each control from its record and writes each indicator into its
+// own, and the host fills the first and walks the second. The module imports
+// only the clocks, the dialogs, the debugger and the functions written in
+// JavaScript: it touches nothing it is not given.
+//
+// Types are the ones resolved by core/model/graph.ts, with their coercions:
+// each value is converted from the wire's type to the type of the terminal it
+// enters, like LabVIEW's coercion dot. Whatever the compiler cannot emit yet is
+// returned as an error, with its node; nothing is emitted halfway.
+
+import { joinLibraryCalls } from "./library-calls.ts";
+import { HOST_CONTRACT_SECTION, HOST_CONTRACT_VERSION, HOST_IMPORTS } from "./host-imports.ts";
+import { CLUMP_TYPE, FIRST_COMPILED_FUNCTION, MAXIMUM_PAGES, pagesFor, PARK_PRIMITIVES, RUNTIME_FUNCTIONS, runtimeFunctionIndex, SHARED_MEMORY_IMPORT, THREAD_GLOBALS } from "./runtime-functions.ts";
+import { fullClusterLayout } from "./panel-data.ts";
+import { ERROR, VISA_RESOURCE_LAYOUT } from "../model/types.ts";
+import { codificar } from "./wasm-encoder.ts";
+import { ins } from "./instructions.ts";
+import { CELDAS, CIMA, EXPORTADAS, i32 } from "./linear-memory.ts";
+import { makeStackless } from "./stackless.ts";
+import { SCHEDULER_EXPORTS } from "./pool-scheduler.ts";
+import { schedulerData } from "./scheduler-layout.ts";
+import { callChainData } from "./call-chain.ts";
+import { compileOVI } from "./compile-ovi.ts";
+import { panelInboxFunction, reservePanelInbox } from "./panel-inbox.ts";
+import { panelOutboxFunction, reservePanelOutbox } from "./panel-outbox.ts";
+import type { Catalog } from "../model/catalog-shapes.ts";
+import type { Graph, NodeId } from "../model/graph-shapes.ts";
+import type { FullClusterLayout } from "./panel-data.ts";
+import type { Clump, CompileError, ModuleState, Reserve, WasmFunction } from "./compiler-shapes.ts";
+import type { PanelInbox } from "./panel-inbox.ts";
+import type { PanelOutbox } from "./panel-outbox.ts";
+import type { PanelObjectEntry } from "./panel-registry.ts";
+import type { CompiledOVI } from "./subovi-calls.ts";
+import type { DataSegment, FunctionType, ModuleTree, ValueType } from "./wasm-encoder.ts";
+
+/** A clump as the host schedules it: the clumps it waits for and whether it takes time. */
+export interface PlannedClump {
+  deps: number[];
+  largo: boolean;
+}
+
+/** A compiled OVI, ready to instantiate and run (see compilar). */
+export interface CompiledModule {
+  bytes: Uint8Array;
+  memoryPages: number;
+  modulo: ModuleTree;
+  controles: PanelObjectEntry[];
+  indicadores: PanelObjectEntry[];
+  clumps: PlannedClump[];
+  planes: PlannedClump[][];
+  automaticos: NodeId[];
+  disposicionError: FullClusterLayout;
+  disposicionVisa: FullClusterLayout;
+  usesInstrumentIo: boolean;
+  debugFlag: number;
+  debugNodes: ModuleState["debugNodes"];
+  callChain: ModuleState["callChain"];
+  propertyNodes: ModuleState["propertyNodes"];
+  callLibraries: ModuleState["callLibraries"];
+  controlReferences: ModuleState["controlReferences"];
+  panelOutbox: PanelOutbox;
+  panelInbox: PanelInbox;
+  frames: number[];
+  firstCallFlags: number[];
+  globalItems: ModuleState["globalItems"];
+}
+
+/** The OVI compiled into one module, or why it cannot be. */
+export type Compilation = CompiledModule | { errores: CompileError[] };
+
+/** The top-level OVI as compileOVI gives it when it compiles. */
+type CompiledTopLevel = Exclude<CompiledOVI, { errores: CompileError[] }>;
+
+const TOP_LEVEL_CHAIN_INDEX = 0;
+
+/**
+ * Compila un OVI. Devuelve `{ bytes, modulo, controles, indicadores, clumps }`,
+ * con los controles y los indicadores en el orden de sus índices y, por cada
+ * clump (la función exportada `c<i>`), de cuáles depende y si tarda; o
+ * `{ errores }`: los motivos por los que no se puede, cada uno con su nodo si lo
+ * tiene. With a catalog from a hierarchy (`conSubOVIs`), its subOVIs are compiled
+ * into the same module (DT-045).
+ */
+export function compilar(g: Graph, cat: Catalog, { name }: { name?: string } = {}): Compilation {
+  const module = newModule();
+  module.callChain.push({ name: name ?? null, callerCell: null });
+  const vi = compileOVI(g, cat, module, null, "", TOP_LEVEL_CHAIN_INDEX);
+  if (vi.errores !== undefined) return { errores: vi.errores };
+  return assemble(module, vi);
+}
+
+/**
+ * The function that reserves `bytes` of the module's data space (DT-042), aligned to `alignment`, and gives their
+ * address: one buffer each; the constants go elsewhere, in the static zone.
+ */
+function dataSpaceReserver(module: Pick<ModuleState, "space">): Reserve {
+  return (bytes, alignment = 8) => {
+    module.space = (module.space + alignment - 1) & ~(alignment - 1);
+    const address = CELDAS + module.space;
+    module.space += bytes;
+    return address;
+  };
+}
+
+/**
+ * What the OVIs of one module share: the data space and its static data, the
+ * globals, the subplans run by the host, the nodes that may raise the automatic
+ * error dialog and the functions of synchronous subOVIs, called directly.
+ */
+function newModule(): ModuleState {
+  const state: Omit<ModuleState, "bufer" | "debugFlag"> = {
+    space: 0, // bytes of the data space already reserved
+    globales: [],
+    constantes: [], // { celda, bytes }
+    datosFijos: [], // { desde, bytes }: escalares de las constantes de cluster
+    planes: [], // los subplanes: por cada uno, sus clumps
+    automaticos: [], // los nodos que pueden sacar el diálogo, por índice
+    directFunctions: [], // the single clump of each synchronous subOVI instance
+    debugNodes: [], // DT-047: the nodes that report to the debugger, by index: { vi, nodo, outputs }
+    instances: new Map(), // instance key → compiled subOVI instance
+    lockCount: 0, // the subOVI instances that serve one call at a time, each with a lock of the scheduler
+    propertyNodes: [], // DT-072: what the host needs to run each Property Node, by index
+    callLibraries: [], // DT-080: what the host needs to make each Call Library Function Node's call, by index
+    controlReferences: [], // DT-072 §2: the panel control each control reference names; a refnum is its index + 1
+    // The OVIs an error source names (spec/04 Rule 21k): by chain index, the OVI's name and the cell
+    // where each call to it writes the chain index of its caller; the top-level OVI has no cell.
+    callChain: [],
+    firstCallFlags: [], // DT-109: the flags of the Feedback Nodes that initialize on the first call, cleared every Run
+    globalItems: [], // DT-116: each item of a global the module uses, with the cell where the runtime writes its slot
+  };
+  const bufer = dataSpaceReserver(state);
+  // DT-047: the host writes 1 here while debugging; the hooks read it after each node. Reserved on the same object, so
+  // the data space it takes is the module's.
+  const module: ModuleState = Object.assign(state, { bufer, debugFlag: 0 });
+  module.debugFlag = bufer(4, 4);
+  return module;
+}
+
+/**
+ * What a Run needs of a compiled OVI, to send it to a worker: everything but the module's tree.
+ * Only the tree is left out, so a field the runtime reads is never lost on the way (the call
+ * chain of an error source was, once; the parked frames must go too, DT-063 §8).
+ */
+export const runnableOVI = ({ modulo: _moduleTree, ...runnable }: CompiledModule): Omit<CompiledModule, "modulo"> => runnable;
+
+/**
+ * The function that writes the module's data. The memory is the host's, shared by every thread of the Run, so the data
+ * is passive and this function writes it, once per Run, before any clump (DT-063 §1).
+ */
+const initializeFunction = (datos: DataSegment[]): WasmFunction => ({
+  params: [],
+  results: [],
+  locales: [],
+  cuerpo: datos.flatMap(({ desde, bytes }, segment) => [ins("i32.const", desde), ins("i32.const", 0), ins("i32.const", bytes.length), ins("memory.init", segment)]),
+});
+
+/** The module's table of function types, `types`, and `typeIndex(params, results)`, which adds a type the first time. */
+function functionTypeTable(): { types: FunctionType[]; typeIndex(params: ValueType[], results: ValueType[]): number } {
+  const types: FunctionType[] = [];
+  const typeIndex = (params: ValueType[], results: ValueType[]) => {
+    const key = JSON.stringify([params, results]);
+    const index = types.findIndex((type) => JSON.stringify([type.params, type.results]) === key);
+    return index >= 0 ? index : types.push({ params, results }) - 1;
+  };
+  return { types, typeIndex };
+}
+
+/** The module with the top-level OVI `vi`, its subOVIs, the memory functions and the scheduler, ready to instantiate. */
+/**
+ * The panel's outbox, filled by the module and read by the host in one go, and its inbox, filled by the host and applied
+ * by the module (DT-126 §6, DT-127), reserved with `reserve(bytes, alignment)`: `{ outbox, inbox }` for the host and
+ * their exported functions.
+ */
+function panelInOutboxes(indicadores: PanelObjectEntry[], controles: PanelObjectEntry[], reserve: Reserve) {
+  const outbox = reservePanelOutbox(indicadores, controles, reserve);
+  const inbox = reservePanelInbox(reserve);
+  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, outbox), panelInboxFunction(controles, inbox)] };
+}
+
+function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
+  const { clumps, controles, indicadores } = vi;
+  const { globales, constantes, datosFijos, planes, automaticos, directFunctions } = module;
+
+  const { types: tiposF, typeIndex: tipo } = functionTypeTable();
+  if (tipo([], []) !== CLUMP_TYPE) throw new Error("The type of a clump must be the module's first.");
+  if (globales.length) throw new Error("The globals of a module are only its threads'.");
+  globales.push(...Object.keys(THREAD_GLOBALS).map((): ValueType => "i32"));
+  // Every clump that may park saves its state and returns instead (DT-063 §8): its frame is in the
+  // data space, so it is reserved before the static zone is placed behind it.
+  const bodies: WasmFunction[] = [...directFunctions, ...clumps, ...planes.flat()].map((k) => ({ params: [], results: [], locales: k.locales, cuerpo: k.cuerpo }));
+  const allFunctions: WasmFunction[] = [...RUNTIME_FUNCTIONS, ...bodies];
+  // The runtime library's functions the OVI calls go after its own (DT-121).
+  const library = joinLibraryCalls(bodies, { firstIndex: HOST_IMPORTS.length + allFunctions.length, globals: globales, typeIndex: tipo });
+  const { functions: stackless, frames } = makeStackless(allFunctions, {
+    importCount: HOST_IMPORTS.length,
+    parkPrimitives: PARK_PRIMITIVES,
+    typeOfCall: (index) => (index < HOST_IMPORTS.length ? HOST_IMPORTS[index] : (allFunctions[index - HOST_IMPORTS.length] ?? library.typeAt(index))),
+    allocateFrame: (bytes) => module.bufer(bytes, 8),
+    parkingGlobal: THREAD_GLOBALS.parking,
+    resumeValueGlobal: THREAD_GLOBALS.resumeValue,
+    debugFlagAddress: module.debugFlag,
+  });
+  // The scheduler's tables (DT-063 §9): every clump by id —the top-level OVI's, then each plan's— with
+  // its group and the clumps it waits for; group 0 is the top-level OVI, group p + 1 is plan p.
+  const groups = [clumps, ...planes];
+  let firstOfGroup = 0;
+  const schedulerGroups = groups.map((members) => {
+    const group = { first: firstOfGroup, count: members.length };
+    firstOfGroup += members.length;
+    return group;
+  });
+  const schedulerClumps = groups.flatMap((members, group) => members.map((k) => ({ group, deps: [...k.deps].map((index) => schedulerGroups[group].first + index) })));
+  const callChain = callChainData(module.callChain, (bytes) => module.bufer(bytes, 4));
+  const panelBoxes = panelInOutboxes(indicadores, controles, module.bufer);
+  const schedulerTables = schedulerData({ clumps: schedulerClumps, groups: schedulerGroups, lockCount: module.lockCount, callChainTable: callChain.address, reserve: (bytes) => module.bufer(bytes, 8) });
+  // La zona estática, detrás del data space; el montón, detrás (alineado a 8).
+  const datos: DataSegment[] = [];
+  let libre = CELDAS + ((module.space + 7) & ~7);
+  for (const { celda, bytes } of constantes) {
+    datos.push({ desde: libre, bytes }, { desde: celda, bytes: i32(libre) });
+    libre = (libre + bytes.length + 3) & ~3;
+  }
+  datos.push(...datosFijos, ...schedulerTables, callChain.data, ...library.data);
+  const heapStart = (libre + 7) & ~7;
+  datos.push({ desde: CIMA, bytes: i32(heapStart) });
+  const firstClumpFunction = FIRST_COMPILED_FUNCTION + directFunctions.length;
+  const initialize = initializeFunction(datos);
+  const afterLibrary = HOST_IMPORTS.length + stackless.length + library.functions.length;
+  const modulo: ModuleTree = {
+    tipos: tiposF,
+    importaciones: HOST_IMPORTS.map((im) => ({ modulo: im.modulo, nombre: im.nombre, tipo: tipo(im.params, im.results) })),
+    funciones: [...stackless, ...library.functions, initialize, ...panelBoxes.functions].map((f) => ({ tipo: tipo(f.params, f.results), locales: f.locales, cuerpo: f.cuerpo, rawBody: f.rawBody })),
+    globales,
+    globalesExportadas: [{ nombre: "parking", global: THREAD_GLOBALS.parking }, { nombre: "resumeValue", global: THREAD_GLOBALS.resumeValue }],
+    // The host contract's version, as a little-endian u32, which every host checks before running the module (DT-126 §4).
+    seccionesPropias: [{ nombre: HOST_CONTRACT_SECTION, bytes: i32(HOST_CONTRACT_VERSION) }],
+    // call_indirect reaches clump `id` at position `id`.
+    tabla: schedulerClumps.map((_, id) => firstClumpFunction + id),
+    memoria: { paginas: pagesFor(heapStart), maximo: MAXIMUM_PAGES, compartida: true, importada: SHARED_MEMORY_IMPORT },
+    datos,
+    datosPasivos: true,
+    exportaciones: [
+      { nombre: "initialize", funcion: afterLibrary },
+      ...panelBoxes.functions.map((box, index) => ({ nombre: box.nombre, funcion: afterLibrary + 1 + index })),
+      ...[...EXPORTADAS, ...SCHEDULER_EXPORTS].map((nombre) => ({ nombre, funcion: runtimeFunctionIndex(nombre) })),
+      ...[...clumps.map((_, i) => `c${i}`), ...planes.flatMap((sub, p) => sub.map((_, i) => `p${p}c${i}`))].map((nombre, i) => ({ nombre, funcion: firstClumpFunction + i })),
+    ],
+  };
+  const plan = (lista: Clump[]): PlannedClump[] => lista.map((k) => ({ deps: [...k.deps], largo: k.largo }));
+  return { bytes: codificar(modulo), memoryPages: pagesFor(heapStart), modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, propertyNodes: module.propertyNodes, callLibraries: module.callLibraries, controlReferences: module.controlReferences, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames, firstCallFlags: module.firstCallFlags, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
+}

@@ -7588,7 +7588,9 @@ at a time, the core's model first, and a file that has moved never goes back.**
 
 - **Status:** **Accepted** on 2026-12-19 by the developer ("Sí, acéptalo"), as the main session proposed it the same
   day at the developer's request ("redacta el DT con .ts erasable"). **Step 4.1 built on 2026-12-19**: from then on
-  new files are `.ts`; **step 4.2 (`core/model`) built the same day**; the moves of steps 4.3 to 4.5 are not done. Amends [DT-039](#dt-039) (the core is written in JavaScript:
+  new files are `.ts`; **step 4.2 (`core/model`) built the same day**; **step 4.3 (`core/compiler`) built on
+  2026-12-20**; the moves of steps 4.4 and 4.5 are not done. DT-134's messages moved from step 4.3 to step 4.4 on
+  2026-12-20 by the developer ("Si pásalo al punto 4.4"): both their ends are in `core/runtime` and `editor/`. Amends [DT-039](#dt-039) (the core is written in JavaScript:
   it is written in TypeScript, and still runs with no step between the source and the engine) and extends
   [DT-093](#dt-093) §2 (`tsc --checkJs` over `core/`, non-strict, with a ratchet).
 - **Why:** DT-093 §2's check finds little, because it has almost nothing to check: measured on 2026-12-19 at `b8871b5`,
@@ -7668,9 +7670,19 @@ at a time, the core's model first, and a file that has moved never goes back.**
       exact (a Case's `marcos` is a list, a Case tunnel's a number; `Value` is wider than what they take), none a wrong
       result, left to step 4.3. One wrong result found: Split Number and Join Numbers threw on an enum, fixed with a
       test (the enum is its U16, as `representacion` takes it; unverified in LabVIEW);
-   3. `core/compiler`, taking DT-093 §3's new types as discriminated unions as they come, and DT-134's messages as
-      one module of types both ends import;
-   4. `core/runtime` and `cli/`;
+   3. `core/compiler`, taking DT-093 §3's new types as discriminated unions as they come; *built 2026-12-20*: every file moved with `git mv` and typed strict, the shapes of a
+      compilation in `compiler-shapes.ts` and `ovi-compilation.ts` (the parts that `compileOVI` mixes in each export
+      its interface, `OviCompilation` their intersection), a body of WebAssembly in `stackless-tree.ts` a discriminated
+      union of structures, branches and instructions. No new type of LabVIEW came, so none of DT-093 §3's. Where a
+      value could be missing the code now throws a clear error instead of emitting an invalid module or a TypeError
+      (an opcode built from text goes through `opcode()`, a scalar's WebAssembly type through `valueTypeOf`, an array's
+      or a cluster's layout through `arrayTypeOf` and `clusterLayout`); none was reached by a test, and the emitted
+      code is the same. Three files over DT-089's size were split rather than let grow: the scheduler's memory map and
+      tables into `scheduler-layout.ts`, the body's tree and its liveness into `stackless-tree.ts`, the runtime
+      library's shapes into `library-shapes.ts`; `test/core/compiler-limits.test.mjs`'s ratchet was lowered to the
+      sizes left;
+   4. `core/runtime` and `cli/`, and DT-134's messages as one module of types both ends import (moved here from step 3
+      on 2026-12-20: both its ends are in `core/runtime` and `editor/`);
    5. `editor/`, file by file when a task touches it (the Boy Scout rule, rule 9): no separate move of the whole editor.
    Tests may stay `.mjs`; they import `.ts` like any other module.
 5. **Words of the repository.** Once accepted, `CLAUDE.md` ("Everything is JavaScript"), `AGENTS.md`, the editor's
@@ -7685,7 +7697,7 @@ at a time, the core's model first, and a file that has moved never goes back.**
 | Electron's main process, a `utilityProcess` and a Node worker thread start from `.ts`, in a folder and from an `app.asar` as the packages carry them | `test/end-to-end/typescript-processes.test.mjs` (folder); the `app.asar` by hand, packed with `@electron/asar` | **Verified** (2026-12-19) in a folder; from an `app.asar` measured by hand, on Linux; on Windows **unverified** |
 | A window runs a `.ts` served with its types deleted, imports another and starts a Web Worker from one, and an error thrown in it names the line written | `test/end-to-end/typescript-processes.test.mjs` (a scheme serving through `typescript-source.mjs`, as `solder://` does; fails, each tried, with the stripping taken out); `test/editor/typescript-source.test.mjs` (lengths and columns kept) | **Verified** (2026-12-19). `main.mjs`'s own `solder://` branch for `.ts` is **unverified** in the running editor until the first `.ts` of `editor/src` |
 | Every `.ts` file is free of errors under strict mode; `.mjs` files gain none | `test/core/typecheck.test.mjs` (fails, tried, with a wrong assignment in a Node `.ts` and in a window's) | **Verified** (2026-12-19) |
-| Moving a file changes no code that runs | the whole suite, and the `.wat` of every OVI compared before and after | **Verified** for `core/model` (2026-12-19: the `.wat` of the 51 OVIs of the repository identical, the suite green); steps 4.3 to 4.5 to come |
+| Moving a file changes no code that runs | the whole suite, and the `.wat` of every OVI compared before and after | **Verified** for `core/model` (2026-12-19: the `.wat` of the 51 OVIs of the repository identical, the suite green) and `core/compiler` (2026-12-20: the `.wat` of the same 51 OVIs identical on one thread and on a pool of four, the suite green, 2,000 random diagrams of the property test); steps 4.4 and 4.5 to come |
 | No non-erasable syntax enters | `erasableSyntaxOnly` in `test/core/typecheck.test.mjs` (fails, tried, with an `enum`); the stripping refuses such a file with an `ERR_` code (`test/editor/typescript-source.test.mjs`), which `main.mjs` answers with an error, not as missing | **Verified** (2026-12-19); `main.mjs`'s answer **unverified** in the running editor |
 
 ## DT-136

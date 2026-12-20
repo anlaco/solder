@@ -173,7 +173,11 @@ export const FILE_REFNUM = "file-refnum";
  * handle like a string's, whose block holds its kind and components (DT-067 §1), and a file refnum or a control
  * reference its U32, inside arrays and clusters too; every other type is itself.
  */
-export function inMemory(t: DataType): DataType {
+export function inMemory(t: DataType): DataType;
+/** A terminal whose type is not known yet (an unwired chart's) stays unknown. */
+export function inMemory(t: DataType | undefined): DataType | undefined;
+export function inMemory(t: DataType | undefined): DataType | undefined {
+  if (t === undefined) return undefined;
   if (t === VISA_RESOURCE) return VISA_RESOURCE_LAYOUT;
   if (isDaqName(t)) return daqNameInMemory(t);
   if (t === PATH) return "string";

@@ -91,7 +91,7 @@ import { followPanelStyle } from "../front-panel/panel-style-live.mjs";
 import { applyWindowStyle } from "../front-panel/window-stylesheet.mjs";
 import { buildHierarchy } from "./hierarchy-client.mjs";
 import * as PP from "../front-panel/panel-properties.mjs";
-import { compilar, runnableOVI } from "../../../core/compiler/compiler.mjs";
+import { compilar, runnableOVI } from "../../../core/compiler/compiler.ts";
 import { patternOf, pruneConnector } from "../../../core/model/connector.ts";
 import * as CV from "../../../core/model/control-values.ts";
 import { pathFromText } from "../../../core/model/paths.ts";
@@ -494,7 +494,7 @@ const abrirOVI = () => window.solder?.abrir();
 
 // ——— Run ———
 //
-// Run compiles the OVI to WebAssembly (core/compiler/compiler.mjs) and runs it in the run service (DT-134), where
+// Run compiles the OVI to WebAssembly (core/compiler/compiler.ts) and runs it in the run service (DT-134), where
 // it executes by dataflow (DT-040) on the editor's engine; each window is a viewer of that Run (run-viewer.mjs), so
 // both see it the same whichever pressed Run. While it runs, both windows
 // are in Run mode, as in LabVIEW (labview-captures/run/): the arrow is filled,

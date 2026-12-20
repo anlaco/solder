@@ -12,7 +12,7 @@ import * as Gr from "../../core/model/graph.ts";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
 import * as EL from "../../editor/src/debugging/error-list.mjs";
 import * as G from "../../editor/src/common/glyphs.mjs";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const CTX = contexto(CAT, glifosPorBloque(INV), ",");

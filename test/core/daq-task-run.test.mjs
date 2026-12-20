@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { before, test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
 import { DAQ_TASK, daqName } from "../../core/model/daq-name.ts";
 import { conversion, inMemory, nombre } from "../../core/model/types.ts";

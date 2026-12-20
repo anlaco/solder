@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 import Ajv2020 from "ajv/dist/2020.js";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createControlInbox } from "../../core/runtime/panel-inbox-writer.mjs";
 import { createVirtualHost } from "../../core/runtime/scheduler.mjs";

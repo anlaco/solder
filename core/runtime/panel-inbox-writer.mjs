@@ -1,5 +1,5 @@
 // The host's side of the panel's inbox (DT-127 §5 and its amendment of 2026-12-09): it carries what the viewers wrote
-// to the controls into the module, which checks and applies it (core/compiler/panel-inbox.mjs). Between two passes over
+// to the controls into the module, which checks and applies it (core/compiler/panel-inbox.ts). Between two passes over
 // the panel it keeps only the newest value written to each control, so the inbox is bounded by the number of controls
 // however fast a viewer writes, and a viewer sees its control as it left it, as LabVIEW's panel skips values.
 //
@@ -11,8 +11,8 @@ import { EMPTY_PATH, encodePath } from "../model/paths.ts";
 import { dimensionsOf, esArray } from "../model/types.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { isIntegerText } from "../model/wide-integers.ts";
-import { isByReference } from "../compiler/memory-ops.mjs";
-import { clusterLayout, wasmTypeOf } from "../compiler/wasm-types.mjs";
+import { isByReference } from "../compiler/memory-ops.ts";
+import { clusterLayout, wasmTypeOf } from "../compiler/wasm-types.ts";
 import { encodeFlatValue } from "./flat-value-codec.mjs";
 
 /** An entry's index and byte count, each an I32. */

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar, runnableOVI } from "../../core/compiler/compiler.mjs";
+import { compilar, runnableOVI } from "../../core/compiler/compiler.ts";
 import { createEngine, registerEngine } from "../../core/runtime/engine-interface.mjs";
 import { createSessionThreadConnection } from "../../editor/electron/session-thread-connection.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";

@@ -1,5 +1,5 @@
 // The panel's outbox read (DT-126 §6): the module gathers what changed on the top-level OVI's panel into one block
-// (core/compiler/panel-outbox.mjs), and a client turns its flat values back into the values a panel shows. Each record
+// (core/compiler/panel-outbox.ts), and a client turns its flat values back into the values a panel shows. Each record
 // of the block is a panel object's index, how many values follow and the values.
 
 import { decodePath } from "../model/paths.ts";

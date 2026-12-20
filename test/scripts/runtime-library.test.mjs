@@ -1,4 +1,4 @@
-// The runtime library's committed bytes (core/compiler/library/runtime-library-bytes.mjs) are what native/solder-library
+// The runtime library's committed bytes (core/compiler/library/runtime-library-bytes.ts) are what native/solder-library
 // builds (DT-121 §2): checked where Rust's wasm32 target and wasi-sdk's clang (DT-123) are installed, skipped where not.
 
 import assert from "node:assert/strict";

@@ -1,10 +1,10 @@
 //! The request record of a file function (DT-125): a place of the node where the function's steps keep their state, the
 //! request the clump parks on (`io.file_request`, answered by the host, core/runtime/file-requests.mjs) and the answer
-//! the host writes back. The layout is shared with the host: `REQUEST_RECORD` in core/compiler/nodes/files.mjs.
+//! the host writes back. The layout is shared with the host: `REQUEST_RECORD` in core/compiler/nodes/files.ts.
 
 use crate::memory::{block_bytes, write_block};
 
-/// The record's bytes: core/compiler/nodes/files.mjs `REQUEST_RECORD_BYTES`.
+/// The record's bytes: core/compiler/nodes/files.ts `REQUEST_RECORD_BYTES`.
 pub const RECORD_BYTES: usize = 144;
 /// How many inputs of its node a function keeps in the record.
 pub const INPUT_SLOTS: usize = 16;

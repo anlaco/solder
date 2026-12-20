@@ -1,7 +1,7 @@
 //! Array To Spreadsheet String and Spreadsheet String To Array (the former `cad` imports of the same names,
-//! core/compiler/host-imports.mjs), computed inside the module (DT-120) by spreadsheet.rs. The compiler passes the
+//! core/compiler/host-imports.ts), computed inside the module (DT-120) by spreadsheet.rs. The compiler passes the
 //! result's cell, the handles of the format, the array or text and the delimiter, the element type numbered as
-//! SPREADSHEET_ELEMENTS of core/compiler/nodes/files.mjs, and the dimensions.
+//! SPREADSHEET_ELEMENTS of core/compiler/nodes/files.ts, and the dimensions.
 
 use alloc::vec::Vec;
 

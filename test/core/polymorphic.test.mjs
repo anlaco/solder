@@ -12,7 +12,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 
 import * as Gr from "../../core/model/graph.ts";
 import * as Poly from "../../core/model/polymorphic.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { loadHierarchy } from "../../core/model/hierarchy.ts";
 import { CAT, RAIZ, buildOVI } from "../helpers.mjs";

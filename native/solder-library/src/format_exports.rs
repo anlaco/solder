@@ -1,6 +1,6 @@
 //! Format Into String and Scan From String (the former `cad` imports `formatear` and `escanear`,
-//! core/compiler/host-imports.mjs), computed inside the module (DT-120) by format_into.rs and scan.rs. Their values go
-//! through row records (core/compiler/nodes/host-rows.mjs): FORMAT_ROW_BYTES each, the kind (I32) at 0, the bits (I32)
+//! core/compiler/host-imports.ts), computed inside the module (DT-120) by format_into.rs and scan.rs. Their values go
+//! through row records (core/compiler/nodes/host-rows.ts): FORMAT_ROW_BYTES each, the kind (I32) at 0, the bits (I32)
 //! at 4 —for a string output of Scan From String, the cell it is written into— and the value at 8: an F64, an I64, a
 //! Boolean's I32 or a string's handle. With an error in, nothing is done: the error passes, the result is empty and
 //! each output keeps its default (measured).
@@ -16,7 +16,7 @@ use crate::scan::{Output, scan_from_string};
 const ROW_BYTES: usize = 16;
 const BITS: usize = 4;
 const VALUE: usize = 8;
-/// The kinds of row, numbered as host-rows.mjs writes them.
+/// The kinds of row, numbered as host-rows.ts writes them.
 const FLOAT: u32 = 0;
 const SIGNED: u32 = 1;
 const UNSIGNED: u32 = 2;

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import * as Gr from "../../core/model/graph.ts";
 import { leer } from "../../core/model/ovi-format.ts";
 import { ERROR } from "../../core/model/types.ts";

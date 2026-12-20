@@ -4,9 +4,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
-import { makeStackless } from "../../core/compiler/stackless.mjs";
-import { codificar } from "../../core/compiler/wasm-encoder.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
+import { makeStackless } from "../../core/compiler/stackless.ts";
+import { codificar } from "../../core/compiler/wasm-encoder.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import * as Gr from "../../core/model/graph.ts";
 import { CAT } from "../helpers.mjs";

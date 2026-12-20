@@ -1,4 +1,4 @@
-//! The module's memory as the library sees it (core/compiler/linear-memory.mjs): a cell holds the address of its block,
+//! The module's memory as the library sees it (core/compiler/linear-memory.ts): a cell holds the address of its block,
 //! 0 for an empty one; a string's or a path's block is its byte count (U32) then its bytes; an array's block is its size
 //! (U32), 4 bytes of padding and its elements. The library asks the module for memory through the module's own
 //! functions, which it imports and the join wires to them (DT-121 §5): the heap is the Run's, one for every thread.
@@ -141,7 +141,7 @@ pub unsafe fn new_array(cell: u32, sizes: &[usize], element_bytes: u32, by_refer
     elements
 }
 
-/// `SCHEDULER + HEADER.pathRules` (core/compiler/linear-memory.mjs, pool-scheduler.mjs): 1 on Windows' rules, 0 on
+/// `SCHEDULER + HEADER.pathRules` (core/compiler/linear-memory.ts, scheduler-layout.ts): 1 on Windows' rules, 0 on
 /// POSIX's, written by the host as the Run starts (DT-120 §3).
 #[cfg(target_arch = "wasm32")]
 const PATH_RULES_ADDRESS: usize = 144 + 100;

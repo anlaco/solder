@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 
-import { compilar, runnableOVI } from "../../core/compiler/compiler.mjs";
+import { compilar, runnableOVI } from "../../core/compiler/compiler.ts";
 import { loadEngineAddon } from "../../native/solder-io-node/solder-io.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 

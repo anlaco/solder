@@ -2,8 +2,8 @@
 // three functions, and exports what the runtime relies on an engine for (imports, memory, traps, i64, a loop that
 // never parks).
 
-import { codificar } from "../../core/compiler/wasm-encoder.mjs";
-import { MAXIMUM_PAGES } from "../../core/compiler/runtime-functions.mjs";
+import { codificar } from "../../core/compiler/wasm-encoder.ts";
+import { MAXIMUM_PAGES } from "../../core/compiler/runtime-functions.ts";
 
 const ins = (op, arg) => (arg === undefined ? { op } : { op, arg });
 

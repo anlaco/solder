@@ -9,7 +9,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import * as Gr from "../../core/model/graph.ts";
 import * as Ring from "../../core/model/ring.ts";
 import { VERSION, aTexto, leer } from "../../core/model/ovi-format.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, leer as leerJson } from "../helpers.mjs";
 

@@ -9,6 +9,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Inside the repository, the core's compiler is now TypeScript too (DT-135 step 4.3), checked strict by `npm test`;
+  the code it emits is the same, so nothing a user sees changes.
+
 ## 0.17.1-beta — 2026-12-20
 
 - Solder now describes itself as **inspired by LabVIEW**: the README, the roadmap and the package's description say

@@ -9,7 +9,7 @@ import path from "node:path";
 import { after, test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { aTexto, leer } from "../../core/model/ovi-format.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";

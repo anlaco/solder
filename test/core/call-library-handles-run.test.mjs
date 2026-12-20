@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
 import { ERROR } from "../../core/model/types.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";

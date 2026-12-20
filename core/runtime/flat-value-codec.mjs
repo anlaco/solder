@@ -1,4 +1,4 @@
-// The flat form of a value (core/compiler/flat-values.mjs) read and written in JavaScript, for a client that shows a
+// The flat form of a value (core/compiler/flat-values.ts) read and written in JavaScript, for a client that shows a
 // global's items: the open front panel of a global reads and writes the engine's store of globals with it (DT-116 §6).
 // The compiled flattening stays the reference; a property test (test/core/flat-value-codec.test.mjs) runs random types
 // through both and fails when they differ. Values are as a panel holds them: a number or a Boolean, a string's text,
@@ -11,8 +11,8 @@
 import { dimensionsOf, esArray, flattenArrayValue, nestArrayValue } from "../model/types.ts";
 import { elementValueIn, isNamedCluster } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
-import { arrayElement, isByReference } from "../compiler/memory-ops.mjs";
-import { clusterLayout, wasmTypeOf } from "../compiler/wasm-types.mjs";
+import { arrayElement, isByReference } from "../compiler/memory-ops.ts";
+import { clusterLayout, wasmTypeOf } from "../compiler/wasm-types.ts";
 import { fromWasm, toWasm } from "./wasm-values.mjs";
 
 const SIZE_BYTES = 4;
@@ -41,7 +41,7 @@ export function decodeFlatValue(type, bytes) {
 
 /**
  * A reader of the flat values that follow one another in `bytes`, as the panel's outbox holds them
- * (core/compiler/panel-outbox.mjs): `value(type)` reads the next one, and with `stringsAsBytes` gives each string as its
+ * (core/compiler/panel-outbox.ts): `value(type)` reads the next one, and with `stringsAsBytes` gives each string as its
  * bytes (a path's block is laid out as a string, DT-067); `done()` tells whether all were read. A class, not closures:
  * the outbox makes one at every pass over the panel.
  */
@@ -157,7 +157,7 @@ function writeArray(type, value, writer) {
   append(writer, sizes.length * SIZE_BYTES, (view) => sizes.forEach((size, dimension) => view.setInt32(dimension * SIZE_BYTES, size, LITTLE_ENDIAN)));
   const element = arrayElement(type.array);
   for (const item of elements) {
-    if (element.ref) writeValue(type.array, item, writer);
+    if (!("guarda" in element)) writeValue(type.array, item, writer);
     else append(writer, element.tam, (view) => view[ELEMENT_SETTERS[element.guarda]](0, toWasm(item, type.array), LITTLE_ENDIAN));
   }
 }

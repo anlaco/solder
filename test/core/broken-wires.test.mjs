@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 import * as Gr from "../../core/model/graph.ts";
 import { aTexto, leer } from "../../core/model/ovi-format.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { CAT } from "../helpers.mjs";
 
 /** A control x → Add.a, constant 3 → Add.b, Add → indicator. */

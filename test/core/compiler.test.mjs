@@ -1,12 +1,12 @@
-// Compiling an OVI to WebAssembly and running it (core/compiler/compiler.mjs and
+// Compiling an OVI to WebAssembly and running it (core/compiler/compiler.ts and
 // core/runtime/runtime.mjs). Each case builds a diagram with the graph
 // operations, really runs it and checks what reaches the indicators.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
-import { convertValue } from "../../core/compiler/wasm-types.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
+import { convertValue } from "../../core/compiler/wasm-types.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import * as Gr from "../../core/model/graph.ts";
 import { leer } from "../../core/model/ovi-format.ts";

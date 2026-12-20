@@ -6,11 +6,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { NUMERIC_FUNCTIONS } from "../../core/compiler/numeric-functions.mjs";
-import { SCHEDULER } from "../../core/compiler/linear-memory.mjs";
-import { HEADER } from "../../core/compiler/pool-scheduler.mjs";
+import { NUMERIC_FUNCTIONS } from "../../core/compiler/numeric-functions.ts";
+import { SCHEDULER } from "../../core/compiler/linear-memory.ts";
+import { HEADER } from "../../core/compiler/scheduler-layout.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 const ENGINES = ["v8", "wasmtime"];

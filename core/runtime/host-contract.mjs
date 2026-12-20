@@ -3,7 +3,7 @@
 // so that a module and a host of different versions, or a host that forgot an import, fail at once with a reason
 // instead of in the middle of a Run.
 
-import { CAPABILITIES, HOST_CONTRACT_SECTION, HOST_CONTRACT_VERSION, HOST_IMPORTS } from "../compiler/host-imports.mjs";
+import { CAPABILITIES, HOST_CONTRACT_SECTION, HOST_CONTRACT_VERSION, HOST_IMPORTS } from "../compiler/host-imports.ts";
 
 /** The magic number and the version of the binary format come before the first section (the specification, §5.5.16). */
 const MODULE_PREAMBLE_BYTES = 8;

@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import * as Gr from "../../core/model/graph.ts";
 import { copyFragment, cutFragment, pasteFragment } from "../../core/model/clipboard.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT } from "../helpers.mjs";
 

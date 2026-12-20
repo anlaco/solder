@@ -7,7 +7,7 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { compilar } from "../core/compiler/compiler.mjs";
+import { compilar } from "../core/compiler/compiler.ts";
 import { ejecutar } from "../core/runtime/runtime.mjs";
 import { aTexto } from "../core/model/ovi-format.ts";
 import { CAT, buildOVI } from "../test/helpers.mjs";

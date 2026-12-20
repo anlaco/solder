@@ -1,4 +1,4 @@
-//! The nine functions of Queue Operations (DT-130) as the compiled node calls them (core/compiler/nodes/queues.mjs):
+//! The nine functions of Queue Operations (DT-130) as the compiled node calls them (core/compiler/nodes/queues.ts):
 //! each takes its inputs and the places of its outputs, and composes its error out (error_out.rs). Enqueue, Dequeue and
 //! Preview may wait: their `_begin` answers WAITS after registering the clump, which then parks on `park_queue`, and
 //! their `_step` takes how the wait ended (QUEUE_WAKE). Error codes and behaviour are LabVIEW's as measured
@@ -15,7 +15,7 @@ const DONE: i32 = 0;
 const WAITS: i32 = 1;
 const NO_TIMEOUT: i32 = -1;
 
-/// How a wait ended: core/compiler/queue-waits.mjs QUEUE_WAKE.
+/// How a wait ended: core/compiler/queue-waits.ts QUEUE_WAKE.
 const DELIVERED: i32 = 1;
 const TIMED_OUT: i32 = 2;
 

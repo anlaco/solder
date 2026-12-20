@@ -2,7 +2,7 @@
 //! LabVIEW 2026 Q3 on Windows (labview-captures/reports/2026-10-26-path-type.md); the POSIX rules beyond "/" are
 //! unverified, as there. In memory a path is one block: its kind in one byte, then each component as its UTF-8 length
 //! (U32) and its bytes; an empty block is the empty path. Which system's rules apply is a datum of the Run, written into
-//! the scheduler's header by the host (`HEADER.pathRules`, core/compiler/pool-scheduler.mjs).
+//! the scheduler's header by the host (`HEADER.pathRules`, core/compiler/scheduler-layout.ts).
 
 use alloc::vec::Vec;
 

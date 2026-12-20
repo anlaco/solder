@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import * as Gr from "../../core/model/graph.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { FREE_LABEL } from "../../core/model/free-label.ts";
 import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, SIZE_MODE, createContextRegion, fitToSize, joinRegions, regionTree, setRegionLabel, setSizeMode, stretchedRect } from "../../core/model/context-region.ts";
 import { VERSION, aTexto, leer } from "../../core/model/ovi-format.ts";

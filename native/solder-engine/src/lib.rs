@@ -33,7 +33,7 @@ pub use wasmtime::{Error, Func, SharedMemory, ValType};
 pub use native_imports::NATIVE_IMPORTS;
 
 /// The version of the host contract this engine answers (DT-126 §4): the same number as `HOST_CONTRACT_VERSION` in
-/// `core/compiler/host-imports.mjs`, which every compiled module carries; the JavaScript side refuses to use an engine
+/// `core/compiler/host-imports.ts`, which every compiled module carries; the JavaScript side refuses to use an engine
 /// whose number differs.
 pub const HOST_CONTRACT_VERSION: u32 = 3;
 

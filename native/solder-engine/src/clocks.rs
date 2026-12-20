@@ -8,7 +8,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use wasmtime::{Error, SharedMemory};
 
-/// `SCHEDULER + HEADER.clockOrigin` (`core/compiler/linear-memory.mjs`, `pool-scheduler.mjs`): what is taken from the
+/// `SCHEDULER + HEADER.clockOrigin` (`core/compiler/linear-memory.ts`, `scheduler-layout.ts`): what is taken from the
 /// time since the epoch on the real clock.
 const CLOCK_ORIGIN: usize = 144 + 104;
 /// `SCHEDULER + HEADER.virtualNow`: the virtual host's time, or NaN on the real clock.
@@ -28,7 +28,7 @@ fn epoch_milliseconds() -> f64 {
 }
 
 /// `tiempo.reloj_real`: the real clock in the host's milliseconds, which times a loop's budget; on a virtual host the
-/// module times it with a clock of the Run's own instead (`budget_clock`, pool-scheduler.mjs, DT-124).
+/// module times it with a clock of the Run's own instead (`budget_clock`, loop-budget.ts, DT-124).
 pub fn real_clock(memory: &SharedMemory) -> Result<f64, Error> {
     Ok(epoch_milliseconds() - read_f64(memory, CLOCK_ORIGIN)?)
 }

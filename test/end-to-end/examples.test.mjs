@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { after, test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { startValue } from "../../core/model/control-values.ts";
 import { loadHierarchy } from "../../core/model/hierarchy.ts";
 import { leer } from "../../core/model/ovi-format.ts";

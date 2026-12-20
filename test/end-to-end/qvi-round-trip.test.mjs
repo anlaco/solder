@@ -206,7 +206,7 @@ test("un vi de cadenas se guarda, se abre igual y se ejecuta", async () => {
   assert.equal(abierto.nodos.find((n) => n.tipo === "str-control").config.value, "uno\ndos", "el valor del control vuelve");
   assert.equal(abierto.nodos.find((n) => n.tipo === "str-const").config.value, "línea 1\nlínea 2");
   // Lo abierto compila y corre: el control da lo escrito en el panel.
-  const { compilar } = await import("../../core/compiler/compiler.mjs");
+  const { compilar } = await import("../../core/compiler/compiler.ts");
   const { ejecutar } = await import("../../core/runtime/runtime.mjs");
   const c = compilar(abierto, CAT);
   assert.ok(!c.errores, JSON.stringify(c.errores));
@@ -239,7 +239,7 @@ test("un vi de arrays se guarda, se abre igual y se ejecuta", async () => {
   const c0 = abierto.nodos.find((n) => n.tipo === "arr-control");
   assert.deepEqual([c0.config.value, c0.config.visibles, c0.config.indice], [[1, 2, 3], 3, 1]);
   assert.deepEqual(abierto.nodos.find((n) => n.tipo === "arr-const").config.value, [5, 4]);
-  const { compilar } = await import("../../core/compiler/compiler.mjs");
+  const { compilar } = await import("../../core/compiler/compiler.ts");
   const { ejecutar } = await import("../../core/runtime/runtime.mjs");
   const c = compilar(abierto, CAT);
   assert.ok(!c.errores, JSON.stringify(c.errores));
@@ -347,6 +347,6 @@ test("a hierarchy with a subOVI is saved, validated and read back through its re
   assert.equal(aTexto(readTop.g, readTop.cat), topText);
   assert.deepEqual(loaded.ovis.get("app/util/double.qvi").g.vi, sub.vi);
   // The Required input is left unwired: the caller cannot run.
-  const { compilar } = await import("../../core/compiler/compiler.mjs");
+  const { compilar } = await import("../../core/compiler/compiler.ts");
   assert.match(compilar(readTop.g, readTop.cat).errores.map((e) => e.motivo).join(), /is missing a wire/);
 });

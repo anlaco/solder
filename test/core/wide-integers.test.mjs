@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { aTexto, leer } from "../../core/model/ovi-format.ts";
 import { clipboardPacket, clipboardText } from "../../core/model/constant-values.ts";

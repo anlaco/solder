@@ -6,8 +6,8 @@
 // external buffers, and there it is reached by calls (engine-memories.mjs). `SOLDER_ENGINE_MEMORY=calls` asks for calls
 // in plain Node, a quick override; the tests of that path run under Electron's own binary (DT-114, amendment of 2026-12-09).
 
-import { HOST_CONTRACT_VERSION } from "../compiler/host-imports.mjs";
-import { MAXIMUM_PAGES } from "../compiler/runtime-functions.mjs";
+import { HOST_CONTRACT_VERSION } from "../compiler/host-imports.ts";
+import { MAXIMUM_PAGES } from "../compiler/runtime-functions.ts";
 import { BufferMemory, CallsMemory, addonForCalls } from "./engine-memories.mjs";
 
 export const ENGINE_NAMES = ["v8", "wasmtime"];

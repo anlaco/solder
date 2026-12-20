@@ -111,7 +111,7 @@ const READ_ERROR_OUT: usize = 12;
 const READ_CHAIN: usize = 13;
 const READ_OUTPUTS: [usize; 2] = [READ_REFNUM_OUT, READ_CANCELLED_OUT];
 
-/// How Read from Text File reads (core/compiler/nodes/files.mjs READ_MODE): bytes, lines with Read Lines and count
+/// How Read from Text File reads (core/compiler/nodes/files.ts READ_MODE): bytes, lines with Read Lines and count
 /// wired, or the next line with count unwired (measured).
 const BYTES: u32 = 0;
 const LINES: u32 = 1;

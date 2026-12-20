@@ -13,7 +13,7 @@ import { commentTable, fromTable, putComments, takeComments } from "./file-comme
 import { conversion } from "./types.ts";
 import { validateOrThrow } from "./schema-errors.ts";
 import validateSdp from "./schema/sdp.ts";
-import type { Ports } from "./catalog-shapes.ts";
+import type { FoundOvi, LoadedOvi, Ports } from "./catalog-shapes.ts";
 import type { CommentTable, JsonObject } from "./file-comments.ts";
 import type { DiagramNode, NodeConfig } from "./graph-shapes.ts";
 import type { DataType } from "./types.ts";
@@ -53,6 +53,9 @@ type Fit = "exact" | "coercion" | null;
 export const DIFFERENT_TYPES_MESSAGE = "You have connected two terminals of different types.";
 
 /** Does a path name a polymorphic OVI? */
+/** What a hierarchy found is an OVI, not a polymorphic OVI nor nothing. */
+export const isLoadedOvi = (found: FoundOvi): found is LoadedOvi => !!found && found.polymorphic === undefined;
+
 export const isPolymorphicPath = (path: unknown): path is string => typeof path === "string" && path.toLowerCase().endsWith(POLYMORPHIC_EXTENSION);
 
 /** A file name without its folders and extension: the default menu name of an instance. */

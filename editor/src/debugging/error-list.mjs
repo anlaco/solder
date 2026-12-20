@@ -11,7 +11,7 @@ import * as Gr from "../../../core/model/graph.ts";
 import { nodeDisplayName } from "./debug-plan.mjs";
 import { localVariableProblems } from "../../../core/model/local-variable.ts";
 import { globalVariableProblems } from "../../../core/model/global-variable.ts";
-import { mechanicalAction } from "../../../core/compiler/panel-io.mjs";
+import { mechanicalAction } from "../../../core/compiler/panel-io.ts";
 
 /** The name of an OVI not saved yet, which a local's error quotes as LabVIEW quotes "Untitled 1". */
 const UNTITLED_OVI_NAME = "Untitled 1";

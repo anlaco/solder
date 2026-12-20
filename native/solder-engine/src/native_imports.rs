@@ -1,6 +1,6 @@
 //! The imports the engine answers in Rust (DT-113 §3), defined in the linker in place of a bridge. Each one reaches the
 //! Run's memory directly and, where it needs a block of the module's own, asks the module for it through the exported
-//! `redimensionar` (`core/compiler/linear-memory.mjs`), as the JavaScript host does. An import that waits for the outside
+//! `redimensionar` (`core/compiler/linear-memory.ts`), as the JavaScript host does. An import that waits for the outside
 //! (VISA) parks its clump and finishes through the Run's queue (DT-128 §2). The `tiempo` module's dialogs stay bridged:
 //! they need the editor.
 
@@ -19,7 +19,7 @@ pub const NATIVE_IMPORTS: &[(&str, &str)] = &[
     ("io", "visa_request"),
 ];
 
-/// What a store-of-globals import answers when it is done (`core/compiler/global-variables.mjs`).
+/// What a store-of-globals import answers when it is done (`core/compiler/global-variables.ts`).
 const ANSWERED: i32 = 0;
 /// What `global_read` answers while the item has no value: the module then gives it the default.
 const GLOBAL_ABSENT: i32 = 1;

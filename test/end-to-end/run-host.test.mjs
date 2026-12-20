@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MessageChannel } from "node:worker_threads";
 
-import { compilar, runnableOVI } from "../../core/compiler/compiler.mjs";
+import { compilar, runnableOVI } from "../../core/compiler/compiler.ts";
 import { createRunHost } from "../../editor/electron/run-host.mjs";
 import { liveSessionThreads } from "../../editor/electron/session-thread-connection.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";

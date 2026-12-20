@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ErrorOvi, VERSION, leer } from "../../core/model/ovi-format.ts";
 import { CAT, RAIZ } from "../helpers.mjs";
 

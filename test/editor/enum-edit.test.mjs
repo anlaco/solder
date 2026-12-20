@@ -12,7 +12,7 @@ import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as EI from "../../editor/src/block-diagram/edit-items-dialog.mjs";
 import * as G from "../../editor/src/common/glyphs.mjs";
 import * as Gr from "../../core/model/graph.ts";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { createOnTerminal } from "../../core/model/create-on-terminal.ts";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import { CAT, INV } from "../helpers.mjs";
