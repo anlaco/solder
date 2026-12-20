@@ -12,6 +12,8 @@
 #   scripts/labview-linux.sh desktop   # you: first start on the desktop, to activate Community
 #   scripts/labview-linux.sh snapshot  # saves the box's image and its home (the licence lives there)
 #   scripts/labview-linux.sh xvfb      # LabVIEW on a virtual display, for measuring without the desktop
+#   scripts/labview-linux.sh server    # LabVIEW on the virtual display with labview-mcp's server VI (DT-138);
+#                                      # returns once the server VI listens, LabVIEW stays in the background
 set -euo pipefail
 
 readonly BOX_NAME=labview
@@ -27,6 +29,14 @@ readonly NI_PACKAGE=ni-labview-2026-community
 # Display 77 is free on this machine and unlike the editor's Xvfb displays; 1920x1080 matches the VM.
 readonly XVFB_DISPLAY=:77
 readonly XVFB_SCREEN=1920x1080x24
+readonly XVFB_SOCKET=/tmp/.X11-unix/X77
+# labview-mcp drives LabVIEW for Linux through this VI, which runs when opened and listens on a local TCP
+# port (labview-mcp's docs/decisions/2026-12-20-linux-labview.md).
+readonly LABVIEW_MCP_DIR="${LABVIEW_MCP_DIR:-$HOME/Proyectos/labview-mcp}"
+readonly SERVER_VI="$LABVIEW_MCP_DIR/src/labview_mcp/helper_vis/labview-mcp Server.vi"
+readonly SERVER_VI_PORT="${LABVIEW_MCP_SERVER_VI_PORT:-47125}"
+readonly SERVER_VI_START_SECONDS=120
+readonly SERVER_LOG="$HOME/.local/share/labview-box/server.log"
 
 install_host_tools() {
     sudo apt install -y podman distrobox
@@ -93,6 +103,36 @@ start_on_virtual_display() {
         DISPLAY=$XVFB_DISPLAY exec $LABVIEW_EXECUTABLE"
 }
 
+start_virtual_display_once() {
+    [[ -S "$XVFB_SOCKET" ]] && return
+    distrobox enter "$BOX_NAME" -- bash -c "setsid Xvfb $XVFB_DISPLAY -screen 0 $XVFB_SCREEN -nolisten tcp \
+        >/dev/null 2>&1 < /dev/null &"
+    for _ in $(seq 20); do [[ -S "$XVFB_SOCKET" ]] && return; sleep 0.5; done
+    echo "Xvfb did not start on $XVFB_DISPLAY" >&2; exit 1
+}
+
+server_vi_listens() {
+    (exec 3<>"/dev/tcp/127.0.0.1/$SERVER_VI_PORT") 2>/dev/null
+}
+
+# LabVIEW asks once per session before running a VI marked "Run when opened"; with nobody to answer on the
+# virtual display the server VI would never start. "Remember this choice", ticked once on the desktop, is
+# kept per VI (path and GUID) in the box's natinst/LabVIEW Data/RunWhenOpenedPermissions.json (measured
+# 2026-12-20), so it allows this VI only.
+start_server() {
+    if server_vi_listens; then echo "The server VI already listens on $SERVER_VI_PORT"; return; fi
+    [[ -f "$SERVER_VI" ]] || { echo "No server VI at $SERVER_VI (set LABVIEW_MCP_DIR)" >&2; exit 1; }
+    start_virtual_display_once
+    DISPLAY=$XVFB_DISPLAY setsid distrobox enter "$BOX_NAME" -- \
+        env DISPLAY=$XVFB_DISPLAY "$LABVIEW_EXECUTABLE" "$SERVER_VI" >"$SERVER_LOG" 2>&1 < /dev/null &
+    for _ in $(seq "$SERVER_VI_START_SECONDS"); do
+        if server_vi_listens; then echo "The server VI listens on $SERVER_VI_PORT (display $XVFB_DISPLAY)"; return; fi
+        sleep 1
+    done
+    echo "The server VI did not listen within $SERVER_VI_START_SECONDS s; is a dialog waiting on $XVFB_DISPLAY?" >&2
+    exit 1
+}
+
 case "${1:-}" in
     host) install_host_tools ;;
     create) create_box ;;
@@ -100,5 +140,6 @@ case "${1:-}" in
     desktop) start_on_desktop ;;
     snapshot) save_snapshot ;;
     xvfb) start_on_virtual_display ;;
-    *) sed -n '2,16p' "$0"; exit 1 ;;
+    server) start_server ;;
+    *) sed -n '2,18p' "$0"; exit 1 ;;
 esac
