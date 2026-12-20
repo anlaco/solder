@@ -67,6 +67,8 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Accepted · infrastructure built |
 | [136](#dt-136) | The next work, in order: the hidden dialog of 0.17 (0.17.1), DT-135's step 4.3, the bridges to JavaScript removed (§3b's parked Rust steps), the Event Structure (phase 2, step 2) brought forward in two stages, then the Application Builder's basics (1b) | Accepted · not started |
 | [137](#dt-137) | A Run's error dialogs are windows of their own, opened by the main process over the OVI's windows as LabVIEW's: centred on the work area, modal; the automatic one brings the Block Diagram forward | Accepted · built |
+| [138](#dt-138) | LabVIEW is measured by default in LabVIEW Community for Linux, in an Ubuntu 24.04 container; the Windows virtual machine only for what depends on Windows (system controls, fonts, window frames, ActiveX, .NET) | Accepted · box built, tools not yet |
+| [139](#dt-139) | Solder is inspired by LabVIEW, not a clone: every public text says so, with NI's trademark and no affiliation | Accepted · public texts reworded |
 
 ## The 34 Red decisions
 
@@ -102,6 +104,8 @@ its place what it does not do.**
   captures exist (§8). What it says about this repository carries its citation.
 - **Replaces:** the palette hierarchy of
   [`spec/06-visual.md`](../spec/06-visual.md) §6.2.
+- **Amended by** [DT-139](#dt-139) (2026-12-20): Solder is inspired by LabVIEW, not a clone of it; public texts say
+  "inspired by". The way of working described here stays until a DT of its own says otherwise.
 
 ### Context
 
@@ -7802,3 +7806,89 @@ back to the Run.**
 | The dialog's text and buttons | `test/end-to-end/error-cluster.test.mjs` | Tested |
 | The window on screen, on both engines, floating and docked | hand trial under Xvfb, `.claude/mistral/runs/2026-12-19-dt137-*` | Tried by hand on 2026-12-19 |
 | Multi-monitor placement (the parent's screen; LabVIEW's unmeasured), a hidden or closed Block Diagram, the other OVIs' windows while it is up | — | Unverified |
+
+## DT-138
+
+**LabVIEW is measured by default in LabVIEW 2026 Q3 Community for Linux, in an Ubuntu 24.04 container on the
+development machine; the Windows virtual machine is started only for what depends on Windows.**
+
+- **Status:** Accepted on 2026-12-20 by the developer ("me parece que nos puede valer linux también para esto, se ve
+  muy parecido", then "sí, escríbelo"), on the main session's proposal of the same day. Amends where
+  [`capturing-labview.md`](../reference/capturing-labview.md) and the `labview` skill measure: until now, always in the
+  Windows 11 virtual machine.
+- **Why:** since the development machine lost its SSD, the virtual machine runs from a hard disk and starving the rest
+  of the machine to run it gives trouble; the SSD will take a while to arrive. NI publishes LabVIEW 2026 Q3 Community
+  for Linux (version 26.3.3), and on 2026-12-20 it was installed, activated and run there. Compared the same day (the
+  start window, the Front Panel and Block Diagram of the shipped example `Comparison/Max and Min.vi`, against captures
+  of the virtual machine): what LabVIEW draws itself is the same on both systems (the toolbar's icons, terminals,
+  wires and their colours, nodes, free labels, the panel's grid, the menus, the layout of the windows). What differs is
+  what each system draws: the frame of the system-style numeric controls, the font and its metrics, and the windows'
+  title bars and borders (none at all under Xvfb, which has no window manager).
+- **Why a container:** NI ships packages for Ubuntu 22.04 and 24.04 only; the development machine runs 26.04. A
+  24.04 container measures on a system NI supports, so an odd result is LabVIEW's and not a mix of libraries; it keeps
+  NI's repository, services, Wine and .NET out of the host; it can be rebuilt by a script and frozen in a snapshot, so
+  no host update changes the LabVIEW being measured. Considered and not taken: installing the 24.04 package directly on
+  the 26.04 host (unsupported, and its dependencies may break with an update of the host).
+
+### Decision
+
+1. **Where.** [`scripts/labview-linux.sh`](../../scripts/labview-linux.sh) builds a distrobox `labview` (Ubuntu
+   24.04 with systemd, rootless podman) with its own home in `~/.local/share/labview-box/home`, installs
+   `ni-labview-2026-community` from NI's repository, starts LabVIEW on the desktop or on the virtual display `:77`
+   (Xvfb, 1920 × 1080), and saves snapshots (`snapshot`: the image by podman and the home as a tarball, because the
+   activation is a file of the home, `natinst/.config/LabVIEW-2026/.lvce.2026.lc`). The script carries what NI's
+   packages lack, each measured on 2026-12-20: `desktop-file-utils`, `libglu1-mesa` and `libnss3` are not declared;
+   the box has no browser, so its `xdg-open` asks the desktop's OpenURI portal to open a page, which Community's
+   activation needs (an OAuth sign-in at auth.ni.com that returns to LabVIEW at `127.0.0.1:23520`).
+2. **What is measured in Linux:** everything by default. Behaviour (numeric results, format strings, files, the
+   order of execution, errors), building and running VIs, and the look of what LabVIEW draws itself: icons, terminals,
+   wires, nodes, structures, menus and their items, dialogs and their layout, palettes.
+3. **What is measured in the Windows virtual machine:** what each system draws or only Windows has. The system-style
+   controls and indicators, font metrics (text widths that size labels, controls and nodes), title bars and window
+   borders, and ActiveX, .NET and the parts of DAQmx that Linux lacks.
+4. **Every measurement says where it was taken** (the report's header: Linux or Windows). When a measurement in Linux
+   disagrees with what is already built from Windows, Windows wins, and the case is measured in Windows before
+   anything changes.
+5. **The tools follow.** labview-mcp talks to LabVIEW through ActiveX and its desk server through PowerShell, neither
+   of which exists in Linux. It gains a way that works on both systems: a server VI over TCP that runs its orders
+   through VI Server and VI Scripting, built in that project's own sessions. In Linux the screen is driven with
+   `xdotool` and captured with ImageMagick on `:77`, as Solder's editor already is under Xvfb. The `labview` skill and
+   `capturing-labview.md` say how once the tools exist; until then a capture in Linux is done by hand from the main
+   session's brief.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| The script builds a box where LabVIEW installs, starts and is activated | A run of `scripts/labview-linux.sh` from a clean machine | Tried by hand on 2026-12-20 (install, activation, start on the desktop and on `:77`); the dependencies added after the first run, not yet in one clean run |
+| What LabVIEW draws itself is the same in Linux and Windows; system controls, fonts and window frames differ | Captures compared side by side | Compared on 2026-12-20 on one start window and one example VI, the Windows side from older captures of other VIs; unverified across the rest of LabVIEW |
+
+## DT-139
+
+**Solder is inspired by LabVIEW, not a clone of it. Every public text says so, and says that LabVIEW is a trademark
+of National Instruments and that Solder is not affiliated with NI.**
+
+- **Status:** Accepted on 2026-12-20 by the developer ("ahora es inspirado no clonado por tema legal"). Amends the
+  wording of [DT-035](#dt-035) and of the repository's rule 1 (`CLAUDE.md`).
+- **Why:** a legal matter, the developer's own call: calling Solder a clone of a commercial product invites trouble
+  that "inspired by" does not. [Rule 3](../../CLAUDE.md) already keeps NI's bitmaps and texts out of the repository;
+  this decision is about how Solder describes itself.
+
+### Decision
+
+1. **Public texts** say "inspired by LabVIEW", never "clone", "clones" or "cloned": `README.md`, `ROADMAP.md`,
+   `CONTRIBUTING.md`, `docs/README.md`, `package.json` (the description and the package's synopsis), the site, the
+   release notes, and the program's own texts. `README.md` says that LabVIEW is a trademark of National Instruments
+   and that Solder is not affiliated with or endorsed by NI.
+2. **The rest of the documentation** (specifications, design, plans) is reworded when it is touched, as the code's
+   Spanish is translated (`CLAUDE.md`, "Language"); the CHANGELOG's released entries are history and stay as written.
+3. **The way of working does not change with the word:** a LabVIEW user's habits keep working in Solder, behaviour is
+   measured in LabVIEW and never written from memory (rule 2), and what is not done yet is shown greyed out and says
+   why. How closely the windows, palettes and names follow LabVIEW's from now on, and whether the legal reason asks
+   for more than the word, is not decided here: it is proposed to the developer in a DT of its own when they bring it.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| No public text calls Solder a clone | `grep -i -E '\bclon(e\|es\|ed)\b'` over the files of §1 | Checked by hand on 2026-12-20 |

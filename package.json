@@ -4,7 +4,7 @@
   "version": "0.17.0-beta",
   "private": true,
   "type": "module",
-  "description": "Solder: a free visual programming language that clones LabVIEW.",
+  "description": "Solder: a free visual programming language inspired by LabVIEW.",
   "author": "anlaco",
   "homepage": "https://github.com/anlaco/solder",
   "license": "AGPL-3.0-only",
@@ -62,7 +62,7 @@
       ],
       "category": "Development",
       "maintainer": "anlaco",
-      "synopsis": "A free visual programming language that clones LabVIEW",
+      "synopsis": "A free visual programming language inspired by LabVIEW",
       "executableName": "solder",
       "syncDesktopName": true,
       "files": [

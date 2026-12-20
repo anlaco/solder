@@ -1,9 +1,12 @@
 # Solder
 
-A free visual programming language that clones **LabVIEW 2026 Q3**: the same
-windows, palettes, names and behavior. You place blocks on a canvas, wire them
+A free visual programming language inspired by **LabVIEW 2026 Q3**: someone who
+knows LabVIEW finds their way around it. You place blocks on a canvas, wire them
 together, and Run compiles the diagram to **WebAssembly** and executes it by
 dataflow, like LabVIEW.
+
+> LabVIEW is a trademark of National Instruments. Solder is an independent
+> project, not affiliated with or endorsed by National Instruments.
 
 Solder is part of anlaco's family of test tools: with **Solder** you write the
 program that talks to the instruments, **Anvil** sequences and tests it, and
@@ -17,7 +20,7 @@ program that talks to the instruments, **Anvil** sequences and tests it, and
 ## What works today
 
 - The editor: Front Panel and Block Diagram, the Functions and Controls
-  palettes cloned from LabVIEW (what is missing shows greyed out and says why),
+  palettes laid out as in LabVIEW (what is missing shows greyed out and says why),
   wiring, undo, Create ▸ Constant/Control/Indicator, copy and paste, several
   OVIs open at once, saving and opening `.ovi` files.
 - Types: 8- to 64-bit integers and floating point, booleans, strings, arrays

@@ -9,6 +9,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Solder now describes itself as **inspired by LabVIEW**: the README, the roadmap and the package's description say
+  so, and the README states that LabVIEW is a trademark of National Instruments and that Solder is not affiliated with
+  NI (DT-139).
 - **Fixed:** a Run pressed on the Block Diagram that stopped on an error showed its error dialog inside the Front Panel,
   hidden behind the diagram, so the Run looked hung. The error dialogs (automatic error handling and Simple Error
   Handler) are now windows of their own, as in LabVIEW (DT-137): centred on the screen, modal over the OVI's windows;

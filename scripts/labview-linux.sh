@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# LabVIEW 2026 Q3 Community for Linux in an Ubuntu 24.04 distrobox.
+#
+# Why a container: NI ships packages for Ubuntu 22.04 and 24.04 only, and the development machine runs 26.04;
+# the box also keeps NI's repository, services and ~/natinst out of the host system. Its home is separate
+# (BOX_HOME) so LabVIEW's preferences and licence files stay in one folder that can be deleted with the box.
+#
+# Steps, in order (the ones marked "you" need sudo, a licence acceptance or an NI sign-in):
+#   scripts/labview-linux.sh host      # you: installs podman and distrobox on the host
+#   scripts/labview-linux.sh create    # creates the box (Ubuntu 24.04 with systemd, for NI's services)
+#   scripts/labview-linux.sh install   # you: NI's repository and LabVIEW inside the box (several GB)
+#   scripts/labview-linux.sh desktop   # you: first start on the desktop, to activate Community
+#   scripts/labview-linux.sh snapshot  # saves the box's image and its home (the licence lives there)
+#   scripts/labview-linux.sh xvfb      # LabVIEW on a virtual display, for measuring without the desktop
+set -euo pipefail
+
+readonly BOX_NAME=labview
+readonly BOX_IMAGE=docker.io/library/ubuntu:24.04
+readonly BOX_HOME="$HOME/.local/share/labview-box/home"
+readonly SNAPSHOT_DIR="$HOME/.local/share/labview-box/snapshots"
+readonly SNAPSHOT_IMAGE=localhost/labview-box
+# Measured 2026-12-20: the package puts this link to /usr/local/natinst/LabVIEW-2026-64/labview.
+readonly LABVIEW_EXECUTABLE=/usr/local/bin/labview64
+readonly NI_ZIP="$HOME/Descargas/ni-labview-2026-community-26.3.3_linux.zip"
+readonly NI_REPO_DEB_PATTERN='*ubuntu2404_all.deb'
+readonly NI_PACKAGE=ni-labview-2026-community
+# Display 77 is free on this machine and unlike the editor's Xvfb displays; 1920x1080 matches the VM.
+readonly XVFB_DISPLAY=:77
+readonly XVFB_SCREEN=1920x1080x24
+
+install_host_tools() {
+    sudo apt install -y podman distrobox
+}
+
+# desktop-file-utils: NI's ni-help-launcher runs update-desktop-database after installing but does not
+# depend on it, and the bare Ubuntu image lacks it; labviewcommunity links libGLU.so.1 and its CEF links NSS,
+# also undeclared (all measured 2026-12-20). libglib2.0-bin brings gdbus, for open_web_pages_on_host.
+create_box() {
+    mkdir -p "$BOX_HOME"
+    distrobox create --name "$BOX_NAME" --image "$BOX_IMAGE" --home "$BOX_HOME" --init \
+        --additional-packages "systemd libpam-systemd desktop-file-utils libglu1-mesa libnss3 libglib2.0-bin xvfb xdotool x11-utils imagemagick unzip"
+}
+
+install_labview() {
+    local unpack_dir
+    unpack_dir=$(mktemp -d -p "$BOX_HOME")  # the box sees its own home, not necessarily the host's /tmp
+    trap 'rm -rf "$unpack_dir"' RETURN
+    unzip -q "$NI_ZIP" "$NI_REPO_DEB_PATTERN" -d "$unpack_dir"
+    distrobox enter "$BOX_NAME" -- bash -c "
+        set -e
+        sudo apt install -y $unpack_dir/$NI_REPO_DEB_PATTERN
+        sudo apt update
+        sudo apt install $NI_PACKAGE"
+    open_web_pages_on_host
+}
+
+# LabVIEW opens web pages with xdg-open; Community activation is an OAuth sign-in at auth.ni.com that
+# comes back to LabVIEW at http://127.0.0.1:23520/ (measured 2026-12-20 with strace). The box has no
+# browser, so its xdg-open asks the desktop's OpenURI portal to open the address. distrobox-host-exec does
+# not work here: it needs Flatpak on the host. The box runs its own systemd, hence its own session bus, so
+# the host's bus is named explicitly. Each call is logged in the box's /tmp/xdg-open.log.
+open_web_pages_on_host() {
+    distrobox enter "$BOX_NAME" -- sudo tee /usr/local/bin/xdg-open >/dev/null <<'EOF'
+#!/bin/sh
+echo "$(date +%T) xdg-open $*" >> /tmp/xdg-open.log
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/host/run/user/1000/bus
+exec gdbus call --session --dest org.freedesktop.portal.Desktop \
+    --object-path /org/freedesktop/portal/desktop \
+    --method org.freedesktop.portal.OpenURI.OpenURI "" "$1" "{}" >> /tmp/xdg-open.log 2>&1
+EOF
+    distrobox enter "$BOX_NAME" -- sudo chmod 755 /usr/local/bin/xdg-open
+}
+
+# The activation is a file in the box's home (natinst/.config/LabVIEW-2026/.lvce.2026.lc, measured
+# 2026-12-20), not in its image, so a snapshot is both: the image by podman, the home as a tarball.
+save_snapshot() {
+    local stamp
+    stamp=$(date +%Y%m%d-%H%M)
+    mkdir -p "$SNAPSHOT_DIR"
+    podman container commit "$BOX_NAME" "$SNAPSHOT_IMAGE:$stamp"
+    tar -czf "$SNAPSHOT_DIR/home-$stamp.tar.gz" -C "$BOX_HOME" .
+    echo "Saved image $SNAPSHOT_IMAGE:$stamp and $SNAPSHOT_DIR/home-$stamp.tar.gz"
+}
+
+start_on_desktop() {
+    distrobox enter "$BOX_NAME" -- "$LABVIEW_EXECUTABLE"
+}
+
+start_on_virtual_display() {
+    distrobox enter "$BOX_NAME" -- bash -c "
+        Xvfb $XVFB_DISPLAY -screen 0 $XVFB_SCREEN -nolisten tcp &
+        sleep 1
+        DISPLAY=$XVFB_DISPLAY exec $LABVIEW_EXECUTABLE"
+}
+
+case "${1:-}" in
+    host) install_host_tools ;;
+    create) create_box ;;
+    install) install_labview ;;
+    desktop) start_on_desktop ;;
+    snapshot) save_snapshot ;;
+    xvfb) start_on_virtual_display ;;
+    *) sed -n '2,16p' "$0"; exit 1 ;;
+esac
