@@ -9,6 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.17.1-beta — 2026-12-20
+
 - Solder now describes itself as **inspired by LabVIEW**: the README, the roadmap and the package's description say
   so, and the README states that LabVIEW is a trademark of National Instruments and that Solder is not affiliated with
   NI (DT-139).

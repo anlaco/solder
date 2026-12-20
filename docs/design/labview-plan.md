@@ -330,8 +330,8 @@ order:**
    the disabling and the closing answer removed. Tried under Xvfb on both engines, floating and docked, by three Mistral
    workers (`.claude/mistral/runs/2026-12-19-dt137-*`), which found two faults fixed the same day: a docked Block
    Diagram tab behind the panel's was not raised, and a dialog that followed Simple Error Handler's opened before its
-   window closed and was left below the panel. **Step 1 done 2026-12-19 but the release**: 0.17.1-beta when the
-   developer asks.*
+   window closed and was left below the panel. **Step 1 done 2026-12-19; released as 0.17.1-beta on
+   2026-12-20.***
 2. **DT-135 step 4.3**, `core/compiler` to TypeScript ("TypeScript, erasable, with no build" in §4). No feature touches
    `core/compiler` meanwhile.
 3. **The bridges removed** (phase 0, the steps after 3b and step 4, unparked; "primero quitamos los puentes"): foreign
