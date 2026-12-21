@@ -337,7 +337,17 @@ order:**
    messages moved to step 4.4, with their ends in `core/runtime` (DT-135 §4).*
 3. **The bridges removed** (phase 0, the steps after 3b and step 4, unparked; "primero quitamos los puentes"): foreign
    libraries in a Rust host process, then the bridged imports answered in Rust, their JavaScript kept as the
-   browser's host. Done when wasmtime answers every import without the editor.
+   browser's host. Done when wasmtime answers every import without the editor and meets the targets of DT-134
+   ("Targets for removing the bridges", 2026-12-21).
+   *2026-12-21: started with the measurements DT-134's amendment of 2026-12-18 asks for before the host is built.
+   Eleven imports are still bridged (`node scripts/engine-coverage.mjs`): `io.call_library`, `io.file_request`,
+   `io.property_node`, `io.panel_draw`, `tiempo.error_automatico`, `tiempo.dialogo_error` and the five of `dep`.
+   On Linux (DT-134, "Measured on Linux"): a call in another process costs what one in another thread does (17–23 µs
+   against 18–21 µs), while today's path through JavaScript costs ≈ 200 µs inside a Run, with spikes of milliseconds;
+   the `lvrt` bridge works in a plain Rust executable. The same day on Windows in the VM: a named pipe costs 56–70 µs,
+   10–20 µs over a hop between threads, and the bridge works there too (DT-134, "Measured on Windows"); an Electron
+   `utilityProcess` always reports its end by `exit`, a kill as code 0. The targets of the step accepted by the
+   developer (DT-134, "Targets for removing the bridges"). Next: the host's "How it is built" in DT-134, proposed first.*
 4. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,

@@ -69,6 +69,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [137](#dt-137) | A Run's error dialogs are windows of their own, opened by the main process over the OVI's windows as LabVIEW's: centred on the work area, modal; the automatic one brings the Block Diagram forward | Accepted · built |
 | [138](#dt-138) | LabVIEW is measured by default in LabVIEW Community for Linux, in an Ubuntu 24.04 container; the Windows virtual machine only for what depends on Windows (system controls, fonts, window frames, ActiveX, .NET) | Accepted · box built, tools not yet |
 | [139](#dt-139) | Solder is inspired by LabVIEW, not a clone: every public text says so, with NI's trademark and no affiliation | Accepted · public texts reworded |
+| [140](#dt-140) | An OVI written as text will be saved as `.tovi`; `.sdt` is released and `.ovt` kept for OVI templates; the language itself is not decided | Accepted · nothing reads `.tovi` yet |
 
 ## The 34 Red decisions
 
@@ -4737,7 +4738,8 @@ and `.qvi` files keep opening.**
    (LabVIEW never renamed its extension); it is kept until 1.0 and its removal is decided then.
 4. **The installer** associates `.ovi`, `.sdg` and `.qvi`, and its uninstaller removes all three. The file type's
    name is "Solder OVI" (today "Solder VI", against DT-071).
-5. **The textual twin.** DT-051 reserved `.sdt` as `.sdg`'s pair. The name of a textual OVI's file is decided when that
+5. **The textual twin.** *Amended by [DT-140](#dt-140) (2026-12-21): it is `.tovi`; `.sdt` is released and `.ovt` kept
+   for OVI templates.* DT-051 reserved `.sdt` as `.sdg`'s pair. The name of a textual OVI's file is decided when that
    language is designed; `.ovt` is free and noted here. `.sdt` stays reserved until then.
 6. **Unchanged:** the polymorphic OVI's `.sdp` ([DT-074](#dt-074)), `.sdproj` and `.sdlib`, and each OVI's companion
    stylesheet (`.css`, [DT-058](#dt-058) §2). The words in the living documentation (CLAUDE.md, README, `spec/`, the
@@ -7569,6 +7571,91 @@ another, with its jitter, on Windows and Linux; a DAQmx Read of 1000 samples in 
 `lvrt.dll` bridge of DT-088 §4 behaves the same in a second executable; how an Electron `utilityProcess` reports its
 end on Windows.
 
+*Measured on Linux on 2026-12-21* (Ubuntu 26.04, kernel 7.0, Xeon E5-2683 v3, 28 threads, Node 26.15, idle machine;
+throwaway benches, not kept: a Rust executable over `solder-io`'s `LibraryCaller` calling libc's `abs`, 100 000 calls
+after 2 000 to warm up, three runs; and an OVI whose For Loop calls libm's `cos` through the node, 5 100 calls minus
+100). Times are one call's round trip:
+
+| Layout | p50 | p99 | p99.9 | max |
+|--------|-----|-----|-------|-----|
+| libffi in the calling thread (the floor) | 0.6–0.9 µs | 0.8–1 µs | 1–12 µs | 21–55 µs |
+| another thread of the same process (a channel each way) | 18–21 µs | 24–29 µs | 32–41 µs | 106–307 µs |
+| another process, over a Unix socket | 17–23 µs | 23–34 µs | 30–41 µs | 123–163 µs |
+| another process, 8 000 bytes back (a Read of 1 000 DBL) | 30–36 µs | 54–60 µs | 68–72 µs | 136–146 µs |
+| today: the addon's `callLibrary` from Node (release build) | 134 µs | 167 µs | 2.7 ms | 8.5 ms |
+| today: the same, debug build (what `npm test` and the CLI load) | 214 µs | 258 µs | 2.5–2.8 ms | 7.8–8.9 ms |
+| today: inside a Run, the node in a loop (debug build) | ≈ 200 µs on wasmtime, ≈ 230–270 µs on V8 (mean) | | | |
+
+What it says: **another process costs what another thread costs**, since both are waking a thread that sleeps; the
+call itself is under a microsecond. Every layout here hands the call to an I/O thread already (the clump parks), so
+the host adds a few microseconds over today's hop, not tens. Today's path costs ten times the host's, nearly all of it
+in the bridge to JavaScript (a promise answered from libuv's pool, Buffers made for every argument), with spikes of
+milliseconds; answering `io.call_library` in Rust (step 4 of phase 0) removes it. A Read of 1 000 samples adds the
+copy of its bytes, about 15 µs. The estimate above holds on Linux: **hardware-timed single-point loops at 1 to 10 kHz
+are no worse off with the host than today, and better off.** The `lvrt` bridge of DT-088 §4 works in an executable that
+is not Node: `native/solder-io/tests/handle_library.rs` (18 tests) and `native/nilvaiu/tests/facade.rs` (14) install
+it in a plain Rust test binary, green on 2026-12-21.
+*Measured on Windows on 2026-12-21* (the Windows 11 VM: QEMU, 8 virtual processors of the same Xeon, Rust 1.100.1
+MSVC; the same bench with `msvcrt.dll`'s `abs` and a named pipe, byte mode and synchronous, in place of the socket;
+run by a Mistral worker, `.claude/mistral/runs/2026-12-21-win-library-host-measure/`, and one run repeated by the
+main session with the same result):
+
+| Layout | p50 | p99 | p99.9 | max |
+|--------|-----|-----|-------|-----|
+| libffi in the calling thread | 2.2–3.1 µs | 5–13 µs | 14–16 µs | 34–463 µs |
+| another thread of the same process | 44–51 µs | 117–170 µs | 173–211 µs | 2.8–6.8 ms |
+| another process, over a named pipe | 56–70 µs | 146–171 µs | 213–217 µs | 6.3–6.7 ms |
+| another process, 8 000 bytes back | 67–68 µs | 168–171 µs | 231–237 µs | 6.4–7.5 ms |
+
+The same shape as Linux, about three times slower, in a virtual machine: another process costs a little more than
+another thread (≈ 10–20 µs at the median, nothing at the 99th percentile), and both carry the VM's spikes of ~6–7 ms
+(unverified whether a real Windows machine has them). Today's path through JavaScript was not measured on Windows. The
+`lvrt` bridge works from a plain Rust executable on Windows too: `handle_library.rs` (19 tests) and `facade.rs` (14)
+green in the VM; the bridge is loaded by its full path as `lvrt.dll`, and a library linked against `lvrt.dll`
+resolves its memory functions to that loaded module.
+*How an Electron `utilityProcess` reports its end on Windows* (the same VM and worker, Electron 45.8.2, one child per
+case, headless; the log read in the VM by the main session). This is the run process's end (§1), which the editor
+watches through the child's `exit` event (`editor/electron/instrument-io-process.mjs`); the library host is a Rust
+executable and is watched by the run process instead.
+
+| How the child ends | `exit` event | `app`'s `child-process-gone` |
+|--------------------|--------------|------------------------------|
+| its script returns | **never**: the child stays alive (its ports keep it up) | none |
+| `process.exit(0)` | code 0 | none within 10 s |
+| `process.exit(3)` | code 3 | `reason "crashed"`, `exitCode 3`, 7 ms later |
+| `process.crash()` | code 4294930435 | `reason "crashed"`, `exitCode -36861`, within 1 ms |
+| an access violation in native code | code 4294930435 | the same |
+| `child.kill()` from the parent, running or hung in a loop | code 0, within 5 ms | none within 10 s |
+
+What it means for the design: the `exit` event comes in every case, within milliseconds, so it is enough to know the
+run process ended, as the editor does now; **a kill reads exactly like a clean exit (code 0)**, so the main process must
+remember that it killed the process itself (Abort's last resort) to tell that from a crash; any other nonzero code is a
+crash. The code of a crash, 0xFFFF7003, is what Electron's crash reporter leaves with no crash server running (stderr:
+"not connected"); with one, it may differ (unverified). An access violation in plain Node exits with 0xC0000005.
+**Still to measure:** a DAQmx Read through NI's own
+`nicaiu.dll` (a board or NI's simulated devices; the 8 000-byte row stands for it); the round trip on a real Windows
+machine, not a VM.
+
+**Targets for removing the bridges** (accepted by the developer on 2026-12-21: "vamos a quitar los puentes y a ver si
+mejoramos suficiente"). DT-136's step 3 is done when, on wasmtime, an idle machine:
+
+1. **A Call Library Function Node's call** (through the host, inside a Run): median ≤ 30 µs on Linux and ≤ 60 µs on a
+   real Windows machine; 99.9th percentile ≤ 250 µs; **no call over 1 ms**. The spikes are what spoil a loop, so the
+   last two weigh more than the median. Why these: a software-timed loop at 1 kHz has 1 000 µs a turn, and a Read of
+   many samples is not affected; a 10 kHz single-point loop is out of reach on desktop Windows for LabVIEW too, and its
+   answer would be the ring of shared memory above, not the library back in the run process.
+2. **The panel's writes** (Value, the Property Node): no slower than LabVIEW, measured as 10 000 Value writes, ≈ 3.2 s
+   in LabVIEW (DT-127, "Why"). Solder took 16–18 s on wasmtime and 8–9 s on V8 on 2026-12-09, before DT-127 moved the
+   panel into the Run; not measured since.
+3. **The dialogs, the debugger and the file requests:** the import's own round trip under 1 ms; they wait for a person
+   or a disk, so only a delay a person would notice counts.
+
+They are checked by a bench in `scripts/` (not in `npm test`: a test on the wall clock fails under load, rule 6), run
+when each part of step 3 is closed and before each release, on Linux and on a real Windows machine besides the VM.
+Missing a target leads first to how a waiting thread is woken (a short spin before it sleeps, say), before the
+architecture is reopened. LabVIEW's own cost for the same library call is not measured (asked and put off by the
+developer on 2026-12-21).
+
 **Open.** Callbacks from a library into the diagram and Interface to Data (DT-080 §6) need a way back across
 processes; whether LabVIEW users pass a raw pointer from one library to another (it works within one host, not across
 two) is not known.
@@ -7576,7 +7663,7 @@ two) is not known.
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
 | A crashing library ends only the host; the calling Run gets 1097, the others go on | A library that dereferences null, called from two Runs | **Unverified** (not built) |
-| The extra hop costs tens of microseconds | The round-trip measurement above | **Unverified** |
+| The extra hop costs tens of microseconds | The round-trip measurement above | **Measured** (2026-12-21: Linux 17–23 µs, the same as a hop between threads; the Windows VM 56–70 µs, 10–20 µs over one) |
 
 ## DT-135
 
@@ -7904,3 +7991,38 @@ of National Instruments and that Solder is not affiliated with NI.**
 | Claim | What fails when it breaks | Status |
 |---|---|---|
 | No public text calls Solder a clone | `grep -i -E '\bclon(e\|es\|ed)\b'` over the files of §1 | Checked by hand on 2026-12-20 |
+
+## DT-140
+
+**An OVI written as text will be saved as `.tovi` (*text OVI*). `.sdt` is no longer reserved, and `.ovt` is kept for
+OVI templates.**
+
+- **Status:** Accepted on 2026-12-21 by the developer, who asked for it ("al igual que cambiamos sdg por ovi hay que
+  buscar algo para sdt como tovi o algo así"). Amends [DT-094](#dt-094) §5 and, through it, [DT-051](#dt-051) §2.
+- **Why:** `.sdt` was the last name left of DT-051's `sd` family after [DT-094](#dt-094) gave the files LabVIEW's names
+  with Solder's letter. `.ovt`, which DT-094 §5 noted as free, is the name that family gives LabVIEW's VI templates
+  (`.vit` → `.ovt`, as `.vi` → `.ovi`), so taking it for text would make it read as "OVI template". LabVIEW has no
+  textual VI, so there is no LabVIEW name to follow; `.tovi` says what the file is and keeps the word OVI
+  ([DT-071](#dt-071)).
+- **Checked:** `.tovi` is not in shared-mime-info (2026-12-21, Ubuntu 26.04); its uses on other systems are
+  unverified. That LabVIEW 2026 Q3 still saves VI templates as `.vit` is from memory and **unverified**: measured
+  before `.ovt` is used.
+
+### Decision
+
+1. **`.tovi`** is the extension of an OVI written as text, the textual twin of `.ovi`. Nothing reads or writes it
+   yet: a `.tovi` is not an OVI file to the editor or the CLI until the language exists.
+2. **`.sdt` is released.** It was never written by any version, so nothing has to keep opening it.
+3. **`.ovt` stays free for OVI templates**, should Solder make them as LabVIEW's `.vit`; that is decided, with a
+   measurement, when templates come.
+4. **The language itself is not decided here**: its semantics, its syntax, its name and when it is made. The
+   candidates compared on 2026-12-21 (Python, a typed subset of Python, a Verilog-like HDL, a synchronous dataflow
+   language such as Lustre) are in [`docs/ideas/textual-language.md`](../ideas/textual-language.md).
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| A `.tovi` or `.sdt` is not taken for an OVI file | "the three extensions name an OVI file…" in `test/editor/ovi-paths.test.mjs` | **Built** (2026-12-21) |
+| `.tovi` collides with no known type | shared-mime-info on Ubuntu 26.04 | Checked by hand on 2026-12-21; other systems unverified |
+| LabVIEW 2026 Q3 names VI templates `.vit` | a measurement in LabVIEW for Linux | **Unverified** |
