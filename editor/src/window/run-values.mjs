@@ -8,7 +8,6 @@
 // (labview-captures/reports/2026-10-15-default-values.md, stage 2).
 
 import * as CV from "../../../core/model/control-values.ts";
-import { localsOf, writesItsObject } from "../../../core/model/local-variable.ts";
 
 export const isControl = CV.isControl;
 
@@ -40,13 +39,13 @@ export function afterRun(graph, shownValues = {}) {
 export const controlValues = (graph) => Object.fromEntries(graph.nodos.filter(isControl).map((node) => [node.id, CV.startValue(node)]));
 
 /**
- * What a Run starts from: each control's value and, for each indicator a local reads, the value it shows now
- * (`shownValues`, the last Run's), or its own when no Run has written it. LabVIEW does not reset an indicator at the start
- * of a Run, and a local reads it (DT-111 §2).
+ * What a Run of `compiled` starts from: each control's value and, for each indicator the diagram reads (a Local Variable,
+ * a Property Node's Value or a control reference: the compiler marks it), the value it shows now (`shownValues`, the last
+ * Run's), or its own when no Run has written it. LabVIEW does not reset an indicator at the start of a Run (DT-111 §2).
  */
-export function runStartValues(graph, shownValues = {}) {
-  const readByLocals = new Set(localsOf(graph).filter((local) => !writesItsObject(local)).map((local) => local.config?.link));
-  const indicators = graph.nodos.filter((node) => !isControl(node) && readByLocals.has(node.name));
-  const shownNow = (node) => shownValues[node.id] ?? CV.startValue(node);
+export function runStartValues(graph, shownValues, compiled) {
+  const readByDiagram = new Set(compiled.indicadores.filter(({ readByLocal }) => readByLocal).map(({ nodo }) => nodo));
+  const indicators = graph.nodos.filter((node) => readByDiagram.has(node.id));
+  const shownNow = (node) => shownValues?.[node.id] ?? CV.startValue(node);
   return { ...controlValues(graph), ...Object.fromEntries(indicators.map((node) => [node.id, shownNow(node)])) };
 }

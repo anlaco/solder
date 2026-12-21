@@ -32,8 +32,6 @@
 //   { debug: { paused: { node, kind, phase?, wire?, container, name } } }   the OVI stopped (kind: "before", "at", "wire",
 //                                          "frame" of a structure with its phase, or "diagram" at the end)
 //   { debug: { resumed: true } }           the OVI goes on
-//   { panel: { id, kind, request } }      a row that depends on the drawing (Bounds, DT-127): kind "get" or "set" with
-//                                          `{ nodo, property, value? }`, or "draw": answer once the window has what was sent
 //   { fin: true, error?, abortado? }       the OVI has finished
 //
 // The runtime passes over the panel's memory at the end of each turn of the scheduler, before a
@@ -100,33 +98,18 @@ function preguntar(pregunta, error) {
 const ABORTED = "parar";
 
 /**
- * Asks the window and waits for its answer: under `topic` "archivo" a file dialog or a confirmation of the Run
- * (DT-067, amendment of 2026-10-29), `kind` "choose-file" or "confirm"; under "panel" a Property Node's row (DT-072).
- * What was written so far goes first, as for the error dialogs.
+ * Asks the window for a file dialog or a confirmation of the Run (DT-067, amendment of 2026-10-29), `kind`
+ * "choose-file", "confirm" or "file-dialog", and waits for its answer. What was written so far goes first, as for the
+ * error dialogs.
  */
-function askWindow(kind, request, topic = "archivo") {
+function askWindow(kind, request) {
   vaciar();
   return new Promise((answer) => {
     const id = ++siguiente;
     respuestas.set(id, answer);
-    postMessage({ [topic]: { id, kind, request } });
+    postMessage({ archivo: { id, kind, request } });
   });
 }
-
-/**
- * The Run's panel for the Property Node (DT-072 §6): the window answers each row, and a Value written waits until
- * the window has it (DT-072 §6, amended 2026-12-09). An Abort answers every question with nothing.
- */
-const windowPanel = {
-  get: async (link, property) => {
-    const answer = await askWindow("get", { nodo: link.nodo, property }, "panel");
-    return answer === ABORTED ? undefined : answer;
-  },
-  set: async (link, property, value) => {
-    const answer = await askWindow("set", { nodo: link.nodo, property, value }, "panel");
-    return answer === ABORTED ? undefined : answer;
-  },
-};
 
 /** The Run's `dialogs` host (core/runtime/file-dialogs.mjs): an Abort answers Cancel. */
 const windowDialogs = {
@@ -215,8 +198,7 @@ onmessage = async ({ data }) => {
     alAcabarTurno: vaciar,
     alSoltar: (nodo) => postMessage({ soltar: nodo }),
     alEscribirControl: (nodo, valor) => (pendingControlWrites[nodo] = valor),
-    alDibujar: () => askWindow("draw", null, "panel"),
-    panel: windowPanel,
+    panelOpen: true,
     estadoPanel: data.estadoPanel,
     alCambiarPanel: notePanelChange,
     poolPorts: data.poolPorts,

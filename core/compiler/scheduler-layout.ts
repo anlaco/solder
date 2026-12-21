@@ -36,6 +36,7 @@ export const HEADER = {
   randomState: 128, // I64: Random Number's state, seeded by the host (DT-120 §3, numeric-functions.ts)
   // The Run's queues (DT-130, queue_run.rs, queue-waits.ts): their lock and table, the Run's number, tickets, waits.
   queueLock: 136, queueTable: 140, runGeneration: 144, waitTicket: 148, queueWaits: 152,
+  panelState: 156, // the panel's state block, 0 when the module links no panel object (panel-state.ts, panel_state.rs)
 };
 /** A field of the scheduler's header. */
 export type HeaderField = keyof typeof HEADER;
@@ -103,6 +104,8 @@ export interface SchedulerTables {
   groups: SchedulerGroup[];
   lockCount: number;
   callChainTable: number;
+  /** The panel's state block (panel-state.ts), 0 for none. */
+  panelState: number;
   reserve(bytes: number): number;
 }
 
@@ -111,7 +114,7 @@ export interface SchedulerTables {
  * the ids of the clumps it waits for; `groups`, each `{ first, count }`; `lockCount`, how many subOVI instances
  * serve one call at a time. `reserve(bytes)` gives an 8-aligned address in the data space. Returns the header and the tables as data: `[{ desde, bytes }]`.
  */
-export function schedulerData({ clumps, groups, lockCount, callChainTable, reserve }: SchedulerTables): DataSegment[] {
+export function schedulerData({ clumps, groups, lockCount, callChainTable, panelState, reserve }: SchedulerTables): DataSegment[] {
   const clumpCount = clumps.length;
   const dependents: number[][] = clumps.map(() => []);
   clumps.forEach((clump, id) => clump.deps.forEach((dependency) => dependents[dependency].push(id)));
@@ -147,7 +150,7 @@ export function schedulerData({ clumps, groups, lockCount, callChainTable, reser
   const fixedFields: Partial<Record<HeaderField, number>> = {
     clumps: addresses.clumps, clumpCount, groups: addresses.groups, groupCount: groups.length, dependents: addresses.dependents,
     dequeMask: dequeCapacity(clumpCount) - 1, dequeStride: dequeStride(clumpCount), timerHeap: addresses.timerHeap,
-    subOVILocks: addresses.subOVILocks, lockCount, callChain: callChainTable,
+    subOVILocks: addresses.subOVILocks, lockCount, callChain: callChainTable, panelState,
   };
   for (const [field, value] of Object.entries(fixedFields)) head.setInt32(HEADER[field as HeaderField], value, true);
   const bytes = (view: DataView) => new Uint8Array(view.buffer);

@@ -1,39 +1,32 @@
-// The Property Node (DT-072).
+// The Property Node (DT-072), run inside the module by the runtime library (DT-143): over the panel's state for a
+// control or an indicator (native/solder-library/src/panel_property_node.rs), and for a VISA session with a request to
+// the host for each attribute (instr_property_node.rs).
 //
-// Each row is a record of FORMAT_ROW_BYTES, as Format Into String's: a write row's value is written into it
-// before the call, and the host writes a read row's value into it, a string into the cell the record's bits
-// word names. A cluster (Position, Bounds) goes by address: a write row's record holds the cluster wired in, a
-// read row's the node's own buffer, which the host fills. The host runs the rows top to bottom with LabVIEW's rules
-// (core/runtime/property-node.mjs).
+// Each row is a record of FORMAT_ROW_BYTES, as Format Into String's: a write row's value is written into it before the
+// call, and the library writes a read row's value into it, a string into the cell the record's bits word names. A
+// cluster (Position, Bounds) goes by address: a write row's record holds the cluster wired in, a read row's the node's
+// own buffer. What each row is goes in a table, one array constant of the node.
 
-import { ERROR, VISA_RESOURCE_LAYOUT, esCluster } from "../../model/types.ts";
-import { importIndex } from "../host-imports.ts";
+import { ERROR, VISA_RESOURCE_LAYOUT, esArray, esCluster } from "../../model/types.ts";
 import { i32Const, ins } from "../instructions.ts";
-import { fullClusterLayout } from "../panel-data.ts";
+import { PANEL_PROPERTIES } from "../panel-state.ts";
+import { callRuntimeLibrary } from "../runtime-functions.ts";
 import { clusterLayout } from "../wasm-types.ts";
-import { FORMAT_ROW_BYTES, ROW_BITS_OFFSET, ROW_VALUE_OFFSET, readRow, writeRow } from "./host-rows.ts";
+import { FORMAT_ROW_BYTES, ROW_BITS_OFFSET, ROW_KIND, ROW_VALUE_OFFSET, readRow, rowKind, writeRow } from "./host-rows.ts";
+import { INSTR_PROPERTIES } from "./instr-properties.ts";
+import { runRequestSteps } from "./request-steps.ts";
+import { VISA_RECORD_BYTES } from "./visa.ts";
 import type { Port } from "../../model/catalog-shapes.ts";
 import type { PropertyRow } from "../../model/property-node.ts";
 import type { DataType } from "../../model/types.ts";
 import type { NodeEmission } from "../compiler-shapes.ts";
-import type { FullClusterLayout } from "../panel-data.ts";
 import type { Instruction } from "../wasm-encoder.ts";
 
-/** A row of a Property Node as the host runs it: its property, whether it writes, its type and a cluster's layout. */
-export interface HostPropertyRow {
-  property: string;
-  write: boolean;
-  tipo: DataType;
-  disposicion?: FullClusterLayout;
-}
-
-/** What the host needs to run a Property Node (DT-072): its class, the panel object it links, its rows. */
-export interface PropertyNodeEntry {
-  class: string | undefined;
-  link: string | null;
-  rows: HostPropertyRow[];
-  ignoreErrors: boolean;
-}
+/** The class of a VISA session's Property Node. */
+const VISA_CLASS = "Instr";
+/** A row's kind in the table when its value is a cluster: property_rows.rs `KIND_CLUSTER`. */
+const CLUSTER_KIND = 5;
+const VALUE_PROPERTY = PANEL_PROPERTIES["Value"];
 
 /** A Property Node's configuration, as the file holds it. */
 interface PropertyNodeConfig {
@@ -43,55 +36,100 @@ interface PropertyNodeConfig {
   "ignore-errors"?: boolean;
 }
 
-/**
- * What the host needs of a property's value when it is a cluster (Position, Bounds): one of LabVIEW's own type
- * definitions, whose names are fixed, so the host answers and takes it as a record by name (cluster-values.ts).
- */
-const propertyClusterLayout = (type: DataType): { disposicion?: FullClusterLayout } => (esCluster(type) ? { disposicion: { ...fullClusterLayout(type), byName: true } } : {});
+/** The node's rows emitted: the cell of their table, the address of their records and the code that fills them. */
+interface EmittedRows {
+  table: number;
+  records: number;
+  types: DataType[];
+  code: Instruction[];
+}
 
-/** A Property Node: its read rows, in order, and its error out. */
+/** A Property Node: its read rows, in order, its reference out and its error out. */
 export function propertyNode(node: NodeEmission): Instruction[] {
   // The configuration of a Property Node is what its editor wrote; the catalog types it only as a node's.
-  const { class: className, link = null, rows = [], "ignore-errors": ignoreErrors = false } = (node.nodo.config ?? {}) as PropertyNodeConfig;
-  const { in: inputs, out: outputs } = node.cat.puertos(node.nodo);
-  const buffer = node.bufer(Math.max(1, rows.length) * FORMAT_ROW_BYTES);
+  const config = (node.nodo.config ?? {}) as PropertyNodeConfig;
+  const rows = emitRows(node, config);
   const errorOut = node.bufer(clusterLayout(ERROR).tam);
-  const code: Instruction[] = [];
-  const rowRecord = (row: number) => buffer + row * FORMAT_ROW_BYTES;
-  const hostRows = rows.map((row, index): HostPropertyRow => {
-    const property = className === undefined ? undefined : node.cat.properties?.find(className, row.property);
-    if (!property?.done) throw new Error(`The property "${row.property}" of the Property Node cannot run yet.`);
-    const portName = `row-${index}`;
-    if (row.write) {
-      const input = inputs.findIndex((port) => port.name === portName);
-      const type = node.tIn(input);
-      code.push(...(esCluster(type) ? [i32Const(rowRecord(index)), ...node.entrada(input), ins("i32.store", ROW_VALUE_OFFSET)] : writeRow(type, rowRecord(index), node.entrada(input))));
-      return { property: row.property, write: true, tipo: type, ...propertyClusterLayout(type) };
-    }
-    const type = node.tOut(outputs.findIndex((port) => port.name === portName));
-    if (type === "string") code.push(i32Const(rowRecord(index)), i32Const(node.celda()), ins("i32.store", ROW_BITS_OFFSET));
-    if (esCluster(type)) code.push(i32Const(rowRecord(index)), i32Const(node.bufer(clusterLayout(type).tam)), ins("i32.store", ROW_VALUE_OFFSET));
-    return { property: row.property, write: false, tipo: type, ...propertyClusterLayout(type) };
-  });
-  const index = node.registerPropertyNode({ class: className, link, rows: hostRows, ignoreErrors });
-  const errorIn = inputs.findIndex((port) => port.name === "error-in");
-  const referenceIn = inputs.findIndex((port) => port.name === "reference");
-  // An Instr node's reference out is a VISA resource name the host fills; a control reference's is the refnum wired
-  // in, passed on as it came.
-  const isInstr = className === "Instr";
-  const referenceOut = referenceIn >= 0 && isInstr ? node.bufer(clusterLayout(VISA_RESOURCE_LAYOUT).tam) : 0;
-  const controlRefnum = referenceIn >= 0 && !isInstr ? node.temporal("i32") : null;
-  const reference = referenceIn < 0 ? [i32Const(0)] : controlRefnum === null ? node.entrada(referenceIn) : [...node.entrada(referenceIn), ins("local.tee", controlRefnum)];
-  code.push(
-    i32Const(index), i32Const(buffer), ...reference, ...node.entrada(errorIn), i32Const(referenceOut), i32Const(errorOut), i32Const(node.chainIndex),
-    ins("call", importIndex("property_node")), ins("drop"),
-  );
+  const { call, referenceOut } = config.class === VISA_CLASS ? instrNode(node, config, rows, errorOut) : panelNode(node, config, rows, errorOut);
   const leaveOutput = (port: Port): Instruction[] => {
     if (port.name === "error-out") return [i32Const(errorOut)];
-    if (port.name === "reference-out") return controlRefnum === null ? [i32Const(referenceOut)] : [ins("local.get", controlRefnum)];
+    if (port.name === "reference-out") return referenceOut;
     const row = Number(port.name.slice("row-".length));
-    if (esCluster(hostRows[row].tipo)) return [i32Const(rowRecord(row)), ins("i32.load", ROW_VALUE_OFFSET)];
-    return readRow(hostRows[row].tipo, rowRecord(row));
+    const record = rows.records + row * FORMAT_ROW_BYTES;
+    return esCluster(rows.types[row]) ? [i32Const(record), ins("i32.load", ROW_VALUE_OFFSET)] : readRow(rows.types[row], record);
   };
-  return [...code, ...outputs.flatMap(leaveOutput)];
+  return [...rows.code, ...call, ...node.cat.puertos(node.nodo).out.flatMap(leaveOutput)];
+}
+
+function emitRows(node: NodeEmission, { class: className, rows = [] }: PropertyNodeConfig): EmittedRows {
+  const { in: inputs, out: outputs } = node.cat.puertos(node.nodo);
+  const records = node.bufer(Math.max(1, rows.length) * FORMAT_ROW_BYTES);
+  const table: number[] = [];
+  const types: DataType[] = [];
+  const code = rows.flatMap((row, index) => {
+    const record = records + index * FORMAT_ROW_BYTES;
+    const port = (row.write ? inputs : outputs).findIndex(({ name }) => name === `row-${index}`);
+    const type = row.write ? node.tIn(port) : node.tOut(port);
+    table.push(node.cadena(row.property), propertyNumber(node, className, row.property, type), row.write ? 1 : 0, esCluster(type) ? CLUSTER_KIND : rowKind(type));
+    types.push(type);
+    return row.write ? writeRowInput(type, record, node.entrada(port)) : prepareReadRow(node, type, record);
+  });
+  return { table: node.arrayConstante({ array: "i32" }, table), records, types, code };
+}
+
+/** The number the runtime library knows a row's property by; a property that is not built, or a Value it cannot reach, is refused. */
+function propertyNumber(node: NodeEmission, className: string | undefined, property: string, type: DataType): number {
+  const built = className !== undefined && node.cat.properties?.find(className, property)?.done;
+  const numbers = className === VISA_CLASS ? INSTR_PROPERTIES : PANEL_PROPERTIES;
+  const number = Object.hasOwn(numbers, property) ? numbers[property] : undefined;
+  const unreachableValue = className !== VISA_CLASS && number === VALUE_PROPERTY && (esCluster(type) || esArray(type));
+  if (!built || number === undefined || unreachableValue) throw new Error(`The property "${property}" of the Property Node cannot run yet.`);
+  return number;
+}
+
+const writeRowInput = (type: DataType, record: number, value: Instruction[]): Instruction[] =>
+  esCluster(type) ? [i32Const(record), ...value, ins("i32.store", ROW_VALUE_OFFSET)] : writeRow(type, record, value);
+
+/** Where a read row's string or cluster goes; any other value goes into the record itself. */
+function prepareReadRow(node: NodeEmission, type: DataType, record: number): Instruction[] {
+  if (rowKind(type) === ROW_KIND.string) return [i32Const(record), i32Const(node.celda()), ins("i32.store", ROW_BITS_OFFSET)];
+  if (esCluster(type)) return [i32Const(record), i32Const(node.bufer(clusterLayout(type).tam)), ins("i32.store", ROW_VALUE_OFFSET)];
+  return [];
+}
+
+/** The call that runs the rows, and the code that leaves the reference out. */
+interface NodeCall {
+  call: Instruction[];
+  referenceOut: Instruction[];
+}
+
+const inputNamed = (node: NodeEmission, name: string): number => node.cat.puertos(node.nodo).in.findIndex((port) => port.name === name);
+
+/** Of a control or an indicator: the one it links, or the one the refnum wired in names, which passes on as it came. */
+function panelNode(node: NodeEmission, { link = null, rows = [], "ignore-errors": ignoreErrors = false }: PropertyNodeConfig, { table, records }: EmittedRows, errorOut: number): NodeCall {
+  const accesses = (writes: boolean) => rows.some((row) => PANEL_PROPERTIES[row.property] === VALUE_PROPERTY && !!row.write === writes);
+  const object = link === null ? 0 : node.linkPanelObject(link, { readsValue: accesses(false), writesValue: accesses(true) });
+  const referenceIn = inputNamed(node, "reference");
+  const refnum = node.temporal("i32");
+  const reference = referenceIn < 0 ? [i32Const(0)] : node.entrada(referenceIn);
+  return {
+    call: [
+      ...reference, ins("local.set", refnum),
+      i32Const(table), i32Const(records), i32Const(object), ins("local.get", refnum), i32Const(ignoreErrors ? 1 : 0), ...node.entrada(inputNamed(node, "error-in")), i32Const(errorOut), i32Const(node.chainIndex),
+      callRuntimeLibrary("panel_property_node"),
+    ],
+    referenceOut: [ins("local.get", refnum)],
+  };
+}
+
+/** Of a VISA session: its reference out is the resource name with the session the node used. */
+function instrNode(node: NodeEmission, { "ignore-errors": ignoreErrors = false }: PropertyNodeConfig, { table, records }: EmittedRows, errorOut: number): NodeCall {
+  const resourceOut = node.bufer(clusterLayout(VISA_RESOURCE_LAYOUT).tam);
+  const call = runRequestSteps(node, {
+    prefix: "instr_property_node",
+    importName: "visa_request",
+    record: node.bufer(VISA_RECORD_BYTES),
+    beginArguments: [i32Const(table), i32Const(records), ...node.entrada(inputNamed(node, "reference")), i32Const(ignoreErrors ? 1 : 0), ...node.entrada(inputNamed(node, "error-in")), i32Const(resourceOut), i32Const(errorOut), i32Const(node.chainIndex)],
+  });
+  return { call, referenceOut: [i32Const(resourceOut)] };
 }

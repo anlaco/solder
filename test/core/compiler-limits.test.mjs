@@ -21,7 +21,7 @@ const LONG_FILES = { "node-table.ts": 541, "pool-scheduler.ts": 516, "stackless.
 const LONG_FUNCTIONS = {
   "case-structure.ts::emitirCase": 152,
   "compile-ovi.ts::compileOVI": 172,
-  "compiler.ts::assemble": 72,
+  "compiler.ts::assemble": 68,
   "expression-parser.ts::analizar": 102,
   "expression-parser.ts::atomo": 36,
   "linear-memory.ts::funcionesMemoria": 225,
@@ -30,8 +30,6 @@ const LONG_FUNCTIONS = {
   "node-emission.ts::emitirNodo": 34,
   "nodes/arrays.ts::buildArray2d": 35,
   "nodes/arrays.ts::indexArray2d": 40,
-  "nodes/call-library.ts::callLibrary": 76,
-  "nodes/property-node.ts::propertyNode": 45,
   "pool-scheduler.ts::schedulerFunctions": 438,
   "scheduler-layout.ts::schedulerData": 48,
   "stackless-tree.ts::liveAfterParkCalls": 33,

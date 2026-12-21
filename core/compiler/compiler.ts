@@ -33,6 +33,7 @@ import { SCHEDULER_EXPORTS } from "./pool-scheduler.ts";
 import { schedulerData } from "./scheduler-layout.ts";
 import { callChainData } from "./call-chain.ts";
 import { compileOVI } from "./compile-ovi.ts";
+import { controlReferenceData } from "./panel-state.ts";
 import { panelInboxFunction, reservePanelInbox } from "./panel-inbox.ts";
 import { panelOutboxFunction, reservePanelOutbox } from "./panel-outbox.ts";
 import type { Catalog } from "../model/catalog-shapes.ts";
@@ -42,6 +43,7 @@ import type { Clump, CompileError, ModuleState, Reserve, WasmFunction } from "./
 import type { PanelInbox } from "./panel-inbox.ts";
 import type { PanelOutbox } from "./panel-outbox.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
+import type { PanelObjectState } from "./panel-state.ts";
 import type { CompiledOVI } from "./subovi-calls.ts";
 import type { DataSegment, FunctionType, ModuleTree, ValueType } from "./wasm-encoder.ts";
 
@@ -67,9 +69,8 @@ export interface CompiledModule {
   debugFlag: number;
   debugNodes: ModuleState["debugNodes"];
   callChain: ModuleState["callChain"];
-  propertyNodes: ModuleState["propertyNodes"];
-  callLibraries: ModuleState["callLibraries"];
-  controlReferences: ModuleState["controlReferences"];
+  panelState: number;
+  panelObjects: ModuleState["panelObjects"];
   panelOutbox: PanelOutbox;
   panelInbox: PanelInbox;
   frames: number[];
@@ -131,9 +132,9 @@ function newModule(): ModuleState {
     debugNodes: [], // DT-047: the nodes that report to the debugger, by index: { vi, nodo, outputs }
     instances: new Map(), // instance key → compiled subOVI instance
     lockCount: 0, // the subOVI instances that serve one call at a time, each with a lock of the scheduler
-    propertyNodes: [], // DT-072: what the host needs to run each Property Node, by index
-    callLibraries: [], // DT-080: what the host needs to make each Call Library Function Node's call, by index
-    controlReferences: [], // DT-072 §2: the panel control each control reference names; a refnum is its index + 1
+    panelState: 0, // DT-143: the panel's state block, reserved when the first panel object is linked
+    panelObjects: [], // DT-143: the panel objects the Property Nodes and the control references link
+    controlReferences: [], // DT-072 §2: the state of the object each control reference names; a refnum is its index + 1
     // The OVIs an error source names (spec/04 Rule 21k): by chain index, the OVI's name and the cell
     // where each call to it writes the chain index of its caller; the top-level OVI has no cell.
     callChain: [],
@@ -183,10 +184,21 @@ function functionTypeTable(): { types: FunctionType[]; typeIndex(params: ValueTy
  * by the module (DT-126 §6, DT-127), reserved with `reserve(bytes, alignment)`: `{ outbox, inbox }` for the host and
  * their exported functions.
  */
-function panelInOutboxes(indicadores: PanelObjectEntry[], controles: PanelObjectEntry[], reserve: Reserve) {
+function panelInOutboxes(indicadores: PanelObjectEntry[], controles: PanelObjectEntry[], panel: { state: number; objects: PanelObjectState[] }, reserve: Reserve) {
   const outbox = reservePanelOutbox(indicadores, controles, reserve);
   const inbox = reservePanelInbox(reserve);
-  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, outbox), panelInboxFunction(controles, inbox)] };
+  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, panel, outbox), panelInboxFunction(controles, inbox)] };
+}
+
+/** The static zone, from `start` behind the data space: each constant's block and the cell that points to it; and its end. */
+function placeConstants(constants: ModuleState["constantes"], start: number): { data: DataSegment[]; end: number } {
+  const data: DataSegment[] = [];
+  let free = start;
+  for (const { celda, bytes } of constants) {
+    data.push({ desde: free, bytes }, { desde: celda, bytes: i32(free) });
+    free = (free + bytes.length + 3) & ~3;
+  }
+  return { data, end: free };
 }
 
 function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
@@ -223,17 +235,13 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
   });
   const schedulerClumps = groups.flatMap((members, group) => members.map((k) => ({ group, deps: [...k.deps].map((index) => schedulerGroups[group].first + index) })));
   const callChain = callChainData(module.callChain, (bytes) => module.bufer(bytes, 4));
-  const panelBoxes = panelInOutboxes(indicadores, controles, module.bufer);
-  const schedulerTables = schedulerData({ clumps: schedulerClumps, groups: schedulerGroups, lockCount: module.lockCount, callChainTable: callChain.address, reserve: (bytes) => module.bufer(bytes, 8) });
-  // La zona estática, detrás del data space; el montón, detrás (alineado a 8).
-  const datos: DataSegment[] = [];
-  let libre = CELDAS + ((module.space + 7) & ~7);
-  for (const { celda, bytes } of constantes) {
-    datos.push({ desde: libre, bytes }, { desde: celda, bytes: i32(libre) });
-    libre = (libre + bytes.length + 3) & ~3;
-  }
-  datos.push(...datosFijos, ...schedulerTables, callChain.data, ...library.data);
-  const heapStart = (libre + 7) & ~7;
+  const panelBoxes = panelInOutboxes(indicadores, controles, { state: module.panelState, objects: module.panelObjects }, module.bufer);
+  const controlReferences = controlReferenceData(module.panelState, module.controlReferences, module.bufer);
+  const schedulerTables = schedulerData({ clumps: schedulerClumps, groups: schedulerGroups, lockCount: module.lockCount, callChainTable: callChain.address, panelState: module.panelState, reserve: (bytes) => module.bufer(bytes, 8) });
+  const { data: constantData, end: staticEnd } = placeConstants(constantes, CELDAS + ((module.space + 7) & ~7));
+  const datos: DataSegment[] = [...constantData];
+  datos.push(...datosFijos, ...schedulerTables, callChain.data, ...controlReferences, ...library.data);
+  const heapStart = (staticEnd + 7) & ~7; // the heap goes behind the static zone
   datos.push({ desde: CIMA, bytes: i32(heapStart) });
   const firstClumpFunction = FIRST_COMPILED_FUNCTION + directFunctions.length;
   const initialize = initializeFunction(datos);
@@ -259,5 +267,5 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
     ],
   };
   const plan = (lista: Clump[]): PlannedClump[] => lista.map((k) => ({ deps: [...k.deps], largo: k.largo }));
-  return { bytes: codificar(modulo), memoryPages: pagesFor(heapStart), modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, propertyNodes: module.propertyNodes, callLibraries: module.callLibraries, controlReferences: module.controlReferences, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames, firstCallFlags: module.firstCallFlags, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
+  return { bytes: codificar(modulo), memoryPages: pagesFor(heapStart), modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, panelState: module.panelState, panelObjects: module.panelObjects, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames, firstCallFlags: module.firstCallFlags, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
 }

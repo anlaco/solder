@@ -9,16 +9,20 @@
 // diagram changed (a Local Variable's or Value's write, a Latch's release: DT-127's amendment of 2026-12-09), each with
 // its index in the table of controls counted after the last indicator, a count of one and its value. Only a control a
 // Local Variable or Value writes, or a Latch, is walked; a viewer's write is not the diagram's and never comes back.
+// Last come the other properties a Property Node wrote (panel-state.ts, DT-143), whose objects are counted after the
+// last control.
 
 import { ins } from "./instructions.ts";
 import { appendFlatInto } from "./flat-values.ts";
 import { atomicLoad, isByReference } from "./memory-ops.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
+import { panelStateToOutbox } from "./panel-state.ts";
 import { callMemory } from "./runtime-functions.ts";
 import { valueTypeOf } from "./wasm-types.ts";
 import type { DataType } from "../model/types.ts";
 import type { Reserve, RuntimeFunction, Temporal } from "./compiler-shapes.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
+import type { PanelObjectState } from "./panel-state.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
 /** The outbox's cell and the words of what the last walk saw, one per indicator and control. */
@@ -49,7 +53,7 @@ export function reservePanelOutbox(indicators: PanelObjectEntry[], controls: Pan
 const changedByDiagram = (control: PanelObjectEntry): boolean => !!control.writtenByDiagram || !!control.mecanica?.startsWith("latch");
 
 /** The exported function `panel_outbox`, which empties the outbox and fills it with what changed. */
-export function panelOutboxFunction(indicators: PanelObjectEntry[], controls: PanelObjectEntry[], { cell, seen }: PanelOutbox): RuntimeFunction {
+export function panelOutboxFunction(indicators: PanelObjectEntry[], controls: PanelObjectEntry[], panel: { state: number; objects: PanelObjectState[] }, { cell, seen }: PanelOutbox): RuntimeFunction {
   const locales: ValueType[] = [];
   const temporal = (wasmType: ValueType) => locales.push(wasmType) - 1;
   const empty = [ins("i32.const", cell), ins("i32.const", BLOCK_HEADER_BYTES), callMemory("redimensionar"), ins("i32.const", 0), ins("i32.store")];
@@ -62,7 +66,8 @@ export function panelOutboxFunction(indicators: PanelObjectEntry[], controls: Pa
     const changes = [...loadCount(control.record, PANEL_RECORD.version), ...loadCount(control.record, PANEL_RECORD.released), ins("i32.add")];
     return entryToOutbox(control, index, seen + index * WORD_BYTES, changes, cell, temporal);
   });
-  return { nombre: "panel_outbox", params: [], results: [], locales, cuerpo: [...empty, ...walkIndicators, ...walkControls] };
+  const walkState = panelStateToOutbox(panel.objects, panel.state, indicators.length + controls.length, cell, temporal);
+  return { nombre: "panel_outbox", params: [], results: [], locales, cuerpo: [...empty, ...walkIndicators, ...walkControls, ...walkState] };
 }
 
 /** One panel object into the outbox as `index`, when the count `changes` leaves differs from the one its word `seenAt` holds. */

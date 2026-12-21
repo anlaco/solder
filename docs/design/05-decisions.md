@@ -72,6 +72,9 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [140](#dt-140) | An OVI written as text will be saved as `.tovi`; `.sdt` is released and `.ovt` kept for OVI templates; the language itself is not decided | Accepted · nothing reads `.tovi` yet |
 | [141](#dt-141) | The error dialogs are computed inside the module; one import, `io.dialog_request`, asks the host to show one; the error texts have one source | Accepted · built 2026-12-21 |
 | [142](#dt-142) | A file function's requests: `io.file_request` for the disk, answered in Rust on wasmtime; `io.file_dialog_request` for the user | Accepted · built 2026-12-21 |
+| [143](#dt-143) | The Property Node runs inside the module: a panel object's properties are state in the Run's memory, with no import; a VISA session's go over `io.visa_request`; `io.panel_draw` is removed | Built 2026-12-21 · not yet reviewed by the developer |
+| [144](#dt-144) | The Call Library Function Node is computed inside the module; one import, `io.library_request`, carries an encoded call to one executor in Rust for both engines | Accepted (DT-134, amendment of 2026-12-21, 1–2) · built 2026-12-21 |
+| [145](#dt-145) | The Application Builder's basics: a folder with three processes in Rust (Run, screen, libraries) around the same WebAssembly module; the system's web engine draws the panel; the editor uses the same Rust host on wasmtime | Accepted 2026-12-21 · not built |
 
 ## The 34 Red decisions
 
@@ -3324,6 +3327,7 @@ editor, as LabVIEW's UI thread does.**
 - **Status:** Accepted on 2026-10-30 by the developer ("as close to LabVIEW as possible"; control references in this
   same step; the error source as LabVIEW's; Value waits for the drawing, as LabVIEW). It is step 4 of
   [DT-064](#dt-064)'s amendment of 2026-10-26 and brings what [DT-070](#dt-070) §7 waits for.
+- **Amended by** [DT-143](#dt-143) (2026-12-21): the rows of §5–6 run inside the module; no editor and no host answers them.
 - **Why:** measured on 2026-10-30 and 2026-10-26: `labview-captures/reports/2026-10-30-panel-property-node.md`
   (menus, look), `2026-10-30-panel-property-node-behavior.md` (run time), `2026-10-26-visa-property-node.md` and
   `-behavior.md` (Instr). Every property's name, short name and direction is in
@@ -3861,6 +3865,7 @@ Function Node and an add-ons folder, both native. DAQ waits for them and becomes
 - **Status:** Accepted on 2026-11-06 by the developer, as proposed the same day after measuring the node
   (`labview-captures/reports/2026-11-06-clfn.md`, `2026-11-06-clfn-run.md`). It is the first of [DT-079](#dt-079) §3's
   two doors.
+- **Amended by** [DT-144](#dt-144) (2026-12-21): computed inside the module, the call made by one executor in Rust.
 - **Why:** LabVIEW's libraries wrap compiled code through this node (`Mean (DBL).vi` over `lvanlys.*`, DAQmx over
   `nicaiu.dll`). Solder compiles to WebAssembly ([DT-039](#dt-039)) and already runs native code in a separate I/O
   process ([DT-065](#dt-065)): a native library goes there, which also keeps a fault in it from closing Solder; code
@@ -5298,6 +5303,8 @@ Defer Decision, and, after 0.14, breaking its callers when its connector changes
 wasmtime and is at the same time a web server and a desktop application. Its interface is the same HTML/CSS/JS
 front panel the editor draws, shown in its own window and reachable from any browser with a URL and a key.**
 
+- **Amended by** [DT-145](#dt-145) (2026-12-21): the first version is a folder with three processes and no web server; the
+  system's web engine draws the window.
 - **Status:** Accepted on 2026-11-20 by the developer as the end result to aim at · **not built**. It is written down
   now so that what is built before it does not close the way; the details are decided when the Application Builder is
   built, and much of it will probably be options of its build specifications ("es probable que todo esto vaya como
@@ -6812,6 +6819,8 @@ pixels waits for a viewer, and with a time limit.**
   window); §5 on 2026-12-09 (the inbox, checked by the module, and Disabled in the record: amendment of 2026-12-09
   below). Amends [DT-072](#dt-072) §6 and
   [DT-126](#dt-126) §6.
+- **Carried on by** [DT-143](#dt-143) (2026-12-21): the properties are in the module's memory too, `io.panel_draw` is gone, and
+  `core/runtime/panel-model.mjs` with it.
 - **Why:** measured on 2026-12-09 (labview-captures/reports/2026-12-09-value-writes-editor.md): once the window
   answered a Value write's draw without waiting a frame (commit `91a1136`), 10 000 writes still took 16–18 s in the
   editor on wasmtime (8–9 s on V8) against ≈ 3.2 s in LabVIEW, because each write is a round trip through three
@@ -7229,6 +7238,7 @@ one in use falls out of support. Because Solder's users include defence installa
 offline, the editor never relies on its Chromium being recent: it shows only its own pages, and what goes to the field
 is the Solder Runtime (DT-103), whose OVIs run in wasmtime, not in a browser.**
 
+- **Amended by** [DT-145](#dt-145) §4 (2026-12-21): the open point of §4 is closed, with the system's web engine.
 - **Status:** Accepted on 2026-12-15 by the developer ("si dale"), to the main session's proposal, with the remark that
   Solder works in the defence sector, where it is likely not to be updated often, "es la razón de que appbuilder no
   funcione con chromium en un futuro". Amends [DT-037](#dt-037) (Electron is the editor's shell) with how its version
@@ -7301,6 +7311,7 @@ later a VI Server reference). Closing the Front Panel of a running top-level OVI
 takes it out of memory, as in LabVIEW; held by something else, it runs on with no window and File ▸ Open shows the same
 Run again. No Run is ever left without an owner.**
 
+- **Amended by** [DT-145](#dt-145) §3 (2026-12-21): the foreign library host comes with the first built application.
 - **Status:** Accepted on 2026-12-18 by the developer ("Me parece bien"), to the main session's proposal, with the
   instruction to find out how LabVIEW lets a user back to a running VI with no window and to copy it. The proposal said
   a session lives with no viewer, from a first measurement that a held reference had spoiled; the second measurement
@@ -7886,6 +7897,8 @@ something new ([DT-129](#dt-129)).**
   the developer put the bridges first ("primero quitamos los puentes"), after step 4.3 and before the events. Amends [DT-105](#dt-105)'s order (the Event Structure was phase 2,
   step 2, after phase 1), [DT-112](#dt-112) (the Application Builder's basics came right after phase 1) and the
   parking of §3b's Rust steps decided earlier the same day ("aparcamos el Rust, seguimos el orden de DT-105").
+- **Step 3 built** on 2026-12-21: [DT-141](#dt-141), [DT-142](#dt-142), [DT-143](#dt-143), [DT-144](#dt-144). Step 4 is [DT-145](#dt-145), which
+  brings step 6's foreign library host forward.
 - **Why:** an application of acquisition and control answers its user through events: an Event Structure that takes
   the panel's events and a queue that hands the work to another loop (producer/consumer, Core 2's pattern). Queues are
   done ([DT-130](#dt-130)); without events an interface is a polling loop. The Event Structure's wait is the same
@@ -8232,3 +8245,220 @@ window.**
 | Every file test gives the same on V8 and wasmtime | `test/core/file-io.test.mjs` and the file tests of `test/end-to-end` on both engines | Holds: 76 tests on both engines (2026-12-21) |
 | A Run's open files are closed at its end, Abort included | a test in `test/core/file-io.test.mjs` | Holds: both tests fail on wasmtime with the close taken out (2026-12-21) |
 | Read Lines' packed answer gives the array the editor gave | the Read Lines tests | Holds: the Read Lines tests on both engines (2026-12-21) |
+
+## DT-143
+
+**The Property Node runs inside the module. What it reads and writes of a control or an indicator is state in the Run's
+memory, so its rows need no import at all; the attributes of a VISA session are asked over the import VISA already
+has. `io.property_node` and `io.panel_draw` leave the host contract.**
+
+- **Status:** Built on 2026-12-21 by the main session, under the developer's word to do everything up to the App Builder
+  without stopping ("quiero que hagas todo de seguido del plan hasta poder hacer el appbuilder"). The design below was
+  **not shown to the developer before it was built**: it is theirs to review. Third of the imports an application needs
+  ([DT-136](#dt-136), amendment of 2026-12-21, step 3).
+- **Amends** [DT-072](#dt-072) §5–6 (who runs the rows) and carries [DT-127](#dt-127) §1–2 to its end: the panel's state
+  belongs to the Run, and a viewer gets the newest of each value, never every one.
+- **Why:** the node was 200 lines of JavaScript that walked the rows, gave the defaults, composed the errors and spoke
+  to VISA, over a model of the panel in JavaScript too. Answering the import in Rust would have kept that computing
+  twice ([DT-120](#dt-120) §1), and there was nothing to ask: since DT-127 the Run owns the panel's state, so a row is a
+  read or a write of memory. Rejected: a second copy of the panel's model in the Rust engine, called through the
+  import.
+
+### The decision
+
+1. **The panel's state is in the module's memory** (`core/compiler/panel-state.ts`): for each object a Property Node or
+   a control reference links, Visible, Label:Text, Position and Bounds, beside its record's Value and Disabled; for the
+   panel, which object has the Key Focus and whether a panel is open. The host writes it as each Run starts
+   (`core/runtime/panel-state.mjs`) from what the window hands it, Bounds included, which only the window can measure
+   and nothing a Run does changes.
+2. **The rows run in the runtime library** (`panel_property_node.rs`, `property_rows.rs`), at once and with no wait. A
+   refnum is an index in a table of the module; Not A Refnum and any other number are 1055.
+3. **What changed reaches the viewers through the panel's outbox** ([DT-126](#dt-126) §6), after the values, at each
+   pass over the panel: the newest value of each property that changed, in the order of the properties. A write of what
+   the object already shows is no change. Before, every write was a message, in the order written.
+4. **A VISA session's rows** (`instr_property_node.rs`) run as steps between requests over `io.visa_request`
+   ([DT-128](#dt-128)): the live session once, then one attribute at a time (requests 5 to 7). Both hosts answer them
+   from their session's attributes. Resource Name and Resource Class need no request.
+5. **`io.panel_draw` is removed.** No node has called it since DT-127; Synchronous Display and Get Panel Image will add
+   the wait they need when they are built. The capability "panel" goes with it: the panel is in the memory.
+6. **The contract's version is 6** (with [DT-144](#dt-144), the same day).
+
+### Verification
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| The rows behave as LabVIEW's, measured (errors, defaults, Ignore Errors, Key Focus, latches) | `test/core/property-node-run.test.mjs`, `property-node-value.test.mjs`, `control-reference-run.test.mjs` and the VISA tests | Holds on both engines (2026-12-21) |
+| A Run starts from the window's state, not from what the last one left in memory | a test of two Runs in `property-node-run.test.mjs` | Holds: fails with the label's start taken out |
+| Bounds is the size the window measured | the Position and Bounds test there; `test/editor/panel-changes.test.mjs` | Holds: fails with the width taken out |
+| A value of any numeric type goes through unchanged, at its edges | the ten scalar tests there | Holds |
+| Whether LabVIEW shows every one of several writes to a property in a row | — | **Unverified** |
+
+**Found on the way and fixed:** the editor handed a Run the value an indicator shows only when a Local Variable read it,
+so a Property Node reading an indicator's Value before anything wrote it got 0. The compiler already marked every
+indicator the diagram reads; the editor now follows that mark (`run-values.mjs`).
+
+## DT-144
+
+**The Call Library Function Node is computed inside the module. One import, `io.library_request(record)`, carries the
+call already encoded, and one executor in Rust makes it for both engines.**
+
+- **Status:** Accepted on 2026-12-21 as points 1 and 2 of [DT-134](#dt-134)'s amendment of that day ("how the foreign
+  library host is built"), with the in-process executor of [DT-136](#dt-136)'s; built the same day. This DT records what
+  building it settled. The library **host** (the isolation) is still to be built, after the Event Structure.
+
+### The decision
+
+1. **Inside the module** (`native/solder-library/src/library_call.rs`, and `library_layout.rs` for the bytes alone): the
+   error in, the path from the diagram, each parameter laid out as C expects, the encoded call, and the outputs from the
+   answer. An array's elements are copied as they are, since the memory keeps them as C does.
+2. **The message** (`native/solder-io/src/library_request.rs`) is the amendment's, with every answered value preceded by
+   its length and nothing answered for an argument by value.
+3. **One executor in the process**, shared by wasmtime's import (`native_library.rs`) and Node's addon
+   (`libraryRequest`, forwarded by `core/runtime/library-requests.mjs`): the same loaded libraries, handles, task records
+   and library UI thread.
+4. **The add-ons' library folders are the process'** (`setLibraryFolders`): the search of [DT-087](#dt-087)'s amendment
+   of 2026-11-13 §8 moved to Rust (`library.rs`, `locate`), since wasmtime's calls no longer pass through JavaScript. A
+   name found once is not looked for on the disk again.
+5. **A thread that has just made a call looks for the next one for 50 µs before it sleeps**, and a Run in UI thread call
+   goes straight to that thread, with no I/O thread between. DT-134 asked for this first if a target was missed; it was
+   (median 35 µs, and 65 µs on the UI thread).
+
+### Measured
+
+`scripts/bridge-targets.mjs`, wasmtime, optimized addon, the Linux machine of DT-134's measurements, 98 000 calls inside
+a Run (2026-12-21, a handful of runs, on a machine in normal use):
+
+| | Before (DT-134) | Now | Target |
+|---|---|---|---|
+| Median, any thread · UI thread | ≈ 200 µs (debug build) | 21–22 µs · 18–21 µs | ≤ 30 µs: **met** |
+| 99.9th percentile | 2.7 ms (the addon alone) | 68–151 µs | ≤ 250 µs: **met** |
+| Slowest | 8.5 ms (the addon alone) | 0.5–3.7 ms; 0 to 6 calls over 1 ms | none over 1 ms: **missed** |
+| 10 000 Value writes | 16–18 s (2026-12-09, before DT-127) | 21–24 ms | ≈ 3.2 s: **met** |
+
+**The missed one is JavaScript's garbage collector**, on the thread that still drives a Run's turns: in the run traced with
+`--trace-gc` the four calls over a millisecond match four marks of V8's collector, by their number and spacing. They fall
+on whichever measurement runs first. No bridge is left to remove
+there: they should go with the Run driver in Rust of the Runtime ([DT-145](#dt-145)), which is **unverified** until it
+exists. On V8, which has no target, the median is 48 µs.
+
+### Verification
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Numbers, the four string formats, arrays, handles, null handles and tasks go and come back as before | the node's tests, `call-library-handles-run.test.mjs`, the DAQ plugin's and tasks' tests, unchanged but for the ones that looked at the compiler's metadata | Holds on both engines (2026-12-21) |
+| The layouts of a string's and an array's block, padding, short and absurd blocks | the Rust tests of `library_layout.rs`, which replace `call-library-handles.test.mjs` | Holds |
+| An empty path calls nothing | the path tests of `call-library-run.test.mjs` | Holds: they fail with the check taken out |
+| A message cut anywhere is refused, never read past its end | the Rust tests of `library_request.rs` | Holds |
+| A fault in a library's code is error 1097 | the test with an I/O process that ends | Holds on V8 in the editor's process layout; **on wasmtime a fault ends the process**, as before, until the host |
+| The same on Windows, and the ≤ 60 µs target there | — | **Unverified**: the Windows addon is not rebuilt |
+
+## DT-145
+
+**The Application Builder's basics (phase 1b): an OVI becomes a folder with an application that runs with no Solder
+editor, Node or Electron installed. The OVI and its runtime stay in WebAssembly; around them, three processes of ours in
+Rust: the one that runs the module on wasmtime, the screen, and the one that loads other makers' libraries.**
+
+- **Status:** Accepted on 2026-12-21 by the developer, choice by choice, after a discussion of the same day: the
+  screen, the processes and the folder chosen among options; the behavior at closing and after a failure, LabVIEW's; the
+  editor on the same Rust host with wasmtime ("sí, apruebo, déjalo escrito en el DT-145"). **Nothing of it is built.**
+  When the module becomes native code is left open (§5). The whole first version is wanted, not a part ("quiero el
+  appbuilder version uno completo").
+- **Amends** [DT-103](#dt-103) §1 and §4 (one executable that is server and window at once becomes a folder with three
+  processes; the web server stays for later), [DT-133](#dt-133) §4 (its open point: the window is the system's web
+  engine), [DT-134](#dt-134) and [DT-136](#dt-136) (the libraries' process comes with the first application, not after
+  the Event Structure). Makes [DT-112](#dt-112) §1 concrete and applies [DT-126](#dt-126) §3 and §6.
+- **Why:** the application is the main software of a test bench: it runs for days, on machines with no network, for
+  10 to 20 years, and its security office asks what is inside and who patches it. The developer's worry about Chromium
+  is its security and its patches. Asked on 2026-12-21, with the same neutral brief: five studies by Claude subagents
+  with no context, and GLM 5.3 and Mistral Large 4 (`.claude/mistral/runs/2026-12-21-arch-app-builder-*`, two rounds;
+  local). GLM first chose a native screen (Slint) and withdrew it. All ended in the shape below; it is agreement among
+  models, not evidence.
+
+### The decision
+
+1. **What runs is WebAssembly, the same module everywhere.** The diagram, the runtime library, the scheduler and the
+   panel's state are inside it ([DT-120](#dt-120), [DT-126](#dt-126) §6). Outside is only a **host**, as small as it can
+   be: it makes the memory, starts the threads, answers the imports and carries bytes. There is one per world, as DT-126
+   §3 says: JavaScript for the browser's engine, kept for good for the web applications; Rust for wasmtime.
+2. **The host does not open the panel's messages.** The Rust host hands the outbox's block to the screen as the module
+   wrote it, and the screen reads it with the JavaScript that a web application will use (`panel-outbox-reader.mjs`), so
+   that reading is written once. What the operator does goes back the same way, to the inbox the module checks
+   ([DT-127](#dt-127) §5).
+3. **Three processes**, one application to whoever uses it:
+
+   | Process | Holds | When it fails |
+   |---|---|---|
+   | Run | wasmtime, the module, our own I/O in Rust (VISA, files) | the application ends, as a LabVIEW application would |
+   | Screen | the panel, the error and file dialogs | it is opened again and is given the whole state; the Run goes on |
+   | Libraries | the `.dll`/`.so` a Call Library Function Node names | the call is error 1097; the Run goes on |
+
+   The libraries' process is DT-134's foreign library host (amendment of 2026-12-21), brought forward: measured on Linux,
+   a call there costs what one in another thread does (17–23 µs against 18–21).
+4. **The screen is the system's web engine**, showing the editor's own panel ([DT-103](#dt-103) §3): WebView2 on Windows,
+   WebKitGTK on Linux. Microsoft and the distribution patch it, not Solder; on a machine with no network the customer's
+   IT brings the updates in (WebView2 has an offline installer). Only the application's own files, no network, no
+   navigation, no developer tools, a strict Content Security Policy, and a value never becomes HTML. The messages carry
+   data and never HTML, so that a native screen could take its place if a customer forbids web engines.
+   Rejected: Chromium packed inside (its patches would be ours; a CEF long-term branch lives about 9 months), and a
+   native screen now (months, and a second panel to keep equal for ever, since the editor and the web applications draw
+   HTML).
+   On Linux: Ubuntu 24.04 and 26.04 first. Red Hat Enterprise Linux 10 no longer has WebKitGTK.
+5. **Open: when the module becomes native code**, at Build or as the application opens. wasmtime never interprets: it
+   compiles the module before running it, with the sandbox in the code it makes. Measured on 2026-12-21 (wasmtime 48.0.12,
+   optimized, Linux): Oven Controller 0.18 s; 500 additions in a chain 2.9 s; 2000 in 40 branches, stopped after 20 s; one
+   already compiled loads in 0.3 to 3 ms. The time grows much faster than the diagram, which slows Run in the editor on
+   wasmtime too: the cause is found and fixed first, and then this is decided. Compiled code kept in a file cannot be
+   checked by wasmtime when it is loaded, so it would have to be protected as the executable is. **Whatever is decided, the
+   folder carries the `.wasm`**, so that the engine of an old application can be patched without its project.
+6. **What is delivered is a folder**: our executables, the module, the panel, the libraries, and a manifest with its
+   version, the hash of each file and the components inside. The parts can be signed, inspected and replaced one by one.
+   An installer around it comes later.
+7. **What the application does when its window is closed, or when it is opened after a failure, is what LabVIEW's does.**
+   It is not for the language to invent it: a program that wants to ask first, to resume or to keep a log does it in its
+   diagram. Measured so far, in LabVIEW's development environment only: closing the Front Panel of a running top-level VI
+   aborts it ([DT-134](#dt-134)). **To be measured before it is built: a built LabVIEW application**, closed while it
+   runs, and opened again after it was killed. Asking before closing is the Event Structure's (Panel Close?).
+   Proposed on the way and withdrawn: a question at closing, a notice after a failure and an automatic log of the test.
+8. **The editor runs its OVIs on the same Rust host when its engine is wasmtime**, and on the JavaScript host when it is
+   V8: what is tried in the editor is what is delivered, for the desktop as for the web. The same end-to-end programs run
+   on both, value by value ([DT-126](#dt-126) §9). It is done before the App Builder is released.
+9. **The builder**: `solder build` from the command line, and the *Application (EXE)* build specification in the project,
+   measured in LabVIEW first, with only the pages it needs and the others greyed (DT-035).
+
+**Not in this version:** the web server and remote viewers, web applications, the installer, shared and packed libraries,
+macOS, signing with a certificate of ours, dynamic loading of OVIs.
+
+### Order
+
+1. Find why wasmtime takes so long to compile large diagrams, fix it, and decide §5.
+2. A short trial of the window, on Windows and Ubuntu: a real panel, a live chart, hostile texts, the screen killed.
+   It is the least measured part, and may change §4.
+3. The Rust host drives a Run with no window.
+4. The screen in its own process, with controls and dialogs.
+5. The libraries' process.
+6. `solder build`, and the tool that patches the engine of a folder already delivered.
+7. The editor on the Rust host with wasmtime.
+8. Windows, whole.
+9. The build specification in the project.
+10. Each process killed in mid-Run, and 72 hours running.
+
+**The date:** the developer asked for it before 2026-12-31. Whether all of it fits is not known; a date is given after
+steps 1 and 2. If it does not fit, step 9 is what waits, not the separation into processes.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| The Rust host gives what the JavaScript host gives | the end-to-end programs on both, value by value | Not built |
+| The Run goes on when the screen dies, and the new screen shows the whole state | a test that kills it in mid-Run | Not built |
+| A library that faults is error 1097 and the Run goes on | a test with a library that faults | Not built |
+| No text becomes HTML in the application's panel | hostile texts in every control and indicator, and a check of the panel's sources | Not built |
+| A folder built with an old engine runs after its engine is patched | a kept folder, patched by the tool | Not built |
+| An application runs with nothing of Solder installed | a clean Ubuntu and a clean Windows, with no network | Not built |
+| It closes and opens again as a LabVIEW application does | measured in LabVIEW, then a test | **Unverified** |
+| Defence customers accept WebView2 | asked of a customer | **Unverified**; a refusal brings the native screen of §4 |
+| A call to the libraries' process on Windows costs ≤ 60 µs | `scripts/bridge-targets.mjs` there | **Unverified** |
+
+**Sources** (2026-12-21): [WebView2's distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
+and [CEF's branches](https://chromiumembedded.github.io/cef/branches_and_building), and
+[Red Hat's bug on WebKitGTK in EL10](https://bugzilla.redhat.com/show_bug.cgi?id=2309509).

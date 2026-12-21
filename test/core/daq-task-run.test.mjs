@@ -16,8 +16,8 @@ import { DAQ_TASK, daqName } from "../../core/model/daq-name.ts";
 import { conversion, inMemory, nombre } from "../../core/model/types.ts";
 import { SOLDER_VERSION } from "./daq-plugin-harness.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { addonLibraryLocator, loadInstalledAddons } from "../../editor/electron/installed-addons.mjs";
-import { loadSolderIo, withLibraryLocator } from "../../native/solder-io-node/solder-io.mjs";
+import { loadInstalledAddons } from "../../editor/electron/installed-addons.mjs";
+import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 const INVALID_TASK = -200088;
@@ -132,11 +132,13 @@ test("a node naming NI's nilvaiu.* loads the DAQ add-on's copy by its full path"
     for (const part of ["daq", platformPart]) cpSync(path.resolve("addons", part), path.join(addonsFolder, part), { recursive: true });
     cpSync(library, path.join(addonsFolder, platformPart, "1", "resource", LIBRARY_FILE));
     const { libraryFolders } = loadInstalledAddons({ oviLibRoot: path.resolve("ovi.lib"), nodePlatform: process.platform, architecture: process.arch, homeDirectory: tmpdir(), environment: {}, solderVersion: SOLDER_VERSION, folders: [addonsFolder] });
-    const shown = await run(createStartDestroy(namingNi), withLibraryLocator(loadSolderIo(), addonLibraryLocator(libraryFolders)));
+    loadSolderIo().setLibraryFolders(libraryFolders);
+    const shown = await run(createStartDestroy(namingNi));
     assert.equal(shown.created, 0);
     assert.equal(shown.started, TASK_HAS_NO_CHANNELS);
     assert.equal(shown.destroyed, 0);
   } finally {
+    loadSolderIo().setLibraryFolders([]);
     // Windows keeps a loaded library's file locked until the process ends, so there the folder stays behind.
     try {
       rmSync(addonsFolder, { recursive: true, force: true });
@@ -168,8 +170,6 @@ test("a task wire into a String Handle parameter passes the task's name, as LabV
     b.wire("copy.return", "copied.value");
     b.wire("copy.arg-6-out", "copyText.value");
   });
-  const compiled = compilar(vi.g, CAT);
-  assert.equal(compiled.callLibraries.find((entry) => entry.parameters[3].type === "string" && entry.parameters[3].task), undefined, "taskToCopy is a string");
   const shown = await run(vi);
   // Solder's library does not copy tasks yet (DT-087 §4: -1, "not built in Solder yet"): it saw a name.
   assert.equal(shown.copied, -1);

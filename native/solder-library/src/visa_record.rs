@@ -35,6 +35,13 @@ pub enum Request {
     /// Close the resource's session: the status (a warning when it is not open). The resource is the node's input,
     /// which the host only reads.
     Close = 4,
+    /// The resource's live session, opened from its name when it has none: the status; the session into the resource.
+    /// The Property Node asks it once, before its rows (instr_property_node.rs).
+    Session = 5,
+    /// Read the attribute numbered `data` of the resource's session: the status and its value as the count.
+    GetAttribute = 6,
+    /// Write `number` to the attribute numbered `data` of the resource's session: the status.
+    SetAttribute = 7,
 }
 
 /// What a step answers its clump: done, or a request waits in the record.
@@ -73,7 +80,11 @@ impl Record {
     pub fn set_number(self, number: u32) {
         self.set(NUMBER, number)
     }
-    /// The cell of the string the request writes, or the host reads into.
+    /// Changes the kept input `index`.
+    pub fn keep_input(self, index: usize, value: u32) {
+        self.set(INPUTS + 4 * index, value);
+    }
+    /// The cell of the string the request writes, or the host reads into; for an attribute's requests, its number.
     pub fn set_data(self, cell: u32) {
         self.set(DATA, cell)
     }

@@ -13,7 +13,6 @@ import { CAT, buildOVI } from "../helpers.mjs";
 
 const ENGINES = ["v8", "wasmtime"];
 /** A write that never asks for the drawing would leave the test waiting for ever: it fails instead. */
-const DRAW_TIMEOUT_MS = 10_000;
 const pool = createNodePool(2);
 after(() => pool.close());
 
@@ -42,13 +41,13 @@ function compiled(ovi) {
   return result;
 }
 
-test("a node of Value rows is not handed to the host, and a node with another property is", () => {
-  assert.deepEqual(compiled(writeThenRead()).propertyNodes, []);
+test("a node of Value rows reaches the record itself, and a node with another property links the panel's state", () => {
+  assert.deepEqual(compiled(writeThenRead()).panelObjects, []);
   const withVisible = valueOVI({ rows: [{ property: "Value", write: true }, { property: "Visible" }] }, (b) => {
     b.node("seven", "const", { value: 7, type: "i32" });
     b.wire("seven.result", "node.row-0");
   });
-  assert.equal(compiled(withVisible).propertyNodes.length, 1);
+  assert.equal(compiled(withVisible).panelObjects.length, 1);
 });
 
 for (const engine of ENGINES) {
@@ -69,17 +68,14 @@ for (const engine of ENGINES) {
     assert.deepEqual(told, [], "the control was not written");
   });
 
-  test(`${engine}: a Value write on a pool thread never waits for a viewer, even one that never answers (DT-127 §3)`, { timeout: DRAW_TIMEOUT_MS }, async () => {
+  test(`${engine}: a Value write on a pool thread is shown, and a read after it gives what was written (DT-127 §3)`, async () => {
     const ovi = writeThenRead();
     const shown = [];
-    let drawsAsked = 0;
     const written = await ejecutar(compiled(ovi), {}, {
       engine,
       poolPorts: pool.connect(),
       alEscribir: (node, value) => node === ovi.id.target && shown.push(value),
-      alDibujar: () => (drawsAsked++, new Promise(() => {})),
     });
-    assert.equal(drawsAsked, 0, "no viewer was waited for");
     assert.equal(written[ovi.id.readBack], 7, "a read after the write gives what was written");
     assert.deepEqual(shown, [7], "and the viewer was shown it");
   });

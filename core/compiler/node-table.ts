@@ -168,7 +168,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   // A node of Value rows alone is computed inside the module (DT-126 §6); any other is run by the host row by row.
   "property-node": (e) => propertyNodeValueInside(e) ?? propertyNode(e),
   "call-library": (e) => callLibrary(e),
-  // A control reference is the refnum the host knows its control by (DT-072 §2).
+  // A control reference is the refnum its control's state is found by (DT-072 §2).
   "control-reference": (e) => [i32Const(e.registerControlReference(e.nodo.config?.link))],
   // This OVI or This Application: a fixed refnum of its class, never Not A Refnum (DT-090).
   "vi-server-reference": (e) => {

@@ -10,9 +10,10 @@
 // fileRead(refnum, count, convertEol) → { text, error }, fileReadLine(refnum, convertEol) → { text, error },
 // fileReadLines(refnum, count) → { lines, error }, fileSize(refnum) → { size, error }, fileMoveToEnd(refnum) → error,
 // fileDelete(name, entireHierarchy) → error, and, at once,
-// fileName(refnum). callLibrary({ library, function, returnKind, arguments: [{ kind, bytes }], uiThread }) →
-// { status, returned, arguments } calls a native library for the Call Library Function Node (DT-080). The memory
-// bridge next to the addon is installed as it loads (DT-088 §4).
+// fileName(refnum). libraryRequest(message) → the answer's message calls a native library for the Call Library Function
+// Node (DT-080, DT-144; native/solder-io/src/library_request.rs), and setLibraryFolders(folders) says, for the whole
+// process, where the libraries the add-ons bring are looked for first (DT-087). The memory bridge next to the addon is
+// installed as it loads (DT-088 §4).
 
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -69,11 +70,9 @@ export function loadSolderIo() {
     sessionNamed: addon.sessionNamed ?? (() => 0),
     fileWrite: (refnum, bytes, convertEol) => addon.fileWrite(refnum, asBuffer(bytes), convertEol),
     fileWriteLines: (refnum, lines, convertEol) => addon.fileWriteLines(refnum, lines.map(asBuffer), convertEol),
-    callLibrary: async (request) => {
-      const arguments_ = request.arguments.map((argument) => ({ kind: argument.kind, bytes: asBuffer(argument.bytes) }));
-      const answer = await addon.callLibrary({ ...request, arguments: arguments_ });
-      const asBytes = (buffer) => new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength).slice();
-      return { status: answer.status, returned: asBytes(answer.returned), arguments: answer.arguments.map(asBytes) };
+    libraryRequest: async (message) => {
+      const answer = await addon.libraryRequest(asBuffer(message));
+      return new Uint8Array(answer.buffer, answer.byteOffset, answer.byteLength).slice();
     },
     // The store of globals (DT-116): its bytes as a Uint8Array, which a message port carries.
     globalRead: (slot) => {
@@ -85,15 +84,6 @@ export function loadSolderIo() {
   };
   return solderIo;
 }
-
-/**
- * Solder's I/O whose Call Library Function Node loads a library by the name `locateLibrary(name)` gives: the add-ons'
- * copy by its full path (DT-087, amendment of 2026-11-13 §8; `editor/electron/installed-addons.mjs`).
- */
-export const withLibraryLocator = (io, locateLibrary) => ({
-  ...io,
-  callLibrary: (request) => io.callLibrary({ ...request, library: locateLibrary(request.library) }),
-});
 
 /** The addon itself, for the engine (DT-114): wasmtime and its memories, beside Solder's I/O in the same file. */
 export const loadEngineAddon = () => createRequire(import.meta.url)(ADDON_PATH);

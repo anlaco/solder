@@ -14,8 +14,8 @@ import * as Gr from "../../core/model/graph.ts";
 import { leer } from "../../core/model/ovi-format.ts";
 import { ERROR } from "../../core/model/types.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { addonLibraryLocator, loadInstalledAddons } from "../../editor/electron/installed-addons.mjs";
-import { loadSolderIo, withLibraryLocator } from "../../native/solder-io-node/solder-io.mjs";
+import { loadInstalledAddons } from "../../editor/electron/installed-addons.mjs";
+import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { CAT } from "../helpers.mjs";
 
 /** The version this tree is: the real add-on is loaded as the Solder of this tree would load it, whatever its MinimumSupportedSolderVersion. */
@@ -48,7 +48,8 @@ export function installAddonForTheseTests() {
     for (const part of ["daq", PLATFORM_PART]) cpSync(path.resolve("addons", part), path.join(addonsFolder, part), { recursive: true });
     cpSync(path.resolve("target/debug", LIBRARY_FILE), path.join(addonsFolder, PLATFORM_PART, "1", "resource", LIBRARY_FILE));
     const { libraryFolders } = loadInstalledAddons({ oviLibRoot: path.resolve("ovi.lib"), nodePlatform: process.platform, architecture: process.arch, homeDirectory: tmpdir(), environment: {}, solderVersion: SOLDER_VERSION, folders: [addonsFolder] });
-    io = withLibraryLocator(loadSolderIo(), addonLibraryLocator(libraryFolders));
+    io = loadSolderIo();
+    io.setLibraryFolders(libraryFolders);
   });
   after(() => {
     // Windows keeps a loaded library's file locked until the process ends, so there the folder stays behind.

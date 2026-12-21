@@ -29,7 +29,7 @@ async function run(vi) {
   assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
   const byId = Object.fromEntries(Object.entries(vi.id).map(([name, nodeId]) => [nodeId, name]));
   const written = await ejecutar(compiled, {}, { io: loadSolderIo() });
-  return { compiled, shown: Object.fromEntries(Object.entries(written).map(([nodeId, value]) => [byId[nodeId], value])) };
+  return { shown: Object.fromEntries(Object.entries(written).map(([nodeId, value]) => [byId[nodeId], value])) };
 }
 
 test("a VI Server Reference is placed as This OVI, and each class's wire is named as LabVIEW's Context Help names it", () => {
@@ -78,11 +78,35 @@ test("into an Adapt to Type parameter, the library gets the address of the refnu
     for (const index of [2, 3, 5, 6]) b.wire("nothing.result", `create.arg-${index}-in`);
     b.wire("create.return", "created.value");
   });
-  const { compiled, shown } = await run(vi);
-  assert.deepEqual(
-    (({ type, dataType, pass }) => ({ type, dataType, pass }))(compiled.callLibraries[0].parameters[0]),
-    { type: "numeric", dataType: "u32", pass: "pointer" },
-  );
+  const { shown } = await run(vi);
   assert.equal(shown.created, 0, "the library took the call");
   assert.notEqual(refnumOfClass(THIS_APPLICATION_TYPE.refnum), 0);
+});
+
+test("the 4 bytes at that address are the refnum's own", { skip: process.platform !== "linux" }, async () => {
+  // memcpy copies them into a number passed by pointer: This Application's refnum has to come out.
+  const copyRefnum = {
+    ...defaultCallLibraryConfig(),
+    thread: "any",
+    library: "libc.so.6",
+    function: "memcpy",
+    "return-type": { type: "void" },
+    parameters: [
+      { name: "copy", type: "numeric", "data-type": "u32", pass: "pointer" },
+      { name: "reference", type: "adapt-to-type", "data-format": "handles-by-value" },
+      { name: "bytes", type: "numeric", "data-type": "uptr", pass: "value" },
+    ],
+  };
+  const vi = buildOVI(CAT, (b) => {
+    b.node("application", OVI_SERVER_REFERENCE, { type: THIS_APPLICATION_TYPE });
+    b.node("zero", "const", { value: 0, type: "u32" });
+    b.node("four", "const", { value: 4, type: "u64" });
+    b.node("copy", "call-library", copyRefnum);
+    b.node("copied", "indicator", { type: "u32" });
+    b.wire("zero.result", "copy.arg-0-in");
+    b.wire("application.reference", "copy.arg-1-in");
+    b.wire("four.result", "copy.arg-2-in");
+    b.wire("copy.arg-0-out", "copied.value");
+  });
+  assert.equal((await run(vi)).shown.copied, refnumOfClass(THIS_APPLICATION_TYPE.refnum));
 });

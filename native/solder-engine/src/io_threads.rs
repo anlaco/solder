@@ -4,28 +4,36 @@
 //! [`IDLE_LIFETIME`] ends. A thread kept idle saves the cost of starting one for each of a loop's many operations.
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Condvar, LazyLock, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How long a thread with nothing to do waits for a job before it ends: long enough to serve a loop of operations
 /// without starting threads, short enough that a burst leaves none behind for long (a choice, not LabVIEW's).
 const IDLE_LIFETIME: Duration = Duration::from_secs(30);
 
-type Job = Box<dyn FnOnce() + Send>;
+/// How long a thread that has just finished a job looks for the next one before it sleeps: in a loop of short operations
+/// (a library call, an instrument on this computer) the next comes within it, and waking a thread that sleeps costs more
+/// than the operation (DT-134, "Targets for removing the bridges"; measured in DT-144).
+const SPIN: Duration = Duration::from_micros(50);
+
+pub type Job = Box<dyn FnOnce() + Send>;
 
 #[derive(Default)]
 struct Queue {
     jobs: VecDeque<Job>,
-    /// The threads waiting for a job now: every queued job has one of them, or a thread started for it.
+    /// The threads waiting for a job now, asleep or about to sleep: every queued job has one of them, or a thread started for it.
     idle: usize,
 }
 
 struct Pool {
     queue: Mutex<Queue>,
     job_queued: Condvar,
+    /// How many jobs are queued, for a thread that looks for one without the lock.
+    queued: AtomicUsize,
 }
 
-static POOL: LazyLock<Pool> = LazyLock::new(|| Pool { queue: Mutex::new(Queue::default()), job_queued: Condvar::new() });
+static POOL: LazyLock<Pool> = LazyLock::new(|| Pool { queue: Mutex::new(Queue::default()), job_queued: Condvar::new(), queued: AtomicUsize::new(0) });
 
 fn queue() -> MutexGuard<'static, Queue> {
     // A job runs outside the lock, so a panic never leaves the queue half changed.
@@ -33,9 +41,10 @@ fn queue() -> MutexGuard<'static, Queue> {
 }
 
 /// Runs `job` on a thread of the pool, at once: on an idle thread, or on one started for it.
-pub fn run(job: impl FnOnce() + Send + 'static) {
+pub fn run(job: Job) {
     let mut queue = queue();
-    queue.jobs.push_back(Box::new(job));
+    queue.jobs.push_back(job);
+    POOL.queued.store(queue.jobs.len(), Ordering::Release);
     if queue.idle >= queue.jobs.len() {
         POOL.job_queued.notify_one();
         return;
@@ -52,9 +61,10 @@ fn serve() {
     let mut queue = queue();
     loop {
         if let Some(job) = queue.jobs.pop_front() {
+            POOL.queued.store(queue.jobs.len(), Ordering::Release);
             drop(queue);
             job();
-            queue = self::queue();
+            queue = look_for_a_job();
             continue;
         }
         queue.idle += 1;
@@ -64,5 +74,54 @@ fn serve() {
         if wait.timed_out() && queue.jobs.is_empty() {
             return;
         }
+    }
+}
+
+/// The queue once it has a job, or after [`SPIN`] without one. The thread counts as idle meanwhile, so that [`run`]
+/// leaves it the job instead of starting another thread.
+fn look_for_a_job() -> MutexGuard<'static, Queue> {
+    queue().idle += 1;
+    let deadline = Instant::now() + SPIN;
+    while POOL.queued.load(Ordering::Acquire) == 0 && Instant::now() < deadline {
+        std::hint::spin_loop();
+    }
+    let mut queue = queue();
+    queue.idle -= 1;
+    queue
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::mpsc::channel;
+
+    use super::*;
+
+    #[test]
+    fn every_job_runs_whether_its_thread_looks_sleeps_or_is_new() {
+        let (done, finished) = channel();
+        for job in 0..2_000u64 {
+            let done = done.clone();
+            run(Box::new(move || done.send(job).unwrap()));
+            // Some jobs find a thread looking, some one about to sleep and some one asleep.
+            std::thread::sleep(Duration::from_micros(job % 80));
+        }
+        let mut jobs: Vec<u64> = (0..2_000).map(|_| finished.recv_timeout(Duration::from_secs(10)).expect("no job is left waiting")).collect();
+        jobs.sort_unstable();
+        assert_eq!(jobs, (0..2_000).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn jobs_that_wait_for_each_other_each_get_a_thread() {
+        const JOBS: usize = 16;
+        let all_there = std::sync::Arc::new(std::sync::Barrier::new(JOBS));
+        let (done, finished) = channel();
+        for _ in 0..JOBS {
+            let (all_there, done) = (all_there.clone(), done.clone());
+            run(Box::new(move || {
+                all_there.wait();
+                done.send(()).unwrap();
+            }));
+        }
+        (0..JOBS).for_each(|_| finished.recv_timeout(Duration::from_secs(10)).expect("no job waits for another's thread"));
     }
 }

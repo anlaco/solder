@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 use std::ffi::{CStr, c_char, c_void};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use libffi::middle::{Arg, Cif, CodePtr, Ret, Type};
@@ -145,7 +145,16 @@ impl LibraryError {
 /// loading takes the lock, so calls on several threads run at the same time (Run in any thread).
 #[derive(Default)]
 pub struct LibraryCaller {
-    libraries: Mutex<HashMap<String, Arc<Library>>>,
+    loaded: Mutex<Loaded>,
+}
+
+/// The libraries by the name the system loaded each with, and where the names with no folder are looked for first.
+#[derive(Default)]
+struct Loaded {
+    folders: Vec<PathBuf>,
+    /// The name each node's library name became, so that a call in a loop does not ask the disk.
+    located: HashMap<String, String>,
+    libraries: HashMap<String, Arc<Library>>,
 }
 
 /// An argument's storage while the call lasts: a number by value, or the address of its buffer.
@@ -214,6 +223,30 @@ pub fn platform_library_name(name: &str) -> String {
     }
 }
 
+/// The file names under which an add-on may bring the library `name`: on Linux and macOS also with the `lib` those systems'
+/// libraries carry; none for a path, which names its own file.
+fn addon_file_names(name: &str) -> Vec<String> {
+    if is_path(name) {
+        return Vec::new();
+    }
+    let file_name = platform_library_name(name);
+    if cfg!(windows) { vec![file_name] } else { vec![file_name.clone(), format!("lib{file_name}")] }
+}
+
+/// What the system is asked to load for `name`: the full path of the add-on's file when one of `folders` has it, the
+/// first found winning, so that a node naming NI's `nilvaiu.*` loads the DAQ add-on's (DT-087, amendment of 2026-11-13
+/// §8); otherwise the name for the system to search.
+fn locate(name: &str, folders: &[PathBuf]) -> String {
+    let file_names = addon_file_names(name);
+    let candidates = folders.iter().flat_map(|folder| file_names.iter().map(move |file_name| folder.join(file_name)));
+    match candidates.into_iter().find(|candidate| candidate.is_file()) {
+        // Windows' LoadLibrary asks for backslashes in a path.
+        Some(found) if cfg!(windows) => found.to_string_lossy().replace('/', "\\"),
+        Some(found) => found.to_string_lossy().into_owned(),
+        None => platform_library_name(name),
+    }
+}
+
 /// Whether the name is a path rather than a name the system searches for.
 fn is_path(name: &str) -> bool {
     name.contains('/') || name.contains('\\')
@@ -224,9 +257,21 @@ impl LibraryCaller {
         Self::default()
     }
 
-    fn library(&self, name: &str) -> Result<Arc<Library>, LibraryError> {
-        let name = platform_library_name(name);
-        let mut libraries = self.libraries.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    /// Looks for the libraries named with no folder in `folders` first, from the next call on; the ones already loaded
+    /// stay loaded.
+    pub fn set_folders(&self, folders: Vec<PathBuf>) {
+        let mut loaded = self.loaded.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        loaded.folders = folders;
+        loaded.located.clear();
+    }
+
+    fn library(&self, asked: &str) -> Result<Arc<Library>, LibraryError> {
+        let mut loaded = self.loaded.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Loaded { folders, located, libraries } = &mut *loaded;
+        if let Some(library) = located.get(asked).and_then(|name| libraries.get(name)) {
+            return Ok(Arc::clone(library));
+        }
+        let name = locate(asked, folders);
         if !libraries.contains_key(&name) {
             if is_path(&name) {
                 let path = Path::new(&name);
@@ -238,7 +283,9 @@ impl LibraryCaller {
             let library = unsafe { Library::new(&name) }.map_err(|_| if is_path(&name) { LibraryError::NotALibrary } else { LibraryError::NotFound })?;
             libraries.insert(name.clone(), Arc::new(library));
         }
-        Ok(Arc::clone(&libraries[&name]))
+        let library = Arc::clone(&libraries[&name]);
+        located.insert(asked.to_string(), name);
+        Ok(library)
     }
 
     /// Makes the call. The buffers are the caller's to size: a function that writes past one writes past it,
@@ -375,6 +422,22 @@ mod tests {
     fn the_wildcard_names_the_platforms_file() {
         assert_eq!(platform_library_name("lvanlys.*"), format!("lvanlys.{PLATFORM_EXTENSION}"));
         assert_eq!(platform_library_name("kernel32.dll"), "kernel32.dll");
+    }
+
+    #[test]
+    fn an_addons_library_is_found_in_its_folder_first() {
+        let folder = std::env::temp_dir().join(format!("solder-library-folders-{}", std::process::id()));
+        let (first, second) = (folder.join("first"), folder.join("second"));
+        [&first, &second].into_iter().for_each(|created| std::fs::create_dir_all(created).unwrap());
+        let file_name = if cfg!(windows) { "driver.dll".to_string() } else { format!("libdriver.{PLATFORM_EXTENSION}") };
+        std::fs::write(second.join(&file_name), b"").unwrap();
+        let folders = [first.clone(), second.clone()];
+        assert_eq!(locate("driver.*", &folders), second.join(&file_name).to_string_lossy());
+        assert_eq!(locate("other.*", &folders), format!("other.{PLATFORM_EXTENSION}"), "the system searches for it");
+        assert_eq!(locate("/x/driver.so", &folders), "/x/driver.so", "a path names its own file");
+        std::fs::write(first.join(&file_name), b"").unwrap();
+        assert_eq!(locate("driver.*", &folders), first.join(&file_name).to_string_lossy(), "the first folder wins");
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

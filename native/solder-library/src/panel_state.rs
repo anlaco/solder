@@ -1,0 +1,175 @@
+//! The panel's state in the Run's memory (DT-143), laid out by core/compiler/panel-state.ts: the panel's block, reached
+//! through the scheduler's header, and one block for each control or indicator a Property Node or a control reference
+//! links. Its Value and its Disabled are in the object's record (core/compiler/panel-memory.ts).
+
+#[link(wasm_import_module = "env")]
+unsafe extern "C" {
+    fn lock(address: u32);
+    fn unlock(address: u32);
+    fn read_lock(address: u32);
+    fn read_unlock(address: u32);
+    fn write_lock(address: u32);
+    fn write_unlock(address: u32);
+    fn load_panel_scalar(record: u32, is_64: u32) -> i64;
+    fn store_panel_scalar(record: u32, bits: i64, is_64: u32);
+    fn count_panel_write(record: u32);
+}
+
+/// `SCHEDULER + HEADER.panelState` (core/compiler/scheduler-layout.ts): the panel's block, 0 when nothing is linked.
+const PANEL_STATE_ADDRESS: usize = 144 + 156;
+
+// `PANEL_STATE`.
+const LOCK: u32 = 0;
+const PANEL_OPEN: u32 = 4;
+const KEY_FOCUS: u32 = 8;
+const REFERENCE_COUNT: u32 = 12;
+const REFERENCES: u32 = 16;
+// `PANEL_OBJECT`.
+const RECORD: u32 = 0;
+const FLAGS: u32 = 4;
+const VALUE_STORAGE: u32 = 8;
+const CHANGED: u32 = 12;
+pub const VISIBLE: u32 = 16;
+pub const LABEL: u32 = 20;
+pub const LEFT: u32 = 24;
+pub const TOP: u32 = 28;
+pub const WIDTH: u32 = 32;
+pub const HEIGHT: u32 = 36;
+const FLAG_LATCH: u32 = 1;
+// `PANEL_RECORD` (core/compiler/panel-memory.ts).
+const RECORD_LOCK: u32 = 0;
+const RECORD_DISABLED: u32 = 24;
+const RECORD_VALUE: u32 = 32;
+
+fn word(address: u32) -> u32 {
+    unsafe { *(address as usize as *const u32) }
+}
+fn set_word(address: u32, value: u32) {
+    unsafe { *(address as usize as *mut u32) = value }
+}
+fn panel() -> u32 {
+    word(PANEL_STATE_ADDRESS as u32)
+}
+
+/// How a record holds its Value: `VALUE_STORAGE` of core/compiler/panel-state.ts.
+#[derive(Clone, Copy, PartialEq)]
+pub enum ValueStorage {
+    F64,
+    F32,
+    I32,
+    I64,
+    String,
+    /// A cluster's or an array's, which the compiler refuses in a Value row.
+    Other,
+}
+
+/// A linked control or indicator, by the address of its block.
+#[derive(Clone, Copy, PartialEq)]
+pub struct PanelObject(pub u32);
+
+impl PanelObject {
+    /// The object a control reference's refnum names: none for Not A Refnum or an unknown one.
+    pub fn of_refnum(refnum: u32) -> Option<PanelObject> {
+        let panel = panel();
+        if panel == 0 || refnum == 0 || refnum > word(panel + REFERENCE_COUNT) {
+            return None;
+        }
+        Some(PanelObject(word(word(panel + REFERENCES) + 4 * (refnum - 1))))
+    }
+
+    pub fn is_latch(self) -> bool {
+        word(self.0 + FLAGS) & FLAG_LATCH != 0
+    }
+    pub fn value_storage(self) -> ValueStorage {
+        match word(self.0 + VALUE_STORAGE) {
+            0 => ValueStorage::F64,
+            1 => ValueStorage::F32,
+            2 => ValueStorage::I32,
+            3 => ValueStorage::I64,
+            4 => ValueStorage::String,
+            _ => ValueStorage::Other,
+        }
+    }
+    fn record(self) -> u32 {
+        word(self.0 + RECORD)
+    }
+
+    /// The bits of a scalar Value, in one atomic load.
+    pub fn scalar(self, is_64: bool) -> i64 {
+        unsafe { load_panel_scalar(self.record(), u32::from(is_64)) }
+    }
+    /// Writes a scalar Value in one atomic store, and counts the write for the viewers.
+    pub fn set_scalar(self, bits: i64, is_64: bool) {
+        unsafe {
+            store_panel_scalar(self.record(), bits, u32::from(is_64));
+            count_panel_write(self.record());
+        }
+    }
+    /// Runs `read` on the cell of a string Value, which no one writes meanwhile.
+    pub fn read_string(self, read: impl FnOnce(u32)) {
+        let record = self.record();
+        unsafe { read_lock(record + RECORD_LOCK) };
+        read(record + RECORD_VALUE);
+        unsafe { read_unlock(record + RECORD_LOCK) };
+    }
+    /// Runs `write` on the cell of a string Value, which no one reads meanwhile, and counts the write.
+    pub fn write_string(self, write: impl FnOnce(u32)) {
+        let record = self.record();
+        unsafe { write_lock(record + RECORD_LOCK) };
+        write(record + RECORD_VALUE);
+        unsafe {
+            count_panel_write(record);
+            write_unlock(record + RECORD_LOCK);
+        }
+    }
+}
+
+/// The panel's state while its lock is held.
+pub struct LockedPanel(u32);
+
+/// Runs `operation` on the panel's state, under its lock.
+pub fn with_panel<T>(operation: impl FnOnce(&LockedPanel) -> T) -> T {
+    let panel = panel();
+    unsafe { lock(panel + LOCK) };
+    let result = operation(&LockedPanel(panel));
+    unsafe { unlock(panel + LOCK) };
+    result
+}
+
+impl LockedPanel {
+    pub fn get(&self, object: PanelObject, field: u32) -> u32 {
+        word(object.0 + field)
+    }
+    /// Writes a field; a write of what it already holds is no change, so a loop rewriting it tells the viewers nothing.
+    pub fn set(&self, object: PanelObject, field: u32, value: u32, property: u32) {
+        if self.get(object, field) != value {
+            set_word(object.0 + field, value);
+            self.note_change(object, property);
+        }
+    }
+    pub fn disabled(&self, object: PanelObject) -> u32 {
+        word(object.record() + RECORD_DISABLED)
+    }
+    pub fn set_disabled(&self, object: PanelObject, value: u32, property: u32) {
+        if self.disabled(object) != value {
+            set_word(object.record() + RECORD_DISABLED, value);
+            self.note_change(object, property);
+        }
+    }
+    /// Key Focus reads TRUE only while a window shows the panel (measured, 2026-10-30-panel-property-node-behavior.md).
+    pub fn has_key_focus(&self, object: PanelObject) -> bool {
+        word(self.0 + PANEL_OPEN) != 0 && word(self.0 + KEY_FOCUS) == object.0
+    }
+    /// Writing FALSE to the object that has the focus takes it away; to any other one, nothing (unverified).
+    pub fn set_key_focus(&self, object: PanelObject, focus: bool, property: u32) {
+        let has = word(self.0 + KEY_FOCUS) == object.0;
+        if has != focus {
+            set_word(self.0 + KEY_FOCUS, if focus { object.0 } else { 0 });
+            self.note_change(object, property);
+        }
+    }
+    /// The outbox reports `property` of `object` at its next walk (core/compiler/panel-state.ts).
+    pub fn note_change(&self, object: PanelObject, property: u32) {
+        set_word(object.0 + CHANGED, word(object.0 + CHANGED) | 1 << property);
+    }
+}

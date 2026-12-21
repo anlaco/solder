@@ -8,7 +8,6 @@ import { after, test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
-import { INVALID_REFNUM_ERROR, LATCH_VALUE_READ_ERROR } from "../../core/runtime/property-node.mjs";
 import { ERROR } from "../../core/model/types.ts";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 import * as Gr from "../../core/model/graph.ts";
@@ -18,6 +17,9 @@ const THREADS = 2;
 const pool = createNodePool(THREADS);
 after(() => pool.close());
 
+/** A reference that is not a valid refnum, and Value read of a latch Boolean (measured). */
+const INVALID_REFNUM_ERROR = 1055;
+const LATCH_VALUE_READ_ERROR = 1193;
 const NO_ERROR = { status: false, code: 0, source: "" };
 
 /**
@@ -68,18 +70,6 @@ test("Value written through a reference to a control is what the caller is told"
   const shown = await run(vi, { target: 0 }, { alEscribirControl: (nodo, value) => told.push([nodo, value]) });
   assert.equal(shown.readBack, 7);
   assert.deepEqual(told, [[vi.id.target, 7]]);
-});
-
-test("a Value write through a reference never waits for a viewer, even one that never answers (DT-127 §3)", async () => {
-  const told = [];
-  let drawsAsked = 0;
-  const shown = await run(writeThenRead("indicator"), {}, {
-    alEscribir: (nodo, value) => told.push(value),
-    alDibujar: () => (drawsAsked++, new Promise(() => {})),
-  });
-  assert.equal(drawsAsked, 0, "no viewer was waited for");
-  assert.equal(shown.readBack, 7, "a read after the write gives what was written");
-  assert.ok(told.includes(7), "and the viewer was shown it");
 });
 
 test("Visible written FALSE through a reference reads back FALSE (cr-q2.vi)", async () => {

@@ -350,19 +350,23 @@ before the rest of this order:**
    `utilityProcess` always reports its end by `exit`, a kill as code 0. The targets of the step accepted by the
    developer (DT-134, "Targets for removing the bridges"). The host's design accepted the same day (DT-134,
    amendment of 2026-12-21), after measuring in LabVIEW that a VISA wire gives a library a real session. The order of steps 3–6 amended the same day (DT-136, amendment of 2026-12-21): the host
-   waits until after the Event Structure. The error dialogs were moved inside the module on 2026-12-21 (DT-141: one import `io.dialog_request`, contract version 4; the message composed by the runtime library equals the editor's, code by code). The file functions' disk requests were answered in Rust on wasmtime on 2026-12-21 (DT-142: the questions to the user are their own import, `io.file_dialog_request`; contract version 5; a Run's files left open are closed by the engine). Next: the Property Node and the panel.*
+   waits until after the Event Structure. The error dialogs were moved inside the module on 2026-12-21 (DT-141: one import `io.dialog_request`, contract version 4; the message composed by the runtime library equals the editor's, code by code). The file functions' disk requests were answered in Rust on wasmtime on 2026-12-21 (DT-142: the questions to the user are their own import, `io.file_dialog_request`; contract version 5; a Run's files left open are closed by the engine). The Property Node, the panel's state and Call Library moved inside the module on 2026-12-21 ([DT-143](05-decisions.md#dt-143), [DT-144](05-decisions.md#dt-144); contract version 6; `io.property_node`, `io.panel_draw` and `io.call_library` gone, `io.library_request` answered in Rust). The targets, by `scripts/bridge-targets.mjs` on Linux: a call's median ≈ 21 µs and p99.9 under 160 µs, met; 10 000 Value writes ≈ 24 ms, met; "no call over 1 ms" missed by 0 to 6 calls in 98 000, the garbage collector of the JavaScript that drives the Run, so it waits for 1b's driver in Rust; Windows not measured. Still bridged: the two imports that ask the user, by design, and the debugger's. **Step 3 done 2026-12-21, but for those two points.***
 4. **The Application Builder's basics (1b), before 2026-12-31** (the developer's date): the Solder Runtime's executable
    (DT-103) with its Run driver in Rust and its window, the build specification, the packages, with everything an
    application needs (a first build refusing files, the Property Node or the dialogs was turned down). Its scope is
    decided in 1b's own DT, proposed to the developer first; if it does not fit before the 31st, the developer is told
-   that day.
+   that day. *2026-12-21: decided with the developer, whole, in
+   [DT-145](05-decisions.md#dt-145), whose "Order" has ten steps. **Next: its step 1, why wasmtime takes so long to compile
+   large diagrams** (500 additions in a chain 2.9 s, 2000 in 40 branches over 20 s); then the trial of the window, and
+   with both a date.*
 5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
    built in Solder and in LabVIEW. Then Variant (phase 2, step 3); stage B (dynamic registration, user events) after
    the references (phase 2, step 5).
 6. **What an application does not need, after the Event Structure:** the debugger's imports answered in Rust, and the
-   foreign library host of DT-134 (the isolation; until then a faulting library ends every Run, as today).
+   foreign library host of DT-134 (the isolation; until then a faulting library ends every Run, as today). *The host was
+   brought forward to step 4 on 2026-12-21 (DT-145 §3).*
 7. Stacked shift registers and the rest of phase 1 go in as each release's something new (DT-129).
 
 **Cosmetic list for the next MINOR** (the rule of 2026-11-20 in §0: a purely cosmetic fault is fixed before each MINOR;

@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import * as Gr from "../../core/model/graph.ts";
 import * as EL from "../../editor/src/debugging/error-list.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import * as RV from "../../editor/src/window/run-values.mjs";
 import { CAT, buildOVI, leer as readJson } from "../helpers.mjs";
 
@@ -50,11 +51,27 @@ test("a Run starts with the value each indicator a local reads is showing, not i
     b.node("writtenOnly", "indicator", { type: "i32" });
     b.node("read", "local-variable", { link: b.nodeName("readResult"), write: false });
     b.node("write", "local-variable", { link: b.nodeName("writtenOnly"), write: true });
+    b.wire("control.result", "write.value");
+    b.node("copy", "indicator", { type: "i32" });
+    b.wire("read.value", "copy.value");
   });
+  const compiled = compilar(ovi.g, CAT);
+  assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
   const shownAfterLastRun = { [ovi.id.readResult]: 7, [ovi.id.writtenOnly]: 9 };
-  const values = RV.runStartValues(ovi.g, shownAfterLastRun);
+  const values = RV.runStartValues(ovi.g, shownAfterLastRun, compiled);
   assert.equal(values[ovi.id.control], 1);
   assert.equal(values[ovi.id.readResult], 7, "the indicator a local reads starts at what it showed");
   assert.ok(!(ovi.id.writtenOnly in values), "an indicator only written by a local is not handed over");
-  assert.equal(RV.runStartValues(ovi.g, {})[ovi.id.readResult], 0, "with no Run yet, its own value");
+  assert.equal(RV.runStartValues(ovi.g, {}, compiled)[ovi.id.readResult], 0, "with no Run yet, its own value");
+});
+
+test("a Run also starts with the value of an indicator whose Value a Property Node reads", () => {
+  const ovi = buildOVI(CAT, (b) => {
+    b.node("target", "indicator", { type: "i32" });
+    b.node("node", "property-node", { class: "Numeric", link: b.nodeName("target"), rows: [{ property: "Value" }, { property: "Visible" }] });
+    b.node("copy", "indicator", { type: "i32" });
+    b.wire("node.row-0", "copy.value");
+  });
+  const values = RV.runStartValues(ovi.g, { [ovi.id.target]: 7, [ovi.id.copy]: 9 }, compilar(ovi.g, CAT));
+  assert.deepEqual(values, { [ovi.id.target]: 7 });
 });

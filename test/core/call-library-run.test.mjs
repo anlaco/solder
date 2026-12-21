@@ -196,10 +196,100 @@ test("an unwired array goes as an empty one, and what the function writes into i
   assert.deepEqual((await run(vi)).filled, []);
 });
 
+// Only V8 reaches the library through `io`; on wasmtime the call is made in the engine's own process until the foreign
+// library host is built (DT-134, amendment of 2026-12-21).
 test("a fault in the library's code, which ends the I/O process, is error 1097 and the Run goes on", async () => {
-  const faultingIo = { callLibrary: () => Promise.reject(new Error("The instrument I/O process ended.")) };
-  const shown = await run(strlenOf("hello"), { io: faultingIo });
+  const faultingIo = { libraryRequest: () => Promise.reject(new Error("The instrument I/O process ended.")) };
+  const shown = await run(strlenOf("hello"), { io: faultingIo, engine: "v8" });
   assert.equal(shown.length, 0n);
   assert.deepEqual([shown.error.status, shown.error.code], [true, 1097]);
   assert.match(shown.error.source, /^Call Library Function Node/);
 });
+
+/** memcpy into an array of `type` from the array wired in: what comes out went through C's memory. */
+const copiedArray = (dataType, type, source, byteCount) =>
+  buildOVI(CAT, (b) => {
+    b.node("room", "arr-const", { type, value: source.map((row) => (Array.isArray(row) ? row.map(() => 0) : 0)) });
+    b.node("source", "arr-const", { type, value: source });
+    b.node("count", "const", { value: byteCount, type: "u64" });
+    const array = (name) => ({ name, type: "array", "data-type": dataType, dimensions: Array.isArray(source[0]) ? 2 : 1 });
+    b.node("call", "call-library", configured({ library: C_LIBRARY, function: "memcpy", parameters: [array("to"), array("from"), numeric("n", "uptr")] }));
+    b.node("copied", "arr-indicator", { type });
+    b.wire("room.result", "call.arg-0-in");
+    b.wire("source.result", "call.arg-1-in");
+    b.wire("count.result", "call.arg-2-in");
+    b.wire("call.arg-0-out", "copied.value");
+  });
+
+for (const engine of ["v8", "wasmtime"]) {
+  test(`${engine}: arrays of every size of element, and of two dimensions, go to C and come back`, { skip: !ON_LINUX }, async () => {
+    const cases = [
+      ["i8", { array: "i8" }, [-1, 2, -128], 3],
+      ["u16", { array: "u16" }, [65535, 1], 4],
+      ["sgl", { array: "sgl" }, [0.5, -1.25], 8],
+      ["dbl", { array: "number" }, [0.1, -2.5, 1e300], 24],
+      ["i32", { array: "i32", dims: 2 }, [[1, -2, 3], [4, 5, -6]], 24],
+    ];
+    for (const [dataType, type, source, bytes] of cases) {
+      const shown = await run(copiedArray(dataType, type, source, bytes), { engine });
+      assert.deepEqual(shown.copied, source, dataType);
+    }
+  });
+
+  test(`${engine}: an array of another representation is coerced to the parameter's before the call`, { skip: !ON_LINUX }, async () => {
+    const vi = buildOVI(CAT, (b) => {
+      b.node("integers", "arr-const", { type: { array: "i32" }, value: [1, 2, 3] });
+      b.node("fill", "const", { value: 0, type: "i32" });
+      b.node("none", "const", { value: 0, type: "u64" });
+      b.node("call", "call-library", configured({ library: C_LIBRARY, function: "memset", parameters: [{ name: "s", type: "array", "data-type": "dbl" }, numeric("c", "i32"), numeric("n", "uptr")] }));
+      b.node("reals", "arr-indicator", { type: { array: "number" } });
+      b.wire("integers.result", "call.arg-0-in");
+      b.wire("fill.result", "call.arg-1-in");
+      b.wire("none.result", "call.arg-2-in");
+      b.wire("call.arg-0-out", "reals.value");
+    });
+    assert.deepEqual((await run(vi, { engine })).reals, [1, 2, 3]);
+  });
+
+  test(`${engine}: narrow and negative return values keep their sign, and a call on the UI thread answers the same`, { skip: !ON_LINUX }, async () => {
+    for (const thread of ["any", "ui"]) {
+      const vi = buildOVI(CAT, (b) => {
+        b.node("x", "const", { value: 7, type: "i32" });
+        b.node("call", "call-library", { ...configured({ library: C_LIBRARY, function: "abs", "return-type": { type: "numeric", "data-type": "i32" }, parameters: [numeric("x", "i32")] }), thread });
+        b.node("negative", "const", { value: -7, type: "i32" });
+        b.node("cut", "call-library", { ...configured({ library: C_LIBRARY, function: "htons", "return-type": { type: "numeric", "data-type": "i16" }, parameters: [numeric("x", "u16")] }), thread });
+        b.node("port", "const", { value: 0x00ff, type: "u16" });
+        b.node("seven", "indicator", { type: "i32" });
+        b.node("swapped", "indicator", { type: "i16" });
+        b.wire("negative.result", "call.arg-0-in");
+        b.wire("port.result", "cut.arg-0-in");
+        b.wire("call.return", "seven.value");
+        b.wire("cut.return", "swapped.value");
+      });
+      const shown = await run(vi, { engine });
+      assert.deepEqual([shown.seven, shown.swapped], [7, -256], thread);
+    }
+  });
+
+  for (const [what, path, expected] of [["the library of an absolute path", null, 0], ["an empty path, which calls nothing", "", 0], ["a relative path", "libc.so.6", 7]]) {
+    test(`${engine}: Specify path on diagram takes ${what}`, { skip: !ON_LINUX }, async () => {
+      const library = path ?? "/lib/x86_64-linux-gnu/libc.so.6";
+      const vi = buildOVI(CAT, (b) => {
+        b.node("text", "str-const", { value: library });
+        b.node("path", "string-to-path", {});
+        b.node("x", "const", { value: -7, type: "i32" });
+        b.node("call", "call-library", configured({ "specify-path-on-diagram": true, function: "abs", "return-type": { type: "numeric", "data-type": "i32" }, parameters: [numeric("x", "i32")] }));
+        b.node("seven", "indicator", { type: "i32" });
+        b.node("error", "cluster-indicator", { type: ERROR, style: "error-out" });
+        b.wire("text.result", "path.string");
+        b.wire("path.path", "call.path-in");
+        b.wire("x.result", "call.arg-0-in");
+        b.wire("call.return", "seven.value");
+        b.wire("call.error-out", "error.value");
+      });
+      const shown = await run(vi, { engine });
+      assert.equal(shown.error.code, expected);
+      assert.equal(shown.seven, path === null ? 7 : 0);
+    });
+  }
+}

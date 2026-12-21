@@ -60,10 +60,9 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
   const { cat, module, asSubOVI, chainIndex, g, logicalTypes, resueltos, calls, nodeOf, llegaA, clumpDe, nuevaCelda, cadena, arrayConstante, clusterConstante, autoErrores, valor, errores, automaticos, bufer } = ovi;
   // The other parts' functions are looked up when they are called: those parts are added to `ovi` after this one.
   const debugHook: OviCompilation["debugHook"] = (...args) => ovi.debugHook(...args);
-  const registerCallLibrary: OviCompilation["registerCallLibrary"] = (...args) => ovi.registerCallLibrary(...args);
   const registerControlReference: OviCompilation["registerControlReference"] = (...args) => ovi.registerControlReference(...args);
   const registerIndicator: OviCompilation["registerIndicator"] = (...args) => ovi.registerIndicator(...args);
-  const registerPropertyNode: OviCompilation["registerPropertyNode"] = (...args) => ovi.registerPropertyNode(...args);
+  const linkPanelObject: OviCompilation["linkPanelObject"] = (...args) => ovi.linkPanelObject(...args);
   // What a Property Node needs to read and write Value inside the module (DT-126 §6).
   const panelValue: NodeEmission["panelValue"] = { target: (...args) => ovi.panelValueTarget(...args), register: (...args) => ovi.registerPanelValue(...args) };
 
@@ -181,7 +180,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
 
   /** The emitting context a node emitter is given (compiler-shapes.ts NodeEmission). */
   function emissionOf({ n, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, nuevoLocal }: NodeContext): NodeEmission {
-    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, registerPropertyNode, panelValue, registerCallLibrary, registerControlReference };
+    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, linkPanelObject, panelValue, registerControlReference };
   }
 
   /** The emitter of node `n`: its own part's for a subOVI call, a Feedback Node, a variable or a subOVI's control; else the table's. */

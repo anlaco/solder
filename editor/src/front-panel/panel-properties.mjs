@@ -1,6 +1,6 @@
-// What the Front Panel answers a Property Node while an OVI runs (DT-072 §6): the panel's own state, which LabVIEW
-// keeps in its user interface thread. A pure module over the graph and the panel's run state, so the window and the
-// tests answer alike.
+// What a Property Node changed on the Front Panel while an OVI runs (DT-072 §6), as the window shows it. The Run owns
+// the panel's state and answers the nodes itself (DT-143); this is the window's copy, and what it hands the next Run. A
+// pure module over the graph and the panel's run state, so the window and the tests see the same.
 //
 // The run state is, by node id, what a Property Node changed: `{ visible, disabled }`, and which control has the
 // key focus. Measured in LabVIEW 2026 Q3 (labview-captures/reports/2026-10-30-panel-property-node-behavior.md):
@@ -20,6 +20,16 @@ const NO_CAPTION_ERROR = 1320;
 export const emptyRunState = () => ({ objects: {}, keyFocus: null });
 
 const objectState = (runState, nodeId) => runState.objects[nodeId] ?? {};
+
+/**
+ * The state a Run starts from (core/runtime/panel-state.mjs): the run state, with the Bounds of the objects `nodeIds`,
+ * which only the window can measure. They hold for the whole Run, as nothing a Run does resizes an object.
+ */
+export function runStartState(g, runState, nodeIds) {
+  const state = runState ?? emptyRunState();
+  const measured = nodeIds.map((nodeId) => [nodeId, { ...objectState(state, nodeId), bounds: readProperty(g, state, nodeId, "Bounds") }]);
+  return { ...state, objects: { ...state.objects, ...Object.fromEntries(measured) } };
+}
 
 /** Whether the panel shows the object (Visible). */
 export const isVisible = (runState, nodeId) => objectState(runState ?? emptyRunState(), nodeId).visible !== false;

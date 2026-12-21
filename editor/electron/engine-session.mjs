@@ -8,8 +8,8 @@ import { MessageChannel, parentPort, workerData } from "node:worker_threads";
 
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { serveSolderIo } from "../../core/runtime/io-protocol.mjs";
-import { loadSolderIo, withLibraryLocator } from "../../native/solder-io-node/solder-io.mjs";
-import { addonLibraryLocator, handedLibraryFolders } from "./installed-addons.mjs";
+import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
+import { withHandedLibraryFolders } from "./installed-addons.mjs";
 
 // The memories of this session's Runs join its group, so the engine process can kill them from outside (DT-114 §5).
 globalThis.solderEngineGroup = workerData.session;
@@ -21,7 +21,7 @@ globalThis.postMessage = (message) => parentPort.postMessage(message);
 await import("../src/window/run-worker.mjs");
 
 const pool = createNodePool();
-const solderIo = withLibraryLocator(loadSolderIo(), addonLibraryLocator(handedLibraryFolders(process.env)));
+const solderIo = withHandedLibraryFolders(loadSolderIo(), process.env);
 
 /** A port to Solder's I/O in this process for one Run, as the page's run worker gets one to the I/O process. */
 function ioPortForRun() {

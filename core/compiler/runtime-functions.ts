@@ -4,6 +4,7 @@
 
 import { MEMORY_FUNCTION_NAMES, funcionesMemoria } from "./linear-memory.ts";
 import { NUMERIC_FUNCTIONS, NUMERIC_FUNCTION_NAMES } from "./numeric-functions.ts";
+import { PANEL_FUNCTIONS, PANEL_FUNCTION_NAMES } from "./panel-functions.ts";
 import { ARRAY_FUNCTION_NAMES, arrayFunctions } from "./array-functions.ts";
 import { SCHEDULER_FUNCTION_NAMES, SCHEDULER_PARK_PRIMITIVES, schedulerFunctions } from "./pool-scheduler.ts";
 import { HOST_IMPORTS, PARKING_IMPORT_INDICES, importIndex } from "./host-imports.ts";
@@ -28,19 +29,21 @@ export const CLUMP_TYPE = 0;
 export const FIRST_SCHEDULER_FUNCTION = HOST_IMPORTS.length + MEMORY_FUNCTIONS.length;
 const FIRST_NUMERIC_FUNCTION = FIRST_SCHEDULER_FUNCTION + SCHEDULER_FUNCTION_NAMES.length;
 const FIRST_ARRAY_FUNCTION = FIRST_NUMERIC_FUNCTION + NUMERIC_FUNCTION_NAMES.length;
-/** The index of a function by name: an import, a memory function, one of the scheduler's, a numeric or an array one. */
+const FIRST_PANEL_FUNCTION = FIRST_ARRAY_FUNCTION + ARRAY_FUNCTION_NAMES.length;
+/** The index of a function by name: an import, a memory function, one of the scheduler's, a numeric, an array or a panel one. */
 export const runtimeFunctionIndex = (name: string): number => {
   if (MEMORY_FUNCTION_NAMES.includes(name)) return HOST_IMPORTS.length + MEMORY_FUNCTION_NAMES.indexOf(name);
   if (SCHEDULER_FUNCTION_NAMES.includes(name)) return FIRST_SCHEDULER_FUNCTION + SCHEDULER_FUNCTION_NAMES.indexOf(name);
   if (NUMERIC_FUNCTION_NAMES.includes(name)) return FIRST_NUMERIC_FUNCTION + NUMERIC_FUNCTION_NAMES.indexOf(name);
   if (ARRAY_FUNCTION_NAMES.includes(name)) return FIRST_ARRAY_FUNCTION + ARRAY_FUNCTION_NAMES.indexOf(name);
+  if (PANEL_FUNCTION_NAMES.includes(name)) return FIRST_PANEL_FUNCTION + PANEL_FUNCTION_NAMES.indexOf(name);
   const index = importIndex(name);
   if (index < 0) throw new Error(`No runtime function is called "${name}".`);
   return index;
 };
 export const SCHEDULER = schedulerFunctions({ functionIndex: runtimeFunctionIndex, globals: THREAD_GLOBALS, clumpType: CLUMP_TYPE });
-/** The functions every module has before its OVIs': the memory's, the scheduler's, the numeric and the array ones. */
-export const RUNTIME_FUNCTIONS = [...MEMORY_FUNCTIONS, ...SCHEDULER, ...NUMERIC_FUNCTIONS, ...arrayFunctions(runtimeFunctionIndex)];
+/** The functions every module has before its OVIs': the memory's, the scheduler's, the numeric, the array and the panel ones. */
+export const RUNTIME_FUNCTIONS = [...MEMORY_FUNCTIONS, ...SCHEDULER, ...NUMERIC_FUNCTIONS, ...arrayFunctions(runtimeFunctionIndex), ...PANEL_FUNCTIONS];
 /** The call that turns the NaN on the stack into +∞ (numeric-functions.ts). */
 export const NOT_A_NUMBER_TO_INFINITY = ins("call", FIRST_NUMERIC_FUNCTION + NUMERIC_FUNCTION_NAMES.indexOf("not_a_number_to_infinity"));
 export const FIRST_COMPILED_FUNCTION = HOST_IMPORTS.length + RUNTIME_FUNCTIONS.length;

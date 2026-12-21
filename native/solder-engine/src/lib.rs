@@ -15,7 +15,9 @@ mod io_threads;
 mod memory_cells;
 mod native_files;
 mod native_imports;
+mod native_library;
 mod native_visa;
+mod visa_attributes;
 mod registry;
 mod traps;
 
@@ -36,7 +38,7 @@ pub use native_imports::NATIVE_IMPORTS;
 /// The version of the host contract this engine answers (DT-126 §4): the same number as `HOST_CONTRACT_VERSION` in
 /// `core/compiler/host-imports.ts`, which every compiled module carries; the JavaScript side refuses to use an engine
 /// whose number differs.
-pub const HOST_CONTRACT_VERSION: u32 = 5;
+pub const HOST_CONTRACT_VERSION: u32 = 6;
 
 static ENGINE: LazyLock<Engine> = LazyLock::new(|| {
     let mut config = Config::new();

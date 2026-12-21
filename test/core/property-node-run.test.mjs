@@ -7,7 +7,6 @@ import { after, test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
-import { LATCH_VALUE_READ_ERROR } from "../../core/runtime/property-node.mjs";
 import { ERROR } from "../../core/model/types.ts";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { HAS_SERIAL_TEST_INSTRUMENT, startInstrument, startSerialInstrument } from "../instrument.mjs";
@@ -17,6 +16,8 @@ const THREADS = 2;
 const pool = createNodePool(THREADS);
 after(() => pool.close());
 
+/** Value read of a Boolean with a latch mechanical action (measured). */
+const LATCH_VALUE_READ_ERROR = 1193;
 const NO_ERROR = { status: false, code: 0, source: "" };
 
 /**
@@ -70,18 +71,6 @@ test("Value of a control reads what the panel holds, and a write is what the cal
   const shown = await run(vi, { target: "typed" }, { alEscribirControl: (nodo, value) => toldControls.push([nodo, value]) });
   assert.equal(shown.before, "typed");
   assert.deepEqual(toldControls, [[vi.id.target, "written"]]);
-});
-
-test("a Value write the host runs never waits for a viewer, even one that never answers (DT-127 §3)", async () => {
-  const told = [];
-  let drawsAsked = 0;
-  const shown = await run(writeThenReadValue(), {}, {
-    alEscribir: (nodo, value) => told.push(value),
-    alDibujar: () => (drawsAsked++, new Promise(() => {})),
-  });
-  assert.equal(drawsAsked, 0, "no viewer was waited for");
-  assert.equal(shown.readBack, 3, "a read after the write gives what was written");
-  assert.ok(told.includes(3), "and the viewer was shown it");
 });
 
 test("with an error in, nothing runs, the read rows give their defaults and the error passes", async () => {
@@ -168,7 +157,7 @@ test("with no window, Visible keeps what is written, Key Focus reads FALSE and L
   assert.equal(shown.label, "");
 });
 
-test("with a window, the Run answers Visible, Disabled and Key Focus itself and hands the window each change in order (DT-127 §1)", async () => {
+test("with a window, the Run answers Visible, Disabled and Key Focus itself and hands the window the newest of each (DT-127 §2)", async () => {
   const rows = [{ property: "Visible", write: true }, { property: "Disabled", write: true }, { property: "Visible", write: true }, { property: "Visible" }, { property: "Disabled" }, { property: "Key Focus", write: true }, { property: "Key Focus" }];
   const vi = propertyOVI({ target: "control", className: "Numeric", rows }, (b) => {
     b.node("hide", "bool-const", { value: false });
@@ -186,13 +175,12 @@ test("with a window, the Run answers Visible, Disabled and Key Focus itself and 
     b.wire("focus.result", "node.row-5");
     b.wire("node.row-6", "keyFocus.value");
   });
-  const neverAsked = { get: (link, property) => assert.fail(`the window was asked for ${property}`), set: (link, property) => assert.fail(`the window was asked to write ${property}`) };
   const changes = [];
-  const shown = await run(vi, {}, { panel: neverAsked, alCambiarPanel: (change) => changes.push(change) });
+  const shown = await run(vi, {}, { panelOpen: true, alCambiarPanel: (change) => changes.push(change) });
   assert.equal(shown.visible, true);
   assert.equal(shown.disabled, 2);
   assert.equal(shown.keyFocus, true, "with a window showing the panel, Key Focus reads TRUE after a write (measured)");
-  assert.deepEqual(changes.map(({ property, value }) => [property, value]), [["Visible", false], ["Disabled", 2], ["Visible", true], ["Key Focus", true]]);
+  assert.deepEqual(changes.map(({ property, value }) => [property, value]), [["Visible", true], ["Disabled", 2], ["Key Focus", true]]);
 });
 
 test("a Run starts from the panel state the window hands it (DT-127 §1)", async () => {
@@ -315,13 +303,8 @@ test("a Timeout Value beyond 2147483647 is refused with VI_ERROR_NSUP_ATTR_STATE
   }
 });
 
-test("Position and Bounds go as clusters: the Run answers Position, the window Bounds, and a written Position reaches it (DT-127 §1)", async () => {
-  const asked = [];
+test("Position and Bounds go as clusters: Bounds is what the window measured, and a written Position reaches it (DT-143)", async () => {
   const changes = [];
-  const panel = {
-    get: (link, property) => (asked.push(["get", property]), { Width: 50, Height: 18 }),
-    set: (link, property, value) => void asked.push(["set", property, value]),
-  };
   const position = { cluster: [{ name: "Left", type: "i32" }, { name: "Top", type: "i32" }] };
   const vi = propertyOVI({ target: "control", className: "Numeric", rows: [{ property: "Position" }, { property: "Bounds" }, { property: "Position", write: true }] }, (b) => {
     b.node("where", "cluster-indicator", { type: position });
@@ -332,13 +315,75 @@ test("Position and Bounds go as clusters: the Run answers Position, the window B
     b.wire("moveTo.result", "node.row-2");
   });
   const target = vi.g.nodos.find((node) => node.id === vi.id.target);
-  const shown = await run(vi, { moveTo: { Left: 300, Top: 40 } }, { panel, alCambiarPanel: (change) => changes.push(change) });
+  const estadoPanel = { objects: { [vi.id.target]: { bounds: { Width: 50, Height: 18 } } }, keyFocus: null };
+  const shown = await run(vi, { moveTo: { Left: -300, Top: 40 } }, { panelOpen: true, estadoPanel, alCambiarPanel: (change) => changes.push(change) });
   // The indicators show a cluster as any other, its elements' values in order.
   assert.deepEqual(shown.where, [target.panel?.x ?? 0, target.panel?.y ?? 0], "Position is the object's place on the panel");
   assert.deepEqual(shown.size, [50, 18]);
-  assert.deepEqual(asked, [["get", "Bounds"]], "the window answered only Bounds, which depends on its drawing");
-  assert.deepEqual(changes, [{ nodo: vi.id.target, property: "Position", value: { Left: 300, Top: 40 } }]);
+  assert.deepEqual(changes, [{ nodo: vi.id.target, property: "Position", value: { Left: -300, Top: 40 } }]);
   assert.deepEqual(shown.errorOut, NO_ERROR);
+});
+
+test("a write of what the object already shows is no change: the viewers are told nothing", async () => {
+  const rows = [{ property: "Visible", write: true }, { property: "Disabled", write: true }, { property: "Key Focus", write: true }, { property: "Label:Text", write: true }];
+  const vi = propertyOVI({ target: "control", className: "Numeric", rows }, (b) => {
+    b.node("show", "bool-const", { value: true });
+    b.node("enable", "const", { value: 0 });
+    b.node("noFocus", "bool-const", { value: false });
+    b.node("label", "str-const", { value: "" });
+    b.wire("show.result", "node.row-0");
+    b.wire("enable.result", "node.row-1");
+    b.wire("noFocus.result", "node.row-2");
+    b.wire("label.result", "node.row-3");
+  });
+  const changes = [];
+  await run(vi, {}, { panelOpen: true, alCambiarPanel: (change) => changes.push(change) });
+  assert.deepEqual(changes, []);
+});
+
+test("a second Run of a loaded OVI starts from the window's state, not from what the first left in memory", async () => {
+  const rows = [{ property: "Visible" }, { property: "Label:Text" }, { property: "Visible", write: true }, { property: "Label:Text", write: true }];
+  const vi = propertyOVI({ target: "control", className: "Numeric", rows }, (b) => {
+    b.node("visible", "bool-indicator");
+    b.node("label", "str-indicator");
+    b.node("hide", "bool-const", { value: false });
+    b.node("renamed", "str-const", { value: "renamed" });
+    b.wire("node.row-0", "visible.value");
+    b.wire("node.row-1", "label.value");
+    b.wire("hide.result", "node.row-2");
+    b.wire("renamed.result", "node.row-3");
+  });
+  const estado = {};
+  for (const turn of ["first", "second"]) {
+    const shown = await run(vi, {}, { estado });
+    assert.deepEqual([shown.visible, shown.label], [true, ""], turn);
+  }
+});
+
+/** A value of each type a scalar Value may have, at an edge of it. */
+const SCALAR_VALUES = [["number", 0.1], ["sgl", 0.5], ["i8", -128], ["u8", 255], ["i16", -32768], ["u16", 65535], ["i32", -2147483648], ["u32", 4294967295], ["i64", -9007199254740991], ["u64", 9007199254740991]];
+for (const [type, value] of SCALAR_VALUES) {
+  test(`Value of ${type} goes through a node with other rows unchanged`, async () => {
+    const vi = propertyOVI({ target: "indicator", targetConfig: { type }, className: "Numeric", rows: [{ property: "Visible" }, { property: "Value", write: true }, { property: "Value" }] }, (b) => {
+      b.node("given", "control", { type });
+      b.node("readBack", "indicator", { type });
+      b.wire("given.result", "node.row-1");
+      b.wire("node.row-2", "readBack.value");
+    });
+    const shown = await run(vi, { given: value });
+    assert.equal(Number(shown.target), value);
+    assert.equal(Number(shown.readBack), value);
+  });
+}
+
+test("a TRUE written to a latch Boolean is what the caller is told, not a release", async () => {
+  const vi = propertyOVI({ target: "bool-control", targetConfig: { mechanical: "latch-when-pressed" }, className: "Boolean", rows: [{ property: "Value", write: true }, { property: "Visible" }] }, (b) => {
+    b.node("on", "bool-const", { value: true });
+    b.wire("on.result", "node.row-0");
+  });
+  const told = [];
+  await run(vi, {}, { alSoltar: () => told.push("released"), alEscribirControl: (nodo, value) => told.push(value) });
+  assert.deepEqual(told, [true]);
 });
 
 test("Value written to an unwired Boolean indicator reaches the panel as a Boolean", async () => {

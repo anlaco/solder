@@ -29,9 +29,8 @@ import { PANEL_RECORD } from "../compiler/panel-memory.ts";
 import { VISA_FUNCTION_NAMES, createVisaFunctions } from "./instrument-io.mjs";
 import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalStoreFor } from "./global-store.mjs";
 import { FILE_FUNCTION_NAMES, createFileRequests } from "./file-requests.mjs";
-import { PROPERTY_NODE_FUNCTION_NAMES, createPropertyNodeFunction } from "./property-node.mjs";
-import { CALL_LIBRARY_FUNCTION_NAMES, createCallLibraryFunction } from "./call-library.mjs";
-import { createPanelModel } from "./panel-model.mjs";
+import { LIBRARY_FUNCTION_NAMES, createLibraryRequests } from "./library-requests.mjs";
+import { startPanelState } from "./panel-state.mjs";
 import { createControlInbox, memoryValueOf } from "./panel-inbox-writer.mjs";
 
 
@@ -232,10 +231,10 @@ const randomSeed = () => crypto.getRandomValues(new BigUint64Array(1))[0];
  *   moment to send what was written to the panel.
  * - `alSoltar(nodo)`: a Latch control that the diagram read as TRUE and that goes back to FALSE by
  *   itself (checked in LabVIEW with the Stop button).
- * - `panel`, `estadoPanel`, `alCambiarPanel(change)` (DT-127 §1): the Run owns the panel's state (panel-model.mjs).
- *   `estadoPanel` is the state the window hands it, `alCambiarPanel` receives each property a Property Node changed,
- *   `{ nodo, property, value }`, in order, and `panel` (a window that shows the panel) answers only the rows that
- *   depend on its drawing.
+ * - `estadoPanel`, `panelOpen`, `alCambiarPanel(change)` (DT-127 §1, DT-143): the Run owns the panel's state, in its
+ *   memory (panel-state.mjs). `estadoPanel` is the state the window hands it, `panelOpen` says whether a window shows
+ *   the panel, and `alCambiarPanel` receives, at each pass over the panel, the newest value of each property a Property
+ *   Node changed since the last, `{ nodo, property, value }`.
  * - `separador`: el separador decimal del sistema, para los números a cadena con
  *   «use system decimal point?» (por defecto, el punto).
  * - `pathRules`: "windows" or "posix", the rules a path is read and written with (DT-067); by default,
@@ -267,8 +266,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const { putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
   const access = memoryAccess(memory);
   const memoria = () => access.view();
-  // A record written by the host for the Run itself (a Property Node row it runs, an indicator a Local Variable reads),
-  // a string, array or cluster under the write lock. What a viewer writes goes through the inbox instead.
+  // A record written by the host for the Run itself (an indicator the diagram reads before writing it), a string, array or cluster under the write lock. What a viewer writes goes through the inbox instead.
   const writeRecord = (control, shownValue) => {
     const { record, tipo, elemento, dims, disposicion } = control;
     const value = control.resourceName || control.task ? memoryValueOf(control, shownValue) : shownValue;
@@ -281,14 +279,6 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     else ponerArray(address, elemento, value, dims);
     ex.write_unlock(record + PANEL_RECORD.lock);
   };
-  /** The value in a control's or indicator's record, a string, array or cluster under the read lock. */
-  function readPanelEntry(entry) {
-    const locked = entry.tipo === "string" || entry.disposicion || entry.elemento;
-    if (locked) ex.read_lock(entry.record + PANEL_RECORD.lock);
-    const value = readValue(entry.record + PANEL_RECORD.value, entry);
-    if (locked) ex.read_unlock(entry.record + PANEL_RECORD.lock);
-    return value;
-  }
   /**
    * An indicator a Local Variable reads starts the Run holding what its panel shows (DT-111: LabVIEW does not reset it,
    * Q2), when the caller hands that value with the controls'; a chart's history is not handed, and starts empty.
@@ -322,50 +312,27 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
       return alEscribir?.(nodo, escritos[nodo]);
     }
     valores[nodo] = shownValue(entry, value);
-    if (entry.mecanica?.startsWith("latch")) alSoltar?.(nodo);
+    // A Latch the diagram read is FALSE again; a TRUE is what a Property Node wrote to it.
+    if (entry.mecanica?.startsWith("latch") && !value) alSoltar?.(nodo);
     else opciones.alEscribirControl?.(nodo, valores[nodo]);
   };
   const walkPanel = () => {
-    if (!panelEntries.length) return;
+    if (!panelEntries.length) return; // a linked object is always one of them
     ex.panel_outbox();
     const outbox = access.handleBytes(compilado.panelOutbox.cell);
-    if (outbox.length) readOutbox(outbox, panelEntries, showPanelValue);
+    if (outbox.length) readOutbox(outbox, panelEntries, showPanelValue, compilado.panelObjects, (change) => opciones.alCambiarPanel?.(change));
   };
-  // The panel as a Property Node sees it (DT-072 §6). Value is the control's or indicator's record: a write lands
-  // there and is shown, and never waits for a window (DT-127 §3). The rest of a control's properties are the panel's
-  // state, answered by the caller's `panel` (the editor) or, without one, by a panel with no window.
-  const panelEntryOf = (link) => (link.control ? controles : indicadores).find((entry) => entry.nodo === link.nodo);
-  const readPanelValue = (link) => readPanelEntry(panelEntryOf(link));
-  function writePanelValue(link, value) {
-    const entry = panelEntryOf(link);
-    writeRecord(entry, value);
-    if (link.control) {
-      valores[link.nodo] = value;
-      opciones.alEscribirControl?.(link.nodo, value);
-    } else access.add32(entry.record + PANEL_RECORD.version, 1);
-    walkPanel();
-  }
   /**
-   * The panel as the Run starts: every control holds the value the caller gives, then each record holds the Disabled the
-   * window hands, so a control disabled before the Run still starts with its value (DT-127's amendment of 2026-12-09).
+   * The panel as the Run starts: every control holds the value the caller gives, then the state besides the values
+   * is the one the window hands, so a control disabled before the Run still starts with its value (DT-127's amendment of 2026-12-09).
    */
   function startPanel() {
     const firstValues = createControlInbox();
     for (const control of controles) firstValues.write(control.nodo, valores[control.nodo]);
     applyInbox(firstValues);
-    for (const [nodo, record] of recordsByNode) access.store32(record + PANEL_RECORD.disabled, opciones.estadoPanel?.objects?.[nodo]?.disabled ?? 0);
-  }
-  // Every panel object with a record, by node id: Disabled lives in the record, where the inbox checks it.
-  const linkedObjects = [...(compilado.propertyNodes ?? []).map((entry) => entry.link), ...(compilado.controlReferences ?? [])].filter((link) => link?.record !== undefined);
-  const recordsByNode = new Map([...panelEntries, ...linkedObjects].map((entry) => [entry.nodo, entry.record]));
-  const disabledInRecords = {
-    read: (link) => (recordsByNode.has(link.nodo) ? access.load32(recordsByNode.get(link.nodo) + PANEL_RECORD.disabled) : undefined),
-    write: (link, value) => recordsByNode.has(link.nodo) && (access.store32(recordsByNode.get(link.nodo) + PANEL_RECORD.disabled, value), true),
-  };
-  function runPanel() {
-    // The Run owns the panel's state (DT-127 §1): the window only answers what depends on its drawing.
-    const model = createPanelModel({ initial: opciones.estadoPanel, panelOpen: !!opciones.panel, drawn: opciones.panel, disabledStore: disabledInRecords, onChange: (change) => opciones.alCambiarPanel?.(change) });
-    return { readValue: readPanelValue, writeValue: writePanelValue, get: model.get, set: model.set };
+    // Every control has a Disabled, linked or not: the inbox checks it.
+    for (const { nodo, record } of panelEntries) access.store32(record + PANEL_RECORD.disabled, opciones.estadoPanel?.objects?.[nodo]?.disabled ?? 0);
+    startPanelState({ compilado, access, writeString: ponerCadena, initial: opciones.estadoPanel, panelOpen: !!opciones.panelOpen });
   }
   // Every clump runs, parks and is resumed by the module's own scheduler (DT-061, DT-063 §9): the
   // order is ours, never the host's. Here one thread runs the clumps, one per turn, and JavaScript
@@ -399,23 +366,17 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // answer at once or with a promise; on one thread the clump parks on it (`parkOn`), on a pool the coordinator wakes
   // the clump that a thread parked (runOnPool).
   const dialogFunctions = createDialogRequests({ compilado, memory, options: opciones, showPanel: () => walkPanel(), aborted: abortado });
-  const { instrSession, instrIo, ...visaFunctions } = createVisaFunctions({ io: opciones.io, host: hostFunctions, memory, compilado });
+  const visaFunctions = createVisaFunctions({ io: opciones.io, host: hostFunctions, memory, compilado });
   const fileFunctions = createFileRequests({ io: opciones.io, dialogs: opciones.dialogs, host: hostFunctions, memory });
-  const propertyNodeFunction = createPropertyNodeFunction({ compilado, host: hostFunctions, memory, panel: runPanel(), instr: { session: instrSession, io: instrIo } });
-  const callLibraryFunction = createCallLibraryFunction({ io: opciones.io, host: hostFunctions, memory, compilado, pathRules });
+  const libraryFunctions = createLibraryRequests({ io: opciones.io, host: hostFunctions });
   const globalStore = compilado.globalItems?.length ? await globalStoreFor(opciones) : null;
   const globalFunctions = globalStore ? createGlobalFunctions({ store: globalStore, host: hostFunctions }) : {};
-  // The debugger's stop at a node, and `panel_draw`, the wait for a viewer that only what needs pixels will make
-  // (Synchronous Display, Get Panel Image: DT-127 §4; no node calls it yet): both show the panel first.
+  // The debugger's stop at a node shows the panel first.
   const debuggerStop = (nodo) => {
     walkPanel();
     return whenAnswered(depurador?.alNodo(nodo), () => 0);
   };
-  const panelDraw = () => {
-    walkPanel();
-    return whenAnswered(opciones.alDibujar?.(), () => 0);
-  };
-  const externalWaits = { ...dialogFunctions, ...visaFunctions, file_request: fileFunctions.file_request, file_dialog_request: fileFunctions.file_dialog_request, ...propertyNodeFunction, ...callLibraryFunction, ...globalFunctions, debugger_node: debuggerStop, panel_draw: panelDraw };
+  const externalWaits = { ...dialogFunctions, ...visaFunctions, file_request: fileFunctions.file_request, file_dialog_request: fileFunctions.file_dialog_request, ...libraryFunctions, ...globalFunctions, debugger_node: debuggerStop };
   // Debugging (DT-047): the hooks the compiled OVI calls while the debug flag is set.
   const readDebugValue = debugValueReader(compilado, { leerCadena, leerCluster, leerArray });
   const valorDepurado = (nodo, salida, valor) => {
@@ -433,7 +394,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     // The clock of a loop's budget on the real host; on the virtual one the module keeps its own (DT-124).
     reloj_real: () => performance.now(),
   };
-  const io = Object.fromEntries([...DIALOG_FUNCTION_NAMES, ...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
+  const io = Object.fromEntries([...DIALOG_FUNCTION_NAMES, ...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   checkModuleContract(bytes);

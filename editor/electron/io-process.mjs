@@ -6,16 +6,16 @@
 // `{ runHolder: key }` holds that OVI in it.
 
 import { IO_OPERATIONS, serveSolderIo } from "../../core/runtime/io-protocol.mjs";
-import { loadSolderIo, withLibraryLocator } from "../../native/solder-io-node/solder-io.mjs";
-import { addonLibraryLocator, handedLibraryFolders } from "./installed-addons.mjs";
+import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
+import { withHandedLibraryFolders } from "./installed-addons.mjs";
 import { createRunHost } from "./run-host.mjs";
 import { runEngineAskedFor } from "./run-engine.mjs";
 
 /** Solder's VISA and files, or, when this build has no addon, operations that each say so. */
 function solderIoOrMissing() {
   try {
-    // A library an add-on brings is loaded by its full path (DT-087, amendment of 2026-11-13 §8).
-    return withLibraryLocator(loadSolderIo(), addonLibraryLocator(handedLibraryFolders(process.env)));
+    // The add-ons' libraries, for every Run of this process on either engine (DT-087, amendment of 2026-11-13 §8).
+    return withHandedLibraryFolders(loadSolderIo(), process.env);
   } catch (error) {
     const missing = () => Promise.reject(new Error(`Solder's I/O could not be loaded: ${error.message}`));
     // Every operation the protocol serves, the file ones included, so that none of them fails with "not a function".

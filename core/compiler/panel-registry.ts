@@ -1,4 +1,4 @@
-// The panel's records, the panel objects a Property Node or a control reference links, and what the host needs to run a Property Node or a Call Library Function Node (DT-063 §10, DT-072, DT-080).
+// The panel's records, and the panel objects a Property Node or a control reference links (DT-063 §10, DT-072).
 // Part of compileOVI (compile-ovi.ts): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
@@ -9,12 +9,11 @@ import { mechanicalAction } from "./panel-io.ts";
 import { PATH, esCluster, inMemory } from "../model/types.ts";
 import { clusterLayout } from "./wasm-types.ts";
 import { recordBytes, slotBytes } from "./panel-memory.ts";
+import { PANEL_OBJECT_BYTES, PANEL_STATE_BYTES, panelObjectData } from "./panel-state.ts";
 import type { DiagramNode, NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { OviCompilation } from "./ovi-compilation.ts";
 import type { PanelData } from "./panel-data.ts";
-import type { CallLibraryEntry } from "./nodes/call-library.ts";
-import type { PropertyNodeEntry } from "./nodes/property-node.ts";
 
 /** A panel object's record (DT-063 §10) and the bytes each of its values takes there. */
 export interface PanelSlot {
@@ -48,14 +47,10 @@ export interface PanelObjectEntry extends PanelData {
   writtenByDiagram?: true;
 }
 
-/** The panel object a Property Node or a control reference links, as the host reaches it. */
-export interface LinkedPanelObject {
-  nodo: NodeId;
-  record: number;
-  control: boolean;
-  mecanica: string | null;
-  label: string;
-  position: { Left: number; Top: number };
+/** Whether the diagram reads and writes a panel object's Value through a Property Node. */
+export interface PanelValueAccess {
+  readsValue: boolean;
+  writesValue: boolean;
 }
 
 /** What this part gives compileOVI. */
@@ -64,11 +59,9 @@ export interface PanelRegistry {
   panelRecordOf(id: NodeId, type: DataType | undefined, historyLength?: number | null): PanelSlot;
   registerControl(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, options?: { writtenByDiagram?: boolean }): number;
   registerIndicator(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, historyLength?: number | null, options?: { readByLocal?: boolean }): PanelSlot;
-  linkPanelObject(linkName: string): LinkedPanelObject;
+  linkPanelObject(linkName: string | null | undefined, access: PanelValueAccess): number;
   panelValueTarget(linkName: string): PanelValueTarget | null;
   registerPanelValue(target: PanelValueTarget, access: { writes: boolean; reads: boolean }): PanelSlot;
-  registerPropertyNode(entry: PropertyNodeEntry): number;
-  registerCallLibrary(entry: CallLibraryEntry): number;
   registerControlReference(linkName: string | null | undefined): number;
 }
 
@@ -121,10 +114,11 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     return record;
   }
   /**
-   * The panel control or indicator named `linkName`, as the host reaches it: a control gets its record here, and an
-   * unwired indicator is listed so that what a Property Node writes reaches the panel.
+   * Links the panel control or indicator named `linkName` to a Property Node or a control reference and gives the
+   * address of its state (panel-state.ts). It is listed for the host as a Local Variable would (DT-111): what the
+   * diagram writes to its Value reaches the panel, and an indicator it reads starts the Run with what the panel shows.
    */
-  function linkPanelObject(linkName: string | null | undefined): LinkedPanelObject {
+  function linkPanelObject(linkName: string | null | undefined, { readsValue, writesValue }: PanelValueAccess): number {
     const node = g.nodos.find((candidate) => candidate.name === linkName);
     if (!node) throw new Error(`The control "${linkName}" this Property Node is linked to is not on the panel.`);
     if (asSubOVI) throw new Error("A Property Node linked to a control of a subOVI cannot run yet.");
@@ -132,9 +126,18 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     const logicalType = panelObjectType(cat, node);
     const type = inMemory(logicalType);
     const isControl = PANEL_CONTROLS.includes(node.tipo);
-    // The record holds the object's Disabled too, which the runtime reads and writes there (DT-127's amendment).
-    const { record } = isControl ? panelRecordOf(node.id, type) : registerIndicator(node.id, type, logicalType);
-    return { nodo: node.id, record, control: isControl, mecanica: mechanicalAction(cat, node) ?? null, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 } };
+    const record = isControl ? registerControl(node.id, type, logicalType, { writtenByDiagram: writesValue }) : registerIndicator(node.id, type, logicalType, null, { readByLocal: readsValue }).record;
+    return panelObjectState(node, record, type);
+  }
+  /** The address of the state of the panel object `node`, made the first time it is linked. */
+  function panelObjectState(node: DiagramNode, record: number, type: DataType | undefined): number {
+    const known = module.panelObjects.find((object) => object.nodo === node.id);
+    if (known) return known.address;
+    module.panelState ||= module.bufer(PANEL_STATE_BYTES, 4);
+    const address = module.bufer(PANEL_OBJECT_BYTES, 4);
+    module.datosFijos.push(panelObjectData(address, { record, latch: !!mechanicalAction(cat, node)?.startsWith("latch"), type }));
+    module.panelObjects.push({ nodo: node.id, address, record, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 } });
+    return address;
   }
   /**
    * The panel object of the top-level OVI named `linkName` whose Value a Property Node may read and write inside the
@@ -155,18 +158,13 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     if (isControl) return { record: registerControl(node.id, type, logicalType, { writtenByDiagram: writes }), slot: panelRecordOf(node.id, type).slot };
     return registerIndicator(node.id, type, logicalType, null, { readByLocal: reads });
   }
-  /** Records what the host needs to run a Property Node and returns its index. */
-  function registerPropertyNode(entry: PropertyNodeEntry): number {
-    return module.propertyNodes.push({ ...entry, link: entry.link === null ? null : linkPanelObject(entry.link) }) - 1;
-  }
-  /** Records what the host needs to make a Call Library Function Node's call and returns its index. */
-  function registerCallLibrary(entry: CallLibraryEntry): number {
-    return module.callLibraries.push(entry) - 1;
-  }
-  /** Records the panel control a control reference names and returns the reference's refnum, never 0 (Not A Refnum). */
+  /**
+   * Records the panel control a control reference names and returns the reference's refnum, never 0 (Not A Refnum). Which
+   * rows use the refnum is known only when the OVI runs, so any of them may read and write the control's Value.
+   */
   function registerControlReference(linkName: string | null | undefined): number {
-    return module.controlReferences.push(linkPanelObject(linkName));
+    return module.controlReferences.push(linkPanelObject(linkName, { readsValue: true, writesValue: true }));
   }
 
-  return { panelRecords, panelRecordOf, registerControl, registerIndicator, linkPanelObject, panelValueTarget, registerPanelValue, registerPropertyNode, registerCallLibrary, registerControlReference };
+  return { panelRecords, panelRecordOf, registerControl, registerIndicator, linkPanelObject, panelValueTarget, registerPanelValue, registerControlReference };
 }

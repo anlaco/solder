@@ -41,7 +41,9 @@ const MOVED_INSIDE = {
   // The Expression Node's functions and x ** y, the former `fn_<name>` and `pow` imports (DT-123), and Random Number's
   // generator (numeric-functions.mjs), the former `random`.
   // The file functions, computed inside the module as steps between the requests of `file_request` (DT-125).
-  io: ["file_open", "file_close", "file_write_text", "file_read_text", "file_size", "file_delete", "file_write_spreadsheet", "file_read_spreadsheet", "file_dialog"],
+  io: ["file_open", "file_close", "file_write_text", "file_read_text", "file_size", "file_delete", "file_write_spreadsheet", "file_read_spreadsheet", "file_dialog",
+    // A control's or an indicator's properties (DT-143) and the Call Library Function Node (DT-144).
+    "property_node", "call_library"],
   math: [...Object.entries(FUNCIONES).filter(([, f]) => f.js && !f.module).map(([name]) => `fn_${name}`), "pow", "random"],
 };
 

@@ -24,11 +24,11 @@ import { leer } from "../core/model/ovi-format.ts";
 import { startValue } from "../core/model/control-values.ts";
 import { formatear } from "../core/model/types.ts";
 import { wat } from "../core/compiler/wasm-encoder.ts";
-import { loadSolderIo, withLibraryLocator } from "../native/solder-io-node/solder-io.mjs";
+import { loadSolderIo } from "../native/solder-io-node/solder-io.mjs";
 import { isOviLibPath, resolveOviLibPath } from "../core/model/ovi-lib.ts";
 import { readPolymorphic } from "../core/model/polymorphic.ts";
 import { readTypeDefinition } from "../core/model/type-definition.ts";
-import { addonLibraryLocator, loadInstalledAddons } from "../editor/electron/installed-addons.mjs";
+import { loadInstalledAddons } from "../editor/electron/installed-addons.mjs";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const readJson = (relativePath) => JSON.parse(readFileSync(path.join(AQUI, relativePath), "utf8"));
@@ -143,7 +143,9 @@ if (orden === "check") {
  */
 function instrumentIo() {
   try {
-    return withLibraryLocator(loadSolderIo(), addonLibraryLocator(ADDON_LIBRARY_FOLDERS));
+    const solderIo = loadSolderIo();
+    solderIo.setLibraryFolders(ADDON_LIBRARY_FOLDERS);
+    return solderIo;
   } catch {
     return undefined;
   }

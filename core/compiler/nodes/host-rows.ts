@@ -11,10 +11,11 @@ import type { Instruction } from "../wasm-encoder.ts";
 export const FORMAT_ROW_BYTES = 16;
 export const ROW_BITS_OFFSET = 4;
 export const ROW_VALUE_OFFSET = 8;
-/** The kinds of row, numbered as the host reads them. */
-const ROW_KIND = { float: 0, signed: 1, unsigned: 2, bool: 3, string: 4 };
+/** The kinds of row, numbered as the host and the runtime library read them. */
+export const ROW_KIND = { float: 0, signed: 1, unsigned: 2, bool: 3, string: 4 };
 
-const rowKind = (type: DataType): number => (type === "string" ? ROW_KIND.string : type === "boolean" ? ROW_KIND.bool : !esEntero(type) ? ROW_KIND.float : isSigned(type) ? ROW_KIND.signed : ROW_KIND.unsigned);
+/** The kind of row a value of `type` goes in. */
+export const rowKind = (type: DataType): number => (type === "string" ? ROW_KIND.string : type === "boolean" ? ROW_KIND.bool : !esEntero(type) ? ROW_KIND.float : isSigned(type) ? ROW_KIND.signed : ROW_KIND.unsigned);
 const isIntegerKind = (kind: number): boolean => kind === ROW_KIND.signed || kind === ROW_KIND.unsigned;
 const integerTypeOf = (kind: number): NumericType => (kind === ROW_KIND.signed ? "i64" : "u64");
 

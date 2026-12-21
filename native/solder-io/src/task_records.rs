@@ -87,7 +87,8 @@ pub mod node {
     }
 
     /// What the node answers for a task cell after a call: the record now in the cell, then its number as a 32-bit
-    /// integer and its name, both empty for an address that is not a record. `core/runtime/call-library.mjs` reads it.
+    /// integer and its name, both empty for an address that is not a record. `native/solder-library/src/library_call.rs`
+    /// reads it.
     pub fn task_answer(cell: &[u8]) -> Vec<u8> {
         let record = cell.get(..8).and_then(|bytes| bytes.try_into().ok()).map_or(0, usize::from_le_bytes);
         let (name, number) = name_and_number_of(record).unwrap_or_default();

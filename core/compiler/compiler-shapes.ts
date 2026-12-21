@@ -4,10 +4,9 @@
 import type { Catalog } from "../model/catalog-shapes.ts";
 import type { DiagramNode, NodeId, Value } from "../model/graph-shapes.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
-import type { CallLibraryEntry } from "./nodes/call-library.ts";
-import type { PropertyNodeEntry } from "./nodes/property-node.ts";
 import type { PanelData } from "./panel-data.ts";
-import type { LinkedPanelObject, PanelSlot, PanelValueTarget } from "./panel-registry.ts";
+import type { PanelSlot, PanelValueAccess, PanelValueTarget } from "./panel-registry.ts";
+import type { PanelObjectState } from "./panel-state.ts";
 import type { SubOVIInstance } from "./subovi-calls.ts";
 import type { DataSegment, FunctionType, Instruction, ValueType } from "./wasm-encoder.ts";
 
@@ -67,13 +66,13 @@ export interface NodeEmission {
   arrayConstante(type: ArrayType, values: Value): number;
   /** This OVI's index in the module's call chain (spec/04 Rule 21k). */
   chainIndex: number;
-  registerPropertyNode(entry: PropertyNodeEntry): number;
+  /** Links a Property Node to the panel object named `linkName` and gives the address of its state (DT-143). */
+  linkPanelObject(linkName: string, access: PanelValueAccess): number;
   /** What a Property Node needs to read and write a panel object's Value inside the module (DT-126 §6). */
   panelValue: {
     target(linkName: string): PanelValueTarget | null;
     register(target: PanelValueTarget, access: { writes: boolean; reads: boolean }): PanelSlot;
   };
-  registerCallLibrary(entry: CallLibraryEntry): number;
   registerControlReference(linkName: string | null | undefined): number;
   /** A control of the top-level OVI: its record in the panel's memory. */
   controlRecord?: number;
@@ -128,9 +127,6 @@ export interface GlobalItem {
   slotCell: number;
 }
 
-/** A Property Node as the host runs it, its linked panel object found. */
-export type RegisteredPropertyNode = Omit<PropertyNodeEntry, "link"> & { link: LinkedPanelObject | null };
-
 /**
  * What the OVIs compiled into one module share (compiler.ts `newModule`): the data space and its static data, the
  * globals, the subplans the scheduler runs, and what the host needs of each OVI.
@@ -154,10 +150,12 @@ export interface ModuleState {
   instances: Map<string, SubOVIInstance>;
   /** The subOVI instances that serve one call at a time, each with a lock of the scheduler. */
   lockCount: number;
-  propertyNodes: RegisteredPropertyNode[];
-  callLibraries: CallLibraryEntry[];
-  /** The panel control each control reference names; a refnum is its index + 1 (DT-072 §2). */
-  controlReferences: LinkedPanelObject[];
+  /** The panel's state block (panel-state.ts), 0 until a Property Node or a control reference links an object. */
+  panelState: number;
+  /** The panel objects linked, each once. */
+  panelObjects: PanelObjectState[];
+  /** The state's address of the object each control reference names; a refnum is its index + 1 (DT-072 §2). */
+  controlReferences: number[];
   callChain: CallChainEntry[];
   /** The flags of the Feedback Nodes that initialize on the first call, cleared every Run (DT-109). */
   firstCallFlags: number[];

@@ -57,7 +57,7 @@ import * as GM from "../front-panel/graph-menus.mjs";
 import * as GS from "../front-panel/graph-state.mjs";
 import { morphInnerHtml, morphOuterHtml } from "./dom-morph.mjs";
 import { createFramePainter } from "./frame-painter.mjs";
-import { answerPanelRequest } from "./panel-requests.mjs";
+import { applyPanelChange } from "./panel-changes.mjs";
 import * as P from "../front-panel/front-panel.mjs";
 import * as PC from "../front-panel/panel-clipboard.mjs";
 import { customizableNode, customizedObject } from "../front-panel/customize-control.mjs";
@@ -677,7 +677,7 @@ function setControlFromRun(nodo, valor) {
   requestRunPaint({ whole: true });
 }
 
-/** The panel's run state as `answerPanelRequest` reads and changes it; both windows keep it. */
+/** The panel's run state as `applyPanelChange` reads and changes it; both windows keep it. */
 const runPanelState = {
   graph: () => grafo(),
   runState: () => pan.runProps,
@@ -688,14 +688,6 @@ const runPanelState = {
     requestRunPaint({ whole: true });
   },
 };
-
-/**
- * A Property Node's row for the panel (DT-072 §6), answered to the Run; an answer to a question the Run no longer asks
- * (it ended) is dropped by the service.
- */
-function answerWorkerPanelRequest({ id, kind, request }) {
-  answerPanelRequest({ kind, request }, runPanelState, (valor) => run?.answer(id, valor));
-}
 
 /** The panel's run state (panel-properties.mjs): what Property Nodes changed, drawn by the Front Panel. */
 function setRunProps(runProps) {
@@ -714,7 +706,6 @@ function runStarted() {
 function askedByRun(data) {
   if (data.dialogo) answerErrorDialog(data.dialogo);
   if (data.archivo) answerFileDialog(data.archivo);
-  if (data.panel) answerWorkerPanelRequest(data.panel);
 }
 
 /** Every message of the Run, as the run service sends it to each viewer (run-viewer.mjs). */
@@ -722,7 +713,7 @@ function alMensaje(data) {
   if (data.runStarted) runStarted();
   if (data.escritos || data.series) mostrarValores(data.escritos ?? {}, data.series);
   // What a Property Node changed, in order: the Run owns it (DT-127 §1), the window shows it.
-  for (const { nodo, property, value } of data.propiedades ?? []) answerPanelRequest({ kind: "set", request: { nodo, property, value } }, runPanelState, () => {});
+  for (const change of data.propiedades ?? []) applyPanelChange(change, runPanelState);
   if (data.debug) applyDebugEvent(data.debug);
   if (data.soltar) soltarLatch(data.soltar);
   if (answersRun) askedByRun(data);
@@ -774,7 +765,7 @@ async function ejecutarOVI({ stepFirst = false } = {}) {
   if (!run) return window.solder?.avisar("The OVI cannot run.", "There is no run service: Solder runs OVIs only in its own application.");
   // Both windows go into Run mode when the service says the Run started (`runStarted`), this one included; a Run
   // asked for while another is in progress is refused there.
-  run.run({ compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores), estadoPanel: pan.runProps, separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id) });
+  run.run({ compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores, c), estadoPanel: PP.runStartState(g, pan.runProps, c.panelObjects.map(({ nodo }) => nodo)), separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id) });
 }
 
 // When the run process ends, its Runs end with it: this window leaves Run mode, saying so, and attaches to the new

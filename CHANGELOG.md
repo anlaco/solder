@@ -17,6 +17,11 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - Inside the repository, on wasmtime the file functions now read and write the disk in Rust, without going through
   JavaScript, and a Run's files left open are closed by the engine, Abort included (DT-142). What a user sees is the
   same on both engines.
+- Inside the repository, the Property Node (DT-143) and the Call Library Function Node (DT-144) are now computed inside the
+  compiled OVI. A library call takes about 20 µs on wasmtime where it took about 200. When a diagram writes a property
+  of a control several times between two frames, the window now gets only the newest value.
+- **Fixed:** a Property Node that read an indicator's Value before anything wrote it in that Run got 0, or what the last
+  Run had left, instead of the value the panel was showing.
 
 ## 0.17.1-beta — 2026-12-20
 

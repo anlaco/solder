@@ -15,6 +15,7 @@ pub mod error_texts;
 pub mod error_out;
 pub mod format;
 pub mod format_into;
+pub mod library_layout;
 pub mod math_exports;
 pub mod memory;
 pub mod paths;
@@ -55,6 +56,16 @@ pub mod file_dialog;
 pub mod visa_record;
 #[cfg(target_arch = "wasm32")]
 pub mod visa;
+#[cfg(target_arch = "wasm32")]
+pub mod property_rows;
+#[cfg(target_arch = "wasm32")]
+pub mod instr_property_node;
+#[cfg(target_arch = "wasm32")]
+pub mod panel_state;
+#[cfg(target_arch = "wasm32")]
+pub mod panel_property_node;
+#[cfg(target_arch = "wasm32")]
+pub mod library_call;
 #[cfg(target_arch = "wasm32")]
 pub mod error_dialogs;
 

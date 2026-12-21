@@ -1,20 +1,29 @@
 // The panel's outbox read (DT-126 §6): the module gathers what changed on the top-level OVI's panel into one block
 // (core/compiler/panel-outbox.ts), and a client turns its flat values back into the values a panel shows. Each record
-// of the block is a panel object's index, how many values follow and the values.
+// of the block is a panel object's index, how many values follow and the values; the last ones, a property a Property
+// Node changed (DT-143).
 
 import { decodePath } from "../model/paths.ts";
 import { FlatReader } from "./flat-value-codec.mjs";
+import { readPropertyChange } from "./panel-state.mjs";
 
 const WORD_TYPE = "i32";
 
 /**
  * Calls `onWrite(entry, value, index)` for each value of the outbox block `bytes`, in the order the module wrote them;
- * `entries` are the panel objects by their index in the block (the indicators, then the controls).
+ * `entries` are the panel objects by their index in the block (the indicators, then the controls). The indices after
+ * them are of `linkedObjects`, whose changed properties go to `onProperty({ nodo, property, value })`.
+ * @param {(change: { nodo: string, property: string, value: any }) => void} [onProperty]
  */
-export function readOutbox(bytes, entries, onWrite) {
+export function readOutbox(bytes, entries, onWrite, linkedObjects = [], onProperty = undefined) {
   const reader = new FlatReader(bytes);
   while (!reader.done()) {
     const index = reader.value(WORD_TYPE);
+    if (index >= entries.length) {
+      const change = readPropertyChange(reader, linkedObjects[index - entries.length]);
+      onProperty?.(change);
+      continue;
+    }
     const entry = entries[index];
     const count = reader.value(WORD_TYPE);
     for (let written = 0; written < count; written++) onWrite(entry, indicatorValue(reader, entry), index);
