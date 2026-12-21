@@ -8445,7 +8445,7 @@ macOS, signing with a certificate of ours, dynamic loading of OVIs.
 
 1. Find why wasmtime takes so long to compile large diagrams, fix it, and decide §5. *Done 2026-12-22.*
 2. A short trial of the window, on Windows and Ubuntu: a real panel, a live chart, hostile texts, the screen killed.
-   It is the least measured part, and may change §4.
+   It is the least measured part, and may change §4. *Done 2026-12-22: §4 stands ("The trial of the window", below).*
 3. The Rust host drives a Run with no window.
 4. The screen in its own process, with controls and dialogs.
 5. The libraries' process.
@@ -8455,8 +8455,43 @@ macOS, signing with a certificate of ours, dynamic loading of OVIs.
 9. The build specification in the project.
 10. Each process killed in mid-Run, and 72 hours running.
 
-**The date:** the developer asked for it before 2026-12-31. Whether all of it fits is not known; a date is given after
-steps 1 and 2. If it does not fit, step 9 is what waits, not the separation into processes.
+**The date** (estimated on 2026-12-22, after steps 1 and 2): steps 3 to 6 by the 26th, an application built and running on
+Ubuntu; 7 and 8 by the 28th; 9 by the 30th, while the 72 hours of step 10, which must start on the 28th, run. It fits
+before the 31st with no margin. What says so early is step 3: if the Rust host is not done by the 24th, step 9 goes to
+January, and the developer is told that day.
+
+### The trial of the window (2026-12-22)
+
+Throwaway programs, not in the repository: an OVI with a loop of 5 ms, a chart and 100 indicators ran in a process of its
+own; another showed its panel, drawn by the editor's code from the application's files, in WebKitGTK 2.52.6 (4.1) on
+Ubuntu 26.04 and in WebView2 159 (`wry` 0.58, in Rust) in the Windows 11 virtual machine, with no graphics card.
+
+| | Ubuntu | Windows (VM) |
+|---|---|---|
+| Seven objects' places and sizes on the screen | — | the same as on Ubuntu, to 0.1 px |
+| 105 objects and a live chart: a paint · worst gap between frames | 17 ms · 46 ms | 23 ms · 31 ms |
+| Memory of the screen | ≈ 440 MB (the page's process and a host in Python; WebKit's network process not counted) | ≈ 390 MB, all its processes |
+| A text with `<script>`, `<img onerror>` and `<svg onload>`, in a string and in a label | shown as text, nothing ran | the same |
+| Going to another page, opening a window, the network, reading a file, `eval` | all refused | all refused |
+| The page's process killed | the panel back with its values, the Run not stopped | the same |
+| The whole web engine killed | — | the screen's process ends and a new one shows the Run as it is |
+
+What it settles for the steps that follow:
+
+- **The page asks for what is new; the host never writes code into it.** `GET /panel/next` over the application's own
+  scheme is answered with the bytes as the Run gave them, when there are any, and the page asks again after painting. So
+  a slow screen gets fewer and newer values and never a queue, and §2 holds with no code in the host.
+- **The page needs a strict policy with no exception for scripts**: `default-src 'none'; script-src 'self'`; the panel's
+  drawing needs `style-src 'unsafe-inline'`. In WebView2, code the host itself runs in the page is not held by the policy: one more
+  reason for the host to run none.
+- **The panel's code has to come out of the editor's first** (step 4): the page loaded 126 files, the diagram's and the
+  compiler's among them, and drew nothing when `front-panel.mjs` was loaded before `diagram-view.mjs` (a circular import).
+- **The Run's clock on Windows** (step 3): the loop of 5 ms turned about 65 times a second under Node, against 195 on
+  Linux: the system timer's 15.6 ms. The Rust host has to ask Windows for a finer one.
+- WebKitGTK painted twice and stopped on Xvfb with hardware acceleration on; it worked with it off, and in a headless GNOME with it on.
+
+**Not tried:** a real screen and graphics card, Ubuntu 24.04, more than half a minute of running, WebView2 on a machine
+that lacks it, dialogs, and typing into a control.
 
 ### How it is verified
 
