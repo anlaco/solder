@@ -18,6 +18,7 @@ import { timeDelay } from "./nodes/timing.ts";
 import { propertyNode } from "./nodes/property-node.ts";
 import { propertyNodeValueInside } from "./nodes/property-node-value.ts";
 import { callLibrary } from "./nodes/call-library.ts";
+import { simpleErrorHandler } from "./nodes/error-dialogs.ts";
 import { arithmetic, compare, compareInstruction, compareWithZero, compoundArithmetic, inRangeAndCoerce, logical, maxAndMin, negate, rounding } from "./nodes/arithmetic.ts";
 import { addToArrayElement, arraySizes, asArray, buildArray2d, callArrayFunction, indexArray2d, initializeArrayNd, loadKindOf, reduceArray, refuseElementsByReference } from "./nodes/arrays.ts";
 import { readControl } from "./panel-io.ts";
@@ -221,15 +222,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
     return [i32Const(arrayCell), ...e.entrada(0), callByName("path_to_array"), ins("local.set", relative), i32Const(arrayCell), ins("local.get", relative)];
   },
   "array-of-strings-to-path": (e) => callStringFunction(e, "array_to_path", [0, 1]),
-  "simple-error-handler": (e) => {
-    // The host decides everything (core/runtime/runtime.mjs): the dialog waits for the user.
-    const [b, src, msg] = [e.bufer(ERROR_FIELDS.tam), e.celda(), e.celda()];
-    return [
-      ...e.entrada(3), ...e.entrada(0), ...e.entrada(1), ...e.entrada(2),
-      ins("i32.const", b), ins("i32.const", src), ins("i32.const", msg), ins("call", importIndex("dialogo_error")),
-      ins("i32.const", b), ins("i32.load", ERROR_FIELDS.code), ins("i32.const", src), ins("i32.const", b), ins("i32.const", msg),
-    ];
-  },
+  "simple-error-handler": (e) => simpleErrorHandler(e),
   // Arrays de una dimensión (DT-042): un bloque [n][relleno][elementos]; cada nodo, en su celda.
   "array-size": (e) => (dimensionsOf(e.tIn(0)) === 1 ? [...e.entrada(0), callMemory("longitud")] : arraySizes(e)),
   "index-array": (e) => {

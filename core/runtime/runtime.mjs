@@ -18,7 +18,7 @@ import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { wasmTypeOf } from "../compiler/wasm-types.ts";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
-import { mensaje as mensajeDeError } from "./error-codes.mjs";
+import { DIALOG_FUNCTION_NAMES, createDialogRequests } from "./dialog-requests.mjs";
 import { abortedError, createRealHost } from "./scheduler.mjs";
 import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/scheduler-layout.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
@@ -395,39 +395,10 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   };
   /** `then(answer)` now, or when `answer` settles if it is a promise. */
   const whenAnswered = (answer, then) => (isPromise(answer) ? answer.then(then) : then(answer));
-  // Manejo automático de errores (DT-043): el diálogo lo saca quien llama
-  // (`alErrorAutomatico`, que resuelve «continuar» o «parar»). Sin él —la línea
-  // de órdenes—, el OVI se detiene con el error.
-  // The dialogs answer at once or with a promise; on one thread the clump parks on it (`parkOn`), on a
-  // pool the coordinator wakes the clump that a thread parked (runOnPool).
-  const automaticErrorDialog = (i, dir) => {
-    walkPanel();
-    const err = leerCluster(dir, compilado.disposicionError);
-    const nodo = compilado.automaticos?.[i];
-    if (!opciones.alErrorAutomatico) throw Object.assign(new Error(`Error ${err.code} occurred at ${err.source}`), { error: err, nodo });
-    return whenAnswered(opciones.alErrorAutomatico({ ...err, nodo }), (answer) => {
-      if (answer === "parar") throw abortado();
-      return 0;
-    });
-  };
-  // Simple Error Handler (DT-043): su diálogo propio (`alDialogoError`, que resuelve cuando el
-  // usuario pulsa OK) y sus salidas. Sin diálogo —la línea de órdenes—, no espera. Sin
-  // comprobar en LabVIEW: «type of dialog» distinto de 1, y un aviso (status FALSE) a la entrada.
-  const errorHandlerDialog = (errIn, code, src, tipo, buf, celdaSrc, celdaMsg) => {
-    const entrada = leerCluster(errIn, compilado.disposicionError);
-    const err = !entrada.status && code !== 0 ? { status: true, code, source: leerCadena(src) } : entrada;
-    const texto = mensajeDeError(err);
-    // The outputs are written once the dialog is closed, before the clump goes on.
-    const writeOutputs = () => {
-      ponerCluster(buf, compilado.disposicionError, err);
-      ponerCadena(celdaSrc, err.source);
-      ponerCadena(celdaMsg, texto);
-      return err.status ? 1 : 0;
-    };
-    if (!err.status) return writeOutputs();
-    walkPanel();
-    return whenAnswered(opciones.alDialogoError?.({ ...err, mensaje: texto }), writeOutputs);
-  };
+  // The error dialogs (DT-141): the module decides the error and its message; the host only shows the dialog. They
+  // answer at once or with a promise; on one thread the clump parks on it (`parkOn`), on a pool the coordinator wakes
+  // the clump that a thread parked (runOnPool).
+  const dialogFunctions = createDialogRequests({ compilado, memory, options: opciones, showPanel: () => walkPanel(), aborted: abortado });
   const { instrSession, instrIo, ...visaFunctions } = createVisaFunctions({ io: opciones.io, host: hostFunctions, memory, compilado });
   const fileFunctions = createFileRequests({ io: opciones.io, dialogs: opciones.dialogs, host: hostFunctions, memory });
   const propertyNodeFunction = createPropertyNodeFunction({ compilado, host: hostFunctions, memory, panel: runPanel(), instr: { session: instrSession, io: instrIo } });
@@ -444,7 +415,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     walkPanel();
     return whenAnswered(opciones.alDibujar?.(), () => 0);
   };
-  const externalWaits = { error_automatico: automaticErrorDialog, dialogo_error: errorHandlerDialog, ...visaFunctions, file_request: fileFunctions.file_request, ...propertyNodeFunction, ...callLibraryFunction, ...globalFunctions, debugger_node: debuggerStop, panel_draw: panelDraw };
+  const externalWaits = { ...dialogFunctions, ...visaFunctions, file_request: fileFunctions.file_request, file_dialog_request: fileFunctions.file_dialog_request, ...propertyNodeFunction, ...callLibraryFunction, ...globalFunctions, debugger_node: debuggerStop, panel_draw: panelDraw };
   // Debugging (DT-047): the hooks the compiled OVI calls while the debug flag is set.
   const readDebugValue = debugValueReader(compilado, { leerCadena, leerCluster, leerArray });
   const valorDepurado = (nodo, salida, valor) => {
@@ -461,10 +432,8 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     ahora: () => host.now(),
     // The clock of a loop's budget on the real host; on the virtual one the module keeps its own (DT-124).
     reloj_real: () => performance.now(),
-    error_automatico: (...args) => parkOn(automaticErrorDialog(...args)),
-    dialogo_error: (...args) => parkOn(errorHandlerDialog(...args)),
   };
-  const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
+  const io = Object.fromEntries([...DIALOG_FUNCTION_NAMES, ...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   checkModuleContract(bytes);

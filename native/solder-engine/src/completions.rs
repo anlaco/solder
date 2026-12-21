@@ -64,6 +64,11 @@ pub fn open_queue(run: u32, notify: Notifier) {
     queues().insert(run, RunQueue { finished: Vec::new(), notify });
 }
 
+/// Whether the Run of memory `run` still has its queue: it has not ended.
+pub fn has_queue(run: u32) -> bool {
+    queues().contains_key(&run)
+}
+
 /// Closes the Run's queue when the Run ends: what is in it, and whatever finishes later, is dropped.
 pub fn close_queue(run: u32) {
     queues().remove(&run);

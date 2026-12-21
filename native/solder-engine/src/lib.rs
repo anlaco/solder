@@ -13,6 +13,7 @@ pub mod completions;
 pub mod globals;
 mod io_threads;
 mod memory_cells;
+mod native_files;
 mod native_imports;
 mod native_visa;
 mod registry;
@@ -35,7 +36,7 @@ pub use native_imports::NATIVE_IMPORTS;
 /// The version of the host contract this engine answers (DT-126 §4): the same number as `HOST_CONTRACT_VERSION` in
 /// `core/compiler/host-imports.ts`, which every compiled module carries; the JavaScript side refuses to use an engine
 /// whose number differs.
-pub const HOST_CONTRACT_VERSION: u32 = 3;
+pub const HOST_CONTRACT_VERSION: u32 = 5;
 
 static ENGINE: LazyLock<Engine> = LazyLock::new(|| {
     let mut config = Config::new();
@@ -84,10 +85,12 @@ impl Default for Killed {
     }
 }
 
-/// Forgets the Run of memory `id` when it ends: its memory (freed once no store uses it) and its queue of finished
-/// operations. The VISA sessions it left open stay open, as LabVIEW leaves them.
+/// Forgets the Run of memory `id` when it ends: its queue of finished operations, the files it left open (closed, as
+/// LabVIEW closes them, DT-142 §5) and its memory (freed once no store uses it). The VISA sessions it left open stay
+/// open, as LabVIEW leaves them.
 pub fn forget_memory(id: u32) {
     completions::close_queue(id);
+    native_files::close_files_left_open(id);
     registry::forget_memory(id);
 }
 

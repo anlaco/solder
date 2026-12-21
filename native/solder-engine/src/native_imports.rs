@@ -1,14 +1,15 @@
 //! The imports the engine answers in Rust (DT-113 §3), defined in the linker in place of a bridge. Each one reaches the
 //! Run's memory directly and, where it needs a block of the module's own, asks the module for it through the exported
 //! `redimensionar` (`core/compiler/linear-memory.ts`), as the JavaScript host does. An import that waits for the outside
-//! (VISA) parks its clump and finishes through the Run's queue (DT-128 §2). The `tiempo` module's dialogs stay bridged:
-//! they need the editor.
+//! (VISA, the disk) parks its clump and finishes through the Run's queue (DT-128 §2). The dialogs stay bridged: they
+//! need the editor's windows (DT-141, DT-142).
 
 use wasmtime::{Caller, Error, Linker, SharedMemory};
 
-use crate::{clocks, globals, memory_cells, native_visa};
+use crate::{clocks, globals, memory_cells, native_files, native_visa};
 
-/// The imports answered here, by module and name: the store of globals (DT-116 §4), the clocks (§10) and VISA (DT-128).
+/// The imports answered here, by module and name: the store of globals (DT-116 §4), the clocks (§10), VISA (DT-128) and
+/// the disk requests of the file functions (DT-142).
 pub const NATIVE_IMPORTS: &[(&str, &str)] = &[
     ("glb", "global_read"),
     ("glb", "global_write"),
@@ -17,6 +18,7 @@ pub const NATIVE_IMPORTS: &[(&str, &str)] = &[
     ("tiempo", "ahora"),
     ("tiempo", "reloj_real"),
     ("io", "visa_request"),
+    ("io", "file_request"),
 ];
 
 /// What a store-of-globals import answers when it is done (`core/compiler/global-variables.ts`).
@@ -45,6 +47,7 @@ pub fn define<H: 'static>(linker: &mut Linker<H>, module: &str, name: &str, run:
         "ahora" => linker.func_wrap(module, name, move || clocks::now(&memory))?,
         "reloj_real" => linker.func_wrap(module, name, move || clocks::real_clock(&memory))?,
         "visa_request" => linker.func_wrap(module, name, move |mut caller: Caller<'_, H>, record: i32| native_visa::visa_request(&mut caller, &memory, run, record))?,
+        "file_request" => linker.func_wrap(module, name, move |mut caller: Caller<'_, H>, record: i32| native_files::file_request(&mut caller, &memory, run, record))?,
         _ => return Err(Error::msg(format!("{module}.{name} is not an import the engine answers in Rust"))),
     };
     Ok(())

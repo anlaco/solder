@@ -318,8 +318,8 @@ goes out in several MINOR releases; a milestone is tried by hand before its rele
 of the editor's tools that weigh most when programming (Create SubOVI from Selection, Clean Up Diagram, Quick Drop,
 Find and Replace).
 
-**The next steps ([DT-136](05-decisions.md#dt-136), decided by the developer on 2026-12-19), before the rest of this
-order:**
+**The next steps ([DT-136](05-decisions.md#dt-136), decided by the developer on 2026-12-19, amended on 2026-12-21),
+before the rest of this order:**
 
 1. **The dialog shown behind the Block Diagram**, released in 0.17.0-beta (phase 0's step 3b, "(d)"): measure which
    window LabVIEW brings forward, fix it with a test, release 0.17.1-beta.
@@ -335,10 +335,11 @@ order:**
 2. **DT-135 step 4.3**, `core/compiler` to TypeScript ("TypeScript, erasable, with no build" in §4). No feature touches
    `core/compiler` meanwhile. *Done 2026-12-20: every file `.ts` and strict, the `.wat` of every OVI unchanged; DT-134's
    messages moved to step 4.4, with their ends in `core/runtime` (DT-135 §4).*
-3. **The bridges removed** (phase 0, the steps after 3b and step 4, unparked; "primero quitamos los puentes"): foreign
-   libraries in a Rust host process, then the bridged imports answered in Rust, their JavaScript kept as the
-   browser's host. Done when wasmtime answers every import without the editor and meets the targets of DT-134
-   ("Targets for removing the bridges", 2026-12-21).
+3. **The bridged imports an application needs, answered in Rust** (DT-136, amendment of 2026-12-21; phase 0's steps
+   after 3b, unparked; "primero quitamos los puentes"): the error dialogs, the file requests, the Property Node and the
+   panel's draw, and Call Library through DT-134's in-process executor, its computing moved into the module. Each keeps
+   its JavaScript as the browser's host. Done when a built application needs no JavaScript for any import its OVIs
+   use, and the targets of DT-134 ("Targets for removing the bridges", 2026-12-21) hold.
    *2026-12-21: started with the measurements DT-134's amendment of 2026-12-18 asks for before the host is built.
    Eleven imports are still bridged (`node scripts/engine-coverage.mjs`): `io.call_library`, `io.file_request`,
    `io.property_node`, `io.panel_draw`, `tiempo.error_automatico`, `tiempo.dialogo_error` and the five of `dep`.
@@ -348,16 +349,21 @@ order:**
    10–20 µs over a hop between threads, and the bridge works there too (DT-134, "Measured on Windows"); an Electron
    `utilityProcess` always reports its end by `exit`, a kill as code 0. The targets of the step accepted by the
    developer (DT-134, "Targets for removing the bridges"). The host's design accepted the same day (DT-134,
-   amendment of 2026-12-21), after measuring in LabVIEW that a VISA wire gives a library a real session. Next: its stage
-   (a), the host, the protocol and the client in Rust.*
-4. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
+   amendment of 2026-12-21), after measuring in LabVIEW that a VISA wire gives a library a real session. The order of steps 3–6 amended the same day (DT-136, amendment of 2026-12-21): the host
+   waits until after the Event Structure. The error dialogs were moved inside the module on 2026-12-21 (DT-141: one import `io.dialog_request`, contract version 4; the message composed by the runtime library equals the editor's, code by code). The file functions' disk requests were answered in Rust on wasmtime on 2026-12-21 (DT-142: the questions to the user are their own import, `io.file_dialog_request`; contract version 5; a Run's files left open are closed by the engine). Next: the Property Node and the panel.*
+4. **The Application Builder's basics (1b), before 2026-12-31** (the developer's date): the Solder Runtime's executable
+   (DT-103) with its Run driver in Rust and its window, the build specification, the packages, with everything an
+   application needs (a first build refusing files, the Property Node or the dialogs was turned down). Its scope is
+   decided in 1b's own DT, proposed to the developer first; if it does not fit before the 31st, the developer is told
+   that day.
+5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
    built in Solder and in LabVIEW. Then Variant (phase 2, step 3); stage B (dynamic registration, user events) after
    the references (phase 2, step 5).
-5. **The Application Builder's basics (1b)**, on the engine with no bridge left (DT-113); what the first build offers
-   is decided in 1b's own DT, proposed to the developer first.
-6. Stacked shift registers and the rest of phase 1 go in as each release's something new (DT-129).
+6. **What an application does not need, after the Event Structure:** the debugger's imports answered in Rust, and the
+   foreign library host of DT-134 (the isolation; until then a faulting library ends every Run, as today).
+7. Stacked shift registers and the rest of phase 1 go in as each release's something new (DT-129).
 
 **Cosmetic list for the next MINOR** (the rule of 2026-11-20 in §0: a purely cosmetic fault is fixed before each MINOR;
 one that may come from the architecture is diagnosed first, since later work builds on it):

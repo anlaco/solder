@@ -12,7 +12,7 @@ import type { ValueType } from "./wasm-encoder.ts";
  * host before it runs one (DT-126 §4). It is raised whenever an import is added, removed, renamed or changes its
  * signature or meaning; the Rust host keeps the same number (`native/solder-engine`, `HOST_CONTRACT_VERSION`).
  */
-export const HOST_CONTRACT_VERSION = 3;
+export const HOST_CONTRACT_VERSION = 5;
 
 /** The name of the custom section that carries the contract's version in a module. */
 export const HOST_CONTRACT_SECTION = "solder.host_contract";
@@ -65,21 +65,21 @@ export const HOST_IMPORTS: HostImport[] = [
   // suspend the clump (a breakpoint, a step, Highlight Execution's pace).
   ...(["i32", "i64", "f32", "f64"] as const).map((vt): HostImport => ({ modulo: "dep", nombre: `valor_${vt}`, params: ["i32", "i32", vt], results: [], capability: "debugger" })),
   { modulo: "dep", nombre: "nodo", params: ["i32"], results: ["i32"], capability: "debugger" },
-  // Automatic error handling (DT-043): the error of a node whose error out is unwired; the host shows the dialog and
-  // waits for Continue or Stop (it parks).
-  { modulo: "tiempo", nombre: "error_automatico", params: ["i32", "i32"], results: ["i32"], capability: "dialogs" },
-  // Simple Error Handler (DT-043): decides the error (error in's, or the one of the code and source), shows its
-  // dialog if there is one and waits, and leaves error out, source out and message in their places; it returns
-  // error?. Parameters: error in, code, the source's handle, the dialog type, error out's buffer, source out's cell,
-  // message's cell.
-  { modulo: "tiempo", nombre: "dialogo_error", params: ["i32", "i32", "i32", "i32", "i32", "i32", "i32"], results: ["i32"], capability: "dialogs" },
   // One request of a VISA function computed inside the module (DT-128): the node's request record, which says what to
   // ask the instrument and where the host writes its answer (native/solder-library/src/visa_record.rs,
   // core/runtime/instrument-io.mjs).
   { modulo: "io", nombre: "visa_request", params: ["i32"], results: ["i32"], capability: "instruments" },
-  // One request of a file function computed inside the module (DT-125): the node's request record, which says what to
-  // do and where the host writes its answer (native/solder-library/src/file_record.rs, core/runtime/file-requests.mjs).
+  // One request of an error dialog computed inside the module (DT-141): automatic error handling's or the Simple Error
+  // Handler's record, which says what to show (native/solder-library/src/error_dialogs.rs,
+  // core/runtime/dialog-requests.mjs); the answer is the button pressed, and Stop ends the Run.
+  { modulo: "io", nombre: "dialog_request", params: ["i32"], results: ["i32"], capability: "dialogs" },
+  // One request to the disk of a file function computed inside the module (DT-125, DT-142): the node's request record,
+  // which says what to do and where the host writes its answer (native/solder-library/src/file_record.rs,
+  // core/runtime/file-requests.mjs, and on wasmtime native/solder-engine/src/native_files.rs).
   { modulo: "io", nombre: "file_request", params: ["i32"], results: ["i32"], capability: "files" },
+  // A file function's question to the user (DT-142): Choose, the confirmations of Replace and Delete, File Dialog, on
+  // the same record; a host with no dialogs answers Cancel.
+  { modulo: "io", nombre: "file_dialog_request", params: ["i32"], results: ["i32"], capability: "dialogs" },
   // The Property Node (DT-072): its index in `propertyNodes`, its rows' records, the reference in (0 for an implicit
   // node), the error in, the reference out's and the error out's places and the call chain's index. The host runs
   // the rows top to bottom and writes what they read.
@@ -108,4 +108,4 @@ export function importIndex(name: string): number {
  * The imports that may park the clump that calls them (DT-063 §8): the dialogs, the debugger, VISA and files, which wait
  * for the outside; and the store of globals, which a page's engine reaches through the I/O process (DT-116 §4).
  */
-export const PARKING_IMPORT_INDICES = ["nodo", "error_automatico", "dialogo_error", "visa_request", "file_request", "property_node", "panel_draw", "call_library", "global_read", "global_write", "global_init"].map(importIndex);
+export const PARKING_IMPORT_INDICES = ["nodo", "dialog_request", "visa_request", "file_request", "file_dialog_request", "property_node", "panel_draw", "call_library", "global_read", "global_write", "global_init"].map(importIndex);

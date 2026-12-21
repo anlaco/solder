@@ -1,6 +1,7 @@
-// The requests of the file functions computed inside the module (DT-125): `io.file_request(record)` reads what the
-// node's request record asks (native/solder-library/src/file_record.rs), does it on the disk through `io` or asks the
-// user through `dialogs`, and writes the answer back into the record. Everything else a file function does —its
+// The requests of the file functions computed inside the module (DT-125): each reads what the node's request record
+// asks (native/solder-library/src/file_record.rs) and writes the answer back into it. `io.file_request(record)` does it
+// on the disk through `io`, `io.file_dialog_request(record)` asks the user through `dialogs` (DT-142); on wasmtime the
+// engine answers the disk in Rust (native/solder-engine/src/native_files.rs). Everything else a file function does —its
 // paths, its errors and sources, its outputs— the module computes.
 //
 // `io` is the addon in Node (native/solder-io-node) or the editor's I/O process through a message port (io-protocol.mjs);
@@ -59,14 +60,15 @@ export function createFileRequests({ io, dialogs = CANCELLING_DIALOGS, host, mem
   const view = () => memoryAccess(memory).view();
   const openedHere = new Set();
   const cells = arrayCells(view, host);
-  const handlers = { ...diskHandlers({ io, host, cells, openedHere }), ...dialogHandlers({ dialogs, host, view }) };
+  const answering = (handlers) => (record) => {
+    const fields = fieldsOf(view(), record);
+    const handler = handlers[fields.request];
+    if (!handler) throw new Error(`A file function asked for request ${fields.request}, which this import does not answer.`);
+    return Promise.resolve(handler(fields, answerOf(view, host, cells, record))).then(() => ANSWERED);
+  };
   return {
-    file_request: (record) => {
-      const fields = fieldsOf(view(), record);
-      const handler = handlers[fields.request];
-      if (!handler) throw new Error(`A file function asked for request ${fields.request}, which the host does not know.`);
-      return Promise.resolve(handler(fields, answerOf(view, host, cells, record))).then(() => ANSWERED);
-    },
+    file_request: answering(diskHandlers({ io, host, cells, openedHere })),
+    file_dialog_request: answering(dialogHandlers({ dialogs, host, view })),
     /** Closes what the Run left open, once it has finished; an I/O that is gone has nothing left to close. */
     closeFilesLeftOpen: async () => {
       const refnums = [...openedHere];
@@ -149,10 +151,11 @@ function diskHandlers({ io, host, cells, openedHere }) {
       answer.error(error);
       answer.text(text);
     },
+    // Read Lines' answer is one block of packed lines, from which the module makes the array (DT-142 §3).
     [REQUEST.READ_LINES]: async ({ refnum, count }, answer) => {
       const { lines, error } = await files().fileReadLines(refnum, Number(count));
       answer.error(error);
-      answer.lines(lines);
+      answer.text(packLines(lines));
     },
     [REQUEST.SIZE]: async ({ refnum }, answer) => {
       const { size, error } = await files().fileSize(refnum);
@@ -191,5 +194,21 @@ function dialogHandlers({ dialogs, host, view }) {
   };
 }
 
+/** A packed line's length before its bytes (file_record.rs `LINE_LENGTH_BYTES`). */
+const LINE_LENGTH_BYTES = 4;
+
+/** Lines packed as file_record.rs `packed_lines` reads them: each its length (little-endian) and its bytes. */
+export function packLines(lines) {
+  const packed = new Uint8Array(lines.reduce((total, line) => total + LINE_LENGTH_BYTES + line.length, 0));
+  const view = new DataView(packed.buffer);
+  let at = 0;
+  for (const line of lines) {
+    view.setUint32(at, line.length, true);
+    packed.set(line, at + LINE_LENGTH_BYTES);
+    at += LINE_LENGTH_BYTES + line.length;
+  }
+  return packed;
+}
+
 /** The names of the file imports, the ones a pool thread hands to the coordinator. */
-export const FILE_FUNCTION_NAMES = ["file_request"];
+export const FILE_FUNCTION_NAMES = ["file_request", "file_dialog_request"];

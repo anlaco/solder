@@ -560,3 +560,24 @@ test("the files a Run leaves open are closed when it finishes", async () => {
   assert.deepEqual(shown.deleteError, NO_ERROR, "an open file would be error 5");
   assert.equal(existsSync(name), false);
 });
+
+test("the files a Run leaves open are closed when it is aborted (DT-142 §5)", async () => {
+  const name = newFile();
+  const openThenSpin = buildOVI(CAT, (b) => {
+    b.node("file", "path-control");
+    b.node("operation", "const", { value: OPERATION.create });
+    b.node("open", "open-create-replace-file");
+    b.wire("file.result", "open.file-path");
+    b.wire("operation.result", "open.operation");
+    b.loop("spin", "while-loop");
+    b.node("never", "bool-const", { value: false }, "spin");
+    b.wire("never.result", "spin:stop.stop");
+  });
+  const abort = new AbortController();
+  const running = run(openThenSpin, { file: pathFromText(name) }, { senal: abort.signal });
+  while (!existsSync(name)) await new Promise((wait) => setTimeout(wait, 5));
+  abort.abort();
+  await assert.rejects(running, (error) => error.abortado);
+  const shown = await run(deleteOf(), { file: pathFromText(name) });
+  assert.deepEqual(shown.deleteError, NO_ERROR, "an open file would be error 5");
+});

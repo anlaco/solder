@@ -25,5 +25,5 @@ pub use resource::ResourceAddress;
 pub use serial::{EndMode, FlowControl, LineSettings, Parity, StopBits};
 pub use session::{Attributes, AttributesChange, ReadResult, SerialAttributes, SessionId, WriteResult};
 pub use status::Status;
-pub use files::{Access, FileError, FileManager, FileRefnum, LinesRead, Operation, SYSTEM_END_OF_LINE, TextRead, convert_ends_of_line};
+pub use files::{default_file_manager, Access, FileError, FileManager, FileRefnum, LinesRead, Operation, SYSTEM_END_OF_LINE, TextRead, convert_ends_of_line};
 pub use library::{Argument, Call, CallResult, LibraryCaller, LibraryError, NumberKind, ReturnKind, platform_library_name};

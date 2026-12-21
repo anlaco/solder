@@ -11,7 +11,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 /// A file refnum: a number that names an open file until it is closed; 0 is Not A Refnum.
 pub type FileRefnum = u32;
@@ -123,6 +123,15 @@ struct OpenFile {
     /// The file's name with every link and relative step resolved, to know whether Delete names it.
     canonical_name: PathBuf,
     access: Access,
+}
+
+/// The process' one file manager: a refnum names the same file for every Run of the process, whichever engine runs it
+/// (the addon's file functions for V8, the Rust engine's on wasmtime, DT-142 §4).
+static DEFAULT_FILE_MANAGER: LazyLock<FileManager> = LazyLock::new(FileManager::new);
+
+/// The process' default file manager.
+pub fn default_file_manager() -> &'static FileManager {
+    &DEFAULT_FILE_MANAGER
 }
 
 /// The open files, each behind its own lock, so a read of one file does not hold back another.

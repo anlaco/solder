@@ -65,11 +65,13 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
 | [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own, a Rust executable reached by one connection per calling thread, with requests back for VISA (amendment of 2026-12-21) | Accepted · partly built |
 | [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Accepted · infrastructure built |
-| [136](#dt-136) | The next work, in order: the hidden dialog of 0.17 (0.17.1), DT-135's step 4.3, the bridges to JavaScript removed (§3b's parked Rust steps), the Event Structure (phase 2, step 2) brought forward in two stages, then the Application Builder's basics (1b) | Accepted · not started |
+| [136](#dt-136) | The next work, in order: the hidden dialog of 0.17 (0.17.1), DT-135's step 4.3, the bridges to JavaScript removed (§3b's parked Rust steps), the Event Structure (phase 2, step 2) brought forward in two stages, then the Application Builder's basics (1b). Amended 2026-12-21: the imports an application needs, then 1b before the 31st, then the Event Structure; the debugger in Rust and the library host after | Accepted · steps 1–2 done |
 | [137](#dt-137) | A Run's error dialogs are windows of their own, opened by the main process over the OVI's windows as LabVIEW's: centred on the work area, modal; the automatic one brings the Block Diagram forward | Accepted · built |
 | [138](#dt-138) | LabVIEW is measured by default in LabVIEW Community for Linux, in an Ubuntu 24.04 container; the Windows virtual machine only for what depends on Windows (system controls, fonts, window frames, ActiveX, .NET) | Accepted · box built, tools not yet |
 | [139](#dt-139) | Solder is inspired by LabVIEW, not a clone: every public text says so, with NI's trademark and no affiliation | Accepted · public texts reworded |
 | [140](#dt-140) | An OVI written as text will be saved as `.tovi`; `.sdt` is released and `.ovt` kept for OVI templates; the language itself is not decided | Accepted · nothing reads `.tovi` yet |
+| [141](#dt-141) | The error dialogs are computed inside the module; one import, `io.dialog_request`, asks the host to show one; the error texts have one source | Accepted · built 2026-12-21 |
+| [142](#dt-142) | A file function's requests: `io.file_request` for the disk, answered in Rust on wasmtime; `io.file_dialog_request` for the user | Accepted · built 2026-12-21 |
 
 ## The 34 Red decisions
 
@@ -7683,7 +7685,8 @@ asks for it); a library's callbacks into the diagram (DT-080 §6) need a way bac
 
 1. **One request, any executor.** The call is a message that does not depend on how it travels. An **executor**
    answers it: the **host** (the desktop's, by default) or **in the process** (for targets with no processes, and
-   nowhere else unless a measured case asks for it). The browser has none. The rest of Solder sees only the message.
+   nowhere else unless a measured case asks for it). The browser has none. The rest of Solder sees only the message. Until the
+   host is built, the desktop uses the in-process executor too ([DT-136](#dt-136), amendment of 2026-12-21).
 2. **The node's computing inside the module** ([DT-120](#dt-120), as VISA in [DT-128](#dt-128) and the files in
    [DT-125](#dt-125)): reading the parameters, laying them out as C expects (numbers, the four string formats, arrays,
    handles, DAQ tasks), the error in and out, the empty path, and writing the outputs back move from
@@ -7919,11 +7922,40 @@ something new ([DT-129](#dt-129)).**
    proposed to the developer before it is built.
 6. **Stacked shift registers** and the rest of phase 1 go in as each release's something new (DT-129) when they fit.
 
+### Amendment of 2026-12-21: what an application needs first, and 1b before the 31st
+
+Accepted by the developer on 2026-12-21 ("Sí, cambia el orden"), after the host's design (DT-134, amendment of
+2026-12-21) showed step 3 is large. The developer wants the Application Builder **before 2026-12-31**, and keeps the
+bridges before it: "si vamos a tener que poner que muchas cosas necesarias no compilen a app no me vale" (a first
+build that refuses OVIs using files, the Property Node or the error dialogs was proposed and turned down). Steps 3 to 5
+become, in this order:
+
+3. **The bridged imports an application needs, answered in Rust**: the error dialogs (`tiempo.error_automatico`,
+   `tiempo.dialogo_error`), the file requests (`io.file_request`), the Property Node and the panel's draw
+   (`io.property_node`, `io.panel_draw`), and Call Library (`io.call_library`) through DT-134's **in-process executor**,
+   its computing moved into the module (DT-134, amendment of 2026-12-21, points 1 and 2). Each keeps its JavaScript as
+   the browser's host. Done when a built application needs no JavaScript to answer any import its OVIs use, and the
+   targets of DT-134 ("Targets for removing the bridges") hold for what is built.
+4. **The Application Builder's basics (1b), before 2026-12-31**, with everything an application needs: the Solder
+   Runtime's executable ([DT-103](#dt-103)) with its own Run driver in Rust and its window, the build specification, the
+   packages. Its scope is decided in 1b's own DT, proposed to the developer first. The Runtime is the largest and least
+   measured piece: if its DT shows it does not fit before the 31st, the developer is told that same day.
+5. **The Event Structure**, as point 4 above (stage A, then Variant, then stage B).
+6. **Left for after the Event Structure**, nothing an application needs: the debugger's imports (`dep`) answered in
+   Rust (a built application is not debugged; the editor keeps its JavaScript meanwhile), and the foreign library
+   **host** of DT-134 (the isolation). **Debt left until the host:** a library that faults ends every Run of the
+   process, or the application, as it does today since [DT-114](#dt-114) §8.
+
+Rough sizes given to the developer (unverified): the imports 5–7 days, 1b 4–6 days, against ten days to the 31st;
+the parts with no asynchronous code (the builder's window, the packages, the Windows trials) go to Mistral workers
+in parallel.
+
 ### Verification
 
 | Claim | What fails when it breaks | Status |
 |---|---|---|
 | The order is followed | The plan's §3b marks each step done in this order | Not checkable by a test; read at each step |
+| A built application answers every import its OVIs use without JavaScript | 1b's tests: a built OVI with files, a Property Node, an error dialog and a library call, run by the Runtime | **Unverified** (not built) |
 
 ## DT-137
 
@@ -8108,3 +8140,95 @@ OVI templates.**
 | A `.tovi` or `.sdt` is not taken for an OVI file | "the three extensions name an OVI file…" in `test/editor/ovi-paths.test.mjs` | **Built** (2026-12-21) |
 | `.tovi` collides with no known type | shared-mime-info on Ubuntu 26.04 | Checked by hand on 2026-12-21; other systems unverified |
 | LabVIEW 2026 Q3 names VI templates `.vit` | a measurement in LabVIEW for Linux | **Unverified** |
+
+## DT-141
+
+**The error dialogs are computed inside the module, and the host only shows them: automatic error handling and the
+Simple Error Handler decide the error, compose its message and write their outputs in the runtime library; one import,
+`io.dialog_request`, asks the host to show a dialog and answers which button was pressed. The texts of the error codes
+have one source, from which both the runtime library and the editor are built.**
+
+- **Status:** Accepted on 2026-12-21 by the developer ("Sí, apruébalo"), on the main session's proposal of the same
+  day. First of the imports an application needs ([DT-136](#dt-136), amendment of 2026-12-21, step 3). Built on
+  2026-12-21: `native/solder-library/src/error_message.rs` and `error_dialogs.rs`, `core/compiler/nodes/error-dialogs.ts`,
+  `core/runtime/dialog-requests.mjs`; the texts' one source is `core/model/error-texts.ts`.
+- **Why:** the two imports of today, `tiempo.error_automatico` and `tiempo.dialogo_error` (`core/runtime/runtime.mjs`),
+  do in JavaScript much more than show a window: they read the error cluster, decide which error stands (error in's,
+  or the one of the code and source), compose the message with the table of `core/runtime/error-codes.mjs`, write the
+  Simple Error Handler's outputs, and only then ask the editor for the dialog. A built application runs on the Solder
+  Runtime with no JavaScript ([DT-103](#dt-103)), so that computing would have to be written again in Rust and kept
+  equal to the JavaScript. Inside the module it is written once and gives the same on V8, wasmtime and the Runtime:
+  [DT-120](#dt-120)'s rule, as VISA ([DT-128](#dt-128)) and the files ([DT-125](#dt-125)) did. Rejected: porting the
+  JavaScript to the Runtime as it is (two copies of the same computing).
+
+### Decision
+
+1. **Inside the module** (`native/solder-library`, compiled to wasm): automatic error handling reads the node's error
+   out; the Simple Error Handler decides its error (error in, else its code and source, as today), composes the
+   message, and writes error out, source out and message as today. Their behavior does not change: what DT-043 and
+   [DT-137](#dt-137) measured stays.
+2. **One import, `io.dialog_request(record)`**, parking its clump (DT-128 §2): the record says which dialog
+   (automatic, or the Simple Error Handler's type), the error's code, source and composed message, and where the host
+   writes the button pressed. The host shows the panel's last state before the dialog, as `walkPanel` does today.
+   Automatic error handling's Stop ends the Run, as today.
+3. **Each host answers it with little code**: the editor through today's windows of DT-137 (the run service and its
+   viewers); the Solder Runtime through its own window, in Rust; the command line with no dialog, as today (an
+   automatic error stops the Run; the Simple Error Handler does not wait).
+4. **The texts of the error codes have one source**, a data file (DT-089: a table may pass 400 lines). The runtime
+   library's table is generated from it when the library is built (`scripts/build-library.mjs`), and the editor reads
+   the same file for its dialogs and Explain Error; `core/runtime/error-codes.mjs` keeps only how a message is laid
+   out until that moves inside too. The texts stay Solder's own (rule 3).
+5. The two old imports leave the host contract, whose version rises.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| Automatic error handling and the Simple Error Handler behave as before, on V8 and wasmtime | Today's tests of both, unchanged, on both engines | **Unverified** (not built) |
+| The message composed inside the module is the one of today, code by code | A test over every code of the table and an undefined one, against `error-codes.mjs`'s message | **Unverified** (not built) |
+| The runtime library's table and the editor's never differ | Both read from one file; a test that the generated table matches it | **Unverified** (not built) |
+
+## DT-142
+
+**A file function's requests are of two kinds, and each has its own import: `io.file_request` for the disk, answered
+by the Rust engine on wasmtime, and `io.file_dialog_request` for the questions to the user, answered by whoever has a
+window.**
+
+- **Status:** Accepted on 2026-12-21 by the developer ("si dale"), on the main session's proposal of the same day.
+  Second of the imports an application needs ([DT-136](#dt-136), amendment of 2026-12-21, step 3). Built on 2026-12-21.
+- **Why:** the file functions compute inside the module ([DT-125](#dt-125)) and their disk operations are Rust already
+  (`solder-io`'s `FileManager`), but their one import mixed the disk (open, read, write, close, size, delete, name)
+  with the user (Choose, the confirmations of Replace and Delete, File Dialog). The disk can be answered in Rust as VISA
+  is ([DT-128](#dt-128)); the user needs a window, the editor's today and the Runtime's in 1b. One import for both
+  would make the Rust engine hand half of its requests back to JavaScript, and in the Runtime there is no JavaScript to
+  hand them to. Rejected: the engine answering the disk and passing the questions on through the bridge.
+
+### The decision
+
+1. **Two imports.** `io.file_request(record)`, capability "files", for requests 1–11 of
+   `native/solder-library/src/file_record.rs`; `io.file_dialog_request(record)`, capability "dialogs", for 12–15. A
+   host with no dialogs answers each question Cancel ([DT-067](#dt-067), amendment of 2026-10-29). The record is the
+   same for both.
+2. **A step says what it waits for:** 0 done, 1 the disk, 2 the user. The loop the compiler emits
+   (`core/compiler/nodes/request-steps.ts`) calls the import of each; the functions that never ask the user (VISA, the
+   error dialogs) never answer 2.
+3. **The host writes no arrays.** Read Lines' answer comes as one block in a cell of the record of its own, each line
+   its length (4 bytes, little-endian) and its bytes; the library makes the array of strings from it. So every disk
+   answer is numbers and string blocks, which both hosts write the same way.
+4. **The Rust engine answers `io.file_request`** (`native/solder-engine/src/native_files.rs`): it reads the request on
+   the Run's thread, does it on an I/O thread through the process' one `FileManager` (shared with the addon's file
+   functions, so a refnum names the same file in every Run of the process), and writes the answer through the Run's
+   queue of finished operations ([DT-128](#dt-128) §2).
+5. **A Run's files left open are closed when it ends**, as LabVIEW closes them (measured,
+   labview-captures/reports/2026-10-28-file-io-gaps.md Q6): the engine keeps the refnums each Run opened and closes
+   them when it forgets the Run; an Open that finishes after its Run has ended closes its file at once.
+6. **The contract's version is 5.** V8, the browser and the editor answer both imports in JavaScript
+   (`core/runtime/file-requests.mjs`).
+
+### Verification
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Every file test gives the same on V8 and wasmtime | `test/core/file-io.test.mjs` and the file tests of `test/end-to-end` on both engines | Holds: 76 tests on both engines (2026-12-21) |
+| A Run's open files are closed at its end, Abort included | a test in `test/core/file-io.test.mjs` | Holds: both tests fail on wasmtime with the close taken out (2026-12-21) |
+| Read Lines' packed answer gives the array the editor gave | the Read Lines tests | Holds: the Read Lines tests on both engines (2026-12-21) |

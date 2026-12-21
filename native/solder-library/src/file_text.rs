@@ -4,7 +4,7 @@
 
 use crate::error_out::{has_error, pass_on};
 use crate::file_common::{finish, open_file_of, opened_with_answer, operations, Dialog, FileInput, Opened, NOT_A_REFNUM};
-use crate::file_record::{put_word, Record, Request, DONE, REQUEST_WAITS};
+use crate::file_record::{put_word, Record, Request, DONE};
 use crate::memory::{write_block, write_string_array};
 
 const WRITE_TO_TEXT_FILE: &[u8] = b"Write to Text File";
@@ -29,7 +29,7 @@ fn file_input(record: Record, dialog: Dialog, operation: u32) -> FileInput {
 /// for the function's own request.
 fn on_opened(record: Record, opened: Opened, [refnum_out, cancelled_out]: [usize; 2], fail: fn(Record, i32) -> i32, work: fn(Record) -> i32) -> i32 {
     match opened {
-        Opened::Waits => REQUEST_WAITS,
+        Opened::Waits => record.waiting(),
         Opened::Failed(code) => {
             if record.cancelled() {
                 put_word(record.input(cancelled_out), 1);
@@ -143,7 +143,8 @@ pub extern "C" fn file_read_text_begin(
 }
 
 fn ask_read(record: Record) -> i32 {
-    record.set_text_out(record.input(READ_TEXT_OUT));
+    let lines = record.input(READ_MODE) == LINES;
+    record.set_text_out(if lines { record.lines_cell() } else { record.input(READ_TEXT_OUT) });
     record.set_count(i64::from(record.input(READ_COUNT) as i32));
     record.set_number(record.input(READ_CONVERT_EOL));
     record.ask(match record.input(READ_MODE) {
@@ -159,6 +160,9 @@ pub extern "C" fn file_read_text_step(record: u32) -> i32 {
     if record.stage() == OPENING {
         let opened = opened_with_answer(record, file_input(record, Dialog::ReadText, operations::OPEN));
         return on_opened(record, opened, READ_OUTPUTS, finish_read, ask_read);
+    }
+    if record.input(READ_MODE) == LINES {
+        record.unpack_lines_into(record.input(READ_TEXT_OUT));
     }
     finish_read(record, record.answer_error())
 }

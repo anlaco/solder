@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { LIBRARY_BASE } from "../core/compiler/library-join.ts";
+import { ERROR_TEXTS_RUST_PATH, errorTextsRust } from "./error-texts-rust.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TARGET = "wasm32-unknown-unknown";
@@ -20,6 +21,8 @@ const GENERATED = join(ROOT, "core", "compiler", "library", "runtime-library-byt
 const TOKEN_STACK_BYTES = 16;
 
 function build() {
+  // The error texts have one source (DT-141): their Rust table is written from it before the library is built.
+  writeFileSync(join(ROOT, ERROR_TEXTS_RUST_PATH), errorTextsRust());
   // __heap_base says where the library's static data ends, zero-filled part included: the region every module reserves.
   const linkArgs = ["--import-memory", `--global-base=${LIBRARY_BASE}`, `-zstack-size=${TOKEN_STACK_BYTES}`, "--export=__heap_base"];
   const rustflags = linkArgs.map((argument) => `-C link-arg=${argument}`).join(" ");

@@ -9,6 +9,8 @@ extern crate alloc;
 
 pub mod decimal;
 pub mod delimited_rows;
+pub mod error_message;
+pub mod error_texts;
 #[cfg(target_arch = "wasm32")]
 pub mod error_out;
 pub mod format;
@@ -53,6 +55,8 @@ pub mod file_dialog;
 pub mod visa_record;
 #[cfg(target_arch = "wasm32")]
 pub mod visa;
+#[cfg(target_arch = "wasm32")]
+pub mod error_dialogs;
 
 /// A panic in the library traps the Run, as a trap of the module does: no message, which would pull in formatting.
 #[cfg(target_arch = "wasm32")]

@@ -1,11 +1,15 @@
 //! The request record of a file function (DT-125): a place of the node where the function's steps keep their state, the
-//! request the clump parks on (`io.file_request`, answered by the host, core/runtime/file-requests.mjs) and the answer
-//! the host writes back. The layout is shared with the host: `REQUEST_RECORD` in core/compiler/nodes/files.ts.
+//! request the clump parks on and the answer the host writes back. A request goes to the disk (`io.file_request`) or to
+//! the user (`io.file_dialog_request`), each its own import (DT-142), answered by core/runtime/file-requests.mjs and, on
+//! wasmtime, the disk by native/solder-engine/src/native_files.rs. The layout is shared with the hosts:
+//! `REQUEST_RECORD_BYTES` in core/compiler/nodes/files.ts.
 
-use crate::memory::{block_bytes, write_block};
+use alloc::vec::Vec;
+
+use crate::memory::{block_bytes, write_block, write_string_array};
 
 /// The record's bytes: core/compiler/nodes/files.ts `REQUEST_RECORD_BYTES`.
-pub const RECORD_BYTES: usize = 144;
+pub const RECORD_BYTES: usize = 148;
 /// How many inputs of its node a function keeps in the record.
 pub const INPUT_SLOTS: usize = 16;
 
@@ -29,6 +33,10 @@ const NAME_CELL: usize = 68;
 const OPENED_REFNUM: usize = 72;
 const CANCELLED: usize = 76;
 const INPUTS: usize = 80;
+/// A cell of the record's own: Read Lines' answer, its lines packed in one block (DT-142 §3).
+const LINES_CELL: usize = 144;
+/// A packed line's length before its bytes.
+const LINE_LENGTH_BYTES: usize = 4;
 
 /// What the host is asked to do, numbered as core/runtime/file-requests.mjs reads them.
 #[derive(Clone, Copy)]
@@ -46,7 +54,7 @@ pub enum Request {
     Read = 5,
     /// Read the next line into `text out`, converting if `number`: error.
     ReadLine = 6,
-    /// Read `count` lines (all for -1) into `text out` as an array of strings: error.
+    /// Read `count` lines (all for -1): error, and the lines packed into the record's lines cell (DT-142 §3).
     ReadLines = 7,
     /// The size of `refnum`: error, size.
     Size = 8,
@@ -70,9 +78,13 @@ pub enum Request {
     FileDialog = 15,
 }
 
-/// What a step answers its clump: done, or a request waits in the record.
+/// What a step answers its clump: done, a request to the disk waits in the record, or a question to the user does
+/// (DT-142 §2; core/compiler/nodes/request-steps.ts).
 pub const DONE: i32 = 0;
 pub const REQUEST_WAITS: i32 = 1;
+pub const USER_WAITS: i32 = 2;
+
+
 
 /// The request record at an address of the Run's memory.
 #[derive(Clone, Copy)]
@@ -120,10 +132,25 @@ impl Record {
         }
     }
 
-    /// Asks the host for `request`; the fields it reads are set by the caller first. Answers REQUEST_WAITS.
+    /// Asks the host for `request`; the fields it reads are set by the caller first. Answers what the step waits for.
     pub fn ask(self, request: Request) -> i32 {
         self.set(REQUEST, request as u32);
-        REQUEST_WAITS
+        self.waiting()
+    }
+    /// What a step that asked waits for: the disk or the user, by the request it left in the record.
+    pub fn waiting(self) -> i32 {
+        let asks_the_user = (Request::Choose as u32..=Request::FileDialog as u32).contains(&self.get(REQUEST));
+        if asks_the_user { USER_WAITS } else { REQUEST_WAITS }
+    }
+    /// The record's own cell for Read Lines' packed answer.
+    pub fn lines_cell(self) -> u32 {
+        self.address(LINES_CELL) as u32
+    }
+    /// Makes the lines the host packed into the lines cell the array of strings of `cell`.
+    pub fn unpack_lines_into(self, cell: u32) {
+        let packed = unsafe { block_bytes(self.lines_cell()) };
+        let lines = packed_lines(packed);
+        unsafe { write_string_array(cell, lines.into_iter()) };
     }
     pub fn set_refnum(self, refnum: u32) {
         self.set(REQUEST_REFNUM, refnum)
@@ -203,4 +230,16 @@ pub fn put_word(place: u32, value: u32) {
 /// Writes an I64 output of the node at its place.
 pub fn put_i64(place: u32, value: i64) {
     unsafe { core::ptr::write_unaligned(place as usize as *mut i64, value) }
+}
+
+/// The lines of a packed answer: each its length (4 bytes, little-endian) and its bytes; a cut tail is left out.
+pub fn packed_lines(mut packed: &[u8]) -> Vec<&[u8]> {
+    let mut lines = Vec::new();
+    while packed.len() >= LINE_LENGTH_BYTES {
+        let length = u32::from_le_bytes([packed[0], packed[1], packed[2], packed[3]]) as usize;
+        let Some(line) = packed.get(LINE_LENGTH_BYTES..LINE_LENGTH_BYTES + length) else { break };
+        lines.push(line);
+        packed = &packed[LINE_LENGTH_BYTES + length..];
+    }
+    lines
 }

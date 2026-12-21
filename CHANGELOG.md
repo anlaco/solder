@@ -11,6 +11,12 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 - Inside the repository, the core's compiler is now TypeScript too (DT-135 step 4.3), checked strict by `npm test`;
   the code it emits is the same, so nothing a user sees changes.
+- Inside the repository, the error dialogs (automatic error handling and the Simple Error Handler) now decide their
+  error and compose their message inside the compiled OVI, and only ask the host to show the window (DT-141); the
+  error texts have one source. The messages and dialogs are the same as before, on both engines.
+- Inside the repository, on wasmtime the file functions now read and write the disk in Rust, without going through
+  JavaScript, and a Run's files left open are closed by the engine, Abort included (DT-142). What a user sees is the
+  same on both engines.
 
 ## 0.17.1-beta — 2026-12-20
 

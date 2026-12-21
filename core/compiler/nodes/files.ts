@@ -35,7 +35,7 @@ export function spreadsheetCall(node: NodeEmission, functionName: string, inputs
 const FILE_OUTPUT_BYTES: Record<string, number> = { refnum: 4, boolean: 4, i32: 4, size: 8 };
 
 /** A file function's request record (DT-125): native/solder-library/src/file_record.rs `RECORD_BYTES`. */
-export const REQUEST_RECORD_BYTES = 144;
+export const REQUEST_RECORD_BYTES = 148;
 
 /**
  * A file function (DT-067 §7, DT-125), computed inside the module: `file_<name>_begin(record, inputs…, error in,
@@ -56,6 +56,7 @@ function runFileSteps(node: NodeEmission, name: string, inputs: Instruction[], p
   return runRequestSteps(node, {
     prefix: `file_${name}`,
     importName: "file_request",
+    userImportName: "file_dialog_request",
     record: node.bufer(REQUEST_RECORD_BYTES),
     beginArguments: [...inputs, ...errorIn, ...places.map(i32Const), i32Const(node.chainIndex)],
   });

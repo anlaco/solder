@@ -13,6 +13,7 @@ import { engineNamed } from "./engines.mjs";
 import { answerContract } from "./host-contract.mjs";
 import { VISA_FUNCTION_NAMES } from "./instrument-io.mjs";
 import { FILE_FUNCTION_NAMES } from "./file-requests.mjs";
+import { DIALOG_FUNCTION_NAMES } from "./dialog-requests.mjs";
 import { PROPERTY_NODE_FUNCTION_NAMES } from "./property-node.mjs";
 import { CALL_LIBRARY_FUNCTION_NAMES } from "./call-library.mjs";
 
@@ -52,8 +53,6 @@ function runThread(engine, { forThreads, thread, compilado, pathRules }, port) {
     reloj: millisecondTimerOf(sharedClock),
     ahora: sharedClock,
     reloj_real: sharedClock,
-    error_automatico: askCoordinator("error_automatico"),
-    dialogo_error: askCoordinator("dialogo_error"),
   };
   // Debugging turned on in the middle of a Run (DT-047): each output's value is read here, before the
   // clump changes it, and sent; at each node the clump parks until the coordinator's debugger lets it go.
@@ -63,7 +62,7 @@ function runThread(engine, { forThreads, thread, compilado, pathRules }, port) {
     if (value !== NO_DEBUG_VALUE) port.postMessage({ debugValue: [nodo, salida, value] });
   };
   const dep = { valor_i32: sendDebugValue, valor_i64: sendDebugValue, valor_f32: sendDebugValue, valor_f64: sendDebugValue, nodo: askCoordinator("debugger_node") };
-  const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, askCoordinator(name)]));
+  const io = Object.fromEntries([...DIALOG_FUNCTION_NAMES, ...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, askCoordinator(name)]));
   // The store of globals (DT-116 §4): the coordinator reaches it on V8; on wasmtime the engine answers in Rust first.
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, askCoordinator(name)]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
