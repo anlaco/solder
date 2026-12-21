@@ -63,7 +63,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
 | [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
-| [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own | Accepted · partly built |
+| [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own, a Rust executable reached by one connection per calling thread, with requests back for VISA (amendment of 2026-12-21) | Accepted · partly built |
 | [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Accepted · infrastructure built |
 | [136](#dt-136) | The next work, in order: the hidden dialog of 0.17 (0.17.1), DT-135's step 4.3, the bridges to JavaScript removed (§3b's parked Rust steps), the Event Structure (phase 2, step 2) brought forward in two stages, then the Application Builder's basics (1b) | Accepted · not started |
 | [137](#dt-137) | A Run's error dialogs are windows of their own, opened by the main process over the OVI's windows as LabVIEW's: centred on the work area, modal; the automatic one brings the Block Diagram forward | Accepted · built |
@@ -7562,7 +7562,8 @@ foreign library, estimated at tens of microseconds. Hardware-timed acquisition r
 timing is the board's clock: not affected. Software-timed single-point reads already carry the operating system's
 jitter, about a millisecond on Windows: not affected in practice. Hardware-timed single-point control loops at 1 to
 10 kHz are the one sensitive case (100 µs a turn at 10 kHz); NI runs them on LabVIEW Real-Time or FPGA, not on desktop
-Windows, and Solder's own drivers in Rust ([DT-076](#dt-076)) live in the run process with no hop. Should it ever
+Windows, and Solder's own drivers in Rust ([DT-076](#dt-076)) live in the run process with no hop (those with nodes of
+their own; `nilvaiu` goes to the host, amendment of 2026-12-21 §8). Should it ever
 matter, the fix is a ring of shared memory between the two processes for the stream of samples, not the library back
 in the run process.
 
@@ -7664,6 +7665,87 @@ two) is not known.
 |-----------|-----------|--------|
 | A crashing library ends only the host; the calling Run gets 1097, the others go on | A library that dereferences null, called from two Runs | **Unverified** (not built) |
 | The extra hop costs tens of microseconds | The round-trip measurement above | **Measured** (2026-12-21: Linux 17–23 µs, the same as a hop between threads; the Windows VM 56–70 µs, 10–20 µs over one) |
+
+### Amendment of 2026-12-21: how the foreign library host is built
+
+Accepted by the developer on 2026-12-21 ("si la dos es la mejor solución y la más segura en cuanto a aislamiento,
+dale"), after the measurements above, an honest comparison with the other layouts, and a measurement in LabVIEW of a
+VISA session handed to a library. It fills in §2 of the amendment of 2026-12-18 and corrects one sentence of it.
+
+**Why this layout and not another.** Three were weighed. (A) The libraries inside the run process, as today and as in
+LabVIEW: the fastest (1–3 µs a call) and the simplest, but a library that faults ends every Run and one that hangs
+cannot be aborted. (B) Inside, catching the fault with signal handlers or SEH: no isolation, since the process is left
+corrupt. (C) A host process of its own: real isolation, Abort works, a bench left running for days survives a bad
+library, at ~20–60 µs a call and a copy of the data; the same answer Windows gives with its COM surrogate
+(`dllhost.exe`) for foreign DLLs. (C) is kept for the desktop. Its limits, accepted: targets without processes
+(WAMR, DT-126) cannot use it, hence point 1; a large array is always copied (a ring of shared memory if a measured case
+asks for it); a library's callbacks into the diagram (DT-080 §6) need a way back, hence point 5.
+
+1. **One request, any executor.** The call is a message that does not depend on how it travels. An **executor**
+   answers it: the **host** (the desktop's, by default) or **in the process** (for targets with no processes, and
+   nowhere else unless a measured case asks for it). The browser has none. The rest of Solder sees only the message.
+2. **The node's computing inside the module** ([DT-120](#dt-120), as VISA in [DT-128](#dt-128) and the files in
+   [DT-125](#dt-125)): reading the parameters, laying them out as C expects (numbers, the four string formats, arrays,
+   handles, DAQ tasks), the error in and out, the empty path, and writing the outputs back move from
+   `core/runtime/call-library.mjs` into the runtime library (`native/solder-library`, compiled to wasm), once for every
+   engine. One import is left, `io.library_request(record)`. The module writes the request **already encoded as it
+   travels**, and reads the answer as it comes:
+
+   ```
+   CALL    library (u16 length, bytes) · function (u16, bytes) · return kind (u8) · flags (u8: UI thread)
+           · argument count (u16) · each argument: kind (u8: i8…f64, buffer, handle, handle pointer, task) · length (u32) · bytes
+   ANSWER  status (i32: 0, or LabVIEW's 7, 12, 15, 1097) · the returned bytes · each argument's bytes after the call
+   ```
+
+   So the run process copies bytes between the memory and the connection and understands nothing of the call.
+3. **The host, `native/solder-library-host`**, a Rust executable (not an Electron process, so the Runtime of
+   [DT-103](#dt-103) starts the same one): `solder-io`'s library caller (libffi), the handle table and `lvrt` bridge of
+   [DT-088](#dt-088) §4, the DAQ task records of [DT-087](#dt-087), all moved out of the run process. A small crate shared
+   by both ends holds the frames: a length first, the kind, the body; a handshake with the protocol's version. The run
+   process's native code starts the host at the first library call (wasmtime's import and V8's, through the addon, use
+   the same Rust client).
+4. **One connection per calling thread, no extra hop.** Each I/O thread of the run process ([DT-128](#dt-128) §2) that
+   calls a library opens its own connection, served in the host by a thread of its own that makes the call itself: one
+   wake each way, the layout measured above. Run in UI thread calls go over one connection served by the host's one UI
+   thread (which pumps the window messages of Windows between calls, for a library that opens a window).
+5. **Requests back, over the same connection** (the developer's choice of 2026-12-21, option (ii)). While a call is out,
+   the I/O thread that made it waits on its connection, so it can answer a request the host sends back before the call's
+   answer and go on waiting. Measured in LabVIEW (`labview-captures/reports/2026-12-21-clfn-visa-session.md`): a VISA
+   wire into a U32 or I32 parameter by value gives the library NI-VISA's real `ViSession`, which `viGetAttribute` of
+   `visa64.dll` accepts. So a vendor's driver may use the diagram's session; Solder's VISA sessions **stay in the run
+   process** and a bridge named `visa64.dll`/`visa32.dll` in the host (as `lvrt.dll` is) would send each of its calls
+   back. A faulting library then never closes an instrument's session. The frame kind for a request back is in the
+   protocol from the start; the VISA bridge is built when a real driver needs it, and until then a VISA wire into a
+   library's parameter is refused with the reason said (DT-035). Callbacks into the diagram use the same way back, later.
+   Rejected: Solder's VISA in the host (a faulting library would close every instrument's session of every Run).
+6. **Nobody else may talk to the host**, since it calls any function it is told to. On Linux a Unix socket in a folder
+   of the user's with mode 0700; on Windows a named pipe whose ACL names only the current user, first instance only,
+   remote clients refused. In both, a random token given to the host on its standard input (never on its command line,
+   which other users can read) and required in the handshake.
+7. **Its life.** The host ends with the run process (Linux `PR_SET_PDEATHSIG`; Windows a job object that kills on
+   close), so none is left behind. Its end is seen as the end of every connection: each call out gets 1097. Every host
+   has a generation; a Run that used a library of a generation that ended gets 1097 on its later calls without calling
+   (what the library kept is gone, §2 of the amendment of 2026-12-18), and the next Run's first call starts a new host.
+   An Abort whose Run has a call that does not return ends the host after the Abort's grace, as the kill of last resort
+   ends an engine; the main process remembers it killed it, since a kill reads as a clean exit (measured above for a
+   `utilityProcess`; for the host's own executable, to be checked).
+8. **Correction.** "Solder's own drivers in Rust live in the run process with no hop" (the amendment of 2026-12-18,
+   timing) holds for the drivers with nodes of their own (VISA, serial). **`nilvaiu`**, Solder's DAQ driver reached
+   through Call Library Function Nodes as `nicaiu` ([DT-087](#dt-087)), **goes to the host like any library**: one rule,
+   the handles and task records in one place, ~20 µs a call that a Read of many samples does not notice.
+
+**Stages.** (a) The host, the protocol and the client, with Rust tests of a library that faults, one that hangs, a
+kill, two Runs and the token refused, on Linux and Windows. (b) The node's computing inside the module and
+`io.library_request` answered on wasmtime and through the addon on V8; `core/runtime/call-library.mjs` keeps only the
+forwarding. Today's tests of the node, of handles and of the DAQ wrappers pass unchanged on both engines. (c) The bench
+of the targets above in `scripts/`, and a trial in the editor with the DAQ wrappers over `nilvaiu`.
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| A VISA wire into a U32 by value gives a library NI-VISA's real session | `labview-captures/reports/2026-12-21-clfn-visa-session.md` | **Measured** in LabVIEW (2026-12-21) |
+| Only the user's own processes holding the token reach the host | Rust tests: wrong token, another user's socket mode, a remote pipe client | **Unverified** (not built) |
+| The host never outlives the run process | A test that kills the run process and looks for the host | **Unverified** (not built) |
+| A request back is answered while the call is out | A test library that calls back during its call | **Unverified** (not built) |
 
 ## DT-135
 

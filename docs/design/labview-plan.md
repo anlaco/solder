@@ -347,7 +347,9 @@ order:**
    the `lvrt` bridge works in a plain Rust executable. The same day on Windows in the VM: a named pipe costs 56–70 µs,
    10–20 µs over a hop between threads, and the bridge works there too (DT-134, "Measured on Windows"); an Electron
    `utilityProcess` always reports its end by `exit`, a kill as code 0. The targets of the step accepted by the
-   developer (DT-134, "Targets for removing the bridges"). Next: the host's "How it is built" in DT-134, proposed first.*
+   developer (DT-134, "Targets for removing the bridges"). The host's design accepted the same day (DT-134,
+   amendment of 2026-12-21), after measuring in LabVIEW that a VISA wire gives a library a real session. Next: its stage
+   (a), the host, the protocol and the client in Rust.*
 4. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
