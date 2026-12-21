@@ -139,3 +139,40 @@ export function liveAfterParkCalls(tree: Root, isParkCall: (instruction: Instruc
   backward(tree.body, new Set());
   return liveAfter;
 }
+
+/** The park points inside a structure: the first, the last, and the last of its `then` branch. */
+export interface ParkRange {
+  first: number;
+  last: number;
+  thenLast: number;
+}
+
+/** The park points of the function's body, numbered in order from 1. */
+export function numberParkPoints(tree: Root, isParkCall: (instruction: Instruction) => boolean): Map<Instruction, number> {
+  const pointOf = new Map<Instruction, number>();
+  const number = (items: Item[]) => {
+    for (const item of items) {
+      if (isStructure(item)) {
+        number(item.body);
+        number(item.elseBody ?? []);
+      } else if (!isBranch(item) && isParkCall(item)) pointOf.set(item, pointOf.size + 1);
+    }
+  };
+  number(tree.body);
+  return pointOf;
+}
+
+/** The range of the points inside every structure of `tree` that holds any. */
+export function parkRanges(tree: Root, pointOf: Map<Instruction, number>): Map<Structure, ParkRange> {
+  const rangeOf = new Map<Structure, ParkRange>();
+  const pointsIn = (items: Item[]): number[] =>
+    items.flatMap((item) => {
+      if (!isStructure(item)) return isBranch(item) ? [] : (pointOf.get(item) ?? []);
+      const inThen = pointsIn(item.body);
+      const points = [...inThen, ...pointsIn(item.elseBody ?? [])];
+      if (points.length) rangeOf.set(item, { first: points[0], last: points[points.length - 1], thenLast: inThen.at(-1) ?? 0 });
+      return points;
+    });
+  pointsIn(tree.body);
+  return rangeOf;
+}

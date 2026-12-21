@@ -8361,7 +8361,7 @@ Rust: the one that runs the module on wasmtime, the screen, and the one that loa
 - **Status:** Accepted on 2026-12-21 by the developer, choice by choice, after a discussion of the same day: the
   screen, the processes and the folder chosen among options; the behavior at closing and after a failure, LabVIEW's; the
   editor on the same Rust host with wasmtime ("sí, apruebo, déjalo escrito en el DT-145"). **Nothing of it is built.**
-  When the module becomes native code is left open (§5). The whole first version is wanted, not a part ("quiero el
+  When the module becomes native code was left open and decided the next day (§5). The whole first version is wanted, not a part ("quiero el
   appbuilder version uno completo").
 - **Amends** [DT-103](#dt-103) §1 and §4 (one executable that is server and window at once becomes a folder with three
   processes; the web server stays for later), [DT-133](#dt-133) §4 (its open point: the window is the system's web
@@ -8403,13 +8403,26 @@ Rust: the one that runs the module on wasmtime, the screen, and the one that loa
    native screen now (months, and a second panel to keep equal for ever, since the editor and the web applications draw
    HTML).
    On Linux: Ubuntu 24.04 and 26.04 first. Red Hat Enterprise Linux 10 no longer has WebKitGTK.
-5. **Open: when the module becomes native code**, at Build or as the application opens. wasmtime never interprets: it
-   compiles the module before running it, with the sandbox in the code it makes. Measured on 2026-12-21 (wasmtime 48.0.12,
-   optimized, Linux): Oven Controller 0.18 s; 500 additions in a chain 2.9 s; 2000 in 40 branches, stopped after 20 s; one
-   already compiled loads in 0.3 to 3 ms. The time grows much faster than the diagram, which slows Run in the editor on
-   wasmtime too: the cause is found and fixed first, and then this is decided. Compiled code kept in a file cannot be
-   checked by wasmtime when it is loaded, so it would have to be protected as the executable is. **Whatever is decided, the
-   folder carries the `.wasm`**, so that the engine of an old application can be patched without its project.
+5. **The module becomes native code as the application opens.** wasmtime never interprets: it compiles the module before
+   running it, with the sandbox in the code it makes. This was left open on 2026-12-21, since a chain of 500 additions
+   took 2.9 s and 2000 in 40 branches over 20 s, until the cause was found. *Decided 2026-12-22, by the measurement the
+   developer was told would decide it:* the cause was the debugger's hooks ([DT-047](#dt-047)), a stop after every node
+   that saved and restored every live value. An application is compiled without them, with *Allow debugging* off, and
+   then compiles in milliseconds (below), so the folder carries the `.wasm` and no compiled file: nothing in it is
+   native code that wasmtime has not checked, and the engine of an old application is patched by replacing it.
+   In the editor the hooks are needed, and their code was changed (`core/compiler/stackless.ts`,
+   `stackless-debugging.ts`): a function that allows debugging has a version with no trace of them, which runs while
+   nobody debugs, and one with them that keeps its locals in memory, with nothing to save at a stop.
+
+   | wasmtime 48.0.12, optimized, Linux | Before | Now, debugging allowed | An application |
+   |---|---|---|---|
+   | Oven Controller | 0.18 s | 63 ms | 15 ms |
+   | 500 additions in a chain | 2.9 s | 0.24 s | 11 ms |
+   | 2000 additions in 40 branches | over 20 s, stopped | 1 s | 24 ms |
+   | 200 library calls in a chain | 0.24 s | 0.25 s | 0.24 s |
+
+   The speed of a compute loop did not change on either engine. *Unverified:* that LabVIEW builds an application with
+   debugging off unless asked, as remembered; measured with the build specification (step 9).
 6. **What is delivered is a folder**: our executables, the module, the panel, the libraries, and a manifest with its
    version, the hash of each file and the components inside. The parts can be signed, inspected and replaced one by one.
    An installer around it comes later.
@@ -8430,13 +8443,13 @@ macOS, signing with a certificate of ours, dynamic loading of OVIs.
 
 ### Order
 
-1. Find why wasmtime takes so long to compile large diagrams, fix it, and decide §5.
+1. Find why wasmtime takes so long to compile large diagrams, fix it, and decide §5. *Done 2026-12-22.*
 2. A short trial of the window, on Windows and Ubuntu: a real panel, a live chart, hostile texts, the screen killed.
    It is the least measured part, and may change §4.
 3. The Rust host drives a Run with no window.
 4. The screen in its own process, with controls and dialogs.
 5. The libraries' process.
-6. `solder build`, and the tool that patches the engine of a folder already delivered.
+6. `solder build`, and a check that a folder already delivered runs with its engine replaced.
 7. The editor on the Rust host with wasmtime.
 8. Windows, whole.
 9. The build specification in the project.
@@ -8453,7 +8466,9 @@ steps 1 and 2. If it does not fit, step 9 is what waits, not the separation into
 | The Run goes on when the screen dies, and the new screen shows the whole state | a test that kills it in mid-Run | Not built |
 | A library that faults is error 1097 and the Run goes on | a test with a library that faults | Not built |
 | No text becomes HTML in the application's panel | hostile texts in every control and indicator, and a check of the panel's sources | Not built |
-| A folder built with an old engine runs after its engine is patched | a kept folder, patched by the tool | Not built |
+| A folder built with an old engine runs after its engine is replaced | a kept folder, its engine replaced | Not built |
+| A diagram compiles to code in proportion to its nodes, debugging allowed | `test/core/stackless.test.mjs` (fails with a local for each stop) | Holds (2026-12-22) |
+| A clump gives the same in either version, and changing between them at its stops | the debugged diagrams of `compiler-properties.test.mjs` (fail with the hook's mark taken out) | Holds (2026-12-22) |
 | An application runs with nothing of Solder installed | a clean Ubuntu and a clean Windows, with no network | Not built |
 | It closes and opens again as a LabVIEW application does | measured in LabVIEW, then a test | **Unverified** |
 | Defence customers accept WebView2 | asked of a customer | **Unverified**; a refusal brings the native screen of §4 |

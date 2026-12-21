@@ -15,7 +15,7 @@ const FILE_LIMIT = 400;
 const FUNCTION_LIMIT = 30;
 
 /** Files over the limit, with their lines when last measured. node-table.ts is a table, but its inline emitters are code. */
-const LONG_FILES = { "node-table.ts": 541, "pool-scheduler.ts": 516, "stackless.ts": 476 };
+const LONG_FILES = { "node-table.ts": 541, "pool-scheduler.ts": 516, "stackless.ts": 463 };
 
 /** Functions over the limit, by `file::name`, with their lines when last measured. */
 const LONG_FUNCTIONS = {
@@ -35,7 +35,7 @@ const LONG_FUNCTIONS = {
   "stackless-tree.ts::liveAfterParkCalls": 33,
   "stackless.ts::emitSequence": 38,
   "stackless.ts::emitStructure": 39,
-  "stackless.ts::rewriteFunction": 317,
+  "stackless.ts::emitVersion": 289,
   "wasm-encoder.ts::codificar": 43,
 };
 

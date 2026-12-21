@@ -19,10 +19,7 @@
 // WebAssembly has no goto, so rewinding cannot jump into a loop. Each function therefore has more
 // than one copy of its code:
 // - The running copy is the original with, after each call that may park, a check of `parking`
-//   that leaves through one exit outside every loop. A function with debugger hooks (DT-047) has two
-//   running copies, with and without them, and takes the one the debug flag asks for when it starts
-//   or resumes: an OVI that allows debugging runs at full speed while nobody debugs it, and turning
-//   debugging on reaches a loop at its next yield.
+//   that leaves through one exit outside every loop.
 // - The rewinding copy runs only when the function is called to resume: each statement that comes
 //   before a park point is guarded by "not rewinding", each structure that contains park points is
 //   entered only if the point is inside it, and an `if` takes the branch that holds the point. A
@@ -30,33 +27,22 @@
 // Park points are numbered in order, so the points of any structure are one range. Measured on a
 // compute loop (DT-063 §8): as fast as with JSPI with debugging off, and faster with it allowed.
 //
-// Frame layout: [point number, i32][padding][local 0][local 1]…, each local in 8 bytes.
+// A function with debugger hooks (DT-047) has both copies twice (stackless-debugging.ts): once with no trace of the
+// hooks, which runs while nobody debugs, and once with them and its locals kept in the frame, not in registers. A hook
+// is a park point after every node: with the locals in registers each one saved and restored them, and the time an
+// engine took to compile a diagram grew with the square of its nodes (2000 additions: over 20 s in wasmtime, DT-145 §5).
+// The function takes one or the other when it starts or resumes, by the debug flag, so turning debugging on
+// reaches a loop at its next yield. Both keep the locals in the same frame, so a clump that parked in one goes on in the
+// other, but at a hook, which only the second has.
+//
+// Frame layout: [point number, i32, its sign bit set at a debugger's hook][padding][local 0][local 1]…, each
+// local in 8 bytes.
 
 import { ins, opcode } from "./instructions.ts";
-import { calleeOf, isBranch, isStructure, liveAfterParkCalls, parse, stackEffect, TERMINATORS } from "./stackless-tree.ts";
-import type { Item, Label, Root, Structure } from "./stackless-tree.ts";
+import { AT_HOOK, clearFrame, frameBytes, hasHooks, homedInFrame, hookCalls, localSlot, withoutHooks } from "./stackless-debugging.ts";
+import { calleeOf, isBranch, isStructure, liveAfterParkCalls, numberParkPoints, parkRanges, parse, stackEffect, TERMINATORS } from "./stackless-tree.ts";
+import type { Item, Label, ParkRange, Root, Structure } from "./stackless-tree.ts";
 import type { FunctionType, Instruction, Opcode, ValueType } from "./wasm-encoder.ts";
-
-/** Where the locals live after a park call are saved, filled in once the frame is reserved. */
-interface SaveLocals {
-  op: "save-locals";
-  locals: Set<number>;
-}
-
-/** An access to the frame's point number, which gets the frame's address once it is reserved. */
-interface PointAccess extends Instruction {
-  pointAccess: true;
-}
-
-/** The park points inside a structure: the first, the last, and the last of its `then` branch. */
-interface ParkRange {
-  first: number;
-  last: number;
-  thenLast: number;
-}
-
-/** An instruction of the output before the frame is reserved. */
-type PendingInstruction = Instruction | SaveLocals | PointAccess | { op: "restore-locals" };
 
 /** A function as the module holds it, before and after it is rewritten. */
 export interface StacklessFunction extends Partial<FunctionType> {
@@ -81,10 +67,7 @@ interface RewriteContext extends Omit<StacklessContext, "importCount" | "debugFl
   debugFlagAddress: number | null;
 }
 
-const LOCAL_BYTES = 8;
-const FRAME_HEADER_BYTES = 8;
 const NOT_PARKED = 0;
-
 
 /**
  * Rewrites the functions of a module that may park. `functions` are `{ locales, cuerpo }` in module
@@ -121,58 +104,89 @@ export function makeStackless<F extends StacklessFunction>(functions: F[], { imp
   return { functions: rewritten, frames };
 }
 
-/** The park points numbered in order, and the range of the points inside every structure that holds any. */
-function numberParkPoints(tree: Root, isParkCall: (instruction: Instruction) => boolean) {
-  const pointOf = new Map<Instruction, number>();
-  const rangeOf = new Map<Structure, ParkRange>();
-  const number = (items: Item[]) => {
-    for (const item of items) {
-      if (isStructure(item)) {
-        const first = pointOf.size + 1;
-        number(item.body);
-        const thenLast = pointOf.size;
-        number(item.elseBody ?? []);
-        if (pointOf.size >= first) rangeOf.set(item, { first, last: pointOf.size, thenLast });
-      } else if (!isBranch(item) && isParkCall(item)) pointOf.set(item, pointOf.size + 1);
-    }
-  };
-  number(tree.body);
-  return { pointOf, rangeOf };
+/** One version of the function: its tree, whose locals are in registers or in the frame. */
+interface Version {
+  tree: Root;
+  localsInFrame: boolean;
+  /** The structures open around it in the output. */
+  nesting: number;
 }
 
-/**
- * The output with its frame in place: each save of locals, the restore of every local but `resumeAt`, and each access
- * to the point number, at the frame `frame`.
- */
-function fillFrame(code: PendingInstruction[], locales: ValueType[], resumeAt: number, frame: number): Instruction[] {
-  const slot = (local: number) => frame + FRAME_HEADER_BYTES + LOCAL_BYTES * local;
-  // A local that was not saved is dead where the function parked: what it reads back is never used.
-  const saveCode = (locals: Set<number>) => [...locals].sort((first, second) => first - second).flatMap((local) => [ins("i32.const", 0), ins("local.get", local), ins(opcode(`${locales[local]}.store`), slot(local))]);
-  const restore = locales.flatMap((type, local) => (local === resumeAt ? [] : [ins("i32.const", 0), ins(opcode(`${type}.load`), slot(local)), ins("local.set", local)]));
-  return code.flatMap((instruction) => {
-    if ("locals" in instruction) return saveCode(instruction.locals);
-    if (instruction.op === "restore-locals") return restore;
-    if ("pointAccess" in instruction) return [ins(instruction.op, frame)];
-    return [instruction];
-  });
+/** A local of each type, made by `newLocal` when it is first asked for. */
+function onePerType(newLocal: (type: ValueType) => number): (type: ValueType) => number {
+  const locals = new Map<ValueType, number>();
+  return (type) => {
+    const local = locals.get(type) ?? newLocal(type);
+    locals.set(type, local);
+    return local;
+  };
+}
+
+/** What the versions of one function share. */
+interface FunctionParts {
+  /** The function's own locals; the output adds others after them. */
+  ownLocals: ValueType[];
+  newLocal(type: ValueType): number;
+  frame: number;
+  resumeAt: number;
+  pointOf: Map<Instruction, number>;
+  liveAfter: Map<Instruction, Set<number>>;
+  atHook: Set<Item>;
 }
 
 function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context: RewriteContext): { f: F; frame: number } {
-  const { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, resumeValueGlobal, debugFlagAddress } = context;
+  const { isParkCall, debugFlagAddress } = context;
   const locales = [...f.locales];
   const newLocal = (type: ValueType) => locales.push(type) - 1;
+  const scratchOf = onePerType(newLocal);
+  const frame = context.allocateFrame(frameBytes(f.locales.length));
   const resumeAt = newLocal("i32");
-  const parkedAt = newLocal("i32");
-  const liveAfter = liveAfterParkCalls(tree, isParkCall);
+  const flag = debugFlagAddress !== null && hasHooks(tree, debugFlagAddress) ? debugFlagAddress : null;
+  const parts: FunctionParts = {
+    ownLocals: f.locales, newLocal, frame, resumeAt, pointOf: numberParkPoints(tree, isParkCall),
+    // From the whole body, hooks included: what one version saves, the other may go on with.
+    liveAfter: liveAfterParkCalls(tree, isParkCall),
+    atHook: flag === null ? new Set() : hookCalls(tree, flag),
+  };
+  const inRegisters = (body: Root, nesting: number) => [...restoreLocals(parts), ...emitVersion({ tree: body, localsInFrame: false, nesting }, parts, context)];
+  const readPoint = [ins("i32.const", 0), ins("i32.load", frame), ins("local.set", resumeAt)];
+  if (flag === null) return { f: { ...f, locales, cuerpo: [...readPoint, ...inRegisters(tree, 0)] }, frame };
+  const cuerpo = [
+    ...readPoint,
+    ins("local.get", resumeAt), ins("i32.const", 0), ins("i32.lt_s"), ins("i32.const", flag), ins("i32.load"), ins("i32.or"),
+    ins("if"),
+    ins("local.get", resumeAt), ins("i32.const", ~AT_HOOK), ins("i32.and"), ins("local.tee", resumeAt), ins("i32.eqz"),
+    ins("if"), ...clearFrame(frame, f.locales.length), ins("end"),
+    ...emitVersion({ tree: homedInFrame(tree, f.locales, frame, scratchOf), localsInFrame: true, nesting: 1 }, parts, context),
+    ins("else"),
+    ...inRegisters(withoutHooks(tree, flag), 1),
+    ins("end"),
+  ];
+  return { f: { ...f, locales, cuerpo }, frame };
+}
+
+/** When the function resumes, its own locals as they were: one that was not saved was dead where it parked. */
+function restoreLocals({ ownLocals, frame, resumeAt }: FunctionParts): Instruction[] {
+  const restore = ownLocals.flatMap((type, local) => [ins("i32.const", 0), ins(opcode(`${type}.load`), localSlot(frame, local)), ins("local.set", local)]);
+  return [ins("local.get", resumeAt), ins("if"), ...restore, ins("end")];
+}
+
+/** The rewinding and the running copy of `version`, and the exit of the running one; the function returns in all of them. */
+function emitVersion(version: Version, parts: FunctionParts, context: RewriteContext): Instruction[] {
+  const { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, resumeValueGlobal } = context;
+  const { tree, localsInFrame } = version;
+  const { ownLocals, newLocal, frame, resumeAt, pointOf, liveAfter, atHook } = parts;
   // The running copy leaves through one exit outside every loop, where the locals of the point it
   // parked at are saved: an exit from inside a loop, even one never taken, makes the engine compile
   // the loop worse.
   const runningExit: Label = {};
+  const parkedAt = newLocal("i32");
+  const exits: Instruction[] = []; // the calls the running copy may park at
+  const rangeOf = parkRanges(tree, pointOf);
 
-  const { pointOf, rangeOf } = numberParkPoints(tree, isParkCall);
-
-  const out: PendingInstruction[] = [];
-  const labels: Label[] = [tree]; // the structures open in the output; a wrapper is a fresh object
+  const out: Instruction[] = [];
+  // The structures open in the output; a wrapper is a fresh object.
+  const labels: Label[] = [tree, ...Array.from({ length: version.nesting }, () => ({}))];
   // While a loop is rewound for one iteration, going on to its next iteration is leaving that copy.
   const retarget = new Map<Label, Label>();
   const depthOf = (target: Label) => labels.length - 1 - labels.lastIndexOf(retarget.get(target) ?? target);
@@ -184,14 +198,20 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
     out.push(ins("end"));
     labels.pop();
   };
+  // The answer of a park point and the condition of an `if` are read before the next one is written, so one local of
+  // each type serves them all. With one for each, an engine looks for the value it had where nothing wrote it, back to
+  // the start of the function, and the time to compile grows with the square of the points (measured, DT-145 §5).
+  const shared = onePerType(newLocal);
   const notRewinding = () => [ins("local.get", resumeAt), ins("i32.eqz")];
   const inRange = (first: number, last: number) => [ins("local.get", resumeAt), ins("i32.const", first), ins("i32.sub"), ins("i32.const", last - first + 1), ins("i32.lt_u")];
-  // The frame is reserved once every local is known, at the end: until then the saving and restoring
-  // of the locals are placeholders, and an access to the point number is marked to get its address.
-  const save = (locals: Set<number> | undefined): SaveLocals => ({ op: "save-locals", locals: locals ?? new Set() });
-  const RESTORE = { op: "restore-locals" } as const;
-  const pointAccess = (op: Opcode): PointAccess => ({ op, arg: 0, pointAccess: true });
-  const setPoint = (point: number | undefined) => [ins("i32.const", 0), ins("i32.const", point), pointAccess("i32.store")];
+  const pointNumber = (call: Instruction) => (pointOf.get(call) ?? 0) | (atHook.has(call) ? AT_HOOK : 0);
+  const setPoint = (point: number) => [ins("i32.const", 0), ins("i32.const", point), ins("i32.store", frame)];
+  /** The live locals saved, unless they are in the frame already, the point kept, and out. */
+  const park = (call: Instruction) => {
+    const live = localsInFrame ? [] : [...(liveAfter.get(call) ?? [])].sort((first, second) => first - second);
+    const save = live.flatMap((local) => [ins("i32.const", 0), ins("local.get", local), ins(opcode(`${ownLocals[local]}.store`), localSlot(frame, local))]);
+    return [...save, ...setPoint(pointNumber(call)), ins("return")];
+  };
 
   function emitItems(items: Item[]) {
     for (const item of items) {
@@ -208,53 +228,35 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
     }
   }
 
-  /**
-   * A debugger hook as the compiler emits it (DT-047): the debug flag read, then an `if` with the
-   * hook. It starts at `items[index]`.
-   */
-  const argAt = (items: Item[], index: number) => (items[index] && !isStructure(items[index]) && !isBranch(items[index]) ? items[index].arg : undefined);
-  const isDebugHook = (items: Item[], index: number) =>
-    debugFlagAddress !== null &&
-    items[index]?.op === "i32.const" && argAt(items, index) === debugFlagAddress &&
-    items[index + 1]?.op === "i32.load" && !argAt(items, index + 1) &&
-    items[index + 2]?.op === "if";
-  const hasDebugHooks = (function find(items: Item[]): boolean {
-    return items.some((item, index) => isDebugHook(items, index) || (isStructure(item) && (find(item.body) || find(item.elseBody ?? []))));
-  })(tree.body);
-  const DEBUG_HOOK_LENGTH = 3;
-
-  /**
-   * A running copy: the code as it was, parking when a call it makes asks to. Without `debugging`,
-   * the debugger's hooks are left out, so that an OVI that allows debugging runs at full speed while
-   * nobody debugs it; a clump takes the copy with the hooks when it starts or resumes with the flag set.
-   */
-  function emitRunning(items: Item[], debugging: boolean) {
-    for (let index = 0; index < items.length; index++) {
-      const item = items[index];
-      if (!debugging && isDebugHook(items, index)) {
-        index += DEBUG_HOOK_LENGTH - 1;
-        continue;
-      }
+  /** A running copy: the code as it was, parking when a call it makes asks to. */
+  function emitRunning(items: Item[]) {
+    for (const item of items) {
       if (isStructure(item)) {
         open(item.op, item);
-        emitRunning(item.body, debugging);
+        emitRunning(item.body);
         if (item.elseBody) {
           out.push(ins("else"));
-          emitRunning(item.elseBody, debugging);
+          emitRunning(item.elseBody);
         }
         close();
       } else if (isBranch(item)) out.push(ins(item.op, depthOf(item.target)));
       else {
         out.push(item);
-        // The call's answer may still be on the stack: the branch leaves it there.
-        if (isParkCall(item)) {
-          out.push(ins("global.get", parkingGlobal));
-          open("if");
-          out.push(ins("i32.const", pointOf.get(item)), ins("local.set", parkedAt), ins("br", depthOf(runningExit)));
-          close();
-        }
+        if (isParkCall(item)) emitRunningExit(item);
       }
     }
+  }
+
+  /** Out of the running copy if the call parked; its answer may still be on the stack, and is left there. */
+  function emitRunningExit(call: Instruction) {
+    out.push(ins("global.get", parkingGlobal));
+    open("if");
+    if (localsInFrame) out.push(...park(call));
+    else {
+      if (!exits.includes(call)) exits.push(call);
+      out.push(ins("i32.const", pointNumber(call)), ins("local.set", parkedAt), ins("br", depthOf(runningExit)));
+    }
+    close();
   }
 
   /** The statements of a sequence: runs of items from an empty stack to an empty stack. */
@@ -331,7 +333,7 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
   function emitParkStatement(call: Instruction, statement: { items: Item[]; heights: number[] }, position: number): number | null {
     const { params, results } = typeOfCall(calleeOf(call));
     if (statement.heights[position] !== params.length) throw new Error("Stackless: values under the arguments of a park point.");
-    const answer = results.length ? newLocal(results[0]) : null;
+    const answer = results.length ? shared(results[0]) : null;
     emitParkCall(call, statement.items.slice(0, position), answer);
     const followed = statement.items.length > position + 1;
     if ((answer === null) === followed) throw new Error("Stackless: a park point's answer is left unused, or its statement goes on without one.");
@@ -341,12 +343,11 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
   function emitParkCheck(call: Instruction) {
     out.push(ins("global.get", parkingGlobal));
     open("if");
-    out.push(save(liveAfter.get(call)), ...setPoint(pointOf.get(call)), ins("return"));
+    out.push(...park(call));
     close();
   }
 
   function emitParkCall(call: Instruction, args: Item[], answer: number | null) {
-    const point = pointOf.get(call);
     const answersThroughResumeValue = parkPrimitives.has(calleeOf(call));
     out.push(...notRewinding());
     open("if");
@@ -355,7 +356,7 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
     if (answer !== null) out.push(ins("local.set", answer));
     emitParkCheck(call);
     out.push(ins("else"));
-    out.push(ins("local.get", resumeAt), ins("i32.const", point), ins("i32.eq"));
+    out.push(ins("local.get", resumeAt), ins("i32.const", pointOf.get(call)), ins("i32.eq"));
     open("if");
     out.push(ins("i32.const", NOT_PARKED), ins("local.set", resumeAt), ...setPoint(NOT_PARKED));
     if (answersThroughResumeValue) {
@@ -395,7 +396,7 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
       return;
     }
     // The condition is computed when running; when rewinding, the branch that holds the point is taken.
-    const condition = newLocal("i32");
+    const condition = shared("i32");
     out.push(...notRewinding());
     open("if");
     emitItems(prefix);
@@ -434,43 +435,29 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
     // The body ended without going on to another iteration: the loop is over.
     out.push(ins("br", depthOf(after)));
     close();
-    emitByDebugFlag((debugging) => {
-      open("loop", node);
-      emitRunning(node.body, debugging);
-      close();
-    });
+    open("loop", node);
+    emitRunning(node.body);
+    close();
     close();
   }
 
-  /** `emit(debugging)` for the copy the debug flag asks for, or the one copy if there are no hooks. */
-  function emitByDebugFlag(emit: (debugging: boolean) => void) {
-    if (!hasDebugHooks || debugFlagAddress === null) return emit(true);
-    out.push(ins("i32.const", debugFlagAddress), ins("i32.load"));
-    open("if");
-    emit(true);
-    out.push(ins("else"));
-    emit(false);
-    close();
-  }
-
-  // Prologue: the point it parked at, if any, and then every other local as it was; then the
-  // rewinding copy if it parked, the running one if not.
-  const prologue: PendingInstruction[] = [ins("i32.const", 0), pointAccess("i32.load"), ins("local.tee", resumeAt), ins("if"), RESTORE, ins("end")];
   open("block", runningExit);
-  out.push(ins("local.get", resumeAt));
-  open("if");
-  emitSequence(tree.body);
-  out.push(ins("else"));
-  emitByDebugFlag((debugging) => emitRunning(tree.body, debugging));
-  close();
+  if (rangeOf.size || tree.body.some((item) => !isStructure(item) && !isBranch(item) && isParkCall(item))) {
+    out.push(ins("local.get", resumeAt));
+    open("if");
+    emitSequence(tree.body);
+    out.push(ins("return"));
+    close();
+  }
+  emitRunning(tree.body);
   out.push(ins("return"));
   close();
-  for (const [call, point] of pointOf) {
-    out.push(ins("local.get", parkedAt), ins("i32.const", point), ins("i32.eq"));
+  for (const call of exits) {
+    out.push(ins("local.get", parkedAt), ins("i32.const", pointNumber(call)), ins("i32.eq"));
     open("if");
-    out.push(save(liveAfter.get(call)), ...setPoint(point), ins("return"));
+    out.push(...park(call));
     close();
   }
-  const frame = context.allocateFrame(FRAME_HEADER_BYTES + LOCAL_BYTES * locales.length);
-  return { f: { ...f, locales, cuerpo: fillFrame([...prologue, ...out], locales, resumeAt, frame) }, frame };
+  out.push(ins("return"));
+  return out;
 }

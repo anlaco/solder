@@ -356,9 +356,9 @@ before the rest of this order:**
    application needs (a first build refusing files, the Property Node or the dialogs was turned down). Its scope is
    decided in 1b's own DT, proposed to the developer first; if it does not fit before the 31st, the developer is told
    that day. *2026-12-21: decided with the developer, whole, in
-   [DT-145](05-decisions.md#dt-145), whose "Order" has ten steps. **Next: its step 1, why wasmtime takes so long to compile
-   large diagrams** (500 additions in a chain 2.9 s, 2000 in 40 branches over 20 s); then the trial of the window, and
-   with both a date.*
+   [DT-145](05-decisions.md#dt-145), whose "Order" has ten steps. Step 1 done 2026-12-22: the debugger's hooks made
+   wasmtime slow to compile large diagrams (2000 additions: over 20 s before, 1 s now, 24 ms in an application). **Next:
+   step 2, the trial of the window**, and with it a date.*
 5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,

@@ -9,7 +9,7 @@ import { makeStackless } from "../../core/compiler/stackless.ts";
 import { codificar } from "../../core/compiler/wasm-encoder.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import * as Gr from "../../core/model/graph.ts";
-import { CAT } from "../helpers.mjs";
+import { CAT, buildOVI } from "../helpers.mjs";
 
 const ins = (op, arg) => (arg === undefined ? { op } : { op, arg });
 const RESULT_ADDRESS = 64;
@@ -42,7 +42,7 @@ const loopThatParks = () => ({
   ],
 });
 
-function transform(functions) {
+function transform(functions, options = {}) {
   let nextFrame = FIRST_FRAME;
   return makeStackless(functions, {
     importCount: 1,
@@ -55,6 +55,7 @@ function transform(functions) {
     },
     parkingGlobal: 0,
     resumeValueGlobal: 1,
+    ...options,
   });
 }
 
@@ -89,6 +90,7 @@ async function instantiate(f, { parks }) {
     } while (exports.parking.value === 1);
     return { calls, result: new DataView(exports.memoria.buffer).getInt32(RESULT_ADDRESS, true), asked };
   };
+  runToEnd.setWord = (address, value) => new DataView(exports.memoria.buffer).setInt32(address, value, true);
   return runToEnd;
 }
 
@@ -102,6 +104,22 @@ test("a loop that parks inside an if goes on after each park with the same value
   assert.equal(parked.result, 43, "the same sum when every answer comes after a park");
   assert.equal(parked.calls, 3, "it parked at i = 1 and at i = 3, and was called once more for each");
   assert.deepEqual(parked.asked, [1, 3], "the import is not called again when the function resumes");
+});
+
+test("the version with the debugger's hooks starts with its locals at 0 each time it runs, though they are in memory", async () => {
+  const DEBUG_FLAG = 32;
+  const HOOK_PARKS_FOR = 7;
+  const f = loopThatParks();
+  const hook = [ins("i32.const", DEBUG_FLAG), ins("i32.load"), ins("if"), ins("i32.const", HOOK_PARKS_FOR), ins("call", 0), ins("drop"), ins("end")];
+  const { functions } = transform([{ ...f, cuerpo: [...hook, ...f.cuerpo] }], { debugFlagAddress: DEBUG_FLAG });
+  const runToEnd = await instantiate(functions[0], { parks: true });
+  assert.equal(runToEnd().result, 43, "with no debugger");
+  assert.deepEqual(runToEnd().asked, [1, 3, 1, 3], "and no stop at its hook");
+  runToEnd.setWord(DEBUG_FLAG, 1);
+  assert.equal(runToEnd().result, 43, "with the debugger");
+  const last = runToEnd();
+  assert.equal(last.result, 43, "and again: nothing is left of the last time");
+  assert.deepEqual(last.asked.slice(-3), [HOOK_PARKS_FOR, 1, 3], "it stopped at its hook");
 });
 
 test("a function that never parks is left as it was and gets no frame", () => {
@@ -213,4 +231,38 @@ test("debugging turned on in the middle of a loop reaches the loop's nodes, and 
   assert.ok(turnedOffAt < Infinity, "debugging went off while the loop ran");
   assert.ok(reported.every((at) => at >= turnedOnAt), "and not before");
   assert.ok(reported.every((at) => at <= turnedOffAt), "and not after it went off");
+});
+
+/** The longest function of `branches` chains of `length` additions, all from one control: its instructions and locals. */
+function additionsClump(branches, length) {
+  const vi = buildOVI(CAT, (b) => {
+    b.node("start", "control", { type: "number" });
+    for (let branch = 0; branch < branches; branch++) {
+      let previous = "start.result";
+      for (let step = 0; step < length; step++) {
+        const name = `add ${branch} ${step}`;
+        b.node(name, "add");
+        b.wire(previous, `${name}.a`);
+        b.wire("start.result", `${name}.b`);
+        previous = `${name}.result`;
+      }
+      b.node(`shown ${branch}`, "indicator", { type: "number" });
+      b.wire(previous, `shown ${branch}.value`);
+    }
+  });
+  const compiled = compilar(vi.g, CAT);
+  assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
+  const longest = compiled.modulo.funciones.filter((f) => f.cuerpo).sort((first, second) => second.cuerpo.length - first.cuerpo.length)[0];
+  return { instructions: longest.cuerpo.length, locals: longest.locales.length };
+}
+
+// What an engine takes to compile a clump follows these two numbers (DT-145 §5): with each hook saving every live value,
+// 2000 additions in 40 branches were four times the code of 2000 in one, and wasmtime took over 20 s for them.
+test("a diagram that allows debugging compiles to code in proportion to its nodes, however many values are alive", () => {
+  const chain = additionsClump(1, 200);
+  const manyAlive = additionsClump(20, 10);
+  assert.ok(manyAlive.instructions < 1.5 * chain.instructions, `${manyAlive.instructions} instructions with 20 values alive, ${chain.instructions} with one`);
+  const half = additionsClump(1, 100);
+  const localsPerNode = (chain.locals - half.locals) / 100;
+  assert.equal(localsPerNode, 1, "a node adds the local of its output, and its stop none");
 });

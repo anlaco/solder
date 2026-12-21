@@ -41,7 +41,7 @@ const sameValue = (actual, expected) => Object.is(actual, expected) || (Number.i
  * panels are Runs of one loaded OVI: the first starts afresh, each later one from the memory the one before left
  * (DT-045), a lifecycle the editor goes through at every Run after the first (DT-114, amendment of 2026-12-09 §4).
  */
-async function checkPlacement(diagram, placement, panels, context) {
+async function checkPlacement(diagram, placement, panels, context, runOptions = () => ({})) {
   const built = buildDiagram(diagram, placement, CAT);
   const types = resolveTypes(built, CAT);
   if (!types) return false;
@@ -49,7 +49,7 @@ async function checkPlacement(diagram, placement, panels, context) {
   assert.ok(!compiled.errores, `${context}, ${placement.name}: ${JSON.stringify(compiled.errores)}`);
   const keptBetweenRuns = {};
   for (const panel of panels) {
-    const written = await ejecutar(compiled, Object.fromEntries(Object.entries(panel).map(([control, value]) => [built.id[control], value])), { estado: keptBetweenRuns });
+    const written = await ejecutar(compiled, Object.fromEntries(Object.entries(panel).map(([control, value]) => [built.id[control], value])), { estado: keptBetweenRuns, ...runOptions() });
     const expected = expectedValues(diagram, built, types, panel, CAT);
     for (const { indicator, node, port } of built.shown) {
       const [actual, wanted] = [written[built.id[indicator]], asShown(expected[indicator], indicatorType(built, indicator))];
@@ -119,4 +119,35 @@ test("a random diagram fed back through a Feedback Node gives, after N turns, th
     for (const waits of [false, true]) if (await checkTurns(diagram, random.pick(TURNS), waits, panel, context, memory)) checked++;
   }
   assert.ok(onlySeed !== null || checked >= seeds.length, `only ${checked} loops had types that resolve`);
+});
+
+// A debugged clump runs a version of its code of its own, its locals in memory (stackless-debugging.ts), and turning
+// debugging on or off changes from one version to the other in the middle of the clump.
+test("a random diagram shows the same while it is debugged, its nodes stopping, and debugging goes on and off", async () => {
+  // Every diagram is run node by node, much slower than free: a third of the seeds is enough.
+  const DEBUGGED_SHARE = 3;
+  const STOPS_BEFORE_OFF = 20;
+  let stops = 0;
+  for (const seed of seeds.slice(0, Math.max(1, Math.ceil(seeds.length / DEBUGGED_SHARE)))) {
+    const random = randomSource(seed);
+    const diagram = randomDiagram(random, CAT);
+    const panels = Array.from({ length: 2 }, () => randomPanel(diagram, random));
+    const context = `seed ${seed}, debugged (${describe(diagram)})`;
+    const debuggedRun = () => {
+      const depurador = {
+        alValor() {},
+        alConectar: () => depurador.activar(true),
+        alNodo() {
+          stops++;
+          // Off at some stop: the clump goes on in the version without hooks after its next wait, if it has one.
+          if (random.chance(1 / STOPS_BEFORE_OFF)) depurador.activar(false);
+          // Half of the stops are answered at once and the others later, so that the clump parks at them.
+          return random.chance(0.5) ? Promise.resolve() : undefined;
+        },
+      };
+      return { depurador };
+    };
+    for (const placement of PLACEMENTS) await checkPlacement(diagram, placement, panels, context, debuggedRun);
+  }
+  assert.ok(stops > 0, "the debugger stopped at the nodes");
 });
