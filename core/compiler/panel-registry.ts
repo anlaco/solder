@@ -44,6 +44,8 @@ export interface PanelObjectEntry extends PanelData {
   path?: true;
   task?: true;
   readByLocal?: true;
+  /** Its Value Change is handled by an Event Structure (DT-146): the table of who does. */
+  handlers?: number;
   writtenByDiagram?: true;
 }
 
@@ -108,6 +110,8 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     if (!entry) {
       const n = nodeOf(id);
       entry = { nodo: id, name: n.name, tipo: type, mecanica: mechanicalAction(cat, n), record, ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...taskPanelData(logicalType) };
+      const handled = ovi.valueChangeOf(id);
+      if (handled) entry.handlers = handled.handlers;
       controles.push(entry);
     }
     if (writtenByDiagram) entry.writtenByDiagram = true;
@@ -135,7 +139,7 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     if (known) return known.address;
     module.panelState ||= module.bufer(PANEL_STATE_BYTES, 4);
     const address = module.bufer(PANEL_OBJECT_BYTES, 4);
-    module.datosFijos.push(panelObjectData(address, { record, latch: !!mechanicalAction(cat, node)?.startsWith("latch"), type }));
+    module.datosFijos.push(...panelObjectData(address, { record, latch: !!mechanicalAction(cat, node)?.startsWith("latch"), type, valueChange: ovi.valueChangeOf(node.id) }));
     module.panelObjects.push({ nodo: node.id, address, record, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 } });
     return address;
   }

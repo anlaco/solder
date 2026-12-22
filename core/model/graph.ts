@@ -14,7 +14,8 @@
 import { conditionPort } from "./loop-tunnels.ts";
 import { bundlePorts, rowsClusterType, unbundlePorts } from "./cluster-node-ports.ts";
 import { connectorPattern, connectorTerminals } from "./connector.ts";
-import { LINKED_CONTROL_TYPE, PROPERTY_NODE, isImplicit, loadProperties } from "./property-node.ts";
+import { LINKED_CONTROL_TYPE, PROPERTY_NODE, classOfPanelBlock, isImplicit, loadProperties } from "./property-node.ts";
+import { EVENT_DATA_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, eventDataPorts, eventReferenceType, eventStructureProblems, eventValueType } from "./event-structure.ts";
 import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variable.ts";
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
@@ -70,6 +71,8 @@ export function cargarCatalogo(datos: CatalogData, propertiesData?: PropertiesDa
       if (b[dir] === "dynamic:call-library") return callLibraryPorts(nodo)[dir].map((p) => ({ ...p, dir }));
       // A Local Variable: its one terminal, an input when it writes and an output when it reads (DT-111).
       if (b[dir] === "dynamic:local-variable") return localVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
+      // An event data node: one output per row, the item it shows (DT-146).
+      if (b[dir] === "dynamic:event-data") return eventDataPorts(nodo).map((p) => ({ ...p, dir }));
       // A Global Variable: the same, its type the item's in its global (DT-116).
       if (b[dir] === "dynamic:global-variable") return globalVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
       // Bundle and Unbundle: one row per element of the wired cluster's copied type (DT-098, cluster-node-ports.ts).
@@ -450,6 +453,9 @@ export function ambitoDe(g: Graph, cat: Catalog, nodo: NodeId | undefined, puert
   return n.dentro;
 }
 
+/** Whether a structure runs one of its frames each time: a Case, or an Event Structure (DT-146). */
+export const hasExclusiveFrames = (node: DiagramNode | undefined): boolean => node?.tipo === "case-structure" || node?.tipo === EVENT_STRUCTURE;
+
 /** ¿Es una Flat o una Stacked Sequence? */
 export const esSecuencia = (n: DiagramNode | undefined): boolean => n?.tipo === "flat-sequence" || n?.tipo === "stacked-sequence";
 
@@ -472,7 +478,7 @@ export function crearEstructura(g: Graph, cat: Catalog, tipo: string, x: number,
   let r = crearNodo(g, cat, tipo, x, y);
   const id = r.id;
   r = { g: cambiarNodo(r.g, id, (n) => ({ ...n, tam: { ancho, alto } })), id };
-  const sitio: Record<string, Point> = { "loop-iteration": [x + 8, y + alto - 24], "loop-condition": [x + ancho - CONDITION_INSET, y + alto - CONDITION_INSET], "loop-count": [x + 8, y + 8], "case-selector": [x, y + alto / 2] };
+  const sitio: Record<string, Point> = { "loop-iteration": [x + 8, y + alto - 24], "loop-condition": [x + ancho - CONDITION_INSET, y + alto - CONDITION_INSET], "loop-count": [x + 8, y + 8], "case-selector": [x, y + alto / 2], [EVENT_TIMEOUT_TERMINAL]: [x, y] };
   let g2 = r.g;
   for (const t of b.terminales ?? []) {
     const k = crearNodo(g2, cat, t, ...sitio[t]);
@@ -511,7 +517,7 @@ export function meter(g: Graph, cat: Catalog, ids: Iterable<NodeId>, estructura:
   // A Context Region's members live in its scope, so they go wherever it goes (DT-131 §3).
   const mete = withRegionMembers(g, ids);
   const s = (estructura && nodoDe(g, estructura)) as DiagramNode | undefined;
-  const conMarcos = s?.tipo === "case-structure" || esSecuencia(s);
+  const conMarcos = hasExclusiveFrames(s) || esSecuencia(s);
   const k = conMarcos ? (marco ?? s!.config?.activo ?? 0) : undefined;
   return {
     ...g,
@@ -623,9 +629,11 @@ export function editarItemsEnum(g: Graph, id: NodeId, items: string[], renombres
 /** Un túnel en el borde de una estructura: de entrada en el izquierdo, de salida en el derecho, a la altura `y`. */
 export function crearTunel(g: Graph, cat: Catalog, estructura: NodeId, dir: Direction, y: number): Created {
   const s = nodoDe(g, estructura)!;
-  const caso = s.tipo === "case-structure";
+  const caso = hasExclusiveFrames(s);
+  // A new output tunnel of an Event Structure gives the default of its type from a case that does not wire it (measured).
+  const useDefault = s.tipo === EVENT_STRUCTURE ? { "use-default": true } : {};
   const r = crearNodo(g, cat, dir === "in" ? "tunnel-in" : caso ? "case-tunnel-out" : "tunnel-out", dir === "in" ? s.x : s.x! + s.tam!.ancho, y);
-  return { g: cambiarNodo(r.g, r.id, (n) => ({ ...n, dentro: estructura, ...(caso && dir !== "in" ? { config: { ...n.config, marcos: (s.config!.marcos as Frame[]).length } } : {}) })), id: r.id };
+  return { g: cambiarNodo(r.g, r.id, (n) => ({ ...n, dentro: estructura, ...(caso && dir !== "in" ? { config: { ...n.config, marcos: (s.config!.marcos as Frame[]).length, ...useDefault } } : {}) })), id: r.id };
 }
 
 /** Un shift register: su par de nodos en los bordes izquierdo y derecho, a la altura `y`. */
@@ -1189,6 +1197,7 @@ export function localVariableType(g: Graph, cat: Catalog, node: DiagramNode): Da
 function linkedType(g: Graph, cat: Catalog, node: DiagramNode, dataTypeOfReference: (node: DiagramNode) => DataType | undefined): DataType | undefined {
   if (node.tipo === LOCAL_VARIABLE) return localVariableType(g, cat, node);
   if (node.tipo === GLOBAL_VARIABLE) return globalVariableType(cat, node);
+  if (node.tipo === EVENT_DATA_NODE) return eventValueType(g, node, (panelObject) => panelObjectType(cat, panelObject));
   return linkedControlType(g, cat, node) ?? dataTypeOfReference(node);
 }
 
@@ -1320,6 +1329,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     }
     // A Property Node linked to a control: its Value rows carry the control's type (DT-072).
     if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = linkedType(g, cat, n, referencedDataType);
+    if (n.tipo === EVENT_DATA_NODE) vars.R = eventReferenceType(g, n, vars[LINKED_CONTROL_TYPE], classOfPanelBlock);
     for (const p of ins) {
       const c = llegaA.get(`${n.id}.${p.name}`);
       if (c && !enCiclo.has(c.de.nodo)) ligar(p.type, salidas.get(`${c.de.nodo}.${c.de.puerto}`), vars);
@@ -1465,6 +1475,7 @@ function cablesEnCicloDeEstructura(g: Graph, cat: Catalog): Set<WireId> {
 export function ejecutable(g: Graph, cat: Catalog, resueltos: ResolvedTypes): boolean {
   if ([...resueltos.cables.values()].some((c) => c.roto)) return false;
   if (undefinedArrayNodes(g).length || nodesWithUndefinedInput(g, resueltos).size) return false;
+  if (eventStructureProblems(g).length) return false;
   const llegan = wiredTerminals(g);
   return g.nodos.every((n) => cat.bloque(n.tipo).panel || cat.puertos(n).in.every((p) => !requerido(g, n, p) || llegan.has(`${n.id}.${p.name}`)));
 }

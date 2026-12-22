@@ -68,8 +68,8 @@ impl Application {
         }
         let manifest: Manifest = serde_json::from_value(version).map_err(|error| format!("{MANIFEST} is not valid: {error}"))?;
         debug_assert_eq!(manifest.format, FORMAT);
-        if manifest.host_contract != solder_engine::HOST_CONTRACT_VERSION {
-            return Err(format!("the application was compiled for host contract {}, and this program answers contract {}", manifest.host_contract, solder_engine::HOST_CONTRACT_VERSION));
+        if !(solder_engine::OLDEST_HOST_CONTRACT..=solder_engine::HOST_CONTRACT_VERSION).contains(&manifest.host_contract) {
+            return Err(format!("the application was compiled for host contract {}, and this program answers contracts {} to {}", manifest.host_contract, solder_engine::OLDEST_HOST_CONTRACT, solder_engine::HOST_CONTRACT_VERSION));
         }
         check_files(folder, &manifest.files)?;
         let module = fs::read(folder.join(MODULE)).map_err(|error| format!("{MODULE} cannot be read: {error}"))?;

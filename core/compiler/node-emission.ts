@@ -64,7 +64,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
   const registerIndicator: OviCompilation["registerIndicator"] = (...args) => ovi.registerIndicator(...args);
   const linkPanelObject: OviCompilation["linkPanelObject"] = (...args) => ovi.linkPanelObject(...args);
   // What a Property Node needs to read and write Value inside the module (DT-126 §6).
-  const panelValue: NodeEmission["panelValue"] = { target: (...args) => ovi.panelValueTarget(...args), register: (...args) => ovi.registerPanelValue(...args) };
+  const panelValue: NodeEmission["panelValue"] = { target: (...args) => ovi.panelValueTarget(...args), register: (...args) => ovi.registerPanelValue(...args), valueChange: ({ node }) => ovi.valueChangeOf(node.id) };
 
   // The outputs another clump reads need a crossing cell.
   const cruzan = new Set<string>(g.cables.filter((c) => clumpDe(c.de.nodo) !== clumpDe(c.a.nodo)).map((c) => `${c.de.nodo}.${c.de.puerto}`));

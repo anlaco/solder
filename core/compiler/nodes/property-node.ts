@@ -26,7 +26,8 @@ import type { Instruction } from "../wasm-encoder.ts";
 const VISA_CLASS = "Instr";
 /** A row's kind in the table when its value is a cluster: property_rows.rs `KIND_CLUSTER`. */
 const CLUSTER_KIND = 5;
-const VALUE_PROPERTY = PANEL_PROPERTIES["Value"];
+/** The properties that are the object's Value: Value (Signaling) writes it and raises its Value Change (DT-146). */
+const isValueProperty = (number: number | undefined): boolean => number !== undefined && (number === PANEL_PROPERTIES["Value"] || number === PANEL_PROPERTIES["Value (Signaling)"]);
 
 /** A Property Node's configuration, as the file holds it. */
 interface PropertyNodeConfig {
@@ -82,7 +83,7 @@ function propertyNumber(node: NodeEmission, className: string | undefined, prope
   const built = className !== undefined && node.cat.properties?.find(className, property)?.done;
   const numbers = className === VISA_CLASS ? INSTR_PROPERTIES : PANEL_PROPERTIES;
   const number = Object.hasOwn(numbers, property) ? numbers[property] : undefined;
-  const unreachableValue = className !== VISA_CLASS && number === VALUE_PROPERTY && (esCluster(type) || esArray(type));
+  const unreachableValue = className !== VISA_CLASS && isValueProperty(number) && (esCluster(type) || esArray(type));
   if (!built || number === undefined || unreachableValue) throw new Error(`The property "${property}" of the Property Node cannot run yet.`);
   return number;
 }
@@ -107,7 +108,7 @@ const inputNamed = (node: NodeEmission, name: string): number => node.cat.puerto
 
 /** Of a control or an indicator: the one it links, or the one the refnum wired in names, which passes on as it came. */
 function panelNode(node: NodeEmission, { link = null, rows = [], "ignore-errors": ignoreErrors = false }: PropertyNodeConfig, { table, records }: EmittedRows, errorOut: number): NodeCall {
-  const accesses = (writes: boolean) => rows.some((row) => PANEL_PROPERTIES[row.property] === VALUE_PROPERTY && !!row.write === writes);
+  const accesses = (writes: boolean) => rows.some((row) => isValueProperty(PANEL_PROPERTIES[row.property]) && !!row.write === writes);
   const object = link === null ? 0 : node.linkPanelObject(link, { readsValue: accesses(false), writesValue: accesses(true) });
   const referenceIn = inputNamed(node, "reference");
   const refnum = node.temporal("i32");

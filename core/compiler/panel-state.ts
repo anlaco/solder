@@ -18,6 +18,7 @@ import { wasmTypeOf } from "./wasm-types.ts";
 import type { NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { Temporal } from "./compiler-shapes.ts";
+import type { EventCells } from "./event-raising.ts";
 import type { DataSegment, Instruction } from "./wasm-encoder.ts";
 
 export { PANEL_OBJECT, PANEL_OBJECT_BYTES, PANEL_PROPERTIES, PANEL_STATE, PANEL_STATE_BYTES, reportedProperty } from "./panel-layout.ts";
@@ -52,8 +53,10 @@ function wordsAt(address: number, words: number[]): DataSegment {
 }
 
 /** The fields of the object's block at `address` that the compiler writes. */
-export const panelObjectData = (address: number, { record, latch, type }: { record: number; latch: boolean; type: DataType | undefined }): DataSegment =>
-  wordsAt(address, [record, latch ? FLAG_LATCH : 0, valueStorageOf(type)]);
+export const panelObjectData = (address: number, { record, latch, type, valueChange }: { record: number; latch: boolean; type: DataType | undefined; valueChange: { handlers: number; cells: EventCells } | null }): DataSegment[] => [
+  wordsAt(address, [record, latch ? FLAG_LATCH : 0, valueStorageOf(type)]),
+  ...(valueChange ? [wordsAt(address + PANEL_OBJECT.handlers, [valueChange.handlers, valueChange.cells.old, valueChange.cells.new])] : []),
+];
 
 /** The table of control references of the panel's block at `state`: `references` are the addresses of their objects. */
 export function controlReferenceData(state: number, references: number[], reserve: (bytes: number, alignment: number) => number): DataSegment[] {

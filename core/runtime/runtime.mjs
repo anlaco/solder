@@ -231,6 +231,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     checkModuleContract(bytes);
     for (const port of opciones.poolPorts ?? []) port.close?.();
     const inbox = opciones.inbox ?? createControlInbox();
+    inbox.everyWrite = !!compilado.handlesEvents;
     return runOnRustHost(engine.runAddon, compilado, valores, { ...opciones, separador, inbox, windowsPaths: pathRules === "windows", threads: opciones.poolPorts?.length || ONE_THREAD });
   }
   let ex = null;
@@ -241,10 +242,15 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const memoria = () => access.view();
   // What a viewer wrote to the controls goes into the module's inbox, which checks and applies it (DT-127 §5).
   const inbox = opciones.inbox ?? createControlInbox();
+  inbox.everyWrite = !!compilado.handlesEvents;
+  // While an event holds the panel locked the module keeps what it has not applied, and takes no more (DT-146 §5).
+  const inboxHolds = () => access.handleBytes(compilado.panelInbox.cell).length > 0;
   const applyInbox = () => {
-    const block = inbox.take(controles);
-    if (!block) return;
-    putBytes(compilado.panelInbox.cell, block);
+    if (!inboxHolds()) {
+      const block = inbox.take(controles);
+      if (!block) return;
+      putBytes(compilado.panelInbox.cell, block);
+    }
     inbox.noteRefused(ex.panel_inbox());
   };
   // The panel's records in the memory (DT-063 §10): the diagram writes them and never waits. At the end of each turn
@@ -370,8 +376,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const stopClock = publishRunClock({ host, onPool, memoryView: memoria });
   if (onPool) {
     try {
-      await runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal, setDrainFinished: (drain) => (drainFinished = drain) });
+      await runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, walkPanel, applyInbox, inbox, senal, setDrainFinished: (drain) => (drainFinished = drain) });
     } finally {
+      inbox.onWrite = null;
       saveState(opciones.estado, bytes, ex.memoria);
       engine.endRun(memory);
       await fileFunctions.closeFilesLeftOpen();
@@ -383,8 +390,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
       walkPanel();
       applyInbox();
       opciones.alAcabarTurno?.();
-    }, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (requestTurn = request), setDrainFinished: (drain) => (drainFinished = drain) });
+    }, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (inbox.onWrite = requestTurn = request), setDrainFinished: (drain) => (drainFinished = drain) });
   } finally {
+    inbox.onWrite = null;
     stopClock();
     saveState(opciones.estado, bytes, ex.memoria);
     engine.endRun(memory);
@@ -507,7 +515,7 @@ const DISPLAY_PASS_MS = 16;
  * passes over the panel at the display's pace, and turns Abort and failures into the memory's abort
  * flag. Resolves when every thread is done; rejects when the Run is aborted, deadlocks or fails.
  */
-async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports, externalWaits, onDebugValue, passOverPanel, senal, setDrainFinished }) {
+async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports, externalWaits, onDebugValue, passOverPanel, walkPanel, applyInbox, inbox, senal, setDrainFinished }) {
   const forThreads = await engine.forThreads(bytes, memory);
   // The threads grow the memory while the coordinator reads it (the panel, the answers to their waits).
   engine.shareWithThreads(memory);
@@ -526,20 +534,24 @@ async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, port
   const abortRun = () => ex.request_abort();
   // A pass calls into the module (its outbox, DT-126 §6), which traps once the Run is killed (DT-114 §5): the trap
   // ends the Run instead of escaping from a timer.
-  const passOrFail = () => {
+  const orFail = (step) => () => {
     try {
-      passOverPanel();
+      step();
     } catch (error) {
       fail(error);
     }
   };
-  passOrFail();
+  const passOrFail = orFail(passOverPanel);
+  // What the operator did before the Run begins waits for it, so that it is an event too (DT-146).
+  orFail(walkPanel)();
   ex.prepare_run(threads, sharedClock());
   // Only after prepare_run, which clears the abort flag; and an Abort pressed while the module compiled has already
   // fired, so it is read here rather than waited for.
   if (senal?.aborted) abortRun();
   else senal?.addEventListener("abort", abortRun, { once: true });
   const pass = setInterval(passOrFail, DISPLAY_PASS_MS);
+  // What the operator does reaches an Event Structure at once, not at the next pass (DT-146 §1).
+  inbox.onWrite = orFail(applyInbox);
   // An operation finished in Rust for a clump of any thread: woken on the coordinator's deque, as a JavaScript answer is.
   setDrainFinished(() => {
     try {

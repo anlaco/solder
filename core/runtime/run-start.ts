@@ -4,6 +4,8 @@
 // in its folder.
 
 import { startingIndicators } from "../compiler/panel-inbox.ts";
+import { SCHEDULER } from "../compiler/linear-memory.ts";
+import { HEADER } from "../compiler/scheduler-layout.ts";
 import { PANEL_RECORD } from "../compiler/panel-memory.ts";
 import { valuesBlock } from "./panel-inbox-writer.mjs";
 import { panelStateStart } from "./panel-state.mjs";
@@ -49,6 +51,9 @@ export function createRunStart(compiled: CompiledModule, values: Record<NodeId, 
       ...compiled.indicadores.map(({ record }): StartWord => [record + PANEL_RECORD.version, 0]),
       // A control the last Run left disabled still starts with its value (DT-127's amendment of 2026-12-09).
       ...entries.map(({ record }): StartWord => [record + PANEL_RECORD.disabled, 0]),
+      // The first values raise no event, whatever the last Run left in the memory (DT-146); prepare_run opens them.
+      [SCHEDULER + HEADER.eventsOpen, 0], [SCHEDULER + HEADER.panelLocks, 0],
+      ...(compiled.panelOutbox.lockSeen === undefined ? [] : [[compiled.panelOutbox.lockSeen, 0] as StartWord]),
     ],
     controlValues: valuesBlock(compiled.controles, values),
     indicatorValues: valuesBlock(startingIndicators(compiled.indicadores).filter(({ nodo }) => nodo in values), values, startingIndicators(compiled.indicadores)),

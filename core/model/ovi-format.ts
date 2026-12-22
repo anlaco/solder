@@ -18,7 +18,8 @@
 // `bucle.condition` and `bucle.N` for the loop's terminals.
 
 import { CONDITION_PORT, isConditionalTunnel } from "./loop-tunnels.ts";
-import { ambitoDe, crearEstructura, crearNodo, esSuelto, marcoDe, nuevo, setConditionalTerminal } from "./graph.ts";
+import { EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, handledEvents } from "./event-structure.ts";
+import { ambitoDe, crearEstructura, crearNodo, esSuelto, hasExclusiveFrames, marcoDe, nuevo, setConditionalTerminal } from "./graph.ts";
 import { DEFAULT_PATTERN } from "./connector-patterns.ts";
 import { FREE_LABEL, isFreeLabel } from "./free-label.ts";
 import { isContextRegion } from "./context-region.ts";
@@ -32,7 +33,7 @@ import { validateOrThrow } from "./schema-errors.ts";
 import validateOvi from "./schema/ovi.ts";
 import type { Catalog, Port } from "./catalog-shapes.ts";
 import type { RegionRecord } from "./context-region-file.ts";
-import type { ClusterElement, ConnectorDescription, ConnectorEntry, DiagramNode, Direction, Frame, FrameValue, Graph, NodeConfig, NodeId, OviHeader, PanelPlace, Point, Size, TerminalEnd, TypedefLink, Value, Wire, WireEnd } from "./graph-shapes.ts";
+import type { ClusterElement, ConnectorDescription, ConnectorEntry, DiagramNode, Direction, Frame, FrameValue, Graph, HandledEvent, NodeConfig, NodeId, OviHeader, PanelPlace, Point, Size, TerminalEnd, TypedefLink, Value, Wire, WireEnd } from "./graph-shapes.ts";
 import type { DataType } from "./types.ts";
 
 /** An object of the file, as it reads before the code that knows what it is looks at it. */
@@ -74,6 +75,7 @@ interface FileTunnel {
 interface FileFrame {
   match?: FrameValue[];
   default?: boolean;
+  events?: HandledEvent[];
   body?: FileScope;
 }
 
@@ -180,7 +182,7 @@ export interface OviFile {
 const freeLabelToFile = (n: DiagramNode, place: { x?: number; y?: number }, inside?: string, frame?: number, region?: string): FileObject => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto, region });
 const freeLabelSize = (label: FileFreeLabel): Size | undefined => (label.width === undefined ? undefined : (limpio({ ancho: label.width, alto: label.height }) as unknown as Size));
 
-export const VERSION = 14;
+export const VERSION = 15;
 
 /** Solder's own numbering of 4-2-2-4's cells in version 1: 0–3 the left column down, 4–7 the middle, 8–11 the right column down. */
 const VERSION_1_PATTERN = "4-2-2-4";
@@ -269,12 +271,15 @@ const withConditionalForLoopsVersion = (vi: OviFile): OviFile => ({ ...vi, solde
 /** Version 13 → 14 (DT-131): `layout.context-regions` and a member's `region` may name Context Regions. Optional too. */
 const withContextRegionsVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 14 });
 
+/** Version 14 → 15 (DT-146): the Event Structure is new, so a version 14 file has none and changes nothing. */
+const withEventStructuresVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 15 });
+
 /**
  * The format is frozen from 0.4.0-beta on (DT-055, spec/02 §4.1): a change to it raises VERSION and adds here the
  * function that turns a file of the version before into one of the new version, so every file a released Solder
  * saved still opens. `MIGRATIONS[n - 1]` migrates version n to n + 1.
  */
-export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion];
+export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion, withEventStructuresVersion];
 
 /** A file of an older version brought up to `version`, one migration after another. */
 export function migrar(vi: OviFile, migrations = MIGRATIONS, version = VERSION): OviFile {
@@ -366,6 +371,12 @@ function limpio(o: FileObject): FileObject {
   return r;
 }
 
+/** The names of a structure's own terminals, by their block, as the file refers to them: `structure.selector`. */
+const TERMINAL_MEMBERS: Record<string, string> = { "loop-iteration": "i", "loop-condition": "condition", "loop-count": "N", "case-selector": "selector", [EVENT_TIMEOUT_TERMINAL]: "timeout" };
+
+/** An event of a case in the file (DT-146): what is not set is left out. */
+const eventToFile = ({ event, source, lock, limit }: HandledEvent): FileObject => limpio({ source, event, lock: lock || undefined, limit });
+
 /**
  * The OVI as an object conforming to qvi.schema.json. `cat` is the block
  * catalog (graph.ts): it tells whether a panel item is a control or an
@@ -376,7 +387,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
   const panel: FileObject[] = [];
   const diagram: Record<string, FileObject> = {};
   const placPanel: Record<string, FileObject> = {};
-  const BORDE = new Set(["tunnel-in", "tunnel-out", "case-tunnel-out", "shift-register-left", "shift-register-right", "loop-iteration", "loop-condition", "loop-count", "case-selector"]);
+  const BORDE = new Set(["tunnel-in", "tunnel-out", "case-tunnel-out", "shift-register-left", "shift-register-right", "loop-iteration", "loop-condition", "loop-count", "case-selector", EVENT_TIMEOUT_TERMINAL]);
   // Un ámbito por estructura (por marco, en un Case) y otro para el diagrama del OVI (clave "").
   const ambitos = new Map<string, FileScope>([["", { nodes: [], wires: [], structures: [] }]]);
   const ambito = (id: NodeId | undefined, marco?: number): FileScope => {
@@ -384,7 +395,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
     if (!ambitos.has(clave)) ambitos.set(clave, { nodes: [], wires: [], structures: [] });
     return ambitos.get(clave)!;
   };
-  const TERMINAL: Record<string, string> = { "loop-iteration": "i", "loop-condition": "condition", "loop-count": "N", "case-selector": "selector" };
+  const TERMINAL: Record<string, string> = TERMINAL_MEMBERS;
   const freeLabels: { diagram: FileObject[]; panel: FileObject[] } = { diagram: [], panel: [] };
   for (const n of g.nodos) {
     if (isFreeLabel(n)) {
@@ -412,7 +423,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
       const modo = hijos.find((k) => k.tipo === "loop-condition")?.config?.mode;
       // A For Loop's conditional terminal is optional, so the file says when it has one (DT-118).
       const conditional = n.tipo === "for-loop" && hijos.some((k) => k.tipo === "loop-condition");
-      const caso = n.tipo === "case-structure";
+      const caso = hasExclusiveFrames(n);
       const secuencia = n.tipo === "flat-sequence" || n.tipo === "stacked-sequence";
       ambito(n.dentro, n.marco).structures!.push(
         limpio({
@@ -424,7 +435,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
           tunnels: tunnels.length ? tunnels : undefined,
           "shift-registers": registros.length ? registros : undefined,
           body: caso || secuencia ? undefined : ambito(n.id),
-          frames: caso || secuencia ? (n.config!.marcos as Frame[]).map((m, k) => limpio({ match: m.valores?.length ? m.valores : undefined, default: m.default || undefined, body: ambito(n.id, k) })) : undefined,
+          frames: caso || secuencia ? (n.config!.marcos as Frame[]).map((m, k) => limpio({ match: m.valores?.length ? m.valores : undefined, default: m.default || undefined, events: n.tipo === EVENT_STRUCTURE ? handledEvents(m).map(eventToFile) : undefined, body: ambito(n.id, k) })) : undefined,
         }) as unknown as FileStructure,
       );
       const activo = (caso || n.tipo === "stacked-sequence") && n.config?.activo ? n.config.activo : undefined;
@@ -657,11 +668,11 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
       g = r.g;
       cambiar(r.id, (n) => limpio({ ...n, name: e.name, dentro, marco, label: d.label ? { text: d.label.text } : undefined, etiqueta: d["label-offset"] }) as unknown as DiagramNode);
       if (e.conditional && e.kind === "for-loop") g = setConditionalTerminal(g, cat, r.id, true);
-      const caso = e.kind === "case-structure";
+      const caso = e.kind === "case-structure" || e.kind === EVENT_STRUCTURE;
       const conMarcos = caso || e.kind === "flat-sequence" || e.kind === "stacked-sequence";
       if (conMarcos) {
         const anchos = e.kind === "flat-sequence" ? d["frame-widths"] : undefined;
-        const marcos = (e.frames ?? []).map((f, k): Frame => (caso ? limpio({ valores: f.match ?? [], default: f.default || undefined }) : anchos?.length === e.frames!.length ? { ancho: anchos[k] } : {}));
+        const marcos = (e.frames ?? []).map((f, k): Frame => (e.kind === EVENT_STRUCTURE ? { eventos: (f.events ?? []).map((event) => ({ ...event })) } : caso ? limpio({ valores: f.match ?? [], default: f.default || undefined }) : anchos?.length === e.frames!.length ? { ancho: anchos[k] } : {}));
         const activo = e.kind === "flat-sequence" ? {} : { activo: d["active-frame"] ?? 0 };
         const caseInsensitive = caso && e["case-insensitive"] ? { caseInsensitive: true } : {};
         cambiar(r.id, (n) => ({ ...n, config: { ...n.config, marcos, ...activo, ...caseInsensitive } }));
@@ -670,7 +681,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
       estructuras.set(e.name, info);
       // Sus terminales, con su sitio guardado y el modo de la condición.
       for (const n of g.nodos.filter((k) => k.dentro === r.id)) {
-        const t = ({ "loop-iteration": "i", "loop-condition": "condition", "loop-count": "N", "case-selector": "selector" } as Record<string, string>)[n.tipo];
+        const t = TERMINAL_MEMBERS[n.tipo];
         info.miembros.set(t, n.id);
         const p = lay.diagram?.[`${e.name}.${t}`];
         cambiar(n.id, (k) => ({ ...k, ...(p ? { x: p.x, y: p.y } : {}), ...(t === "condition" && e["condition-mode"] ? { config: { ...k.config, mode: e["condition-mode"] } } : {}) }));
@@ -734,7 +745,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
       if (tunnelPort !== undefined) return conditionEnd(ref, m as NodeId);
       if (typeof m === "object") return dir === "in" ? { nodo: m.izq, puerto: "init" } : { nodo: m.der, puerto: "result" };
       const n = porId.get(m)!;
-      const p = ({ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "count", "case-selector": "selector" } as Record<string, string>)[n.tipo];
+      const p = ({ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "count", "case-selector": "selector", [EVENT_TIMEOUT_TERMINAL]: "timeout" } as Record<string, string>)[n.tipo];
       if (p) return { nodo: m, puerto: p };
       // La entrada de un túnel de salida de Case es la del marco de donde viene el cable.
       if (n.tipo === "case-tunnel-out" && dir === "in") return { nodo: m, puerto: `x-${marco ?? 0}` };

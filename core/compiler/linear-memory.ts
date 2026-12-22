@@ -6,7 +6,7 @@
 //   LISTAS (8)       the head of the free list of each size class (32 × I32)
 //   HEAP_LOCK (136)  the lock of the heap, since the threads of a pool share it (DT-063 §2)
 //   SCHEDULER (144)  the header of the Run's scheduler (scheduler-layout.ts, DT-063 §9)
-//   LIBRARY_BASE (304) the runtime library's static data (DT-121, library/runtime-library.ts), when it has any
+//   LIBRARY_BASE (320) the runtime library's static data (DT-121, library/runtime-library.ts), when it has any
 //   CELDAS           the data space: one cell (I32) per buffer of a node; the cell is the *handle* and holds the
 //                    block's address
 //   …                the constants (the static zone, never written)
@@ -27,7 +27,7 @@ export const CIMA = 4;
 export const LISTAS = 8;
 export const HEAP_LOCK = LISTAS + 32 * 4;
 export const SCHEDULER = HEAP_LOCK + 8;
-export const SCHEDULER_HEADER_BYTES = 160; // scheduler-layout.ts HEADER_BYTES
+export const SCHEDULER_HEADER_BYTES = 176; // scheduler-layout.ts HEADER_BYTES
 // The runtime library's data follows the scheduler's header, at the address it was built for (DT-121).
 if (SCHEDULER + SCHEDULER_HEADER_BYTES !== LIBRARY_BASE) throw new Error("the runtime library is built for a memory map with another header");
 // The data space starts 8-aligned, so a cell aligned inside it is aligned in memory, as atomics need.

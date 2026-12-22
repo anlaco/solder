@@ -36,13 +36,16 @@ export const HEADER = {
   randomState: 128, // I64: Random Number's state, seeded by the host (DT-120 §3, numeric-functions.ts)
   // The Run's queues (DT-130, queue_run.rs, queue-waits.ts): their lock and table, the Run's number, tickets, waits.
   queueLock: 136, queueTable: 140, runGeneration: 144, waitTicket: 148, queueWaits: 152,
+  // The Run's events (DT-146, event_run.rs): their lock and table, whether a change of a control raises them yet (not while
+  // the Run is being prepared), and how many hold the panel locked.
+  eventLock: 160, eventTable: 164, eventsOpen: 168, panelLocks: 172,
   panelState: 156, // the panel's state block, 0 when the module links no panel object (panel-state.ts, panel_state.rs)
 };
 /** A field of the scheduler's header. */
 export type HeaderField = keyof typeof HEADER;
 
 /** The header's bytes: from SCHEDULER up to the runtime library's static data (library-join.ts, LIBRARY_BASE). */
-export const HEADER_BYTES = 160;
+export const HEADER_BYTES = 176;
 
 
 // ——— A clump's record ———

@@ -1,7 +1,8 @@
 // The host's side of the panel's inbox (DT-127 §5 and its amendment of 2026-12-09): it carries what the viewers wrote
-// to the controls into the module, which checks and applies it (core/compiler/panel-inbox.ts). Between two passes over
-// the panel it keeps only the newest value written to each control, so the inbox is bounded by the number of controls
-// however fast a viewer writes, and a viewer sees its control as it left it, as LabVIEW's panel skips values.
+// to the controls into the module, which checks and applies it (core/compiler/panel-inbox.ts). In a module with an Event
+// Structure every write goes, in the order the operator made them, since each is an event of its own (DT-146 §1). In any
+// other, between two passes over the panel only the newest value written to each control does, as LabVIEW's panel skips
+// values, so the inbox is bounded by the number of controls however fast a viewer writes.
 //
 // A value comes as a window holds it and goes into its flat form (flat-value-codec.mjs); one whose shape is not the
 // control's type (a text for a number, a number for an array) is refused here, before it becomes bytes. A remote viewer
@@ -96,29 +97,52 @@ export function valuesBlock(entries, values, table = entries) {
 }
 
 /**
- * A control inbox: `write(nodeId, value)` keeps the newest value a viewer wrote to a control; `take(controls)` gives the
- * block of what was written since the last take for the table of controls `controls`, or null when nothing was, and
- * counts as refused each write to an object that is not in the table or whose shape is not its type; `noteRefused(n)`
- * adds what the module refused; `refused` tells how many writes were refused in all.
+ * The most writes that wait to be taken: far more than an operator makes while a case runs, and what a viewer that
+ * floods can hold of this process's memory. The ones past it are refused.
+ */
+const MOST_WAITING_WRITES = 10_000;
+
+/** `writes` with only the last one of each control, in the order of those. */
+function newestOfEach(writes) {
+  const newest = new Map();
+  for (const [nodeId, value] of writes) {
+    newest.delete(nodeId);
+    newest.set(nodeId, value);
+  }
+  return [...newest];
+}
+
+/**
+ * A control inbox: `write(nodeId, value)` keeps what a viewer wrote to a control and tells `onWrite`, which the Run that
+ * takes from it sets; `take(controls)` gives the block of what was written since the last take for the table of controls
+ * `controls`, or null when nothing was: every write in order (`everyWrite`), or the newest of each control. It counts as
+ * refused each write to an object that is not in the table or whose shape is not its type; `noteRefused(n)` adds what
+ * the module refused; `refused` tells how many writes were refused in all.
  */
 export function createControlInbox() {
-  let pending = new Map();
+  let pending = [];
   let refused = 0;
   return {
+    /** @type {null | (() => void)} */
+    onWrite: null,
+    /** Whether each write counts, not only the newest of each control: the Run says it for a module with an Event Structure. */
+    everyWrite: false,
     write(nodeId, value) {
-      pending.delete(nodeId);
-      pending.set(nodeId, value);
+      if (pending.length >= MOST_WAITING_WRITES && !this.everyWrite) pending = newestOfEach(pending);
+      if (pending.length >= MOST_WAITING_WRITES) return void refused++;
+      pending.push([nodeId, value]);
+      this.onWrite?.();
     },
     take(controls) {
-      if (!pending.size) return null;
+      if (!pending.length) return null;
       const entries = [];
-      for (const [nodeId, value] of pending) {
+      for (const [nodeId, value] of this.everyWrite ? pending : newestOfEach(pending)) {
         const index = controls.findIndex((control) => control.nodo === nodeId);
         const bytes = index < 0 ? null : controlValueBytes(controls[index], value);
         if (bytes) entries.push([index, bytes]);
         else refused++;
       }
-      pending = new Map();
+      pending = [];
       return entries.length ? inboxBlock(entries) : null;
     },
     noteRefused(count) {

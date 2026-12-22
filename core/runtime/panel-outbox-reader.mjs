@@ -13,12 +13,18 @@ const WORD_TYPE = "i32";
  * Calls `onWrite(entry, value, index)` for each value of the outbox block `bytes`, in the order the module wrote them;
  * `entries` are the panel objects by their index in the block (the indicators, then the controls). The indices after
  * them are of `linkedObjects`, whose changed properties go to `onProperty({ nodo, property, value })`.
+ * After them comes whether the panel is locked by an event (DT-146 §5), which goes to `onLocked(locked)`.
  * @param {(change: { nodo: string, property: string, value: any }) => void} [onProperty]
+ * @param {(locked: boolean) => void} [onLocked]
  */
-export function readOutbox(bytes, entries, onWrite, linkedObjects = [], onProperty = undefined) {
+export function readOutbox(bytes, entries, onWrite, linkedObjects = [], onProperty = undefined, onLocked = undefined) {
   const reader = new FlatReader(bytes);
   while (!reader.done()) {
     const index = reader.value(WORD_TYPE);
+    if (index === entries.length + linkedObjects.length) {
+      onLocked?.(reader.value(WORD_TYPE) !== 0);
+      continue;
+    }
     if (index >= entries.length) {
       const change = readPropertyChange(reader, linkedObjects[index - entries.length]);
       onProperty?.(change);

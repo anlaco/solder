@@ -1,0 +1,193 @@
+// The Event Structure (DT-146): the names of its events, what each carries, what its frames handle and what breaks it.
+// Measured in LabVIEW 2026 Q3: labview-captures/reports/2026-12-22-event-structure-*.md. A pure module, shared by the
+// editor, the compiler and the tests.
+//
+// A frame holds `eventos`, the events it handles, each by its name (never by a number of NI's) and its source: a control
+// by its node name, as a Local Variable links its object, or the OVI, a pane or the application. Its event data node is
+// a node of the frame whose `config.items` are the rows it shows.
+
+import { esEnum, strictRefnum } from "./types.ts";
+import type { PortWithoutDirection } from "./catalog-shapes.ts";
+import type { DiagramNode, EventSource, Frame, Graph, HandledEvent, NodeId } from "./graph-shapes.ts";
+import type { DataType } from "./types.ts";
+
+export const EVENT_STRUCTURE = "event-structure";
+export const EVENT_TIMEOUT_TERMINAL = "event-timeout";
+export const EVENT_DATA_NODE = "event-data-node";
+
+/**
+ * The items of the data node's Type, in the order LabVIEW's own enumeration has them (measured, U32 there): an event's
+ * place in it is the number its Type carries.
+ */
+export const EVENT_TYPE_ITEMS: readonly string[] = Object.freeze([
+  "Null", "Timeout", "Annotation Menu Selection", "Annotation Menu Selection?", "App Instance Close", "App Instance Close?", "Autoscale Range Change", "Bookmark Info Change",
+  "Cell Edit", "Cell Edit?", "Cursor Grab", "Cursor Grab?", "Cursor Menu Selection", "Cursor Menu Selection?", "Cursor Move", "Cursor Release", "Data Change", "Direction Change",
+  "Display State Change", "Drag Ended", "Drag Enter", "Drag Leave", "Drag Over", "Drag Source Update", "Drag Starting", "Drag Starting?", "Drop", "Exec State Change", "Key Down",
+  "Key Down?", "Key Repeat", "Key Repeat?", "Key Up", "Listbox Double Click", "Menu Activation?", "Menu Selection (App)", "Menu Selection? (App)", "Menu Selection (User)",
+  "Mouse Down", "Mouse Down?", "Mouse Enter", "Mouse Leave", "Mouse Move", "Mouse Up", "Mouse Wheel", "NI Security User Change (App)", "Pane Size", "Panel Close", "Panel Close?",
+  "Panel Resize", "Plot Attribute Change", "Scale Range Change", "Shortcut Menu Activation?", "Shortcut Menu Selection (App)", "Shortcut Menu Selection? (App)",
+  "Shortcut Menu Selection (User)", "Tree Double Click", "Tree Drag", "Tree Drag?", "Tree Drop", "Tree Drop?", "Tree Item Close", "Tree Item Close?", "Tree Item Open",
+  "Tree Item Open?", "URL Change?", "User Event", "Value Change",
+]);
+
+/** Where an event may come from. */
+export type EventScope = "none" | "control" | "this-ovi" | "pane" | "application";
+
+/** An event Solder handles: its name in the file, LabVIEW's words for it, where it comes from and what it carries. */
+export interface EventDefinition {
+  name: string;
+  label: string;
+  scopes: readonly EventScope[];
+  /** The rows its event data node offers after Source, Type and Time. */
+  items: readonly string[];
+  /** A filter event: the program may discard it before it happens. */
+  filter?: true;
+}
+
+export const TIMEOUT_EVENT = "timeout";
+export const VALUE_CHANGE_EVENT = "value-change";
+
+/** The rows every event carries. */
+export const COMMON_ITEMS: readonly string[] = Object.freeze(["Source", "Type", "Time"]);
+
+export const EVENTS: readonly EventDefinition[] = Object.freeze([
+  { name: TIMEOUT_EVENT, label: "Timeout", scopes: ["none"], items: [] },
+  { name: VALUE_CHANGE_EVENT, label: "Value Change", scopes: ["control"], items: ["CtlRef", "OldVal", "NewVal"] },
+]);
+
+const EVENTS_BY_NAME = new Map(EVENTS.map((event) => [event.name, event]));
+
+export const eventNamed = (name: string): EventDefinition | undefined => EVENTS_BY_NAME.get(name);
+
+/** The number an event's Type carries. */
+export const eventTypeNumber = (event: EventDefinition): number => EVENT_TYPE_ITEMS.indexOf(event.label);
+
+/** The events a frame handles. */
+export const handledEvents = (frame: Frame | undefined): HandledEvent[] => frame?.eventos ?? [];
+
+/** The frames of the Event Structure `structure`. */
+export const eventFrames = (structure: DiagramNode | undefined): Frame[] => (Array.isArray(structure?.config?.marcos) ? structure.config.marcos : []);
+
+/** The node name of the control an event comes from, or null when it comes from elsewhere. */
+export const eventControl = (event: HandledEvent): string | null => (typeof event.source === "string" ? event.source : null);
+
+/** Where an event comes from. */
+export function eventScope(source: EventSource | undefined): EventScope {
+  if (source === undefined) return "none";
+  return typeof source === "string" ? "control" : source.scope;
+}
+
+/** What makes two events the same: their name and their source. */
+export const eventKey = ({ event, source }: HandledEvent): string => JSON.stringify([event, source ?? null]);
+
+const panelNodeNamed = (g: Graph, name: string | null): DiagramNode | undefined => (name === null ? undefined : g.nodos.find((node) => node.name === name && node.panel !== undefined) ?? g.nodos.find((node) => node.name === name));
+
+/** The control or indicator an event comes from, or undefined when it comes from elsewhere or is not on the panel. */
+export const eventSourceNode = (g: Graph, event: HandledEvent): DiagramNode | undefined => panelNodeNamed(g, eventControl(event));
+
+/** The frame an event data node is in: its structure's, or undefined when it is not in an Event Structure's. */
+export function frameOfDataNode(g: Graph, node: DiagramNode): Frame | undefined {
+  const structure = g.nodos.find((candidate) => candidate.id === node.dentro);
+  return structure?.tipo === EVENT_STRUCTURE && node.marco !== undefined ? eventFrames(structure)[node.marco] : undefined;
+}
+
+/**
+ * The rows the event data node of `frame` can show: the ones every event it handles carries (measured: a Value Change
+ * and a Mouse Down in one case leave Source, Type, Time and CtlRef). A frame with no event has the common three.
+ */
+export function offeredItems(frame: Frame | undefined): string[] {
+  const definitions = handledEvents(frame).map(({ event }) => eventNamed(event));
+  const [first, ...rest] = definitions;
+  if (!first || rest.some((definition) => !definition)) return [...COMMON_ITEMS];
+  return [...COMMON_ITEMS, ...first.items.filter((item) => rest.every((definition) => definition!.items.includes(item)))];
+}
+
+/** The rows an event data node shows: the ones of its configuration. */
+export const shownItems = (node: DiagramNode): string[] => ((node.config?.items ?? [...COMMON_ITEMS]) as string[]);
+
+const VALUE_ITEMS = new Set(["OldVal", "NewVal"]);
+/** Source, Type and Time are U32 in LabVIEW (measured); Type is an enumeration, which Solder's enums hold in a U16. */
+const TYPE_OF_ITEM: Readonly<Record<string, DataType>> = Object.freeze({ Source: "u32", Type: { enum: [...EVENT_TYPE_ITEMS] }, Time: "u32" });
+
+/** The port of a row, by its place: two rows may show the same item. */
+export const dataRowPort = (row: number): string => `row-${row}`;
+
+/** The outputs of an event data node, one a row. `V` is the value of the control its events come from (eventValueType). */
+export const eventDataPorts = (node: DiagramNode): PortWithoutDirection[] =>
+  shownItems(node).map((item, row) => ({ name: dataRowPort(row), label: item, type: VALUE_ITEMS.has(item) ? { var: "V" } : item === "CtlRef" ? { var: "R" } : TYPE_OF_ITEM[item] ?? { var: "V" } }));
+
+/**
+ * The one type OldVal and NewVal have in the frame of `node`: its controls', when all hold the same; undefined otherwise,
+ * since LabVIEW gives a Variant there, which Solder does not have yet (DT-146).
+ */
+export function eventValueType(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined): DataType | undefined {
+  const types = handledEvents(frameOfDataNode(g, node)).map((event) => {
+    const source = eventSourceNode(g, event);
+    return source && typeOf(source);
+  });
+  const [first] = types;
+  return first !== undefined && types.every((type) => sameType(type, first)) ? first : undefined;
+}
+
+/**
+ * The refnum CtlRef gives in the frame of `node`: strict, of its controls' class, when they are all of one; undefined
+ * otherwise (LabVIEW's refnum of a class they share is not built). `valueType` is eventValueType's.
+ */
+export function eventReferenceType(g: Graph, node: DiagramNode, valueType: DataType | undefined, classOf: (blockType: string) => string | undefined): DataType | undefined {
+  const classes = new Set(handledEvents(frameOfDataNode(g, node)).map((event) => {
+    const source = eventSourceNode(g, event);
+    return source && classOf(source.tipo);
+  }));
+  const [first] = classes;
+  return classes.size === 1 && first !== undefined ? strictRefnum(first, valueType) : undefined;
+}
+
+const sameType = (one: DataType | undefined, other: DataType | undefined): boolean => (esEnum(one) && esEnum(other) ? JSON.stringify(one.enum) === JSON.stringify(other.enum) : JSON.stringify(one) === JSON.stringify(other));
+
+/** What breaks an OVI because of an Event Structure: the node, and the reason in Solder's words. */
+export interface EventProblem {
+  node: NodeId;
+  text: string;
+}
+
+/**
+ * What breaks the Event Structures of `g`, as measured: a case with no event, or whose control is gone; an event in two
+ * cases; a filter event beside a notify event; a timeout wired that no case handles. And what Solder cannot do yet: an event it does not know.
+ */
+export function eventStructureProblems(g: Graph): EventProblem[] {
+  const structures = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE);
+  const problems = structures.flatMap((structure) => structureProblems(g, structure));
+  for (const node of g.nodos) if (node.tipo === EVENT_DATA_NODE && !frameOfDataNode(g, node)) problems.push({ node: node.id, text: "Event Data Node: it is not in a case of an Event Structure." });
+  return problems;
+}
+
+/** Whether something is wired to the Event Timeout terminal of `structure`. */
+function isTimeoutWired(g: Graph, structure: DiagramNode): boolean {
+  const terminal = g.nodos.find((node) => node.tipo === EVENT_TIMEOUT_TERMINAL && node.dentro === structure.id);
+  return !!terminal && g.cables.some((wire) => wire.a.nodo === terminal.id);
+}
+
+function structureProblems(g: Graph, structure: DiagramNode): EventProblem[] {
+  const problems: string[] = [];
+  const caseOf = new Map<string, number>();
+  eventFrames(structure).forEach((frame, index) => {
+    const events = handledEvents(frame);
+    if (!events.length) problems.push(`case [${index}] has no event.`);
+    const definitions = events.map(({ event }) => eventNamed(event));
+    events.forEach((event, position) => {
+      const definition = definitions[position];
+      if (!definition) problems.push(`case [${index}] handles "${event.event}", an event this version of Solder does not have.`);
+      else if (!definition.scopes.includes(eventScope(event.source))) problems.push(`case [${index}] takes "${definition.label}" from a source that does not give it.`);
+      else if (eventControl(event) !== null && !eventSourceNode(g, event)) problems.push(`case [${index}] handles an event of a control that is not on the panel.`);
+      const key = eventKey(event);
+      const other = caseOf.get(key);
+      if (other !== undefined) problems.push(`the event "${definition?.label ?? event.event}" is handled by cases [${other}] and [${index}].`);
+      else caseOf.set(key, index);
+    });
+    const known = definitions.filter((definition) => definition !== undefined);
+    if (known.some((definition) => definition.filter) && known.some((definition) => !definition.filter)) problems.push(`case [${index}] handles a filter event together with one that is not.`);
+  });
+  // Measured: a structure needs no Timeout case, unless something is wired to its terminal.
+  if (!caseOf.has(eventKey({ event: TIMEOUT_EVENT })) && isTimeoutWired(g, structure)) problems.push("its Event Timeout terminal is wired, and no case handles Timeout.");
+  return problems.map((text) => ({ node: structure.id, text: `Event Structure: ${text}` }));
+}

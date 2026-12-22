@@ -102,9 +102,15 @@ test("an .ovi of version 12 opens as version 13 with nothing else changed", () =
 
 // DT-131: version 14 lets an .ovi keep Context Regions in its layout; without them it has none.
 test("an .ovi of version 13 opens as version 14 with nothing else changed", () => {
-  assert.equal(VERSION, 14);
   const version13 = { solder: 13, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] }, layout: { diagram: { add_1: { x: 1, y: 2 } } } };
-  assert.deepEqual(migrar(version13), { ...version13, solder: 14 });
+  assert.deepEqual(migrar(version13, MIGRATIONS, 14), { ...version13, solder: 14 });
+});
+
+// DT-146: version 15 has the Event Structure; no file before it has one.
+test("an .ovi of version 14 opens as version 15 with nothing else changed", () => {
+  assert.equal(VERSION, 15);
+  const version14 = { solder: 14, "block-diagram": { structures: [{ name: "Case", kind: "case-structure", frames: [{ match: [true] }, { default: true }] }] } };
+  assert.deepEqual(migrar(version14), { ...version14, solder: 15 });
 });
 
 test("a .sdp of version 1 and a .sdproj of versions 1 and 2 open unchanged and are saved in the current one; a newer one is refused", async () => {

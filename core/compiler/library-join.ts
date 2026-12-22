@@ -20,7 +20,7 @@ export interface JoinedLibrary {
 }
 
 /** Where the library's static data starts: right after the scheduler's header (linear-memory.ts), built in. */
-export const LIBRARY_BASE = 304;
+export const LIBRARY_BASE = 320;
 /** The stack each thread gets for the library the first time it calls into it. */
 export const LIBRARY_STACK_BYTES = 64 * 1024;
 

@@ -75,6 +75,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [143](#dt-143) | The Property Node runs inside the module: a panel object's properties are state in the Run's memory, with no import; a VISA session's go over `io.visa_request`; `io.panel_draw` is removed | Built 2026-12-21 · not yet reviewed by the developer |
 | [144](#dt-144) | The Call Library Function Node is computed inside the module; one import, `io.library_request`, carries an encoded call to one executor in Rust for both engines | Accepted (DT-134, amendment of 2026-12-21, 1–2) · built 2026-12-21 |
 | [145](#dt-145) | The Application Builder's basics: a folder with three processes in Rust (Run, screen, libraries) around the same WebAssembly module; the system's web engine draws the panel; the editor uses the same Rust host on wasmtime | Accepted 2026-12-21 · not built |
+| [146](#dt-146) | The Event Structure: a panel event is born inside the module, from operations that viewers report in order; a queue per structure, whose wait is a Dequeue's | Accepted · being implemented |
 
 ## The 34 Red decisions
 
@@ -8744,3 +8745,143 @@ what was built and leaves the folder, without asking.
 **Sources** (2026-12-21): [WebView2's distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
 and [CEF's branches](https://chromiumembedded.github.io/cef/branches_and_building), and
 [Red Hat's bug on WebKitGTK in EL10](https://bugzilla.redhat.com/show_bug.cgi?id=2309509).
+
+## DT-146
+
+**A panel event is born inside the module: a viewer reports what the operator did, in order; the module checks it, changes the
+value and, in the same step, puts the event in the queue of every Event Structure that handles it. A structure that waits is
+parked in the scheduler as a Dequeue is, and is woken once, by an event or by its Timeout. No host computes, merges or drops an
+event.**
+
+- **Status:** Accepted on 2026-12-22 by the developer, choice by choice ("Decisions taken", at the end), on the main session's
+  proposal of the same day, for stage A of the Event Structure ([DT-136](#dt-136) point 4). **The core is built (2026-12-22); the editor is not.**
+- **Amends** [DT-126](#dt-126) §6 and [DT-127](#dt-127) §5 (the inbox carries operations in order, not the newest value of
+  each control) and the host contract (version 8). Builds on [DT-061](#dt-061)/[DT-063](#dt-063) (parking, the pool),
+  [DT-120](#dt-120) (nothing leaves the module), [DT-130](#dt-130) (the queues' waits) and [DT-143](#dt-143) (panel state inside).
+- **Why:** without events an interface is a polling loop. The panel's values already belong to the Run (DT-127), so the only place
+  that knows a control's old value, its new one and what the diagram writes meanwhile is the module.
+
+### What was measured in LabVIEW (2026-12-22, for Linux)
+
+Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
+
+1. **First in, first out**, across controls. Nothing is merged or dropped, and each event has its own OldVal and NewVal.
+2. **Two structures on one event** each get every event, at their own pace.
+3. **Events count from the start of the Run**, before a structure is first reached. Nothing is left for the next Run.
+4. **OldVal is the value just before**, whoever wrote it: a local writes 42, the next event says 42→50. Typing the same value again
+   is an event (5→5).
+5. **Who raises Value Change:** the operator and Value (Signaling). Not a local variable, nor a value set from outside, nor a latch
+   going back to FALSE when it is read. Value (Signaling) on a latch is error 1193.
+6. **When:** a number, when its text is taken (before the click that took it); an arrow, at each step; a switch, at the press; a
+   latch when released, at the release.
+7. **Timeout:** −1 or any negative, never; 0, at once if nothing waits; otherwise counted from zero each time the structure is reached.
+8. **Lock panel**, chosen for each event and ticked from the start: from when the event is queued, not when its case starts, until that
+   case ends, the panel shows no change and answers nothing, Stop included; only Abort does. Value (Signaling) locks too. What the operator did is applied afterwards, one thing at a time, with the Time of that moment. Without it the panel answers at once and
+   the events wait with the Time of the click.
+9. **Limit of instances**, chosen for each event: with 1, of those waiting only the newest stays, with its own values.
+10. **A structure is broken** by a case with no event (its control deleted, for example), or by a filter event beside a notify event in one case. The same event cannot
+    be in two cases.
+
+### Decision
+
+1. **The inbox carries operations in order.** An entry says what the operator did: a kind (1, a control's new value; later kinds: a
+   key, the mouse, a request to close the panel), then what the kind needs. No host merges two of them. The host hands them over as
+   they arrive, not at the next 16 ms pass, so an event reaches its case in microseconds inside the module.
+   *Bounded without losing:* while the operations held back in the module take more than a fixed size, it answers "full" and the
+   host stops reading that viewer. A viewer that floods holds back only itself.
+2. **The module applies an operation and raises its event as one step** (`event_queue.rs`, in the runtime library): under one lock,
+   it checks the operation as today, exchanges the value for the new one, which gives OldVal, and appends the event to the queue of
+   each structure that handles it. Value (Signaling) calls the same function from the diagram's threads. So two changes of a control
+   from two threads give events in the order in which the values changed, and each OldVal is the NewVal before it unless the diagram
+   wrote silently in between.
+3. **A queue per structure**, in the Run's memory, made when the Run starts from a table the compiler writes (who handles what, with
+   its lock and its limit). A subOVI's structure has one per instance. An event is flat bytes: which one, its source, Time, OldVal,
+   NewVal. The limit is applied when appending. Without a limit the queue grows, as LabVIEW's.
+4. **The wait is a queue's wait.** Under the events' lock: something waits, it is taken; nothing, the clump registers its ticket and
+   parks ([DT-130](#dt-130) §3), with its Timeout in the timers' heap. Whoever claims the ticket first wakes it: the event is handed
+   to the waiter in the claim, or the timeout wins and the event stays for the next time. Never lost, never twice. `wake_wait` takes
+   the deque to wake onto, since the coordinator, which runs no clump, will wake structures too.
+5. **The lock of the panel is a count in the module.** It goes up when an event that locks is queued, and down when its case ends.
+   While it is not 0 the module holds back the operations that arrive, and applies them in order as it reaches 0; the first that
+   raises a locking event locks again, which is what was measured. Viewers are told through the outbox, and then hold the operator's
+   presses and keys themselves, unapplied, so the panel does not move. The module's holding covers what was on its way.
+   **Abort and closing the window never wait for the lock.**
+6. **Compilation:** `core/compiler/event-structure.ts`. The structure is a Case whose selector is the wait: begin, park, a jump to the
+   frame of what arrived, the frame, the end (which takes the lock down). The event data node reads the event's bytes. Output tunnels
+   as a Case's. Every instruction is in the module; no new import. The exports change (`panel_inbox` takes operations), so the
+   contract goes to 8, and the Rust host answers 7 too, for the applications already delivered ([DT-145](#dt-145), "`solder build`").
+7. **Both hosts and an application** only carry bytes: `panel-inbox-writer.mjs` stops merging, `run_host` applies a block on
+   arrival, and the page of the editor and of an application send the same entries.
+8. **The file:** format 15. A structure of kind `event-structure`; each frame has `events`, a list of
+   `{ "source": …, "event": "value-change", "lock": true, "limit": 1 }`, the source being a control by its id, this OVI, a pane or the
+   application, and `data`, the rows its event data node shows. Events are written by name, never by NI's number. Older files need no
+   change; an older Solder refuses a version 15 file, as always.
+
+### As built: the core (2026-12-22)
+
+- **Where it is:** `core/model/event-structure.ts` (names, what each event carries, what breaks a structure), `core/compiler/event-structure.ts`,
+  `event-raising.ts` (a value changed with its event), `event-layout.ts`; `native/solder-library/src/event_table.rs` (the rules, tested
+  alone) and `event_run.rs`; the inbox and the outbox in `panel-inbox.ts` and `panel-outbox.ts`.
+- **What the lock holds back stays in the inbox's own block**, not in a list apart: `panel_inbox` stops at the first entry it cannot apply and
+  keeps the rest, and a host hands no other block until it is empty. So an operation held back is applied at the next pass (up to 16 ms
+  after the case ends), and what arrives meanwhile waits in the host.
+- **A flood is refused, not stopped at its source** (§1 said the host would stop reading that viewer): past 10 000 operations waiting, the
+  JavaScript host refuses the new ones and counts them. Stopping to read a viewer would hold its Abort too. The Rust host has no such
+  limit yet: its only viewer is the application's own screen. **It is needed before a remote viewer.**
+- **Contract 8** adds no import: a host must not hand a block while the module keeps one. A module of 7 always empties it, so the Rust programs
+  run both.
+- **In the file, the event data node is a node of its case** (`event-data-node`, its rows in `config.items`), and not a `data` key of the frame as §8
+  said: it holds the same, and its wires, its place and its comments are saved as any node's.
+- **Type is an enumeration with LabVIEW's names and order** (measured, U32 there); Solder's enums are U16. Source and Time are U32.
+- **Not built:** OldVal and NewVal of a case that handles controls of different types (a Variant in LabVIEW), CtlRef of controls of different classes, a
+  structure in a subOVI beyond its Timeout (nobody operates a subOVI's panel, and its Value (Signaling) is not built).
+- **Found on the way:** Value (Signaling) of a node with other properties too reads the old value and writes the new one in two steps, so a local
+  variable that writes between them is not seen in OldVal. A node of Value rows alone, and the operator, exchange them in one.
+
+### Where the later pieces go
+
+| Piece | Its place |
+|---|---|
+| Mouse, keyboard, panel resize | more kinds of operation (1) and more names in `event` (8); the module turns them into events where it turns a value |
+| Filter events (Panel Close?, Key Down?) | the operation is held in the module, not applied; the frame ends with its verdict (Discard?, or changed fields), and only then the module applies it or tells the viewer to go on. The machinery is the lock's, for one operation |
+| Dynamic registration (stage B) | the table of who handles what, written by the compiler, gains rows while running, under the same lock; a registration refnum is a queue of these |
+| User events (stage B) | an append with no operation behind it; they need no viewer |
+| Variant | OldVal and NewVal of a case that handles controls of different types. Until it exists those two rows are greyed there, with their reason; the values are already stored flat with their type |
+
+### Contrasted with
+
+- **Reactor and event loop** (Schmidt, POSA2; the browser's): one queue for the process and handlers called one at a time. Rejected
+  as the shape: LabVIEW has as many consumers as structures, each at its own pace, on several threads.
+- **Publish–subscribe with a queue per subscriber**, each the mailbox of one consumer: this one. The structures are known when
+  compiling, so subscribing costs nothing at run-time.
+- **One shared log and a cursor per structure:** less copying. Rejected: the slowest structure would hold everybody's memory, and the
+  limit of instances, which removes from the middle of one structure's queue, does not fit.
+- **Events computed by the host** (JavaScript and Rust): rejected, two copies of the same rules, and no host can read the old value and
+  write the new one as one step against the diagram's threads.
+- **Events computed by the page**, sending OldVal and NewVal: rejected, it would believe a viewer (DT-127 §5), and its old value is
+  late when the diagram has written.
+- **A patch: keep today's inbox and compare values at each pass.** Rejected: it loses the steps between two passes and the change to
+  the same value, both measured as events.
+
+### How it is verified
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Order, OldVal/NewVal, Time, Timeout, two structures, before the first wait, limit, silent writes | one test for each measured row, on both hosts, on the virtual clock | `test/core/event-structure.test.mjs`, on one thread's virtual clock; on both hosts what does not need it (2026-12-22) |
+| No event is lost or doubled between threads | on a pool, two loops of Value (Signaling) and a viewer on one control: every event once in each structure, and each OldVal equal to the NewVal before | Holds on V8 and both wasmtime hosts, one thread and a pool; fails with the events' lock taken out (2026-12-22) |
+| An event and a timeout that meet wake the structure once | the same with a timeout of 1 ms; and the emitted code: append and claim under one lock | Holds in the same places (2026-12-22); the emitted code is not pinned |
+| The lock holds and gives back everything, and never holds Abort | operations sent during a locked case, by the page's code and by raw bytes | Holds for operations sent as bytes; Abort ends the Run during one; the page's side is **not built** |
+| A hostile viewer cannot fill the memory, nor write outside | the malformed blocks of `panel-inbox.test.mjs` with the new form, and a flood | Malformed blocks: `panel-inbox.test.mjs`; a flood, in the JavaScript host only |
+| A structure among random diagrams gives what the reference gives | a placement in `random-diagrams.mjs`, with operations fired by the test | Three placements, with Value (Signaling) as the event; 2000 diagrams on 2026-12-22 |
+| Producer/consumer with events | the same program in Solder and in LabVIEW | Not built |
+
+### Decisions taken
+
+1. The event is born in the module and the inbox keeps every operation (points 1 to 4). **Accepted on 2026-12-22** by the developer, as
+   what is closest to LabVIEW.
+2. The lock is held in the module and in the viewer, and is ticked for a new Value Change as in LabVIEW (point 5). **Accepted on
+   2026-12-22** by the developer ("Sí, como LabVIEW").
+3. Stage A offers three groups, each finished before the next: Value Change and Timeout; the mouse's and the keyboard's; Panel Close?,
+   the first filter event. The dialog lists the rest greyed, with the reason. **Accepted on 2026-12-22** by the developer ("Los tres
+   grupos").
+4. The file's form, events by name in format 15 (point 8). **Accepted on 2026-12-22** by the developer ("Sí, por nombre").

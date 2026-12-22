@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 14
+      "maximum": 15
     },
 
     "kind": {
@@ -809,6 +809,25 @@
       ]
     },
 
+    "handledEvent": {
+      "description": "An event a case of an Event Structure handles (DT-146), by its name in Solder. `source` is a control by its node name, or what is not a control; `timeout` has none. `lock`: the panel is locked from the event until its case ends. `limit`: how many of it may wait at once, the newest kept; any number without it.",
+      "type": "object",
+      "required": ["event"],
+      "additionalProperties": false,
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
+        "event": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\??$" },
+        "source": {
+          "oneOf": [
+            { "$ref": "#/$defs/name" },
+            { "type": "object", "required": ["scope"], "additionalProperties": false, "properties": { "scope": { "enum": ["this-ovi", "pane", "application"] } } }
+          ]
+        },
+        "lock": { "type": "boolean", "const": true },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+      }
+    },
+
     "structure": {
       "type": "object",
       "required": ["name", "kind"],
@@ -816,7 +835,7 @@
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "name": { "$ref": "#/$defs/name" },
-        "kind": { "type": "string", "enum": ["while-loop", "for-loop", "case-structure", "flat-sequence", "stacked-sequence"] },
+        "kind": { "type": "string", "enum": ["while-loop", "for-loop", "case-structure", "event-structure", "flat-sequence", "stacked-sequence"] },
 
         "conditional": {
           "description": "for-loop: it has a conditional terminal, wired as `structure.condition`, which stops it before N (DT-118, version 13). Left out when it has none.",
@@ -898,6 +917,10 @@
                 "type": "boolean",
                 "const": true
               },
+              "events": {
+                "description": "event-structure: the events this case handles (DT-146, version 15). A case with none is written with an empty list, and breaks the OVI.",
+                "type": "array", "items": { "$ref": "#/$defs/handledEvent" }
+              },
               "label": { "type": "string" },
               "body": { "$ref": "#/$defs/scope" }
             }
@@ -919,6 +942,19 @@
         {
           "if": { "required": ["conditional"] },
           "then": { "properties": { "kind": { "const": "for-loop" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "event-structure" } }, "required": ["kind"] },
+          "then": {
+            "required": ["frames"],
+            "properties": { "frames": { "items": { "required": ["events"], "not": { "anyOf": [{ "required": ["match"] }, { "required": ["default"] }] } } } },
+            "not": { "anyOf": [
+              { "required": ["condition-mode"] },
+              { "required": ["shift-registers"] },
+              { "required": ["body"] }
+            ] }
+          },
+          "else": { "properties": { "frames": { "items": { "not": { "required": ["events"] } } } } }
         },
         {
           "if": { "properties": { "kind": { "const": "case-structure" } }, "required": ["kind"] },

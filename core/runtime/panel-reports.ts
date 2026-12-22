@@ -10,6 +10,8 @@ export interface PanelListeners {
   alEscribir?: (nodo: NodeId, value: unknown) => void;
   alEscribirControl?: (nodo: NodeId, value: unknown) => void;
   alSoltar?: (nodo: NodeId) => void;
+  /** An event locked the panel until its case ends, or its last case ended (DT-146 §5). */
+  onPanelLocked?: (locked: boolean) => void;
   alCambiarPanel?: (change: { nodo: NodeId; property: string; value: unknown }) => void;
 }
 
@@ -42,5 +44,5 @@ export function createPanelReports(compiled: CompiledModule, values: Record<Node
     if (entry.mecanica?.startsWith("latch") && !value) listeners.alSoltar?.(nodo);
     else listeners.alEscribirControl?.(nodo, shown);
   };
-  return (outbox) => readOutbox(outbox, entries, report, panelObjects as any, (change: any) => listeners.alCambiarPanel?.(change));
+  return (outbox) => readOutbox(outbox, entries, report, panelObjects as any, (change: any) => listeners.alCambiarPanel?.(change), (locked: boolean) => listeners.onPanelLocked?.(locked));
 }

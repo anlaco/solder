@@ -9,6 +9,13 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- **The Event Structure, in the core only** (DT-146): an `.ovi` that has one compiles and runs, on every engine and in a built
+  application, with Timeout, Value Change, the event data node and the panel's lock. **The editor cannot place or draw it yet**: its
+  palette entry stays greyed. Value (Signaling) now raises its event.
+- The `.ovi` and `.octl` go to version 15, for the Event Structure: older files open as they were, and an older Solder does not
+  open one saved by this version.
+- What a built application needs of its programs changed (host contract 8): today's programs run the applications built before too.
+
 ## 0.18.0-beta — 2026-12-22
 
 - **An OVI can be built into an application** (DT-145), on Linux and Windows: a folder with its program, its panel and its

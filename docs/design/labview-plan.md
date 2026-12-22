@@ -372,6 +372,13 @@ before the rest of this order:**
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
    built in Solder and in LabVIEW. Then Variant (phase 2, step 3); stage B (dynamic registration, user events) after
    the references (phase 2, step 5).
+   *2026-12-22: measured in LabVIEW for Linux (three reports), and decided with the developer, choice by choice, in
+   [DT-146](05-decisions.md#dt-146). **Its core is built the same day**: format 15, the queues of events in the runtime library, the
+   inbox that keeps every operation in order, the panel's lock, Value Change and Timeout, on V8, on wasmtime with both hosts and in a
+   built application. **Next, in this order:** the editor (palette, drawing, event data node, menus, the Edit Events dialog; the page's
+   side of the lock, a value typed again and a latch nobody read, below); the mouse's and the keyboard's events; Panel Close?, the first
+   filter event; the producer/consumer in Solder and in LabVIEW; and, when contract 8 is released, its folder in
+   `test/fixtures/applications`.*
    **After the App Builder's first version, not to be forgotten** (the developer, 2026-12-22): **the editor runs its OVIs on
    the Rust host with wasmtime** ([DT-145](05-decisions.md#dt-145) §8, its step 7). Needs first: the debugger's imports
    answered in Rust (stops, steps, Highlight Execution, probes: the first half of item 6), and an OVI's state kept between

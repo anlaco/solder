@@ -5,7 +5,8 @@
 // the other tests check the cases someone thought of; these check the ones nobody did.
 //
 // The seeds are fixed, so a run is repeatable: a failure names its seed, which SOLDER_PROPERTY_SEED runs alone.
-// SOLDER_PROPERTY_DIAGRAMS=2000 tries that many diagrams instead of the few of every run.
+// SOLDER_PROPERTY_DIAGRAMS=2000 tries that many diagrams instead of the few of every run, from SOLDER_PROPERTY_FIRST_SEED on,
+// so a long hunt can be shared between processes.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -17,7 +18,7 @@ import { CAT } from "../helpers.mjs";
 import { asShown, interestingValues } from "./numeric-oracle.mjs";
 import { FINAL, PLACEMENTS, buildDiagram, buildIteratedDiagram, expectedAfterTurns, expectedValues, randomDiagram, randomSource, resolveTypes } from "./random-diagrams.mjs";
 
-const FIRST_SEED = 1;
+const FIRST_SEED = Number(process.env.SOLDER_PROPERTY_FIRST_SEED ?? 1);
 // Enough to pass in a few seconds with the rest of the tests; SOLDER_PROPERTY_DIAGRAMS asks for a longer hunt.
 const DIAGRAMS = Number(process.env.SOLDER_PROPERTY_DIAGRAMS ?? 60);
 const PANELS_PER_DIAGRAM = 4;

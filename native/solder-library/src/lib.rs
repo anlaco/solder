@@ -11,8 +11,11 @@ pub mod decimal;
 pub mod delimited_rows;
 pub mod error_message;
 pub mod error_texts;
+pub mod event_table;
 #[cfg(target_arch = "wasm32")]
 pub mod error_out;
+#[cfg(target_arch = "wasm32")]
+pub mod event_run;
 pub mod format;
 pub mod format_into;
 pub mod library_layout;

@@ -8,8 +8,15 @@
 // measured in DT-072), or the value does not fill exactly its byte count. A byte count that runs past the block ends the
 // walk, as nothing after it can be found. A viewer's write leaves the record's write count alone: that count is the
 // diagram's, and the outbox would otherwise send the viewer its own write back.
+//
+// The entries are what the operator did, in order, and none is merged with another (DT-146 §1): a control whose Value
+// Change an Event Structure handles changes with its event. While an event holds the panel locked the walk stops, and
+// the entries not applied stay in the block for the next call; a host hands no other block until this one is empty.
 
 import { ins, opcode } from "./instructions.ts";
+import { changeRaisingEvent } from "./event-raising.ts";
+import { SCHEDULER } from "./linear-memory.ts";
+import { HEADER } from "./scheduler-layout.ts";
 import { checkFlatValue } from "./flat-value-check.ts";
 import { unflattenAt } from "./flat-values.ts";
 import { atomicStore, isByReference } from "./memory-ops.ts";
@@ -18,6 +25,8 @@ import { callMemory } from "./runtime-functions.ts";
 import { valueTypeOf } from "./wasm-types.ts";
 import type { DataType } from "../model/types.ts";
 import type { Reserve, RuntimeFunction, Temporal } from "./compiler-shapes.ts";
+import type { EventCells } from "./event-raising.ts";
+import type { HeaderField } from "./scheduler-layout.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
@@ -25,6 +34,13 @@ import type { Instruction, ValueType } from "./wasm-encoder.ts";
 export interface PanelInbox {
   cell: number;
 }
+
+/** The module's events, as the inbox needs them: the cells of OldVal and NewVal, and whether some event locks the panel. */
+export interface InboxEvents {
+  cells: EventCells | null;
+  lockPanel: boolean;
+}
+const NO_EVENTS: InboxEvents = { cells: null, lockPanel: false };
 
 /** The locals the walk of the entries keeps. */
 interface EntryLocals {
@@ -52,7 +68,7 @@ export function reservePanelInbox(reserve: Reserve): PanelInbox {
  * The exported function `panel_inbox`, which applies the block of the inbox's cell to the controls, empties it and
  * answers how many entries it refused.
  */
-export const panelInboxFunction = (controls: PanelObjectEntry[], inbox: PanelInbox): RuntimeFunction => applyBlockFunction("panel_inbox", controls, inbox);
+export const panelInboxFunction = (controls: PanelObjectEntry[], inbox: PanelInbox, events: InboxEvents = NO_EVENTS): RuntimeFunction => applyBlockFunction("panel_inbox", controls, inbox, events);
 
 /**
  * The indicators whose shown value a Run starts from, since the diagram reads them (DT-111 §2), in the order of
@@ -66,21 +82,31 @@ export const startingIndicators = <Entry extends PanelObjectEntry>(indicators: E
  */
 export const panelStartFunction = (indicators: PanelObjectEntry[], inbox: PanelInbox): RuntimeFunction => applyBlockFunction("panel_start", startingIndicators(indicators), inbox);
 
-function applyBlockFunction(nombre: string, controls: PanelObjectEntry[], { cell }: PanelInbox): RuntimeFunction {
+const headerWord = (field: HeaderField): Instruction[] => [ins("i32.const", SCHEDULER + HEADER[field]), ins("i32.atomic.load")];
+
+function applyBlockFunction(nombre: string, controls: PanelObjectEntry[], { cell }: PanelInbox, events: InboxEvents = NO_EVENTS): RuntimeFunction {
   const locales: ValueType[] = [];
   const temporal = (wasmType: ValueType) => locales.push(wasmType) - 1;
   const [block, at, end, refused] = Array.from({ length: 4 }, () => temporal("i32"));
+  const held = temporal("i32");
   const countRefused = [get(refused), ins("i32.const", 1), ins("i32.add"), set(refused)];
+  // What was not applied goes to the front of the block, which keeps it.
+  const keepRest = [
+    get(block), ins("i32.const", BLOCK_HEADER_BYTES), ins("i32.add"), get(at), get(end), get(at), ins("i32.sub"), ins("memory.copy"),
+    get(block), get(end), get(at), ins("i32.sub"), ins("i32.store"),
+  ];
   const cuerpo = [
     ins("i32.const", 0), set(refused),
     ins("i32.const", cell), ins("i32.load"), ins("local.tee", block),
     ins("if"),
     get(block), ins("i32.const", BLOCK_HEADER_BYTES), ins("i32.add"), set(at),
     get(at), get(block), ins("i32.load"), ins("i32.add"), set(end),
-    ...walkEntries(controls, { at, end, temporal }, countRefused),
+    ins("i32.const", 0), set(held),
+    ...walkEntries(controls, { at, end, held, temporal }, events, countRefused),
+    get(held), ins("if"), ...keepRest, ins("else"),
     // Bytes left over that cannot hold an entry are one refused entry; the block is emptied, so it is applied once.
     get(at), get(end), ins("i32.lt_u"), ins("if"), ...countRefused, ins("end"),
-    get(block), ins("i32.const", 0), ins("i32.store"),
+    get(block), ins("i32.const", 0), ins("i32.store"), ins("end"),
     ins("end"),
     get(refused),
   ];
@@ -91,18 +117,21 @@ function applyBlockFunction(nombre: string, controls: PanelObjectEntry[], { cell
  * Walks the entries from `at` to `end`, applying each to the control its index names and running `countRefused` for
  * each refused; stops at an entry whose byte count runs past `end`, leaving `at` before what was not walked.
  */
-function walkEntries(controls: PanelObjectEntry[], { at, end, temporal }: { at: number; end: number; temporal: Temporal }, countRefused: Instruction[]): Instruction[] {
+function walkEntries(controls: PanelObjectEntry[], { at, end, held, temporal }: { at: number; end: number; held: number; temporal: Temporal }, events: InboxEvents, countRefused: Instruction[]): Instruction[] {
+  // The last Run's count is still there until this one opens its events.
+  const stopWhileLocked = events.lockPanel ? [...headerWord("eventsOpen"), ...headerWord("panelLocks"), ins("i32.const", 0), ins("i32.ne"), ins("i32.and"), ins("local.tee", held), ins("br_if", 1)] : [];
   const [index, length, entryEnd, ok] = Array.from({ length: 4 }, () => temporal("i32"));
   const locals: EntryLocals = { at, entryEnd, ok, temporal };
   return [
     ins("block"), ins("loop"),
     get(end), get(at), ins("i32.sub"), ins("i32.const", ENTRY_HEADER_BYTES), ins("i32.lt_u"), ins("br_if", 1),
+    ...stopWhileLocked,
     get(at), ins("i32.load"), set(index), get(at), ins("i32.load", WORD_BYTES), set(length),
     get(at), ins("i32.const", ENTRY_HEADER_BYTES), ins("i32.add"), set(at),
     get(end), get(at), ins("i32.sub"), get(length), ins("i32.lt_u"), ins("if"), ...countRefused, get(end), set(at), ins("br", 2), ins("end"),
     get(at), get(length), ins("i32.add"), set(entryEnd),
     ins("i32.const", 0), set(ok),
-    ...controls.flatMap((control, controlIndex) => [get(index), ins("i32.const", controlIndex), ins("i32.eq"), ins("if"), ...applyEntry(control, locals), ins("end")]),
+    ...controls.flatMap((control, controlIndex) => [get(index), ins("i32.const", controlIndex), ins("i32.eq"), ins("if"), ...applyEntry(control, locals, events), ins("end")]),
     get(ok), ins("i32.eqz"), ins("if"), ...countRefused, ins("end"),
     get(entryEnd), set(at), ins("br", 0),
     ins("end"), ins("end"),
@@ -110,7 +139,7 @@ function walkEntries(controls: PanelObjectEntry[], { at, end, temporal }: { at: 
 }
 
 /** One entry for `control`: checked from `at` to `entryEnd`, then written into its record; `ok` says whether it was. */
-function applyEntry(control: PanelObjectEntry, { at, entryEnd, ok, temporal }: EntryLocals): Instruction[] {
+function applyEntry(control: PanelObjectEntry, { at, entryEnd, ok, temporal }: EntryLocals, { cells }: InboxEvents): Instruction[] {
   const { record, tipo } = control;
   if (tipo === undefined) throw new Error(`The control ${control.nodo} has no type: a viewer cannot write it.`);
   const cursor = temporal("i32");
@@ -121,8 +150,23 @@ function applyEntry(control: PanelObjectEntry, { at, entryEnd, ok, temporal }: E
     get(at), set(cursor),
     get(ok), ins("if"), ...checkFlatValue(tipo, cursor, entryEnd, ok, temporal), ins("end"),
     ...fillsItsBytes,
-    get(ok), ins("if"), ...writeRecord(record, tipo, at, temporal), ins("end"),
+    get(ok), ins("if"), ...changeControl(control, tipo, at, cells, temporal), ins("end"),
   ];
+}
+
+/** The checked value at `at` into the control, with its event once the Run raises them: its first values raise none. */
+function changeControl({ record, handlers }: PanelObjectEntry, type: DataType, at: number, cells: EventCells | null, temporal: Temporal): Instruction[] {
+  const plain = writeRecord(record, type, at, temporal);
+  if (!handlers || !cells) return plain;
+  const control = { record, type, handlers, cells };
+  const held = temporal(isByReference(type) ? "i32" : valueTypeOf(type));
+  if (isByReference(type)) {
+    const [place, from] = [temporal("i32"), temporal("i32")];
+    const write = [ins("i32.const", record + PANEL_RECORD.value), set(place), get(at), set(from), ...unflattenAt(type, place, from, temporal)];
+    return [...headerWord("eventsOpen"), ins("if"), ...changeRaisingEvent(control, held, { write, countWrite: false }, temporal), ins("else"), ...plain, ins("end")];
+  }
+  const load = [get(at), ins(opcode(`${valueTypeOf(type)}.load`)), set(held)];
+  return [...headerWord("eventsOpen"), ins("if"), ...load, ...changeRaisingEvent(control, held, { countWrite: false }, temporal), ins("else"), ...plain, ins("end")];
 }
 
 /**

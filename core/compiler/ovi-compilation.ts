@@ -9,6 +9,7 @@ import type { ArrayType, DataType } from "../model/types.ts";
 import type { CaseStructure } from "./case-structure.ts";
 import type { Clump, CompileError, FunctionBody, ModuleState, Reserve } from "./compiler-shapes.ts";
 import type { DebugHooks } from "./debug-hooks.ts";
+import type { EventStructures } from "./event-structure.ts";
 import type { FeedbackNodes } from "./feedback-nodes.ts";
 import type { GlobalVariables } from "./global-variables.ts";
 import type { LocalVariables } from "./local-variables.ts";
@@ -90,4 +91,4 @@ export interface OviState {
 }
 
 /** One OVI being compiled: its state and every part's functions. */
-export type OviCompilation = OviState & PanelRegistry & DebugHooks & FeedbackNodes & LocalVariables & GlobalVariables & NodeEmissionPart & LoopStructures & CaseStructure & Sequences;
+export type OviCompilation = OviState & PanelRegistry & DebugHooks & FeedbackNodes & LocalVariables & GlobalVariables & NodeEmissionPart & LoopStructures & CaseStructure & EventStructures & Sequences;

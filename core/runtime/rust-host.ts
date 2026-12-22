@@ -45,6 +45,7 @@ interface KeptState {
 interface ControlInbox {
   take(controls: CompiledModule["controles"]): Uint8Array | null;
   noteRefused(count: number): void;
+  onWrite?: (() => void) | null;
 }
 
 /** The options of a Run this host takes (runtime.mjs `ejecutar`). */
@@ -100,6 +101,7 @@ export function runOnRustHost(addon: RunAddon, compiled: CompiledModule, values:
       addon.engineRunAnswer(question, { stop: !reply.goesOn, aboutAFile: reply.aboutAFile, error: reply.error ?? 0, yes: reply.yes ?? false, text: reply.text ?? undefined });
     const finish = (event: RunEvent) => {
       clearInterval(writes);
+      options.inbox.onWrite = null;
       options.senal?.removeEventListener("abort", abort);
       if (options.estado) Object.assign(options.estado, { bytes: compiled.bytes, memory: event.bytes });
       options.alAcabarTurno?.();
@@ -126,10 +128,13 @@ export function runOnRustHost(addon: RunAddon, compiled: CompiledModule, values:
     const abort = () => addon.engineRunAbort(run);
     if (options.senal?.aborted) abort();
     else options.senal?.addEventListener("abort", abort, { once: true });
-    const writes = setInterval(() => {
+    const handOver = () => {
       const block = options.inbox.take(compiled.controles);
       if (block) addon.engineRunWrite(run, block);
-    }, WRITES_EVERY_MS);
+    };
+    const writes = setInterval(handOver, WRITES_EVERY_MS);
+    // An event does not wait for the next frame (DT-146 §1); the Run keeps what its lock holds back.
+    if (compiled.handlesEvents) options.inbox.onWrite = handOver;
   });
 }
 

@@ -150,6 +150,44 @@ test("an application cannot take the name of another file of its folder", () => 
   for (const name of ["panel", "solder-screen", "a/b", ""]) assert.throws(() => build(ovi, "--output", path.join(folders, "named"), "--name", name), ({ stderr }) => /cannot be named/.test(stderr), name);
 });
 
+/** An OVI whose structure waits for what its screen does: it adds up what `number` becomes, and ends on `stop` (DT-146). */
+const answeringEvents = () => onPanel(
+  buildOVI(CAT, (b) => {
+    b.node("number", "control");
+    b.node("stop", "bool-control", { mechanical: "switch-when-pressed" });
+    b.loop("loop", "while-loop");
+    b.loop("events", "event-structure");
+    b.inside("events", "loop");
+    b.frames("events", ["number", "stop"].map((name) => ({ eventos: [{ event: "value-change", source: b.nodeName(name), lock: true }] })));
+    b.shiftRegister("sum", "loop");
+    b.node("zero", "const", { value: 0 });
+    b.wire("zero.result", "sum.left.init");
+    b.tunnel("total", "events", "out");
+    b.node("data", "event-data-node", { items: ["NewVal"] }, "events", 0);
+    b.node("add", "add", null, "events", 0);
+    b.wire("sum.left.value", "add.a");
+    b.wire("data.row-0", "add.b");
+    b.wire("add.result", "total.x-0");
+    b.wire("sum.left.value", "total.x-1");
+    b.wire("total.y", "sum.right.value");
+    b.node("pressed", "event-data-node", { items: ["NewVal"] }, "events", 1);
+    b.wire("pressed.row-0", "loop:stop.stop");
+    b.node("shown", "indicator");
+    b.wire("sum.right.result", "shown.value");
+  }), "number", "stop", "shown");
+
+test("an application's structure gets every event of its screen, in order", async () => {
+  const output = path.join(folders, "events");
+  build(saveOvi(answeringEvents(), "Events.ovi"), "--output", output);
+  assert.equal(manifestOf(output).hostContract, 8);
+  const [number, stop, shown] = ["number", "stop", "shown"].map((label) => objectNamed(output, label));
+  const writes = [1, 10, 100, 1000].map((value) => ({ do: { write: { [number]: value } } }));
+  setScript(output, { lives: [{ steps: [...writes, { do: { write: { [stop]: true } } }, { when: "ended", do: "close" }] }] });
+  const { code, said, log } = await run(output, path.join(output, executable("Events")));
+  assert.equal(code, 0, said);
+  assert.equal(did(log, "close")[0].shown[shown], 1111, said);
+});
+
 test("an application runs with its programs replaced", async () => {
   const output = path.join(folders, "patched");
   build(saveOvi(counting(), "Patched.ovi"), "--output", output);

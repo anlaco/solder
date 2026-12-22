@@ -14,8 +14,13 @@
 //
 // `panel_outbox(whole)`: a viewer that has just come asks for the whole panel (DT-145 §3), every indicator written, every
 // control and every property of the linked objects, changed or not; what a chart's history still holds comes again.
+//
+// First of all, in a module whose events lock the panel (DT-146 §5), whether it is locked, when that changed: an index past
+// the last object and a word. A viewer shows nothing of what its operator does while it is.
 
 import { ins } from "./instructions.ts";
+import { SCHEDULER } from "./linear-memory.ts";
+import { HEADER } from "./scheduler-layout.ts";
 import { appendFlatInto } from "./flat-values.ts";
 import { atomicLoad, isByReference } from "./memory-ops.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
@@ -32,6 +37,8 @@ import type { Instruction, ValueType } from "./wasm-encoder.ts";
 export interface PanelOutbox {
   cell: number;
   seen: number;
+  /** The word of the lock the last walk saw, in a module whose events lock the panel. */
+  lockSeen?: number;
 }
 
 const WORD_BYTES = 4;
@@ -48,8 +55,9 @@ const set = (local: number) => ins("local.set", local);
  * `reserve(bytes, alignment)` of the data space, and gives `{ cell, seen }`: what the runtime needs to read the outbox
  * and to clear `seen` when a Run starts.
  */
-export function reservePanelOutbox(indicators: PanelObjectEntry[], controls: PanelObjectEntry[], reserve: Reserve): PanelOutbox {
-  return { cell: reserve(WORD_BYTES, WORD_BYTES), seen: reserve(Math.max(indicators.length + controls.length, 1) * WORD_BYTES, WORD_BYTES) };
+export function reservePanelOutbox(indicators: PanelObjectEntry[], controls: PanelObjectEntry[], reserve: Reserve, eventsLockPanel = false): PanelOutbox {
+  const lockSeen = eventsLockPanel ? { lockSeen: reserve(WORD_BYTES, WORD_BYTES) } : {};
+  return { ...lockSeen, cell: reserve(WORD_BYTES, WORD_BYTES), seen: reserve(Math.max(indicators.length + controls.length, 1) * WORD_BYTES, WORD_BYTES) };
 }
 
 /** Whether the diagram can change `control`, so the outbox walks it: a Local Variable or Value writes it, or a Latch. */
@@ -60,7 +68,7 @@ const WHOLE = 0;
 const PARAMETER_COUNT = 1;
 
 /** The exported function `panel_outbox`, which empties the outbox and fills it with what changed, or with everything. */
-export function panelOutboxFunction(indicators: PanelObjectEntry[], controls: PanelObjectEntry[], panel: { state: number; objects: PanelObjectState[] }, { cell, seen }: PanelOutbox): RuntimeFunction {
+export function panelOutboxFunction(indicators: PanelObjectEntry[], controls: PanelObjectEntry[], panel: { state: number; objects: PanelObjectState[] }, { cell, seen, lockSeen }: PanelOutbox): RuntimeFunction {
   const locales: ValueType[] = [];
   const temporal = (wasmType: ValueType) => PARAMETER_COUNT + locales.push(wasmType) - 1;
   const empty = [ins("i32.const", cell), ins("i32.const", BLOCK_HEADER_BYTES), callMemory("redimensionar"), ins("i32.const", 0), ins("i32.store")];
@@ -75,10 +83,22 @@ export function panelOutboxFunction(indicators: PanelObjectEntry[], controls: Pa
     return entryToOutbox(control, { index, seenAt: seen + index * WORD_BYTES, isControl: true }, changes, cell, temporal);
   });
   const walkState = panelStateToOutbox(panel.objects, panel.state, { firstIndex: indicators.length + controls.length, whole: get(WHOLE) }, cell, temporal);
+  const walkLock = lockSeen === undefined ? [] : lockToOutbox(lockSeen, indicators.length + controls.length + panel.objects.length, cell, temporal);
   // An indicator never written has nothing to show but its default, whole or not: its count is 0, as what was seen is made.
   const forgetSeen = indicators.flatMap((_, index) => [ins("i32.const", seen + index * WORD_BYTES), ins("i32.const", 0), ins("i32.store")]);
   const forgetIfWhole = [get(WHOLE), ins("if"), ...forgetSeen, ins("end")];
-  return { nombre: "panel_outbox", params: ["i32"], results: [], locales, cuerpo: [...empty, ...forgetIfWhole, ...walkIndicators, ...walkControls, ...walkState] };
+  return { nombre: "panel_outbox", params: ["i32"], results: [], locales, cuerpo: [...empty, ...forgetIfWhole, ...walkLock, ...walkIndicators, ...walkControls, ...walkState] };
+}
+
+/** Whether the panel is locked, into the outbox under `index`, when it is not what the word `seenAt` holds or the whole panel is asked for. */
+function lockToOutbox(seenAt: number, index: number, cell: number, temporal: Temporal): Instruction[] {
+  const locked = temporal("i32");
+  return [
+    ins("i32.const", SCHEDULER + HEADER.panelLocks), ins("i32.atomic.load"), ins("i32.const", 0), ins("i32.ne"), ins("local.tee", locked),
+    ins("i32.const", seenAt), ins("i32.load"), ins("i32.ne"), get(WHOLE), ins("i32.or"),
+    ins("if"), ...appendWord([ins("i32.const", index)], cell, temporal), ...appendWord([get(locked)], cell, temporal),
+    ins("i32.const", seenAt), get(locked), ins("i32.store"), ins("end"),
+  ];
 }
 
 /** A panel object's type, which every object the outbox walks has: an unwired chart is never registered. */
