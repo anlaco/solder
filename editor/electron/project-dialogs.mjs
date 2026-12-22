@@ -77,3 +77,13 @@ export const renameOviDialog = (filePath) => {
   const name = path.basename(filePath);
   return { title: `Save the OVI (${name}) As`, defaultPath: path.join(path.dirname(filePath), path.parse(name).name), filters: [{ name: `OVIs (*${OVI_EXTENSION})`, extensions: [OVI_EXTENSION.slice(1)] }] };
 };
+
+/** The question before the first build specification of a project never saved (reports/2026-12-22-build-specification-cases.md Q3). */
+export const saveForSpecificationDialog = (name) => ({
+  type: "question",
+  title: "New Build Specification",
+  message: `${name} has to be saved before it can have a build specification. Save it now?`,
+  buttons: ["Save", "Cancel"],
+  defaultId: 0,
+  cancelId: 1,
+});

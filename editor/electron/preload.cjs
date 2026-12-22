@@ -177,6 +177,15 @@ contextBridge.exposeInMainWorld("solder", {
     chooseFolderToConnect: () => ipcRenderer.invoke("project:choose-folder-to-connect"),
     /** What the project shows from the disk, read now: `{ dependencies: { library, others, missing }, folders }` (project-disk-requests.mjs). */
     readDisk: () => ipcRenderer.invoke("project:read-disk"),
+    /** Before a new build specification: a project never saved is saved first; whether it is saved now. */
+    saveForSpecification: () => ipcRenderer.invoke("project:save-for-specification"),
+    /** The Properties of the build specification `name`, or of a new one for null, with the OVIs of `rows` to choose from: `{ name, application, build }`, or null if cancelled (DT-145 step 9). */
+    editSpecification: (name, rows) => ipcRenderer.invoke("project:edit-specification", name, rows),
+    /** Builds the application of the specification `name`: the version it is left with, or null if it was not built. */
+    build: (name) => ipcRenderer.invoke("project:build", name),
+    /** Runs what the specification `name` built, or opens its folder. */
+    runApplication: (name) => ipcRenderer.send("project:run-application", name),
+    exploreApplication: (name) => ipcRenderer.send("project:explore-application", name),
     /** Files changed (an OVI was saved, a watched folder changed): `callback()`, which reads the disk again. */
     onDiskChanged: (callback) => ipcRenderer.on("project:disk-changed", () => callback()),
   },
@@ -185,6 +194,20 @@ contextBridge.exposeInMainWorld("solder", {
     question: () => ipcRenderer.invoke("error-dialog:question"),
     shown: (size) => ipcRenderer.send("error-dialog:shown", size),
     answer: (value) => ipcRenderer.send("error-dialog:answer", value),
+  },
+  /** The Properties dialog of a build specification (DT-145 step 9), for its own page. */
+  buildSpecification: {
+    /** What the dialog shows: `{ name, application, otherNames, rows }` (specification-state.ts). */
+    request: () => ipcRenderer.invoke("build-specification:request"),
+    chooseFolder: (folder) => ipcRenderer.invoke("build-specification:choose-folder", folder),
+    /** Closes it: `{ name, application, build }`, or null for Cancel. */
+    close: (answer) => ipcRenderer.send("build-specification:close", answer),
+  },
+  /** A build's window (DT-145 step 9), for its own page: what the build is doing, and the window's buttons. */
+  buildStatus: {
+    current: () => ipcRenderer.invoke("build-status:current"),
+    onChanged: (callback) => ipcRenderer.on("build-status:changed", (_event, status) => callback(status)),
+    press: (action) => ipcRenderer.send("build-status:press", action),
   },
   /** Tools ▸ Options...: the Options dialog, over this window; `close` is what its OK and Cancel do at the end. */
   options: {

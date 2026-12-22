@@ -12,7 +12,7 @@
       "description": "The version of the format. A reader MUST refuse a version newer than the one it knows.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 2
+      "maximum": 3
     },
     "window": {
       "description": "Where the Project Explorer window was when the project was saved (DT-099 §4), in pixels; without it the window opens as a new project's.",
@@ -38,20 +38,38 @@
         "comment": { "$ref": "#/$defs/comment" },
         "name": { "description": "The item's name in the tree.", "type": "string", "minLength": 1 },
         "kind": {
-          "description": "LabVIEW's item type in Solder's words (DT-099 §2): the target, an OVI (LabVIEW's VI, which also covers controls and polymorphic OVIs), any other file, a folder, and the two fixed items.",
-          "enum": ["my-computer", "ovi", "document", "folder", "dependencies", "build"]
+          "description": "LabVIEW's item type in Solder's words (DT-099 §2): the target, an OVI (LabVIEW's VI, which also covers controls and polymorphic OVIs), any other file, a folder, the two fixed items, and an application's build specification (DT-145), which only `build` holds.",
+          "enum": ["my-computer", "ovi", "document", "folder", "dependencies", "build", "exe"]
         },
         "path": { "description": "The file or the mirrored folder, relative to the .sdproj's folder (absolute on another disk), or `<ovilib>/…`.", "type": "string", "minLength": 1 },
         "unsaved-ovi": { "description": "A new OVI not saved yet: the id of the editor's open entry. Lives only in the text the editor compares; no saved file holds it.", "type": "string" },
         "unsaved-control": { "description": "Marks a new, unsaved OVI as a control (DT-107), so its row shows the type definition icon. Never in a saved file.", "const": true },
         "auto-populating": { "description": "A folder that mirrors the folder at `path` (LabVIEW's Folder (Auto-populating)); its contents are not written.", "const": true },
+        "application": { "$ref": "#/$defs/application" },
         "items": { "description": "What a target or a virtual folder holds. Dependencies is never written with contents.", "type": "array", "items": { "$ref": "#/$defs/item" } }
       },
       "allOf": [
         { "if": { "properties": { "kind": { "enum": ["ovi", "document"] } }, "required": ["kind"] }, "then": { "anyOf": [{ "required": ["path"] }, { "required": ["unsaved-ovi"] }], "not": { "required": ["items"] } } },
         { "if": { "required": ["auto-populating"] }, "then": { "required": ["path"], "properties": { "kind": { "const": "folder" } }, "not": { "required": ["items"] } } },
-        { "if": { "properties": { "kind": { "const": "dependencies" } } }, "then": { "not": { "required": ["items"] } } }
+        { "if": { "properties": { "kind": { "const": "dependencies" } } }, "then": { "not": { "required": ["items"] } } },
+        { "if": { "properties": { "kind": { "const": "exe" } }, "required": ["kind"] }, "then": { "required": ["application"], "not": { "anyOf": [{ "required": ["items"] }, { "required": ["path"] }] } }, "else": { "not": { "required": ["application"] } } },
+        { "if": { "properties": { "kind": { "const": "build" } }, "required": ["kind"] }, "then": { "properties": { "items": { "items": { "properties": { "kind": { "const": "exe" } } } } } }, "else": { "properties": { "items": { "items": { "properties": { "kind": { "not": { "const": "exe" } } } } } } } }
       ]
+    },
+    "application": {
+      "description": "The build specification of an application (DT-145 step 9), version 3 of the format. Its name is the item's.",
+      "type": "object",
+      "required": ["target-filename", "destination", "version", "auto-increment-version"],
+      "additionalProperties": false,
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
+        "target-filename": { "description": "What the application's program is called, with no extension: each system adds its own.", "type": "string", "minLength": 1 },
+        "destination": { "description": "The folder the application is built in, a path stored as an item's.", "type": "string", "minLength": 1 },
+        "description": { "description": "The user's text about the specification.", "type": "string" },
+        "startup": { "description": "The path of the OVI that runs when the application opens, stored as an item's. Without it the application cannot be built.", "type": "string", "minLength": 1 },
+        "version": { "description": "Major, minor, fix and build.", "type": "string", "pattern": "^\\d{1,5}(\\.\\d{1,5}){3}$" },
+        "auto-increment-version": { "description": "Whether each build raises the version's last number.", "type": "boolean" }
+      }
     }
   }
 }

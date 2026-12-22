@@ -22,9 +22,13 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   of a control several times between two frames, the window now gets only the newest value.
 - Inside the repository, the libraries a built application calls run in a process of their own (DT-145): one that crashes
   gives error 1097 at its node and the application goes on. The editor still calls them inside its Run's process.
-- **An OVI can be built into an application** from the command line, on Linux and Windows, inside the repository for now:
-  `node cli/solder.mjs build file.ovi` writes a folder with its program, its panel and its libraries, which needs no Solder,
-  Node or Electron (DT-145). The editor does not offer it yet.
+- **An OVI can be built into an application** (DT-145), on Linux and Windows: a folder with its program, its panel and its
+  libraries, which needs no Solder, Node or Electron. In a project, Build Specifications ▸ New ▸ **Application (EXE)** opens its
+  Properties (Information, Source Files and Version Information; the other pages are greyed and say why), and its menu has Build, Run and
+  Explore. Each build raises the version unless told not to. Solder's installers carry what the applications need, so nothing
+  is downloaded. From the command line, inside the repository: `node cli/solder.mjs build file.ovi`.
+- The `.sdproj` goes to version 3, for the build specifications: older projects open as they were, and an older Solder does
+  not open one saved by this version.
 - On Windows, a library called in the UI thread that makes windows or timers is now attended to between calls.
 - **Fixed:** while an OVI runs, a click within 4 pixels of the edge of a control's box selected the control, as while
   editing, instead of letting the user type.

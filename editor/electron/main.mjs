@@ -10,7 +10,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { app, BaseWindow, BrowserWindow, dialog, ipcMain, Menu, MessageChannelMain, protocol, screen, utilityProcess, webContents } from "electron";
+import { app, BaseWindow, BrowserWindow, dialog, ipcMain, Menu, MessageChannelMain, protocol, screen, shell, utilityProcess, webContents } from "electron";
 import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../core/model/polymorphic.ts";
 import { CONTROL_FILE_EXTENSION, isControlPath, kindOfText } from "../../core/model/type-definition.ts";
 import { isGlobalText } from "../../core/model/global-variable.ts";
@@ -28,6 +28,11 @@ import { CHOSEN_THEME_ROUTE, THEMES, chosenThemeName } from "./theme.mjs";
 import { CHOSEN_PANEL_STYLE_ROUTE, PANEL_STYLES } from "../src/front-panel/panel-style.mjs";
 import { createPanelStyleManager } from "./panel-style-manager.mjs";
 import { createOptionsDialog } from "./options-dialog.mjs";
+import { createApplicationBuilds } from "./application-builds.ts";
+import { createElectronBuildHost, runApplication } from "./electron-builds.ts";
+import { createProjectBuilds } from "./project-builds.ts";
+import { createSpecificationDialog } from "./specification-dialog.ts";
+import { PROGRAMS_FOLDER } from "../../application/build/application-programs.ts";
 import { emptyStartState, nextCarouselPage, parseStartState, rememberFile } from "../src/getting-started/start-state.mjs";
 import { CONTROL_WINDOW_KIND, ENTRY_KINDS, POLYMORPHIC_WINDOW_KIND, WINDOW_KINDS, createRegistry, hasOviWindows, isDirty, primaryWindowKind, recordChange, recordSave, oviName, windowKindsOf, windowTitle } from "./ovi-registry.mjs";
 import { changesWhatCallersSee, memoryFirstReader } from "./memory-first.mjs";
@@ -276,6 +281,24 @@ const panelStyles = createPanelStyleManager({
 });
 /** Tools ▸ Options (options-dialog.mjs). */
 const optionsDialog = createOptionsDialog({ BrowserWindow, ipcMain, backgroundColor: THEME.windowBackground.color, icon: APP_ICON, preload: path.join(HERE, "preload.cjs") });
+/** Building applications (DT-145 step 9): the Properties dialog of a build specification, the builds and their windows. */
+const DIALOG_LOOK = { backgroundColor: THEME.windowBackground.color, icon: APP_ICON, preload: path.join(HERE, "preload.cjs") };
+const specificationDialog = createSpecificationDialog({ BrowserWindow, dialog, ipcMain, ...DIALOG_LOOK });
+const buildHost = createElectronBuildHost({ BrowserWindow, ipcMain, shell, fork: (modulePath) => utilityProcess.fork(modulePath, [], { serviceName: "Solder application build" }), ...DIALOG_LOOK });
+/** Solder's programs for the applications: the installer leaves them among the resources (package.json `extraResources`). */
+const APPLICATION_PROGRAMS = app.isPackaged ? path.join(process.resourcesPath, "application-programs") : PROGRAMS_FOLDER;
+const projectBuilds = createProjectBuilds({
+  builds: createApplicationBuilds(buildHost),
+  editSpecification: specificationDialog.edit,
+  oviTexts: async (key) => {
+    const text = await readOVIText(key);
+    return text === null ? {} : { [key]: text, ...(await readHierarchyTexts(key, text, readOVIText, OVI_LIB)).texts };
+  },
+  buildSettings: () => ({ programsFolder: APPLICATION_PROGRAMS, panelStyle: panelStyles.current(), solder: app.getVersion(), oviLibRoot: OVI_LIB_ROOT }),
+  run: (program) => runApplication(program, (message) => dialog.showErrorBox("Run", `${program}: ${message}`)),
+  explore: buildHost.explore,
+  say: (owner, title, message) => dialog.showMessageBox(owner, { type: "info", title, message, buttons: ["OK"] }),
+});
 /** A Run's error dialogs, each a window of its own (run-error-dialogs.ts, DT-137). */
 const runErrorDialogs = createRunErrorDialogs(
   electronDialogHost({ BrowserWindow, screen, hostOf: dialogOwner, icon: APP_ICON, backgroundColor: THEME.windowBackground.color, preload: path.join(HERE, "preload.cjs") }),
@@ -328,6 +351,7 @@ const projects = createProjectManager({
   projectOVIs: (projectId) => projectOVIs(projectId),
   renameOVIFile: (oldPath, newPath) => renameOVIFile(oldPath, newPath),
   windowActivated: (contentsId) => noteWindowActivated(contentsId),
+  builds: projectBuilds,
   oviLib: OVI_LIB,
 });
 /** Whether any window of an OVI or a project is open: when none is, the Getting Started window comes back. */
@@ -1232,6 +1256,8 @@ function handleRequests() {
 
   projects.registerRequests();
   optionsDialog.registerRequests(ownerOf);
+  specificationDialog.registerRequests();
+  buildHost.registerRequests();
   ipcMain.handle("ovi:init", async (event) => {
     const { entry } = openOf(event);
     return { ...describe(entry), windowStyle: await readWindowStyle(entry.path), oviLibRoot: OVI_LIB };

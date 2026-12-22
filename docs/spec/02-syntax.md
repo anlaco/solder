@@ -437,12 +437,18 @@ any other file; `folder`; and the fixed `dependencies` and `build`), and a file 
 whatever the case; Dependencies and Build Specifications always last. Dependencies and an auto-populating folder are
 written with no contents: the editor reads them again (the callees of the items; the folder on disk).
 
+Build Specifications holds the project's build specifications, items of kind `exe` (version 3, [DT-145](../design/05-decisions.md#dt-145)): each
+has an `application` with the program's `target-filename` (no extension), its `destination` folder and its `startup` OVI, both stored as
+an item's path, its `version` and whether each build raises its last number. Without a `startup` it cannot be built.
+
 ```json
-{ "solder-project": 2, "items": [ { "name": "My Computer", "kind": "my-computer", "items": [
+{ "solder-project": 3, "items": [ { "name": "My Computer", "kind": "my-computer", "items": [
     { "name": "Sub", "kind": "folder", "items": [ { "name": "main1.ovi", "kind": "ovi", "path": "main1.ovi" } ] },
     { "name": "notes.txt", "kind": "document", "path": "notes.txt" },
     { "name": "Dependencies", "kind": "dependencies" },
-    { "name": "Build Specifications", "kind": "build" } ] } ] }
+    { "name": "Build Specifications", "kind": "build", "items": [ { "name": "My Application", "kind": "exe", "application": {
+        "target-filename": "Application", "destination": "../builds/Bench/My Application", "startup": "main1.ovi",
+        "version": "1.0.0.0", "auto-increment-version": true } } ] } ] } ] }
 ```
 
 ## 10. Comments (DT-100 §6)

@@ -6,6 +6,7 @@
 // and `readDisk()`, which reads again what the tree shows from the files.
 
 import * as Edit from "./project-explorer-edit.mjs";
+import { createSpecificationCommands } from "./specification-commands.ts";
 import * as State from "./project-explorer-state.mjs";
 
 export function createTreeCommands({ getState, show, update, explainHole, solder, readDisk }) {
@@ -74,8 +75,12 @@ export function createTreeCommands({ getState, show, update, explainHole, solder
     if (created) edited(Edit.addNewControl(getState(), key, created.name, created.entryId));
   }
 
+  const specifications = createSpecificationCommands({ getState, edited, solder });
+
   /** A double click on a row, or an OVI's Open: the main process opens the OVI in this project (project-explorer-edit.mjs `openRequestOf`). */
   function openItem(key = getState().selected) {
+    // Measured: reports/2026-12-22-build-specification-dialog.md Q7.
+    if (State.rowKindAt(getState(), key) === State.ROW_KINDS.EXE) return specifications.applicationProperties();
     const request = Edit.openRequestOf(getState(), key);
     if (request) solder?.project.openItem(request);
   }
@@ -113,6 +118,7 @@ export function createTreeCommands({ getState, show, update, explainHole, solder
     newOviSaved: ({ entryId, storedPath }) => edited(Edit.newOviSaved(getState(), entryId, storedPath)),
     newOviClosed: (entryId) => edited(Edit.newOviClosed(getState(), entryId)),
     openItem,
+    ...specifications,
     rename,
     removeFromProject: () => show(Edit.askRemove(getState())),
     confirmRemove: () => edited(Edit.confirmRemove(getState())),

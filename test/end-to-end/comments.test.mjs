@@ -107,8 +107,8 @@ test("a .sdp's comments survive a round trip, and an instance's follows it when 
 test("a .sdproj's comments survive a round trip and the editor's save, and an item's goes with it when it is moved", () => {
   const file = {
     comment: "the oven's project",
-    "solder-project": 2,
-    items: [{ name: "My Computer", kind: "my-computer", items: [{ name: "Sub", kind: "folder", items: [] }, { comment: "the main OVI", name: "main.ovi", kind: "ovi", path: "main.ovi" }, { name: "Dependencies", kind: "dependencies" }, { name: "Build Specifications", kind: "build" }] }],
+    "solder-project": 3,
+    items: [{ name: "My Computer", kind: "my-computer", items: [{ name: "Sub", kind: "folder", items: [] }, { comment: "the main OVI", name: "main.ovi", kind: "ovi", path: "main.ovi" }, { name: "Dependencies", kind: "dependencies" }, { name: "Build Specifications", kind: "build", items: [{ comment: "for the lab", name: "Oven", kind: "exe", application: { comment: "built on Fridays", "target-filename": "Oven", destination: "../builds/Oven", version: "1.0.0.0", "auto-increment-version": true } }] }] }],
     window: { comment: "a small window", x: 1, y: 2, width: 300, height: 400 },
   };
   const validate = validator("docs/schema/sdproj.schema.json");

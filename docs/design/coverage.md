@@ -28,14 +28,14 @@
 | Execution | 8 / 15 (53 %) | `█████░░░░░` |
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
-| SubOVIs, libraries and projects | 8 / 22 (36 %) | `████░░░░░░` |
+| SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
 | Functions palette | 226 / 572 (40 %) | `████░░░░░░` |
 | Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 234 / 719 (33 %) | `███░░░░░░░` |
-| Right-click menus | 804 / 2837 (28 %) | `███░░░░░░░` |
+| Right-click menus | 813 / 2861 (28 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -191,7 +191,8 @@
 - [ ] Packed libraries
 - [ ] OVI Hierarchy window
 - [ ] Save All, Revert and Save for Previous Version
-- [ ] Building executables and installers (Application Builder)
+- [x] Building an application, with its build specification in the project (Application (EXE), DT-145)
+- [ ] Building installers, packages, libraries and source distributions
 - [ ] Find OVIs on disk and the dependencies of an OVI
 - [ ] Password protection of an OVI
 
@@ -359,5 +360,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 804 / 2837 (28 %) | `███░░░░░░░` |
+| Every right-click menu captured | 813 / 2861 (28 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

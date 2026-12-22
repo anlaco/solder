@@ -5103,6 +5103,7 @@ is saved as `.sdproj`, LabVIEW's `.lvproj` copied one to one in JSON.**
 4. **Dependencies and Build Specifications** are in the file as in LabVIEW. What Dependencies holds, and when it is
    refreshed, is written after the measurement; Build Specifications is empty and greyed until the Application Builder
    exists (DT-035), its place in the file reserved.
+   *Since 2026-12-22 it holds the build specifications, items of kind `exe` ([DT-145](#dt-145), step 9).*
    *Amended on 2026-11-17 by measurement*
    ([`project-explorer-s1`](../../labview-captures/reports/2026-11-17-project-explorer-s1.md)): LabVIEW never writes
    Dependencies' contents; the element stays empty, and the tree computes it on load as the transitive closure of the
@@ -8368,7 +8369,8 @@ Rust: the one that runs the module on wasmtime, the screen, and the one that loa
 
 - **Status:** Accepted on 2026-12-21 by the developer, choice by choice, after a discussion of the same day: the
   screen, the processes and the folder chosen among options; the behavior at closing and after a failure, LabVIEW's; the
-  editor on the same Rust host with wasmtime ("sí, apruebo, déjalo escrito en el DT-145"). **Nothing of it is built.**
+  editor on the same Rust host with wasmtime ("sí, apruebo, déjalo escrito en el DT-145"). Steps 1 to 6, 8 and 9 of its
+  "Order" are built (2026-12-22).
   When the module becomes native code was left open and decided the next day (§5). The whole first version is wanted, not a part ("quiero el
   appbuilder version uno completo").
 - **Amends** [DT-103](#dt-103) §1 and §4 (one executable that is server and window at once becomes a folder with three
@@ -8429,8 +8431,8 @@ Rust: the one that runs the module on wasmtime, the screen, and the one that loa
    | 2000 additions in 40 branches | over 20 s, stopped | 1 s | 24 ms |
    | 200 library calls in a chain | 0.24 s | 0.25 s | 0.24 s |
 
-   The speed of a compute loop did not change on either engine. *Unverified:* that LabVIEW builds an application with
-   debugging off unless asked, as remembered; measured with the build specification (step 9).
+   The speed of a compute loop did not change on either engine. LabVIEW too builds an application with
+   debugging off unless asked (measured 2026-12-22 on Linux).
 6. **What is delivered is a folder**: our executables, the module, the panel, the libraries, and a manifest with its
    version, the hash of each file and the components inside. The parts can be signed, inspected and replaced one by one.
    An installer around it comes later.
@@ -8469,7 +8471,7 @@ macOS, signing with a certificate of ours, dynamic loading of OVIs.
    by hand before anything is released: opening, editing, running, debugging, charts and dialogs, since the panel's code
    was moved for step 4.*
 8. Windows, whole. *Done 2026-12-22 in the virtual machine ("Windows", below); a clean computer and one that is not virtual are still to be tried.*
-9. The build specification in the project.
+9. The build specification in the project. *Done 2026-12-22 ("The build specification", below).*
 10. Each process killed in mid-Run, and 72 hours running.
 
 **The date** (estimated on 2026-12-22, after steps 1 and 2): steps 3 to 6 by the 26th, an application built and running on
@@ -8642,8 +8644,7 @@ it is called, how its panel looks (as a release of Solder by default) and where 
 - **Building again** replaces the files the last build wrote, by its manifest, and leaves the rest; a folder with other
   files and no application is not touched.
 
-**Left:** the default folder, the name and the version as LabVIEW's build specification has them (step 9); shipping the programs with
-Solder's own installer, whose editor has no `build` yet; saying which libraries a brought one needs.
+**Left:** saying which libraries a brought one needs. *The folder, the name, the version and the programs in Solder's installer came with step 9.*
 
 ### Windows (2026-12-22)
 
@@ -8675,6 +8676,48 @@ runs there too, but for the tests with the real window.
 **Left:** after a screen is opened again, a chart's points are all there but its X axis counts them from 0 (on Linux too); the outbox does not say how
 many came before.
 
+### The build specification (step 9)
+
+Decided by the developer, choice by choice, and built on 2026-12-22.
+
+- **It is kept in the `.sdproj`** (2026-12-22, "Sí, en el .sdproj"), as LabVIEW keeps it in the `.lvproj`: an item of kind `exe`, the
+  name [DT-099](#dt-099) §2 reserved, under Build Specifications. Its startup OVI and its destination are paths relative to the project's
+  folder, and only what Solder uses is written. The format's version goes from 2 to 3: older projects open, and an older Solder refuses a new one.
+- **Solder's installer carries the programs of an application** (2026-12-22, "Sí, en el instalador"): 20 MB on Linux, about 4 more to
+  download. The editor takes them from its own installation, or from `application/programs` when it runs from the repository, so building needs no
+  network and the programs are the editor's own version. `npm run dist` refuses to pack without them or with another version's. Each Solder builds for the
+  system it runs on. Rejected: downloading them at the first build, which fails with no network.
+- **The command line's options LabVIEW does not have** are not in the dialog: the panel's style is the editor's own, as [DT-058](#dt-058) §1 says for a
+  project with no style (so two people with different styles build applications that look different, until a project has one), and the folder of the
+  programs is found by the editor.
+- **The pages of this version** (2026-12-22): *Information*, *Source Files* (one startup OVI, since an application runs one; Always Included greyed: no OVI
+  is loaded dynamically yet) and *Version Information* (1.0.0.0, and each build raises the last number unless told not to). The other eight are
+  listed in LabVIEW's order, greyed, with their reason. In the item's menu Build, Run, Explore, Remove from Project and Properties work.
+- **The rest is LabVIEW's**: the destination is `../builds/<project>/<specification>`, beside the project's folder; OK with no startup OVI asks whether to
+  go on; a window shows the build's progress and another its errors. The menu says "Application (EXE)", as LabVIEW for Windows does; for Linux it says "Application".
+- **Left for after this decision's steps** (2026-12-22, asked by the developer): building for another system. The module and the panel are
+  the same on all of them; only Solder's programs change, and they come compiled. Nothing in a specification may tie it to a system.
+
+**As built:**
+
+- **One code builds for the command line and the editor** (`application/build/build-ovi.ts`). In the editor it runs in a process of its own for
+  each build (`editor/electron/build-process.ts`), so no window waits for it and Cancel ends it; two builds never write in one folder at once.
+- **It builds the OVIs as they are in the editor**, unsaved edits included, and saves nothing, as LabVIEW does. A build that raises the version leaves the project changed.
+- **The version is in `application.json`.** An application carries the number shown before the build that made it, and the project keeps the next one: LabVIEW raises the
+  fourth number after each build, but which of the two its application carries is *unverified*.
+- **An interrupted build can be made again**: the manifest is now written before the files it names, not after, so a folder left half-written is known as the builder's.
+- **A specification follows its startup OVI** when the tree renames it, and has none once the OVI leaves the project.
+
+**Measured in LabVIEW 2026 Q3 Community for Linux** (2026-12-22, `labview-captures/reports/2026-12-22-built-application-behaviour.md`,
+`2026-12-22-build-specification-dialog.md`, `2026-12-22-build-specification-cases.md`), on built
+applications: closing the window of a running one ends it within 250 ms with no question; when its VI ends the window stays, with the last values
+and LabVIEW's menu bar and toolbar; killed and opened again, it starts afresh and says nothing; debugging is off unless
+asked for; a broken startup VI, or none, stops the build with an error. *Unverified on Windows.*
+Of the specification: a project never saved is saved, after a question, before its first one; *Duplicate* makes "Copy of" it with the same destination; *Clean* deletes only
+what was built and leaves the folder, without asking.
+
+**Left:** Duplicate and Clean, now measured; the eight greyed pages; Windows' Version Information page, which may have more fields; a project's panel style.
+
 ### How it is verified
 
 | Statement | Mechanism | Status |
@@ -8691,7 +8734,10 @@ many came before.
 | A diagram compiled as an application gives what the editor's does | the random diagrams of `compiler-properties.test.mjs`, compiled without debugging | Holds; 2000 diagrams on 2026-12-22 |
 | A clump gives the same in either version, and changing between them at its stops | the debugged diagrams of `compiler-properties.test.mjs` (fail with the hook's mark taken out) | Holds (2026-12-22) |
 | An application runs with nothing of Solder installed | a clean Ubuntu and a clean Windows, with no network | Not built |
-| It closes and opens again as a LabVIEW application does | measured in LabVIEW, then a test | **Unverified** |
+| It closes and opens again as a LabVIEW application does | measured in LabVIEW for Linux (2026-12-22): it ends with no question, and starts afresh; the window's closing is tried by hand | Holds on Linux; LabVIEW on Windows **unverified** |
+| A specification is kept in the project, and its edits follow the tree | `test/core/build-specification.test.mjs`, `test/editor/project-specifications.test.mjs` | Holds (2026-12-22) |
+| The editor builds what `solder build` builds, and says why it cannot | one code; `test/editor/application-builds.test.mjs`, `test/application/build-application.test.mjs` | Holds on Linux (2026-12-22); the editor on Windows not tried |
+| An installed Solder can build | `scripts/check-application-programs.mjs` before packing, and its test; a packed Linux editor built an application (2026-12-22) | Holds on Linux; the Windows installer not packed |
 | Defence customers accept WebView2 | asked of a customer | **Unverified**; a refusal brings the native screen of §4 |
 | A call to the libraries' process on Windows costs ≤ 60 µs | `scripts/bridge-targets.mjs` there | ≈ 60 µs in the virtual machine (2026-12-22); **unverified** on a real one |
 

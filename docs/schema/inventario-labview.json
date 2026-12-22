@@ -3357,16 +3357,14 @@
     {
       "id": "context.project-explorer.build-specifications.new",
       "etiqueta": "New",
-      "estado": "todo",
-      "labview": "Creates a new item in the project.",
-      "necesita": "construir-distribuible"
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works"
     },
     {
       "id": "context.project-explorer.build-specifications.new.application-exe",
       "etiqueta": "Application (EXE)",
-      "estado": "todo",
-      "labview": "Creates a build specification for an executable.",
-      "necesita": "flujos-del-proyecto"
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works"
     },
     {
       "id": "context.project-explorer.build-specifications.new.installer",
@@ -3459,6 +3457,197 @@
       "estado": "todo",
       "labview": "Opens the help of this item.",
       "necesita": "paginas-web",
+      "separado": true
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items",
+      "etiqueta": "Build Specifications holding some",
+      "estado": "built",
+      "prueba": "test/editor/project-explorer.test.mjs::the_right-click_menus_of_the_tree_are_declared_and_Expand_All_and_Collapse_All_work"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.new",
+      "etiqueta": "New",
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.new.application-exe",
+      "etiqueta": "Application (EXE)",
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.new.installer",
+      "etiqueta": "Installer",
+      "estado": "todo",
+      "labview": "Creates a build specification for an installer.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.new.net-framework-assembly",
+      "etiqueta": ".NET Framework Assembly",
+      "estado": "todo",
+      "labview": "Creates a build specification for a .NET assembly.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.new.package",
+      "etiqueta": "Package",
+      "estado": "todo",
+      "labview": "Creates a build specification for a package.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.new.packed-library",
+      "etiqueta": "Packed Library",
+      "estado": "todo",
+      "labview": "Creates a build specification for a packed library.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.new.shared-library-dll",
+      "etiqueta": "Shared Library (DLL)",
+      "estado": "todo",
+      "labview": "Creates a build specification for a shared library.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.new.source-distribution",
+      "etiqueta": "Source Distribution",
+      "estado": "todo",
+      "labview": "Creates a build specification that copies the sources.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.new.zip-file",
+      "etiqueta": "Zip File",
+      "estado": "todo",
+      "labview": "Creates a build specification that gathers files in a zip.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.build-all",
+      "etiqueta": "Build All",
+      "estado": "todo",
+      "labview": "Builds all the project's build specifications.",
+      "necesita": "construir-distribuible",
+      "separado": true
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.find-project-items",
+      "etiqueta": "Find Project Items...",
+      "estado": "todo",
+      "labview": "Opens the search of the project's items by name.",
+      "necesita": "buscar-y-reemplazar",
+      "separado": true
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.arrange-by",
+      "etiqueta": "Arrange By",
+      "estado": "todo",
+      "labview": "Chooses how the items of a folder are ordered: by name, type, path or by hand.",
+      "necesita": "flujos-del-proyecto",
+      "separado": true
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.arrange-by.name",
+      "etiqueta": "Name",
+      "estado": "todo",
+      "labview": "Orders the items by name.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.arrange-by.type",
+      "etiqueta": "Type",
+      "estado": "todo",
+      "labview": "Orders the items by type.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.arrange-by.path",
+      "etiqueta": "Path",
+      "estado": "todo",
+      "labview": "Orders the items by path.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.arrange-by.custom",
+      "etiqueta": "Custom",
+      "estado": "todo",
+      "labview": "Keeps the order the user gave the items.",
+      "necesita": "flujos-del-proyecto"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.expand-all",
+      "etiqueta": "Expand All",
+      "estado": "built",
+      "prueba": "test/editor/project-explorer.test.mjs::the_right-click_menus_of_the_tree_are_declared_and_Expand_All_and_Collapse_All_work"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.collapse-all",
+      "etiqueta": "Collapse All",
+      "estado": "built",
+      "prueba": "test/editor/project-explorer.test.mjs::the_right-click_menus_of_the_tree_are_declared_and_Expand_All_and_Collapse_All_work"
+    },
+    {
+      "id": "context.project-explorer.build-specifications-with-items.help",
+      "etiqueta": "Help...",
+      "estado": "todo",
+      "labview": "Opens the help of this item.",
+      "necesita": "paginas-web",
+      "separado": true
+    },
+    {
+      "id": "context.project-explorer.application",
+      "etiqueta": "Application's build specification",
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works"
+    },
+    {
+      "id": "context.project-explorer.application.build",
+      "etiqueta": "Build",
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works"
+    },
+    {
+      "id": "context.project-explorer.application.run",
+      "etiqueta": "Run",
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works"
+    },
+    {
+      "id": "context.project-explorer.application.duplicate",
+      "etiqueta": "Duplicate",
+      "estado": "todo",
+      "labview": "Makes a copy of the build specification.",
+      "necesita": "construir-distribuible"
+    },
+    {
+      "id": "context.project-explorer.application.clean",
+      "etiqueta": "Clean",
+      "estado": "todo",
+      "labview": "Deletes what the build specification built.",
+      "necesita": "construir-distribuible"
+    },
+    {
+      "id": "context.project-explorer.application.explore",
+      "etiqueta": "Explore",
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works"
+    },
+    {
+      "id": "context.project-explorer.application.remove-from-project",
+      "etiqueta": "Remove from Project",
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works",
+      "separado": true
+    },
+    {
+      "id": "context.project-explorer.application.properties",
+      "etiqueta": "Properties",
+      "estado": "built",
+      "prueba": "test/editor/project-specifications.test.mjs::the_menus_of_Build_Specifications_and_of_an_application_are_LabVIEW's,_and_what_is_built_works",
       "separado": true
     },
     {

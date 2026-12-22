@@ -95,7 +95,8 @@ function placeAfterRemoving(place: Place, removed: Place): Place {
  */
 export function moveItem(project: Project, from: Place, into: Place): Project {
   const moved = itemAt(project, from);
-  if (!isEditable(moved) || !holdsItems(itemAt(project, into)) || isWithin(into, from)) return project;
+  // A build specification stays under Build Specifications.
+  if (!isEditable(moved) || moved.kind === ITEM_KINDS.EXE || !holdsItems(itemAt(project, into)) || isWithin(into, from)) return project;
   if (parentOf(from).join("/") === into.join("/")) return project;
   return withItemsAt(removeItem(project, from), placeAfterRemoving(into, from), (items) => [...items, moved]);
 }

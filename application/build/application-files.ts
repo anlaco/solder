@@ -75,6 +75,8 @@ export interface ApplicationParts {
   programs?: ApplicationFiles;
   /** The version of Solder that builds it. */
   solder?: string;
+  /** The application's own version (its build specification's). */
+  version?: string;
   /** The libraries the system has to have. */
   systemLibraries?: string[];
 }
@@ -83,14 +85,14 @@ export interface ApplicationParts {
  * The files of the application of `source`, `parts.shared` among them, with its manifest; or the errors that keep the OVI
  * from compiling.
  */
-export function applicationFiles({ graph, catalog, oviName, title }: ApplicationSource, { shared = new Map(), programs = new Map(), solder, systemLibraries = [] }: ApplicationParts = {}): { files: ApplicationFiles } | { errors: CompileError[] } {
+export function applicationFiles({ graph, catalog, oviName, title }: ApplicationSource, { shared = new Map(), programs = new Map(), solder, version, systemLibraries = [] }: ApplicationParts = {}): { files: ApplicationFiles } | { errors: CompileError[] } {
   const compiled = compilar(withoutDebugging(graph), catalog, { name: oviName });
   if ("errores" in compiled) return { errors: compiled.errores };
   const files: ApplicationFiles = new Map(shared);
   files.set("application.wasm", compiled.bytes);
   files.set("panel/panel.json", text(panelDocument({ graph, catalog, compiled, title })));
   files.set(MANIFEST, text({
-    format: FORMAT, hostContract: HOST_CONTRACT_VERSION, title, solder, systemLibraries: [...systemLibraries].sort(),
+    format: FORMAT, hostContract: HOST_CONTRACT_VERSION, title, version, solder, systemLibraries: [...systemLibraries].sort(),
     files: hashesOf(files), programs: hashesOf(programs), start: manifestStart(compiled, graph),
   }));
   return { files };

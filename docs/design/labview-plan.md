@@ -365,7 +365,8 @@ before the rest of this order:**
    may die without stopping it. Step 5 done on Linux the same day: an
    application's libraries run in a process of their own (`native/solder-library-host`), ≈ 25 µs a call. Step 6, `solder build`, done on Linux the same day
    and the window compiled for Ubuntu 24.04 and 26.04. Step 8, Windows, done in the virtual
-   machine the same day. **Next: step 9, the build specification in the project, and the 72 hours of step 10.***
+   machine the same day. Step 9 done the same day: Build Specifications ▸ New ▸ Application (EXE) in the project, with its Properties dialog,
+   Build, Run and Explore. **Next: the 72 hours of step 10.***
 5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
@@ -380,6 +381,10 @@ before the rest of this order:**
    etc"): **how an application's window looks is configured**: its size, its position and the rest (title, whether it can be
    resized, scroll bars). LabVIEW keeps these in VI Properties; which pages and options they are is measured first. Today the
    window takes the size saved with the OVI's Front Panel, or 640 × 480, and the system places it.
+   **Also after every step of DT-145** (the developer, 2026-12-22): **an application built for another system**, a Windows one from Linux
+   and the reverse. The module and the panel are the same everywhere; what changes is which of Solder's programs, already compiled, go in the
+   folder. To be decided then: whether the installer carries both systems' programs or they are added apart; what is said of a
+   library that has no file for the other system; how a program for Linux keeps its execute permission when it is built on Windows. It is still tried on the other system.
 6. **What an application does not need, after the Event Structure:** the debugger's imports answered in Rust, and the
    foreign library host of DT-134 (the isolation; until then a faulting library ends every Run, as today). *The host was
    brought forward to step 4 on 2026-12-21 (DT-145 §3).*

@@ -107,15 +107,14 @@ test("an .ovi of version 13 opens as version 14 with nothing else changed", () =
   assert.deepEqual(migrar(version13), { ...version13, solder: 14 });
 });
 
-test("a .sdp and a .sdproj of version 1 open unchanged and are saved as version 2; version 3 is refused", async () => {
+test("a .sdp of version 1 and a .sdproj of versions 1 and 2 open unchanged and are saved in the current one; a newer one is refused", async () => {
   const Polymorphic = await import("../../core/model/polymorphic.ts");
   const Project = await import("../../core/model/project.ts");
-  assert.deepEqual([Polymorphic.POLYMORPHIC_VERSION, Project.PROJECT_VERSION], [2, 2]);
+  assert.deepEqual([Polymorphic.POLYMORPHIC_VERSION, Project.PROJECT_VERSION], [2, 3]);
   const polymorphic = Polymorphic.readPolymorphic({ "solder-polymorphic": 1, instances: [{ ovi: "Add I32.ovi" }] });
   assert.equal(JSON.parse(Polymorphic.writePolymorphic(polymorphic))["solder-polymorphic"], 2);
   assert.throws(() => Polymorphic.readPolymorphic({ "solder-polymorphic": 3, instances: [] }), Polymorphic.PolymorphicFileError);
   const blank = JSON.parse(Project.writeProject(Project.blankProject()));
-  const project = Project.readProject({ ...blank, "solder-project": 1 });
-  assert.deepEqual(JSON.parse(Project.writeProject(project)), blank);
-  assert.throws(() => Project.readProject({ ...blank, "solder-project": 3 }), Project.ProjectFileError);
+  for (const version of [1, 2]) assert.deepEqual(JSON.parse(Project.writeProject(Project.readProject({ ...blank, "solder-project": version }))), blank);
+  assert.throws(() => Project.readProject({ ...blank, "solder-project": 4 }), Project.ProjectFileError);
 });

@@ -112,7 +112,7 @@ const MENU_ACTIONS = {
   collapseAllFiles: () => show(Files.collapseAllFiles(state)),
   openFile: () => openFileRow(state.files?.selected),
   renameFile: () => renameFileRow(),
-  ...Object.fromEntries(["addFile", "addSnapshotFolder", "addAutoPopulatingFolder", "convertToAutoPopulating", "stopAutoPopulating", "newVirtualFolder", "newOviInto", "newTypeDefinitionInto", "openItem", "rename", "removeFromProject"].map((name) => [name, () => treeCommands[name]()])),
+  ...Object.fromEntries(["addFile", "addSnapshotFolder", "addAutoPopulatingFolder", "convertToAutoPopulating", "stopAutoPopulating", "newVirtualFolder", "newOviInto", "newTypeDefinitionInto", "openItem", "rename", "removeFromProject", "newApplication", "applicationProperties", "buildApplication", "runApplication", "exploreApplication"].map((name) => [name, () => treeCommands[name]()])),
 };
 
 function runMenuCommand(id) {

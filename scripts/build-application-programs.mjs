@@ -8,12 +8,12 @@
 //   distrobox enter solder-build -- node scripts/build-application-programs.mjs
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { COMPONENTS, LIBRARY_HOST_PROGRAM, MEMORY_BRIDGE, PROGRAMS_FOLDER, RUN_PROGRAM, SCREEN_PROGRAM } from "../application/build/application-programs.ts";
+import { COMPONENTS, LIBRARY_HOST_PROGRAM, MEMORY_BRIDGE, PROGRAMS_FOLDER, PROGRAMS_VERSION, RUN_PROGRAM, SCREEN_PROGRAM } from "../application/build/application-programs.ts";
 import { isRunDirectly } from "./entry-point.mjs";
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -92,6 +92,7 @@ if (isRunDirectly(import.meta.url)) {
   try {
     const components = Object.fromEntries(PROGRAMS.map((program) => [program.file, buildProgram(program)]));
     writeFileSync(path.join(PROGRAMS_FOLDER, COMPONENTS), `${JSON.stringify(components, null, 1)}\n`);
+    writeFileSync(path.join(PROGRAMS_FOLDER, PROGRAMS_VERSION), `${JSON.parse(readFileSync(path.join(REPOSITORY_ROOT, "package.json"), "utf8")).version}\n`);
     console.log(`The programs of the applications are in ${PROGRAMS_FOLDER}`);
   } catch (error) {
     // What Cargo found wrong is already said.

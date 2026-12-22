@@ -13,7 +13,7 @@
     "app": "node scripts/start-editor.mjs",
     "schemas": "node scripts/build-schema-validators.mjs",
     "test": "node scripts/run-tests.mjs",
-    "dist": "node scripts/build-native.mjs --release --for-release && node scripts/pack-addons.mjs --for-release && electron-builder --linux AppImage deb --win nsis --publish never"
+    "dist": "node scripts/check-application-programs.mjs && node scripts/build-native.mjs --release --for-release && node scripts/pack-addons.mjs --for-release && electron-builder --linux AppImage deb --win nsis --publish never"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
@@ -42,6 +42,8 @@
       "package.json",
       "editor/**/*",
       "core/**/*",
+      "application/build/**/*",
+      "application/panel/**/*",
       "docs/schema/blocks.json",
       "docs/schema/properties.json",
       "docs/schema/inventario-labview.json",
@@ -65,6 +67,12 @@
       "synopsis": "A free visual programming language inspired by LabVIEW",
       "executableName": "solder",
       "syncDesktopName": true,
+      "extraResources": [
+        {
+          "from": "application/programs/linux-x64",
+          "to": "application-programs"
+        }
+      ],
       "files": [
         "native/solder-io-node/solder-io-linux-x64.node",
         "native/solder-io-node/memory-bridge/linux-x64/**"
@@ -76,6 +84,12 @@
       ],
       "icon": "build/icon.ico",
       "executableName": "Solder",
+      "extraResources": [
+        {
+          "from": "application/programs/win32-x64",
+          "to": "application-programs"
+        }
+      ],
       "files": [
         "native/solder-io-node/solder-io-win32-x64.node",
         "native/solder-io-node/memory-bridge/win32-x64/**"

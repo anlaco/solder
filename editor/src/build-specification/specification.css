@@ -1,0 +1,35 @@
+/* The pages of a build specification's Properties dialog (DT-145 step 9); its frame is options-dialog.css's. LabVIEW's
+   window is 850 x 545 (labview-captures/reports/2026-12-22-build-specification-dialog.md Q3). */
+
+.bs-pane { display: flex; flex-direction: column; padding: 10px 12px; }
+.bs-window button, .bs-question button, .bs-field { font: inherit; color: inherit; }
+.bs-window .od-button { width: auto; min-width: 67px; padding: 0 8px; }
+.bs-window .od-category, .bs-row { cursor: default; user-select: none; }
+.bs-window .od-category.desactivado { color: var(--placeholder-text); }
+.bs-label { line-height: 18px; }
+.bs-line { display: flex; gap: 6px; margin-bottom: 10px; }
+.bs-field { box-sizing: border-box; height: 21px; padding: 0 3px; border: 1px solid var(--field-border); background: var(--field-background); }
+.bs-field:disabled { border-color: var(--polymorphic-window-disabled-border); background: var(--polymorphic-window-disabled-background); color: var(--placeholder-text); }
+.bs-line .bs-field { flex: 1; min-width: 0; }
+.bs-description { flex: 1; min-height: 60px; resize: none; }
+
+.bs-sources { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; }
+.bs-column { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.bs-target { display: flex; flex: 1; gap: 8px; min-height: 0; margin-bottom: 6px; }
+.bs-arrows { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.bs-window .bs-arrows .od-button { min-width: 28px; }
+.bs-list { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--polymorphic-window-list-border); background: var(--polymorphic-window-list-background); }
+.bs-target.desactivado .bs-list { border-color: var(--polymorphic-window-disabled-border); background: var(--polymorphic-window-disabled-background); }
+.bs-row { line-height: 17px; padding: 0 4px; white-space: nowrap; }
+.bs-row.seleccionada span { background: var(--polymorphic-window-selected-background); color: var(--polymorphic-window-selected-text); }
+
+.bs-version { display: flex; gap: 10px; align-self: flex-start; margin: 0 0 10px 0; border: 1px solid var(--dialog-group-border); }
+.bs-version-part { display: flex; flex-direction: column; }
+.bs-version-part .bs-field { width: 60px; }
+.bs-check { display: flex; align-items: center; gap: 4px; }
+
+.bs-problem { flex: 1; align-self: center; color: var(--polymorphic-window-marker); }
+.bs-backdrop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.bs-question { width: 380px; padding: 14px 18px; background: var(--dialog-background); border: 1px solid var(--dialog-border); box-shadow: 0 4px 16px var(--dialog-shadow); }
+.bs-question-buttons { display: flex; justify-content: center; gap: 10px; }
+.bs-question .od-button { min-width: 67px; }

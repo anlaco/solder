@@ -19,8 +19,12 @@ export const MEMORY_BRIDGE = WINDOWS ? "memory-bridge/lvrt.dll" : "memory-bridge
 /** What the programs are made of: the name, version and license of every component in each. */
 export const COMPONENTS = "components.json";
 
-/** Where the programs of this system are, once built. */
-export const PROGRAMS_FOLDER = fileURLToPath(new URL(`../programs/${process.platform}-${process.arch}`, import.meta.url));
+/** The version of Solder the programs were built from, beside them; it is not copied to the applications. */
+export const PROGRAMS_VERSION = "solder-version.txt";
+
+/** Where the programs of `system` are in the repository, once built. An installed editor has its own (package.json `extraResources`). */
+export const programsFolderOf = (system: string): string => fileURLToPath(new URL(`../programs/${system}`, import.meta.url));
+export const PROGRAMS_FOLDER = programsFolderOf(`${process.platform}-${process.arch}`);
 
 /** The programs in `folder` for the application `name`, with those that load libraries if it `callsLibraries`. */
 export function applicationPrograms(folder: string, name: string, callsLibraries: boolean): ApplicationFiles {

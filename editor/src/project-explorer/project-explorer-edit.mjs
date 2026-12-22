@@ -10,6 +10,7 @@
 import { ITEM_KINDS, NEW_FOLDER_NAME, withoutWindow, writeProject } from "../../../core/model/project.ts";
 import { addAutoPopulatingFolderInto, addFilesInto, addInto, addSnapshotFolderInto, addVirtualFolderInto, holdsItems, isEditable, itemAt, moveItem, removeItem, renameFileItem, renameItem } from "../../../core/model/project-tree.ts";
 import { newControlItem, newOviItem, withNewOviSaved, withoutNewOvi } from "../../../core/model/project-new-ovis.ts";
+import { followedBySpecifications } from "../../../core/model/project-specifications.ts";
 import { ROOT_KEY, ROW_KINDS, keyOfPlace, nodeAt, placeOfKey, targetKeyOf, visibleRows } from "./project-explorer-state.mjs";
 import { ROW_ICONS } from "./disk-rows.mjs";
 import { autoPopulatingPlaces, convertToAutoPopulating as convertFolder, stopAutoPopulating as stopFolder, withFolderGone } from "../../../core/model/auto-populating.ts";
@@ -81,7 +82,7 @@ const withPathExpanded = (expanded, place) => [...new Set([...expanded, ...place
  * `select` is the place to select, if the edit decides it; `open` a place to open (the folder that received an item,
  * which LabVIEW's measurements did not say); `alias` as in `placeAfterEdit`.
  */
-function followEdit(state, project, { select, open, alias } = {}) {
+export function followEdit(state, project, { select, open, alias } = {}) {
   const follow = (key) => {
     if (key === ROOT_KEY) return key;
     // A row read from the disk (under Dependencies or in an auto-populating folder) follows the item it hangs from.
@@ -179,7 +180,7 @@ export const cancelDialog = (state) => (state.dialog ? { ...state, dialog: null 
  */
 export function confirmRemove(state) {
   const closed = { ...state, dialog: null };
-  const project = removeItem(state.project, placeOfKey(state.selected));
+  const project = followedBySpecifications(state.project, removeItem(state.project, placeOfKey(state.selected)));
   if (project === state.project) return closed;
   const keys = visibleRows(state).map((row) => row.key);
   const index = keys.indexOf(state.selected);
@@ -242,7 +243,7 @@ export function renameRequestOf(state, key) {
 /** The OVI item at `key` was renamed on disk to `storedPath`: its name and path follow and it stays selected wherever its new name puts it. */
 export function oviItemRenamed(state, key, storedPath) {
   const place = placeOfKey(key);
-  const project = renameFileItem(state.project, place, storedPath);
+  const project = followedBySpecifications(state.project, renameFileItem(state.project, place, storedPath), { from: itemOf(state, key)?.path, to: storedPath });
   if (project === state.project) return state;
   const renamed = newItemPlace(state.project, project, parentOf(place));
   return followEdit(state, project, { select: renamed, alias: { from: place, to: renamed } });

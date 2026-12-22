@@ -30,6 +30,10 @@ export function rebaseProjectBody(body, fromPath, toPath) {
 function rebaseItems(items, fromKey, toKey) {
   for (const item of items) {
     if (item.path !== undefined) item.path = rebaseStoredPath(item.path, fromKey, toKey);
+    if (item.application) {
+      item.application.destination = rebaseStoredPath(item.application.destination, fromKey, toKey);
+      if (item.application.startup !== undefined) item.application.startup = rebaseStoredPath(item.application.startup, fromKey, toKey);
+    }
     if (item.items) rebaseItems(item.items, fromKey, toKey);
   }
 }

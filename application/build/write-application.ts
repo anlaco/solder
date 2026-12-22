@@ -16,7 +16,8 @@ function filesOfLastBuild(folder: string): string[] {
   const manifest = path.join(folder, MANIFEST);
   if (!existsSync(manifest)) throw new Error(`${folder} has other files and no application: choose an empty folder.`);
   const { files, programs } = JSON.parse(readFileSync(manifest, "utf8"));
-  return Object.keys({ ...files, ...programs }).filter((name) => isInside(folder, name));
+  // The programs first: Windows does not delete one that is running, and then nothing else of the application is lost.
+  return Object.keys({ ...programs, ...files }).filter((name) => isInside(folder, name));
 }
 
 /** A manifest is only a file: a name in it that leaves the folder is not one the builder wrote. */
@@ -27,15 +28,15 @@ function isInside(folder: string, name: string): boolean {
 
 /** Writes `files` and the `programs`, which can be run, in `folder`. */
 export function writeApplication(folder: string, files: ApplicationFiles, programs: ApplicationFiles): void {
-  // The old manifest stays until the new one replaces it, last: an interrupted build is an application that says which
-  // file is wrong, and can be built again.
+  // Of an interrupted build there is always a manifest that names every file it may have left: the old one until its files
+  // are gone, and then the new one, written before its own. So it can be built again, and it is not taken for a whole one.
   for (const name of filesOfLastBuild(folder)) rmSync(path.join(folder, name), { force: true });
   const write = (name: string, bytes: Uint8Array, mode: number) => {
     const file = path.join(folder, name);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, bytes, { mode });
   };
+  write(MANIFEST, files.get(MANIFEST)!, ORDINARY);
   for (const [name, bytes] of programs) write(name, bytes, EXECUTABLE);
   for (const [name, bytes] of files) if (name !== MANIFEST) write(name, bytes, ORDINARY);
-  write(MANIFEST, files.get(MANIFEST)!, ORDINARY);
 }

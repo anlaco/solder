@@ -12,7 +12,7 @@ import { dialogOwner, hostWindowOf } from "./page-window.mjs";
 import { MY_COMPUTER, ProjectFileError, blankProject, readProject } from "../../core/model/project.ts";
 import { unsavedOviIds, withNewOviSaved } from "../../core/model/project-new-ovis.ts";
 import { askAboutEach, saveQuestionBox, saveQuestionReply } from "./save-questions.mjs";
-import { closeProjectDialogText, hasOVIsOutsideProjects, openProjectDialog, projectSavePathFor, renameOviDialog, saveProjectDialog } from "./project-dialogs.mjs";
+import { closeProjectDialogText, hasOVIsOutsideProjects, openProjectDialog, projectSavePathFor, renameOviDialog, saveForSpecificationDialog, saveProjectDialog } from "./project-dialogs.mjs";
 import { NEW_FILES_BUTTONS, newUnsavedFilesText } from "./unsaved-files.mjs";
 import { savePathFor } from "../src/common/ovi-paths.mjs";
 import { registerDiskRequests } from "./project-disk-requests.mjs";
@@ -35,7 +35,7 @@ const CREATIONS = { BLANK_PROJECT: "blank-project", BLANK_OVI: "blank-ovi" };
  * `instanceChanged(projectId, instance)` and `projectClosed(projectId)`; `projectOVIs(projectId)`, the OVIs open in the
  * project as Close Project asks about them (`{ name, isDirty(), save(), close() }`, created last first);
  * `renameOVIFile(oldPath, newPath)`, Rename... of an OVI item on the disk and in memory; `windowActivated(contentsId)`, an
- * OVI window that opened its Window menu; `oviLib`, what
+ * OVI window that opened its Window menu; `builds`, what is done with the build specifications (project-builds.ts); `oviLib`, what
  * `<ovilib>/…` paths resolve with.
  */
 export function createProjectManager(host) {
@@ -198,6 +198,16 @@ export function createProjectManager(host) {
   }
 
   /**
+   * A new build specification needs a project with a file, since its destination is beside it: one never saved is saved
+   * first, after a question (measured: reports/2026-12-22-build-specification-cases.md Q3). Whether it has one now.
+   */
+  async function saveForSpecification(entry, owner) {
+    if (entry.path) return true;
+    const { response } = await dialog.showMessageBox(owner, saveForSpecificationDialog(projectName(entry)));
+    return response === 0 && saveProject(entry, owner);
+  }
+
+  /**
    * What leaves memory when the project closes: its OVIs, created last first, and then the project itself (the order the
    * s3 "Extras" capture shows, an OVI asked about first; the order among several was not measured).
    */
@@ -342,6 +352,12 @@ export function createProjectManager(host) {
       refreshTitle(entry);
     });
     registerItemRequests({ ipcMain, dialog, entryOf, ownerOf, lastFolder: () => lastFolder, rememberFolder: (folder) => (lastFolder = folder) });
+    // The build specifications (DT-145 step 9, project-builds.ts); the page puts in its tree what comes back.
+    ipcMain.handle("project:save-for-specification", (event) => saveForSpecification(entryOf(event), ownerOf(event)));
+    ipcMain.handle("project:edit-specification", (event, name, rows) => host.builds.edit(entryOf(event), name, rows, ownerOf(event)));
+    ipcMain.handle("project:build", (event, name) => host.builds.build(entryOf(event), name));
+    ipcMain.on("project:run-application", (event, name) => host.builds.run(entryOf(event), name, ownerOf(event)));
+    ipcMain.on("project:explore-application", (event, name) => host.builds.explore(entryOf(event), name, ownerOf(event)));
     diskRequests = registerDiskRequests({ ipcMain, entryOf, oviLib: host.oviLib, notify: (entry) => sendDiskChanged(windowOf(entry)) });
     ipcMain.on("project:create", (event) => showCreateDialog(ownerOf(event)));
     ipcMain.on("project:open", (event) => chooseAndOpen(ownerOf(event)));

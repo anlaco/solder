@@ -23,20 +23,15 @@ import { compilar } from "../core/compiler/compiler.ts";
 import { ejecutar } from "../core/runtime/runtime.mjs";
 import { createNodePool } from "../core/runtime/node-pool.mjs";
 import { cargarCatalogo } from "../core/model/graph.ts";
-import { loadHierarchy } from "../core/model/hierarchy.ts";
-import { leer } from "../core/model/ovi-format.ts";
 import { startValue } from "../core/model/control-values.ts";
 import { formatear } from "../core/model/types.ts";
 import { wat } from "../core/compiler/wasm-encoder.ts";
 import { loadSolderIo } from "../native/solder-io-node/solder-io.mjs";
-import { isOviLibPath, resolveOviLibPath } from "../core/model/ovi-lib.ts";
-import { readPolymorphic } from "../core/model/polymorphic.ts";
-import { readTypeDefinition } from "../core/model/type-definition.ts";
 import { loadInstalledAddons } from "../editor/electron/installed-addons.mjs";
 import { defaultPanelStyle } from "../editor/src/front-panel/panel-style.mjs";
-import { ApplicationLibraries } from "../application/build/application-libraries.ts";
 import { PROGRAMS_FOLDER } from "../application/build/application-programs.ts";
-import { buildApplication } from "../application/build/build-application.ts";
+import { buildOvi } from "../application/build/build-ovi.ts";
+import { OviProblems, compileErrorLines, loadOviFiles } from "../application/build/ovi-files.ts";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const readJson = (relativePath) => JSON.parse(readFileSync(path.join(AQUI, relativePath), "utf8"));
@@ -78,68 +73,33 @@ if (!["run", "wat", "check", "build"].includes(orden) || !fichero || !Number.isI
   process.exit(2);
 }
 
-// The OVI and its subOVIs, each read from the path its caller stores relative to itself (DT-045), or from ovi.lib
-// for a `<ovilib>/…` path (DT-073).
-const resolvePath = (caller, stored) => (isOviLibPath(stored) ? path.resolve(resolveOviLibPath(stored, OVI_LIB)) : path.resolve(path.dirname(caller), stored));
-// An application names its libraries as it has them (DT-145), in each of its OVIs.
-const applicationLibraries = orden === "build" ? new ApplicationLibraries(ADDON_LIBRARY_FOLDERS) : null;
-const loadOVI = (key, oviCatalog) => {
-  try {
-    const graph = leer(readFileSync(key, "utf8"), oviCatalog);
-    return applicationLibraries?.prepare(graph, key) ?? graph;
-  } catch (e) {
-    if (e.code === "ENOENT") return null;
-    console.error(`${key}: ${e.message}`);
-    process.exit(1);
-  }
-};
-const loadPolymorphic = (key) => {
-  try {
-    return readPolymorphic(readFileSync(key, "utf8"));
-  } catch (e) {
-    if (e.code === "ENOENT") return null;
-    console.error(`${key}: ${e.message}`);
-    process.exit(1);
-  }
-};
-// A type definition that is missing or cannot be read breaks the OVI that follows it, as LabVIEW's does (DT-096 §3).
-const loadTypeDefinition = (key) => {
-  try {
-    return readTypeDefinition(readFileSync(key, "utf8"), cat);
-  } catch {
-    return null;
-  }
-};
-const hierarchy = loadHierarchy(path.resolve(fichero), cat, { resolvePath, loadOVI, loadPolymorphic, loadTypeDefinition });
-for (const e of hierarchy.errors) console.error(`${e.vi ?? fichero}: ${e.motivo}`);
-if (hierarchy.errors.length) process.exit(1);
-const { g, cat: rootCatalog } = hierarchy.ovis.get(hierarchy.root);
-const c = compilar(g, rootCatalog, { name: path.basename(fichero) });
-if (c.errores) failWithErrors(c.errores);
-
-/** Says why the OVI does not compile, and ends. */
-function failWithErrors(errors) {
-  // Each error says what it is about: the wire's two ends or the node (issue #5).
-  const porId = new Map(g.nodos.map((n) => [n.id, n]));
-  const extremo = (e) => (e.suelto ? "a loose end" : `${porId.get(e.nodo)?.name ?? e.nodo}.${e.puerto}`);
-  const de = (e) => {
-    if (e.cable !== undefined) {
-      const w = g.cables.find((x) => x.id === e.cable);
-      return w ? `the wire ${extremo(w.de)} → ${extremo(w.a)}` : `the wire ${e.cable}`;
-    }
-    if (e.nodo !== undefined) return `the node "${porId.get(e.nodo)?.label?.text ?? porId.get(e.nodo)?.name ?? e.nodo}"`;
-    return null;
-  };
-  for (const e of errors) {
-    const donde = de(e);
-    console.error(`${fichero}: ${donde ? `${donde}: ` : ""}${e.motivo}`);
-  }
+/** Says each of `lines` as an error, and ends. */
+function fail(lines) {
+  for (const line of lines) console.error(line);
   process.exit(1);
 }
+
+/** What `action` gives; what it could not load or build is said, and ends. */
+function orFail(action) {
+  try {
+    return action();
+  } catch (error) {
+    if (error instanceof OviProblems) fail(error.lines);
+    throw error;
+  }
+}
+
+const OVI_FILES = { catalog: cat, oviLib: OVI_LIB };
+if (orden === "build") {
+  buildApplicationOf(fichero);
+  process.exit(0);
+}
+const { graph: g, catalog: rootCatalog } = orFail(() => loadOviFiles(fichero, OVI_FILES));
+const c = compilar(g, rootCatalog, { name: path.basename(fichero) });
+if (c.errores) fail(compileErrorLines(c.errores, g, fichero));
+
 if (orden === "check") {
   console.log(`${fichero}: se puede ejecutar`);
-} else if (orden === "build") {
-  buildApplicationOf(g, rootCatalog);
 } else if (orden === "wat") {
   process.stdout.write(wat(c.modulo));
 } else {
@@ -155,21 +115,20 @@ if (orden === "check") {
   }
 }
 
-/** Makes the application of the OVI `graph` and says where it is and what it needs of the system. */
-function buildApplicationOf(graph, catalog) {
-  const { name = path.parse(fichero).name, output, "panel-style": panelStyle = defaultPanelStyle(true), programs = PROGRAMS_FOLDER } = parsed.values;
-  const outputFolder = path.resolve(output ?? path.join(path.dirname(fichero), "builds", name));
-  try {
-    const source = { graph, catalog, oviName: path.basename(fichero), title: name };
-    const errors = buildApplication({ source, name, libraries: applicationLibraries, programsFolder: path.resolve(programs), outputFolder, panelStyle, solder: SOLDER_VERSION });
-    if (errors.length) failWithErrors(errors);
-  } catch (error) {
-    console.error(error.message);
-    process.exit(1);
-  }
+/** Makes the application of the OVI of `ovi` and says where it is and what it needs of the system. */
+function buildApplicationOf(ovi) {
+  const { name = path.parse(ovi).name, output, "panel-style": panelStyle = defaultPanelStyle(true), programs = PROGRAMS_FOLDER } = parsed.values;
+  const outputFolder = path.resolve(output ?? path.join(path.dirname(ovi), "builds", name));
+  const { systemLibraries, pathsFromDiagram } = orFail(() => {
+    try {
+      return buildOvi({ ovi, files: OVI_FILES, addonLibraryFolders: ADDON_LIBRARY_FOLDERS, name, outputFolder, programsFolder: path.resolve(programs), panelStyle, solder: SOLDER_VERSION });
+    } catch (error) {
+      throw error instanceof OviProblems ? error : new OviProblems([error.message]);
+    }
+  });
   console.log(`The application is in ${outputFolder}`);
-  if (applicationLibraries.ofTheSystem.size) console.log(`It needs these libraries of the system: ${[...applicationLibraries.ofTheSystem].sort().join(", ")}`);
-  if (applicationLibraries.pathsFromDiagram) console.log("A library whose path is wired on a diagram is not in it: it has to be where that path says.");
+  if (systemLibraries.length) console.log(`It needs these libraries of the system: ${systemLibraries.join(", ")}`);
+  if (pathsFromDiagram) console.log("A library whose path is wired on a diagram is not in it: it has to be where that path says.");
 }
 
 /**

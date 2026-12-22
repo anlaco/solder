@@ -64,6 +64,9 @@ const CONTEXT_ROWS_BY_MENU = {
   "ovi-item": { open: "openItem", "remove-from-project": "removeFromProject", rename: "rename", ...SHOW_IN_FILES },
   "document-item": { "remove-from-project": "removeFromProject", ...SHOW_IN_FILES },
   dependencies: { refresh: "refreshDependencies" },
+  "build-specifications": { "new.application-exe": "newApplication" },
+  "build-specifications-with-items": { "new.application-exe": "newApplication" },
+  application: { build: "buildApplication", run: "runApplication", explore: "exploreApplication", "remove-from-project": "removeFromProject", properties: "applicationProperties" },
   "dependency-ovi": { open: "openItem", ...SHOW_IN_FILES },
   "dependency-type-definition": SHOW_IN_FILES,
   "auto-populated-file": { open: "openItem", ...SHOW_IN_FILES },
@@ -98,6 +101,7 @@ const CONTEXT_MENU_OF_KIND = Object.freeze({
   [ROW_KINDS.DOCUMENT]: "document-item",
   [ROW_KINDS.DEPENDENCIES]: "dependencies",
   [ROW_KINDS.BUILD]: "build-specifications",
+  [ROW_KINDS.EXE]: "application",
   [ROW_KINDS.DEPENDENCY_LIBRARY]: "dependency-library",
   [ROW_KINDS.DEPENDENCY_OVI]: "dependency-ovi",
   [ROW_KINDS.DEPENDENCY_TYPE_DEFINITION]: "dependency-type-definition",
@@ -107,6 +111,9 @@ const CONTEXT_MENU_OF_KIND = Object.freeze({
 
 /** The inventory id of the menu a row opens with the right button, or undefined when none was measured. */
 export const contextMenuOf = (kind) => (kind in CONTEXT_MENU_OF_KIND ? `${CONTEXT_PREFIX}.${CONTEXT_MENU_OF_KIND[kind]}` : undefined);
+
+/** Build Specifications has more rows once it holds one (measured: reports/2026-12-22-build-specification-dialog.md Q1). */
+const contextMenuOfNode = (node) => (node?.kind === ROW_KINDS.BUILD && node.children.length ? `${CONTEXT_PREFIX}.build-specifications-with-items` : contextMenuOf(node?.kind));
 
 /** A new control not saved yet, or any item whose file is an `.octl`, shows the type definition's icon (DT-107). */
 const isControlItem = (item) => item.unsavedControl === true || (item.path !== undefined && isTypeDefinition(item.path));
@@ -148,7 +155,7 @@ export const placeOfKey = (key) => key.split("/").slice(1).map(Number);
 export const keyOfPlace = (place) => [ROOT_KEY, ...place].join("/");
 
 /** The rows the user can drag, remove and (for a virtual folder) rename: everything but the project, the target and the two fixed items. */
-export const EDITABLE_KINDS = Object.freeze([ROW_KINDS.OVI, ROW_KINDS.DOCUMENT, ROW_KINDS.FOLDER, ROW_KINDS.AUTO_POPULATING_FOLDER]);
+export const EDITABLE_KINDS = Object.freeze([ROW_KINDS.OVI, ROW_KINDS.DOCUMENT, ROW_KINDS.FOLDER, ROW_KINDS.AUTO_POPULATING_FOLDER, ROW_KINDS.EXE]);
 
 /** The key of the target My Computer, which a new project opens with selected (measured). */
 export const targetKeyOf = (project) => `${ROOT_KEY}/${project.items.findIndex((item) => item.kind === ITEM_KINDS.TARGET)}`;
@@ -241,7 +248,7 @@ export const setTab = (state, tab) => (Object.values(TABS).includes(tab) ? { ...
  */
 export function openContextMenu(state, inventory, key, where) {
   const selected = select(state, key);
-  const menuId = contextMenuOf(selectedKind(selected));
+  const menuId = contextMenuOfNode(findNode(selected, selected.selected));
   if (!menuId || !inventory.tieneContenido(menuId)) return selected;
   return { ...selected, menuBarra: { id: menuId, x: where.x, y: where.y, abierto: null } };
 }

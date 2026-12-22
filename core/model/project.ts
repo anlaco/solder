@@ -10,19 +10,21 @@
 // The project, its window and each item may hold the user's `comment` (DT-100 §6): it is kept on its object, so it goes
 // where the item goes when the tree is edited, and it is written first in the object, as file-comments.ts writes it.
 
+import { applicationFromFile, applicationToFile } from "./build-specification.ts";
 import { isPolymorphicPath } from "./polymorphic.ts";
 import { OVI_EXTENSIONS } from "./ovi-lib.ts";
 import { CONTROL_FILE_EXTENSION } from "./type-definition.ts";
 import { validateOrThrow } from "./schema-errors.ts";
 import validateSdproj from "./schema/sdproj.ts";
+import type { ApplicationSpecification } from "./build-specification.ts";
 
 export const PROJECT_EXTENSION = ".sdproj";
 
 /** The version of the `.sdproj` format this Solder reads and writes; a newer one is refused. */
-export const PROJECT_VERSION = 2;
+export const PROJECT_VERSION = 3;
 
 /** LabVIEW's item types, as the `.sdproj` writes them (DT-099 §2). */
-export const ITEM_KINDS = Object.freeze({ TARGET: "my-computer", OVI: "ovi", DOCUMENT: "document", FOLDER: "folder", DEPENDENCIES: "dependencies", BUILD: "build" } as const);
+export const ITEM_KINDS = Object.freeze({ TARGET: "my-computer", OVI: "ovi", DOCUMENT: "document", FOLDER: "folder", DEPENDENCIES: "dependencies", BUILD: "build", EXE: "exe" } as const);
 
 export type ItemKind = (typeof ITEM_KINDS)[keyof typeof ITEM_KINDS];
 
@@ -36,6 +38,8 @@ export interface ProjectItem {
   unsavedOvi?: string;
   unsavedControl?: true;
   autoPopulating?: true;
+  /** What an item of kind `exe` builds (DT-145 step 9). */
+  application?: ApplicationSpecification;
   items?: ProjectItem[];
 }
 
@@ -120,6 +124,7 @@ function itemToFile(item: ProjectItem): Record<string, unknown> {
   if (item.unsavedOvi !== undefined) file[UNSAVED_OVI_KEY] = item.unsavedOvi;
   if (item.unsavedControl) file[UNSAVED_CONTROL_KEY] = true;
   if (item.autoPopulating) file["auto-populating"] = true;
+  if (item.application) file.application = applicationToFile(item.application);
   // Dependencies and an auto-populating folder are written with no contents: both are read again from the disk (measured).
   if (item.items && item.kind !== ITEM_KINDS.DEPENDENCIES && !item.autoPopulating) file.items = inFileOrder(item.items).map(itemToFile);
   return file;
@@ -149,6 +154,7 @@ function itemFromFile(file: any, where: string): ProjectItem {
   if (typeof file[UNSAVED_OVI_KEY] === "string") item.unsavedOvi = file[UNSAVED_OVI_KEY];
   if (file[UNSAVED_CONTROL_KEY] === true) item.unsavedControl = true;
   if (file["auto-populating"] === true) item.autoPopulating = true;
+  if (file.application !== undefined) item.application = applicationFromFile(file.application);
   if (Array.isArray(file.items)) item.items = inFileOrder(file.items.map((inner: unknown) => itemFromFile(inner, `${where}/${file.name}`)));
   return item;
 }

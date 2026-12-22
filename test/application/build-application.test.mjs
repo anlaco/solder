@@ -9,6 +9,8 @@ import { after, before, test } from "node:test";
 import { setTimeout } from "node:timers/promises";
 
 import { MEMORY_BRIDGE, PROGRAMS_FOLDER } from "../../application/build/application-programs.ts";
+import { buildOvi } from "../../application/build/build-ovi.ts";
+import { writeApplication } from "../../application/build/write-application.ts";
 import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
 import { escribir } from "../../core/model/ovi-format.ts";
 import { pathFromText } from "../../core/model/paths.ts";
@@ -86,6 +88,15 @@ test("a library named by its path goes in the folder, which runs elsewhere with 
 });
 
 const SYSTEM_LIBRARY = WINDOWS ? "kernel32.dll" : "libc.so.6";
+test("the editor's build takes an OVI's unsaved text, and the application says its version", () => {
+  const ovi = saveOvi(answering("/nowhere/lib.so"), "Edited.ovi");
+  const inMemory = JSON.stringify(escribir(counting().g, CAT));
+  const outputFolder = path.join(folders, "edited");
+  const built = buildOvi({ ovi, files: { catalog: CAT, oviLib: "", readText: (file) => (file === ovi ? inMemory : readFileSync(file, "utf8")) }, addonLibraryFolders: [], name: "Edited", outputFolder, programsFolder: programs, panelStyle: "solder", solder: "9.9.9", version: "1.2.3.4" });
+  assert.deepEqual(built, { systemLibraries: [], pathsFromDiagram: false });
+  assert.deepEqual([manifestOf(outputFolder).version, manifestOf(outputFolder).solder], ["1.2.3.4", "9.9.9"]);
+});
+
 test("a library of the system is named and not brought, and one that is not there stops the build", () => {
   const output = path.join(folders, "system");
   assert.match(build(saveOvi(answering(SYSTEM_LIBRARY), "System.ovi"), "--output", output), new RegExp(`libraries of the system: ${SYSTEM_LIBRARY}`));
@@ -110,6 +121,18 @@ test("building again replaces what was built and leaves what else is there; a fo
   writeFileSync(path.join(other, "notes.txt"), "mine");
   assert.throws(() => build(ovi, "--output", other), ({ stderr }) => /has other files and no application/.test(stderr));
   assert.deepEqual(readdirSync(other), ["notes.txt"]);
+});
+
+test("a build that was interrupted can be made again, and is not taken for a whole one", () => {
+  const output = path.join(folders, "interrupted");
+  const bytes = new TextEncoder().encode("x");
+  const manifest = (files) => new TextEncoder().encode(JSON.stringify({ files, programs: {} }));
+  // "panel" is written as a file and then needed as a folder: the write stops there.
+  const broken = new Map([["application.wasm", bytes], ["panel", bytes], ["panel/index.html", bytes], ["application.json", manifest({ "application.wasm": "", panel: "", "panel/index.html": "" })]]);
+  assert.throws(() => writeApplication(output, broken, new Map()));
+  assert.ok(existsSync(path.join(output, "application.json")), "it says what it may have left");
+  writeApplication(output, new Map([["panel/index.html", bytes], ["application.json", manifest({ "panel/index.html": "" })]]), new Map());
+  assert.deepEqual(readdirSync(output).sort(), ["application.json", "panel"]);
 });
 
 test("the old manifest cannot have the builder delete a file outside the folder", () => {
