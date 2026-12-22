@@ -37,7 +37,7 @@ pub struct Completion {
     pub outputs: Vec<Output>,
 }
 
-/// An operation that ended, for the clump it belongs to; `Err` when it failed inside Solder (it panicked), which ends
+/// An operation that ended, for the clump it belongs to; `Err` when it failed inside Solder, which ends
 /// the Run rather than leave the clump parked for ever.
 struct Finished {
     clump: i32,
@@ -78,17 +78,18 @@ pub fn close_queue(run: u32) {
 /// queued as finished for `run` and the Run's driver is told. The import then returns at once. A Run whose driver
 /// opened no queue would never wake the clump: the import fails instead.
 pub fn start_external<H>(caller: &mut Caller<'_, H>, run: u32, operation: impl FnOnce() -> Completion + Send + 'static) -> Result<(), Error> {
-    start_external_on(caller, run, io_threads::run, operation)
+    start_external_on(caller, run, io_threads::run, || Ok(operation()))
 }
 
-/// [`start_external`] on the thread `start` runs a job on, for an operation that must be made on one of its own.
-pub fn start_external_on<H>(caller: &mut Caller<'_, H>, run: u32, start: fn(io_threads::Job), operation: impl FnOnce() -> Completion + Send + 'static) -> Result<(), Error> {
+/// [`start_external`] on the thread `start` runs a job on, for an operation that must be made on one of its own. One that
+/// answers why it failed inside Solder ends the Run, as one that panics.
+pub fn start_external_on<H>(caller: &mut Caller<'_, H>, run: u32, start: fn(io_threads::Job), operation: impl FnOnce() -> Result<Completion, String> + Send + 'static) -> Result<(), Error> {
     if !queues().contains_key(&run) {
         return Err(Error::msg("this Run's driver drains no finished operations, so an external wait could never end (DT-128 §2)"));
     }
     let clump = park(caller)?;
     start(Box::new(move || {
-        let outcome = catch_unwind(AssertUnwindSafe(operation)).map_err(|panic| panic_text(panic.as_ref()));
+        let outcome = catch_unwind(AssertUnwindSafe(operation)).unwrap_or_else(|panic| Err(panic_text(panic.as_ref())));
         finish(run, Finished { clump, outcome });
     }));
     Ok(())

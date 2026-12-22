@@ -89,11 +89,13 @@ impl Default for Killed {
 }
 
 /// Forgets the Run of memory `id` when it ends: its queue of finished operations, the files it left open (closed, as
-/// LabVIEW closes them, DT-142 §5) and its memory (freed once no store uses it). The VISA sessions it left open stay
+/// LabVIEW closes them, DT-142 §5), its library host, if a call of it never returns (DT-134, 2026-12-21 §7), and its
+/// memory (freed once no store uses it). The VISA sessions it left open stay
 /// open, as LabVIEW leaves them.
 pub fn forget_memory(id: u32) {
     completions::close_queue(id);
     native_files::close_files_left_open(id);
+    solder_library_host::end_run(id);
     registry::forget_memory(id);
 }
 

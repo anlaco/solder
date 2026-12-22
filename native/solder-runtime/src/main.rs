@@ -17,9 +17,16 @@ use application::Application;
 use screen::Screen;
 use serde::Deserialize;
 use solder_engine::run_host::{RunControl, start_run};
+use solder_library_host::{HostSettings, use_host};
 use solder_link::{Message, PROTOCOL_VERSION, to_run};
 
 const SCREEN_PROGRAM: &str = if cfg!(windows) { "solder-screen.exe" } else { "solder-screen" };
+const LIBRARY_HOST_PROGRAM: &str = if cfg!(windows) { "solder-library-host.exe" } else { "solder-library-host" };
+/// Where the application brings the libraries its OVIs name with no folder.
+const LIBRARIES_FOLDER: &str = "libraries";
+/// The library that offers LabVIEW's memory functions to those (DT-088 §4), apart from them since its name is fixed on
+/// Windows: `memoryBridgeRelativePath` (native/solder-io-node/solder-io.mjs) gives the same names.
+const MEMORY_BRIDGE: &str = if cfg!(windows) { "memory-bridge/lvrt.dll" } else { "memory-bridge/libsolder_memory_bridge.so" };
 /// The longest message the screen may send: an array typed into a control is the largest thing in one.
 const MOST_SCREEN_BYTES: usize = 64 * 1024 * 1024;
 
@@ -59,8 +66,17 @@ fn application_folder() -> Result<PathBuf, String> {
     program.parent().map(Path::to_path_buf).ok_or_else(|| "its folder is not known".into())
 }
 
+/// Paths from the root of the disk: the system looks for a library by a relative one in other folders.
+fn library_host_settings(folder: &Path) -> Result<HostSettings, String> {
+    let folder = std::path::absolute(folder).map_err(|error| format!("its folder is not known: {error}"))?;
+    let bridge = folder.join(MEMORY_BRIDGE);
+    Ok(HostSettings { program: folder.join(LIBRARY_HOST_PROGRAM), library_folders: vec![folder.join(LIBRARIES_FOLDER)], memory_bridge: bridge.is_file().then_some(bridge) })
+}
+
 fn run_application() -> Result<(), String> {
     let folder = application_folder()?;
+    // Its process is started by the first call to a library, if there is one.
+    use_host(library_host_settings(&folder)?);
     let mut session = Session { application: Some(Application::read(&folder)?), screen: Screen::default(), run: None };
     let mut silent_screens = 0;
     loop {

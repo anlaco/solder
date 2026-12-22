@@ -17,7 +17,13 @@ const ADDON_CRATE = "solder-io-node";
 const MEMORY_BRIDGE_CRATE = "solder-memory-bridge";
 /** Solder's own `nilvaiu`, the DAQ add-on's library (DT-087). */
 const DAQ_LIBRARY_CRATE = "nilvaiu";
-const CRATES = [ADDON_CRATE, MEMORY_BRIDGE_CRATE, DAQ_LIBRARY_CRATE];
+/** The program that loads other makers' libraries for a built application (DT-145 §3). */
+const LIBRARY_HOST_CRATE = "solder-library-host";
+const CRATES = [ADDON_CRATE, MEMORY_BRIDGE_CRATE, DAQ_LIBRARY_CRATE, LIBRARY_HOST_CRATE];
+
+/** The library host's program as Cargo leaves it, which SOLDER_LIBRARY_HOST names (native/solder-io-node/solder-io.mjs). */
+export const libraryHostProgram = ({ release = false } = {}) =>
+  path.join(REPOSITORY_ROOT, "target", release ? "release" : "debug", `${LIBRARY_HOST_CRATE}${process.platform === "win32" ? ".exe" : ""}`);
 
 /** The DAQ add-on part of this platform, whose `resource/` holds its library (addons/README.md). */
 const daqLibraryFolder = () => path.join(REPOSITORY_ROOT, "addons", `daq-${platformName(process.platform, process.arch)}`, "1", ADDON_RESOURCE_FOLDER);

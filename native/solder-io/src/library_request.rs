@@ -103,6 +103,15 @@ pub fn run_on_library_ui_thread(job: Job) {
     sent.expect("the library UI thread runs as long as the process");
 }
 
+/// Whether the call of `message` runs in the UI thread, for whoever carries it to another process and reads no more of it.
+pub fn asks_for_ui_thread(message: &[u8]) -> Result<bool, String> {
+    let mut reader = Reader { rest: message };
+    reader.name_bytes()?;
+    reader.name_bytes()?;
+    let _return_kind = reader.byte()?;
+    Ok(reader.byte()? & FLAG_UI_THREAD != 0)
+}
+
 impl LibraryRequest {
     /// The call in `message`, or why it is none: a fault of Solder's own, never the library's.
     pub fn decode(message: &[u8]) -> Result<Self, String> {
@@ -217,10 +226,13 @@ impl<'a> Reader<'a> {
         let length = u32::from_le_bytes(self.array()?);
         self.take(length as usize)
     }
+    fn name_bytes(&mut self) -> Result<&'a [u8], String> {
+        let length = u16::from_le_bytes(self.array()?);
+        self.take(length.into())
+    }
     /// A name, which the system takes as text.
     fn name(&mut self) -> Result<String, String> {
-        let length = u16::from_le_bytes(self.array()?);
-        Ok(String::from_utf8_lossy(self.take(length.into())?).into_owned())
+        Ok(String::from_utf8_lossy(self.name_bytes()?).into_owned())
     }
 }
 
@@ -259,6 +271,7 @@ mod tests {
     fn a_call_is_made_on_either_thread_and_answers_what_the_function_gave_and_wrote() {
         for flags in [0, FLAG_UI_THREAD] {
             let call = message("memset", RETURNS_NOTHING, flags, &[(BUFFER, &[0; 4]), (I32, &65i32.to_le_bytes()), (U64, &4u64.to_le_bytes())]);
+            assert_eq!(asks_for_ui_thread(&call), Ok(flags == FLAG_UI_THREAD));
             assert_eq!(LibraryRequest::decode(&call).unwrap().answer(), expected(&[], &[b"AAAA", &[], &[]]));
         }
         let call = message("strlen", U64, 0, &[(BUFFER, b"hello\0")]);

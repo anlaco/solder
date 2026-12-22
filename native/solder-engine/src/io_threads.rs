@@ -22,8 +22,11 @@ pub type Job = Box<dyn FnOnce() + Send>;
 #[derive(Default)]
 struct Queue {
     jobs: VecDeque<Job>,
-    /// The threads waiting for a job now, asleep or about to sleep: every queued job has one of them, or a thread started for it.
-    idle: usize,
+    /// The threads asleep until a job comes.
+    asleep: usize,
+    /// The threads looking for a job awake ([`SPIN`]), which take one without being woken. Every queued job has a thread
+    /// that looks, one woken for it or one started for it.
+    looking: usize,
 }
 
 struct Pool {
@@ -40,12 +43,17 @@ fn queue() -> MutexGuard<'static, Queue> {
     POOL.queue.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// Runs `job` on a thread of the pool, at once: on an idle thread, or on one started for it.
+/// Runs `job` on a thread of the pool, at once: on one that is awake looking for it, on one that sleeps or on one started
+/// for it. The first is preferred, and nobody else is woken: a sleeping thread that took the job of a loop's next library
+/// call would call through another connection, whose end in the library host sleeps too (DT-145, "The libraries' process").
 pub fn run(job: Job) {
     let mut queue = queue();
     queue.jobs.push_back(job);
     POOL.queued.store(queue.jobs.len(), Ordering::Release);
-    if queue.idle >= queue.jobs.len() {
+    if queue.looking >= queue.jobs.len() {
+        return;
+    }
+    if queue.looking + queue.asleep >= queue.jobs.len() {
         POOL.job_queued.notify_one();
         return;
     }
@@ -67,26 +75,26 @@ fn serve() {
             queue = look_for_a_job();
             continue;
         }
-        queue.idle += 1;
+        queue.asleep += 1;
         let (woken, wait) = POOL.job_queued.wait_timeout(queue, IDLE_LIFETIME).unwrap_or_else(|poisoned| poisoned.into_inner());
         queue = woken;
-        queue.idle -= 1;
+        queue.asleep -= 1;
         if wait.timed_out() && queue.jobs.is_empty() {
             return;
         }
     }
 }
 
-/// The queue once it has a job, or after [`SPIN`] without one. The thread counts as idle meanwhile, so that [`run`]
-/// leaves it the job instead of starting another thread.
+/// The queue once it has a job, or after [`SPIN`] without one. A job queued as the thread stops looking is in the queue it
+/// gives, whose lock it took to stop.
 fn look_for_a_job() -> MutexGuard<'static, Queue> {
-    queue().idle += 1;
+    queue().looking += 1;
     let deadline = Instant::now() + SPIN;
     while POOL.queued.load(Ordering::Acquire) == 0 && Instant::now() < deadline {
         std::hint::spin_loop();
     }
     let mut queue = queue();
-    queue.idle -= 1;
+    queue.looking -= 1;
     queue
 }
 

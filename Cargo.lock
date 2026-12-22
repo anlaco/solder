@@ -476,6 +476,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "getrandom"
+version = "0.4.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "r-efi",
+]
+
+[[package]]
 name = "gimli"
 version = "0.33.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -773,6 +784,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "r-efi"
+version = "7.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
+
+[[package]]
 name = "rayon"
 version = "1.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -926,6 +943,7 @@ name = "solder-engine"
 version = "0.1.0"
 dependencies = [
  "solder-io",
+ "solder-library-host",
  "wasmtime",
  "wat",
 ]
@@ -949,6 +967,7 @@ dependencies = [
  "napi-derive",
  "solder-engine",
  "solder-io",
+ "solder-library-host",
  "wasmtime",
 ]
 
@@ -958,6 +977,17 @@ version = "0.1.0"
 dependencies = [
  "cc",
  "libm",
+]
+
+[[package]]
+name = "solder-library-host"
+version = "0.1.0"
+dependencies = [
+ "getrandom",
+ "libc",
+ "solder-io",
+ "solder-link",
+ "windows-sys",
 ]
 
 [[package]]
@@ -976,6 +1006,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "solder-engine",
+ "solder-library-host",
  "solder-link",
 ]
 

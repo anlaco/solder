@@ -7676,7 +7676,7 @@ two) is not known.
 
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
-| A crashing library ends only the host; the calling Run gets 1097, the others go on | A library that dereferences null, called from two Runs | **Unverified** (not built) |
+| A crashing library ends only the host; the calling Run gets 1097, the others go on | `native/solder-library-host/tests/host.rs`: a library that writes nowhere, called from two Runs | Holds on Linux (2026-12-22), where a host is used: not the editor's Runs yet |
 | The extra hop costs tens of microseconds | The round-trip measurement above | **Measured** (2026-12-21: Linux 17–23 µs, the same as a hop between threads; the Windows VM 56–70 µs, 10–20 µs over one) |
 
 ### Amendment of 2026-12-21: how the foreign library host is built
@@ -7748,6 +7748,14 @@ asks for it); a library's callbacks into the diagram (DT-080 §6) need a way bac
    through Call Library Function Nodes as `nicaiu` ([DT-087](#dt-087)), **goes to the host like any library**: one rule,
    the handles and task records in one place, ~20 µs a call that a Read of many samples does not notice.
 
+*As built on 2026-12-22 ([DT-145](#dt-145), "The libraries' process"), where it differs:* (§3) the frames are
+`solder-link`'s, the screen's too. (§5) No request back is defined yet: an unknown kind of message can be added with the
+VISA bridge, and raises the protocol's version. (§7) `PR_SET_PDEATHSIG` is not used: it fires when the *thread* that started
+the host ends, and an I/O thread ends after 30 s idle. The host watches its standard input, whose end is the end of the run
+process on either system; it then lets the libraries close what they hold for half a second, or ends at once if one is in a
+call. There is no generation number: each Run keeps the host it called first. (§4) The UI thread does not pump Windows'
+messages yet, and there is no job object: both are step 8's of DT-145.
+
 **Stages.** (a) The host, the protocol and the client, with Rust tests of a library that faults, one that hangs, a
 kill, two Runs and the token refused, on Linux and Windows. (b) The node's computing inside the module and
 `io.library_request` answered on wasmtime and through the addon on V8; `core/runtime/call-library.mjs` keeps only the
@@ -7757,8 +7765,8 @@ of the targets above in `scripts/`, and a trial in the editor with the DAQ wrapp
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
 | A VISA wire into a U32 by value gives a library NI-VISA's real session | `labview-captures/reports/2026-12-21-clfn-visa-session.md` | **Measured** in LabVIEW (2026-12-21) |
-| Only the user's own processes holding the token reach the host | Rust tests: wrong token, another user's socket mode, a remote pipe client | **Unverified** (not built) |
-| The host never outlives the run process | A test that kills the run process and looks for the host | **Unverified** (not built) |
+| Only the user's own processes holding the token reach the host | `native/solder-library-host/tests/host.rs`: a wrong token and a short one | Holds for the token on Linux (2026-12-22); another user and a remote pipe client **unverified** |
+| The host never outlives the run process | `host.rs`: its input closed, idle and in a call that does not return | Holds on Linux (2026-12-22); Windows **unverified** |
 | A request back is answered while the call is out | A test library that calls back during its call | **Unverified** (not built) |
 
 ## DT-135
@@ -8453,7 +8461,8 @@ macOS, signing with a certificate of ours, dynamic loading of OVIs.
    that starts it by itself comes with step 4, whose screen it talks to.*
 4. The screen in its own process, with controls and dialogs. *2026-12-22: built, and whole on Windows; on Ubuntu the page and
    the Run work, and the window in Rust is still to be compiled ("The screen", below).*
-5. The libraries' process.
+5. The libraries' process. *Done on Linux 2026-12-22 ("The libraries' process", below); its Windows code is written and
+   neither compiled nor tried until step 8.*
 6. `solder build`, and a check that a folder already delivered runs with its engine replaced.
 7. The editor on the Rust host with wasmtime. *Moved after the first version (2026-12-22, §8); in its place, the editor tried
    by hand before anything is released: opening, editing, running, debugging, charts and dialogs, since the panel's code
@@ -8566,16 +8575,45 @@ control, as while editing, instead of typing in it.
 LabVIEW's applications show around the panel and do when the OVI ends (unmeasured: here the panel stays with its last
 values); a screen that hangs without dying; a message for a computer with no web engine.
 
+### The libraries' process (2026-12-22)
+
+`native/solder-library-host`: one crate with both ends, the program that loads the libraries and the client inside the
+Run's process. It is what [DT-134](#dt-134)'s amendment of 2026-12-21 describes, but for the points marked there. What it settles:
+
+- **An application always uses it**; its process starts at the first library call. The folder brings the program
+  (`solder-library-host`), `libraries/`, where a library named with no folder is looked for first, and `memory-bridge/`
+  (DT-088 §4). Step 6 puts them there.
+- **The editor does not use it yet.** Its Runs call the libraries inside their process, as before, and take the host
+  with the Rust host (step 7), for the reason that step was moved. `SOLDER_LIBRARY_HOST`, the program's path, turns it on for
+  the engine's Runs; `npm test`'s pass on the Rust host sets it, so the tests of the node, the handles and the DAQ wrappers
+  run through it. On V8 a call is always made in the process.
+- **A host that fails is ended whole.** A connection that breaks for any reason ends its host. A Run that had called it
+  gets 1097 for as long as it lasts, so an application that runs for weeks has no libraries after a fault until it is
+  opened again. A host that never served a call is a fault of Solder's, and fails the Run saying so.
+
+**A library call's round trip inside a Run on the Rust host** (Linux, optimized, 98 000 calls, four runs with the host):
+
+| | In the Run's process | In the host | Target ([DT-134](#dt-134)) |
+|---|---|---|---|
+| Median, any thread · UI thread | 13 · 13 µs | 24–25 · 21–25 µs | ≤ 30 µs |
+| 99.9th percentile | 34 µs | 50–55 · 48–54 µs | ≤ 250 µs |
+| Slowest | 0.25 ms | 0.38–0.47 · 0.26–0.54 ms | none over 1 ms |
+
+As first built, a call took 41–52 µs. Two things brought it down: each end looks for the other's message for 50 µs before it
+sleeps, and the pool of I/O threads no longer wakes a sleeping thread for a job that one already awake will take (that
+thread called through another connection, whose end was asleep). The second also took 2–3 µs off the calls made in the process.
+
 ### How it is verified
 
 | Statement | Mechanism | Status |
 |---|---|---|
 | The Rust host gives what the JavaScript host gives | the core's and the end-to-end tests on both (`npm test`), and `test/core/rust-host.test.mjs` | Holds on Linux (2026-12-22) |
 | The Run goes on when the screen dies, and the new screen shows the whole state | `test/application/run-application.test.mjs`, with a screen that has no window | Holds on Linux (2026-12-22); tried on Windows |
-| A library that faults is error 1097 and the Run goes on | a test with a library that faults | Not built |
+| A library that faults is error 1097 and the Run goes on | `native/solder-library-host/tests/host.rs` and an application whose library writes nowhere (`test/application/run-application.test.mjs`) | Holds on Linux (2026-12-22) |
 | No text becomes HTML in the application's panel | hostile texts in a string and a label, drawn whole and by parts (`test/application/application-panel.test.mjs`) | Holds for those (2026-12-22); the other objects not tried |
 | A folder built with an old engine runs after its engine is replaced | a kept folder, its engine replaced | Not built |
 | A diagram compiles to code in proportion to its nodes, debugging allowed | `test/core/stackless.test.mjs` (fails with a local for each stop) | Holds (2026-12-22) |
+| A diagram compiled as an application gives what the editor's does | the random diagrams of `compiler-properties.test.mjs`, compiled without debugging | Holds; 2000 diagrams on 2026-12-22 |
 | A clump gives the same in either version, and changing between them at its stops | the debugged diagrams of `compiler-properties.test.mjs` (fail with the hook's mark taken out) | Holds (2026-12-22) |
 | An application runs with nothing of Solder installed | a clean Ubuntu and a clean Windows, with no network | Not built |
 | It closes and opens again as a LabVIEW application does | measured in LabVIEW, then a test | **Unverified** |

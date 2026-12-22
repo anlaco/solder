@@ -20,6 +20,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - Inside the repository, the Property Node (DT-143) and the Call Library Function Node (DT-144) are now computed inside the
   compiled OVI. A library call takes about 20 µs on wasmtime where it took about 200. When a diagram writes a property
   of a control several times between two frames, the window now gets only the newest value.
+- Inside the repository, the libraries a built application calls run in a process of their own (DT-145): one that crashes
+  gives error 1097 at its node and the application goes on. The editor still calls them inside its Run's process.
 - **Fixed:** while an OVI runs, a click within 4 pixels of the edge of a control's box selected the control, as while
   editing, instead of letting the user type.
 - **Fixed:** a control that a Property Node had left disabled when a Run ended ignored the value it was given before the

@@ -12,6 +12,7 @@ crate-type = ["cdylib"]
 [dependencies]
 solder-io = { path = "../solder-io" }
 solder-engine = { path = "../solder-engine" }
+solder-library-host = { path = "../solder-library-host" }
 wasmtime = { version = "=48.0.12", default-features = false }
 napi = { version = "3", default-features = false, features = ["napi6"] }
 napi-derive = "3"

@@ -61,7 +61,12 @@ export function loadSolderIo() {
   const addon = createRequire(import.meta.url)(ADDON_PATH);
   // Before any library is loaded, so that a library that resizes handles finds the functions it calls. Without the
   // bridge, such a library does not load (error 12), as it would not outside LabVIEW; the others still run.
-  if (existsSync(MEMORY_BRIDGE_PATH)) addon.installMemoryBridge(MEMORY_BRIDGE_PATH);
+  const hasMemoryBridge = existsSync(MEMORY_BRIDGE_PATH);
+  if (hasMemoryBridge) addon.installMemoryBridge(MEMORY_BRIDGE_PATH);
+  // The library host is a built application's (DT-145 §3); the editor's Runs take it with the Rust host (its step 7).
+  // Until then only the tests and the benches ask for it, by its program's path.
+  const libraryHostProgram = process.env.SOLDER_LIBRARY_HOST;
+  if (libraryHostProgram) addon.useLibraryHost(libraryHostProgram, hasMemoryBridge ? MEMORY_BRIDGE_PATH : undefined);
   const asBuffer = (bytes) => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   solderIo = {
     ...addon,

@@ -1,5 +1,6 @@
-//! What the Run and the screen of a built application say to each other (DT-145 §3). The Run starts the screen and holds
-//! its pipes, so nobody else can be at the other end and there is no name or port to connect to.
+//! What the Run and the screen of a built application say to each other (DT-145 §3), in messages whose form the library
+//! host uses too (native/solder-library-host/src/protocol.rs). The Run starts the screen and holds its pipes, so nobody
+//! else can be at the other end and there is no name or port to connect to.
 //!
 //! A message is its length (4 bytes, little-endian, of what follows), its kind (1 byte) and its body. The bodies are
 //! data, never HTML: the blocks of the module's outbox and inbox as they are (DT-126 §6, DT-127 §5), or JSON. A kind the

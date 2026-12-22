@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { withoutDebugging } from "../../application/build/application-files.ts";
 import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT } from "../helpers.mjs";
@@ -36,16 +37,19 @@ const sayPanel = (panel) => JSON.stringify(panel, (_, value) => (typeof value ==
 const indicatorType = (built, indicator) => built.g.nodos.find((node) => node.id === built.id[indicator])?.config?.type;
 const sameValue = (actual, expected) => Object.is(actual, expected) || (Number.isNaN(actual) && Number.isNaN(expected));
 
+const asDrawn = (graph) => graph;
+
 /**
  * Compiles `diagram` in `placement` and checks what it shows for each panel; false when its types do not resolve. The
  * panels are Runs of one loaded OVI: the first starts afresh, each later one from the memory the one before left
  * (DT-045), a lifecycle the editor goes through at every Run after the first (DT-114, amendment of 2026-12-09 §4).
+ * `prepare` changes the diagram before it is compiled, and `runOptions` gives each Run its own.
  */
-async function checkPlacement(diagram, placement, panels, context, runOptions = () => ({})) {
+async function checkPlacement(diagram, placement, panels, context, { runOptions = () => ({}), prepare = asDrawn } = {}) {
   const built = buildDiagram(diagram, placement, CAT);
   const types = resolveTypes(built, CAT);
   if (!types) return false;
-  const compiled = compilar(built.g, CAT);
+  const compiled = compilar(prepare(built.g), CAT);
   assert.ok(!compiled.errores, `${context}, ${placement.name}: ${JSON.stringify(compiled.errores)}`);
   const keptBetweenRuns = {};
   for (const panel of panels) {
@@ -78,12 +82,12 @@ const TURNS = [0, 1, 2, 3, 6];
  * Compiles `diagram` fed back through a shift register, or a Feedback Node of `feedbackDelay` (DT-109), and checks what
  * it shows after `turns` turns; false when its types do not resolve.
  */
-async function checkTurns(diagram, turns, waits, panel, context, memory = {}) {
+async function checkTurns(diagram, turns, waits, panel, context, memory = {}, prepare = asDrawn) {
   const built = buildIteratedDiagram(diagram, turns, waits, CAT, memory);
   const types = resolveTypes(built, CAT);
   if (!types) return false;
   const where = `${context}, ${turns} turns${waits ? " of a subplan" : ""}${memory.feedbackDelay ? `, through a Feedback Node of delay ${memory.feedbackDelay}` : ""}`;
-  const compiled = compilar(built.g, CAT);
+  const compiled = compilar(prepare(built.g), CAT);
   assert.ok(!compiled.errores, `${where}: ${JSON.stringify(compiled.errores)}`);
   const written = await ejecutar(compiled, Object.fromEntries(Object.entries(panel).map(([control, value]) => [built.id[control], value])));
   const expected = expectedAfterTurns(diagram, built, types, panel, turns, CAT, memory);
@@ -147,7 +151,21 @@ test("a random diagram shows the same while it is debugged, its nodes stopping, 
       };
       return { depurador };
     };
-    for (const placement of PLACEMENTS) await checkPlacement(diagram, placement, panels, context, debuggedRun);
+    for (const placement of PLACEMENTS) await checkPlacement(diagram, placement, panels, context, { runOptions: debuggedRun });
   }
   assert.ok(stops > 0, "the debugger stopped at the nodes");
+});
+
+// A built application is compiled without the debugger's hooks (DT-145 §5), so its clumps are other code than the editor's.
+test("a random diagram compiled as an application shows what the reference evaluator computes", async () => {
+  let checked = 0;
+  for (const seed of seeds) {
+    const random = randomSource(seed);
+    const diagram = randomDiagram(random, CAT);
+    const panels = Array.from({ length: 2 }, () => randomPanel(diagram, random));
+    const context = `seed ${seed}, as an application (${describe(diagram)})`;
+    for (const placement of PLACEMENTS) if (await checkPlacement(diagram, placement, panels, context, { prepare: withoutDebugging })) checked++;
+    for (const waits of [false, true]) if (await checkTurns(diagram, random.pick(TURNS), waits, panels[0], context, {}, withoutDebugging)) checked++;
+  }
+  assert.ok(onlySeed !== null || checked >= (seeds.length * PLACEMENTS.length) / 2, `only ${checked} diagrams had types that resolve`);
 });

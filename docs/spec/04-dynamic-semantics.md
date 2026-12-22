@@ -533,8 +533,9 @@ Measured in LabVIEW 2026 Q3 by running each case (`labview-captures/format-scan/
 > wired on the diagram, a library that is not found is error **7**, a file that is not a library **12** and a library
 > without the function **15**, each with the source `Call Library Function Node in <OVI>` and a return value of 0;
 > an empty path calls nothing and gives no error. A fault inside the library's code is error **1097** and the OVI goes
-> on: in LabVIEW with Error Checking at Default or Maximum (Disabled crashes LabVIEW); in Solder always, because the
-> library runs in the I/O process, which the fault ends. With an error in (status TRUE) nothing is called, the return
+> on: in LabVIEW with Error Checking at Default or Maximum (Disabled crashes LabVIEW); in a built
+> application always, because the library runs in a process of its own (DT-145 §3; `test/application/run-application.test.mjs`);
+> in the editor the fault still ends the process of its Runs, and every Run with it, until they use that process too. With an error in (status TRUE) nothing is called, the return
 > is 0, every output is its input and the error passes unchanged; a warning in calls the function and passes too
 > (measured, `labview-captures/reports/2026-11-14-clfn-error-in.md`; `test/core/call-library-run.test.mjs`).
 > An unwired number goes as 0 and an unwired array as an empty one (seen: NI's DAQmx Read (Analog 1D DBL …) leaves its

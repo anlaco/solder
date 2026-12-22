@@ -39,7 +39,7 @@ const hexadecimal = (bytes: Uint8Array): string => Buffer.from(bytes).toString("
 const words = (list: StartWord[]) => list.map(([address, value]) => [address, value | 0]);
 
 /** An application is compiled without the debugger's hooks, which it has no use for and take long to load (DT-145 §5). */
-const withoutDebugging = (graph: Graph): Graph => ({ ...graph, vi: { ...graph.vi, execution: { ...graph.vi?.execution, "allow-debugging": false } } });
+export const withoutDebugging = (graph: Graph): Graph => ({ ...graph, vi: { ...graph.vi, execution: { ...graph.vi?.execution, "allow-debugging": false } } });
 
 /** What the Run starts from: every control and indicator with the value saved in the OVI, its default. */
 function manifestStart(compiled: CompiledModule, graph: Graph) {

@@ -3,22 +3,25 @@
 
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { applicationFiles } from "../../application/build/application-files.ts";
+import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
+import { ERROR } from "../../core/model/types.ts";
 import { CAT, RAIZ, buildOVI } from "../helpers.mjs";
 
 const WINDOWS = process.platform === "win32"; // the fake screen is a script, which Windows does not start as a program
 const PROGRAM = path.join(RAIZ, "target/debug/solder-run");
+const LIBRARY_HOST = path.join(RAIZ, "target/debug/solder-library-host");
 const FAKE_SCREEN = fileURLToPath(new URL("./fake-screen.mjs", import.meta.url));
 const folders = mkdtempSync(path.join(os.tmpdir(), "solder-applications-"));
 
 before(() => {
-  if (!WINDOWS) assert.equal(spawnSync("cargo", ["build", "-q", "-p", "solder-runtime"], { stdio: "inherit", cwd: RAIZ }).status, 0, "solder-run builds");
+  if (!WINDOWS) assert.equal(spawnSync("cargo", ["build", "-q", "-p", "solder-runtime", "-p", "solder-library-host"], { stdio: "inherit", cwd: RAIZ }).status, 0, "solder-run builds");
 });
 after(() => rmSync(folders, { recursive: true, force: true }));
 
@@ -35,6 +38,7 @@ function application(vi, script) {
   const screen = path.join(folder, "solder-screen");
   writeFileSync(screen, `#!${process.execPath}\nimport(${JSON.stringify(FAKE_SCREEN)}).then(({ runFakeScreen }) => runFakeScreen(process.argv[2]));\n`);
   chmodSync(screen, 0o755);
+  copyFileSync(LIBRARY_HOST, path.join(folder, "solder-library-host"));
   return folder;
 }
 
@@ -73,6 +77,20 @@ const counting = () =>
     b.node("shown", "indicator", { type: "number" }, "loop");
     b.wire("number.result", "shown.value");
   });
+
+/** Compiles `source`, Rust, as the library `name`, in the folder where an application brings its own. */
+function bringLibrary(folder, name, source) {
+  const libraries = path.join(folder, "libraries");
+  mkdirSync(libraries);
+  const file = path.join(folders, `${name}.rs`);
+  writeFileSync(file, source);
+  const compiled = spawnSync("rustc", ["--edition", "2024", "--crate-type", "cdylib", "--crate-name", name, file, "-o", path.join(libraries, `lib${name}.so`)], { stdio: "inherit" });
+  assert.equal(compiled.status, 0, `${name} compiles`);
+}
+
+/** A node that calls `functionName`, which takes nothing and returns an I32, of the application's library `brought`. */
+const callsBrought = (b, name, functionName, owner) =>
+  b.node(name, "call-library", { ...defaultCallLibraryConfig(), library: "brought.*", function: functionName, "calling-convention": "c", thread: "any", "return-type": { type: "numeric", "data-type": "i32" }, parameters: [] }, owner);
 
 const did = (log, what) => log.filter((entry) => JSON.stringify(entry.did) === JSON.stringify(what));
 
@@ -154,4 +172,41 @@ test("a screen of another protocol, one that never speaks and one that says nons
   const folder = application(vi, { lives: [{ steps: [{ when: { [vi.id.turns]: 5 }, do: nonsense }] }, { steps: [{ when: { [vi.id.turns]: 20 }, do: "close" }] }] });
   const { code, log } = await run(folder);
   assert.deepEqual([code, log.filter((entry) => entry.opened).length], [0, 2], "it is treated as a screen that died");
+});
+
+test("a library that faults is error 1097 at its node, and the Run goes on with the library's process gone", { skip: WINDOWS }, async () => {
+  const vi = buildOVI(CAT, (b) => {
+    callsBrought(b, "process", "process_number");
+    b.node("library-process", "indicator", { type: "i32" });
+    b.wire("process.return", "library-process.value");
+    callsBrought(b, "faulting", "write_nowhere");
+    b.wire("process.error-out", "faulting.error-in");
+    b.node("fault", "cluster-indicator", { type: ERROR, style: "error-out" });
+    b.wire("faulting.error-out", "fault.value");
+    // A loop that has nothing to do with the library, and turns before, during and after its fault.
+    b.loop("loop", "while-loop");
+    b.node("stop", "bool-control", undefined, "loop");
+    b.wire("stop.result", "loop:stop.stop");
+    b.node("ms", "const", { value: 2, type: "u32" }, "loop");
+    b.node("wait", "wait-ms", undefined, "loop");
+    b.wire("ms.result", "wait.ms");
+    b.node("turns", "indicator", { type: "i32" }, "loop");
+    b.wire("loop:i.i", "turns.value");
+  });
+  const { turns, stop } = vi.id;
+  const [libraryProcess, fault] = [vi.id["library-process"], vi.id.fault];
+  const STOP = { write: { [stop]: true } };
+  const folder = application(vi, { lives: [{ steps: [{ when: { [turns]: 400 }, do: STOP }, { when: "ended", do: "close" }] }] });
+  bringLibrary(folder, "brought", `
+    #[unsafe(no_mangle)] pub extern "C" fn process_number() -> i32 { std::process::id() as i32 }
+    #[unsafe(no_mangle)] pub extern "C" fn write_nowhere() -> i32 { unsafe { std::ptr::write_volatile(std::ptr::without_provenance_mut::<i32>(8), 1) }; 0 }
+  `);
+  const { code, said, log } = await run(folder);
+  assert.equal(code, 0, said);
+  const [end] = did(log, "close");
+  assert.deepEqual(end.ended, { how: "done" });
+  const { status, code: errorCode } = end.shown[fault];
+  assert.deepEqual([status, errorCode], [true, 1097]);
+  assert.ok(end.shown[libraryProcess] > 0, "the library ran");
+  assert.throws(() => process.kill(end.shown[libraryProcess], 0), { code: "ESRCH" }, "in a process that is gone");
 });

@@ -362,7 +362,9 @@ before the rest of this order:**
    Step 3 done the same day: the Rust host
    (`native/solder-engine/src/run_host`) passes the core's and the end-to-end tests, a pass of its own in `npm test`.
    Step 4 built the same day, whole on Windows: the Run opens its screen, which draws the panel with the editor's code and
-   may die without stopping it. **Next: the screen's window compiled on Ubuntu, and step 5, the libraries' process.***
+   may die without stopping it. Step 5 done on Linux the same day: an
+   application's libraries run in a process of their own (`native/solder-library-host`), ≈ 25 µs a call. **Next: step 6,
+   `solder build`, and the screen's window compiled on Ubuntu.***
 5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
