@@ -16,5 +16,11 @@ export const closeDialogText = (name) => ({ title: "Save changes before closing?
 /** The texts of the Close All dialog for the OVI called `name`; `affected` as `saveQuestionText` takes it. */
 export const closeAllDialogText = (name, affected = []) => saveQuestionText("Save changes? (Close All)", name, affected);
 
+/**
+ * Whether an OVI's window waits for its Run before it closes (DT-146): it runs, its page said that the Run has to be asked,
+ * and it has not let it close yet. A page that died asks nobody.
+ */
+export const waitsForRun = ({ isRunning, asks, isAllowed, isPageAlive }) => isRunning && !!asks && !isAllowed && isPageAlive;
+
 /** Close All asks about the OVI created last first, not the one in front. */
 export const closeAllOrder = (openOVIs, creationOrder) => [...openOVIs].sort((first, second) => creationOrder(second) - creationOrder(first));

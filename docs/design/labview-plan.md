@@ -376,10 +376,11 @@ before the rest of this order:**
    [DT-146](05-decisions.md#dt-146). **Its core is built the same day**: format 15, the queues of events in the runtime library, the
    inbox that keeps every operation in order, the panel's lock, Value Change and Timeout, on V8, on wasmtime with both hosts and in a
    built application. **Its editor too**: palette, drawing, event data node, menus, the Edit Events dialog, the page's side of the lock, a
-   value typed again and a latch nobody read; tried by hand in the editor, and not yet in a built application's window.
+   value typed again and a latch nobody read; tried by hand in the editor.
    **The mouse's and the keyboard's events too**, on a control, the pane and the OVI, measured first and tried by hand in the editor.
-   **Next, in this order:** Panel Close?, the first
-   filter event; the producer/consumer in Solder and in LabVIEW; and, when contract 8 is released, its folder in
+   **Panel Close? too**, the first filter event, in the editor and in a built application, tried by hand in both; the lock, the mouse
+   and the keyboard were tried in a built application's window as well.
+   **Next, in this order:** the producer/consumer in Solder and in LabVIEW; and, when contract 8 is released, its folder in
    `test/fixtures/applications`.*
    **After the App Builder's first version, not to be forgotten** (the developer, 2026-12-22): **the editor runs its OVIs on
    the Rust host with wasmtime** ([DT-145](05-decisions.md#dt-145) §8, its step 7). Needs first: the debugger's imports

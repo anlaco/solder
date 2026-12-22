@@ -10,6 +10,7 @@ import { TO_RUN, TO_SCREEN, jsonBody, messageBytes, readMessage } from "../../co
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as GS from "../../editor/src/front-panel/graph-state.mjs";
 import * as PO from "../../editor/src/front-panel/panel-operation.mjs";
+import { CLOSE_OPERATION } from "../../editor/src/front-panel/close-question.mjs";
 import { createOperatorEvents, pointerPlace } from "../../editor/src/front-panel/operator-events.mjs";
 import { isVisible } from "../../editor/src/front-panel/panel-properties.mjs";
 import { applyPanelChange } from "../../editor/src/window/panel-changes.mjs";
@@ -30,7 +31,7 @@ export interface RunEnd {
 }
 
 /** What a message from the Run asks the page to do. */
-export type Reaction = { paint: "whole" | "changed" } | { question: RunQuestion } | { ended: RunEnd } | null;
+export type Reaction = { paint: "whole" | "changed" } | { question: RunQuestion } | { ended: RunEnd } | "close-asked" | null;
 
 /** A key as the panel reads it. */
 export type PressedKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
@@ -51,8 +52,8 @@ function graphOf({ nodes, graphTypes }: PanelDocument) {
   return { graph: { nodos: nodes, cables: wires, siguiente: 1 }, types };
 }
 
-/** The panel of `document`, drawn with `ctx` (`{ separador, medir, pathRules }`); `onLocked` hears when an event locks it (DT-146). */
-export function createApplicationPanel(document: PanelDocument, ctx: object, { onLocked = () => {} }: { onLocked?: (locked: boolean) => void } = {}) {
+/** The panel of `document`, drawn with `ctx` (`{ separador, medir, pathRules }`); `onLocked` hears when an event locks it, and `onMayClose` that the OVI lets the window close (DT-146). */
+export function createApplicationPanel(document: PanelDocument, ctx: object, { onLocked = () => {}, onMayClose = () => {} }: { onLocked?: (locked: boolean) => void; onMayClose?: () => void } = {}) {
   if (document.format !== PANEL_DOCUMENT_FORMAT) throw new Error(`The panel has form ${document.format}, and this page reads form ${PANEL_DOCUMENT_FORMAT}.`);
   const { graph, types } = graphOf(document);
   const drawing = { cat: {}, glifos: {}, ...ctx };
@@ -94,13 +95,14 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
     alEscribirControl: setControl,
     alSoltar: (nodo) => setControl(nodo, false),
     onPanelLocked: onLocked,
+    onMayClose,
     alCambiarPanel: (change) => {
       applyPanelChange(change as any, runState);
       paintWhole = true;
     },
   });
 
-  const operatorEvents = createOperatorEvents(document.operatorEvents);
+  const operatorEvents = createOperatorEvents(document.operatorEvents.filter(({ asks }) => !asks));
   /** The user's mouse or keyboard did what these events say, which goes to the Run before what it does to a control. */
   const raised = (events: any[]): Uint8Array[] => {
     tookLock = !!operatorEvents.lock(events);
@@ -136,10 +138,15 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
       }
       if (kind === TO_SCREEN.QUESTION) return { question: readQuestion(jsonBody(body)) };
       if (kind === TO_SCREEN.ENDED) return { ended: jsonBody(body) };
+      if (kind === TO_SCREEN.CLOSE_ASKED) return "close-asked";
       // Something a newer Run says, or its greeting.
       return null;
     },
 
+    /** Whether a case of the OVI answers for the window, which locks the panel until it does. */
+    answersForWindow: document.operatorEvents.some(({ asks, locksPanel }) => asks && locksPanel),
+    /** The question to the Run, whether the window may close. */
+    askToClose: (): Uint8Array[] => [messageBytes(TO_RUN.WRITE, operationsBlock([CLOSE_OPERATION], document.controls, document.operatorEvents))],
     /** Whether the OVI hears the mouse and the keys, and a slow Mouse Move only the newest (panel-lock.mjs). */
     hearsOperator: operatorEvents.isWanted,
     moveLocks: operatorEvents.moveLocks,

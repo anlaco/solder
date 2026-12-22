@@ -16,11 +16,13 @@
 // control and every property of the linked objects, changed or not; what a chart's history still holds comes again.
 //
 // First of all, in a module whose events lock the panel (DT-146 §5), whether it is locked, when that changed: an index past
-// the last object and a word. A viewer shows nothing of what its operator does while it is.
+// the last object and a word. A viewer shows nothing of what its operator does while it is. The same word says whether the
+// window may close, once its operator asked to (PANEL_MAY_CLOSE).
 
 import { ins } from "./instructions.ts";
 import { SCHEDULER } from "./linear-memory.ts";
-import { HEADER, PANEL_LOCKS_HELD } from "./scheduler-layout.ts";
+import { PANEL_LOCKS_HELD, PANEL_MAY_CLOSE } from "./panel-layout.ts";
+import { HEADER } from "./scheduler-layout.ts";
 import { appendFlatInto } from "./flat-values.ts";
 import { atomicLoad, isByReference } from "./memory-ops.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
@@ -90,13 +92,13 @@ export function panelOutboxFunction(indicators: PanelObjectEntry[], controls: Pa
   return { nombre: "panel_outbox", params: ["i32"], results: [], locales, cuerpo: [...empty, ...forgetIfWhole, ...walkLock, ...walkIndicators, ...walkControls, ...walkState] };
 }
 
-/** How many events hold the panel locked, into the outbox under `index`, when a lock was taken or given back since the word `seenAt`, or the whole panel is asked for. */
+/** How many events hold the panel locked and whether the window may close, into the outbox under `index`, when a lock was taken or given back since the word `seenAt`, or the whole panel is asked for. */
 function lockToOutbox(seenAt: number, index: number, cell: number, temporal: Temporal): Instruction[] {
   const locked = temporal("i32");
   return [
     ins("i32.const", SCHEDULER + HEADER.panelLocks), ins("i32.atomic.load"), ins("local.tee", locked),
     ins("i32.const", seenAt), ins("i32.load"), ins("i32.ne"), get(WHOLE), ins("i32.or"),
-    ins("if"), ...appendWord([ins("i32.const", index)], cell, temporal), ...appendWord([get(locked), ins("i32.const", PANEL_LOCKS_HELD), ins("i32.and")], cell, temporal),
+    ins("if"), ...appendWord([ins("i32.const", index)], cell, temporal), ...appendWord([get(locked), ins("i32.const", PANEL_LOCKS_HELD | PANEL_MAY_CLOSE), ins("i32.and")], cell, temporal),
     ins("i32.const", seenAt), get(locked), ins("i32.store"), ins("end"),
   ];
 }

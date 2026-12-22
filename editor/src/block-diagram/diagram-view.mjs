@@ -632,6 +632,7 @@ export function caja(n, ctx, edicion, g) {
   if (FB.isFeedbackNode(n)) return { x: n.x, y: n.y, ...FB.feedbackSize(n) };
   if (LV.isLocalVariable(n)) return { x: n.x, y: n.y, ...LV.localVariableSize(n, g) };
   if (EV.isEventDataNode(n)) return { x: n.x, y: n.y, ...EV.dataNodeSize(n, ctx.medir) };
+  if (EV.isEventFilterNode(n)) return EV.filterNodeBox(n, ctx.medir);
   if (GV.isGlobalVariable(n)) return { x: n.x, y: n.y, ...GV.globalVariableSize(n) };
   if (CR.isControlReference(n)) return { x: n.x, y: n.y, ...CR.referenceSize(n, ctx.medir) };
   if (VSR.isOviServerReference(n)) return { x: n.x, y: n.y, ...VSR.size(n, ctx.medir) };
@@ -755,6 +756,7 @@ export function terminales(n, ctx, edicion, g) {
   if (FB.isFeedbackNode(n)) return FB.feedbackTerminals(n, k, feedbackLoopBox(n, g, ctx));
   if (LV.isLocalVariable(n)) return LV.localVariableTerminals(n, k);
   if (EV.isEventDataNode(n)) return EV.dataNodeTerminals(n, k);
+  if (EV.isEventFilterNode(n)) return EV.filterNodeTerminals(n, k);
   if (GV.isGlobalVariable(n)) return GV.globalVariableTerminals(n, k);
   if (CR.isControlReference(n)) return CR.referenceTerminals(n, k);
   if (VSR.isOviServerReference(n)) return VSR.terminals(n, k);
@@ -1490,6 +1492,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-formato">${localVariableBody(n, k, d.completo ?? d.g, ctx.cat)}</div>`;
   } else if (EV.isEventDataNode(n)) {
     cuerpo = `<div class="glifo-formato">${EV.dataNodeBody(n, k, resueltos, d.completo ?? d.g)}</div>`;
+  } else if (EV.isEventFilterNode(n)) {
+    cuerpo = `<div class="glifo-formato">${EV.filterNodeBody(n, k, d.completo ?? d.g)}</div>`;
   } else if (GV.isGlobalVariable(n)) {
     cuerpo = `<div class="glifo-formato">${globalVariableBody(n, k, ctx.cat)}</div>`;
   } else if (CR.isControlReference(n)) {

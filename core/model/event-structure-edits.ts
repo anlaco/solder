@@ -2,7 +2,7 @@
 // Pure functions over the graph. What each does was measured in LabVIEW 2026 Q3
 // (labview-captures/reports/2026-12-22-event-structure-look-dialog.md) unless it says "unverified".
 
-import { EVENT_DATA_NODE, dataRowPort, eventFrames, offeredItems, shownItems } from "./event-structure.ts";
+import { EVENT_DATA_NODE, EVENT_FILTER_NODE, dataRowPort, eventFrames, offeredFilterItems, offeredItems, shownItems } from "./event-structure.ts";
 import { aflojarCablesHuerfanos, borrar, cambiarNodo, crearNodo, fijarConfig, fijarMarcos } from "./graph.ts";
 import type { Catalog } from "./catalog-shapes.ts";
 import type { DiagramNode, Frame, Graph, HandledEvent, NodeId, WireEnd } from "./graph-shapes.ts";
@@ -24,6 +24,21 @@ const nodeOf = (g: Graph, id: NodeId): DiagramNode => {
 
 /** The event data node of case `frame` of `structure`, or undefined while it is hidden. */
 export const dataNodeOf = (g: Graph, structure: NodeId, frame: number): DiagramNode | undefined => g.nodos.find((node) => node.tipo === EVENT_DATA_NODE && node.dentro === structure && node.marco === frame);
+
+/** The event filter node of case `frame` of `structure`, or undefined: only a case of filter events has one. */
+export const filterNodeOf = (g: Graph, structure: NodeId, frame: number): DiagramNode | undefined => g.nodos.find((node) => node.tipo === EVENT_FILTER_NODE && node.dentro === structure && node.marco === frame);
+
+/** The graph with the event filter node case `frame` of `structure` has to have: a new one, the same, or none when its events are not filter events. */
+function withFilterNodeInPlace(g: Graph, cat: Catalog, structure: NodeId, frame: number, eventos: HandledEvent[]): Graph {
+  const items = offeredFilterItems({ eventos });
+  const existing = filterNodeOf(g, structure, frame);
+  if (!items.length) return existing ? borrar(g, [existing.id]) : g;
+  if (existing) return g;
+  const { x = 0, y = 0, tam } = nodeOf(g, structure);
+  // Its x is its right edge, on the frame's inner line; the editor keeps it there.
+  const created = crearNodo(g, cat, EVENT_FILTER_NODE, x + (tam?.ancho ?? 0) - DATA_NODE_OFFSET.x, y + DATA_NODE_OFFSET.y);
+  return cambiarNodo(created.g, created.id, (node) => ({ ...node, dentro: structure, marco: frame, config: { ...node.config, items } }));
+}
 
 /** The graph with an event data node in case `frame` of `structure`, a row for each thing its events carry. */
 export function withDataNode(g: Graph, cat: Catalog, structure: NodeId, frame: number): Graph {
@@ -101,6 +116,7 @@ export function withCases(g: Graph, cat: Catalog, structure: NodeId, cases: Edit
   const before = eventFrames(nodeOf(g, structure));
   let edited = fijarConfig(fijarMarcos(g, cat, structure, cases as Frame[]), structure, { activo: active });
   cases.forEach(({ de, eventos }, frame) => {
+    edited = withFilterNodeInPlace(edited, cat, structure, frame, eventos);
     if (de === undefined) edited = withDataNode(edited, cat, structure, frame);
     const node = dataNodeOf(edited, structure, frame);
     if (de === undefined || !node) return;

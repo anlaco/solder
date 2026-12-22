@@ -247,8 +247,14 @@ not exist. LabVIEW requires the same.)*
 > control being typed into, if any. Coords are the panel's, wherever it is scrolled to. A Mouse Move that locks the panel
 > gives, of the moves made meanwhile, only the newest.
 >
-> Rules 17f to 17k were measured in LabVIEW 2026 Q3 for Linux on 2026-12-22 and are checked by
-> `test/core/event-structure.test.mjs` and `test/editor/operator-events.test.mjs`.
+> **Rule 17l — Closing the window.** When the operator closes the window of an OVI that runs and some case handles Panel
+> Close?, the window waits. The structures that handle it are asked one after another; a case that gives TRUE to Discard?
+> keeps the window and ends the question, and when the last one ends without it (FALSE or unwired) the window closes and the
+> OVI is aborted. Panel Close? always locks the panel. While any event locks the panel the window waits as well, handled or
+> not. If no structure can answer any more, the window stays while the OVI runs. Abort raises no event.
+>
+> Rules 17f to 17l were measured in LabVIEW 2026 Q3 for Linux on 2026-12-22 and are checked by
+> `test/core/event-structure.test.mjs`, `test/editor/operator-events.test.mjs` and `test/editor/close-question.test.mjs`.
 >
 > **Rule 17c.** The frames of a sequence run in order, each one when the previous
 > one finishes, and a frame only passes data to the ones after it. In a **Flat

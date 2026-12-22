@@ -15,7 +15,7 @@ import { conditionPort } from "./loop-tunnels.ts";
 import { bundlePorts, rowsClusterType, unbundlePorts } from "./cluster-node-ports.ts";
 import { connectorPattern, connectorTerminals } from "./connector.ts";
 import { LINKED_CONTROL_TYPE, PROPERTY_NODE, classOfPanelBlock, isImplicit, loadProperties } from "./property-node.ts";
-import { EVENT_DATA_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, eventDataPorts, eventModsType, eventReferenceType, eventStructureProblems, eventValueType, withoutEventsOf } from "./event-structure.ts";
+import { EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, eventDataPorts, eventFilterPorts, eventModsType, eventReferenceType, eventStructureProblems, eventValueType, withoutEventsOf } from "./event-structure.ts";
 import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variable.ts";
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
@@ -73,6 +73,8 @@ export function cargarCatalogo(datos: CatalogData, propertiesData?: PropertiesDa
       if (b[dir] === "dynamic:local-variable") return localVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
       // An event data node: one output per row, the item it shows (DT-146).
       if (b[dir] === "dynamic:event-data") return eventDataPorts(nodo).map((p) => ({ ...p, dir }));
+      // An event filter node: one input per row.
+      if (b[dir] === "dynamic:event-filter") return eventFilterPorts(nodo).map((p) => ({ ...p, dir }));
       // A Global Variable: the same, its type the item's in its global (DT-116).
       if (b[dir] === "dynamic:global-variable") return globalVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
       // Bundle and Unbundle: one row per element of the wired cluster's copied type (DT-098, cluster-node-ports.ts).
@@ -525,8 +527,8 @@ export function meter(g: Graph, cat: Catalog, ids: Iterable<NodeId>, estructura:
   return {
     ...g,
     nodos: g.nodos.map((n) => {
-      // An event data node belongs to its case, as what is on a border does to its structure (DT-146).
-      if (!mete.has(n.id) || cat.bloque(n.tipo).borde || n.id === estructura || (n.tipo === EVENT_DATA_NODE && n.dentro)) return n;
+      // An event data or filter node belongs to its case, as what is on a border does to its structure (DT-146).
+      if (!mete.has(n.id) || cat.bloque(n.tipo).borde || n.id === estructura || ([EVENT_DATA_NODE, EVENT_FILTER_NODE].includes(n.tipo) && n.dentro)) return n;
       const { dentro, marco: _, ...resto } = n;
       // A node that leaves its region's scope without the region leaves the region.
       if (resto.region && !mete.has(resto.region)) delete resto.region;

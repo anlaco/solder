@@ -75,6 +75,11 @@ contextBridge.exposeInMainWorld("solder", {
   elegirIcono: () => ipcRenderer.invoke("polymorphic:choose-icon"),
   /** File ▸ Close: the whole OVI from its Front Panel, only the window from its Block Diagram. */
   cerrarVentana: () => ipcRenderer.send("ovi:close-window"),
+  /** Whether the Run of this window's OVI has to be asked before the window closes (DT-146): the main process then calls back instead of closing it. */
+  asksBeforeClosing: (asks) => ipcRenderer.send("ovi:asks-before-closing", asks),
+  onCloseAsked: (callback) => ipcRenderer.on("ovi:close-asked", () => callback()),
+  /** The Run lets the window close. */
+  mayClose: () => ipcRenderer.send("ovi:may-close"),
   /** File ▸ Close All. */
   cerrarTodos: () => ipcRenderer.send("ovi:close-all"),
   /** File ▸ Exit. */

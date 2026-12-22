@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 import * as Gr from "../../core/model/graph.ts";
 import { copyFragment, pasteFragment } from "../../core/model/clipboard.ts";
-import { dataNodeOf, withDataItems } from "../../core/model/event-structure-edits.ts";
+import { dataNodeOf, filterNodeOf, withDataItems } from "../../core/model/event-structure-edits.ts";
 import { eventStructureProblems, offeredItems, shownItems } from "../../core/model/event-structure.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
@@ -115,6 +115,43 @@ test("Edit Events opens on the case in view and OK writes its events", () => {
   d = inDialog(d, "lock", "limit", "add", "group-controls", "control-1", "event.value-change", "ok");
   assert.deepEqual(eventsOf(d)[1], [{ source: controlName(d, "a"), event: "value-change", limit: 1 }, { source: controlName(d, "b"), event: "value-change", lock: true }]);
   assert.match(drawn(d), /&quot;a&quot;, &quot;b&quot;: Value Change/);
+});
+
+/** `placed` with a second case that handles Panel Close?. */
+const withPanelClose = () => {
+  const d = placed();
+  return inDialog(choose(d, structureOf(d).id, `${ROOT}.add-event-case`), "source-this-ovi", "event.panel-close-filter", "ok");
+};
+
+test("Panel Close? always locks the panel, and its case has a node on the right with Discard?", () => {
+  const start = placed();
+  const chosen = inDialog(choose(start, structureOf(start).id, `${ROOT}.add-event-case`), "source-this-ovi", "event.panel-close-filter").editEventsDialog;
+  assert.deepEqual(["lock", "limit"].filter((part) => EE.enabled(chosen, part)), [], "greyed, as measured");
+  assert.match(EE.view(INV, chosen), /pv-check marcada desactivada" data-id="dialog.edit-events.lock"/);
+
+  let d = withPanelClose();
+  const structure = structureOf(d);
+  assert.deepEqual(eventsOf(d)[1], [{ source: { scope: "this-ovi" }, event: "panel-close?" }]);
+  assert.equal(filterNodeOf(d.g, structure.id, 0), undefined, "a Timeout answers nothing");
+  const node = filterNodeOf(d.g, structure.id, 1);
+  const box = D.caja(node, CTX);
+  assert.deepEqual([box.x + box.ancho, shownItems(node)], [400 - 8, ["Discard?"]], "on the frame's inner line");
+  assert.equal(Gr.ejecutable(d.g, CAT, Gr.tipos(d.g, CAT)), true, "unwired, it runs");
+  assert.match(drawn(d), />Discard\?</);
+  assert.match(drawn(d), /\[1\]<\/tspan> Panel Close\?/);
+
+  d = ED.borrarSeleccion?.({ ...d, seleccion: [node.id] }, CTX) ?? d;
+  assert.ok(filterNodeOf(d.g, structure.id, 1), "it is the case's, and is not deleted");
+  d = inDialog(choose(d, structure.id, `${ROOT}.edit-events-handled-by-this-case`), "group-controls", "control-0", "event.value-change", "ok");
+  assert.equal(filterNodeOf(d.g, structure.id, 1), undefined, "a case of another event has none");
+});
+
+test("the node of Discard? stays on the right as its structure is stretched", () => {
+  const d = withPanelClose();
+  const structure = structureOf(d);
+  const wider = ED.fijarBordes({ ...d.g, nodos: d.g.nodos.map((node) => (node.id === structure.id ? { ...node, tam: { ...node.tam, ancho: 500 } } : node)) }, CAT);
+  const box = D.caja(filterNodeOf(wider, structure.id, 1), CTX);
+  assert.equal(box.x + box.ancho, 600 - 8);
 });
 
 test("Add Event Case makes a case with its event data node and Cancel leaves none", () => {

@@ -22,6 +22,9 @@ pub mod to_screen {
     pub const QUESTION: u8 = 3;
     /// JSON: the Run has ended, and how.
     pub const ENDED: u8 = 4;
+    /// The user asked the window to close, which the window's own process tells its page: the Run never says it. The page
+    /// asks the Run with a [`super::to_run::WRITE`].
+    pub const CLOSE_ASKED: u8 = 5;
 }
 
 /// What the screen says to the Run.

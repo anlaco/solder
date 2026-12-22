@@ -38,6 +38,8 @@ export interface OperatorEventEntry {
   kind: number;
   /** The table of who handles it. */
   handlers: number;
+  /** It is a question to the program, whose answer the viewer waits for: it may discard what the operator asks. */
+  asks?: true;
   /** It locks the panel, which a viewer expects as soon as it sends it. */
   locksPanel?: true;
 }

@@ -2,6 +2,7 @@
 //! functions a wait goes through (core/compiler/queue-waits.ts), and what the compiled code calls.
 
 use alloc::boxed::Box;
+use alloc::vec::Vec;
 
 use crate::event_table::{EventData, EventTable, EventWaiter, EventWaits, Handler, QueuedEvent};
 use crate::memory::{block_bytes, write_block};
@@ -130,8 +131,22 @@ impl EventWaits for ModuleWaits {
 /// OldVal's and NewVal's flat bytes. The caller holds the events' lock, in which it changed the value (DT-146 §2).
 #[unsafe(no_mangle)]
 pub extern "C" fn event_raise(table: u32, kind: u32, time: u32, old: u32, new: u32) {
-    let data = unsafe { EventData { kind, source: LABVIEW_UI, time, old: block_bytes(old).to_vec(), new: block_bytes(new).to_vec() } };
+    let data = unsafe { EventData { kind, source: LABVIEW_UI, time, old: block_bytes(old).to_vec(), new: block_bytes(new).to_vec(), filter: false } };
     with_events(|events| events.raise(handlers(table), &data, &mut ModuleWaits));
+}
+
+/// The operator asks to close the window, an event of number `kind` at `time` that the handlers of the table at `table`
+/// may discard, one after another (DT-146). The answer is in the word of the panel's lock.
+#[unsafe(no_mangle)]
+pub extern "C" fn event_ask(table: u32, kind: u32, time: u32) {
+    let data = EventData { kind, source: LABVIEW_UI, time, old: Vec::new(), new: Vec::new(), filter: true };
+    locked(|events| events.ask(handlers(table), data, &mut ModuleWaits));
+}
+
+/// What the case of `structure` gives to Discard?.
+#[unsafe(no_mangle)]
+pub extern "C" fn event_discard(structure: u32, discards: i32) {
+    locked(|events| events.discard(structure, discards != 0));
 }
 
 /// The Event Structure `structure` waits for its next event, for `timeout` milliseconds (less than 0, for ever): DONE with
@@ -164,5 +179,5 @@ pub extern "C" fn event_step(at: u32, how: i32, now: u32) {
 /// The case of `structure` ended.
 #[unsafe(no_mangle)]
 pub extern "C" fn event_end(structure: u32) {
-    locked(|events| events.finish(structure));
+    locked(|events| events.finish(structure, &mut ModuleWaits));
 }

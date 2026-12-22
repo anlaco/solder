@@ -4,7 +4,7 @@
 export const PROTOCOL_VERSION = 1;
 
 /** What the Run says to the screen. */
-export const TO_SCREEN = Object.freeze({ HELLO: 1, PANEL: 2, QUESTION: 3, ENDED: 4 });
+export const TO_SCREEN = Object.freeze({ HELLO: 1, PANEL: 2, QUESTION: 3, ENDED: 4, CLOSE_ASKED: 5 });
 /** What the screen says to the Run. */
 export const TO_RUN = Object.freeze({ HELLO: 1, WANT: 2, WRITE: 3, ANSWER: 4, CLOSED: 5, ABORT: 6 });
 

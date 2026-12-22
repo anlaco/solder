@@ -31,6 +31,8 @@ pub struct EventData {
     /// OldVal and NewVal as flat bytes (core/compiler/flat-values.ts); empty for an event that has none.
     pub old: Vec<u8>,
     pub new: Vec<u8>,
+    /// A filter event: its case says whether what the operator asked for is discarded.
+    pub filter: bool,
 }
 
 /// An event in the queue of one structure.
@@ -62,6 +64,16 @@ struct StructureQueue {
     waiter: Option<EventWaiter>,
     /// The case that runs was started by an event that locks the panel.
     holds_lock: bool,
+    /// The case that runs answers a filter event, and whether it has said to discard it.
+    answers: bool,
+    discards: bool,
+}
+
+/// The operator asked to close the window, and the structures that have not been asked yet: they are asked one after
+/// another, and the first that discards it ends the question (measured).
+struct Asking {
+    handlers: VecDeque<Handler>,
+    data: EventData,
 }
 
 /// The queues of a Run's Event Structures, by their number in the module.
@@ -71,6 +83,10 @@ pub struct EventTable {
     locks: u32,
     /// How many events have locked the panel since the Run began, wrapping.
     locks_taken: u32,
+    /// There is one at most: its event locks the panel, and what the operator does next waits.
+    asking: Option<Asking>,
+    /// The last time the operator asked to close the window, the program let it.
+    may_close: bool,
 }
 
 impl EventTable {
@@ -79,12 +95,43 @@ impl EventTable {
         self.locks
     }
 
-    /// What the viewers are told of the lock, in one word: how many events hold it in its low half, and in its high half how
-    /// many ever took it, so that a lock taken and given back between two looks is seen too.
+    /// What the viewers are told of the lock, in one word: how many events hold it in its low 15 bits, whether the window
+    /// may close in the next one, and in its high half how many ever took it, so that a lock taken and given back between
+    /// two looks is seen too. `PANEL_LOCKS_HELD` and `PANEL_MAY_CLOSE` of core/compiler/panel-layout.ts.
     pub fn lock_word(&self) -> u32 {
         const HALF_BITS: u32 = 16;
-        const LOW_HALF: u32 = (1 << HALF_BITS) - 1;
-        self.locks_taken << HALF_BITS | self.locks.min(LOW_HALF)
+        const MAY_CLOSE_BIT: u32 = HALF_BITS - 1;
+        const MOST_HELD: u32 = (1 << MAY_CLOSE_BIT) - 1;
+        self.locks_taken << HALF_BITS | u32::from(self.may_close) << MAY_CLOSE_BIT | self.locks.min(MOST_HELD)
+    }
+
+    /// The operator asks to close the window: the first of `handlers` is asked, and the rest when it answers. With none
+    /// the window may close.
+    pub fn ask(&mut self, handlers: impl Iterator<Item = Handler>, data: EventData, waits: &mut impl EventWaits) {
+        self.may_close = false;
+        // The word changes each time it is asked, whatever the answer was before.
+        self.locks_taken = self.locks_taken.wrapping_add(1);
+        self.asking = Some(Asking { handlers: handlers.collect(), data });
+        self.ask_next(waits);
+    }
+
+    fn ask_next(&mut self, waits: &mut impl EventWaits) {
+        let Some(asking) = &mut self.asking else { return };
+        match asking.handlers.pop_front() {
+            Some(handler) => {
+                let data = asking.data.clone();
+                self.raise_for(QueuedEvent { handler, data }, waits);
+            }
+            None => {
+                self.asking = None;
+                self.may_close = true;
+            }
+        }
+    }
+
+    /// The case of `structure` says whether the event it filters is discarded.
+    pub fn discard(&mut self, structure: u32, discards: bool) {
+        self.structure(structure).discards = discards;
     }
 
     /// An event happened: each structure of `handlers` gets it, at once if it waits.
@@ -100,7 +147,7 @@ impl EventTable {
         self.locks_taken = self.locks_taken.wrapping_add(u32::from(handler.locks));
         let waiter = self.structure(handler.structure).waiter.take().filter(|&waiter| waits.claim(waiter));
         if let Some(waiter) = waiter {
-            self.structure(handler.structure).holds_lock = handler.locks;
+            self.structure(handler.structure).begin(&event);
             return waits.hand_over(waiter, &event);
         }
         if handler.limit > 0 {
@@ -127,7 +174,7 @@ impl EventTable {
     pub fn take(&mut self, structure: u32) -> Option<QueuedEvent> {
         let queue = self.structure(structure);
         let event = queue.events.pop_front()?;
-        queue.holds_lock = event.handler.locks;
+        queue.begin(&event);
         Some(event)
     }
 
@@ -136,10 +183,18 @@ impl EventTable {
         self.structure(structure).waiter = Some(waiter);
     }
 
-    /// The case of `structure` ended, and with it the lock its event held.
-    pub fn finish(&mut self, structure: u32) {
+    /// The case of `structure` ended, and with it the lock its event held; a filter event goes to the next structure
+    /// that handles it, whose lock is taken before this one is given back.
+    pub fn finish(&mut self, structure: u32, waits: &mut impl EventWaits) {
         let queue = self.structure(structure);
         let held = core::mem::take(&mut queue.holds_lock);
+        let answered = core::mem::take(&mut queue.answers);
+        let discards = core::mem::take(&mut queue.discards);
+        if answered && discards {
+            self.asking = None;
+        } else if answered {
+            self.ask_next(waits);
+        }
         self.locks -= u32::from(held);
     }
 
@@ -149,6 +204,15 @@ impl EventTable {
             self.structures.resize_with(index + 1, StructureQueue::default);
         }
         &mut self.structures[index]
+    }
+}
+
+impl StructureQueue {
+    /// The case of `event` begins.
+    fn begin(&mut self, event: &QueuedEvent) {
+        self.holds_lock = event.handler.locks;
+        self.answers = event.data.filter;
+        self.discards = false;
     }
 }
 

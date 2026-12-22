@@ -8805,7 +8805,8 @@ Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
    While it is not 0 the module holds back the operations that arrive, and applies them in order as it reaches 0; the first that
    raises a locking event locks again, which is what was measured. Viewers are told through the outbox, and then hold the operator's
    presses and keys themselves, unapplied, so the panel does not move. The module's holding covers what was on its way.
-   **Abort and closing the window never wait for the lock.**
+   **Abort never waits for the lock.** Closing the window does, as measured afterwards: see "As built: Panel Close?" (this point first said
+   that it never would).
 6. **Compilation:** `core/compiler/event-structure.ts`. The structure is a Case whose selector is the wait: begin, park, a jump to the
    frame of what arrived, the frame, the end (which takes the lock down). The event data node reads the event's bytes. Output tunnels
    as a Case's. Every instruction is in the module; no new import. The exports change (`panel_inbox` takes operations), so the
@@ -8868,6 +8869,31 @@ Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
 - **ScanCode is X11's keycode on every system**, so a program reads the same number anywhere; LabVIEW's on Windows is not measured.
 - **Not built:** FocusObj, PaneRef and VIRef (their refnums do not exist yet).
 - **Unverified:** the names in Mods of Mouse Up, Key Repeat and Key Up, taken as their press's; a right click over the empty pane, which here has its Mouse Up.
+
+### As built: Panel Close? (2026-12-22)
+
+Measured in `labview-captures/reports/2026-12-22-event-structure-panel-close.md`, on LabVIEW for Linux.
+
+- **The window asks and waits; the module answers.** The viewer puts the question in the inbox, behind what the operator did before. The module
+  asks the structures that handle it one after another (`EventTable::ask`): the first Discard? TRUE ends it and the window stays; when the last
+  case ends without one, the word of the panel's lock says that the window may close (`PANEL_MAY_CLOSE`), and the viewer closes it, which aborts the
+  Run as always. No new import, and the Rust host did not change.
+- **It always locks the panel** (the dialog shows the box ticked and greyed), so each click on the X while a case runs is one more event, after it.
+- **An event that locks the panel holds the window's closing too**, whether Panel Close? is handled or not. So a module with any lock has the question,
+  with nobody to answer it, and a window asks its Run only in such a module; in any other it closes at once.
+- **A structure that is never reached again keeps its window open**, with the panel locked, while the OVI runs. It is LabVIEW's behaviour and it was
+  kept. In the editor Abort ends it; **a built application has no Abort button**, and only the system can end it.
+- **The question is not asked again when the Run ends:** the window stays, and the next click on the X closes it. Abort, the end of the Run and Exit raise
+  nothing (measured); neither does Close All here (unverified).
+- **The event filter node** (`event-filter-node`, its rows in `config.items`) is a node of its case, as the event data node is: it comes with
+  the first filter event of a case and goes with the last, and is not deleted by hand. Its answer is read when the case's diagram has run.
+- **In an application** the window's process (`native/solder-screen`) tells the page that the X was pressed, and the page says when it may
+  close; before the page has greeted the Run, or if the OVI has nothing to ask, the window closes at once. An application built before closes as it did.
+- **In the editor** the Run is asked first and then the question about unsaved changes comes; a Cancel there leaves the Run going, and the next X asks
+  the Run again (all measured).
+- **Not built: Panel Close**, the notify event. Closing the window of a top-level OVI aborts it at that moment, so in LabVIEW its case begins and is cut off,
+  unless something else holds a reference to the VI, which Solder does not have yet. VIRef neither.
+- **Unverified:** whether two structures are asked by the order they were made or by their place (here, the order in which they were made).
 
 ### Where the later pieces go
 

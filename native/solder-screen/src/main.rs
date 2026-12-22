@@ -21,7 +21,7 @@ use std::time::Duration;
 
 use link::Link;
 use serde_json::Value;
-use solder_link::{Message, to_run};
+use solder_link::{Message, to_run, to_screen};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
@@ -46,6 +46,8 @@ const CLOSING_PATIENCE: Duration = Duration::from_secs(2);
 enum Told {
     /// The page asks for one of the system's dialogs, which only the window's thread may show.
     Dialog(Vec<u8>, RequestAsyncResponder),
+    /// The page says that the window the user asked to close may close.
+    MayClose,
     RunGone,
     EngineDied,
 }
@@ -71,6 +73,7 @@ fn show(folder: &Path) -> Result<(), String> {
     let document: Value = serde_json::from_slice(&fs::read(panel.join("panel.json")).map_err(|error| format!("panel.json: {error}"))?).map_err(|error| format!("panel.json: {error}"))?;
     let events = EventLoopBuilder::<Told>::with_user_event().build();
     let window = open_window(&events, &document)?;
+    let asks_before_closing = asks_before_closing(&document);
     let run_gone = events.create_proxy();
     let link = Link::new(io::stdin(), io::stdout(), move || {
         let _ = run_gone.send_event(Told::RunGone);
@@ -92,7 +95,9 @@ fn show(folder: &Path) -> Result<(), String> {
             }
             Event::UserEvent(Told::RunGone) => *flow = ControlFlow::Exit,
             Event::UserEvent(Told::EngineDied) => *flow = ControlFlow::ExitWithCode(ENGINE_DIED.into()),
-            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
+            // The OVI may keep its window open: its page asks it, in its turn among what the user does (DT-146).
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } if asks_before_closing && link.tell_page(Message::new(to_screen::CLOSE_ASKED, [])) => {}
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } | Event::UserEvent(Told::MayClose) => {
                 // The Run may be gone already, and then there is no one to tell.
                 let _ = link.say(&Message::new(to_run::CLOSED, []));
                 *flow = ControlFlow::Exit;
@@ -100,6 +105,11 @@ fn show(folder: &Path) -> Result<(), String> {
             _ => {}
         }
     })
+}
+
+/// Whether the OVI has to be asked before its window closes: one of the events it takes is that question.
+fn asks_before_closing(document: &Value) -> bool {
+    document["operatorEvents"].as_array().is_some_and(|events| events.iter().any(|event| event["asks"] == true))
 }
 
 fn open_window(events: &tao::event_loop::EventLoop<Told>, document: &Value) -> Result<Window, String> {
@@ -142,11 +152,15 @@ fn open_page(window: &Window, context: &mut WebContext, panel: PathBuf, link: &L
 }
 
 /// What the page asks for: the link with the Run, one of the system's dialogs, or a file of the application.
-fn serve(panel: &Path, link: &Link, dialogs: &EventLoopProxy<Told>, request: Request<Vec<u8>>, page: RequestAsyncResponder) {
+fn serve(panel: &Path, link: &Link, window: &EventLoopProxy<Told>, request: Request<Vec<u8>>, page: RequestAsyncResponder) {
     match request.uri().path() {
         "/link/next" => link.next(page),
         "/link/send" => page.respond(files::answer(if link.say_for_page(request.body()) { 200 } else { 400 }, "text/plain", Vec::new())),
-        "/link/dialog" => drop(dialogs.send_event(Told::Dialog(request.into_body(), page))),
+        "/link/dialog" => drop(window.send_event(Told::Dialog(request.into_body(), page))),
+        "/link/close" => {
+            page.respond(files::answer(200, "text/plain", Vec::new()));
+            let _ = window.send_event(Told::MayClose);
+        }
         // The page names its document as a file of the application's folder.
         "/panel/panel.json" => page.respond(files::file(panel, "/panel.json")),
         route => page.respond(files::file(panel, route)),

@@ -18,12 +18,13 @@ import { ins, opcode } from "./instructions.ts";
 import { changeRaisingEvent, raiseOperatorEvent } from "./event-raising.ts";
 import { OPERATOR_EVENT } from "../model/operator-events.ts";
 import { SCHEDULER } from "./linear-memory.ts";
-import { HEADER, PANEL_LOCKS_HELD } from "./scheduler-layout.ts";
+import { PANEL_LOCKS_HELD } from "./panel-layout.ts";
+import { HEADER } from "./scheduler-layout.ts";
 import { checkFlatValue } from "./flat-value-check.ts";
 import { unflattenAt } from "./flat-values.ts";
 import { atomicStore, isByReference } from "./memory-ops.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
-import { callMemory } from "./runtime-functions.ts";
+import { callMemory, callRuntimeLibrary, callScheduler } from "./runtime-functions.ts";
 import { valueTypeOf } from "./wasm-types.ts";
 import type { DataType } from "../model/types.ts";
 import type { Reserve, RuntimeFunction, Temporal } from "./compiler-shapes.ts";
@@ -135,13 +136,16 @@ function walkEntries(controls: PanelObjectEntry[], { at, end, held, temporal }: 
     get(at), get(length), ins("i32.add"), set(entryEnd),
     ins("i32.const", 0), set(ok), ins("i32.const", 0), set(handlers),
     ...controls.flatMap((control, controlIndex) => [get(index), ins("i32.const", controlIndex), ins("i32.eq"), ins("if"), ...applyEntry(control, locals, events), ins("end")]),
-    ...events.operatorEvents.flatMap((entry, place) => [get(index), ins("i32.const", controls.length + place), ins("i32.eq"), ins("if"), ins("i32.const", entry.handlers), set(handlers), ins("i32.const", entry.kind), set(kind), ins("end")]),
+    ...events.operatorEvents.flatMap((entry, place) => (entry.asks ? [get(index), ins("i32.const", controls.length + place), ins("i32.eq"), ins("if"), ...askProgram(entry), ins("i32.const", 1), set(ok), ins("end")] : [get(index), ins("i32.const", controls.length + place), ins("i32.eq"), ins("if"), ins("i32.const", entry.handlers), set(handlers), ins("i32.const", entry.kind), set(kind), ins("end")])),
     ...(events.operatorEvents.length ? [get(handlers), ins("if"), ...applyOperatorEvent({ handlers, kind, length }, locals, events), ins("end")] : []),
     get(ok), ins("i32.eqz"), ins("if"), ...countRefused, ins("end"),
     get(entryEnd), set(at), ins("br", 0),
     ins("end"), ins("end"),
   ];
 }
+
+/** The operator asks for what the program may discard: a question carries nothing of its own. */
+const askProgram = ({ handlers, kind }: OperatorEventEntry): Instruction[] => [ins("i32.const", handlers), ins("i32.const", kind), callScheduler("reloj"), callRuntimeLibrary("event_ask")];
 
 /** One entry that is an event of the operator's: its fields checked from `at` to `entryEnd`, then raised. */
 function applyOperatorEvent({ handlers, kind, length }: { handlers: number; kind: number; length: number }, { at, entryEnd, ok, temporal }: EntryLocals, { cells }: InboxEvents): Instruction[] {

@@ -5,6 +5,7 @@
 import { hostPathRules } from "../../core/model/paths.ts";
 import { PROTOCOL_VERSION, TO_RUN, messageBytes } from "../../core/runtime/panel-link.ts";
 import { askAboutFile } from "../../core/runtime/user-questions.ts";
+import { createCloseQuestion } from "../../editor/src/front-panel/close-question.mjs";
 import { createPanelLock } from "../../editor/src/front-panel/panel-lock.mjs";
 import { panelTarget } from "../../editor/src/front-panel/panel-operation.mjs";
 import { defaultAnswer, errorDialogHtml } from "../../editor/src/run-error-dialog/error-dialog-view.ts";
@@ -29,7 +30,7 @@ const measure = (text: string): number => {
 const panelFile = await (await fetch("/panel/panel.json")).json();
 document.title = panelFile.title;
 const lock = createPanelLock();
-const panel = createApplicationPanel(panelFile, { separador: separator, medir: measure, pathRules: hostPathRules() }, { onLocked: lock.said });
+const panel = createApplicationPanel(panelFile, { separador: separator, medir: measure, pathRules: hostPathRules() }, { onLocked: lock.said, onMayClose: () => closeQuestion.allowed() });
 
 /** Whether the Run is over, and the panel only shows its last values. */
 let over = false;
@@ -59,7 +60,9 @@ function paint(): void {
   if (!drawn) morphInnerHtml(canvas, panel.html());
 }
 
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+/** A window that is not seen, as a minimized one, gets no frames, and has to go on hearing the Run. */
+const LONGEST_FRAME_MS = 250;
+const nextFrame = () => Promise.race([new Promise((resolve) => requestAnimationFrame(resolve)), new Promise((resolve) => setTimeout(resolve, LONGEST_FRAME_MS))]);
 
 // ——— What the user does ———
 
@@ -114,6 +117,18 @@ addEventListener("keyup", (event) => {
 addEventListener("blur", () => operate(() => panel.confirm()));
 addEventListener("contextmenu", (event) => event.preventDefault());
 
+// ——— The window's closing ———
+
+const closeWindow = (): void => void fetch("/link/close", { method: "POST" });
+const closeQuestion = createCloseQuestion({
+  lock,
+  ask() {
+    say(panel.askToClose());
+    return panel.answersForWindow;
+  },
+  close: closeWindow,
+});
+
 // ——— The Run's questions ———
 
 /** Shows an error dialog over the panel and gives the button pressed. */
@@ -163,6 +178,7 @@ async function answer(asked: RunQuestion): Promise<void> {
 function ended({ how, message }: RunEnd): void {
   over = true;
   lock.end();
+  closeQuestion.end();
   if (how !== "failed") return;
   const cover = document.createElement("div");
   cover.className = "application-question";
@@ -182,6 +198,11 @@ for (;;) {
   const next = await fetch("/link/next", { cache: "no-store" });
   if (!next.ok) break; // the Run is gone, and the window with it
   const reaction = panel.receive(new Uint8Array(await next.arrayBuffer()));
+  if (reaction === "close-asked") {
+    if (over) closeWindow();
+    else closeQuestion.asked();
+    continue;
+  }
   if (reaction && "question" in reaction) lastAsked = lastAsked.then(() => answer(reaction.question));
   if (reaction && "ended" in reaction) ended(reaction.ended);
   if (!reaction || !("paint" in reaction)) continue;

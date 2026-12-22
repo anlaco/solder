@@ -84,7 +84,7 @@
 - [x] Stacked Sequence, with sequence locals
 - [x] Expression Node
 - [ ] Formula Node
-- [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, the panel's lock and the limit of instances; not yet the other events, dynamic registration nor user events
+- [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, Panel Close?, the panel's lock and the limit of instances; not yet the other events, dynamic registration nor user events
 - [ ] Timed Loop and Timed Sequence
 - [ ] Diagram Disable and Conditional Disable
 - [ ] In Place Element Structure

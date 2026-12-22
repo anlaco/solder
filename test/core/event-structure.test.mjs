@@ -281,6 +281,123 @@ test("an event of the mouse that locks the panel holds back what comes after it"
   assert.equal(told.at(-1), false);
 });
 
+const PANEL_CLOSE = { event: "panel-close?", scope: "this-ovi" };
+const CLOSE_TAG = 9;
+
+/**
+ * An OVI with a While Loop for each of `answers`, whose Event Structure handles the change of `a` (tag 1, locked if `locks`, for
+ * `holds` ms), Panel Close? (CLOSE_TAG, for 100 ms), which it answers with the loop's of `answers` or leaves unwired
+ * with null, and `stop`, which ends the loop. Each logs `[tag, Time]`. Something else of the OVI runs for `goesOnFor` ms.
+ */
+function closers(answers, { locks = false, holds = 0, handles = true, goesOnFor = 0 } = {}) {
+  return buildOVI(CAT, (b) => {
+    if (goesOnFor) {
+      b.node("rest", "const", { value: goesOnFor });
+      b.node("goingOn", "wait-ms");
+      b.wire("rest.result", "goingOn.ms");
+    }
+    b.node("a", "control");
+    b.node("stop", "bool-control", { mechanical: "switch-when-pressed" });
+    answers.forEach((answer, index) => {
+      const at = (part) => `${part}${index}`;
+      b.loop(at("loop"), "while-loop");
+      b.loop(at("events"), "event-structure");
+      b.inside(at("events"), at("loop"));
+      const cases = [{ tag: 1, eventos: [{ event: "value-change", source: b.nodeName("a"), ...(locks && { lock: true }) }], waits: holds }];
+      if (handles) cases.push({ tag: CLOSE_TAG, eventos: [{ event: PANEL_CLOSE.event, source: { scope: PANEL_CLOSE.scope } }], waits: 100 });
+      const last = cases.length;
+      b.frames(at("events"), [...cases.map(({ eventos }, frame) => ({ ...(frame === 0 && { de: 0 }), eventos })), { eventos: [{ event: "value-change", source: b.nodeName("stop") }] }]);
+      b.shiftRegister(at("log"), at("loop"));
+      b.node(at("none"), "arr-const", { type: { array: "number" }, value: [] });
+      b.wire(`${at("none")}.result`, `${at("log")}.left.init`);
+      b.node(`${at("log")}Shown`, "arr-indicator", { type: { array: "number" } });
+      b.tunnel(at("out"), at("events"), "out");
+      b.wire(`${at("out")}.y`, `${at("log")}.right.value`);
+      b.wire(`${at("log")}.right.result`, `${at("log")}Shown.value`);
+      cases.forEach(({ tag, waits }, frame) => {
+        const id = (part) => `${part}${index}-${frame}`;
+        const node = (name, tipo, config) => b.node(id(name), tipo, config, at("events"), frame);
+        node("data", "event-data-node", { items: ["Time"] });
+        node("tag", "const", { value: tag });
+        node("row", "build-array", { inputs: 1 + CLOSE_ROW });
+        b.wire(`${at("log")}.left.value`, `${id("row")}.element-0`);
+        b.wire(`${id("tag")}.result`, `${id("row")}.element-1`);
+        b.wire(`${id("data")}.row-0`, `${id("row")}.element-2`);
+        b.wire(`${id("row")}.result`, `${at("out")}.x-${frame}`);
+        node("ms", "const", { value: waits });
+        node("wait", "wait-ms");
+        b.wire(`${id("ms")}.result`, `${id("wait")}.ms`);
+        if (tag !== CLOSE_TAG) return;
+        node("filter", "event-filter-node", { items: ["Discard?"] });
+        if (answer === null) return;
+        node("answer", "bool-const", { value: answer });
+        b.wire(`${id("answer")}.result`, `${id("filter")}.row-0`);
+      });
+      b.node(at("ended"), "event-data-node", { items: ["NewVal"] }, at("events"), last);
+      b.wire(`${at("ended")}.row-0`, `${at("loop")}:stop.stop`);
+      b.wire(`${at("log")}.left.value`, `${at("out")}.x-${last}`);
+    });
+  });
+}
+const CLOSE_ROW = 2;
+
+/** Runs `ovi` while its window is asked to close at each of `asked` and `script` is done: the logs, and when it was let close. */
+async function closeWindow(ovi, asked, script = [], stop = 5000) {
+  const host = createVirtualHost();
+  const [closed, locked] = [[], []];
+  const requests = asked.map((moment) => [moment, (inbox) => inbox.raise(PANEL_CLOSE)]);
+  const { shown, inbox } = await operate(ovi, [...requests, ...script, [stop, "stop", true]], { host, onMayClose: () => closed.push(host.now()), onPanelLocked: (on) => locked.push(on) });
+  const logs = Object.keys(ovi.id).filter((name) => /^log\d+Shown$/.test(name)).map((name) => {
+    const values = shown[ovi.id[name]];
+    return Array.from({ length: values.length / CLOSE_ROW }, (_, row) => values.slice(row * CLOSE_ROW, (row + 1) * CLOSE_ROW));
+  });
+  assert.equal(inbox.refused, 0);
+  return { logs, closed, locked, ended: host.now() };
+}
+
+test("Panel Close? with Discard? TRUE keeps the window, and with FALSE or unwired lets it close when its case ends", async () => {
+  const kept = await closeWindow(closers([true]), [10]);
+  assert.deepEqual([kept.logs, kept.closed], [[[[CLOSE_TAG, 10]]], []]);
+  for (const answer of [false, null]) {
+    const { logs, closed } = await closeWindow(closers([answer]), [10]);
+    assert.deepEqual(logs, [[[CLOSE_TAG, 10]]]);
+    assert.equal(closed.length, 1);
+    assert.ok(closed[0] >= 110, `the window waited for the case: ${closed[0]}`);
+  }
+});
+
+test("the window asked to close three times while a case runs gives three Panel Close?, one after another", async () => {
+  const { logs: [log], closed } = await closeWindow(closers([true], { holds: 300 }), [20, 30, 40], [[10, "a", 1]]);
+  assert.deepEqual(log.map(([tag]) => tag), [1, CLOSE_TAG, CLOSE_TAG, CLOSE_TAG]);
+  assert.equal(log[1][1], 20, "it happened when it was asked: the case that ran did not lock the panel");
+  assert.ok(log[2][1] >= 410, "the next one waited for the lock of the first");
+  assert.deepEqual(closed, []);
+});
+
+test("two structures that handle Panel Close? are asked one after another, and the first TRUE ends it", async () => {
+  const tags = ({ logs }) => logs.map((log) => log.map(([tag]) => tag));
+  const [first, second, neither] = [await closeWindow(closers([true, false]), [10]), await closeWindow(closers([false, true]), [10]), await closeWindow(closers([false, false]), [10])];
+  assert.deepEqual([tags(first), first.closed], [[[CLOSE_TAG], []], []]);
+  assert.deepEqual([tags(second), second.closed], [[[CLOSE_TAG], [CLOSE_TAG]], []]);
+  assert.deepEqual(tags(neither), [[CLOSE_TAG], [CLOSE_TAG]]);
+  assert.ok(neither.closed.length === 1 && neither.closed[0] >= 210);
+});
+
+test("a panel locked by another event keeps the window until its case ends, Panel Close? handled or not", async () => {
+  const handled = await closeWindow(closers([null], { locks: true, holds: 300 }), [50], [[10, "a", 1]]);
+  assert.ok(handled.logs[0][1][1] >= 310, "Panel Close? happens as the panel opens");
+  assert.ok(handled.closed[0] >= 410);
+  const unhandled = await closeWindow(closers([null], { locks: true, holds: 300, handles: false }), [50], [[10, "a", 1]]);
+  assert.ok(unhandled.closed.length === 1 && unhandled.closed[0] >= 310);
+});
+
+test("a Panel Close? that no structure will reach any more keeps the window and the panel locked while the OVI runs", async () => {
+  const { closed, logs, locked, ended } = await closeWindow(closers([null], { goesOnFor: 1000 }), [100], [[50, "stop", true]]);
+  assert.deepEqual([closed, logs], [[], [[]]]);
+  assert.equal(locked.at(-1), true);
+  assert.ok(ended >= 1000, "the OVI ran on");
+});
+
 test("Abort ends the Run at once while an event locks the panel, with operations held back", async () => {
   const host = createVirtualHost();
   const abort = new AbortController();

@@ -315,8 +315,8 @@ export function fijarBordes(g, cat) {
   const M = MEDIDAS_ESTRUCTURA;
   let cambia = false;
   const nodos = g.nodos.map((n) => {
-    if (EV.isEventDataNode(n)) {
-      const placed = dataNodeInPlace(g, n);
+    if (EV.isEventNode(n)) {
+      const placed = eventNodeInPlace(g, n);
       cambia ||= placed !== n;
       return placed;
     }
@@ -348,12 +348,13 @@ export function fijarBordes(g, cat) {
 }
 
 /** An event data node hangs from the left of its structure's frame and slides along it, inside the structure while it fits. */
-function dataNodeInPlace(g, node) {
+function eventNodeInPlace(g, node) {
   const structure = nodoPor(g, node.dentro);
   if (!structure?.tam) return node;
   const height = EV.dataNodeSize(node, () => 0).alto;
   const [top, bottom] = [structure.y + EV.FRAME_WIDTH, structure.y + structure.tam.alto - EV.FRAME_WIDTH - height];
-  const [x, y] = [structure.x + EV.DATA_NODE_INSET, Math.max(top, Math.min(node.y, bottom))];
+  const line = EV.isEventFilterNode(node) ? structure.tam.ancho - EV.DATA_NODE_INSET : EV.DATA_NODE_INSET;
+  const [x, y] = [structure.x + line, Math.max(top, Math.min(node.y, bottom))];
   return x === node.x && y === node.y ? node : { ...node, x, y };
 }
 
@@ -371,7 +372,7 @@ export function alojar(g, ctx, ids) {
   });
   for (const id of raices) {
     const n = g.nodos.find((k) => k.id === id);
-    if (!n || esBorde(n) || EV.isEventDataNode(n)) continue;
+    if (!n || esBorde(n) || EV.isEventNode(n)) continue;
     const k = caja(n, ctx, undefined, g);
     const destino = estructuraEn(g, ctx, k, Gr.conContenido(g, [id]));
     // En una Flat Sequence cae en el marco que tiene debajo; en las demás, en el que se ve.
@@ -558,7 +559,7 @@ function ponerEstructura(d, ctx, a, b) {
     const k = caja(n, ctx, undefined, g);
     return k.x >= x && k.y >= y && k.x + k.ancho <= x + ancho && k.y + k.alto <= y + alto;
   };
-  const rodeados = g.nodos.filter((n) => n.id !== r.id && !esBorde(n) && !EV.isEventDataNode(n) && n.dentro === destino && dentro(n)).map((n) => n.id);
+  const rodeados = g.nodos.filter((n) => n.id !== r.id && !esBorde(n) && !EV.isEventNode(n) && n.dentro === destino && dentro(n)).map((n) => n.id);
   if (rodeados.length) g = Gr.meter(g, ctx.cat, rodeados, r.id);
   return { ...d, g: reparar(g, ctx), seleccion: [], accion: null, aviso: null };
 }
@@ -2324,8 +2325,8 @@ export function escape(d) {
 /** What Delete and Cut take away: the selected nodes (and the nodes that go with them) apart from the wires selected. */
 function selectionToDelete(d) {
   const nodo = (id) => d.g.nodos.find((n) => n.id === id);
-  // Los terminales «i», condición y cuenta no se borran; un shift register se va con su pareja.
-  const ids = d.seleccion.filter((id) => !esEtiqueta(id)).map(cableDe).filter((id) => !nodo(id)?.tipo.startsWith("loop-") && nodo(id)?.tipo !== "case-selector" && nodo(id)?.tipo !== "event-timeout");
+  // Los terminales «i», condición y cuenta no se borran, ni el nodo con que un caso responde a su evento; un shift register se va con su pareja.
+  const ids = d.seleccion.filter((id) => !esEtiqueta(id)).map(cableDe).filter((id) => !nodo(id)?.tipo.startsWith("loop-") && nodo(id)?.tipo !== "case-selector" && nodo(id)?.tipo !== "event-timeout" && !EV.isEventFilterNode(nodo(id)));
   const pares = ids.map((id) => nodo(id)?.config?.par).filter(Boolean);
   const todos = [...new Set([...ids, ...pares])];
   return { wires: todos.filter((id) => d.g.cables.some((wire) => wire.id === id)), nodes: todos.filter((id) => nodo(id)) };

@@ -6,7 +6,7 @@
 // intent, `apply` writes the cases into the OVI and `view` draws it. Nothing reaches the diagram before OK, so Cancel
 // also takes back the case that Add Event Case... began.
 
-import { EVENTS, TIMEOUT_EVENT, caseNames, eventFrames, eventKey, eventNamed, eventScope, handledEvents } from "../../../core/model/event-structure.ts";
+import { EVENTS, EVENT_DATA_NODE, EVENT_FILTER_NODE, TIMEOUT_EVENT, caseNames, eventFrames, eventKey, eventNamed, eventScope, handledEvents, isFilterEvent } from "../../../core/model/event-structure.ts";
 import { withCases } from "../../../core/model/event-structure-edits.ts";
 import { copyFragment, pasteFragment } from "../../../core/model/clipboard.ts";
 import { EVENT_TREES, slugOf } from "./event-trees.mjs";
@@ -30,12 +30,12 @@ export const LAYOUT = {
 
 const APPLICATION = { scope: "application" };
 const isTimeout = (row) => row.event === TIMEOUT_EVENT;
-const isFilter = (row) => !!eventNamed(row.event ?? "")?.filter;
+const isFilter = (row) => isFilterEvent(eventNamed(row.event ?? ""));
 /** A specifier with nothing chosen yet: `- | -`. */
 const emptyRow = () => ({ source: null, event: null, lock: true, limit: null });
 
 /** An event of the graph as a specifier of the dialog; Timeout is listed under the application (measured). */
-const rowOf = ({ event, source, lock, limit }) => ({ source: event === TIMEOUT_EVENT ? APPLICATION : source, event, lock: !!lock, limit: limit ?? null });
+const rowOf = ({ event, source, lock, limit }) => ({ source: event === TIMEOUT_EVENT ? APPLICATION : source, event, lock: !!lock || isFilterEvent(eventNamed(event)), limit: limit ?? null });
 const caseOf = (frame, index) => ({ de: index, rows: handledEvents(frame).length ? handledEvents(frame).map(rowOf) : [emptyRow()] });
 
 /**
@@ -58,7 +58,7 @@ const currentRow = (dialog) => currentCase(dialog).rows[dialog.row];
 /** The events of a case, as the graph keeps them. */
 const eventsOf = ({ rows }) => rows.filter((row) => row.event !== null).map((row) => ({
   ...(isTimeout(row) ? {} : { source: row.source }), event: row.event,
-  ...(row.lock && !isTimeout(row) && { lock: true }), ...(row.limit !== null && { limit: row.limit }),
+  ...(row.lock && !isTimeout(row) && !isFilter(row) && { lock: true }), ...(row.limit !== null && { limit: row.limit }),
 }));
 const caseTitles = (dialog) => caseNames(dialog.graph, dialog.cases.map((item) => ({ eventos: eventsOf(item) }))).map((name, index) => `[${index}] ${name}`);
 
@@ -217,9 +217,9 @@ export function apply(g, dialog) {
   return copied === undefined ? edited : withCopiedContents(edited, dialog.cat, dialog.nodo, copied, dialog.cases.length - 1);
 }
 
-/** What is inside case `from` copied into case `to`, but for its event data node, which each case has its own. */
+/** What is inside case `from` copied into case `to`, but for its event data and filter nodes, which each case has its own. */
 function withCopiedContents(g, cat, structure, from, to) {
-  const inside = g.nodos.filter((node) => node.dentro === structure && node.marco === from && node.tipo !== "event-data-node" && !node.panel).map((node) => node.id);
+  const inside = g.nodos.filter((node) => node.dentro === structure && node.marco === from && ![EVENT_DATA_NODE, EVENT_FILTER_NODE].includes(node.tipo) && !node.panel).map((node) => node.id);
   if (!inside.length) return g;
   const pasted = pasteFragment(g, copyFragment(g, inside), { scope: structure });
   const tops = new Set(pasted.ids);

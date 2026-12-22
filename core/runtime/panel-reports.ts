@@ -12,6 +12,8 @@ export interface PanelListeners {
   alSoltar?: (nodo: NodeId) => void;
   /** An event locked the panel until its case ends, or its last case ended (DT-146 §5). */
   onPanelLocked?: (locked: boolean) => void;
+  /** The operator asked to close the window, and the program let it. */
+  onMayClose?: () => void;
   alCambiarPanel?: (change: { nodo: NodeId; property: string; value: unknown }) => void;
 }
 
@@ -44,5 +46,5 @@ export function createPanelReports(compiled: CompiledModule, values: Record<Node
     if (entry.mecanica?.startsWith("latch") && !value) listeners.alSoltar?.(nodo);
     else listeners.alEscribirControl?.(nodo, shown);
   };
-  return (outbox) => readOutbox(outbox, entries, report, panelObjects as any, (change: any) => listeners.alCambiarPanel?.(change), (locked: boolean) => listeners.onPanelLocked?.(locked));
+  return (outbox) => readOutbox(outbox, entries, report, panelObjects as any, (change: any) => listeners.alCambiarPanel?.(change), (locked: boolean) => listeners.onPanelLocked?.(locked), () => listeners.onMayClose?.());
 }

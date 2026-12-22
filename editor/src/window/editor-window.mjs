@@ -56,6 +56,7 @@ import * as PO from "../front-panel/panel-operation.mjs";
 import * as MD from "./modal-dialog.mjs";
 import * as ES from "../../../core/model/event-structure.ts";
 import { createPanelLock } from "../front-panel/panel-lock.mjs";
+import { CLOSE_OPERATION, createCloseQuestion } from "../front-panel/close-question.mjs";
 import { createOperatorEvents, pointerPlace } from "../front-panel/operator-events.mjs";
 import * as GM from "../front-panel/graph-menus.mjs";
 import * as GS from "../front-panel/graph-state.mjs";
@@ -652,6 +653,8 @@ function modoRun(si, { reserved = false } = {}) {
   lockingControls = si ? ES.lockingControls(grafo()) : new Set();
   operatorEvents = createOperatorEvents(si ? ES.handledOperatorEvents(grafo()) : []);
   panelLock.end();
+  closeQuestion.end();
+  if (conPanel) window.solder?.asksBeforeClosing?.(si && ES.asksBeforeClosing(grafo()));
   if (si) {
     // Lo que estuviera a medias se deja: en modo Run no se edita.
     estado = { ...estado, paleta: null, abierta: null, menuBarra: null };
@@ -676,6 +679,18 @@ function mandarControles(g, retyped = null) {
 const panelLock = createPanelLock();
 /** The controls whose changes lock the panel in this Run. */
 let lockingControls = new Set();
+
+/** The window asked to close while the OVI runs (close-question.mjs); the main process closes it. */
+const closeQuestion = createCloseQuestion({
+  lock: panelLock,
+  ask() {
+    run?.raiseOperatorEvent(CLOSE_OPERATION);
+    return ES.handlesPanelClose(grafo());
+  },
+  close: () => window.solder?.mayClose(),
+});
+// The Run may have ended while the main process asked.
+window.solder?.onCloseAsked?.(() => (ejecutando ? closeQuestion.asked() : window.solder.mayClose()));
 
 /** The mouse and the keyboard as events of the Event Structures of this Run (operator-events.mjs). */
 let operatorEvents = createOperatorEvents();
@@ -764,6 +779,7 @@ function alMensaje(data) {
   if (data.debug) applyDebugEvent(data.debug);
   if (data.soltar) soltarLatch(data.soltar);
   if (data.bloqueado !== undefined) panelLock.said(data.bloqueado);
+  if (data.mayClose) closeQuestion.allowed();
   if (answersRun) askedByRun(data);
   for (const [nodo, valor] of Object.entries(data.controlesEscritos ?? {})) setControlFromRun(nodo, valor);
   if (data.fin) acabar(data);

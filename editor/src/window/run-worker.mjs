@@ -203,6 +203,7 @@ onmessage = async ({ data }) => {
     estadoPanel: data.estadoPanel,
     alCambiarPanel: notePanelChange,
     onPanelLocked: (bloqueado) => postMessage({ bloqueado }),
+    onMayClose: () => postMessage({ mayClose: true }),
     poolPorts: data.poolPorts,
     dialogs: windowDialogs,
   };

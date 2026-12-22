@@ -5,7 +5,7 @@
 // The wait is a queue's (queue-waits.ts): the runtime library (native/solder-library/src/event_run.rs) gives the next
 // event at once or registers the clump, which parks, and the event or its timeout wakes it once.
 
-import { EVENT_DATA_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, TIMEOUT_EVENT, VALUE_CHANGE_EVENT, dataRowPort, eventFrames, eventNamed, eventScope, eventSourceNode, eventTypeNumber, handledEvents, shownItems } from "../model/event-structure.ts";
+import { DISCARD_ITEM, EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, PANEL_CLOSE_QUESTION, TIMEOUT_EVENT, VALUE_CHANGE_EVENT, dataRowPort, eventFrames, eventNamed, eventScope, eventSourceNode, eventTypeNumber, handledEvents, isFilterEvent, locksPanel, shownItems } from "../model/event-structure.ts";
 import { OPERATOR_EVENT, operatorFieldType } from "../model/operator-events.ts";
 import { panelObjectType } from "../model/graph.ts";
 import { esCluster, inMemory } from "../model/types.ts";
@@ -52,7 +52,7 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
   const valueChanges = new Map<NodeId, number>();
 
   /** The event data node of case `frame` of `structure`, if it is shown. */
-  const dataNodeOf = (structure: NodeId, frame: number): DiagramNode | undefined => g.nodos.find((node) => node.tipo === EVENT_DATA_NODE && node.dentro === structure && node.marco === frame);
+  const dataNodeOf = (structure: NodeId, frame: number, tipo = EVENT_DATA_NODE): DiagramNode | undefined => g.nodos.find((node) => node.tipo === tipo && node.dentro === structure && node.marco === frame);
 
   function prepareEvents(): void {
     const structures = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE);
@@ -68,7 +68,7 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
           if (!origin) continue;
           const key = JSON.stringify([origin.event, origin.object?.id ?? origin.scope]);
           const { pending } = origins.get(key) ?? origins.set(key, { origin, pending: [] }).get(key)!;
-          pending.push({ structure: numberOf(structure.id), case: index, locks: !!event.lock, limit: event.limit ?? 0, asksReference });
+          pending.push({ structure: numberOf(structure.id), case: index, locks: locksPanel(event), limit: event.limit ?? 0, asksReference });
         }
       });
     }
@@ -77,6 +77,9 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
     const placed = [...origins.values()].map(({ origin, pending }) => ({ origin, pending, address: module.bufer(handlerTableBytes(pending.length), 4) }));
     for (const { origin, address } of placed) if (origin.event === VALUE_CHANGE_EVENT) valueChanges.set(origin.object!.id, address);
     for (const { origin, address, pending } of placed) writeHandlers(origin, address, pending);
+    // While an event locks the panel the window waits too, and closes after it: a question that nobody handles (measured).
+    const question = { event: PANEL_CLOSE_QUESTION, object: undefined, scope: "this-ovi" as const };
+    if (module.eventsLockPanel && !module.operatorEvents.some(({ event }) => event === PANEL_CLOSE_QUESTION)) writeHandlers(question, module.bufer(handlerTableBytes(0), 4), []);
   }
 
   /** What raises `event`; undefined for a Timeout, which nobody raises, and for a control that is gone. */
@@ -91,7 +94,7 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
   function writeHandlers({ event, object, scope }: EventOrigin, address: number, pending: PendingHandler[]): void {
     const locks = pending.some((handler) => handler.locks);
     if (event === VALUE_CHANGE_EVENT) registerChanging(object!, locks);
-    else module.operatorEvents.push({ event, scope, ...(object && { nodo: object.id }), kind: eventTypeNumber(eventNamed(event)!), handlers: address, ...(locks && { locksPanel: true as const }) });
+    else module.operatorEvents.push({ event, scope, ...(object && { nodo: object.id }), kind: eventTypeNumber(eventNamed(event)!), handlers: address, ...(isFilterEvent(eventNamed(event)) && { asks: true as const }), ...(locks && { locksPanel: true as const }) });
     // One refnum for all the cases that show it: it names the control, not the event.
     const reference = object && pending.some((handler) => handler.asksReference) ? ovi.registerControlReference(object.name) : 0;
     datosFijos.push(handlerTableData(address, pending.map(({ asksReference: _, ...handler }) => ({ ...handler, reference }))));
@@ -185,7 +188,17 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
   function emitCase(sid: NodeId, index: number, record: number, members: NodeId[], k: FunctionBody): void {
     const dataNode = dataNodeOf(sid, index);
     if (dataNode) emitDataNode(dataNode, record, k);
-    ovi.emitirCuerpo(members.filter((id) => nodeOf(id).marco === index && nodeOf(id).tipo !== EVENT_DATA_NODE), sid, k);
+    ovi.emitirCuerpo(members.filter((id) => nodeOf(id).marco === index && ![EVENT_DATA_NODE, EVENT_FILTER_NODE].includes(nodeOf(id).tipo)), sid, k);
+    const filterNode = dataNodeOf(sid, index, EVENT_FILTER_NODE);
+    if (filterNode) emitFilterNode(filterNode, sid, k);
+  }
+
+  /** What a case answers to its filter event, once its diagram has run. */
+  function emitFilterNode(node: DiagramNode, sid: NodeId, k: FunctionBody): void {
+    const context = ovi.contexto(node.id, k);
+    shownItems(node).forEach((item, row) => {
+      if (item === DISCARD_ITEM) k.cuerpo.push(ins("i32.const", numberOf(sid)), ...context.entrada(row), callRuntimeLibrary("event_discard"));
+    });
   }
 
   /** The wired rows of an event data node, each a value of its own read from the event's record. */

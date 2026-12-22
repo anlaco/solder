@@ -55,3 +55,9 @@ export const REPORTED_PROPERTIES: readonly { name: string; type: DataType }[] = 
 
 /** The property of a record of the outbox by its number: its name and the type of its value. */
 export const reportedProperty = (number: number) => REPORTED_PROPERTIES.find(({ name }) => PANEL_PROPERTIES[name] === number);
+
+// The word of the panel's lock (HEADER.panelLocks of scheduler-layout.ts, DT-146), which the viewers read too.
+/** The bits of `panelLocks` that say how many events hold the panel locked. */
+export const PANEL_LOCKS_HELD = 0x7fff;
+/** The one that says that the program let the window close, the last time its operator asked to. */
+export const PANEL_MAY_CLOSE = 0x8000;

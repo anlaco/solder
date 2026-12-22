@@ -3,7 +3,7 @@
 // of the block is a panel object's index, how many values follow and the values; the last ones, a property a Property
 // Node changed (DT-143).
 
-import { reportedProperty } from "../compiler/panel-layout.ts";
+import { PANEL_LOCKS_HELD, PANEL_MAY_CLOSE, reportedProperty } from "../compiler/panel-layout.ts";
 import { decodePath } from "../model/paths.ts";
 import { FlatReader } from "./flat-value-codec.mjs";
 
@@ -13,16 +13,20 @@ const WORD_TYPE = "i32";
  * Calls `onWrite(entry, value, index)` for each value of the outbox block `bytes`, in the order the module wrote them;
  * `entries` are the panel objects by their index in the block (the indicators, then the controls). The indices after
  * them are of `linkedObjects`, whose changed properties go to `onProperty({ nodo, property, value })`.
- * After them comes whether the panel is locked by an event (DT-146 §5), which goes to `onLocked(locked)`.
+ * After them comes whether the panel is locked by an event (DT-146 §5), which goes to `onLocked(locked)`, and with it, when the
+ * program lets the window close, `onMayClose()`.
  * @param {(change: { nodo: string, property: string, value: any }) => void} [onProperty]
  * @param {(locked: boolean) => void} [onLocked]
+ * @param {() => void} [onMayClose]
  */
-export function readOutbox(bytes, entries, onWrite, linkedObjects = [], onProperty = undefined, onLocked = undefined) {
+export function readOutbox(bytes, entries, onWrite, linkedObjects = [], onProperty = undefined, onLocked = undefined, onMayClose = undefined) {
   const reader = new FlatReader(bytes);
   while (!reader.done()) {
     const index = reader.value(WORD_TYPE);
     if (index === entries.length + linkedObjects.length) {
-      onLocked?.(reader.value(WORD_TYPE) !== 0);
+      const word = reader.value(WORD_TYPE);
+      onLocked?.((word & PANEL_LOCKS_HELD) !== 0);
+      if (word & PANEL_MAY_CLOSE) onMayClose?.();
       continue;
     }
     if (index >= entries.length) {

@@ -23,7 +23,7 @@ impl EventWaits for Recorder {
 const PLAIN: Handler = Handler { structure: 0, case: 1, locks: false, limit: 0, reference: 0 };
 
 fn change(new: u8) -> EventData {
-    EventData { kind: VALUE_CHANGE, source: 0, time: 0, old: vec![], new: vec![new] }
+    EventData { kind: VALUE_CHANGE, source: 0, time: 0, old: vec![], new: vec![new], filter: false }
 }
 fn waiter(clump: u32) -> EventWaiter {
     EventWaiter { clump, ticket: clump + 100, record: 0 }
@@ -32,7 +32,7 @@ fn raise(table: &mut EventTable, handlers: &[Handler], new: u8) {
     table.raise(handlers.iter().copied(), &change(new), &mut Recorder::default());
 }
 fn taken(table: &mut EventTable, structure: u32) -> Vec<u8> {
-    core::iter::from_fn(|| table.take(structure).inspect(|_| table.finish(structure))).map(|event| event.data.new[0]).collect()
+    core::iter::from_fn(|| table.take(structure).inspect(|_| table.finish(structure, &mut Recorder::default()))).map(|event| event.data.new[0]).collect()
 }
 
 #[test]
@@ -95,12 +95,12 @@ fn the_panel_is_locked_from_the_event_until_its_case_ends_in_every_structure() {
     assert_eq!(table.locks(), 2);
     table.take(0);
     assert_eq!(table.locks(), 2);
-    table.finish(0);
+    table.finish(0, &mut Recorder::default());
     assert_eq!(table.locks(), 1);
-    table.finish(0);
+    table.finish(0, &mut Recorder::default());
     assert_eq!(table.locks(), 1, "a case that held no lock gives none back");
     table.take(1);
-    table.finish(1);
+    table.finish(1, &mut Recorder::default());
     assert_eq!(table.locks(), 0);
 }
 
@@ -120,7 +120,7 @@ fn an_event_handed_to_a_waiter_holds_the_lock_until_its_case_ends() {
     table.wait(0, waiter(1));
     raise(&mut table, &[Handler { locks: true, ..PLAIN }], 1);
     assert_eq!(table.locks(), 1);
-    table.finish(0);
+    table.finish(0, &mut Recorder::default());
     assert_eq!(table.locks(), 0);
 }
 
@@ -134,4 +134,62 @@ fn a_lock_taken_and_given_back_between_two_looks_is_seen() {
     let after = table.lock_word();
     assert_eq!([before, held, after].map(|word| word & 0xffff), [0, 1, 0]);
     assert_ne!(before, after);
+}
+
+const PANEL_CLOSE_QUESTION: u32 = 48;
+const MAY_CLOSE: u32 = 1 << 15;
+const LOCKING: Handler = Handler { locks: true, ..PLAIN };
+
+fn ask(table: &mut EventTable, structures: &[u32]) {
+    let handlers = structures.iter().map(|&structure| Handler { structure, ..LOCKING });
+    table.ask(handlers, EventData { kind: PANEL_CLOSE_QUESTION, source: 0, time: 0, old: vec![], new: vec![], filter: true }, &mut Recorder::default());
+}
+/// `structure` runs its case, which answers `discards`; whether there was an event for it.
+fn answer(table: &mut EventTable, structure: u32, discards: bool) -> bool {
+    let asked = table.take(structure).is_some();
+    table.discard(structure, discards);
+    table.finish(structure, &mut Recorder::default());
+    asked
+}
+fn may_close(table: &EventTable) -> bool {
+    table.lock_word() & MAY_CLOSE != 0
+}
+
+#[test]
+fn a_question_goes_to_one_structure_after_another_and_the_first_that_discards_ends_it() {
+    let mut table = EventTable::default();
+    ask(&mut table, &[0, 1]);
+    assert!(!answer(&mut table, 1, false), "the second is not asked before the first answers");
+    assert!(answer(&mut table, 0, false));
+    assert_eq!((table.locks(), may_close(&table)), (1, false), "the panel does not open between the two");
+    assert!(answer(&mut table, 1, false));
+    assert_eq!((table.locks(), may_close(&table)), (0, true));
+
+    ask(&mut table, &[0, 1]);
+    assert!(!may_close(&table), "asked again, the last answer does not count");
+    assert!(answer(&mut table, 0, true));
+    assert!(!answer(&mut table, 1, false));
+    assert_eq!((table.locks(), may_close(&table)), (0, false));
+}
+
+#[test]
+fn a_question_nobody_handles_lets_the_window_close_and_is_told_each_time() {
+    let mut table = EventTable::default();
+    ask(&mut table, &[]);
+    let first = table.lock_word();
+    ask(&mut table, &[]);
+    assert!(may_close(&table));
+    assert_ne!(table.lock_word(), first);
+}
+
+#[test]
+fn a_question_handed_to_a_structure_that_waits_is_answered_by_its_case_and_by_no_other() {
+    let mut table = EventTable::default();
+    table.wait(0, waiter(1));
+    ask(&mut table, &[0]);
+    table.discard(1, true);
+    table.finish(1, &mut Recorder::default());
+    assert!(!may_close(&table));
+    table.finish(0, &mut Recorder::default());
+    assert!(may_close(&table));
 }

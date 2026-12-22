@@ -29331,9 +29331,8 @@
     {
       "id": "dialog.edit-events.event.panel-close-filter",
       "etiqueta": "Panel Close?",
-      "estado": "todo",
-      "labview": "Happens when the front panel's window is closed or changes size. The program may discard it before it happens.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Panel_Close?_always_locks_the_panel,_and_its_case_has_a_node_on_the_right_with_Discard?",
       "captura": "event-structure/look/b1-existing.png"
     },
     {

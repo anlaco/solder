@@ -15,6 +15,8 @@ import type { DataType } from "./types.ts";
 export const EVENT_STRUCTURE = "event-structure";
 export const EVENT_TIMEOUT_TERMINAL = "event-timeout";
 export const EVENT_DATA_NODE = "event-data-node";
+/** Where a case that handles filter events answers them: its rows are inputs. */
+export const EVENT_FILTER_NODE = "event-filter-node";
 
 /**
  * The items of the data node's Type, in the order LabVIEW's own enumeration has them (measured, U32 there): an event's
@@ -45,12 +47,16 @@ export interface EventDefinition {
   operator?: true;
   /** The names of its Mods. */
   mods?: readonly string[];
-  /** A filter event: the program may discard it before it happens. */
-  filter?: true;
+  /** A filter event: the program may discard it before it happens. Its case has an event filter node, with these rows. */
+  filterItems?: readonly string[];
 }
 
 export const TIMEOUT_EVENT = "timeout";
 export const VALUE_CHANGE_EVENT = "value-change";
+/** The operator asks to close the window, which waits for the answer. */
+export const PANEL_CLOSE_QUESTION = "panel-close?";
+/** The row of an event filter node that says whether the event is discarded. */
+export const DISCARD_ITEM = "Discard?";
 
 /** The rows every event carries. */
 export const COMMON_ITEMS: readonly string[] = Object.freeze(["Source", "Type", "Time"]);
@@ -73,11 +79,18 @@ export const EVENTS: readonly EventDefinition[] = Object.freeze([
   operatorEvent("key-down", "Key Down", ON_CONTROLS_AND_OVI, KEY_ITEMS, MODS.key),
   operatorEvent("key-repeat", "Key Repeat", ON_CONTROLS_AND_OVI, KEY_ITEMS, MODS.key),
   operatorEvent("key-up", "Key Up", ON_CONTROLS_AND_OVI, ["CtlRef", "ScanCode", "Mods", "PlatMods"], MODS.key),
+  { name: PANEL_CLOSE_QUESTION, label: "Panel Close?", scopes: ["this-ovi"], items: [], filterItems: [DISCARD_ITEM] },
 ]);
 
 const EVENTS_BY_NAME = new Map(EVENTS.map((event) => [event.name, event]));
 
 export const eventNamed = (name: string): EventDefinition | undefined => EVENTS_BY_NAME.get(name);
+
+/** Whether an event is a filter event. */
+export const isFilterEvent = (event: EventDefinition | undefined): boolean => event?.filterItems !== undefined;
+
+/** Whether an event locks the panel until its case ends: a filter event always does (measured). */
+export const locksPanel = (event: HandledEvent): boolean => !!event.lock || isFilterEvent(eventNamed(event.event));
 
 /** The number an event's Type carries. */
 export const eventTypeNumber = (event: EventDefinition): number => EVENT_TYPE_ITEMS.indexOf(event.label);
@@ -99,19 +112,30 @@ export function eventScope(source: EventSource | undefined): EventScope {
 
 /** The ids of the controls whose changes lock the panel until their case ends. */
 export function lockingControls(g: Graph): Set<NodeId> {
-  const events = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE).flatMap(eventFrames).flatMap(handledEvents).filter((event) => event.lock && event.event === VALUE_CHANGE_EVENT);
+  const events = handledIn(g).filter((event) => event.lock && event.event === VALUE_CHANGE_EVENT);
   return new Set(events.flatMap((event) => eventSourceNode(g, event)?.id ?? []));
 }
 
 /** The events of the mouse and the keyboard some structure of `g` handles, as a viewer that runs it has to know them. */
 export function handledOperatorEvents(g: Graph): { event: string; scope: EventScope; nodo?: NodeId; locksPanel?: true }[] {
-  const events = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE).flatMap(eventFrames).flatMap(handledEvents).filter(({ event }) => eventNamed(event)?.operator);
+  const events = handledIn(g).filter(({ event }) => eventNamed(event)?.operator);
   const locking = new Set(events.filter((event) => event.lock).map(eventKey));
   return [...new Map(events.map((event) => [eventKey(event), event])).values()].map((event) => {
     const nodo = eventSourceNode(g, event)?.id;
     return { event: event.event, scope: eventScope(event.source), ...(nodo !== undefined && { nodo }), ...(locking.has(eventKey(event)) && { locksPanel: true as const }) };
   });
 }
+
+const handledIn = (g: Graph): HandledEvent[] => g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE).flatMap(eventFrames).flatMap(handledEvents);
+
+/**
+ * Whether the window of `g` has to ask its Run before it closes: some case handles Panel Close?, or some event locks the
+ * panel, and then the window waits too (measured).
+ */
+export const asksBeforeClosing = (g: Graph): boolean => handledIn(g).some(locksPanel);
+
+/** Whether some case of `g` handles Panel Close?, and so answers for the window. */
+export const handlesPanelClose = (g: Graph): boolean => handledIn(g).some(({ event }) => event === PANEL_CLOSE_QUESTION);
 
 /** What makes two events the same: their name and their source. */
 export const eventKey = ({ event, source }: HandledEvent): string => JSON.stringify([event, source ?? null]);
@@ -153,7 +177,7 @@ export function caseNames(g: Graph, frames: Frame[]): string[] {
   });
 }
 
-/** The frame an event data node is in: its structure's, or undefined when it is not in an Event Structure's. */
+/** The frame an event data node or an event filter node is in: its structure's, or undefined when it is not in an Event Structure's. */
 export function frameOfDataNode(g: Graph, node: DiagramNode): Frame | undefined {
   const structure = g.nodos.find((candidate) => candidate.id === node.dentro);
   return structure?.tipo === EVENT_STRUCTURE && node.marco !== undefined ? eventFrames(structure)[node.marco] : undefined;
@@ -175,8 +199,14 @@ export function offeredItems(frame: Frame | undefined): string[] {
   return [...COMMON_ITEMS, ...first.items.filter((item) => rest.every((definition) => definition!.items.includes(item)) && areAlike(item))];
 }
 
-/** The rows an event data node shows: the ones of its configuration. */
-export const shownItems = (node: DiagramNode): string[] => ((node.config?.items ?? [...COMMON_ITEMS]) as string[]);
+/** The rows an event data node or an event filter node shows: the ones of its configuration. */
+export const shownItems = (node: DiagramNode): string[] => ((node.config?.items ?? (node.tipo === EVENT_FILTER_NODE ? [DISCARD_ITEM] : [...COMMON_ITEMS])) as string[]);
+
+/** The rows the event filter node of `frame` can show: what every event it handles lets the program answer; none in a case of notify events. */
+export function offeredFilterItems(frame: Frame | undefined): string[] {
+  const [first, ...rest] = handledEvents(frame).map(({ event }) => eventNamed(event)?.filterItems ?? []);
+  return (first ?? []).filter((item) => rest.every((items) => items.includes(item)));
+}
 
 const VALUE_ITEMS = new Set(["OldVal", "NewVal"]);
 /** Source, Type and Time are U32 in LabVIEW (measured); Type is an enumeration, which Solder's enums hold in a U16. */
@@ -188,6 +218,9 @@ export const dataRowPort = (row: number): string => `row-${row}`;
 /** The outputs of an event data node, one a row. `V` is the value of the control its events come from (eventValueType). */
 export const eventDataPorts = (node: DiagramNode): PortWithoutDirection[] =>
   shownItems(node).map((item, row) => ({ name: dataRowPort(row), label: item, type: VALUE_ITEMS.has(item) ? { var: "V" } : item === "CtlRef" ? { var: "R" } : item === "Mods" ? { var: "M" } : TYPE_OF_ITEM[item] ?? operatorFieldType(item) ?? { var: "V" } }));
+
+/** The inputs of an event filter node, one a row; one left unwired does not discard the event (measured). */
+export const eventFilterPorts = (node: DiagramNode): PortWithoutDirection[] => shownItems(node).map((item, row) => ({ name: dataRowPort(row), label: item, type: "boolean", default: 0 }));
 
 /**
  * The one type OldVal and NewVal have in the frame of `node`: its controls', when all hold the same; undefined otherwise,
@@ -236,7 +269,10 @@ export interface EventProblem {
 export function eventStructureProblems(g: Graph): EventProblem[] {
   const structures = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE);
   const problems = structures.flatMap((structure) => structureProblems(g, structure));
-  for (const node of g.nodos) if (node.tipo === EVENT_DATA_NODE && !frameOfDataNode(g, node)) problems.push({ node: node.id, text: "Event Data Node: it is not in a case of an Event Structure." });
+  for (const node of g.nodos) {
+    if (node.tipo === EVENT_DATA_NODE && !frameOfDataNode(g, node)) problems.push({ node: node.id, text: "Event Data Node: it is not in a case of an Event Structure." });
+    if (node.tipo === EVENT_FILTER_NODE && !offeredFilterItems(frameOfDataNode(g, node)).length) problems.push({ node: node.id, text: "Event Filter Node: it is not in a case that handles filter events." });
+  }
   return problems;
 }
 
@@ -264,7 +300,7 @@ function structureProblems(g: Graph, structure: DiagramNode): EventProblem[] {
       else caseOf.set(key, index);
     });
     const known = definitions.filter((definition) => definition !== undefined);
-    if (known.some((definition) => definition.filter) && known.some((definition) => !definition.filter)) problems.push(`case [${index}] handles a filter event together with one that is not.`);
+    if (known.some(isFilterEvent) && !known.every(isFilterEvent)) problems.push(`case [${index}] handles a filter event together with one that is not.`);
   });
   // Measured: a structure needs no Timeout case, unless something is wired to its terminal.
   if (!caseOf.has(eventKey({ event: TIMEOUT_EVENT })) && isTimeoutWired(g, structure)) problems.push("its Event Timeout terminal is wired, and no case handles Timeout.");

@@ -5,12 +5,15 @@
 // Not measured, and decided here: the colours of the rows' texts, which are their types' (seen by eye), and how the
 // width of a row's text becomes whole pixels.
 
-import { EVENT_DATA_NODE, EVENT_STRUCTURE, caseNames, eventFrames, dataRowPort, offeredItems, frameOfDataNode, shownItems } from "../../../core/model/event-structure.ts";
+import { EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, caseNames, eventFrames, dataRowPort, offeredFilterItems, offeredItems, frameOfDataNode, shownItems } from "../../../core/model/event-structure.ts";
 import { aspecto } from "../../../core/model/types.ts";
 import { escapeText } from "./control-references.mjs";
 
 export const isEventStructure = (node) => node?.tipo === EVENT_STRUCTURE;
 export const isEventDataNode = (node) => node?.tipo === EVENT_DATA_NODE;
+export const isEventFilterNode = (node) => node?.tipo === EVENT_FILTER_NODE;
+/** The two nodes that hang from a case's inner line: what its events carry, and what it answers. */
+export const isEventNode = (node) => isEventDataNode(node) || isEventFilterNode(node);
 
 /** The frame: 1 px black, 7 of diagonal stripes and 1 black. */
 export const FRAME_WIDTH = 9;
@@ -92,20 +95,46 @@ export function dataNodeTerminals(node, box) {
   });
 }
 
+// ——— The event filter node: the same, mirrored on the right inner line (measured) ———
+
+/** Its box: `x` in the graph is its right edge, so that it stays on the line whatever its text measures. */
+export function filterNodeBox(node, measure) {
+  const { ancho, alto } = dataNodeSize(node, measure);
+  return { x: node.x - ancho, y: node.y, ancho, alto };
+}
+
+/** One input a row, on the left edge. */
+export function filterNodeTerminals(node, box) {
+  return shownItems(node).map((item, row) => {
+    const top = box.y + row * ROW_HEIGHT;
+    const wire = { x: box.x, y: top + ROW_HEIGHT / 2 };
+    return { puerto: dataRowPort(row), etiqueta: item, dir: "in", ...wire, zona: { x: box.x, y: top, ancho: box.ancho - GRIP_WIDTH, alto: ROW_HEIGHT }, centro: wire };
+  });
+}
+
+export function filterNodeBody(node, box, graph) {
+  const offered = offeredFilterItems(frameOfDataNode(graph, node));
+  return eventNodeBody(shownItems(node).map((item) => ({ item, type: offered.includes(item) ? "boolean" : undefined })), box, { gripAtRight: true });
+}
+
 export const dataNodeHandle = (box) => ({ x: box.ancho / 2 - HANDLE_SIZE / 2, y: box.alto - HANDLE_SIZE / 2 });
 
 /** The picture of the node: `types` are the resolved types of the diagram, which colour each row. */
 export function dataNodeBody(node, box, types, graph) {
-  const [width, height] = [box.ancho, box.alto];
   const offered = offeredItems(frameOfDataNode(graph, node));
-  const rows = shownItems(node).map((item, row) => {
-    const type = offered.includes(item) ? types?.salidas.get(`${node.id}.${dataRowPort(row)}`) : undefined;
+  return eventNodeBody(shownItems(node).map((item, row) => ({ item, type: offered.includes(item) ? types?.salidas.get(`${node.id}.${dataRowPort(row)}`) : undefined })), box, { gripAtRight: false });
+}
+
+/** The rows `{ item, type }` with their grip at one side. */
+function eventNodeBody(shown, { ancho: width, alto: height }, { gripAtRight }) {
+  const [gripLeft, rowLeft] = gripAtRight ? [width - GRIP_WIDTH, 0] : [0, GRIP_WIDTH];
+  const rows = shown.map(({ item, type }, row) => {
     const top = row * ROW_HEIGHT;
-    return `<path d="${pixels(GRIP_WIDTH, top, width - GRIP_WIDTH)}" fill="${NODE_LINE}"/><text class="local-variable-text" x="${TEXT_LEFT}" y="${top + TEXT_BASELINE}" fill="${type === undefined ? NO_TYPE_COLOR : aspecto(type).color}">${escapeText(item)}</text>`;
+    return `<path d="${pixels(rowLeft, top, width - GRIP_WIDTH)}" fill="${NODE_LINE}"/><text class="local-variable-text" x="${rowLeft + TEXT_LEFT - GRIP_WIDTH}" y="${top + TEXT_BASELINE}" fill="${type === undefined ? NO_TYPE_COLOR : aspecto(type).color}">${escapeText(item)}</text>`;
   }).join("");
   // The grip: black at both sides and a darker bar in the middle, 2 px short of its ends (measured).
   const bar = (x, y, wide, tall, fill) => `<rect x="${x}" y="${y}" width="${wide}" height="${tall}" fill="${fill}"/>`;
-  const grip = bar(0, 0, GRIP_WIDTH, height, LINE) + bar(1, 1, GRIP_WIDTH - 2, height - 2, GRIP.light) + bar(3, 2, 3, height - 4, GRIP.dark);
+  const grip = bar(gripLeft, 0, GRIP_WIDTH, height, LINE) + bar(gripLeft + 1, 1, GRIP_WIDTH - 2, height - 2, GRIP.light) + bar(gripLeft + 3, 2, 3, height - 4, GRIP.dark);
   const outline = `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="none" stroke="${NODE_LINE}"/>`;
   return `<svg class="formato event-data-node" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges"><rect width="${width}" height="${height}" fill="${PAPER}"/>${rows}${outline}${grip}</svg>`;
 }
