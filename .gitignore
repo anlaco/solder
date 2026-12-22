@@ -47,3 +47,6 @@ books/
 native/solder-io-node/memory-bridge/
 # The add-ons' compiled libraries, built into their resource/ folders by scripts/build-native.mjs (DT-087 §8).
 addons/*/*/resource/
+
+# The programs of the built applications, by scripts/build-application-programs.mjs (DT-145)
+application/programs/

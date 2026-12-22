@@ -20,7 +20,8 @@ const MODULE: &str = "application.wasm";
 struct Manifest {
     format: u32,
     host_contract: u32,
-    /// The SHA-256 of every other file of the folder that the builder wrote, by its path in it.
+    /// The SHA-256 of the application's own files, by their path in the folder. Solder's programs are not among them: they
+    /// may be replaced by newer ones (DT-145 §5), and the manifest only says which it was built with.
     files: BTreeMap<String, String>,
     start: Start,
 }

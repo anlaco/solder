@@ -1,6 +1,6 @@
 // The files of a built application that are its own (DT-145 §6): its module, its panel's document and the manifest that
-// says what is in the folder and what the Run starts from, read by native/solder-runtime/src/application.rs. The programs
-// and the page, which are the same for every application, are put beside them by whoever writes the folder.
+// says what is in the folder and what the Run starts from, read by native/solder-runtime/src/application.rs. The page, the
+// libraries and the programs come from whoever builds it, and the manifest says them too.
 
 import { createHash } from "node:crypto";
 
@@ -19,6 +19,7 @@ import type { StartWord } from "../../core/runtime/run-start.ts";
 
 /** The version of the folder's form: `FORMAT` in application.rs. */
 const FORMAT = 1;
+export const MANIFEST = "application.json";
 
 /** Files by their path in the folder. */
 export type ApplicationFiles = Map<string, Uint8Array>;
@@ -57,22 +58,40 @@ function manifestStart(compiled: CompiledModule, graph: Graph) {
   };
 }
 
-/** The manifest of a folder whose other files are `files`. */
-export function manifestOf(files: ApplicationFiles, { start }: { start: ReturnType<typeof manifestStart> }): Uint8Array {
+/** The SHA-256 of each file, by its name and in the names' order, so that the same application gives the same manifest. */
+function hashesOf(files: ApplicationFiles): Record<string, string> {
   const hashes = [...files].map(([name, bytes]) => [name, createHash("sha256").update(bytes).digest("hex")]);
-  return text({ format: FORMAT, hostContract: HOST_CONTRACT_VERSION, files: Object.fromEntries(hashes.sort(([one], [other]) => (one < other ? -1 : 1))), start });
+  return Object.fromEntries(hashes.sort(([one], [other]) => (one < other ? -1 : 1)));
+}
+
+/** What an application is built with besides its OVI. */
+export interface ApplicationParts {
+  /** The page and the libraries: the program that runs the application checks them, as its own files. */
+  shared?: ApplicationFiles;
+  /**
+   * Solder's programs, as they were when it was built. They are only written down, not checked: an old application is
+   * patched by replacing its programs (DT-145 §5).
+   */
+  programs?: ApplicationFiles;
+  /** The version of Solder that builds it. */
+  solder?: string;
+  /** The libraries the system has to have. */
+  systemLibraries?: string[];
 }
 
 /**
- * The files of the application of `source`, with those of `shared` (the programs and the page) counted in its manifest;
- * or the errors that keep the OVI from compiling.
+ * The files of the application of `source`, `parts.shared` among them, with its manifest; or the errors that keep the OVI
+ * from compiling.
  */
-export function applicationFiles({ graph, catalog, oviName, title }: ApplicationSource, shared: ApplicationFiles = new Map()): { files: ApplicationFiles } | { errors: CompileError[] } {
+export function applicationFiles({ graph, catalog, oviName, title }: ApplicationSource, { shared = new Map(), programs = new Map(), solder, systemLibraries = [] }: ApplicationParts = {}): { files: ApplicationFiles } | { errors: CompileError[] } {
   const compiled = compilar(withoutDebugging(graph), catalog, { name: oviName });
   if ("errores" in compiled) return { errors: compiled.errores };
   const files: ApplicationFiles = new Map(shared);
   files.set("application.wasm", compiled.bytes);
   files.set("panel/panel.json", text(panelDocument({ graph, catalog, compiled, title })));
-  files.set("application.json", manifestOf(files, { start: manifestStart(compiled, graph) }));
+  files.set(MANIFEST, text({
+    format: FORMAT, hostContract: HOST_CONTRACT_VERSION, title, solder, systemLibraries: [...systemLibraries].sort(),
+    files: hashesOf(files), programs: hashesOf(programs), start: manifestStart(compiled, graph),
+  }));
   return { files };
 }

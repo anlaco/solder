@@ -8463,7 +8463,8 @@ macOS, signing with a certificate of ours, dynamic loading of OVIs.
    the Run work, and the window in Rust is still to be compiled ("The screen", below).*
 5. The libraries' process. *Done on Linux 2026-12-22 ("The libraries' process", below); its Windows code is written and
    neither compiled nor tried until step 8.*
-6. `solder build`, and a check that a folder already delivered runs with its engine replaced.
+6. `solder build`, and a check that a folder already delivered runs with its engine replaced. *Done on Linux 2026-12-22
+   ("`solder build`", below), with a screen that has no window until step 4's is compiled there.*
 7. The editor on the Rust host with wasmtime. *Moved after the first version (2026-12-22, §8); in its place, the editor tried
    by hand before anything is released: opening, editing, running, debugging, charts and dialogs, since the panel's code
    was moved for step 4.*
@@ -8603,6 +8604,30 @@ As first built, a call took 41–52 µs. Two things brought it down: each end lo
 sleeps, and the pool of I/O threads no longer wakes a sleeping thread for a job that one already awake will take (that
 thread called through another connection, whose end was asleep). The second also took 2–3 µs off the calls made in the process.
 
+### `solder build` (2026-12-22)
+
+`node cli/solder.mjs build file.ovi` (`application/build`) writes the folder, by default `builds/<name>` beside the OVI, in
+under a second and 19 MB without the screen's program. `--output`, `--name`, `--panel-style` and `--programs` change where it goes, what
+it is called, how its panel looks (as a release of Solder by default) and where Solder's programs are.
+
+- **Solder's programs are built apart**, once for each system (`scripts/build-application-programs.mjs`, into
+  `application/programs/<system>`, never committed), with `components.json`: the name, version and license of every
+  component of each. They carry no path of the computer that built them. The program that runs the application takes its name.
+- **The libraries.** One named by a path, and one of an add-on, is copied to `libraries/`, and in the application the node names the file
+  alone. One the system has is only listed (`systemLibraries`), and one that is not there stops the build. With no Call Library Function
+  Node in any OVI, the library host and the memory bridge are left out. Not brought: a library whose path is wired on the
+  diagram, which the build says, and the libraries that a library of the user's needs, which **it does not say**.
+- **What is checked at opening is the application's own** (`files`: module, panel, libraries). Solder's programs are only
+  written down (`programs`), since an old application is patched by replacing them (§5).
+- **A newer program runs an old application only if it answers the same host contract**: any other is refused. So a
+  patch for delivered applications keeps their contract, or the program learns to answer both. A folder built with
+  contract 7 is kept in `test/fixtures/applications`, and the test that runs it fails the day today's programs no longer do.
+- **Building again** replaces the files the last build wrote, by its manifest, and leaves the rest; a folder with other
+  files and no application is not touched.
+
+**Left:** the default folder, the name and the version as LabVIEW's build specification has them (step 9); shipping the programs with
+Solder's own installer, whose editor has no `build` yet; saying which libraries a brought one needs.
+
 ### How it is verified
 
 | Statement | Mechanism | Status |
@@ -8611,7 +8636,8 @@ thread called through another connection, whose end was asleep). The second also
 | The Run goes on when the screen dies, and the new screen shows the whole state | `test/application/run-application.test.mjs`, with a screen that has no window | Holds on Linux (2026-12-22); tried on Windows |
 | A library that faults is error 1097 and the Run goes on | `native/solder-library-host/tests/host.rs` and an application whose library writes nowhere (`test/application/run-application.test.mjs`) | Holds on Linux (2026-12-22) |
 | No text becomes HTML in the application's panel | hostile texts in a string and a label, drawn whole and by parts (`test/application/application-panel.test.mjs`) | Holds for those (2026-12-22); the other objects not tried |
-| A folder built with an old engine runs after its engine is replaced | a kept folder, its engine replaced | Not built |
+| A folder built with an old engine runs after its engine is replaced | a kept folder run on today's programs, and one whose program is replaced (`test/application/build-application.test.mjs`) | Holds on Linux for contract 7 (2026-12-22) |
+| An application runs away from where it was built, its libraries with it | the folder moved and the first library deleted (the same file) | Holds on Linux (2026-12-22) |
 | A diagram compiles to code in proportion to its nodes, debugging allowed | `test/core/stackless.test.mjs` (fails with a local for each stop) | Holds (2026-12-22) |
 | A diagram compiled as an application gives what the editor's does | the random diagrams of `compiler-properties.test.mjs`, compiled without debugging | Holds; 2000 diagrams on 2026-12-22 |
 | A clump gives the same in either version, and changing between them at its stops | the debugged diagrams of `compiler-properties.test.mjs` (fail with the hook's mark taken out) | Holds (2026-12-22) |

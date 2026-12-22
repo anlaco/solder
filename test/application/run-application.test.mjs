@@ -2,28 +2,18 @@
 // writes and a screen with no window (fake-screen.mjs), which dies, asks, answers and closes when each test says.
 
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
 
 import { applicationFiles } from "../../application/build/application-files.ts";
 import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
 import { ERROR } from "../../core/model/types.ts";
-import { CAT, RAIZ, buildOVI } from "../helpers.mjs";
+import { CAT, buildOVI } from "../helpers.mjs";
+import { LIBRARY_HOST, WINDOWS, buildPrograms, compileLibrary, counting, did, folders, putFakeScreen, removeFolders, run, setScript } from "./application-harness.mjs";
 
-const WINDOWS = process.platform === "win32"; // the fake screen is a script, which Windows does not start as a program
-const PROGRAM = path.join(RAIZ, "target/debug/solder-run");
-const LIBRARY_HOST = path.join(RAIZ, "target/debug/solder-library-host");
-const FAKE_SCREEN = fileURLToPath(new URL("./fake-screen.mjs", import.meta.url));
-const folders = mkdtempSync(path.join(os.tmpdir(), "solder-applications-"));
-
-before(() => {
-  if (!WINDOWS) assert.equal(spawnSync("cargo", ["build", "-q", "-p", "solder-runtime", "-p", "solder-library-host"], { stdio: "inherit", cwd: RAIZ }).status, 0, "solder-run builds");
-});
-after(() => rmSync(folders, { recursive: true, force: true }));
+before(buildPrograms);
+after(removeFolders);
 
 /** Writes the application of `vi` with a screen that does what `script` says; its folder. */
 function application(vi, script) {
@@ -34,65 +24,15 @@ function application(vi, script) {
     mkdirSync(path.dirname(path.join(folder, name)), { recursive: true });
     writeFileSync(path.join(folder, name), bytes);
   }
-  writeFileSync(path.join(folder, "fake-screen.json"), JSON.stringify(script));
-  const screen = path.join(folder, "solder-screen");
-  writeFileSync(screen, `#!${process.execPath}\nimport(${JSON.stringify(FAKE_SCREEN)}).then(({ runFakeScreen }) => runFakeScreen(process.argv[2]));\n`);
-  chmodSync(screen, 0o755);
+  setScript(folder, script);
+  putFakeScreen(folder);
   copyFileSync(LIBRARY_HOST, path.join(folder, "solder-library-host"));
   return folder;
-}
-
-/** Runs the application of `folder` to its end: its exit code, what it said and what its screens saw. */
-function run(folder) {
-  return new Promise((resolve) => {
-    const process_ = spawn(PROGRAM, [folder], { stdio: ["ignore", "ignore", "pipe"] });
-    let said = "";
-    process_.stderr.on("data", (data) => (said += data));
-    process_.on("exit", (code) => {
-      let log = [];
-      try {
-        log = readFileSync(path.join(folder, "fake-screen.log"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
-      } catch {
-        // No screen was opened.
-      }
-      resolve({ code, said, log });
-    });
-  });
-}
-
-/** A loop of 2 ms that counts, shows the control `number` and charts its turns, until `stop` is TRUE. */
-const counting = () =>
-  buildOVI(CAT, (b) => {
-    b.loop("loop", "while-loop");
-    b.node("stop", "bool-control", undefined, "loop");
-    b.wire("stop.result", "loop:stop.stop");
-    b.node("ms", "const", { value: 2, type: "u32" }, "loop");
-    b.node("wait", "wait-ms", undefined, "loop");
-    b.wire("ms.result", "wait.ms");
-    b.node("turns", "indicator", { type: "i32" }, "loop");
-    b.wire("loop:i.i", "turns.value");
-    b.node("chart", "waveform-chart", { historyLength: 1024 }, "loop");
-    b.wire("loop:i.i", "chart.value");
-    b.node("number", "control", { type: "number", value: 1.5 }, "loop");
-    b.node("shown", "indicator", { type: "number" }, "loop");
-    b.wire("number.result", "shown.value");
-  });
-
-/** Compiles `source`, Rust, as the library `name`, in the folder where an application brings its own. */
-function bringLibrary(folder, name, source) {
-  const libraries = path.join(folder, "libraries");
-  mkdirSync(libraries);
-  const file = path.join(folders, `${name}.rs`);
-  writeFileSync(file, source);
-  const compiled = spawnSync("rustc", ["--edition", "2024", "--crate-type", "cdylib", "--crate-name", name, file, "-o", path.join(libraries, `lib${name}.so`)], { stdio: "inherit" });
-  assert.equal(compiled.status, 0, `${name} compiles`);
 }
 
 /** A node that calls `functionName`, which takes nothing and returns an I32, of the application's library `brought`. */
 const callsBrought = (b, name, functionName, owner) =>
   b.node(name, "call-library", { ...defaultCallLibraryConfig(), library: "brought.*", function: functionName, "calling-convention": "c", thread: "any", "return-type": { type: "numeric", "data-type": "i32" }, parameters: [] }, owner);
-
-const did = (log, what) => log.filter((entry) => JSON.stringify(entry.did) === JSON.stringify(what));
 
 test("a screen that dies is opened again with the whole panel, and the Run went on meanwhile", { skip: WINDOWS }, async () => {
   const vi = counting();
@@ -197,7 +137,7 @@ test("a library that faults is error 1097 at its node, and the Run goes on with 
   const [libraryProcess, fault] = [vi.id["library-process"], vi.id.fault];
   const STOP = { write: { [stop]: true } };
   const folder = application(vi, { lives: [{ steps: [{ when: { [turns]: 400 }, do: STOP }, { when: "ended", do: "close" }] }] });
-  bringLibrary(folder, "brought", `
+  compileLibrary(path.join(folder, "libraries"), "brought", `
     #[unsafe(no_mangle)] pub extern "C" fn process_number() -> i32 { std::process::id() as i32 }
     #[unsafe(no_mangle)] pub extern "C" fn write_nowhere() -> i32 { unsafe { std::ptr::write_volatile(std::ptr::without_provenance_mut::<i32>(8), 1) }; 0 }
   `);
