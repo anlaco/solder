@@ -380,8 +380,8 @@ before the rest of this order:**
    **The mouse's and the keyboard's events too**, on a control, the pane and the OVI, measured first and tried by hand in the editor.
    **Panel Close? too**, the first filter event, in the editor and in a built application, tried by hand in both; the lock, the mouse
    and the keyboard were tried in a built application's window as well.
-   **Next, in this order:** the producer/consumer in Solder and in LabVIEW; and, when contract 8 is released, its folder in
-   `test/fixtures/applications`.*
+   **The milestone too:** `examples/burst-bench`, a producer/consumer with events, gives the same in Solder and in LabVIEW for Linux.
+   **Stage A is done. Left:** when contract 8 is released, its folder in `test/fixtures/applications`; next in the phase, Variant.*
    **After the App Builder's first version, not to be forgotten** (the developer, 2026-12-22): **the editor runs its OVIs on
    the Rust host with wasmtime** ([DT-145](05-decisions.md#dt-145) §8, its step 7). Needs first: the debugger's imports
    answered in Rust (stops, steps, Highlight Execution, probes: the first half of item 6), and an OVI's state kept between

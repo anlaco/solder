@@ -15,6 +15,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   Coords, Button, VKey…), the Edit Events dialog, the panel's lock and the limit of instances, in the editor and in a built application.
   With **Panel Close?** the program decides whether its window closes: a case that gives TRUE to Discard? keeps it open.
   The other events (menus, dragging, resizing) are greyed. Value (Signaling) now raises its event.
+- A new example, `examples/burst-bench`: a producer/consumer with events, a queue and Panel Close?, the same in Solder and in LabVIEW.
 - While an OVI runs, typing in a control the value it already had counts as a change, and clicking a latched Boolean that the diagram has
   not read yet takes it back to FALSE, both as in LabVIEW.
 - The `.ovi` and `.octl` go to version 15, for the Event Structure: older files open as they were, and an older Solder does not

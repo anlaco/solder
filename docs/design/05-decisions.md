@@ -8931,7 +8931,7 @@ Measured in `labview-captures/reports/2026-12-22-event-structure-panel-close.md`
 | A hostile viewer cannot fill the memory, nor write outside | the malformed blocks of `panel-inbox.test.mjs` with the new form, and a flood | Malformed blocks: `panel-inbox.test.mjs`; a flood, in the JavaScript host only |
 | The mouse and the keyboard as LabVIEW tells them | the measured sequences and the table of keys | `operator-events.test.mjs`; that they keep their order with the values, `event-structure.test.mjs`; by hand in the editor (2026-12-22) |
 | A structure among random diagrams gives what the reference gives | a placement in `random-diagrams.mjs`, with operations fired by the test | Three placements, with Value (Signaling) as the event; 2000 diagrams on 2026-12-22 |
-| Producer/consumer with events | the same program in Solder and in LabVIEW | Not built |
+| Producer/consumer with events | the same program in Solder and in LabVIEW | `examples/burst-bench`: the same log and chart as LabVIEW for Linux (`burst-bench.test.mjs`); by hand in the editor and in a built application (2026-12-22) |
 
 ### Decisions taken
 
