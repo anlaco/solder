@@ -111,8 +111,8 @@ test("a click on an element's label selects the label only; on the cluster's emp
   const onFrame = P.pulsar(p, CTX, object(clusterId(p)), { x: 251, y: 300 });
   assert.deepEqual(onFrame.seleccion, [clusterId(p)], "the frame selects the cluster");
   assert.equal(P.hoverCursor(p, { tipo: "interior", id: clusterId(p) }, { x: 330, y: 330 }), null);
-  const page = readFileSync(new URL("../../editor/src/window/editor-window.mjs", import.meta.url), "utf8");
-  assert.match(page, /el\.closest\("\.sd-cluster-interior"\);\n {2}if \(interior\) return \{ tipo: "interior"/);
+  const operation = readFileSync(new URL("../../editor/src/front-panel/panel-operation.mjs", import.meta.url), "utf8");
+  assert.match(operation, /el\.closest\("\.sd-cluster-interior"\);\n {2}if \(interior\) return \{ tipo: "interior"/);
   assert.match(readFileSync(new URL("../../editor/src/styles.css", import.meta.url), "utf8"), /\.lienzo-front-panel \.sd-cluster-interior \{ cursor: var\(--cursor-cruz/, "the cross of the free panel over the interior");
 });
 

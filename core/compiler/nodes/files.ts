@@ -2,6 +2,7 @@
 // steps between requests to the host (DT-125; core/runtime/file-requests.mjs answers them through the same I/O as
 // VISA), and the spreadsheet functions on strings (DT-067 §9). Each file function's outputs get places of their own.
 
+import { FILE_DIALOG_CODES } from "../../model/file-dialog-codes.ts";
 import { ERROR, NUMERICOS, PATH, dimensionsOf, representacion } from "../../model/types.ts";
 import { i32Const, ins } from "../instructions.ts";
 import { callRuntimeLibrary } from "../runtime-functions.ts";
@@ -130,6 +131,3 @@ export function fileInput(node: NodeEmission, index: number): Instruction[] {
   const wired = node.cableada(index);
   return [...(wired ? node.entrada(index) : [i32Const(0)]), i32Const(node.logicalTIn(index) === PATH ? 1 : 0), i32Const(wired ? 1 : 0)];
 }
-
-/** How File Dialog's configuration travels to its import: each setting by its index here. */
-export const FILE_DIALOG_CODES = Object.freeze({ selection: ["file", "folder", "file-or-folder"], existence: ["existing", "new", "new-or-existing"] });

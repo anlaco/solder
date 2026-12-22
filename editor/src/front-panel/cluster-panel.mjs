@@ -8,7 +8,7 @@
 // Pure functions over the graph. The drawing is cluster-view.mjs; the press, drag and release are front-panel.mjs.
 
 import { hasElements, setClusterElements } from "../../../core/model/user-cluster.ts";
-import { typeDefinitionLink } from "../../../core/model/type-definition.ts";
+import { typeDefinitionLink } from "../../../core/model/type-definition-link.ts";
 import { BOOLEANOS } from "../common/glyphs.mjs";
 import { flipArrayKind } from "../common/array-typing.mjs";
 

@@ -321,7 +321,7 @@ function isInMoveBand(box, point) {
 }
 
 /** Whether a press in the node's value box types in it: numeric controls with an incrementer, and string controls. */
-const typesInValueBox = (n) => (CONTROLES[n?.tipo]?.incrementador || n?.tipo === "str-control" || n?.tipo === "visa-control" || n?.tipo === "daq-name-control" || n?.tipo === "path-control") && !esEnum(n?.config?.type) && !isPanelRing(n);
+export const typesInValueBox = (n) => (CONTROLES[n?.tipo]?.incrementador || n?.tipo === "str-control" || n?.tipo === "visa-control" || n?.tipo === "daq-name-control" || n?.tipo === "path-control") && !esEnum(n?.config?.type) && !isPanelRing(n);
 
 /**
  * The edit-mode pointer over a panel object, as LabVIEW's automatic tool shows it

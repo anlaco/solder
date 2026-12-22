@@ -3,7 +3,7 @@
 
 import { RING_STYLES, holdsValue, ringItems } from "../../../core/model/ring.ts";
 import { allowsUndefined, isPanelRing, ringValue } from "../common/ring-editing.mjs";
-import { dropDownListHtml } from "../block-diagram/diagram-view.mjs";
+import { dropDownListHtml } from "../common/drop-down-list.mjs";
 
 /**
  * The box of a ring without its arrows: a Text Ring is 50 × 25 and a Menu Ring 115 × 21 (measured). A Text Ring

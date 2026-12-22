@@ -11,8 +11,7 @@
 import { dimensionsOf, esArray, flattenArrayValue, nestArrayValue } from "../model/types.ts";
 import { elementValueIn, isNamedCluster } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
-import { arrayElement, isByReference } from "../compiler/memory-ops.ts";
-import { clusterLayout, wasmTypeOf } from "../compiler/wasm-types.ts";
+import { arrayElement, clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
 import { fromWasm, toWasm } from "./wasm-values.mjs";
 
 const SIZE_BYTES = 4;

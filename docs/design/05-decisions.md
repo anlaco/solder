@@ -8433,7 +8433,11 @@ Rust: the one that runs the module on wasmtime, the screen, and the one that loa
    Proposed on the way and withdrawn: a question at closing, a notice after a failure and an automatic log of the test.
 8. **The editor runs its OVIs on the same Rust host when its engine is wasmtime**, and on the JavaScript host when it is
    V8: what is tried in the editor is what is delivered, for the desktop as for the web. The same end-to-end programs run
-   on both, value by value ([DT-126](#dt-126) §9). It is done before the App Builder is released.
+   on both, value by value ([DT-126](#dt-126) §9). *Amended 2026-12-22 by the developer ("Lo dejamos para después pero apúntalo
+   para que no se nos pase"):* it is done **after the App Builder's first version**, not before. The Rust host has no debugger,
+   which the editor needs and an application does not, and writing it days before the 31st would change the editor
+   at the worst moment. Until then the editor runs on the JavaScript host on both engines, and what keeps the two hosts
+   alike is the pass of `npm test` on the Rust one.
 9. **The builder**: `solder build` from the command line, and the *Application (EXE)* build specification in the project,
    measured in LabVIEW first, with only the pages it needs and the others greyed (DT-035).
 
@@ -8447,16 +8451,19 @@ macOS, signing with a certificate of ours, dynamic loading of OVIs.
    It is the least measured part, and may change §4. *Done 2026-12-22: §4 stands ("The trial of the window", below).*
 3. The Rust host drives a Run with no window. *Done 2026-12-22, started from Node: "The Rust host", below. The executable
    that starts it by itself comes with step 4, whose screen it talks to.*
-4. The screen in its own process, with controls and dialogs.
+4. The screen in its own process, with controls and dialogs. *2026-12-22: built, and whole on Windows; on Ubuntu the page and
+   the Run work, and the window in Rust is still to be compiled ("The screen", below).*
 5. The libraries' process.
 6. `solder build`, and a check that a folder already delivered runs with its engine replaced.
-7. The editor on the Rust host with wasmtime.
+7. The editor on the Rust host with wasmtime. *Moved after the first version (2026-12-22, §8); in its place, the editor tried
+   by hand before anything is released: opening, editing, running, debugging, charts and dialogs, since the panel's code
+   was moved for step 4.*
 8. Windows, whole.
 9. The build specification in the project.
 10. Each process killed in mid-Run, and 72 hours running.
 
 **The date** (estimated on 2026-12-22, after steps 1 and 2): steps 3 to 6 by the 26th, an application built and running on
-Ubuntu; 7 and 8 by the 28th; 9 by the 30th, while the 72 hours of step 10, which must start on the 28th, run. It fits
+Ubuntu; 8 by the 28th (7 moved after the first version); 9 by the 30th, while the 72 hours of step 10, which must start on the 28th, run. It fits
 before the 31st with no margin. What says so early is step 3: if the Rust host is not done by the 24th, step 9 goes to
 January, and the developer is told that day.
 
@@ -8529,14 +8536,44 @@ takes about 1 % of one processor.
 Found on the way and fixed, on both hosts: a control the last Run had left disabled refused the value the next Run
 started with, and kept the old one.
 
+### The screen (2026-12-22)
+
+- **The Run starts the screen and holds its pipes** (`native/solder-runtime`, `native/solder-screen`, the messages in
+  `native/solder-link`): nobody else can be at the other end, and there is no name, port or key. A message is its length,
+  its kind and its body; an unknown kind is skipped. The version is said first, and another one is refused.
+- **The Run starts when the first screen has loaded**, which says the system's decimal separator, and goes on without one.
+  A screen that dies is opened again: the module hands it the whole panel (`panel_outbox(whole)`, every control, indicator
+  and property, and what each chart's history holds) and it is asked again what the user had not answered.
+- **The window's process only carries bytes.** The page asks `/link/next`, says `/link/send` and asks for the system's
+  file dialogs at `/link/dialog`; the rest are the files of the `panel` folder. It runs no code in the page, and the web
+  engine's developer tools cannot be opened, not even by its environment variable.
+- **The page is the editor's own drawing and operating** (`application/panel`), files with their types deleted: 1.3 MB,
+  nothing of the compiler or the diagram. For that, what a value's bytes mean was parted from the compiler
+  (`core/compiler/value-layout.ts`, `panel-layout.ts`), and a running panel's operation from the editor's window
+  (`editor/src/front-panel/panel-operation.mjs`). The diagram is not delivered.
+- **The folder** is `application.json` (what is in it, with each file's SHA-256, and what the Run starts from),
+  `application.wasm`, `panel/`, and the programs (`application/build`). A damaged file or another form is refused, saying which.
+
+Tried in the Windows 11 virtual machine with no Node or Electron in the application: 105 objects and a live chart; a number
+typed, a Boolean pressed; the web engine's page killed and the Run going on; the system's file dialog cancelled and the error
+dialog after it; the window closed, with no process left. 13 MB of programs; 41 MB of memory for both, the web engine's
+processes apart.
+
+Found on the way and fixed, in the editor too: a press within 4 px of the edge of a running control's box selected the
+control, as while editing, instead of typing in it.
+
+**Left:** the window in Rust on Linux; the browse button of a path control and a graph's menu in an application; what
+LabVIEW's applications show around the panel and do when the OVI ends (unmeasured: here the panel stays with its last
+values); a screen that hangs without dying; a message for a computer with no web engine.
+
 ### How it is verified
 
 | Statement | Mechanism | Status |
 |---|---|---|
 | The Rust host gives what the JavaScript host gives | the core's and the end-to-end tests on both (`npm test`), and `test/core/rust-host.test.mjs` | Holds on Linux (2026-12-22) |
-| The Run goes on when the screen dies, and the new screen shows the whole state | a test that kills it in mid-Run | Not built |
+| The Run goes on when the screen dies, and the new screen shows the whole state | `test/application/run-application.test.mjs`, with a screen that has no window | Holds on Linux (2026-12-22); tried on Windows |
 | A library that faults is error 1097 and the Run goes on | a test with a library that faults | Not built |
-| No text becomes HTML in the application's panel | hostile texts in every control and indicator, and a check of the panel's sources | Not built |
+| No text becomes HTML in the application's panel | hostile texts in a string and a label, drawn whole and by parts (`test/application/application-panel.test.mjs`) | Holds for those (2026-12-22); the other objects not tried |
 | A folder built with an old engine runs after its engine is replaced | a kept folder, its engine replaced | Not built |
 | A diagram compiles to code in proportion to its nodes, debugging allowed | `test/core/stackless.test.mjs` (fails with a local for each stop) | Holds (2026-12-22) |
 | A clump gives the same in either version, and changing between them at its stops | the debugged diagrams of `compiler-properties.test.mjs` (fail with the hook's mark taken out) | Holds (2026-12-22) |

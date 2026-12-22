@@ -13,6 +13,7 @@ import { commentTable, fromTable, putComments, takeComments } from "./file-comme
 import { elementFromFile, elementToFile, ErrorOvi, VERSION } from "./ovi-format.ts";
 import { fileJsonText, parseFileJson } from "./file-json.ts";
 import { validateOrThrow } from "./schema-errors.ts";
+import { typeDefinitionLink } from "./type-definition-link.ts";
 import validateOctl from "./schema/octl.ts";
 import type { Catalog } from "./catalog-shapes.ts";
 import type { CommentTable, JsonObject } from "./file-comments.ts";
@@ -63,9 +64,6 @@ export function kindOfText(text: string): TypeDefinitionKind | null {
 
 /** The kinds an object can follow: a plain custom control is copied when placed, not followed (DT-096 §2). */
 const FOLLOWED_KINDS = new Set<string>(["type-def", "strict-type-def"]);
-
-/** The link of an object that follows a type definition, `{ path, strict }`, or null. */
-export const typeDefinitionLink = (node: DiagramNode | ClusterElement | undefined): TypedefLink | null => node?.config?.typedef ?? null;
 
 /** The link an object takes when it is made from an `.octl` of `kind` stored at `path`; null for a plain control. */
 export const linkFor = (path: string, kind: string): TypedefLink | null => (FOLLOWED_KINDS.has(kind) ? { path, strict: kind === "strict-type-def" } : null);

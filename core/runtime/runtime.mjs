@@ -253,7 +253,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // panel skips values; a chart reports every write its history still holds (panel-reports.ts).
   const readPanel = createPanelReports(compilado, valores, escritos, opciones);
   const walkPanel = () => {
-    ex.panel_outbox();
+    ex.panel_outbox(ONLY_CHANGES);
     const outbox = access.handleBytes(compilado.panelOutbox.cell);
     if (outbox.length) readPanel(outbox);
   };
@@ -408,6 +408,8 @@ function runsOnRustHost(engine, { runHost = globalThis.process?.env?.SOLDER_RUN_
 /** The thread that answers from outside the Run: with one thread, the same one that runs the clumps. */
 const COORDINATOR_THREAD = 0;
 const ONE_THREAD = 1;
+/** What `panel_outbox` gathers: what changed, not the whole panel. */
+const ONLY_CHANGES = 0;
 const NOT_BLOCKING = 0;
 
 /**

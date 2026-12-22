@@ -37,7 +37,8 @@ const DRIVE_PATTERN = /^([A-Za-z]):(.*)$/s;
 
 /** The rules of the host: "windows" or "posix" (Linux and macOS). */
 export function hostPathRules(): PathRules {
-  const platform = typeof process !== "undefined" && process.platform ? process.platform : globalThis.navigator?.platform ?? "";
+  const { process, navigator } = globalThis as { process?: { platform?: string }; navigator?: { platform?: string } };
+  const platform = process?.platform || navigator?.platform || "";
   return /^win/i.test(platform) ? "windows" : "posix";
 }
 

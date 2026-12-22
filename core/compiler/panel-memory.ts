@@ -20,9 +20,6 @@ export const PANEL_RECORD = {
   value: READ_WRITE_LOCK_BYTES + 16, // 8-aligned, for a scalar of 8 bytes
 };
 
-/** The chart history buffer: Chart History Length... shows 1024 by default (labview-captures/graphs/50-chart-history-length-dialog.png). */
-export const DEFAULT_CHART_HISTORY = 1024;
-
 const SCALAR_BYTES = 8;
 const HANDLE_BYTES = 4;
 

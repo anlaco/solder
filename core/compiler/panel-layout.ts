@@ -1,0 +1,55 @@
+// Where the panel's state is in the module's memory and which properties of it a viewer is told of (DT-143), apart from the
+// code that moves them (panel-state.ts): a host and the screen of a built application read by this.
+
+import type { DataType } from "../model/types.ts";
+
+/** The panel's block: native/solder-library/src/panel_state.rs reads the same offsets. */
+export const PANEL_STATE = {
+  lock: 0,
+  panelOpen: 4, // whether a window shows the panel, which Key Focus asks
+  keyFocus: 8, // the address of the object that has the key focus, 0 for none
+  referenceCount: 12,
+  references: 16, // address of the table of the objects the control references name: a refnum is its index + 1
+};
+export const PANEL_STATE_BYTES = 20;
+
+/** An object's block. */
+export const PANEL_OBJECT = {
+  record: 0, // the address of its record (panel-memory.ts)
+  flags: 4,
+  valueStorage: 8,
+  changed: 12, // the properties written since the last walk, one bit each (PANEL_PROPERTIES)
+  visible: 16,
+  label: 20, // a string's cell
+  left: 24, top: 28,
+  width: 32, height: 36,
+};
+export const PANEL_OBJECT_BYTES = 40;
+
+/** The properties of a panel object, numbered as panel_property_node.rs `Property` reads them. */
+export const PANEL_PROPERTIES: Readonly<Record<string, number>> = Object.freeze({
+  "Value": 0,
+  "Value (Signaling)": 0, // Value plus an event, once events exist (DT-072 §6)
+  "Visible": 1,
+  "Disabled": 2,
+  "Key Focus": 3,
+  "Label:Text": 4,
+  "Position": 5,
+  "Bounds": 6,
+  "Has Caption": 7,
+  "Caption:Text": 8,
+});
+
+const POSITION_TYPE: DataType = { cluster: [{ name: "Left", type: "i32" }, { name: "Top", type: "i32" }] };
+
+/** The properties a viewer is told of, with the type of each one's value in the outbox. */
+export const REPORTED_PROPERTIES: readonly { name: string; type: DataType }[] = [
+  { name: "Visible", type: "boolean" },
+  { name: "Disabled", type: "i32" },
+  { name: "Key Focus", type: "boolean" },
+  { name: "Label:Text", type: "string" },
+  { name: "Position", type: POSITION_TYPE },
+];
+
+/** The property of a record of the outbox by its number: its name and the type of its value. */
+export const reportedProperty = (number: number) => REPORTED_PROPERTIES.find(({ name }) => PANEL_PROPERTIES[name] === number);

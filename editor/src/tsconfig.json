@@ -5,5 +5,5 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "types": []
   },
-  "include": ["**/*.ts", "../../test/fixtures/typescript/window/**/*.ts"]
+  "include": ["**/*.ts", "../../application/panel/**/*.ts", "../../test/fixtures/typescript/window/**/*.ts"]
 }

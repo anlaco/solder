@@ -52,6 +52,7 @@ import { clipboardPacket, clipboardText } from "../../../core/model/constant-val
 import * as H from "../block-diagram/undo-history.mjs";
 import { cargarInventario, esHueco, shortcutBlocked, ultimo } from "../common/labview-inventory.mjs";
 import { addressFromText } from "../common/array-grid.mjs";
+import * as PO from "../front-panel/panel-operation.mjs";
 import * as MD from "./modal-dialog.mjs";
 import * as GM from "../front-panel/graph-menus.mjs";
 import * as GS from "../front-panel/graph-state.mjs";
@@ -72,7 +73,8 @@ import { followsAutomatically } from "../../../core/model/type-definition-follow
 import { FOLLOW } from "../common/type-definition-publishing.mjs";
 import { applyMenuVariant, createApplyTracker } from "./control-editor-apply.mjs";
 import { createFollower, disconnectQuestion, fileNameOfDefinition, withAutoUpdateToggled, withoutTypeDefinition } from "./type-definition-instances.mjs";
-import { KIND_TITLES, TYPE_DEFINITION_KINDS, isControlPath, linkFor, typeDefinitionLink, typeDefinitionText } from "../../../core/model/type-definition.ts";
+import { KIND_TITLES, TYPE_DEFINITION_KINDS, isControlPath, linkFor, typeDefinitionText } from "../../../core/model/type-definition.ts";
+import { typeDefinitionLink } from "../../../core/model/type-definition-link.ts";
 import * as SN from "../block-diagram/subovi-nodes.mjs";
 import * as PolymorphicNodes from "../block-diagram/polymorphic-nodes.mjs";
 import * as ExpressNodes from "../block-diagram/express-nodes.mjs";
@@ -1551,7 +1553,7 @@ const PART_MENUS = { legend: "context.plot-legend", "plot-swatch": "context.plot
 /** The right-click menu of a graph while the OVI runs (88, 89); nothing else on the panel has one yet. */
 function runModeMenu(ev) {
   if (!conPanel) return;
-  const sobre = objetivoPanel(ev.target);
+  const sobre = PO.panelTarget(ev.target);
   const node = sobre?.tipo === "objeto" && !sobre.parte && pan.g.nodos.find((candidate) => candidate.id === sobre.id);
   if (node && GS.isGraph(node)) cambiarPanel(ED.abrirMenu(pan, GM.runMenuRoot(node), node.id, ev.clientX, ev.clientY));
 }
@@ -2065,45 +2067,8 @@ function objetivo(el) {
   return { tipo: "fondo" };
 }
 
-/** Qué hay bajo el ratón en el panel: una etiqueta, un objeto o el fondo. Fuera del lienzo, nada. */
 /** What `objetivoPanel` calls the parts of a panel object, where its right-click menu opens. */
 const PANEL_OBJECT_TARGETS = new Set(["objeto", "casilla", "paso", "elem", "campo", "asa-array"]);
-
-// The parts of a panel object are found by their data attributes, which every panel style keeps (DT-058).
-function objetivoPanel(el) {
-  if (!el?.closest(".lienzo")) return null;
-  const objectOf = (part) => part.closest(".objeto-panel").dataset.nodo;
-  const etiqueta = el.closest(".etiqueta");
-  if (etiqueta) return { tipo: "etiqueta", id: etiqueta.dataset.etiqueta };
-  const campo = el.closest("[data-campo]");
-  if (campo) return { tipo: "campo", id: objectOf(campo), campo: campo.dataset.campo };
-  const freeLabelHandle = el.closest("[data-asa-libre]");
-  if (freeLabelHandle) return { tipo: "asa-libre", id: freeLabelHandle.dataset.nodo, lado: freeLabelHandle.dataset.asaLibre };
-  const controlHandle = el.closest("[data-asa-control]");
-  if (controlHandle) return { tipo: "asa-control", id: controlHandle.dataset.nodo, lado: controlHandle.dataset.asaControl };
-  const clusterHandle = el.closest("[data-asa-cluster]");
-  if (clusterHandle) return { tipo: "asa-cluster", id: clusterHandle.dataset.nodo, lado: clusterHandle.dataset.asaCluster };
-  const asaArray = el.closest("[data-asa-array]");
-  if (asaArray) return { tipo: "asa-array", id: objectOf(asaArray), lado: asaArray.dataset.lado };
-  const elem = el.closest("[data-k]");
-  if (elem) return { tipo: "elem", id: objectOf(elem), k: addressFromText(elem.dataset.k) };
-  const flecha = el.closest("[data-paso]");
-  if (flecha) return { tipo: "paso", id: objectOf(flecha), paso: Number(flecha.dataset.paso), eje: flecha.closest("[data-eje]")?.dataset.eje };
-  const casilla = el.closest("[data-casilla]");
-  if (casilla) return { tipo: "casilla", id: casilla.dataset.casilla };
-  // The legend of a graph and the swatch of a plot are parts of it, with menus of their own.
-  const parte = el.closest("[data-parte]");
-  if (parte) return { tipo: "objeto", id: objectOf(parte), parte: parte.dataset.parte };
-  // A row of the list of a ring's items, open in operate mode (a row that is not built carries no item).
-  const ringRow = el.closest(".item-ring");
-  if (ringRow) return { tipo: "fila-ring", id: ringRow.dataset.nodo, k: ringRow.dataset.ringItem === undefined ? undefined : Number(ringRow.dataset.ringItem) };
-  // A cluster's empty interior answers as the free panel does, apart from the cluster's own frame (DT-106, measured Q1-Q2).
-  const interior = el.closest(".sd-cluster-interior");
-  if (interior) return { tipo: "interior", id: interior.closest(".objeto-panel").dataset.nodo };
-  const o = el.closest(".objeto-panel");
-  if (o) return { tipo: "objeto", id: o.dataset.nodo };
-  return { tipo: "fondo" };
-}
 
 /** The wire under the pointer: see `ED.wireForMenu`. */
 const cableBajoElRaton = (sobreElRaton) => ED.wireForMenu(dia.g, sobreElRaton);
@@ -2296,45 +2261,17 @@ let pulsado = null;
 
 function pulsarEnRun(ev) {
   if (!conPanel) return;
-  const sobre = objetivoPanel(ev.target);
-  if (!sobre) {
-    if (pan.edicion) cambiarPanel(P.confirmar(pan));
-    return;
-  }
-  ev.preventDefault();
-  // The list of a ring's items is open: a row picks its item, a press anywhere else closes it (DT-091).
-  if (pan.lista) return cambiarPanel(P.pressRingList(pan, sobre));
-  // A control a Property Node disabled cannot be operated (DT-072 §6, measured for Disabled 1 and 2).
-  if (!PP.isOperable(pan.runProps, sobre.id)) return;
-  const n = pan.g.nodos.find((k) => k.id === sobre.id);
-  // A press on a ring control's box opens the list of its items (the arrows step as for any numeric).
-  if (P.opensRingList(pan, sobre)) return cambiarPanel(P.openRingList(pan, sobre.id));
-  if ((sobre.tipo === "casilla" || sobre.tipo === "paso") && (n?.tipo === "control" || n?.tipo === "str-control" || n?.tipo === "visa-control" || n?.tipo === "daq-name-control" || n?.tipo === "path-control")) return cambiarPanel(P.pulsar(pan, ctx, sobre, punto(ev), false));
-  // Un array se acciona como parado: se escribe en sus elementos y su índice se mueve (también el de un indicador).
-  if ((sobre.tipo === "elem" && n?.tipo === "arr-control") || (sobre.tipo === "paso" && (n?.tipo === "arr-control" || n?.tipo === "arr-indicator"))) return cambiarPanel(P.pulsar(pan, ctx, sobre, punto(ev), false));
-  // Un control de error se acciona como parado: el status alterna y code y source se escriben.
-  if (sobre.tipo === "campo" && n?.tipo === "cluster-control") return cambiarPanel(P.pulsar(pan, ctx, sobre, punto(ev), false));
-  if (sobre.tipo !== "objeto" || n?.tipo !== "bool-control") return;
-  pulsado = { id: n.id, antes: !!CV.currentValue(n) };
-  accionar(n, "pulsar");
+  const target = PO.panelTarget(ev.target);
+  if (target) ev.preventDefault();
+  const { panel, pressed } = PO.pressWhileRunning(pan, ctx, target, punto(ev));
+  pulsado = pressed;
+  cambiarPanel(panel);
 }
 
 function soltarEnRun() {
-  const p = pulsado;
+  const pressed = pulsado;
   pulsado = null;
-  const n = p && pan.g.nodos.find((k) => k.id === p.id);
-  if (n) accionar(n, "soltar", p.antes);
-}
-
-function accionar(n, cuando, antes) {
-  const accion = n.config?.mechanical ?? P.estiloDe(n.tipo, n.config)?.mecanica ?? "switch-when-pressed";
-  const [modo, , momento] = accion.split("-"); // switch|latch, when|until, pressed|released
-  const v = !!CV.currentValue(n);
-  let nuevo = v;
-  if (momento === "pressed" && cuando === "pulsar") nuevo = modo === "latch" ? true : !v;
-  else if (accion.includes("when-released") && cuando === "soltar") nuevo = modo === "latch" ? true : !v;
-  else if (accion.includes("until-released")) nuevo = cuando === "pulsar" ? !v : antes;
-  if (nuevo !== v) cambiarPanel({ ...pan, g: CV.setCurrentValue(pan.g, n.id, nuevo) });
+  cambiarPanel(PO.releaseWhileRunning(pan, pressed));
 }
 
 /** Is the panel object an element of a user's cluster? It has no terminal, so no cell of the connector pane. */
@@ -2355,14 +2292,14 @@ function showPanelCursor() {
     return;
   }
   const under = document.elementFromPoint(lastPointer.clientX, lastPointer.clientY);
-  lastPanelCursor = ejecutando ? null : P.hoverCursor(pan, objetivoPanel(under), punto(lastPointer));
+  lastPanelCursor = ejecutando ? null : P.hoverCursor(pan, PO.panelTarget(under), punto(lastPointer));
   if (lastPanelCursor) canvas.dataset.cursor = lastPanelCursor;
   else delete canvas.dataset.cursor;
 }
 
 /** Pulsar en el panel: como en el diagrama, un doble clic en una etiqueta escribe en ella. */
 function pulsarPanel(ev) {
-  const sobre = objetivoPanel(ev.target);
+  const sobre = PO.panelTarget(ev.target);
   if (!sobre) {
     // Fuera del lienzo: Enter Text, o cualquier otro sitio, confirma lo que se escribe.
     if (pan.edicion) return cambiarPanel(P.confirmar(pan));
@@ -2638,7 +2575,7 @@ addEventListener("mouseup", (ev) => {
   if (estado.menuBarra?.id === HIGHLIGHT_BUTTON_ID) return finishSpeedMenu(ev);
   if (estado.menuBarra?.id === CONTROL_TYPE_BUTTON_ID) return finishControlTypeMenu(ev);
   if (pulsado) return soltarEnRun();
-  if (conPanel && pan.accion) return cambiarPanel(P.soltar(pan, ctx, objetivoPanel(document.elementFromPoint(ev.clientX, ev.clientY)), punto(ev)));
+  if (conPanel && pan.accion) return cambiarPanel(P.soltar(pan, ctx, PO.panelTarget(document.elementFromPoint(ev.clientX, ev.clientY)), punto(ev)));
   if (!conDiagrama || !dia.accion) return;
   cambiarDiagrama(ED.soltar(dia, ctx, objetivoEn(ev.clientX, ev.clientY), punto(ev)));
 });
@@ -2726,7 +2663,7 @@ addEventListener("contextmenu", (ev) => {
   // (its box, arrows, elements or fields too). A numeric indicator has no captured menu yet: nothing opens.
   if (conPanel) {
     if (pan.edicion) cambiarPanel(P.confirmar(pan));
-    const sobrePanel = objetivoPanel(ev.target);
+    const sobrePanel = PO.panelTarget(ev.target);
     if (PANEL_OBJECT_TARGETS.has(sobrePanel?.tipo)) {
       const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem");
       if (raizPanel) {
@@ -2788,21 +2725,21 @@ addEventListener("keydown", (ev) => {
     const typed = { reorder: CR.typeInField(reorderOfWindow(), ev.key) };
     return conPanel ? cambiarPanel({ ...pan, ...typed }) : cambiarDiagrama({ ...dia, ...typed });
   }
-  // Ctrl+Intro confirma lo escrito en el source de un control de error (labview-captures/errores/35.png).
-  if (conPanel && pan.edicion?.campo === "source" && ctrl && ev.key === "Enter") {
-    ev.preventDefault();
-    return cambiarPanel(P.confirmar(pan));
-  }
   // Numpad Enter and Ctrl+Enter end the editing of a label, owned or free, where Enter starts another line (measured,
   // DT-085, labview-captures/reports/2026-11-15-label-enter.md).
   if (Et.endsLabelEdit(ev) && (conDiagrama ? dia.edicion?.etiqueta : conPanel && pan.edicion?.etiqueta)) {
     ev.preventDefault();
     return conDiagrama ? cambiarDiagrama(ED.confirmar(dia, ctx)) : cambiarPanel(P.confirmar(pan));
   }
-  // Ctrl+A while a text is being typed selects all of it (LabVIEW: click in the box, then Ctrl+A).
-  if (ctrl && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "a" && (conDiagrama ? dia.edicion : conPanel && pan.edicion)) {
+  const typedInPanel = conPanel && PO.typeInPanel(pan, ev);
+  if (typedInPanel) {
     ev.preventDefault();
-    return conDiagrama ? cambiarDiagrama(ED.seleccionarTodoTexto(dia)) : cambiarPanel(P.seleccionarTodoTexto(pan));
+    return cambiarPanel(typedInPanel);
+  }
+  // Ctrl+A while a text is being typed selects all of it (LabVIEW: click in the box, then Ctrl+A).
+  if (ctrl && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "a" && conDiagrama && dia.edicion) {
+    ev.preventDefault();
+    return cambiarDiagrama(ED.seleccionarTodoTexto(dia));
   }
   // LabVIEW's Ctrl shortcuts that run a menu command (shortcuts.mjs).
   if (ctrl && !ev.shiftKey && !ev.altKey) {
@@ -2829,11 +2766,6 @@ addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !dia.edicion.etiqueta && !dia.edicion.cadena) return cambiarDiagrama(ED.confirmar(dia, ctx));
     if (ev.key === "Escape") return cambiarDiagrama(ED.escape(dia));
     return cambiarDiagrama(ED.teclear(dia, ev.key));
-  }
-  if (conPanel && pan.edicion && !ctrl) {
-    ev.preventDefault();
-    if (ev.key === "Escape") return cambiarPanel(P.escape(pan));
-    return cambiarPanel(P.teclear(pan, ev.key));
   }
   // En modo Run no se edita: ni borrar, ni mover con las flechas, ni deshacer.
   if (ejecutando) return;

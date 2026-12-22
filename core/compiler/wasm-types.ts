@@ -1,37 +1,15 @@
 // How Solder's types are held in WebAssembly (DT-039, DT-042): the value type of each, the layout of a cluster in
 // linear memory, and the instructions that convert a value from one numeric type to another, as LabVIEW's coercion dot.
 
-import { NUMERICOS, esArray, esCluster, esEntero, esNumerico, representacion } from "../model/types.ts";
+import { NUMERICOS, esArray, esEntero, esNumerico, representacion } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { NOT_A_NUMBER_TO_INFINITY } from "./runtime-functions.ts";
+import { wasmTypeOf } from "./value-layout.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
-/** A field of a cluster laid out in memory: its offset, name and type. The names are read by the runtime. */
-export interface LaidOutField {
-  off: number;
-  nombre: string;
-  tipo: DataType;
-}
-
-/** A cluster laid out in memory: its size, 8-aligned, and its fields. */
-export interface ClusterLayout {
-  tam: number;
-  campos: LaidOutField[];
-}
-
-/** The WebAssembly value type a Solder type travels as, or null for one that has none. */
-export function wasmTypeOf(type: DataType | undefined): ValueType | null {
-  if (type === "boolean") return "i32";
-  // A string travels as its handle, the address of its cell in the data space; a cluster or an array, as the address
-  // of its block (DT-042).
-  if (type === "string" || esCluster(type) || esArray(type)) return "i32";
-  if (!esNumerico(type)) return null;
-  const representation = representacion(type);
-  if (representation === "number") return "f64";
-  if (representation === "sgl") return "f32";
-  return NUMERICOS[representation].bits === 64 ? "i64" : "i32";
-}
+export { clusterLayout, wasmTypeOf } from "./value-layout.ts";
+export type { ClusterLayout, LaidOutField } from "./value-layout.ts";
 
 /**
  * The WebAssembly value type of a type that must have one: what a local, a cell or a stack slot holding it is. A type
@@ -64,27 +42,6 @@ const numericInfo = (type: DataType | undefined) => (esNumerico(type) ? NUMERICO
 export const isSigned = (type: DataType | undefined): boolean => numericInfo(type)?.signo ?? true;
 export const bitWidth = (type: DataType | undefined): number => numericInfo(type)?.bits ?? 32;
 export const isFloat = (type: DataType | undefined): boolean => esNumerico(type) && !esEntero(type);
-
-const CLUSTER_ALIGNMENT = 8;
-const alignUp = (offset: number, alignment: number): number => (offset + alignment - 1) & ~(alignment - 1);
-
-/**
- * A cluster's layout in memory, as LabVIEW's (DT-042 §3): its fields in order, each scalar inside, aligned to its
- * size; a string as the cell of its handle; a cluster inside another, inline and aligned to 8. `tam` (its size) is
- * aligned to 8. The field names (`tam`, `campos`, `off`, `nombre`, `tipo`) are read by the runtime, so they stay.
- */
-export function clusterLayout(type: DataType | undefined): ClusterLayout {
-  if (!esCluster(type)) throw new Error(`${JSON.stringify(type)} is not a cluster: it has no layout of fields.`);
-  let offset = 0;
-  const campos: LaidOutField[] = [];
-  for (const field of type.cluster) {
-    const size = esCluster(field.type) ? clusterLayout(field.type).tam : ["f64", "i64"].includes(wasmTypeOf(field.type) ?? "") ? 8 : 4;
-    offset = alignUp(offset, esCluster(field.type) ? CLUSTER_ALIGNMENT : size);
-    campos.push({ off: offset, nombre: field.name, tipo: field.type });
-    offset += size;
-  }
-  return { tam: alignUp(offset, CLUSTER_ALIGNMENT), campos };
-}
 
 /** Cuts an 8- or 16-bit integer back to its size, as LabVIEW wraps it on overflow. */
 export function narrowInteger(type: DataType): Instruction[] {

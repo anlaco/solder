@@ -4,7 +4,8 @@
 
 import { linkedObject, localVariableProblems, localsOf, writesItsObject } from "../model/local-variable.ts";
 import { createSubOVIPanel, readShared, writeShared } from "./subovi-panel.ts";
-import { DEFAULT_CHART_HISTORY, PANEL_RECORD } from "./panel-memory.ts";
+import { DEFAULT_CHART_HISTORY } from "../model/chart-history.ts";
+import { PANEL_RECORD } from "./panel-memory.ts";
 import { mechanicalAction, readControl, writeIndicator } from "./panel-io.ts";
 import { PANEL_CONTROLS } from "./node-kinds.ts";
 import { ins } from "./instructions.ts";

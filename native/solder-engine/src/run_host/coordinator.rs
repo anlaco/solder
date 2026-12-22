@@ -10,7 +10,7 @@ use wasmtime::{Error, Instance, SharedMemory, Store, TypedFunc};
 
 use super::fine_timer::FineTimer;
 use super::threads::{self, PoolHost, failure_text};
-use super::{Command, Ended, Ending, RunControl, RunStart, Viewer, questions};
+use super::{Command, Ended, Ending, RunControl, RunStart, Viewer, Wanted, questions};
 use crate::{Killed, clocks, completions, globals, memory_cells};
 
 /// How often it passes over the panel: about a frame of the display (unverified in LabVIEW), as runtime.mjs.
@@ -52,7 +52,7 @@ struct Module {
     memory: SharedMemory,
     run: u32,
     resize: memory_cells::Resize,
-    panel_outbox: TypedFunc<(), ()>,
+    panel_outbox: TypedFunc<i32, ()>,
     panel_inbox: TypedFunc<(), i32>,
     request_abort: TypedFunc<(), ()>,
 }
@@ -167,10 +167,10 @@ impl<V: Viewer> Coordination<'_, V> {
     }
 
     fn pass(&mut self) {
-        if self.viewer.ready() || !self.written.is_empty() {
-            let passed = self.module.pass_over_panel(self.start, self.viewer, &mut self.written);
-            self.fail_on_error(passed);
-        }
+        let wanted = self.viewer.wants();
+        let shown = if wanted == Wanted::Nothing { Ok(()) } else { self.module.show_panel(self.start, self.viewer, wanted) };
+        let passed = shown.and_then(|()| self.module.apply_written(self.start, self.viewer, &mut self.written));
+        self.fail_on_error(passed);
     }
 
     /// The values the Run ended with, wanted or not: there is no later pass to give them.
@@ -263,11 +263,22 @@ impl Module {
 
     /// What changed on the panel goes to the viewer, and then what the viewers wrote into the module.
     fn pass_over_panel(&mut self, start: &RunStart, viewer: &mut impl Viewer, written: &mut Vec<Vec<u8>>) -> Result<(), Error> {
-        self.panel_outbox.call(&mut self.store, ())?;
+        self.show_panel(start, viewer, Wanted::Changes)?;
+        self.apply_written(start, viewer, written)
+    }
+
+    /// The outbox's block to the viewer, with what it wants, if there is any.
+    fn show_panel(&mut self, start: &RunStart, viewer: &mut impl Viewer, wanted: Wanted) -> Result<(), Error> {
+        self.panel_outbox.call(&mut self.store, i32::from(wanted == Wanted::Whole))?;
         let outbox = memory_cells::block_bytes(&self.memory, start.outbox_cell as i32)?;
         if !outbox.is_empty() {
             viewer.panel(outbox);
         }
+        Ok(())
+    }
+
+    /// What the viewers wrote into the module, one block after another.
+    fn apply_written(&mut self, start: &RunStart, viewer: &mut impl Viewer, written: &mut Vec<Vec<u8>>) -> Result<(), Error> {
         for block in written.drain(..) {
             memory_cells::fill_block(&mut self.store, &self.resize, &self.memory, start.inbox_cell as i32, &block)?;
             let refused = self.panel_inbox.call(&mut self.store, ())?;

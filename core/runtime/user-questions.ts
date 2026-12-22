@@ -3,7 +3,7 @@
 // through the node's record (dialog-requests.mjs, file-requests.mjs) and the Rust one through rust-host.ts. Here is what
 // the two share: which words the dialogs show, and the bytes an answer becomes.
 
-import { FILE_DIALOG_CODES } from "../compiler/nodes/files.ts";
+import { FILE_DIALOG_CODES } from "../model/file-dialog-codes.ts";
 import { textToBytes } from "../model/string-bytes.ts";
 import { CANCELLING_DIALOGS, deleteConfirmation, fileDialogOf, fileDialogRequest, replaceConfirmation } from "./file-dialogs.mjs";
 import type { NodeId } from "../model/graph-shapes.ts";

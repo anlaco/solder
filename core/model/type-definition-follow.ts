@@ -17,7 +17,8 @@
 // block differs, as type-definition-update.ts asks. An instance with no counterpart block cannot follow: it does not
 // match (the Error list says so) instead of being guessed.
 
-import { readTypeDefinition, typeDefinitionLink } from "./type-definition.ts";
+import { readTypeDefinition } from "./type-definition.ts";
+import { typeDefinitionLink } from "./type-definition-link.ts";
 import { updateFromDefinition } from "./type-definition-update.ts";
 import type { Catalog } from "./catalog-shapes.ts";
 import type { ClusterElement, DiagramNode, Graph, TypedefLink } from "./graph-shapes.ts";

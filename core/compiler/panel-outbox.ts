@@ -11,6 +11,9 @@
 // Local Variable or Value writes, or a Latch, is walked; a viewer's write is not the diagram's and never comes back.
 // Last come the other properties a Property Node wrote (panel-state.ts, DT-143), whose objects are counted after the
 // last control.
+//
+// `panel_outbox(whole)`: a viewer that has just come asks for the whole panel (DT-145 §3), every indicator written, every
+// control and every property of the linked objects, changed or not; what a chart's history still holds comes again.
 
 import { ins } from "./instructions.ts";
 import { appendFlatInto } from "./flat-values.ts";
@@ -52,32 +55,50 @@ export function reservePanelOutbox(indicators: PanelObjectEntry[], controls: Pan
 /** Whether the diagram can change `control`, so the outbox walks it: a Local Variable or Value writes it, or a Latch. */
 const changedByDiagram = (control: PanelObjectEntry): boolean => !!control.writtenByDiagram || !!control.mecanica?.startsWith("latch");
 
-/** The exported function `panel_outbox`, which empties the outbox and fills it with what changed. */
+/** The local of `panel_outbox`'s parameter: whether the whole panel is asked for. */
+const WHOLE = 0;
+const PARAMETER_COUNT = 1;
+
+/** The exported function `panel_outbox`, which empties the outbox and fills it with what changed, or with everything. */
 export function panelOutboxFunction(indicators: PanelObjectEntry[], controls: PanelObjectEntry[], panel: { state: number; objects: PanelObjectState[] }, { cell, seen }: PanelOutbox): RuntimeFunction {
   const locales: ValueType[] = [];
-  const temporal = (wasmType: ValueType) => locales.push(wasmType) - 1;
+  const temporal = (wasmType: ValueType) => PARAMETER_COUNT + locales.push(wasmType) - 1;
   const empty = [ins("i32.const", cell), ins("i32.const", BLOCK_HEADER_BYTES), callMemory("redimensionar"), ins("i32.const", 0), ins("i32.store")];
   const loadCount = (record: number, field: number) => [ins("i32.const", record + field), ins("i32.atomic.load")];
-  const walkIndicators = indicators.flatMap((indicator, index) => entryToOutbox(indicator, index, seen + index * WORD_BYTES, loadCount(indicator.record, PANEL_RECORD.version), cell, temporal));
+  const walkIndicators = indicators.flatMap((indicator, index) => entryToOutbox(indicator, { index, seenAt: seen + index * WORD_BYTES, isControl: false }, loadCount(indicator.record, PANEL_RECORD.version), cell, temporal));
   const walkControls = controls.flatMap((control, controlIndex) => {
-    if (!changedByDiagram(control)) return [];
     const index = indicators.length + controlIndex;
+    // Nobody but a viewer changes the others, which only a new viewer has to be told of.
+    if (!changedByDiagram(control)) return control.tipo === undefined ? [] : entryToOutbox(control, { index, seenAt: seen + index * WORD_BYTES, isControl: true }, [ins("i32.const", 0)], cell, temporal);
     // Both counts only grow, so their sum changes whenever either does.
     const changes = [...loadCount(control.record, PANEL_RECORD.version), ...loadCount(control.record, PANEL_RECORD.released), ins("i32.add")];
-    return entryToOutbox(control, index, seen + index * WORD_BYTES, changes, cell, temporal);
+    return entryToOutbox(control, { index, seenAt: seen + index * WORD_BYTES, isControl: true }, changes, cell, temporal);
   });
-  const walkState = panelStateToOutbox(panel.objects, panel.state, indicators.length + controls.length, cell, temporal);
-  return { nombre: "panel_outbox", params: [], results: [], locales, cuerpo: [...empty, ...walkIndicators, ...walkControls, ...walkState] };
+  const walkState = panelStateToOutbox(panel.objects, panel.state, { firstIndex: indicators.length + controls.length, whole: get(WHOLE) }, cell, temporal);
+  // An indicator never written has nothing to show but its default, whole or not: its count is 0, as what was seen is made.
+  const forgetSeen = indicators.flatMap((_, index) => [ins("i32.const", seen + index * WORD_BYTES), ins("i32.const", 0), ins("i32.store")]);
+  const forgetIfWhole = [get(WHOLE), ins("if"), ...forgetSeen, ins("end")];
+  return { nombre: "panel_outbox", params: ["i32"], results: [], locales, cuerpo: [...empty, ...forgetIfWhole, ...walkIndicators, ...walkControls, ...walkState] };
 }
 
-/** One panel object into the outbox as `index`, when the count `changes` leaves differs from the one its word `seenAt` holds. */
 /** A panel object's type, which every object the outbox walks has: an unwired chart is never registered. */
 function typeOf(entry: PanelObjectEntry): DataType {
   if (entry.tipo === undefined) throw new Error(`The panel object ${entry.nodo} has no type to send to its viewers.`);
   return entry.tipo;
 }
 
-function entryToOutbox(entry: PanelObjectEntry, index: number, seenAt: number, changes: Instruction[], cell: number, temporal: Temporal): Instruction[] {
+/** Where an object goes in the outbox: its index, the word of what was last seen of it, and whether it is a control. */
+interface OutboxPlace {
+  index: number;
+  seenAt: number;
+  isControl: boolean;
+}
+
+/**
+ * One panel object into the outbox, when the count `changes` leaves differs from the one its word `seenAt` holds, or it is a
+ * control and the whole panel is asked for.
+ */
+function entryToOutbox(entry: PanelObjectEntry, { index, seenAt, isControl }: OutboxPlace, changes: Instruction[], cell: number, temporal: Temporal): Instruction[] {
   const { record, historyLength } = entry;
   const tipo = typeOf(entry);
   const writes = temporal("i32");
@@ -87,6 +108,7 @@ function entryToOutbox(entry: PanelObjectEntry, index: number, seenAt: number, c
   const values = historyLength ? chartWrites(entry, writes, seenAt, cell, temporal) : [...appendWord([ins("i32.const", 1)], cell, temporal), ...appendValue(tipo, record + PANEL_RECORD.value, cell, temporal)];
   return [
     ...changes, ins("local.tee", writes), ins("i32.const", seenAt), ins("i32.load"), ins("i32.ne"),
+    ...(isControl ? [get(WHOLE), ins("i32.or")] : []),
     ins("if"),
     ...(locked ? lock("read_lock") : []),
     ...appendWord([ins("i32.const", index)], cell, temporal),

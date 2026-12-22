@@ -11,8 +11,7 @@ import { EMPTY_PATH, encodePath } from "../model/paths.ts";
 import { dimensionsOf, esArray } from "../model/types.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { isIntegerText } from "../model/wide-integers.ts";
-import { isByReference } from "../compiler/memory-ops.ts";
-import { clusterLayout, wasmTypeOf } from "../compiler/wasm-types.ts";
+import { clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
 import { encodeFlatValue } from "./flat-value-codec.mjs";
 
 /** An entry's index and byte count, each an I32. */

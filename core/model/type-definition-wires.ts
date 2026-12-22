@@ -8,7 +8,7 @@
 //   it warns that editing the definition could break the VI.
 // A shift register, an indexed tunnel and a subOVI's terminals are not measured: they carry no type definition here.
 
-import { typeDefinitionLink } from "./type-definition.ts";
+import { typeDefinitionLink } from "./type-definition-link.ts";
 import type { Catalog } from "./catalog-shapes.ts";
 import type { DiagramNode, Graph, NodeId, TypedefLink, Wire } from "./graph-shapes.ts";
 

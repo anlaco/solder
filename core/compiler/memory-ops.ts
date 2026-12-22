@@ -1,29 +1,18 @@
 // The instructions that move values in linear memory (DT-042, DT-044): atomic loads and stores, array elements and
 // their sizes, reserving an array's block, and copying strings, clusters and arrays into places of their own.
 
-import { NUMERICOS, dimensionsOf, esArray, esCluster, representacion } from "../model/types.ts";
+import { dimensionsOf, esArray, esCluster } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { callMemory } from "./runtime-functions.ts";
-import { clusterLayout, valueTypeOf } from "./wasm-types.ts";
+import { arrayElement, clusterLayout, isByReference } from "./value-layout.ts";
+import { valueTypeOf } from "./wasm-types.ts";
 import type { Temporal } from "./compiler-shapes.ts";
-import type { ArrayType, ClusterType, DataType, NumericType } from "../model/types.ts";
-import type { Instruction, Opcode, ValueType } from "./wasm-encoder.ts";
+import type { ArrayType, ClusterType, DataType } from "../model/types.ts";
+import type { ElementByValue } from "./value-layout.ts";
+import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
-/** An array element held by value: its size, and how it is loaded and stored. */
-export interface ElementByValue {
-  tam: number;
-  ref?: false;
-  carga: Opcode;
-  guarda: Opcode;
-}
-
-/** An array element held by reference (a string, a cluster, an array): its size; its address is its handle. */
-export interface ElementByReference {
-  tam: number;
-  ref: true;
-}
-
-export type ArrayElement = ElementByValue | ElementByReference;
+export { arrayElement, isByReference } from "./value-layout.ts";
+export type { ArrayElement, ElementByReference, ElementByValue } from "./value-layout.ts";
 
 /** Loads a value of WebAssembly type `wasmType` from the address on the stack, in one atomic load. */
 export function atomicLoad(wasmType: ValueType | null): Instruction[] {
@@ -82,30 +71,11 @@ export function copyElement(t: DataType, from: number, to: number, temporal: Tem
   return [ins("local.get", to), ins("local.get", from), ins("i32.const", element.tam), ins("memory.copy")];
 }
 
-/** Does a value of this type live by reference, in a cell or a block: a string, a cluster or an array? */
-export const isByReference = (t: DataType | undefined): boolean => t === "string" || esCluster(t) || esArray(t);
-
-/**
- * How an array's element is stored (DT-042): its size (`tam`) and how it is loaded (`carga`) and stored (`guarda`).
- * An element that is a string, a cluster or an array goes by reference (`ref`): its address inside the array is its
- * handle. The keys are read by the host, so they stay.
- */
 /** The element of type `t`, which the caller guarantees is kept by value (a number or a Boolean). */
 export function elementByValue(t: DataType): ElementByValue {
   const element = arrayElement(t);
   if (element.ref) throw new Error(`${JSON.stringify(t)} is kept by reference, not by value.`);
   return element;
-}
-
-export function arrayElement(t: DataType): ArrayElement {
-  if (t === "string" || esCluster(t) || esArray(t)) return { tam: esCluster(t) ? clusterLayout(t).tam : 4, ref: true };
-  if (t === "boolean") return { tam: 1, carga: "i32.load8_u", guarda: "i32.store8" };
-  const n = NUMERICOS[representacion(t) as NumericType];
-  if (!n.entero) return n.bits === 32 ? { tam: 4, carga: "f32.load", guarda: "f32.store" } : { tam: 8, carga: "f64.load", guarda: "f64.store" };
-  if (n.bits === 64) return { tam: 8, carga: "i64.load", guarda: "i64.store" };
-  if (n.bits === 32) return { tam: 4, carga: "i32.load", guarda: "i32.store" };
-  if (n.bits === 16) return { tam: 2, carga: n.signo ? "i32.load16_s" : "i32.load16_u", guarda: "i32.store16" };
-  return { tam: 1, carga: n.signo ? "i32.load8_s" : "i32.load8_u", guarda: "i32.store8" };
 }
 
 /**

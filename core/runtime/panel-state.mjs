@@ -4,7 +4,7 @@
 // Unverified: whether what a Run writes outlives it in LabVIEW; here the window hands the next Run what the last one
 // left (DT-127 §1).
 
-import { PANEL_OBJECT, PANEL_STATE, reportedProperty } from "../compiler/panel-state.ts";
+import { PANEL_OBJECT, PANEL_STATE } from "../compiler/panel-layout.ts";
 import { textToBytes } from "../model/string-bytes.ts";
 
 /** The size of an object whose window handed none: a panel with no window has no drawing to measure. */
@@ -27,11 +27,4 @@ export function panelStateStart({ panelState, panelObjects }, initial, panelOpen
   const focused = panelObjects.find((object) => object.nodo === initial?.keyFocus);
   words.push([panelState + PANEL_STATE.keyFocus, focused?.address ?? 0], [panelState + PANEL_STATE.panelOpen, panelOpen ? 1 : 0]);
   return { words, strings: panelObjects.map((object) => [object.address + PANEL_OBJECT.label, textToBytes(object.label)]) };
-}
-
-/** The next property of `object` in the outbox `reader` (panel-outbox-reader.mjs): `{ nodo, property, value }`. */
-export function readPropertyChange(reader, object) {
-  const { name, type } = reportedProperty(reader.value("i32"));
-  const value = reader.value(type);
-  return { nodo: object.nodo, property: name, value: name === "Position" ? { Left: value[0], Top: value[1] } : value };
 }

@@ -361,12 +361,18 @@ before the rest of this order:**
    system's web engine draws the panel on Ubuntu and Windows, refuses every way out tried, and comes back when killed.
    Step 3 done the same day: the Rust host
    (`native/solder-engine/src/run_host`) passes the core's and the end-to-end tests, a pass of its own in `npm test`.
-   **Next: step 4, the screen in its own process**, the panel's code out of the editor's first.*
+   Step 4 built the same day, whole on Windows: the Run opens its screen, which draws the panel with the editor's code and
+   may die without stopping it. **Next: the screen's window compiled on Ubuntu, and step 5, the libraries' process.***
 5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
    built in Solder and in LabVIEW. Then Variant (phase 2, step 3); stage B (dynamic registration, user events) after
    the references (phase 2, step 5).
+   **After the App Builder's first version, not to be forgotten** (the developer, 2026-12-22): **the editor runs its OVIs on
+   the Rust host with wasmtime** ([DT-145](05-decisions.md#dt-145) §8, its step 7). Needs first: the debugger's imports
+   answered in Rust (stops, steps, Highlight Execution, probes: the first half of item 6), and an OVI's state kept between
+   Runs without copying its memory. Done when the editor's wasmtime Runs, debugged or not, go on that host. **And before
+   the first version is released: the editor tried by hand** (opening, editing, running, debugging, charts, dialogs).
 6. **What an application does not need, after the Event Structure:** the debugger's imports answered in Rust, and the
    foreign library host of DT-134 (the isolation; until then a faulting library ends every Run, as today). *The host was
    brought forward to step 4 on 2026-12-21 (DT-145 §3).*

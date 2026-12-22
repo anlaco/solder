@@ -4,7 +4,7 @@
 // Pure functions over a graph; the page asks the questions and makes the edits.
 
 import { followDefinitions, followsAutomatically } from "../../../core/model/type-definition-follow.ts";
-import { typeDefinitionLink } from "../../../core/model/type-definition.ts";
+import { typeDefinitionLink } from "../../../core/model/type-definition-link.ts";
 import { elementBlock, elementConfig } from "../front-panel/cluster-panel.mjs";
 import { BLOCK as CLUSTER_CONSTANT } from "../block-diagram/cluster-constant-geometry.mjs";
 import { DBL } from "../../../core/model/types.ts";

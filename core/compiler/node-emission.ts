@@ -13,7 +13,7 @@ import { GLOBAL_VARIABLE } from "../model/global-variable.ts";
 import { dimensionsOf, esArray } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { coercion, convertValue, valueTypeOf, wasmTypeOf } from "./wasm-types.ts";
-import { DEFAULT_CHART_HISTORY } from "./panel-memory.ts";
+import { DEFAULT_CHART_HISTORY } from "../model/chart-history.ts";
 import { NODE_EMITTERS } from "./node-table.ts";
 import { automaticErrorDialog } from "./nodes/error-dialogs.ts";
 import { FEEDBACK_NODE } from "../model/feedback-node.ts";

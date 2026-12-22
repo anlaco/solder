@@ -27,7 +27,7 @@
 
 import { convertirValor, esEnum, esNumerico } from "./types.ts";
 import { hasElements, withDerivedCluster } from "./user-cluster.ts";
-import { typeDefinitionLink } from "./type-definition.ts";
+import { typeDefinitionLink } from "./type-definition-link.ts";
 import type { Catalog } from "./catalog-shapes.ts";
 import type { ClusterElement, DiagramNode, NodeConfig, Value } from "./graph-shapes.ts";
 import type { DefinitionObject } from "./type-definition.ts";

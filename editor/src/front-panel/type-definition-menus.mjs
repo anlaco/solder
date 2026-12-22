@@ -6,7 +6,7 @@
 // does not apply. Pure, as the other menu files.
 
 import { followsAutomatically } from "../../../core/model/type-definition-follow.ts";
-import { typeDefinitionLink } from "../../../core/model/type-definition.ts";
+import { typeDefinitionLink } from "../../../core/model/type-definition-link.ts";
 
 const MAKE_ROW = "make-type-def";
 const AUTO_UPDATE_ROW = "auto-update-from-type-def";

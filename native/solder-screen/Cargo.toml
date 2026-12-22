@@ -1,0 +1,26 @@
+# The screen of a built application. Outside the workspace: on Linux it needs the headers of GTK 3 and WebKitGTK 4.1
+# (libwebkit2gtk-4.1-dev), which a machine that only runs Solder's tests need not have.
+[package]
+name = "solder-screen"
+version = "0.1.0"
+description = "The screen of a built application (DT-145): a window with the system's web engine, which shows the application's own files and nothing else."
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[workspace]
+
+[dependencies]
+solder-link = { path = "../solder-link" }
+serde_json = "1"
+tao = "=0.38.0"
+wry = "=0.58.2"
+# The system's file dialogs, on GTK 3 as the window is.
+rfd = { version = "=0.18.0", default-features = false, features = ["gtk3"] }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "=0.39.1"
+windows = { version = "0.62.2", features = ["Win32_System_Com"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "=3.1.0"

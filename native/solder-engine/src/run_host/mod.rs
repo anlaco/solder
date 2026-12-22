@@ -58,12 +58,22 @@ pub struct GlobalItem {
     pub slot_cell: u32,
 }
 
+/// What a viewer wants of the panel.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Wanted {
+    Nothing,
+    /// What changed since the last time.
+    Changes,
+    /// Every value and every property: a screen that has just opened (DT-145 §3).
+    Whole,
+}
+
 /// Who shows the Run. Every function is called on the coordinator's thread, which waits for it.
 pub trait Viewer: Send + 'static {
-    /// Whether it wants what changed on the panel now. While it does not, the module keeps the newest value of each
-    /// object, so a slow screen gets fewer values and never a queue (DT-127 §2).
-    fn ready(&self) -> bool {
-        true
+    /// What it wants of the panel now, asked at every pass. While it wants nothing, the module keeps the newest value of
+    /// each object, so a slow screen gets fewer values and never a queue (DT-127 §2).
+    fn wants(&mut self) -> Wanted {
+        Wanted::Changes
     }
     /// What changed on the panel since the last time: the outbox's block as the module wrote it (DT-126 §6).
     fn panel(&mut self, outbox: Vec<u8>);

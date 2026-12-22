@@ -1,6 +1,8 @@
 # The hardware host (DT-039 e, DT-065): our own VISA in Rust, and its binding for Node.
 [workspace]
-members = ["native/solder-io", "native/solder-engine", "native/solder-library", "native/solder-io-node", "native/solder-daq", "native/solder-memory-bridge", "native/nilvaiu"]
+members = ["native/solder-io", "native/solder-engine", "native/solder-library", "native/solder-io-node", "native/solder-daq", "native/solder-memory-bridge", "native/nilvaiu", "native/solder-link", "native/solder-runtime"]
+# The screen links the system's web engine, whose headers a machine that only runs the tests need not have.
+exclude = ["native/solder-screen"]
 resolver = "3"
 
 [workspace.package]

@@ -1,0 +1,158 @@
+// The page of a built application (DT-145 §4): it asks for what is new, draws it and says what the user did. The host of
+// the window (native/solder-screen) only carries the bytes: `/link/next` answers with the Run's next message when there
+// is one, `/link/send` takes the page's, and `/link/dialog` shows one of the system's file dialogs.
+
+import { hostPathRules } from "../../core/model/paths.ts";
+import { PROTOCOL_VERSION, TO_RUN, messageBytes } from "../../core/runtime/panel-link.ts";
+import { askAboutFile } from "../../core/runtime/user-questions.ts";
+import { panelTarget } from "../../editor/src/front-panel/panel-operation.mjs";
+import { defaultAnswer, errorDialogHtml } from "../../editor/src/run-error-dialog/error-dialog-view.ts";
+import { morphInnerHtml, morphOuterHtml } from "../../editor/src/window/dom-morph.mjs";
+import { createApplicationPanel } from "./application-panel.ts";
+import type { FileDialogs } from "../../core/runtime/user-questions.ts";
+import type { RunEnd, RunQuestion } from "./application-panel.ts";
+
+const AUTOMATIC_ERROR = "error-automatico";
+const SIMPLE_ERROR_HANDLER = "dialogo-error";
+const STOP = "parar";
+
+const canvas = document.querySelector<HTMLElement>(".lienzo")!;
+const separator = (1.5).toLocaleString(navigator.language).includes(",") ? "," : ".";
+
+const measuring = document.createElement("canvas").getContext("2d")!;
+const measure = (text: string): number => {
+  measuring.font = `${getComputedStyle(document.documentElement).getPropertyValue("--fuente")} "Segoe UI", "Noto Sans", sans-serif`;
+  return measuring.measureText(text).width;
+};
+
+const panelFile = await (await fetch("/panel/panel.json")).json();
+document.title = panelFile.title;
+const panel = createApplicationPanel(panelFile, { separador: separator, medir: measure, pathRules: hostPathRules() });
+
+// ——— What the page says ———
+
+/** One after another, since each is a request of its own and the Run has to hear them in order. */
+let lastSaid: Promise<unknown> = Promise.resolve();
+const say = (messages: Uint8Array[] | null): void => {
+  for (const message of messages ?? []) lastSaid = lastSaid.then(() => fetch("/link/send", { method: "POST", body: message as BodyInit }));
+};
+
+// ——— Drawing ———
+
+/** Draws what changed. Every text is escaped by the drawing, and the policy of the page runs no script it could hold. */
+function paint(): void {
+  const changed = panel.changedHtml();
+  const drawn = changed?.every(([nodo, html]) => {
+    const element = canvas.querySelector(`[data-nodo="${CSS.escape(nodo)}"]`);
+    return element && morphOuterHtml(element, html);
+  });
+  if (!drawn) morphInnerHtml(canvas, panel.html());
+}
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+// ——— What the user does ———
+
+const pointOf = (event: MouseEvent) => {
+  const corner = canvas.getBoundingClientRect();
+  return { x: event.clientX - corner.left, y: event.clientY - corner.top };
+};
+const operate = (messages: Uint8Array[]): void => {
+  say(messages);
+  paint();
+};
+let over = false;
+const operable = (): boolean => !over && !document.querySelector(".application-question");
+
+addEventListener("mousedown", (event) => {
+  if (event.button !== 0 || !operable()) return;
+  const target = panelTarget(event.target as Element);
+  if (target) event.preventDefault();
+  operate(panel.press(target, pointOf(event)));
+});
+addEventListener("mouseup", (event) => {
+  if (event.button === 0) operate(panel.release());
+});
+addEventListener("keydown", (event) => {
+  const messages = operable() ? panel.type(event) : null;
+  if (!messages) return;
+  event.preventDefault();
+  operate(messages);
+});
+addEventListener("blur", () => operate(panel.confirm()));
+addEventListener("contextmenu", (event) => event.preventDefault());
+
+// ——— The Run's questions ———
+
+/** Shows an error dialog over the panel and gives the button pressed. */
+function showErrorDialog(question: { pregunta: string; code: number; status?: boolean; source?: string }): Promise<string> {
+  const asked = { id: 0, ...question };
+  const cover = document.createElement("div");
+  cover.className = "application-question";
+  morphInnerHtml(cover, errorDialogHtml(asked));
+  document.body.append(cover);
+  cover.querySelector<HTMLButtonElement>("[autofocus]")?.focus();
+  return new Promise((resolve) => {
+    const answer = (button: string) => {
+      cover.remove();
+      resolve(button);
+    };
+    cover.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>("button[data-boton]:not([disabled])");
+      if (button) answer(button.dataset.boton!);
+    });
+    cover.addEventListener("keydown", (event) => {
+      // Closing it without a button is Stop for the automatic dialog, and Continue for the handler's (DT-137 §4).
+      if (event.key === "Escape") answer(question.pregunta === AUTOMATIC_ERROR ? STOP : defaultAnswer(asked));
+    });
+  });
+}
+
+/** One of the system's dialogs, shown by the window's host. */
+const systemDialog = async (kind: string, request: object) => (await fetch("/link/dialog", { method: "POST", body: JSON.stringify({ kind, request }) })).json();
+const FILE_DIALOGS: FileDialogs = {
+  chooseFile: (request) => systemDialog("choose", request),
+  confirm: (request) => systemDialog("confirm", request),
+  fileDialog: (request) => systemDialog("file", request),
+};
+const hexadecimal = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+async function answer(asked: RunQuestion): Promise<void> {
+  if ("error" in asked) {
+    const { automatic, ...error } = asked.error;
+    const button = await showErrorDialog({ pregunta: automatic ? AUTOMATIC_ERROR : SIMPLE_ERROR_HANDLER, ...error });
+    return say([messageBytes(TO_RUN.ANSWER, { question: asked.question, stop: automatic && button === STOP })]);
+  }
+  const { error, yes, text } = await askAboutFile(asked.file, FILE_DIALOGS);
+  say([messageBytes(TO_RUN.ANSWER, { question: asked.question, file: { error, yes, text: text && hexadecimal(text) } })]);
+}
+
+/** The Run is over: the panel stays with its last values. One that failed says why. */
+function ended({ how, message }: RunEnd): void {
+  over = true;
+  if (how !== "failed") return;
+  const cover = document.createElement("div");
+  cover.className = "application-question";
+  cover.textContent = `The OVI stopped with an error. ${message ?? ""}`;
+  cover.addEventListener("click", () => cover.remove());
+  document.body.append(cover);
+}
+
+// ——— What the Run says ———
+
+/** One question at a time, as a modal dialog. */
+let lastAsked: Promise<unknown> = Promise.resolve();
+
+say(panel.greeting({ protocol: PROTOCOL_VERSION, decimalSeparator: separator }));
+paint();
+for (;;) {
+  const next = await fetch("/link/next", { cache: "no-store" });
+  if (!next.ok) break; // the Run is gone, and the window with it
+  const reaction = panel.receive(new Uint8Array(await next.arrayBuffer()));
+  if (reaction && "question" in reaction) lastAsked = lastAsked.then(() => answer(reaction.question));
+  if (reaction && "ended" in reaction) ended(reaction.ended);
+  if (!reaction || !("paint" in reaction)) continue;
+  await nextFrame();
+  paint();
+  say([panel.painted()]);
+}

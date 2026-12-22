@@ -15,5 +15,5 @@
     "checkJs": false,
     "skipLibCheck": true
   },
-  "include": ["core/**/*.ts", "cli/**/*.ts", "editor/electron/**/*.ts", "test/fixtures/typescript/node/**/*.ts"]
+  "include": ["core/**/*.ts", "application/build/**/*.ts", "cli/**/*.ts", "editor/electron/**/*.ts", "test/fixtures/typescript/node/**/*.ts"]
 }

@@ -3,9 +3,9 @@
 // of the block is a panel object's index, how many values follow and the values; the last ones, a property a Property
 // Node changed (DT-143).
 
+import { reportedProperty } from "../compiler/panel-layout.ts";
 import { decodePath } from "../model/paths.ts";
 import { FlatReader } from "./flat-value-codec.mjs";
-import { readPropertyChange } from "./panel-state.mjs";
 
 const WORD_TYPE = "i32";
 
@@ -39,3 +39,10 @@ function indicatorValue(reader, indicator) {
 
 /** `value`'s nested arrays with `change` applied to each element that is not an array. */
 const eachLeaf = (value, change) => (Array.isArray(value) ? value.map((item) => eachLeaf(item, change)) : change(value));
+
+/** The next property of `object` in the outbox `reader`: `{ nodo, property, value }`. */
+function readPropertyChange(reader, object) {
+  const { name, type } = reportedProperty(reader.value("i32"));
+  const value = reader.value(type);
+  return { nodo: object.nodo, property: name, value: name === "Position" ? { Left: value[0], Top: value[1] } : value };
+}
