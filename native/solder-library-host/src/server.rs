@@ -1,18 +1,17 @@
 //! The host's side: it loads the libraries and makes the calls. Each connection has a thread that makes its calls itself,
-//! and the connection of the UI thread is served by the program's main thread, always the same, as LabVIEW's UI thread is.
+//! but for those set to Run in UI thread, which go to the one thread that makes them (native/solder-io/src/library_ui_thread.rs).
 
 use std::ffi::OsStr;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
 use std::{process, thread};
 
 use solder_io::{LibraryRequest, default_library_caller, install_memory_bridge};
 use solder_link::Message;
 
-use crate::protocol::{ANY_LENGTH, HELLO_LENGTH, Hello, PROTOCOL_VERSION, TOKEN_BYTES, Token, path_of, same_token, setup, to_host, to_run};
+use crate::protocol::{ANY_LENGTH, HELLO_LENGTH, PROTOCOL_VERSION, TOKEN_BYTES, Token, greets_with, path_of, setup, to_host, to_run};
 use crate::transport::{self, Listener, Stream};
 
 /// How long the libraries may take to close what they hold when the program leaves.
@@ -25,6 +24,7 @@ static CALLS: AtomicUsize = AtomicUsize::new(0);
 
 /// Serves the process that started this one, until that process ends.
 pub fn serve() -> Result<(), String> {
+    show_no_system_boxes();
     let mut input = io::stdin();
     let (token, address) = read_setup(&mut input).map_err(|error| format!("it is started by Solder, which tells it how to work: {error}"))?;
     let listener = Listener::new(&address).map_err(|error| format!("it cannot listen: {error}"))?;
@@ -34,12 +34,7 @@ pub fn serve() -> Result<(), String> {
         let _ = io::copy(&mut input, &mut io::sink());
         leave(&address);
     });
-    let (to_ui_thread, for_ui_thread) = channel();
-    thread::spawn(move || accept(listener, token, to_ui_thread));
-    for stream in for_ui_thread {
-        serve_calls(stream);
-    }
-    Ok(())
+    accept(listener, token)
 }
 
 /// What the parent says on the standard input: the token and the address, once the libraries' settings are in place.
@@ -61,12 +56,11 @@ fn read_setup(input: &mut impl Read) -> io::Result<(Token, std::ffi::OsString)> 
     }
 }
 
-fn accept(mut listener: Listener, token: Token, to_ui_thread: Sender<Stream>) {
+fn accept(mut listener: Listener, token: Token) -> ! {
     loop {
         match listener.accept() {
             Ok(connection) => {
-                let to_ui_thread = to_ui_thread.clone();
-                thread::spawn(move || greet(Stream::new(connection), &token, &to_ui_thread));
+                thread::spawn(move || greet(Stream::new(connection), &token));
             }
             Err(error) => {
                 eprintln!("The library host could not accept a connection: {error}");
@@ -77,21 +71,14 @@ fn accept(mut listener: Listener, token: Token, to_ui_thread: Sender<Stream>) {
 }
 
 /// Serves a connection whose greeting has the token; any other is closed without a word.
-fn greet(mut stream: Stream, token: &Token, to_ui_thread: &Sender<Stream>) {
+fn greet(mut stream: Stream, token: &Token) {
     let Ok(Some(message)) = transport::next_message(&mut stream, HELLO_LENGTH) else { return };
-    let Some(hello) = Hello::read(&message).filter(|hello| same_token(&hello.token, token)) else { return };
-    if Message::new(to_run::HELLO, [PROTOCOL_VERSION]).write_to(stream.get_mut()).is_err() {
-        return;
-    }
-    if hello.ui_thread {
-        // The main thread receives for as long as the process lives.
-        let _ = to_ui_thread.send(stream);
-    } else {
+    if greets_with(&message, token) && Message::new(to_run::HELLO, [PROTOCOL_VERSION]).write_to(stream.get_mut()).is_ok() {
         serve_calls(stream);
     }
 }
 
-/// Makes the calls of a connection on this thread, one after another, until it is closed.
+/// Makes the calls of a connection, one after another, until it is closed.
 fn serve_calls(mut stream: Stream) {
     while let Ok(Some(Message { kind, body })) = transport::next_message(&mut stream, ANY_LENGTH) {
         if kind != to_host::CALL {
@@ -99,7 +86,7 @@ fn serve_calls(mut stream: Stream) {
         }
         CALLS.fetch_add(1, Ordering::SeqCst);
         let answer = match LibraryRequest::decode(&body) {
-            Ok(request) => Message::new(to_run::ANSWER, request.answer_here()),
+            Ok(request) => Message::new(to_run::ANSWER, request.answer()),
             Err(problem) => Message::new(to_run::REFUSED, problem),
         };
         CALLS.fetch_sub(1, Ordering::SeqCst);
@@ -117,22 +104,46 @@ fn leave(address: &OsStr) -> ! {
             thread::sleep(LEAVING_PATIENCE);
             end_at_once();
         });
-        process::exit(0);
+        close_libraries();
     }
     end_at_once()
+}
+
+/// The libraries' own endings run as the process exits.
+#[cfg(unix)]
+fn close_libraries() {
+    process::exit(0)
+}
+
+/// They are unloaded by hand: as a process exits, Windows ends its other threads first, and nobody would be left to end one
+/// whose library does not let it go.
+#[cfg(windows)]
+fn close_libraries() {
+    default_library_caller().unload();
 }
 
 /// Ends the process without a word to the libraries.
 #[cfg(unix)]
 fn end_at_once() -> ! {
     // SAFETY: it only ends the process.
-    unsafe { libc::_exit(1) }
+    unsafe { libc::_exit(0) }
 }
 
 #[cfg(windows)]
 fn end_at_once() -> ! {
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
     // SAFETY: it only ends this process.
-    unsafe { TerminateProcess(GetCurrentProcess(), 1) };
+    unsafe { TerminateProcess(GetCurrentProcess(), 0) };
     process::abort()
+}
+
+/// Windows shows a box, and waits for someone to close it, when a library needs another that is not there or faults: the
+/// call has to fail at once instead, with nobody at the computer.
+fn show_no_system_boxes() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SEM_NOOPENFILEERRORBOX, SetErrorMode};
+        // SAFETY: it only sets a mode of this process.
+        unsafe { SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX) };
+    }
 }

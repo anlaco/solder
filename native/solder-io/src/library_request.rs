@@ -14,11 +14,10 @@
 //! number's or 20 for nothing, 21 for a C string and 22 for a Pascal string. The status is 0 or LabVIEW's code (7, 12,
 //! 15, 1097), and then nothing follows it. An argument by value answers no bytes: a function cannot change it.
 
-use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
-use std::sync::{LazyLock, Mutex};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::sync::LazyLock;
+use std::sync::mpsc::channel;
 
+use crate::library_ui_thread::{receive_soon, run_on_library_ui_thread};
 use crate::library::{Argument, Call, CallResult, LibraryCaller, NumberKind, ReturnKind};
 use crate::task_records::node::{task_answer, task_object_for};
 
@@ -44,23 +43,6 @@ pub fn default_library_caller() -> &'static LibraryCaller {
     &LIBRARY_CALLER
 }
 
-type Job = Box<dyn FnOnce() + Send>;
-
-/// The one thread that runs the calls set to Run in UI thread, started by the first of them: always the same, as
-/// LabVIEW's UI thread is, for the libraries that must be called from one thread.
-static UI_THREAD: LazyLock<Mutex<Sender<Job>>> = LazyLock::new(|| {
-    let (jobs, incoming) = channel::<Job>();
-    thread::Builder::new()
-        .name("solder-library-ui-thread".into())
-        .spawn(move || {
-            while let Some(job) = next_job(&incoming) {
-                job();
-            }
-        })
-        .expect("the library UI thread starts");
-    Mutex::new(jobs)
-});
-
 /// A call decoded from its message, ready to be made on any thread.
 #[derive(Debug, PartialEq)]
 pub struct LibraryRequest {
@@ -79,37 +61,6 @@ enum ArgumentAnswer {
     Bytes,
     /// The task whose record the cell holds afterwards ([`task_answer`]).
     Task,
-}
-
-/// How long the UI thread looks for the next call before it sleeps, as an I/O thread does (native/solder-engine/src/io_threads.rs).
-const SPIN: Duration = Duration::from_micros(50);
-
-/// The next job, looked for awake for [`SPIN`] and then asleep; none when nobody can send one any more.
-fn next_job(incoming: &Receiver<Job>) -> Option<Job> {
-    let deadline = Instant::now() + SPIN;
-    while Instant::now() < deadline {
-        match incoming.try_recv() {
-            Ok(job) => return Some(job),
-            Err(TryRecvError::Disconnected) => return None,
-            Err(TryRecvError::Empty) => std::hint::spin_loop(),
-        }
-    }
-    incoming.recv().ok()
-}
-
-/// Runs `job`, which must not panic, on the library UI thread, after the ones asked before it.
-pub fn run_on_library_ui_thread(job: Job) {
-    let sent = UI_THREAD.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).send(job);
-    sent.expect("the library UI thread runs as long as the process");
-}
-
-/// Whether the call of `message` runs in the UI thread, for whoever carries it to another process and reads no more of it.
-pub fn asks_for_ui_thread(message: &[u8]) -> Result<bool, String> {
-    let mut reader = Reader { rest: message };
-    reader.name_bytes()?;
-    reader.name_bytes()?;
-    let _return_kind = reader.byte()?;
-    Ok(reader.byte()? & FLAG_UI_THREAD != 0)
 }
 
 impl LibraryRequest {
@@ -147,7 +98,7 @@ impl LibraryRequest {
             // Whoever asked may be gone: its Run ended.
             let _ = answer.send(self.answer_here());
         }));
-        answered.recv().expect("the library UI thread answers every call")
+        receive_soon(&answered).expect("the library UI thread answers every call")
     }
 
     /// Makes the call on this thread, for whoever took it to the right one, and answers its message.
@@ -226,13 +177,10 @@ impl<'a> Reader<'a> {
         let length = u32::from_le_bytes(self.array()?);
         self.take(length as usize)
     }
-    fn name_bytes(&mut self) -> Result<&'a [u8], String> {
-        let length = u16::from_le_bytes(self.array()?);
-        self.take(length.into())
-    }
     /// A name, which the system takes as text.
     fn name(&mut self) -> Result<String, String> {
-        Ok(String::from_utf8_lossy(self.name_bytes()?).into_owned())
+        let length = u16::from_le_bytes(self.array()?);
+        Ok(String::from_utf8_lossy(self.take(length.into())?).into_owned())
     }
 }
 
@@ -271,7 +219,6 @@ mod tests {
     fn a_call_is_made_on_either_thread_and_answers_what_the_function_gave_and_wrote() {
         for flags in [0, FLAG_UI_THREAD] {
             let call = message("memset", RETURNS_NOTHING, flags, &[(BUFFER, &[0; 4]), (I32, &65i32.to_le_bytes()), (U64, &4u64.to_le_bytes())]);
-            assert_eq!(asks_for_ui_thread(&call), Ok(flags == FLAG_UI_THREAD));
             assert_eq!(LibraryRequest::decode(&call).unwrap().answer(), expected(&[], &[b"AAAA", &[], &[]]));
         }
         let call = message("strlen", U64, 0, &[(BUFFER, b"hello\0")]);

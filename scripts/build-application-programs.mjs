@@ -34,9 +34,11 @@ const PROGRAMS = [
  */
 const CARGO_HOME = process.env.CARGO_HOME ?? path.join(homedir(), ".cargo");
 const FLAGS_SEPARATOR = "\x1f";
+/** Microsoft's C library goes inside each program: a Windows with nothing installed may not have it. */
+const STATIC_C_LIBRARY = WINDOWS ? ["-Ctarget-feature=+crt-static"] : [];
 const ENVIRONMENT = {
   ...process.env,
-  CARGO_ENCODED_RUSTFLAGS: [`--remap-path-prefix=${CARGO_HOME}=/cargo`, `--remap-path-prefix=${REPOSITORY_ROOT}=/solder/`].join(FLAGS_SEPARATOR),
+  CARGO_ENCODED_RUSTFLAGS: [`--remap-path-prefix=${CARGO_HOME}=/cargo`, `--remap-path-prefix=${REPOSITORY_ROOT}=/solder/`, ...STATIC_C_LIBRARY].join(FLAGS_SEPARATOR),
   CARGO_TARGET_DIR: path.join(REPOSITORY_ROOT, "target/application"),
 };
 

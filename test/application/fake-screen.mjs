@@ -2,7 +2,7 @@
 // screen's side of the protocol over its pipes and does what `fake-screen.json`, in the application's folder, says. What
 // it saw goes, a line of JSON each, to `fake-screen.log`.
 //
-// The script, one per life of the screen (the last one repeats): `{ steps: [{ when, do }] }`, where `when` is the values
+// With `cannotOpen` it only says that, and ends. The script, one per life of the screen (the last one repeats): `{ steps: [{ when, do }] }`, where `when` is the values
 // an indicator has to show (`{ [id]: value }`), `{ question: number }`, "ended" or nothing, and `do` is `{ write }`, `{ answer }`,
 // "crash", "close" or "abort".
 
@@ -13,12 +13,15 @@ import { createPanelReports } from "../../core/runtime/panel-reports.ts";
 import { valuesBlock } from "../../core/runtime/panel-inbox-writer.mjs";
 import { PROTOCOL_VERSION, TO_RUN, TO_SCREEN, jsonBody, messageBytes, readMessage } from "../../core/runtime/panel-link.ts";
 
+/** `to_run::CANNOT_OPEN` (native/solder-link), which only the window's process says, never the page. */
+const CANNOT_OPEN = 7;
+
 export function runFakeScreen(folder) {
   const read = (name) => JSON.parse(readFileSync(path.join(folder, name), "utf8"));
   const logFile = path.join(folder, "fake-screen.log");
   const life = existsSync(logFile) ? readFileSync(logFile, "utf8").split("\n").filter((line) => line.includes('"opened"')).length : 0;
   const log = (entry) => appendFileSync(logFile, `${JSON.stringify(entry)}\n`);
-  const { lives, hello } = read("fake-screen.json");
+  const { lives, hello, cannotOpen } = read("fake-screen.json");
   const steps = [...lives[Math.min(life, lives.length - 1)].steps];
   const panel = read("panel/panel.json");
   const [controls, shown, charts] = [{}, {}, {}];
@@ -58,6 +61,7 @@ export function runFakeScreen(folder) {
     if (kind === TO_SCREEN.PANEL) say(TO_RUN.WANT, new Uint8Array([0]));
   };
   log({ opened: process.pid });
+  if (cannotOpen) return say(CANNOT_OPEN, new TextEncoder().encode(cannotOpen));
   say(TO_RUN.HELLO, hello ?? { protocol: PROTOCOL_VERSION, decimalSeparator: "." });
   say(TO_RUN.WANT, new Uint8Array([1]));
   let pending = Buffer.alloc(0);

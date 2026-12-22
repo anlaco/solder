@@ -9,8 +9,8 @@ use solder_link::Message;
 
 /// How long an end looks for the other's message before it sleeps, as the I/O threads do for their next job
 /// (native/solder-engine/src/io_threads.rs): in a loop of quick calls it comes within it, and waking a thread that sleeps
-/// costs more than the call (measured in DT-145, "The libraries' process").
-const SPIN: Duration = Duration::from_micros(50);
+/// costs more than the call, on Windows several times more (measured in DT-145, "The libraries' process" and "Windows").
+const SPIN: Duration = Duration::from_micros(if cfg!(windows) { 200 } else { 50 });
 
 /// A connection as each end reads it.
 pub type Stream = BufReader<Connection>;

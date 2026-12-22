@@ -2,6 +2,9 @@
 //! another process, until the user closes it. A screen that dies is opened again and the Run does not notice; if this
 //! program dies, the application does, as a LabVIEW application would.
 
+// Started from the desktop, a console would open beside the application's window.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod application;
 mod screen;
 
@@ -51,10 +54,31 @@ fn main() -> ExitCode {
     match run_application() {
         Ok(()) => ExitCode::SUCCESS,
         Err(problem) => {
-            eprintln!("The application cannot start: {problem}.");
+            say(&format!("The application cannot start: {problem}."));
             ExitCode::FAILURE
         }
     }
+}
+
+/// Tells whoever started the application what went wrong.
+fn say(problem: &str) {
+    eprintln!("{problem}");
+    #[cfg(windows)]
+    show_box_without_console(problem);
+}
+
+/// Started from the desktop, the program has nowhere to write: a box says it. Started by another program that listens,
+/// a box would wait for someone who may not be there.
+#[cfg(windows)]
+fn show_box_without_console(problem: &str) {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+    if !std::io::stderr().as_raw_handle().is_null() {
+        return;
+    }
+    let text: Vec<u16> = problem.encode_utf16().chain([0]).collect();
+    // SAFETY: the text ends in zero and outlives the call; with no title, Windows writes its own word for an error.
+    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), std::ptr::null(), MB_OK | MB_ICONERROR) };
 }
 
 /// The folder this program is in, or the one its argument names.
@@ -148,6 +172,8 @@ impl Session {
                 to_run::ANSWER => self.screen.answered(&body),
                 to_run::ABORT => self.with_run(|run| run.abort()),
                 to_run::CLOSED => return Ok(ScreenEnd::Closed),
+                // One opened while the Run goes on is tried again: the web engine may be being updated.
+                to_run::CANNOT_OPEN if self.run.is_none() => return Err(format!("its window cannot open: {}", String::from_utf8_lossy(&body))),
                 // Something a newer screen says.
                 _ => {}
             }

@@ -10,7 +10,7 @@ import { applicationFiles } from "../../application/build/application-files.ts";
 import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
 import { ERROR } from "../../core/model/types.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
-import { LIBRARY_HOST, WINDOWS, buildPrograms, compileLibrary, counting, did, folders, putFakeScreen, removeFolders, run, setScript } from "./application-harness.mjs";
+import { LIBRARY_HOST, WINDOWS, buildPrograms, compileLibrary, counting, did, executable, folders, putFakeScreen, removeFolders, run, setScript } from "./application-harness.mjs";
 
 before(buildPrograms);
 after(removeFolders);
@@ -26,7 +26,7 @@ function application(vi, script) {
   }
   setScript(folder, script);
   putFakeScreen(folder);
-  copyFileSync(LIBRARY_HOST, path.join(folder, "solder-library-host"));
+  copyFileSync(LIBRARY_HOST, path.join(folder, executable("solder-library-host")));
   return folder;
 }
 
@@ -34,7 +34,7 @@ function application(vi, script) {
 const callsBrought = (b, name, functionName, owner) =>
   b.node(name, "call-library", { ...defaultCallLibraryConfig(), library: "brought.*", function: functionName, "calling-convention": "c", thread: "any", "return-type": { type: "numeric", "data-type": "i32" }, parameters: [] }, owner);
 
-test("a screen that dies is opened again with the whole panel, and the Run went on meanwhile", { skip: WINDOWS }, async () => {
+test("a screen that dies is opened again with the whole panel, and the Run went on meanwhile", async () => {
   const vi = counting();
   const { turns, chart, number, shown, stop } = vi.id;
   const write = { write: { [number]: 7.25 } };
@@ -58,7 +58,7 @@ test("a screen that dies is opened again with the whole panel, and the Run went 
   assert.deepEqual(did(log, "close")[0].ended, { how: "done" });
 });
 
-test("closing the window aborts the Run and ends the application", { skip: WINDOWS }, async () => {
+test("closing the window aborts the Run and ends the application", async () => {
   const vi = counting();
   const folder = application(vi, { lives: [{ steps: [{ when: { [vi.id.turns]: 5 }, do: "close" }] }] });
   const started = performance.now();
@@ -66,7 +66,7 @@ test("closing the window aborts the Run and ends the application", { skip: WINDO
   assert.ok(performance.now() - started < 5000);
 });
 
-test("a question to the user is answered from the screen, and asked again of the next one if the first dies", { skip: WINDOWS }, async () => {
+test("a question to the user is answered from the screen, and asked again of the next one if the first dies", async () => {
   const vi = buildOVI(CAT, (b) => {
     b.node("size", "file-dialog");
     b.node("cancelled", "bool-indicator");
@@ -86,7 +86,7 @@ test("a question to the user is answered from the screen, and asked again of the
   assert.equal(did(log, "close")[0].shown[vi.id.cancelled], true);
 });
 
-test("a folder with a damaged file, or another form, is refused with its reason", { skip: WINDOWS }, async () => {
+test("a folder with a damaged file, or another form, is refused with its reason", async () => {
   const folder = application(counting(), { lives: [{ steps: [{ do: "close" }] }] });
   const module = path.join(folder, "application.wasm");
   const bytes = readFileSync(module);
@@ -99,13 +99,14 @@ test("a folder with a damaged file, or another form, is refused with its reason"
   assert.match((await run(folder)).said, /has form 99, and this program reads form 1/);
 });
 
-test("a screen of another protocol, one that never speaks and one that says nonsense do not hang the application", { skip: WINDOWS }, async () => {
+test("a screen of another protocol, one that never speaks and one that says nonsense do not hang the application", async () => {
   const vi = counting();
   const other = await run(application(vi, { hello: { protocol: 99, decimalSeparator: "." }, lives: [{ steps: [] }] }));
   assert.equal(other.code, 1);
   assert.match(other.said, /speaks version 99/);
   const silent = application(vi, { lives: [{ steps: [] }] });
-  writeFileSync(path.join(silent, "solder-screen"), "#!/bin/sh\nexit 0\n");
+  // A program that ends at once, whatever it is told.
+  copyFileSync(WINDOWS ? path.join(process.env.SystemRoot, "System32/whoami.exe") : "/bin/true", path.join(silent, executable("solder-screen")));
   const never = await run(silent);
   assert.match(never.said, /ended 3 times without opening its window/);
   const nonsense = { raw: [255, 255, 255, 255, 1, 2, 3] };
@@ -114,7 +115,7 @@ test("a screen of another protocol, one that never speaks and one that says nons
   assert.deepEqual([code, log.filter((entry) => entry.opened).length], [0, 2], "it is treated as a screen that died");
 });
 
-test("a library that faults is error 1097 at its node, and the Run goes on with the library's process gone", { skip: WINDOWS }, async () => {
+test("a library that faults is error 1097 at its node, and the Run goes on with the library's process gone", async () => {
   const vi = buildOVI(CAT, (b) => {
     callsBrought(b, "process", "process_number");
     b.node("library-process", "indicator", { type: "i32" });
@@ -149,4 +150,10 @@ test("a library that faults is error 1097 at its node, and the Run goes on with 
   assert.deepEqual([status, errorCode], [true, 1097]);
   assert.ok(end.shown[libraryProcess] > 0, "the library ran");
   assert.throws(() => process.kill(end.shown[libraryProcess], 0), { code: "ESRCH" }, "in a process that is gone");
+});
+
+test("a window that cannot open says why, once, and the Run never starts", async () => {
+  const { code, said, log } = await run(application(counting(), { cannotOpen: "there is no web engine", lives: [{ steps: [] }] }));
+  assert.deepEqual([code, log.length], [1, 1]);
+  assert.match(said, /cannot start: its window cannot open: there is no web engine/);
 });

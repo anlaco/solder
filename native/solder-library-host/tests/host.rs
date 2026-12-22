@@ -71,7 +71,7 @@ fn message(function: &str, returns: u8, ui_thread: bool, arguments: &[(u8, &[u8]
 }
 
 fn answer_of(run: u32, function: &str, returns: u8, ui_thread: bool, arguments: &[(u8, &[u8])]) -> Vec<u8> {
-    call(run, ui_thread, message(function, returns, ui_thread, arguments)).expect("the call is made")
+    call(run, message(function, returns, ui_thread, arguments)).expect("the call is made")
 }
 
 /// The number a function returned, read from its answer: the status, the length and the bytes.
@@ -174,15 +174,26 @@ fn the_calls_of_the_ui_thread_are_made_on_one_thread_and_the_others_on_that_of_t
     assert_ne!(others[0][0], others[1][0]);
 }
 
+/// Windows gives a timer's call only to a thread that attends to its messages.
+#[cfg(windows)]
+#[test]
+fn the_ui_thread_attends_to_what_a_library_leaves_on_it_between_calls() {
+    let _turn = turn();
+    let run = new_run();
+    answer_of(run, "start_timer", NOTHING, UI_THREAD, &[]);
+    wait_until("the timer is heard", || number(&answer_of(run, "timer_calls", I32, ANY_THREAD, &[])) > 2);
+    count_up(run);
+}
+
 #[test]
 fn a_host_that_cannot_start_is_a_fault_of_solder_and_says_which() {
     let _turn = turn();
     use_host(HostSettings { program: "/no/such/program".into(), ..settings() });
-    let problem = call(new_run(), ANY_THREAD, message("count_up", I32, ANY_THREAD, &[])).unwrap_err();
+    let problem = call(new_run(), message("count_up", I32, ANY_THREAD, &[])).unwrap_err();
     assert!(problem.contains("/no/such/program"), "{problem}");
     // A program that ends without listening is not a library that failed.
     use_host(HostSettings { program: if cfg!(windows) { "whoami.exe" } else { "false" }.into(), ..settings() });
-    let problem = call(new_run(), ANY_THREAD, message("count_up", I32, ANY_THREAD, &[])).unwrap_err();
+    let problem = call(new_run(), message("count_up", I32, ANY_THREAD, &[])).unwrap_err();
     assert!(problem.contains("before it served a call"), "{problem}");
 }
 
@@ -191,7 +202,7 @@ fn a_message_that_is_not_a_call_is_refused_and_the_host_goes_on() {
     let _turn = turn();
     let run = new_run();
     count_up(run);
-    assert!(call(run, ANY_THREAD, vec![1, 2, 3]).is_err());
+    assert!(call(run, vec![1, 2, 3]).is_err());
     assert_eq!(count_up(run), 2);
 }
 
@@ -238,7 +249,7 @@ mod by_hand {
     fn said_to(address: &Path, token: &[u8]) -> Vec<u8> {
         let mut connection = UnixStream::connect(address).unwrap();
         connection.set_read_timeout(Some(Duration::from_millis(500))).unwrap();
-        connection.write_all(&framed(1, &[&[1, 0], token].concat())).unwrap();
+        connection.write_all(&framed(1, &[&[1], token].concat())).unwrap();
         // The host may have closed it already.
         let _ = connection.write_all(&framed(2, &message("no_function", NOTHING, false, &[])));
         let mut said = Vec::new();
@@ -266,7 +277,7 @@ mod by_hand {
             if in_a_call {
                 let mut call = message("sleep", NOTHING, false, &[(U32, &60u32.to_le_bytes())]);
                 call.splice(0..2 + "bad_manners.*".len(), [&9u16.to_le_bytes()[..], b"libc.so.6"].concat());
-                connection.write_all(&[framed(1, &[&[1, 0], &TOKEN[..]].concat()), framed(2, &call)].concat()).unwrap();
+                connection.write_all(&[framed(1, &[&[1], &TOKEN[..]].concat()), framed(2, &call)].concat()).unwrap();
                 connection.read_exact(&mut [0; 6]).unwrap();
                 thread::sleep(Duration::from_millis(100));
             }

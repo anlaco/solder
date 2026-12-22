@@ -38,6 +38,8 @@ pub mod to_run {
     pub const CLOSED: u8 = 5;
     /// The user pressed Abort.
     pub const ABORT: u8 = 6;
+    /// Text: the window cannot open, and why. It is the last thing it says.
+    pub const CANNOT_OPEN: u8 = 7;
 }
 
 const LENGTH_BYTES: usize = 4;

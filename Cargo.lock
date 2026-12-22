@@ -1008,6 +1008,7 @@ dependencies = [
  "solder-engine",
  "solder-library-host",
  "solder-link",
+ "windows-sys",
 ]
 
 [[package]]

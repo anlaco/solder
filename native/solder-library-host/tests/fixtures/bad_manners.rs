@@ -51,3 +51,33 @@ pub extern "C" fn thread_number() -> u64 {
 pub unsafe extern "C" fn invert(bytes: *mut u8, count: u32) {
     unsafe { std::slice::from_raw_parts_mut(bytes, count as usize) }.iter_mut().for_each(|byte| *byte = !*byte);
 }
+
+#[cfg(windows)]
+mod timer {
+    use std::ffi::c_void;
+    use std::sync::atomic::{AtomicI32, Ordering};
+
+    type TimerCall = extern "system" fn(*mut c_void, u32, usize, u32);
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn SetTimer(window: *mut c_void, timer: usize, milliseconds: u32, call: TimerCall) -> usize;
+    }
+
+    static CALLS: AtomicI32 = AtomicI32::new(0);
+
+    extern "system" fn count(_window: *mut c_void, _message: u32, _timer: usize, _time: u32) {
+        CALLS.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// Asks Windows to call `count` every 20 ms, on this thread.
+    #[unsafe(no_mangle)]
+    pub extern "C" fn start_timer() {
+        unsafe { SetTimer(std::ptr::null_mut(), 0, 20, count) };
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn timer_calls() -> i32 {
+        CALLS.load(Ordering::SeqCst)
+    }
+}

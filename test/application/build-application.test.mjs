@@ -8,23 +8,21 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { setTimeout } from "node:timers/promises";
 
-import { PROGRAMS_FOLDER } from "../../application/build/application-programs.ts";
+import { MEMORY_BRIDGE, PROGRAMS_FOLDER } from "../../application/build/application-programs.ts";
 import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
 import { escribir } from "../../core/model/ovi-format.ts";
 import { pathFromText } from "../../core/model/paths.ts";
 import { componentsOf, tooNewGlibc } from "../../scripts/build-application-programs.mjs";
 import { CAT, RAIZ, buildOVI } from "../helpers.mjs";
-import { LIBRARY_HOST, PROGRAM, WINDOWS, buildPrograms, compileLibrary, counting, did, folders, onPanel, putFakeScreen, removeFolders, run, setScript } from "./application-harness.mjs";
+import { LIBRARY_HOST, PROGRAM, WINDOWS, buildPrograms, compileLibrary, counting, did, executable, folders, libraryFile, onPanel, putFakeScreen, removeFolders, run, setScript } from "./application-harness.mjs";
 
-const MEMORY_BRIDGE = "memory-bridge/libsolder_memory_bridge.so";
 const programs = path.join(folders, "programs");
 
 before(() => {
   buildPrograms();
-  if (WINDOWS) return;
   mkdirSync(path.join(programs, "memory-bridge"), { recursive: true });
-  copyFileSync(PROGRAM, path.join(programs, "solder-run"));
-  copyFileSync(LIBRARY_HOST, path.join(programs, "solder-library-host"));
+  copyFileSync(PROGRAM, path.join(programs, executable("solder-run")));
+  copyFileSync(LIBRARY_HOST, path.join(programs, executable("solder-library-host")));
   // Only its place matters here: no library of these tests uses it.
   writeFileSync(path.join(programs, MEMORY_BRIDGE), "");
   writeFileSync(path.join(programs, "components.json"), "{}");
@@ -58,53 +56,54 @@ const answering = (library) => onPanel(
   }), "shown");
 const ANSWER = `#[unsafe(no_mangle)] pub extern "C" fn answer() -> i32 { 42 }`;
 
-test("an OVI becomes a folder that runs, beside it and with its name", { skip: WINDOWS }, async () => {
+test("an OVI becomes a folder that runs, beside it and with its name", async () => {
   const ovi = saveOvi(counting(), "My Counter.ovi");
   build(ovi);
   const folder = path.join(path.dirname(ovi), "builds", "My Counter");
-  assert.deepEqual(readdirSync(folder).sort(), ["My Counter", "application.json", "application.wasm", "components.json", "panel", "solder-screen"], "with nothing for libraries it does not call");
+  assert.deepEqual(readdirSync(folder).sort(), [executable("My Counter"), "application.json", "application.wasm", "components.json", "panel", executable("solder-screen")], "with nothing for libraries it does not call");
   assert.ok(existsSync(path.join(folder, "panel/index.html")));
   const [turns, stop] = ["turns", "stop"].map((label) => objectNamed(folder, label));
   setScript(folder, { lives: [{ steps: [{ when: { [turns]: 20 }, do: { write: { [stop]: true } } }, { when: "ended", do: "close" }] }] });
-  const { code, said, log } = await run(folder, path.join(folder, "My Counter"));
+  const { code, said, log } = await run(folder, path.join(folder, executable("My Counter")));
   assert.equal(code, 0, said);
   assert.deepEqual(did(log, "close")[0].ended, { how: "done" });
 });
 
-test("a library named by its path goes in the folder, which runs elsewhere with the first one gone", { skip: WINDOWS }, async () => {
+test("a library named by its path goes in the folder, which runs elsewhere with the first one gone", async () => {
   const libraries = path.join(folders, "the libraries");
   compileLibrary(libraries, "answers", ANSWER);
-  const ovi = saveOvi(answering(path.join(libraries, "libanswers.*")), "Asks.ovi");
+  const ovi = saveOvi(answering(path.join(libraries, `${WINDOWS ? "" : "lib"}answers.*`)), "Asks.ovi");
   const built = path.join(folders, "asks");
   build(ovi, "--output", built, "--name", "Asker");
   rmSync(libraries, { recursive: true });
   const moved = path.join(folders, "moved to another place");
   renameSync(built, moved);
-  assert.ok(manifestOf(moved).files["libraries/libanswers.so"], "it is checked as the application's own");
+  assert.ok(manifestOf(moved).files[`libraries/${libraryFile("answers")}`], "it is checked as the application's own");
   const shown = objectNamed(moved, "shown");
   setScript(moved, { lives: [{ steps: [{ when: "ended", do: "close" }] }] });
-  const { said, log } = await run(moved, path.join(moved, "Asker"));
+  const { said, log } = await run(moved, path.join(moved, executable("Asker")));
   assert.equal(did(log, "close")[0].shown[shown], 42, said);
 });
 
-test("a library of the system is named and not brought, and one that is not there stops the build", { skip: WINDOWS }, () => {
+const SYSTEM_LIBRARY = WINDOWS ? "kernel32.dll" : "libc.so.6";
+test("a library of the system is named and not brought, and one that is not there stops the build", () => {
   const output = path.join(folders, "system");
-  assert.match(build(saveOvi(answering("libc.so.6"), "System.ovi"), "--output", output), /libraries of the system: libc\.so\.6/);
-  assert.deepEqual(manifestOf(output).systemLibraries, ["libc.so.6"]);
+  assert.match(build(saveOvi(answering(SYSTEM_LIBRARY), "System.ovi"), "--output", output), new RegExp(`libraries of the system: ${SYSTEM_LIBRARY}`));
+  assert.deepEqual(manifestOf(output).systemLibraries, [SYSTEM_LIBRARY]);
   assert.ok(!existsSync(path.join(output, "libraries")));
   const missing = path.join(folders, "missing");
   assert.throws(() => build(saveOvi(answering("/nowhere/lib.so"), "Missing.ovi"), "--output", missing), ({ status, stderr }) => status === 1 && /Missing\.ovi: the library "\/nowhere\/lib\.so" cannot be found/.test(stderr));
   assert.ok(!existsSync(missing), "nothing is written");
 });
 
-test("building again replaces what was built and leaves what else is there; a folder of something else is not touched", { skip: WINDOWS }, () => {
+test("building again replaces what was built and leaves what else is there; a folder of something else is not touched", () => {
   const ovi = saveOvi(counting(), "Again.ovi");
   const output = path.join(folders, "again");
   build(ovi, "--output", output, "--name", "First");
   writeFileSync(path.join(output, "measurements.txt"), "the user's");
   build(ovi, "--output", output, "--name", "Second");
-  assert.ok(!existsSync(path.join(output, "First")));
-  assert.ok(statSync(path.join(output, "Second")).mode & 0o100, "it can be run");
+  assert.ok(!existsSync(path.join(output, executable("First"))));
+  assert.ok(statSync(path.join(output, executable("Second"))).mode & 0o100 || WINDOWS, "it can be run");
   assert.equal(readFileSync(path.join(output, "measurements.txt"), "utf8"), "the user's");
   const other = path.join(folders, "other");
   mkdirSync(other);
@@ -113,7 +112,7 @@ test("building again replaces what was built and leaves what else is there; a fo
   assert.deepEqual(readdirSync(other), ["notes.txt"]);
 });
 
-test("the old manifest cannot have the builder delete a file outside the folder", { skip: WINDOWS }, () => {
+test("the old manifest cannot have the builder delete a file outside the folder", () => {
   const output = path.join(folders, "outside");
   mkdirSync(output);
   const outside = path.join(folders, "outside.txt");
@@ -123,15 +122,15 @@ test("the old manifest cannot have the builder delete a file outside the folder"
   assert.equal(readFileSync(outside, "utf8"), "kept");
 });
 
-test("an application cannot take the name of another file of its folder", { skip: WINDOWS }, () => {
+test("an application cannot take the name of another file of its folder", () => {
   const ovi = saveOvi(counting(), "Named.ovi");
   for (const name of ["panel", "solder-screen", "a/b", ""]) assert.throws(() => build(ovi, "--output", path.join(folders, "named"), "--name", name), ({ stderr }) => /cannot be named/.test(stderr), name);
 });
 
-test("an application runs with its programs replaced", { skip: WINDOWS }, async () => {
+test("an application runs with its programs replaced", async () => {
   const output = path.join(folders, "patched");
   build(saveOvi(counting(), "Patched.ovi"), "--output", output);
-  const program = path.join(output, "Patched");
+  const program = path.join(output, executable("Patched"));
   // Another file that does the same, as a program with a fault corrected is.
   appendFileSync(program, "patched");
   setScript(output, { lives: [{ steps: [{ when: { [objectNamed(output, "turns")]: 5 }, do: "close" }] }] });
@@ -141,7 +140,7 @@ test("an application runs with its programs replaced", { skip: WINDOWS }, async 
 
 // The folder was built on 2026-12-22 (contract 7) and is not built again: if this fails, today's programs no longer run
 // the applications already delivered. A new contract adds a folder of its own beside it.
-test("an application delivered earlier runs on today's programs", { skip: WINDOWS }, async () => {
+test("an application delivered earlier runs on today's programs", async () => {
   for (const kept of readdirSync(path.join(RAIZ, "test/fixtures/applications"))) {
     const folder = path.join(folders, kept);
     cpSync(path.join(RAIZ, "test/fixtures/applications", kept), folder, { recursive: true });
@@ -160,9 +159,9 @@ const REAL_PROGRAMS_BUILT = existsSync(path.join(PROGRAMS_FOLDER, "components.js
 const HAS_VIRTUAL_DISPLAY = !WINDOWS && spawnSync("which", ["xvfb-run"]).status === 0;
 const HAS_KEYBOARD = !WINDOWS && ["xdotool", "xwininfo"].every((program) => spawnSync("which", [program]).status === 0);
 
-/** Waits for `holds`, far longer than it takes; whether it came. */
+/** Waits for `holds`, far longer than it takes even on a busy computer; whether it came. */
 async function comesTrue(holds) {
-  const deadline = Date.now() + 30_000;
+  const deadline = Date.now() + 120_000;
   while (!holds() && Date.now() < deadline) await setTimeout(50);
   return holds();
 }
@@ -232,8 +231,9 @@ test("the system's dialogs open over the window, and close", { skip: !REAL_PROGR
       assert.ok(await comesTrue(() => windows().length === 2), `${name}: ${said()}`);
       const dialog = windows().find(({ title }) => !title.includes(`"${name}"`));
       // With no window manager on the display, nobody else gives it the keyboard.
-      spawnSync("xdotool", ["windowfocus", "--sync", dialog.id, "key", "Escape"], { env: { ...process.env, DISPLAY: display } });
-      assert.ok(await comesTrue(() => windows().length === 1), `${name}: it closes`);
+      const pressEscape = () => spawnSync("xdotool", ["windowfocus", dialog.id, "key", "Escape"], { env: { ...process.env, DISPLAY: display } });
+      // One pressed before the dialog attends to its keys is lost, so it is pressed until it closes.
+      assert.ok(await comesTrue(() => windows().length === 1 || void pressEscape()), `${name}: it closes`);
     });
   }
   assert.equal(readFileSync(kept, "utf8"), "kept", "Escape is Cancel");

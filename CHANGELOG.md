@@ -22,9 +22,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   of a control several times between two frames, the window now gets only the newest value.
 - Inside the repository, the libraries a built application calls run in a process of their own (DT-145): one that crashes
   gives error 1097 at its node and the application goes on. The editor still calls them inside its Run's process.
-- **An OVI can be built into an application** from the command line, on Linux and inside the repository for now:
+- **An OVI can be built into an application** from the command line, on Linux and Windows, inside the repository for now:
   `node cli/solder.mjs build file.ovi` writes a folder with its program, its panel and its libraries, which needs no Solder,
   Node or Electron (DT-145). The editor does not offer it yet.
+- On Windows, a library called in the UI thread that makes windows or timers is now attended to between calls.
 - **Fixed:** while an OVI runs, a click within 4 pixels of the edge of a control's box selected the control, as while
   editing, instead of letting the user type.
 - **Fixed:** a control that a Property Node had left disabled when a Run ended ignored the value it was given before the

@@ -14,8 +14,9 @@ const IDLE_LIFETIME: Duration = Duration::from_secs(30);
 
 /// How long a thread that has just finished a job looks for the next one before it sleeps: in a loop of short operations
 /// (a library call, an instrument on this computer) the next comes within it, and waking a thread that sleeps costs more
-/// than the operation (DT-134, "Targets for removing the bridges"; measured in DT-144).
-const SPIN: Duration = Duration::from_micros(50);
+/// than the operation (DT-134, "Targets for removing the bridges"; measured in DT-144), on Windows several times more
+/// (DT-145, "Windows").
+const SPIN: Duration = Duration::from_micros(if cfg!(windows) { 200 } else { 50 });
 
 pub type Job = Box<dyn FnOnce() + Send>;
 

@@ -43,7 +43,7 @@ const PAGE_BYTES: usize = 65536;
 
 /// How long it looks for the next command awake once it has attended to one, as the I/O threads do ([`crate::io_threads`]):
 /// a loop of quick library calls has the next answer before that, and waking a thread that sleeps costs more than a call.
-const SPIN: Duration = Duration::from_micros(50);
+const SPIN: Duration = Duration::from_micros(if cfg!(windows) { 200 } else { 50 });
 
 /// The coordinator's own instance of the module and what it calls in it.
 struct Module {

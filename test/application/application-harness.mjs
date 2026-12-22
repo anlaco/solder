@@ -3,16 +3,20 @@
 
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { CAT, RAIZ, buildOVI } from "../helpers.mjs";
 
-export const WINDOWS = process.platform === "win32"; // the fake screen is a script, which Windows does not start as a program
-export const PROGRAM = path.join(RAIZ, "target/debug/solder-run");
-export const LIBRARY_HOST = path.join(RAIZ, "target/debug/solder-library-host");
+export const WINDOWS = process.platform === "win32";
+/** A program's file name on this system. */
+export const executable = (name) => (WINDOWS ? `${name}.exe` : name);
+export const PROGRAM = path.join(RAIZ, "target/debug", executable("solder-run"));
+export const LIBRARY_HOST = path.join(RAIZ, "target/debug", executable("solder-library-host"));
+/** The file name of the library `name` on this system. */
+export const libraryFile = (name) => (WINDOWS ? `${name}.dll` : `lib${name}.so`);
 const FAKE_SCREEN = fileURLToPath(new URL("./fake-screen.mjs", import.meta.url));
 
 /** A folder for this test file's applications, removed by [`removeFolders`]. */
@@ -20,14 +24,36 @@ export const folders = mkdtempSync(path.join(os.tmpdir(), "solder-applications-"
 export const removeFolders = () => rmSync(folders, { recursive: true, force: true });
 
 export function buildPrograms() {
-  if (!WINDOWS) assert.equal(spawnSync("cargo", ["build", "-q", "-p", "solder-runtime", "-p", "solder-library-host"], { stdio: "inherit", cwd: RAIZ }).status, 0, "the programs build");
+  assert.equal(spawnSync("cargo", ["build", "-q", "-p", "solder-runtime", "-p", "solder-library-host"], { stdio: "inherit", cwd: RAIZ }).status, 0, "the programs build");
 }
+
+/** Starts the fake screen for Windows, which starts no script as a program: it runs Node on it, over its own pipes. */
+const LAUNCHER = `fn main() {
+    let mut arguments = std::env::args_os().skip(1);
+    let ended = std::process::Command::new(NODE).args(["--input-type=module", "-e", SCRIPT]).arg(arguments.next().unwrap()).status().unwrap();
+    std::process::exit(ended.code().unwrap_or(1));
+}`;
+
+/** The one line that runs the screen; `argumentIndex` is where Node leaves the application's folder. */
+const screenScript = (argumentIndex) => `import(${JSON.stringify(pathToFileURL(FAKE_SCREEN).href)}).then(({ runFakeScreen }) => runFakeScreen(process.argv[${argumentIndex}]));`;
 
 /** Puts in `folder` a program that is a screen with no window. */
 export function putFakeScreen(folder) {
-  const screen = path.join(folder, "solder-screen");
-  writeFileSync(screen, `#!${process.execPath}\nimport(${JSON.stringify(FAKE_SCREEN)}).then(({ runFakeScreen }) => runFakeScreen(process.argv[2]));\n`);
+  const screen = path.join(folder, executable("solder-screen"));
+  if (WINDOWS) return copyFileSync(compiledLauncher(), screen);
+  writeFileSync(screen, `#!${process.execPath}\n${screenScript(2)}\n`);
   chmodSync(screen, 0o755);
+}
+
+let launcher = null;
+function compiledLauncher() {
+  if (launcher) return launcher;
+  const source = path.join(folders, "launcher.rs");
+  // Rust's strings and JSON's agree on what these hold: quotes and backslashes.
+  writeFileSync(source, `const NODE: &str = ${JSON.stringify(process.execPath)};\nconst SCRIPT: &str = ${JSON.stringify(screenScript(1))};\n${LAUNCHER}`);
+  launcher = path.join(folders, "launcher.exe");
+  assert.equal(spawnSync("rustc", ["--edition", "2024", source, "-o", launcher], { stdio: "inherit" }).status, 0, "the launcher compiles");
+  return launcher;
 }
 
 /** Says what the fake screen of the application in `folder` does. */
@@ -83,7 +109,7 @@ export function compileLibrary(libraries, name, source) {
   mkdirSync(libraries, { recursive: true });
   const file = path.join(folders, `${name}.rs`);
   writeFileSync(file, source);
-  const compiled = spawnSync("rustc", ["--edition", "2024", "--crate-type", "cdylib", "--crate-name", name, file, "-o", path.join(libraries, `lib${name}.so`)], { stdio: "inherit" });
+  const compiled = spawnSync("rustc", ["--edition", "2024", "--crate-type", "cdylib", "--crate-name", name, file, "-o", path.join(libraries, libraryFile(name))], { stdio: "inherit" });
   assert.equal(compiled.status, 0, `${name} compiles`);
 }
 

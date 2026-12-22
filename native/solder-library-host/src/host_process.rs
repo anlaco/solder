@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use solder_link::Message;
 
 use crate::client::HostSettings;
-use crate::protocol::{ANY_LENGTH, Hello, PROTOCOL_VERSION, TOKEN_BYTES, Token, path_bytes, setup, to_host, to_run};
+use crate::protocol::{ANY_LENGTH, PROTOCOL_VERSION, TOKEN_BYTES, Token, hello, path_bytes, setup, to_host, to_run};
 use crate::transport::{self, Stream};
 
 /// How long a host may take to listen: it is a small program, but the first one is read from the disk.
@@ -44,7 +44,6 @@ struct ThreadConnection {
 
 thread_local! {
     /// Each thread that calls keeps its connection, which the host serves on a thread of its own (DT-134, 2026-12-21 §4).
-    /// A thread always asks for the same kind, the UI thread's or any other's.
     static CONNECTION: RefCell<Option<ThreadConnection>> = const { RefCell::new(None) };
 }
 
@@ -93,10 +92,10 @@ impl HostProcess {
 
     /// Makes the call of `message` for `run` over this thread's connection. An error is the end of the host: a connection
     /// breaks when the host dies, and one that broke for any other reason leaves nothing to trust.
-    pub fn call(&self, run: u32, ui_thread: bool, message: Vec<u8>) -> io::Result<Message> {
+    pub fn call(&self, run: u32, message: Vec<u8>) -> io::Result<Message> {
         *locked(&self.calls).entry(run).or_default() += 1;
         let answer = CONNECTION.with_borrow_mut(|connection| {
-            let answer = self.ask(connection, ui_thread, &Message::new(to_host::CALL, message));
+            let answer = self.ask(connection, &Message::new(to_host::CALL, message));
             if answer.is_err() {
                 *connection = None;
             }
@@ -112,17 +111,17 @@ impl HostProcess {
         answer
     }
 
-    fn ask(&self, connection: &mut Option<ThreadConnection>, ui_thread: bool, question: &Message) -> io::Result<Message> {
+    fn ask(&self, connection: &mut Option<ThreadConnection>, question: &Message) -> io::Result<Message> {
         if connection.as_ref().is_none_or(|connection| connection.host != self.number) {
-            *connection = Some(ThreadConnection { host: self.number, stream: self.connect(ui_thread)? });
+            *connection = Some(ThreadConnection { host: self.number, stream: self.connect()? });
         }
         exchange(&mut connection.as_mut().expect("just made").stream, question)
     }
 
     /// A new connection, served by the host once it knows who asks.
-    fn connect(&self, ui_thread: bool) -> io::Result<Stream> {
+    fn connect(&self) -> io::Result<Stream> {
         let mut stream = Stream::new(self.reach()?);
-        let greeting = exchange(&mut stream, &Hello { ui_thread, token: self.token }.message())?;
+        let greeting = exchange(&mut stream, &hello(&self.token))?;
         if greeting != Message::new(to_run::HELLO, [PROTOCOL_VERSION]) {
             return Err(io::Error::other("it speaks another version of the protocol"));
         }

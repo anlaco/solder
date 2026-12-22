@@ -25,7 +25,7 @@ pub mod setup {
 
 /// On a connection, from the Run's process.
 pub mod to_host {
-    /// The version (1 byte), whether its calls run in the UI thread (1 byte) and the token.
+    /// The version (1 byte) and the token.
     pub const HELLO: u8 = 1;
     /// A call's message.
     pub const CALL: u8 = 2;
@@ -47,29 +47,18 @@ pub const ANY_LENGTH: usize = u32::MAX as usize;
 pub const HELLO_LENGTH: usize = 64;
 
 /// The first message of a connection.
-#[derive(Debug, PartialEq)]
-pub struct Hello {
-    pub ui_thread: bool,
-    pub token: Token,
+pub fn hello(token: &Token) -> Message {
+    Message::new(to_host::HELLO, [&[PROTOCOL_VERSION], &token[..]].concat())
 }
 
-impl Hello {
-    pub fn message(&self) -> Message {
-        let mut body = vec![PROTOCOL_VERSION, self.ui_thread.into()];
-        body.extend_from_slice(&self.token);
-        Message::new(to_host::HELLO, body)
-    }
-
-    /// The greeting in `message`; none when it is something else or of another version.
-    pub fn read(message: &Message) -> Option<Hello> {
-        let (&[version, ui_thread], token) = message.body.split_first_chunk::<2>()?;
-        let known = message.kind == to_host::HELLO && version == PROTOCOL_VERSION;
-        known.then_some(Hello { ui_thread: ui_thread != 0, token: token.try_into().ok()? })
-    }
+/// Whether `message` is the greeting of this version with `token`.
+pub fn greets_with(message: &Message, token: &Token) -> bool {
+    let Some((&version, said)) = message.body.split_first() else { return false };
+    message.kind == to_host::HELLO && version == PROTOCOL_VERSION && said.try_into().is_ok_and(|said| same_token(said, token))
 }
 
 /// Whether two tokens are the same, in a time that does not say where they differ.
-pub fn same_token(one: &Token, other: &Token) -> bool {
+fn same_token(one: &Token, other: &Token) -> bool {
     one.iter().zip(other).fold(0, |difference, (one, other)| difference | (one ^ other)) == 0
 }
 
@@ -90,18 +79,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_greeting_is_read_as_it_was_said_and_nothing_else_is_one() {
-        let hello = Hello { ui_thread: true, token: [7; TOKEN_BYTES] };
-        let message = hello.message();
+    fn a_greeting_is_known_by_its_token_and_nothing_else_is_one() {
+        let token = [7; TOKEN_BYTES];
+        let message = hello(&token);
         assert!(message.body.len() < HELLO_LENGTH);
-        assert_eq!(Hello::read(&message), Some(hello));
+        assert!(greets_with(&message, &token));
+        assert!(!greets_with(&message, &[8; TOKEN_BYTES]));
         for length in 0..message.body.len() {
-            assert_eq!(Hello::read(&Message::new(to_host::HELLO, &message.body[..length])), None, "cut at {length}");
+            assert!(!greets_with(&Message::new(to_host::HELLO, &message.body[..length]), &token), "cut at {length}");
         }
-        assert_eq!(Hello::read(&Message::new(to_host::CALL, message.body.clone())), None);
+        assert!(!greets_with(&Message::new(to_host::CALL, message.body.clone()), &token));
         let mut other_version = message;
         other_version.body[0] = PROTOCOL_VERSION + 1;
-        assert_eq!(Hello::read(&other_version), None);
+        assert!(!greets_with(&other_version, &token));
     }
 
     #[test]

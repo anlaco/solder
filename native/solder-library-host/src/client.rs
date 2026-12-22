@@ -83,11 +83,10 @@ impl Hosts {
     }
 }
 
-/// Makes the library call of `message` for `run` and gives its answer's message, waiting on this thread, which must be
-/// always the same one for the calls of the UI thread. An error is a fault of Solder's own, never of the library.
-pub fn call(run: u32, ui_thread: bool, message: Vec<u8>) -> Result<Vec<u8>, String> {
+/// Makes the library call of `message` for `run` and gives its answer's message, waiting on this thread. An error is a fault of Solder's own, never of the library.
+pub fn call(run: u32, message: Vec<u8>) -> Result<Vec<u8>, String> {
     let host = hosts().host_of(run)?;
-    match host.call(run, ui_thread, message) {
+    match host.call(run, message) {
         Ok(answer) if answer.kind == to_run::ANSWER => Ok(answer.body),
         Ok(refusal) => Err(String::from_utf8_lossy(&refusal.body).into_owned()),
         Err(error) => {

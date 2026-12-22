@@ -265,6 +265,13 @@ impl LibraryCaller {
         loaded.located.clear();
     }
 
+    /// Unloads every library, which has each close what it holds. No call may be going on.
+    pub fn unload(&self) {
+        let mut loaded = self.loaded.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        loaded.located.clear();
+        loaded.libraries.clear();
+    }
+
     fn library(&self, asked: &str) -> Result<Arc<Library>, LibraryError> {
         let mut loaded = self.loaded.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let Loaded { folders, located, libraries } = &mut *loaded;

@@ -34,6 +34,8 @@ const FIRST_PAGE: &str = "solder://application/index.html";
 /// How the web engine names the application's own pages: WebView2 has no schemes of a program's own, and `wry` gives it
 /// a host for each.
 const OWN_PAGES: &str = if cfg!(windows) { "http://solder.application/" } else { "solder://application/" };
+/// What an application needs of the system, by the name its administrator knows it by.
+const WEB_ENGINE: &str = if cfg!(windows) { "the Microsoft Edge WebView2 Runtime, which this computer needs," } else { "WebKitGTK 4.1, which this computer needs," };
 /// The exit code of a screen whose web engine died: the Run opens another.
 const ENGINE_DIED: u8 = 3;
 
@@ -57,6 +59,8 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(problem) => {
             eprintln!("The screen cannot open: {problem}.");
+            // The program that runs the application tells the user.
+            let _ = Message::new(to_run::CANNOT_OPEN, problem).write_to(&mut io::stdout());
             ExitCode::FAILURE
         }
     }
@@ -134,7 +138,7 @@ fn open_page(window: &Window, context: &mut WebContext, panel: PathBuf, link: &L
     };
     #[cfg(not(target_os = "linux"))]
     let built = builder.build(window);
-    built.map_err(|error| format!("the system's web engine does not start: {error}"))
+    built.map_err(|error| format!("{WEB_ENGINE} does not start: {error}"))
 }
 
 /// What the page asks for: the link with the Run, one of the system's dialogs, or a file of the application.
