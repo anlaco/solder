@@ -366,7 +366,7 @@ before the rest of this order:**
    application's libraries run in a process of their own (`native/solder-library-host`), ≈ 25 µs a call. Step 6, `solder build`, done on Linux the same day
    and the window compiled for Ubuntu 24.04 and 26.04. Step 8, Windows, done in the virtual
    machine the same day. Step 9 done the same day: Build Specifications ▸ New ▸ Application (EXE) in the project, with its Properties dialog,
-   Build, Run and Explore. **Next: the 72 hours of step 10.***
+   Build, Run and Explore. Released as 0.18.0-beta on 2026-12-22, on trial, before step 10. **Next: the 72 hours of step 10.***
 5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,

@@ -8736,8 +8736,8 @@ what was built and leaves the folder, without asking.
 | An application runs with nothing of Solder installed | a clean Ubuntu and a clean Windows, with no network | Not built |
 | It closes and opens again as a LabVIEW application does | measured in LabVIEW for Linux (2026-12-22): it ends with no question, and starts afresh; the window's closing is tried by hand | Holds on Linux; LabVIEW on Windows **unverified** |
 | A specification is kept in the project, and its edits follow the tree | `test/core/build-specification.test.mjs`, `test/editor/project-specifications.test.mjs` | Holds (2026-12-22) |
-| The editor builds what `solder build` builds, and says why it cannot | one code; `test/editor/application-builds.test.mjs`, `test/application/build-application.test.mjs` | Holds on Linux (2026-12-22); the editor on Windows not tried |
-| An installed Solder can build | `scripts/check-application-programs.mjs` before packing, and its test; a packed Linux editor built an application (2026-12-22) | Holds on Linux; the Windows installer not packed |
+| The editor builds what `solder build` builds, and says why it cannot | one code; `test/editor/application-builds.test.mjs`, `test/application/build-application.test.mjs` | Holds on Linux and, tried by hand, on Windows in the virtual machine (2026-12-22) |
+| An installed Solder can build | `scripts/check-application-programs.mjs` before packing, and its test; the packed editors built an application (2026-12-22) | Holds on Linux and Windows (virtual machine); a clean computer not tried |
 | Defence customers accept WebView2 | asked of a customer | **Unverified**; a refusal brings the native screen of §4 |
 | A call to the libraries' process on Windows costs ≤ 60 µs | `scripts/bridge-targets.mjs` there | ≈ 60 µs in the virtual machine (2026-12-22); **unverified** on a real one |
 

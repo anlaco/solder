@@ -9,6 +9,30 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.18.0-beta — 2026-12-22
+
+- **An OVI can be built into an application** (DT-145), on Linux and Windows: a folder with its program, its panel and its
+  libraries, which needs no Solder, Node or Electron. In a project, Build Specifications ▸ New ▸ **Application (EXE)** opens its
+  Properties (Information, Source Files and Version Information; the other pages are greyed and say why), and its menu has Build, Run and
+  Explore. Each build raises the version unless told not to. Solder's installers carry what the applications need, so nothing
+  is downloaded. From the command line, inside the repository: `node cli/solder.mjs build file.ovi`.
+  It is new and on trial: an application has not been left running for days yet, and on Windows it was tried in a virtual machine only.
+- The `.sdproj` goes to version 3, for the build specifications: older projects open as they were, and an older Solder does
+  not open one saved by this version.
+- The libraries a built application calls run in a process of their own (DT-145): one that crashes gives error 1097 at its
+  node and the application goes on. The editor still calls them inside its Run's process.
+- On Windows, a library called in the UI thread that makes windows or timers is now attended to between calls.
+- **Fixed:** running an OVI again without closing it drew the points of its earlier Runs once more in its Waveform Charts, and an
+  indicator the new Run did not write went back to the last Run's value.
+- **Fixed:** while an OVI runs, a click within 4 pixels of the edge of a control's box selected the control, as while
+  editing, instead of letting the user type.
+- **Fixed:** a control that a Property Node had left disabled when a Run ended ignored the value it was given before the
+  next Run, which started with the old one.
+- **Fixed:** on wasmtime, a large diagram took very long to start running, more so the more wires it had alive at once
+  (2000 additions in 40 branches: over 20 s, now about 1 s). The code that lets the debugger stop at each node was the
+  cause; how fast an OVI runs has not changed.
+- **Fixed:** a Property Node that read an indicator's Value before anything wrote it in that Run got 0, or what the last
+  Run had left, instead of the value the panel was showing.
 - Inside the repository, the core's compiler is now TypeScript too (DT-135 step 4.3), checked strict by `npm test`;
   the code it emits is the same, so nothing a user sees changes.
 - Inside the repository, the error dialogs (automatic error handling and the Simple Error Handler) now decide their
@@ -20,25 +44,6 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - Inside the repository, the Property Node (DT-143) and the Call Library Function Node (DT-144) are now computed inside the
   compiled OVI. A library call takes about 20 µs on wasmtime where it took about 200. When a diagram writes a property
   of a control several times between two frames, the window now gets only the newest value.
-- Inside the repository, the libraries a built application calls run in a process of their own (DT-145): one that crashes
-  gives error 1097 at its node and the application goes on. The editor still calls them inside its Run's process.
-- **An OVI can be built into an application** (DT-145), on Linux and Windows: a folder with its program, its panel and its
-  libraries, which needs no Solder, Node or Electron. In a project, Build Specifications ▸ New ▸ **Application (EXE)** opens its
-  Properties (Information, Source Files and Version Information; the other pages are greyed and say why), and its menu has Build, Run and
-  Explore. Each build raises the version unless told not to. Solder's installers carry what the applications need, so nothing
-  is downloaded. From the command line, inside the repository: `node cli/solder.mjs build file.ovi`.
-- The `.sdproj` goes to version 3, for the build specifications: older projects open as they were, and an older Solder does
-  not open one saved by this version.
-- On Windows, a library called in the UI thread that makes windows or timers is now attended to between calls.
-- **Fixed:** while an OVI runs, a click within 4 pixels of the edge of a control's box selected the control, as while
-  editing, instead of letting the user type.
-- **Fixed:** a control that a Property Node had left disabled when a Run ended ignored the value it was given before the
-  next Run, which started with the old one.
-- **Fixed:** on wasmtime, a large diagram took very long to start running, more so the more wires it had alive at once
-  (2000 additions in 40 branches: over 20 s, now about 1 s). The code that lets the debugger stop at each node was the
-  cause; how fast an OVI runs has not changed.
-- **Fixed:** a Property Node that read an indicator's Value before anything wrote it in that Run got 0, or what the last
-  Run had left, instead of the value the panel was showing.
 
 ## 0.17.1-beta — 2026-12-20
 
