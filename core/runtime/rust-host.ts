@@ -43,7 +43,7 @@ interface KeptState {
 
 /** Where the viewers' writes wait (panel-inbox-writer.mjs). */
 interface ControlInbox {
-  take(controls: CompiledModule["controles"]): Uint8Array | null;
+  take(controls: CompiledModule["controles"], events: CompiledModule["operatorEvents"]): Uint8Array | null;
   noteRefused(count: number): void;
   onWrite?: (() => void) | null;
 }
@@ -129,7 +129,7 @@ export function runOnRustHost(addon: RunAddon, compiled: CompiledModule, values:
     if (options.senal?.aborted) abort();
     else options.senal?.addEventListener("abort", abort, { once: true });
     const handOver = () => {
-      const block = options.inbox.take(compiled.controles);
+      const block = options.inbox.take(compiled.controles, compiled.operatorEvents);
       if (block) addon.engineRunWrite(run, block);
     };
     const writes = setInterval(handOver, WRITES_EVERY_MS);

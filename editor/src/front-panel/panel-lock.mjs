@@ -33,9 +33,15 @@ export function createPanelLock({ setTimer = (step, ms) => { const timer = setTi
     while (held.length && isOpen()) run(held.shift());
   };
   return {
-    act(action) {
-      if (isOpen() && !held.length) run(action);
-      else held.push(action);
+    /**
+     * With `replaces`, an action held just before this one under the same word gives it its place: a pointer that only moves on.
+     * @param {() => boolean} action
+     * @param {{ replaces?: string | null }} [options]
+     */
+    act(action, { replaces = null } = {}) {
+      if (isOpen() && !held.length) return run(action);
+      if (replaces && held.at(-1)?.replaces === replaces) held.pop();
+      held.push(Object.assign(() => action(), { replaces }));
     },
     /** Whether something is held: what comes next has to wait behind it. */
     isHolding: () => held.length > 0 || !isOpen(),

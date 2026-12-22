@@ -8754,7 +8754,7 @@ parked in the scheduler as a Dequeue is, and is woken once, by an event or by it
 event.**
 
 - **Status:** Accepted on 2026-12-22 by the developer, choice by choice ("Decisions taken", at the end), on the main session's
-  proposal of the same day, for stage A of the Event Structure ([DT-136](#dt-136) point 4). **The core and the editor are built (2026-12-22), with Value Change and Timeout; the other events are not.**
+  proposal of the same day, for stage A of the Event Structure ([DT-136](#dt-136) point 4). **The core and the editor are built (2026-12-22), with Timeout, Value Change, the mouse and the keyboard; the other events are not.**
 - **Amends** [DT-126](#dt-126) §6 and [DT-127](#dt-127) §5 (the inbox carries operations in order, not the newest value of
   each control) and the host contract (version 8). Builds on [DT-061](#dt-061)/[DT-063](#dt-063) (parking, the pool),
   [DT-120](#dt-120) (nothing leaves the module), [DT-130](#dt-130) (the queues' waits) and [DT-143](#dt-143) (panel state inside).
@@ -8852,6 +8852,23 @@ Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
 - **What counts as a change is said by the viewer:** a text typed and taken is sent even when the value is the same, and a latch nobody
   read goes back to FALSE with the next click (both measured).
 
+### As built: the mouse and the keyboard (2026-12-22)
+
+- **They go through the same inbox as the values**, so they keep their order with them, meet the same checks and wait for the same lock: an index past
+  the controls' names one of the events the module handles (`operatorEvents`), and its value is one cluster with the fields of all of them
+  (`core/model/operator-events.ts`). Neither host changed: the Rust one carries the bytes.
+- **Who gets each, in which order and with which fields is said by the viewer**, in one module for the editor and for an application
+  (`editor/src/front-panel/operator-events.mjs`, `key-codes.mjs`), as measured: the pane gets what happens over a control too, before it (the wheel, after); a
+  release goes to who is under the pointer then; the OVI gets every key, and after it the control being typed into; the event goes before
+  what the same press or key does to a value. A viewer makes only what some structure handles.
+- **A Mouse Move that locks the panel** loses the positions in between, as in LabVIEW; anything else held by the lock is kept, in its order.
+- **Not as LabVIEW for Linux, on purpose:** Menu Key is Ctrl alone, and Opt is never set (there Alt also sets the first, and both keys and the middle
+  button the second); a character of two bytes is one Key Down with its code, not a Key Down and a Key Repeat; a wheel turned sideways is a
+  Mouse Wheel of Orientation Horizontal, not a Mouse Down of button 6 or 7; Shift with the wheel does not multiply Delta.
+- **ScanCode is X11's keycode on every system**, so a program reads the same number anywhere; LabVIEW's on Windows is not measured.
+- **Not built:** FocusObj, PaneRef and VIRef (their refnums do not exist yet).
+- **Unverified:** the names in Mods of Mouse Up, Key Repeat and Key Up, taken as their press's; a right click over the empty pane, which here has its Mouse Up.
+
 ### Where the later pieces go
 
 | Piece | Its place |
@@ -8886,6 +8903,7 @@ Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
 | An event and a timeout that meet wake the structure once | the same with a timeout of 1 ms; and the emitted code: append and claim under one lock | Holds in the same places (2026-12-22); the emitted code is not pinned |
 | The lock holds and gives back everything, and never holds Abort | operations sent during a locked case, by the page's code and by raw bytes | Holds for operations sent as bytes; Abort ends the Run during one. The page's side: `panel-lock.test.mjs`, `application-panel.test.mjs`, and by hand in the editor (2026-12-22); a built application's window is **not tried by hand** |
 | A hostile viewer cannot fill the memory, nor write outside | the malformed blocks of `panel-inbox.test.mjs` with the new form, and a flood | Malformed blocks: `panel-inbox.test.mjs`; a flood, in the JavaScript host only |
+| The mouse and the keyboard as LabVIEW tells them | the measured sequences and the table of keys | `operator-events.test.mjs`; that they keep their order with the values, `event-structure.test.mjs`; by hand in the editor (2026-12-22) |
 | A structure among random diagrams gives what the reference gives | a placement in `random-diagrams.mjs`, with operations fired by the test | Three placements, with Value (Signaling) as the event; 2000 diagrams on 2026-12-22 |
 | Producer/consumer with events | the same program in Solder and in LabVIEW | Not built |
 

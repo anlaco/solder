@@ -34,7 +34,7 @@
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
 | Functions palette | 227 / 572 (40 %) | `████░░░░░░` |
 | Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
-| Windows and dialogs | 238 / 761 (31 %) | `███░░░░░░░` |
+| Windows and dialogs | 247 / 761 (32 %) | `███░░░░░░░` |
 | Right-click menus | 829 / 2903 (29 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
@@ -84,7 +84,7 @@
 - [x] Stacked Sequence, with sequence locals
 - [x] Expression Node
 - [ ] Formula Node
-- [x] Event Structure: Timeout, Value Change, the panel's lock and the limit of instances; not yet the other events, dynamic registration nor user events
+- [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, the panel's lock and the limit of instances; not yet the other events, dynamic registration nor user events
 - [ ] Timed Loop and Timed Sequence
 - [ ] Diagram Disable and Conditional Disable
 - [ ] In Place Element Structure
@@ -346,7 +346,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Chart History Length | 2 / 3 (67 %) | `███████░░░` |
 | Configure Express OVI | 9 / 11 (82 %) | `████████░░` |
 | Enum Constant Properties | 10 / 15 (67 %) | `███████░░░` |
-| Edit Events | 4 / 42 (10 %) | `█░░░░░░░░░` |
+| Edit Events | 13 / 42 (31 %) | `███░░░░░░░` |
 | Getting Started | 9 / 51 (18 %) | `██░░░░░░░░` |
 | Polymorphic OVI | 22 / 42 (52 %) | `█████░░░░░` |
 | Edit Instance Name | 2 / 3 (67 %) | `███████░░░` |

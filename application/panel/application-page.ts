@@ -68,29 +68,48 @@ const pointOf = (event: MouseEvent) => {
   return { x: event.clientX - corner.left + canvas.scrollLeft, y: event.clientY - corner.top + canvas.scrollTop };
 };
 /** Does `step` to the panel, now or as an event of the OVI lets go of it (panel-lock.mjs, DT-146). */
-const operate = (step: () => Uint8Array[]): void =>
+const operate = (step: () => Uint8Array[], options?: { replaces: string | null }): void =>
   lock.act(() => {
     say(step());
     paint();
     return panel.tookLock();
-  });
+  }, options);
 const operable = (): boolean => !over && !document.querySelector(".application-question");
 
+/** What is under the pointer now: a held button sends every move and its release to where it was pressed. */
+const under = (event: MouseEvent) => panelTarget(document.elementFromPoint(event.clientX, event.clientY));
+const isInWindow = ({ clientX, clientY }: MouseEvent) => clientX >= 0 && clientY >= 0 && clientX < innerWidth && clientY < innerHeight;
+/** Tells the Run of what the mouse did, when it changes no control. */
+function tellOfMouse(kind: Parameters<typeof panel.mouse>[0], event: MouseEvent, replaces: string | null = null): void {
+  if (!panel.hearsOperator || !operable()) return;
+  const [over, point] = [under(event), pointOf(event)];
+  operate(() => panel.mouse(kind, over, point, event), { replaces });
+}
+
 addEventListener("mousedown", (event) => {
-  if (event.button !== 0 || !operable()) return;
+  if (event.button !== 0) return tellOfMouse("press", event);
+  if (!operable()) return;
   const target = panelTarget(event.target as Element);
   if (target) event.preventDefault();
   const point = pointOf(event);
-  operate(() => panel.press(target, point));
+  operate(() => panel.press(target, point, event));
 });
 addEventListener("mouseup", (event) => {
-  if (event.button === 0) operate(() => panel.release());
+  if (event.button !== 0) return tellOfMouse("release", event);
+  const [over, point] = [under(event), pointOf(event)];
+  operate(() => panel.release(over, point, operable() ? event : undefined));
 });
+addEventListener("mousemove", (event) => tellOfMouse(isInWindow(event) ? "move" : "leave", event, panel.moveLocks ? "move" : null));
+document.documentElement.addEventListener("mouseleave", (event) => tellOfMouse("leave", event));
+addEventListener("wheel", (event) => tellOfMouse("wheel", event));
 addEventListener("keydown", (event) => {
-  if (!operable() || !(lock.isHolding() || panel.types(event))) return;
+  if (!operable() || !(panel.hearsOperator || lock.isHolding() || panel.types(event))) return;
   event.preventDefault();
   const { key, ctrlKey, metaKey, shiftKey, altKey } = event;
-  operate(() => panel.type({ key, ctrlKey, metaKey, shiftKey, altKey }) ?? []);
+  operate(() => panel.type({ key, ctrlKey, metaKey, shiftKey, altKey }, event) ?? []);
+});
+addEventListener("keyup", (event) => {
+  if (panel.hearsOperator && operable()) operate(() => panel.keyUp(event));
 });
 addEventListener("blur", () => operate(() => panel.confirm()));
 addEventListener("contextmenu", (event) => event.preventDefault());

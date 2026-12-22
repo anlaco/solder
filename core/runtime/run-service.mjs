@@ -247,6 +247,7 @@ function createHolder({ record, viewer, engineOfRun, run, abort, broadcast }) {
         broadcast({ controlesEscritos: { [node]: value } }, viewer);
       });
     },
+    raiseOperatorEvent: (operatorEvent) => onRunningEngine((engine) => engine.raiseOperatorEvent(operatorEvent)),
     /** The first answer to a question wins; the other viewers are told to take it down. */
     answer(id, value) {
       onRunningEngine((engine) => {

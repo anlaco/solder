@@ -164,6 +164,7 @@ function vaciar() {
 
 onmessage = async ({ data }) => {
   if (data.orden === "control") return void controlInbox?.write(data.nodo, data.valor);
+  if (data.orden === "operator-event") return void controlInbox?.raise(data.operatorEvent);
   if (data.orden === "respuesta") {
     respuestas.get(data.id)?.(data.valor);
     return respuestas.delete(data.id);

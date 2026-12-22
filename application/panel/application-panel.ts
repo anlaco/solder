@@ -4,12 +4,13 @@
 
 import * as CV from "../../core/model/control-values.ts";
 import { createPanelReports } from "../../core/runtime/panel-reports.ts";
-import { valuesBlock } from "../../core/runtime/panel-inbox-writer.mjs";
+import { operationsBlock, valuesBlock } from "../../core/runtime/panel-inbox-writer.mjs";
 import { bytesToText } from "../../core/model/string-bytes.ts";
 import { TO_RUN, TO_SCREEN, jsonBody, messageBytes, readMessage } from "../../core/runtime/panel-link.ts";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as GS from "../../editor/src/front-panel/graph-state.mjs";
 import * as PO from "../../editor/src/front-panel/panel-operation.mjs";
+import { createOperatorEvents, pointerPlace } from "../../editor/src/front-panel/operator-events.mjs";
 import { isVisible } from "../../editor/src/front-panel/panel-properties.mjs";
 import { applyPanelChange } from "../../editor/src/window/panel-changes.mjs";
 import { controlValues, sameValue } from "../../editor/src/window/run-values.mjs";
@@ -33,6 +34,10 @@ export type Reaction = { paint: "whole" | "changed" } | { question: RunQuestion 
 
 /** A key as the panel reads it. */
 export type PressedKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
+interface Point {
+  x: number;
+  y: number;
+}
 
 const ALL_OF_IT = new Uint8Array([1]);
 const WHAT_CHANGES = new Uint8Array([0]);
@@ -95,16 +100,22 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
     },
   });
 
+  const operatorEvents = createOperatorEvents(document.operatorEvents);
+  /** The user's mouse or keyboard did what these events say, which goes to the Run before what it does to a control. */
+  const raised = (events: any[]): Uint8Array[] => {
+    tookLock = !!operatorEvents.lock(events);
+    return events.length ? [messageBytes(TO_RUN.WRITE, operationsBlock(events, document.controls, document.operatorEvents))] : [];
+  };
+  const focus = () => (state.edicion ? pointerPlace({ id: state.edicion.nodo }, state.g.nodos).object : null);
   /** The user did something: the new state, and the messages that tell the Run of it. */
   const operated = (next: any, { cancels = false } = {}): Uint8Array[] => {
-    tookLock = false;
     if (next === state) return [];
     const retyped = cancels ? null : PO.typedControl(state, next);
     state = next;
     paintWhole = true;
     const values: Record<string, unknown> = controlValues(state.g);
     const changed = Object.keys(values).filter((nodo) => nodo === retyped || !sameValue(known[nodo], values[nodo]));
-    tookLock = changed.some((nodo) => locking.has(nodo));
+    tookLock ||= changed.some((nodo) => locking.has(nodo));
     known = values;
     const written = document.controls.filter(({ nodo }) => changed.includes(nodo));
     return written.length ? [messageBytes(TO_RUN.WRITE, valuesBlock(written, values, document.controls))] : [];
@@ -129,27 +140,43 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
       return null;
     },
 
-    press: (target: any, point: { x: number; y: number }): Uint8Array[] => {
+    /** Whether the OVI hears the mouse and the keys, and a slow Mouse Move only the newest (panel-lock.mjs). */
+    hearsOperator: operatorEvents.isWanted,
+    moveLocks: operatorEvents.moveLocks,
+    /** The mouse did something that changes no control: `over` is the panelTarget under it now. */
+    mouse(kind: "move" | "press" | "release" | "wheel" | "leave", over: any, point: Point, event: MouseEvent): Uint8Array[] {
+      const place = pointerPlace(over, state.g.nodos);
+      return raised(kind === "leave" ? operatorEvents.leave() : operatorEvents[kind](place, point, event as any));
+    },
+    /** A key released, as an event. */
+    keyUp: (event: KeyboardEvent): Uint8Array[] => raised(operatorEvents.key(event, focus())),
+
+    /** Left pressed on `target`: with the browser's `event`, it is told as one too. */
+    press: (target: any, point: Point, event?: MouseEvent): Uint8Array[] => {
+      const told = raised(event ? operatorEvents.press(pointerPlace(target, state.g.nodos), point, event) : []);
       const { panel, pressed: held } = PO.pressWhileRunning(state, drawing, target, point);
       pressed = held;
-      return operated(panel);
+      return [...told, ...operated(panel)];
     },
-    release: (): Uint8Array[] => {
+    release: (over?: any, point?: Point, event?: MouseEvent): Uint8Array[] => {
+      const told = raised(event && point ? operatorEvents.release(pointerPlace(over, state.g.nodos), point, event) : []);
       const held = pressed;
       pressed = null;
-      return operated(PO.releaseWhileRunning(state, held));
+      return [...told, ...operated(PO.releaseWhileRunning(state, held))];
     },
     /** Whether a key is for the panel: something is being typed. */
     types: (key: PressedKey): boolean => PO.typeInPanel(state, key) !== null,
     /** Null when the key is not for the panel. */
-    type: (key: PressedKey): Uint8Array[] | null => {
+    type: (key: PressedKey, event?: KeyboardEvent): Uint8Array[] | null => {
       const typed = PO.typeInPanel(state, key);
-      return typed && operated(typed, { cancels: key.key === "Escape" });
+      const told = raised(event ? operatorEvents.key(event, focus()) : []);
+      if (typed) return [...told, ...operated(typed, { cancels: key.key === "Escape" })];
+      return event ? told : null;
     },
     /** Whether the last thing done changed a control whose event locks the panel. */
     tookLock: (): boolean => tookLock,
     /** What was being typed is taken as it is: the window lost the focus. */
-    confirm: (): Uint8Array[] => operated(P.confirmar(state)),
+    confirm: (): Uint8Array[] => [...raised([]), ...operated(P.confirmar(state))],
 
     /** The whole panel's HTML, and nothing waits to be painted. */
     html(): string {

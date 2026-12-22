@@ -13,6 +13,7 @@ import { dimensionsOf, esArray } from "../model/types.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { isIntegerText } from "../model/wide-integers.ts";
 import { clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
+import { OPERATOR_EVENT } from "../model/operator-events.ts";
 import { encodeFlatValue } from "./flat-value-codec.mjs";
 
 /** An entry's index and byte count, each an I32. */
@@ -96,11 +97,37 @@ export function valuesBlock(entries, values, table = entries) {
   return inboxBlock(taken.filter(([, bytes]) => bytes));
 }
 
+const isOfSameOrigin = (entry, { event, scope, nodo }) => entry.event === event && entry.scope === scope && entry.nodo === nodo;
+
+/** The inbox entry of an event of the operator's mouse or keyboard, `[index, bytes]`: after the controls, by its place in `events`; or null. */
+function operatorEventEntry(operatorEvent, controls, events) {
+  const place = events.findIndex((entry) => isOfSameOrigin(entry, operatorEvent));
+  const bytes = place < 0 ? null : controlValueBytes({ tipo: OPERATOR_EVENT }, operatorEvent.fields);
+  return bytes && [controls.length + place, bytes];
+}
+
+/** The inbox entry of `value` for the control `nodeId`, `[index, bytes]`, or null when there is no such control or it is not its type. */
+function controlEntry([nodeId, value], controls) {
+  const index = controls.findIndex((control) => control.nodo === nodeId);
+  const bytes = index < 0 ? null : controlValueBytes(controls[index], value);
+  return bytes && [index, bytes];
+}
+
+/**
+ * The block of what the operator did, in order: `operations` are a control's new value, `{ nodo, value }`, or an event of
+ * the mouse or the keyboard, `{ event, scope, nodo, fields }`; the tables are the module's. What fits neither is left out.
+ */
+export function operationsBlock(operations, controls, events) {
+  return inboxBlock(operations.map((operation) => (operation.event ? operatorEventEntry(operation, controls, events) : controlEntry([operation.nodo, operation.value], controls))).filter(Boolean));
+}
+
 /**
  * The most writes that wait to be taken: far more than an operator makes while a case runs, and what a viewer that
  * floods can hold of this process's memory. The ones past it are refused.
  */
 const MOST_WAITING_WRITES = 10_000;
+/** What an event of the operator's waits under, where a write has its control. */
+const OPERATOR_KEY = Symbol("operator event");
 
 /** `writes` with only the last one of each control, in the order of those. */
 function newestOfEach(writes) {
@@ -113,15 +140,22 @@ function newestOfEach(writes) {
 }
 
 /**
- * A control inbox: `write(nodeId, value)` keeps what a viewer wrote to a control and tells `onWrite`, which the Run that
- * takes from it sets; `take(controls)` gives the block of what was written since the last take for the table of controls
- * `controls`, or null when nothing was: every write in order (`everyWrite`), or the newest of each control. It counts as
- * refused each write to an object that is not in the table or whose shape is not its type; `noteRefused(n)` adds what
- * the module refused; `refused` tells how many writes were refused in all.
+ * A control inbox: `write(nodeId, value)` keeps what a viewer wrote to a control, and `raise(operatorEvent)` an event of
+ * the mouse or the keyboard (`{ event, scope, nodo, fields }`); each tells `onWrite`, which the Run that takes from it
+ * sets. `take(controls, events)` gives the block of both since the last take, for the module's tables of controls and
+ * of the operator's events, or null when there is nothing: everything in order (`everyWrite`), or the newest write of
+ * each control. It counts as refused what is not in the tables or has not its type's shape; `noteRefused(n)` adds what
+ * the module refused; `refused` tells how many were refused in all.
  */
 export function createControlInbox() {
   let pending = [];
   let refused = 0;
+  /** An event waits as a pair too, under no control's name. */
+  const keep = (inbox, pair) => {
+    if (pending.length >= MOST_WAITING_WRITES) return void refused++;
+    pending.push(pair);
+    inbox.onWrite?.();
+  };
   return {
     /** @type {null | (() => void)} */
     onWrite: null,
@@ -129,17 +163,18 @@ export function createControlInbox() {
     everyWrite: false,
     write(nodeId, value) {
       if (pending.length >= MOST_WAITING_WRITES && !this.everyWrite) pending = newestOfEach(pending);
-      if (pending.length >= MOST_WAITING_WRITES) return void refused++;
-      pending.push([nodeId, value]);
-      this.onWrite?.();
+      keep(this, [nodeId, value]);
     },
-    take(controls) {
+    raise(operatorEvent) {
+      // Only a module with an Event Structure hears it.
+      if (this.everyWrite) keep(this, [OPERATOR_KEY, operatorEvent]);
+    },
+    take(controls, events = []) {
       if (!pending.length) return null;
       const entries = [];
-      for (const [nodeId, value] of this.everyWrite ? pending : newestOfEach(pending)) {
-        const index = controls.findIndex((control) => control.nodo === nodeId);
-        const bytes = index < 0 ? null : controlValueBytes(controls[index], value);
-        if (bytes) entries.push([index, bytes]);
+      for (const pair of this.everyWrite ? pending : newestOfEach(pending)) {
+        const entry = pair[0] === OPERATOR_KEY ? operatorEventEntry(pair[1], controls, events) : controlEntry(pair, controls);
+        if (entry) entries.push(entry);
         else refused++;
       }
       pending = [];

@@ -4,7 +4,7 @@
 import type { Catalog } from "../model/catalog-shapes.ts";
 import type { DiagramNode, NodeId, Value } from "../model/graph-shapes.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
-import type { EventCells } from "./event-raising.ts";
+import type { EventCells, OperatorEventEntry } from "./event-raising.ts";
 import type { PanelData } from "./panel-data.ts";
 import type { PanelSlot, PanelValueAccess, PanelValueTarget } from "./panel-registry.ts";
 import type { PanelObjectState } from "./panel-state.ts";
@@ -170,6 +170,8 @@ export interface ModuleState {
   eventStructureCount: number;
   /** The cells OldVal and NewVal are made in, once a control raises events. */
   eventCells: EventCells | null;
+  /** The events of the mouse and the keyboard some structure handles, in the order of the inbox. */
+  operatorEvents: OperatorEventEntry[];
   /** Some event locks the panel until its case ends. */
   eventsLockPanel: boolean;
   /** A node needs the I/O process (VISA, files, a library call). */

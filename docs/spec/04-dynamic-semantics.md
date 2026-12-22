@@ -241,8 +241,14 @@ not exist. LabVIEW requires the same.)*
 > event beside one that is not, or a timeout wired that no case handles **MUST** break the VI. An output tunnel gives its
 > type's default from a case that does not wire it, unless it is told not to (Rule 17).
 >
-> Rules 17f to 17j were measured in LabVIEW 2026 Q3 for Linux on 2026-12-22 and are checked by
-> `test/core/event-structure.test.mjs`.
+> **Rule 17k — The mouse and the keyboard.** Their events come in one order with the changes of the controls, each before
+> what the same press or key does to a value. The pane gets the presses, releases and moves over a control too, before the
+> control; the wheel, after it. A release goes to what is under the pointer then. The OVI gets every key, and then the
+> control being typed into, if any. Coords are the panel's, wherever it is scrolled to. A Mouse Move that locks the panel
+> gives, of the moves made meanwhile, only the newest.
+>
+> Rules 17f to 17k were measured in LabVIEW 2026 Q3 for Linux on 2026-12-22 and are checked by
+> `test/core/event-structure.test.mjs` and `test/editor/operator-events.test.mjs`.
 >
 > **Rule 17c.** The frames of a sequence run in order, each one when the previous
 > one finishes, and a frame only passes data to the ones after it. In a **Flat

@@ -12,6 +12,7 @@ import { createControlInbox } from "../../core/runtime/panel-inbox-writer.mjs";
 import { createVirtualHost } from "../../core/runtime/scheduler.mjs";
 import { aTexto, leer } from "../../core/model/ovi-format.ts";
 import { ERROR } from "../../core/model/types.ts";
+import { OPERATOR_EVENT } from "../../core/model/operator-events.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 const pool = createNodePool(3);
@@ -201,6 +202,83 @@ test("a lock that is over before anybody looked is told all the same, so that no
   const host = createVirtualHost();
   await operate(loggers({ locks: true }), [...changes, [700, "stop", true]], { host, onPanelLocked: (on) => told.push([on, host.now()]) });
   for (const [time] of changes) assert.ok(told.some(([on, when]) => !on && when >= time && when < time + 200), `the change at ${time}`);
+});
+
+/**
+ * An OVI whose Event Structure logs [tag, Button, Coords' first, VKey] of each event of `events` (the first is tag 1), and
+ * ends with the switch `stop`.
+ */
+function operatorLogger(events, sourceOf = () => ({ scope: "pane" })) {
+  return buildOVI(CAT, (b) => {
+    b.node("a", "control");
+    b.node("stop", "bool-control", { mechanical: "switch-when-pressed" });
+    b.loop("loop0", "while-loop");
+    b.loop("events0", "event-structure");
+    b.inside("events0", "loop0");
+    const source = (event) => { const at = sourceOf(event); return typeof at === "string" ? b.nodeName(at) : at; };
+    b.frames("events0", [{ de: 0, eventos: [TIMEOUT] }, ...events.map(({ event, ...asks }) => ({ eventos: [{ event, source: source(event), ...asks }] })), { eventos: [{ event: "value-change", source: b.nodeName("stop") }] }]);
+    b.shiftRegister("log0", "loop0");
+    b.node("none0", "arr-const", { type: { array: "number" }, value: [] });
+    b.wire("none0.result", "log0.left.init");
+    b.node("log0Shown", "arr-indicator", { type: { array: "number" } });
+    b.tunnel("out0", "events0", "out");
+    b.wire("out0.y", "log0.right.value");
+    b.wire("log0.right.result", "log0Shown.value");
+    b.wire("log0.left.value", "out0.x-0");
+    events.forEach(({ event }, index) => {
+      const frame = index + 1;
+      const id = (part) => `${part}${frame}`;
+      const isKey = event.startsWith("key");
+      b.node(id("data"), "event-data-node", { items: isKey ? ["Char", "ScanCode"] : ["Button", "Coords"] }, "events0", frame);
+      b.node(id("row"), "build-array", { inputs: 1 + ROW }, "events0", frame);
+      b.node(id("tag"), "const", { value: frame }, "events0", frame);
+      b.wire("log0.left.value", `${id("row")}.element-0`);
+      b.wire(`${id("tag")}.result`, `${id("row")}.element-1`);
+      b.wire(`${id("data")}.row-0`, `${id("row")}.element-2`);
+      if (isKey) ["element-3", "element-4"].forEach((port) => b.wire(`${id("data")}.row-1`, `${id("row")}.${port}`));
+      else {
+        b.node(id("point"), "unbundle", { type: OPERATOR_EVENT.cluster[0].type }, "events0", frame);
+        b.wire(`${id("data")}.row-1`, `${id("point")}.value`);
+        [0, 1].forEach((axis) => b.wire(`${id("point")}.campo-${axis}`, `${id("row")}.element-${3 + axis}`));
+      }
+      b.wire(`${id("row")}.result`, `out0.x-${frame}`);
+    });
+    const last = events.length + 1;
+    b.node("ended", "event-data-node", { items: ["NewVal"] }, "events0", last);
+    b.wire("ended.row-0", "loop0:stop.stop");
+    b.wire("log0.left.value", `out0.x-${last}`);
+  });
+}
+
+test("the mouse's and the keyboard's events come with their fields, in one order with the changes of the controls", async () => {
+  const ovi = operatorLogger([{ event: "mouse-down" }, { event: "key-down" }, { event: "mouse-move" }], (event) => (event === "key-down" ? { scope: "this-ovi" } : event === "mouse-move" ? "a" : { scope: "pane" }));
+  const press = { event: "mouse-down", scope: "pane", fields: { Button: 2, Coords: { Horizontal: 30, Vertical: -4 } } };
+  const key = { event: "key-down", scope: "this-ovi", fields: { Char: 65, ScanCode: 38 } };
+  const move = { event: "mouse-move", scope: "control", nodo: ovi.id.a, fields: { Coords: { Horizontal: 7, Vertical: 8 } } };
+  const all = (inbox) => {
+    [press, key, move, press].forEach((operatorEvent) => inbox.raise(operatorEvent));
+    inbox.write(ovi.id.stop, true);
+    inbox.raise(press);
+  };
+  const { logs: [log], inbox } = await operate(ovi, [[10, all]]);
+  assert.deepEqual(log, [[1, 2, 30, -4], [2, 65, 38, 38], [3, 0, 7, 8], [1, 2, 30, -4]]);
+  assert.equal(inbox.refused, 0);
+});
+
+test("an event nobody handles, or whose fields are not its own, is refused and raises nothing", async () => {
+  const ovi = operatorLogger([{ event: "mouse-down" }]);
+  const wrong = [{ event: "mouse-up", scope: "pane", fields: {} }, { event: "mouse-down", scope: "control", nodo: ovi.id.a, fields: {} }, { event: "mouse-down", scope: "pane", fields: { Coords: "here" } }];
+  const { logs: [log], inbox } = await operate(ovi, [[10, (box) => wrong.forEach((operatorEvent) => box.raise(operatorEvent))], [20, "stop", true]]);
+  assert.deepEqual([log, inbox.refused], [[], wrong.length]);
+});
+
+test("an event of the mouse that locks the panel holds back what comes after it", async () => {
+  const ovi = operatorLogger([{ event: "mouse-down", lock: true }]);
+  const told = [];
+  const press = { event: "mouse-down", scope: "pane", fields: { Button: 1 } };
+  const { logs: [log] } = await operate(ovi, [[10, (box) => (box.raise(press), box.raise(press))], [20, "stop", true]], { onPanelLocked: (on) => told.push(on) });
+  assert.equal(log.length, 2);
+  assert.equal(told.at(-1), false);
 });
 
 test("Abort ends the Run at once while an event locks the panel, with operations held back", async () => {

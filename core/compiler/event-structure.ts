@@ -5,23 +5,24 @@
 // The wait is a queue's (queue-waits.ts): the runtime library (native/solder-library/src/event_run.rs) gives the next
 // event at once or registers the clump, which parks, and the event or its timeout wakes it once.
 
-import { EVENT_DATA_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, TIMEOUT_EVENT, VALUE_CHANGE_EVENT, dataRowPort, eventFrames, eventSourceNode, handledEvents, shownItems } from "../model/event-structure.ts";
+import { EVENT_DATA_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, TIMEOUT_EVENT, VALUE_CHANGE_EVENT, dataRowPort, eventFrames, eventNamed, eventScope, eventSourceNode, eventTypeNumber, handledEvents, shownItems } from "../model/event-structure.ts";
+import { OPERATOR_EVENT, operatorFieldType } from "../model/operator-events.ts";
 import { panelObjectType } from "../model/graph.ts";
 import { esCluster, inMemory } from "../model/types.ts";
 import { constantOf } from "./constants.ts";
 import { EVENT_RECORD, EVENT_RECORD_BYTES, NO_CASE, handlerTableBytes, handlerTableData } from "./event-layout.ts";
 import { unflattenFrom } from "./flat-values.ts";
-import { ins } from "./instructions.ts";
+import { ins, opcode } from "./instructions.ts";
 import { i32 } from "./linear-memory.ts";
 import { isByReference } from "./memory-ops.ts";
 import { PANEL_CONTROLS } from "./node-kinds.ts";
 import { callRuntimeLibrary, callScheduler } from "./runtime-functions.ts";
 import { clusterLayout, valueTypeOf, wasmTypeOf } from "./wasm-types.ts";
-import type { DiagramNode, NodeId } from "../model/graph-shapes.ts";
+import type { DiagramNode, HandledEvent, NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { FunctionBody } from "./compiler-shapes.ts";
 import type { EventHandler } from "./event-layout.ts";
-import type { EventCells } from "./event-raising.ts";
+import type { EventCells, OperatorEventEntry } from "./event-raising.ts";
 import type { OviCompilation } from "./ovi-compilation.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
@@ -37,10 +38,18 @@ export interface EventStructures {
 /** A handler whose refnum is asked for once the tables have their places. */
 type PendingHandler = Omit<EventHandler, "reference"> & { asksReference: boolean };
 
+/** What raises an event: a change of a control, or the operator's mouse or keyboard on a control, the pane or the OVI. */
+interface EventOrigin {
+  event: string;
+  object: DiagramNode | undefined;
+  scope: OperatorEventEntry["scope"];
+}
+
 export function createEventStructures(ovi: OviCompilation): EventStructures {
   const { g, module, nodeOf, llegaA, valor, ids, cat, asSubOVI, datosFijos } = ovi;
   const structureNumbers = new Map<NodeId, number>();
-  const handlersOf = new Map<NodeId, { address: number; pending: PendingHandler[] }>();
+  /** The table of who handles the Value Change of each panel object. */
+  const valueChanges = new Map<NodeId, number>();
 
   /** The event data node of case `frame` of `structure`, if it is shown. */
   const dataNodeOf = (structure: NodeId, frame: number): DiagramNode | undefined => g.nodos.find((node) => node.tipo === EVENT_DATA_NODE && node.dentro === structure && node.marco === frame);
@@ -50,35 +59,50 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
     for (const structure of structures) structureNumbers.set(structure.id, module.eventStructureCount++);
     // A subOVI's panel has no viewer that operates it, and its Value (Signaling) is not built: only its timeouts come.
     if (asSubOVI) return;
-    const pendingOf = new Map<NodeId, PendingHandler[]>();
+    const origins = new Map<string, { origin: EventOrigin; pending: PendingHandler[] }>();
     for (const structure of structures) {
       eventFrames(structure).forEach((frame, index) => {
         const asksReference = shownItems(dataNodeOf(structure.id, index) ?? structure).includes("CtlRef");
         for (const event of handledEvents(frame)) {
-          const source = event.event === VALUE_CHANGE_EVENT ? eventSourceNode(g, event) : undefined;
-          if (!source) continue;
-          const handler = { structure: numberOf(structure.id), case: index, locks: !!event.lock, limit: event.limit ?? 0, asksReference };
-          pendingOf.set(source.id, [...(pendingOf.get(source.id) ?? []), handler]);
+          const origin = originOf(event);
+          if (!origin) continue;
+          const key = JSON.stringify([origin.event, origin.object?.id ?? origin.scope]);
+          const { pending } = origins.get(key) ?? origins.set(key, { origin, pending: [] }).get(key)!;
+          pending.push({ structure: numberOf(structure.id), case: index, locks: !!event.lock, limit: event.limit ?? 0, asksReference });
         }
       });
     }
-    if (pendingOf.size) module.eventCells ??= { old: module.bufer(4, 4), new: module.bufer(4, 4) };
+    if (origins.size) module.eventCells ??= { old: module.bufer(4, 4), new: module.bufer(4, 4), none: module.bufer(4, 4) };
     // Every table has its place before a control is registered, since what registers it may ask for it.
-    for (const [object, pending] of pendingOf) handlersOf.set(object, { address: module.bufer(handlerTableBytes(pending.length), 4), pending });
-    for (const [object, { address, pending }] of handlersOf) writeHandlers(object, address, pending);
+    const placed = [...origins.values()].map(({ origin, pending }) => ({ origin, pending, address: module.bufer(handlerTableBytes(pending.length), 4) }));
+    for (const { origin, address } of placed) if (origin.event === VALUE_CHANGE_EVENT) valueChanges.set(origin.object!.id, address);
+    for (const { origin, address, pending } of placed) writeHandlers(origin, address, pending);
   }
 
-  /** The table of who handles the events of panel object `id`, which is listed for the host as any control on the diagram. */
-  function writeHandlers(id: NodeId, address: number, pending: PendingHandler[]): void {
-    const object = nodeOf(id);
-    const logicalType = panelObjectType(cat, object);
+  /** What raises `event`; undefined for a Timeout, which nobody raises, and for a control that is gone. */
+  function originOf(event: HandledEvent): EventOrigin | undefined {
+    const scope = eventScope(event.source);
+    if (scope === "none" || scope === "application") return undefined;
+    const object = scope === "control" ? eventSourceNode(g, event) : undefined;
+    return scope === "control" && !object ? undefined : { event: event.event, object, scope };
+  }
+
+  /** The table of who handles the events of `origin`, and what the host and the viewers know of it. */
+  function writeHandlers({ event, object, scope }: EventOrigin, address: number, pending: PendingHandler[]): void {
     const locks = pending.some((handler) => handler.locks);
-    if (PANEL_CONTROLS.includes(object.tipo)) ovi.registerControl(id, inMemory(logicalType), logicalType, { locksPanel: locks });
-    else ovi.registerIndicator(id, inMemory(logicalType), logicalType);
+    if (event === VALUE_CHANGE_EVENT) registerChanging(object!, locks);
+    else module.operatorEvents.push({ event, scope, ...(object && { nodo: object.id }), kind: eventTypeNumber(eventNamed(event)!), handlers: address, ...(locks && { locksPanel: true as const }) });
     // One refnum for all the cases that show it: it names the control, not the event.
-    const reference = pending.some((handler) => handler.asksReference) ? ovi.registerControlReference(object.name) : 0;
+    const reference = object && pending.some((handler) => handler.asksReference) ? ovi.registerControlReference(object.name) : 0;
     datosFijos.push(handlerTableData(address, pending.map(({ asksReference: _, ...handler }) => ({ ...handler, reference }))));
     if (locks) module.eventsLockPanel = true;
+  }
+
+  /** A panel object whose Value Change is handled is listed for the host as any on the diagram. */
+  function registerChanging(object: DiagramNode, locksPanel: boolean): void {
+    const logicalType = panelObjectType(cat, object);
+    if (PANEL_CONTROLS.includes(object.tipo)) ovi.registerControl(object.id, inMemory(logicalType), logicalType, { locksPanel });
+    else ovi.registerIndicator(object.id, inMemory(logicalType), logicalType);
   }
 
   function numberOf(structure: NodeId): number {
@@ -88,8 +112,8 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
   }
 
   function valueChangeOf(object: NodeId): { handlers: number; cells: EventCells } | null {
-    const table = handlersOf.get(object);
-    return table && module.eventCells ? { handlers: table.address, cells: module.eventCells } : null;
+    const handlers = valueChanges.get(object);
+    return handlers !== undefined && module.eventCells ? { handlers, cells: module.eventCells } : null;
   }
 
   function emitEventStructure(sid: NodeId, k: FunctionBody): void {
@@ -167,14 +191,25 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
   /** The wired rows of an event data node, each a value of its own read from the event's record. */
   function emitDataNode(node: DiagramNode, record: number, k: FunctionBody): void {
     const context = ovi.contexto(node.id, k);
-    shownItems(node).forEach((item, row) => {
-      const port = dataRowPort(row);
-      if (!g.cables.some((wire) => wire.de.nodo === node.id && wire.de.puerto === port)) return;
+    const temporal = (wasmType: ValueType) => k.locales.push(wasmType) - 1;
+    const isWired = (row: number) => g.cables.some((wire) => wire.de.nodo === node.id && wire.de.puerto === dataRowPort(row));
+    const rows = shownItems(node).map((item, row) => ({ item, row })).filter(({ row }) => isWired(row));
+    // The fields of a mouse's or a key's event are read together, once.
+    const fields = rows.some(({ item }) => operatorFieldType(item)) ? module.bufer(clusterLayout(OPERATOR_EVENT).tam, 8) : null;
+    if (fields !== null) k.cuerpo.push(...unflattenFrom(OPERATOR_EVENT, record + EVENT_RECORD.new, fields, temporal), ins("drop"));
+    for (const { item, row } of rows) {
       const type = context.tOut(row);
-      const value = k.locales.push(valueTypeOf(type)) - 1;
-      k.cuerpo.push(...readItem(item, type, record, (wasmType) => k.locales.push(wasmType) - 1), ins("local.set", value));
-      ovi.dejar(k, node.id, port, value, wasmTypeOf(type));
-    });
+      const value = temporal(valueTypeOf(type));
+      k.cuerpo.push(...(fields !== null && operatorFieldType(item) ? readField(item, fields) : readItem(item, type, record, temporal)), ins("local.set", value));
+      ovi.dejar(k, node.id, dataRowPort(row), value, wasmTypeOf(type));
+    }
+  }
+
+  /** A field of the event at `fields`: a scalar's value, or the address of a cluster. */
+  function readField(item: string, fields: number): Instruction[] {
+    const field = clusterLayout(OPERATOR_EVENT).campos.find(({ nombre }) => nombre === item)!;
+    if (isByReference(field.tipo)) return [ins("i32.const", fields + field.off)];
+    return [ins("i32.const", fields), ins(opcode(`${valueTypeOf(field.tipo)}.load`), field.off)];
   }
 
   function readItem(item: string, type: DataType, record: number, temporal: (type: ValueType) => number): Instruction[] {

@@ -10,9 +10,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 ## Unreleased
 
 - **The Event Structure** (DT-146), in Functions ▸ Programming ▸ Structures: the diagram sleeps until an operator changes a control, and
-  each case handles its events in the order they happened, with none lost. It has Timeout and Value Change, the event data node (OldVal,
-  NewVal, Time…), the Edit Events dialog, the panel's lock and the limit of instances, in the editor and in a built application.
-  The other events (mouse, keyboard, Panel Close?) are greyed. Value (Signaling) now raises its event.
+  each case handles its events in the order they happened, with none lost. It has Timeout, Value Change and the mouse's and the keyboard's
+  events of a control, the pane and the OVI (down, up, move, enter, leave, wheel; key down, repeat, up), the event data node (OldVal, NewVal,
+  Coords, Button, VKey…), the Edit Events dialog, the panel's lock and the limit of instances, in the editor and in a built application.
+  The other events (Panel Close?, menus, dragging) are greyed. Value (Signaling) now raises its event.
 - While an OVI runs, typing in a control the value it already had counts as a change, and clicking a latched Boolean that the diagram has
   not read yet takes it back to FALSE, both as in LabVIEW.
 - The `.ovi` and `.octl` go to version 15, for the Event Structure: older files open as they were, and an older Solder does not

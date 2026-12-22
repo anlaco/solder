@@ -12,6 +12,7 @@ import { callMemory, callRuntimeLibrary, callScheduler } from "./runtime-functio
 import { SCHEDULER } from "./linear-memory.ts";
 import { HEADER } from "./scheduler-layout.ts";
 import { valueTypeOf } from "./wasm-types.ts";
+import type { NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { Temporal } from "./compiler-shapes.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
@@ -20,6 +21,25 @@ import type { Instruction, ValueType } from "./wasm-encoder.ts";
 export interface EventCells {
   old: number;
   new: number;
+  /** One that stays empty: the values of an event that has none. */
+  none: number;
+}
+
+/**
+ * An event of the operator's mouse or keyboard that some Event Structure handles, as a viewer names it to the module: by
+ * its place in this table, after the controls (panel-inbox.ts).
+ */
+export interface OperatorEventEntry {
+  event: string;
+  scope: "control" | "pane" | "this-ovi";
+  /** The control it comes from. */
+  nodo?: NodeId;
+  /** Its number in the data node's Type. */
+  kind: number;
+  /** The table of who handles it. */
+  handlers: number;
+  /** It locks the panel, which a viewer expects as soon as it sends it. */
+  locksPanel?: true;
 }
 
 /** A control whose changes raise events: its record, its type, the table of who handles them and the module's cells. */
@@ -68,5 +88,23 @@ export function changeRaisingEvent({ record, type, handlers, cells }: RaisingCon
     ...flattenInto(type, [ins("local.get", former)], cells.old, temporal),
     ...flattenInto(type, [ins("local.get", held)], cells.new, temporal),
     ...counted, ...raise, ...eventLock("unlock"),
+  ];
+}
+
+/**
+ * Raises an event of the operator's, whose fields are the `length` flat bytes at `at`; the locals `handlers` and `kind`
+ * hold its table and its number in Type.
+ */
+export function raiseOperatorEvent({ at, length, handlers, kind }: { at: number; length: number; handlers: number; kind: number }, { new: cell, none }: EventCells, temporal: Temporal): Instruction[] {
+  const BLOCK_HEADER_BYTES = 4;
+  const block = temporal("i32");
+  const get = (local: number) => ins("local.get", local);
+  return [
+    ...eventLock("lock"),
+    ins("i32.const", cell), get(length), ins("i32.const", BLOCK_HEADER_BYTES), ins("i32.add"), callMemory("redimensionar"), ins("local.set", block),
+    get(block), get(length), ins("i32.store"),
+    get(block), ins("i32.const", BLOCK_HEADER_BYTES), ins("i32.add"), get(at), get(length), ins("memory.copy"),
+    get(handlers), get(kind), callScheduler("reloj"), ins("i32.const", none), ins("i32.const", cell), callRuntimeLibrary("event_raise"),
+    ...eventLock("unlock"),
   ];
 }

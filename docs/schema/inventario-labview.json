@@ -29240,9 +29240,8 @@
     {
       "id": "dialog.edit-events.event.key-down",
       "etiqueta": "Key Down",
-      "estado": "todo",
-      "labview": "Happens when a key is pressed, held or released while the source has the focus.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
       "captura": "event-structure/look/b1-existing.png"
     },
     {
@@ -29256,9 +29255,8 @@
     {
       "id": "dialog.edit-events.event.key-repeat",
       "etiqueta": "Key Repeat",
-      "estado": "todo",
-      "labview": "Happens when a key is pressed, held or released while the source has the focus.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
       "captura": "event-structure/look/b1-existing.png"
     },
     {
@@ -29272,25 +29270,22 @@
     {
       "id": "dialog.edit-events.event.key-up",
       "etiqueta": "Key Up",
-      "estado": "todo",
-      "labview": "Happens when a key is pressed, held or released while the source has the focus.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
       "captura": "event-structure/look/b1-existing.png"
     },
     {
       "id": "dialog.edit-events.event.mouse-enter",
       "etiqueta": "Mouse Enter",
-      "estado": "todo",
-      "labview": "Happens when the mouse is pressed, released, moved over the source or its wheel is turned.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
       "captura": "event-structure/look/b1-existing.png"
     },
     {
       "id": "dialog.edit-events.event.mouse-leave",
       "etiqueta": "Mouse Leave",
-      "estado": "todo",
-      "labview": "Happens when the mouse is pressed, released, moved over the source or its wheel is turned.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
       "captura": "event-structure/look/b1-existing.png"
     },
     {
@@ -29352,9 +29347,8 @@
     {
       "id": "dialog.edit-events.event.mouse-down",
       "etiqueta": "Mouse Down",
-      "estado": "todo",
-      "labview": "Happens when the mouse is pressed, released, moved over the source or its wheel is turned.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
       "captura": "event-structure/look/b1-existing.png"
     },
     {
@@ -29368,25 +29362,22 @@
     {
       "id": "dialog.edit-events.event.mouse-move",
       "etiqueta": "Mouse Move",
-      "estado": "todo",
-      "labview": "Happens when the mouse is pressed, released, moved over the source or its wheel is turned.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
       "captura": "event-structure/look/b1-existing.png"
     },
     {
       "id": "dialog.edit-events.event.mouse-up",
       "etiqueta": "Mouse Up",
-      "estado": "todo",
-      "labview": "Happens when the mouse is pressed, released, moved over the source or its wheel is turned.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
       "captura": "event-structure/look/b1-existing.png"
     },
     {
       "id": "dialog.edit-events.event.mouse-wheel",
       "etiqueta": "Mouse Wheel",
-      "estado": "todo",
-      "labview": "Happens when the mouse is pressed, released, moved over the source or its wheel is turned.",
-      "necesita": "estructura-de-eventos",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
       "captura": "event-structure/look/b1-existing.png"
     },
     {

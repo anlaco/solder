@@ -12,9 +12,11 @@
 // The entries are what the operator did, in order, and none is merged with another (DT-146 §1): a control whose Value
 // Change an Event Structure handles changes with its event. While an event holds the panel locked the walk stops, and
 // the entries not applied stay in the block for the next call; a host hands no other block until this one is empty.
+// An index past the controls' is an event of the mouse or the keyboard, and its value the cluster of its fields.
 
 import { ins, opcode } from "./instructions.ts";
-import { changeRaisingEvent } from "./event-raising.ts";
+import { changeRaisingEvent, raiseOperatorEvent } from "./event-raising.ts";
+import { OPERATOR_EVENT } from "../model/operator-events.ts";
 import { SCHEDULER } from "./linear-memory.ts";
 import { HEADER, PANEL_LOCKS_HELD } from "./scheduler-layout.ts";
 import { checkFlatValue } from "./flat-value-check.ts";
@@ -25,7 +27,7 @@ import { callMemory } from "./runtime-functions.ts";
 import { valueTypeOf } from "./wasm-types.ts";
 import type { DataType } from "../model/types.ts";
 import type { Reserve, RuntimeFunction, Temporal } from "./compiler-shapes.ts";
-import type { EventCells } from "./event-raising.ts";
+import type { EventCells, OperatorEventEntry } from "./event-raising.ts";
 import type { HeaderField } from "./scheduler-layout.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
@@ -35,12 +37,13 @@ export interface PanelInbox {
   cell: number;
 }
 
-/** The module's events, as the inbox needs them: the cells of OldVal and NewVal, and whether some event locks the panel. */
+/** The module's events, as the inbox needs them: the cells of OldVal and NewVal, whether some event locks the panel, and the operator's. */
 export interface InboxEvents {
   cells: EventCells | null;
   lockPanel: boolean;
+  operatorEvents: OperatorEventEntry[];
 }
-const NO_EVENTS: InboxEvents = { cells: null, lockPanel: false };
+const NO_EVENTS: InboxEvents = { cells: null, lockPanel: false, operatorEvents: [] };
 
 /** The locals the walk of the entries keeps. */
 interface EntryLocals {
@@ -120,7 +123,7 @@ function applyBlockFunction(nombre: string, controls: PanelObjectEntry[], { cell
 function walkEntries(controls: PanelObjectEntry[], { at, end, held, temporal }: { at: number; end: number; held: number; temporal: Temporal }, events: InboxEvents, countRefused: Instruction[]): Instruction[] {
   // The last Run's count is still there until this one opens its events.
   const stopWhileLocked = events.lockPanel ? [...headerWord("eventsOpen"), ...headerWord("panelLocks"), ins("i32.const", PANEL_LOCKS_HELD), ins("i32.and"), ins("i32.const", 0), ins("i32.ne"), ins("i32.and"), ins("local.tee", held), ins("br_if", 1)] : [];
-  const [index, length, entryEnd, ok] = Array.from({ length: 4 }, () => temporal("i32"));
+  const [index, length, entryEnd, ok, handlers, kind] = Array.from({ length: 6 }, () => temporal("i32"));
   const locals: EntryLocals = { at, entryEnd, ok, temporal };
   return [
     ins("block"), ins("loop"),
@@ -130,11 +133,25 @@ function walkEntries(controls: PanelObjectEntry[], { at, end, held, temporal }: 
     get(at), ins("i32.const", ENTRY_HEADER_BYTES), ins("i32.add"), set(at),
     get(end), get(at), ins("i32.sub"), get(length), ins("i32.lt_u"), ins("if"), ...countRefused, get(end), set(at), ins("br", 2), ins("end"),
     get(at), get(length), ins("i32.add"), set(entryEnd),
-    ins("i32.const", 0), set(ok),
+    ins("i32.const", 0), set(ok), ins("i32.const", 0), set(handlers),
     ...controls.flatMap((control, controlIndex) => [get(index), ins("i32.const", controlIndex), ins("i32.eq"), ins("if"), ...applyEntry(control, locals, events), ins("end")]),
+    ...events.operatorEvents.flatMap((entry, place) => [get(index), ins("i32.const", controls.length + place), ins("i32.eq"), ins("if"), ins("i32.const", entry.handlers), set(handlers), ins("i32.const", entry.kind), set(kind), ins("end")]),
+    ...(events.operatorEvents.length ? [get(handlers), ins("if"), ...applyOperatorEvent({ handlers, kind, length }, locals, events), ins("end")] : []),
     get(ok), ins("i32.eqz"), ins("if"), ...countRefused, ins("end"),
     get(entryEnd), set(at), ins("br", 0),
     ins("end"), ins("end"),
+  ];
+}
+
+/** One entry that is an event of the operator's: its fields checked from `at` to `entryEnd`, then raised. */
+function applyOperatorEvent({ handlers, kind, length }: { handlers: number; kind: number; length: number }, { at, entryEnd, ok, temporal }: EntryLocals, { cells }: InboxEvents): Instruction[] {
+  if (!cells) throw new Error("The module has events and no cells for them.");
+  const cursor = temporal("i32");
+  return [
+    ins("i32.const", 1), set(ok), get(at), set(cursor),
+    ...checkFlatValue(OPERATOR_EVENT, cursor, entryEnd, ok, temporal),
+    get(ok), get(cursor), get(entryEnd), ins("i32.eq"), ins("i32.and"), ins("local.tee", ok),
+    ins("if"), ...raiseOperatorEvent({ at, length, handlers, kind }, cells, temporal), ins("end"),
   ];
 }
 

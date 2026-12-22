@@ -6,6 +6,7 @@
 // by its node name, as a Local Variable links its object, or the OVI, a pane or the application. Its event data node is
 // a node of the frame whose `config.items` are the rows it shows.
 
+import { MODS, modsType, operatorFieldType } from "./operator-events.ts";
 import { esEnum, strictRefnum } from "./types.ts";
 import type { PortWithoutDirection } from "./catalog-shapes.ts";
 import type { DiagramNode, EventSource, Frame, Graph, HandledEvent, NodeId } from "./graph-shapes.ts";
@@ -40,6 +41,10 @@ export interface EventDefinition {
   scopes: readonly EventScope[];
   /** The rows its event data node offers after Source, Type and Time. */
   items: readonly string[];
+  /** The operator's mouse or keyboard makes it: a viewer sends it with its fields (operator-events.ts). */
+  operator?: true;
+  /** The names of its Mods. */
+  mods?: readonly string[];
   /** A filter event: the program may discard it before it happens. */
   filter?: true;
 }
@@ -50,9 +55,24 @@ export const VALUE_CHANGE_EVENT = "value-change";
 /** The rows every event carries. */
 export const COMMON_ITEMS: readonly string[] = Object.freeze(["Source", "Type", "Time"]);
 
+const CLICK_ITEMS = ["CtlRef", "Coords", "Button", "Mods", "PlatMods"];
+const KEY_ITEMS = ["CtlRef", "Char", "VKey", "ScanCode", "Mods", "PlatMods"];
+const ON_CONTROLS_AND_PANE: readonly EventScope[] = ["control", "pane"];
+const ON_CONTROLS_AND_OVI: readonly EventScope[] = ["control", "this-ovi"];
+const operatorEvent = (name: string, label: string, scopes: readonly EventScope[], items: string[], mods?: readonly string[]): EventDefinition => ({ name, label, scopes, items, operator: true, ...(mods && { mods }) });
+
 export const EVENTS: readonly EventDefinition[] = Object.freeze([
   { name: TIMEOUT_EVENT, label: "Timeout", scopes: ["none"], items: [] },
   { name: VALUE_CHANGE_EVENT, label: "Value Change", scopes: ["control"], items: ["CtlRef", "OldVal", "NewVal"] },
+  operatorEvent("mouse-down", "Mouse Down", ON_CONTROLS_AND_PANE, CLICK_ITEMS, MODS.click),
+  operatorEvent("mouse-up", "Mouse Up", ON_CONTROLS_AND_PANE, CLICK_ITEMS, MODS.click),
+  operatorEvent("mouse-move", "Mouse Move", ON_CONTROLS_AND_PANE, ["CtlRef", "Coords"]),
+  operatorEvent("mouse-enter", "Mouse Enter", ["control", "pane", "this-ovi"], ["CtlRef"]),
+  operatorEvent("mouse-leave", "Mouse Leave", ["control", "pane", "this-ovi"], ["CtlRef"]),
+  operatorEvent("mouse-wheel", "Mouse Wheel", ON_CONTROLS_AND_PANE, ["CtlRef", "Coords", "Delta", "Orientation", "ButtonMods", "Mods", "PlatMods"], MODS.wheel),
+  operatorEvent("key-down", "Key Down", ON_CONTROLS_AND_OVI, KEY_ITEMS, MODS.key),
+  operatorEvent("key-repeat", "Key Repeat", ON_CONTROLS_AND_OVI, KEY_ITEMS, MODS.key),
+  operatorEvent("key-up", "Key Up", ON_CONTROLS_AND_OVI, ["CtlRef", "ScanCode", "Mods", "PlatMods"], MODS.key),
 ]);
 
 const EVENTS_BY_NAME = new Map(EVENTS.map((event) => [event.name, event]));
@@ -79,8 +99,18 @@ export function eventScope(source: EventSource | undefined): EventScope {
 
 /** The ids of the controls whose changes lock the panel until their case ends. */
 export function lockingControls(g: Graph): Set<NodeId> {
-  const events = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE).flatMap(eventFrames).flatMap(handledEvents).filter((event) => event.lock);
+  const events = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE).flatMap(eventFrames).flatMap(handledEvents).filter((event) => event.lock && event.event === VALUE_CHANGE_EVENT);
   return new Set(events.flatMap((event) => eventSourceNode(g, event)?.id ?? []));
+}
+
+/** The events of the mouse and the keyboard some structure of `g` handles, as a viewer that runs it has to know them. */
+export function handledOperatorEvents(g: Graph): { event: string; scope: EventScope; nodo?: NodeId; locksPanel?: true }[] {
+  const events = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE).flatMap(eventFrames).flatMap(handledEvents).filter(({ event }) => eventNamed(event)?.operator);
+  const locking = new Set(events.filter((event) => event.lock).map(eventKey));
+  return [...new Map(events.map((event) => [eventKey(event), event])).values()].map((event) => {
+    const nodo = eventSourceNode(g, event)?.id;
+    return { event: event.event, scope: eventScope(event.source), ...(nodo !== undefined && { nodo }), ...(locking.has(eventKey(event)) && { locksPanel: true as const }) };
+  });
 }
 
 /** What makes two events the same: their name and their source. */
@@ -104,14 +134,17 @@ export function withoutEventsOf(g: Graph, gone: ReadonlySet<string>): Graph {
 
 /**
  * The name of each case of `structure`, as its selector and the Edit Events dialog say it (measured): the controls of one
- * event in quotes and after them the event, `"a", "b": Value Change`; several events apart by a semicolon; empty with none.
+ * event in quotes and after them the event, `"a", "b": Value Change`; several events apart by a semicolon, those of the OVI
+ * itself, which name no source, first: `Key Down;  "Pane": Mouse Down`; empty with none.
  */
 export function caseNames(g: Graph, frames: Frame[]): string[] {
   return frames.map((frame) => {
     const groups: { label: string; sources: string[] }[] = [];
-    for (const event of handledEvents(frame)) {
+    const events = handledEvents(frame);
+    const namesSource = (event: HandledEvent) => ["control", "pane"].includes(eventScope(event.source));
+    for (const event of [...events.filter((event) => !namesSource(event)), ...events.filter(namesSource)]) {
       const label = eventNamed(event.event)?.label ?? event.event;
-      const source = eventControl(event) === null ? [] : [`"${eventSourceNode(g, event)?.label?.text ?? eventControl(event)}"`];
+      const source = namesSource(event) ? [`"${eventScope(event.source) === "pane" ? "Pane" : eventSourceNode(g, event)?.label?.text ?? eventControl(event)}"`] : [];
       const last = groups.at(-1);
       if (last?.label === label && source.length) last.sources.push(...source);
       else groups.push({ label, sources: source });
@@ -134,7 +167,12 @@ export function offeredItems(frame: Frame | undefined): string[] {
   const definitions = handledEvents(frame).map(({ event }) => eventNamed(event));
   const [first, ...rest] = definitions;
   if (!first || rest.some((definition) => !definition)) return [...COMMON_ITEMS];
-  return [...COMMON_ITEMS, ...first.items.filter((item) => rest.every((definition) => definition!.items.includes(item)))];
+  const areAlike = (item: string): boolean => {
+    if (item === "Mods") return rest.every((definition) => definition!.mods === first.mods);
+    // The pane and the OVI have no refnum yet: LabVIEW's PaneRef and VIRef.
+    return item !== "CtlRef" || handledEvents(frame).every((event) => eventScope(event.source) === "control");
+  };
+  return [...COMMON_ITEMS, ...first.items.filter((item) => rest.every((definition) => definition!.items.includes(item)) && areAlike(item))];
 }
 
 /** The rows an event data node shows: the ones of its configuration. */
@@ -149,7 +187,7 @@ export const dataRowPort = (row: number): string => `row-${row}`;
 
 /** The outputs of an event data node, one a row. `V` is the value of the control its events come from (eventValueType). */
 export const eventDataPorts = (node: DiagramNode): PortWithoutDirection[] =>
-  shownItems(node).map((item, row) => ({ name: dataRowPort(row), label: item, type: VALUE_ITEMS.has(item) ? { var: "V" } : item === "CtlRef" ? { var: "R" } : TYPE_OF_ITEM[item] ?? { var: "V" } }));
+  shownItems(node).map((item, row) => ({ name: dataRowPort(row), label: item, type: VALUE_ITEMS.has(item) ? { var: "V" } : item === "CtlRef" ? { var: "R" } : item === "Mods" ? { var: "M" } : TYPE_OF_ITEM[item] ?? operatorFieldType(item) ?? { var: "V" } }));
 
 /**
  * The one type OldVal and NewVal have in the frame of `node`: its controls', when all hold the same; undefined otherwise,
@@ -162,6 +200,12 @@ export function eventValueType(g: Graph, node: DiagramNode, typeOf: (panelObject
   });
   const [first] = types;
   return first !== undefined && types.every((type) => sameType(type, first)) ? first : undefined;
+}
+
+/** The type of Mods in the frame of `node`: its events' names, when they have the same. */
+export function eventModsType(g: Graph, node: DiagramNode): DataType | undefined {
+  const [first, ...rest] = handledEvents(frameOfDataNode(g, node)).map(({ event }) => eventNamed(event)?.mods);
+  return first && rest.every((names) => names === first) ? modsType(first) : undefined;
 }
 
 /**

@@ -6,7 +6,7 @@
 // intent, `apply` writes the cases into the OVI and `view` draws it. Nothing reaches the diagram before OK, so Cancel
 // also takes back the case that Add Event Case... began.
 
-import { TIMEOUT_EVENT, VALUE_CHANGE_EVENT, caseNames, eventFrames, eventKey, eventNamed, eventScope, handledEvents } from "../../../core/model/event-structure.ts";
+import { EVENTS, TIMEOUT_EVENT, caseNames, eventFrames, eventKey, eventNamed, eventScope, handledEvents } from "../../../core/model/event-structure.ts";
 import { withCases } from "../../../core/model/event-structure-edits.ts";
 import { copyFragment, pasteFragment } from "../../../core/model/clipboard.ts";
 import { EVENT_TREES, slugOf } from "./event-trees.mjs";
@@ -130,15 +130,14 @@ export function eventRows(dialog) {
       return filtering && !inside.length ? [] : [{ id: `group-${group}`, text: item.group, group, open: isOpen, depth }, ...inside];
     }
     if (filtering && !matches(item, dialog.eventFilter)) return [];
-    const event = [...EVENT_NAMES(scope)].find((name) => eventNamed(name).label === item);
+    const event = EVENT_NAMES(scope).find((name) => eventNamed(name).label === item);
     return [{ id: `event.${slugOf(item)}`, text: item, event, hole: event === undefined, depth, filter: FILTER_EVENTS.has(item) }];
   });
   return rowsOf(EVENT_TREES[scope] ?? [], 0);
 }
 
 /** The events of Solder that a source of `scope` gives; Timeout is the application's in the dialog. */
-const EVENT_NAMES = (scope) => KNOWN_EVENTS.filter((name) => (name === TIMEOUT_EVENT ? scope === "application" : eventNamed(name).scopes.includes(scope)));
-const KNOWN_EVENTS = [TIMEOUT_EVENT, VALUE_CHANGE_EVENT];
+const EVENT_NAMES = (scope) => EVENTS.filter(({ name, scopes }) => (name === TIMEOUT_EVENT ? scope === "application" : scopes.includes(scope))).map(({ name }) => name);
 /** The events with a red arrow: those with a question mark and four of dragging without one (measured). */
 const FILTER_EVENTS = new Set([...Object.values(EVENT_TREES).flat(2).flatMap((item) => (typeof item === "string" ? [item] : item.items)).filter((name) => name.endsWith("?")), "Drag Enter", "Drag Over", "Drag Source Update", "Drop"]);
 

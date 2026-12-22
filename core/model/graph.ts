@@ -15,7 +15,7 @@ import { conditionPort } from "./loop-tunnels.ts";
 import { bundlePorts, rowsClusterType, unbundlePorts } from "./cluster-node-ports.ts";
 import { connectorPattern, connectorTerminals } from "./connector.ts";
 import { LINKED_CONTROL_TYPE, PROPERTY_NODE, classOfPanelBlock, isImplicit, loadProperties } from "./property-node.ts";
-import { EVENT_DATA_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, eventDataPorts, eventReferenceType, eventStructureProblems, eventValueType, withoutEventsOf } from "./event-structure.ts";
+import { EVENT_DATA_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, eventDataPorts, eventModsType, eventReferenceType, eventStructureProblems, eventValueType, withoutEventsOf } from "./event-structure.ts";
 import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variable.ts";
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
@@ -1333,7 +1333,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     }
     // A Property Node linked to a control: its Value rows carry the control's type (DT-072).
     if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = linkedType(g, cat, n, referencedDataType);
-    if (n.tipo === EVENT_DATA_NODE) vars.R = eventReferenceType(g, n, vars[LINKED_CONTROL_TYPE], classOfPanelBlock);
+    if (n.tipo === EVENT_DATA_NODE) Object.assign(vars, { R: eventReferenceType(g, n, vars[LINKED_CONTROL_TYPE], classOfPanelBlock), M: eventModsType(g, n) });
     for (const p of ins) {
       const c = llegaA.get(`${n.id}.${p.name}`);
       if (c && !enCiclo.has(c.de.nodo)) ligar(p.type, salidas.get(`${c.de.nodo}.${c.de.puerto}`), vars);

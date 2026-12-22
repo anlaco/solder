@@ -125,6 +125,23 @@ test("a value typed again is written again, and a control whose event locks the 
   assert.deepEqual(locked, [true, false]);
 });
 
+test("the mouse and the keys go to the Run as events, before what the same press does to a control", () => {
+  const vi = everything();
+  const document = documentOf(vi);
+  const operatorEvents = [{ event: "mouse-down", scope: "pane", kind: 38, handlers: 0 }, { event: "key-down", scope: "control", nodo: vi.id.number, kind: 28, handlers: 0, locksPanel: true }];
+  const panel = createApplicationPanel({ ...document, operatorEvents }, HOW_IT_DRAWS);
+  const box = { tipo: "casilla", id: vi.id.number };
+  const mouse = { button: 0, detail: 1 };
+  const indexOf = (message) => new DataView(Uint8Array.from(readMessage(message).body).buffer).getInt32(0, true);
+  assert.deepEqual(panel.press(box, { x: 5, y: 6 }, mouse).map(indexOf), [document.controls.length]);
+  assert.equal(panel.tookLock(), false);
+  assert.deepEqual(panel.type({ key: "7" }, { type: "keydown", key: "7", code: "Digit7" }).map(indexOf), [document.controls.length + 1], "the text is not taken yet");
+  assert.equal(panel.tookLock(), true);
+  const control = document.controls.findIndex(({ nodo }) => nodo === vi.id.number);
+  assert.deepEqual(panel.type({ key: "Enter" }, { type: "keydown", key: "Enter", code: "Enter" }).map(indexOf), [document.controls.length + 1, control]);
+  assert.deepEqual(panel.mouse("release", { tipo: "fondo" }, { x: 0, y: 0 }, mouse), [], "nobody handles it");
+});
+
 test("the Run's questions and its end are read, and a message it does not know is passed over", () => {
   const panel = createApplicationPanel(documentOf(everything()), HOW_IT_DRAWS);
   const hex = (text) => Buffer.from(text).toString("hex");
