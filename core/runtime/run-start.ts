@@ -44,6 +44,9 @@ export function createRunStart(compiled: CompiledModule, values: Record<NodeId, 
     wordsBefore: [
       // The outbox reports what changed in this Run, from no write seen (DT-126 §6).
       ...entries.map((_, index): StartWord => [compiled.panelOutbox.seen + 4 * index, 0]),
+      // An OVI kept in memory still has the last Run's count of writes to each indicator: left as it was, the outbox would
+      // report that Run's values again, and a chart's points, which the window already has in its history.
+      ...compiled.indicadores.map(({ record }): StartWord => [record + PANEL_RECORD.version, 0]),
       // A control the last Run left disabled still starts with its value (DT-127's amendment of 2026-12-09).
       ...entries.map(({ record }): StartWord => [record + PANEL_RECORD.disabled, 0]),
     ],

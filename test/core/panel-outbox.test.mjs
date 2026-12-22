@@ -56,6 +56,37 @@ for (const engine of ENGINES) {
     assert.deepEqual(reported[ovi.id.chart], [0, 1, 2], "and a chart with room reports every write");
   });
 
+  // The history the user sees outlives the Run in the window, which adds to it what each Run reports (found trying 0.18 by hand:
+  // a second Run drew the first one's points again).
+  test(`${engine}: a second Run of an OVI kept in memory reports its own writes, not the last Run's`, async () => {
+    const ovi = loopIntoChart(3, 1024);
+    const compiled = compilar(ovi.g, CAT);
+    const estado = {};
+    for (const run of [1, 2, 3]) {
+      const reported = {};
+      await ejecutar(compiled, {}, { engine, estado, host: createVirtualHost(), alEscribir: (node, value) => (reported[node] ??= []).push(value) });
+      assert.deepEqual([reported[ovi.id.chart], reported[ovi.id.last]], [[0, 1, 2], [2]], `Run ${run}`);
+    }
+  });
+
+  test(`${engine}: an indicator the diagram does not reach in a Run is not reported with the last Run's value`, async () => {
+    const ovi = buildOVI(CAT, (b) => {
+      b.loop("loop", "for-loop");
+      b.node("count", "control", { type: "i32" });
+      b.wire("count.result", "loop:N.count");
+      b.node("toDouble", "to-double-precision-float", null, "loop");
+      b.wire("loop:i.i", "toDouble.number");
+      b.node("last", "indicator", { type: "number" }, "loop");
+      b.wire("toDouble.result", "last.value");
+    });
+    const compiled = compilar(ovi.g, CAT);
+    assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
+    const estado = {};
+    const reports = [];
+    for (const count of [3, 0]) await ejecutar(compiled, { [ovi.id.count]: count }, { engine, estado, host: createVirtualHost(), alEscribir: (node, value) => reports.push(value) });
+    assert.deepEqual(reports, [2]);
+  });
+
   test(`${engine}: strings, 2D arrays, wide integers, Booleans and paths come out of the outbox as the panel shows them`, async () => {
     const ovi = buildOVI(CAT, (b) => {
       b.node("text", "str-control");
