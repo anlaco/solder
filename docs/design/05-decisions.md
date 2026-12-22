@@ -8338,8 +8338,7 @@ a Run (2026-12-21, a handful of runs, on a machine in normal use):
 **The missed one is JavaScript's garbage collector**, on the thread that still drives a Run's turns: in the run traced with
 `--trace-gc` the four calls over a millisecond match four marks of V8's collector, by their number and spacing. They fall
 on whichever measurement runs first. No bridge is left to remove
-there: they should go with the Run driver in Rust of the Runtime ([DT-145](#dt-145)), which is **unverified** until it
-exists. On V8, which has no target, the median is 48 µs.
+there: they went with the Rust host ([DT-145](#dt-145), "The Rust host", 2026-12-22). On V8, which has no target, the median is 48 µs.
 
 ### Verification
 
@@ -8446,7 +8445,8 @@ macOS, signing with a certificate of ours, dynamic loading of OVIs.
 1. Find why wasmtime takes so long to compile large diagrams, fix it, and decide §5. *Done 2026-12-22.*
 2. A short trial of the window, on Windows and Ubuntu: a real panel, a live chart, hostile texts, the screen killed.
    It is the least measured part, and may change §4. *Done 2026-12-22: §4 stands ("The trial of the window", below).*
-3. The Rust host drives a Run with no window.
+3. The Rust host drives a Run with no window. *Done 2026-12-22, started from Node: "The Rust host", below. The executable
+   that starts it by itself comes with step 4, whose screen it talks to.*
 4. The screen in its own process, with controls and dialogs.
 5. The libraries' process.
 6. `solder build`, and a check that a folder already delivered runs with its engine replaced.
@@ -8493,11 +8493,47 @@ What it settles for the steps that follow:
 **Not tried:** a real screen and graphics card, Ubuntu 24.04, more than half a minute of running, WebView2 on a machine
 that lacks it, dialogs, and typing into a control.
 
+### The Rust host (2026-12-22)
+
+`native/solder-engine/src/run_host`, about 700 lines: a coordinator thread that runs no clump (the memory, the panel every
+16 ms, Abort, what came from outside) and a pool whose threads stay in the module's scheduler. What it settles:
+
+- **What a Run starts from is prepared next to the compiler** (`core/runtime/run-start.ts`): words, strings and two
+  blocks of values, with their addresses. Neither host knows what they mean; both write the same. An application
+  carries it in its folder.
+- **The module gains an export, `panel_start`**, which applies the shown values of the indicators the diagram reads, as
+  `panel_inbox` applies the controls': no host lays out a value any more. The contract's version is 7.
+- **A question to the user is answered through the queue of finished operations** ([DT-128](#dt-128) §2), as a file or an
+  instrument is. File Dialog's several names come packed, as Read Lines' lines do ([DT-142](#dt-142) §3).
+- **The screen says when it wants the panel** (`Viewer::ready`): until then the module keeps the newest values.
+- **Each block a viewer writes is applied by itself**, so a malformed one never takes another viewer's with it.
+- **It asks Windows for a timer of 1 ms** while a Run goes on (*unverified there until step 8*).
+- **JavaScript starts it through the addon** (`core/runtime/rust-host.ts`), with `SOLDER_RUN_HOST=rust` on wasmtime:
+  `npm test` runs the core's and the end-to-end tests on it, a pass of its own. It does not have the debugger, a
+  clock of the caller's or a store of globals of the caller's; with one of those the Run stays on the JavaScript host.
+  The editor changes to it in step 7.
+
+**The bridges' targets of [DT-134](#dt-134), all met on Linux** (`SOLDER_RUN_HOST=rust node scripts/bridge-targets.mjs`,
+optimized, 98 000 calls inside a Run, two runs each):
+
+| | JavaScript host | Rust host | Target |
+|---|---|---|---|
+| A library call's median, any thread · UI thread | 21 · 18–20 µs | 16–17 · 13–14 µs | ≤ 30 µs |
+| 99.9th percentile | 73–195 µs | 35–41 µs | ≤ 250 µs |
+| Slowest | 2.5–3.5 ms, 1 to 5 calls over 1 ms | 0.24–0.28 ms | none over 1 ms |
+| 10 000 Value writes | 24–25 ms | 22–26 ms | ≈ 3.2 s |
+
+So the calls over a millisecond were the JavaScript that drove the Run, as [DT-144](#dt-144) supposed. A Run that only waits
+takes about 1 % of one processor.
+
+Found on the way and fixed, on both hosts: a control the last Run had left disabled refused the value the next Run
+started with, and kept the old one.
+
 ### How it is verified
 
 | Statement | Mechanism | Status |
 |---|---|---|
-| The Rust host gives what the JavaScript host gives | the end-to-end programs on both, value by value | Not built |
+| The Rust host gives what the JavaScript host gives | the core's and the end-to-end tests on both (`npm test`), and `test/core/rust-host.test.mjs` | Holds on Linux (2026-12-22) |
 | The Run goes on when the screen dies, and the new screen shows the whole state | a test that kills it in mid-Run | Not built |
 | A library that faults is error 1097 and the Run goes on | a test with a library that faults | Not built |
 | No text becomes HTML in the application's panel | hostile texts in every control and indicator, and a check of the panel's sources | Not built |

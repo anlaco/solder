@@ -332,6 +332,7 @@ pub fn engine_join_group(id: u32, group: u32) {
 /// The abort of last resort for every Run of `group`, from another thread than the one its clumps hold (DT-114 §5).
 #[napi]
 pub fn engine_kill_group(group: u32) {
+    crate::engine_run::kill_group(group);
     let members: Vec<u32> = GROUPS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).iter().filter(|(_, owner)| **owner == group).map(|(memory, _)| *memory).collect();
     let flags = KILL_FLAGS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     for memory in &members {

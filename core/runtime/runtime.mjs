@@ -10,13 +10,14 @@
 // worker and the command line, in Node, use it the same way.
 
 import { flattenArrayValue, nestArrayValue } from "../model/types.ts";
-import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.ts";
+import { decodePath, encodePath, hostPathRules } from "../model/paths.ts";
 import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.ts";
 import { answerContract, checkModuleContract } from "./host-contract.mjs";
-import { readOutbox } from "./panel-outbox-reader.mjs";
+import { createPanelReports } from "./panel-reports.ts";
+import { createRunStart } from "./run-start.ts";
+import { runOnRustHost } from "./rust-host.ts";
 import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
-import { wasmTypeOf } from "../compiler/wasm-types.ts";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { DIALOG_FUNCTION_NAMES, createDialogRequests } from "./dialog-requests.mjs";
 import { abortedError, createRealHost } from "./scheduler.mjs";
@@ -25,13 +26,11 @@ import { elementValueIn } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
 import { SCHEDULER } from "../compiler/linear-memory.ts";
 import { publishRunClock } from "./run-clock.mjs";
-import { PANEL_RECORD } from "../compiler/panel-memory.ts";
 import { VISA_FUNCTION_NAMES, createVisaFunctions } from "./instrument-io.mjs";
 import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalStoreFor } from "./global-store.mjs";
 import { FILE_FUNCTION_NAMES, createFileRequests } from "./file-requests.mjs";
 import { LIBRARY_FUNCTION_NAMES, createLibraryRequests } from "./library-requests.mjs";
-import { startPanelState } from "./panel-state.mjs";
-import { createControlInbox, memoryValueOf } from "./panel-inbox-writer.mjs";
+import { createControlInbox } from "./panel-inbox-writer.mjs";
 
 
 /** The bytes before an array's elements in its block: the size of each dimension, up to two (DT-044). */
@@ -180,39 +179,7 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
     });
     return nestArrayValue(elements, sizes);
   };
-  /**
-   * The OVIs from the one at `chainIndex` up to the top level, as an error source names them:
-   * "Parse Reply.qvi->Instrument Protocol.qvi" (spec/04 Rule 21k). Each call wrote its caller's
-   * index into the callee's cell; an unnamed top-level OVI ends the chain.
-   */
-  const callChainText = (chainIndex) => {
-    const names = [];
-    for (let index = chainIndex; ; ) {
-      const { name, callerCell } = compilado.callChain[index];
-      if (name) names.push(name);
-      if (callerCell === null) return names.join("->");
-      index = memoria().getInt32(callerCell, true);
-    }
-  };
-  /** The source of an error a function raises: the function, its argument if any, and where it ran. */
-  const functionSource = (functionName, chainIndex, arg) => {
-    const where = compilado.callChain ? callChainText(chainIndex) : "";
-    return `${functionName}${arg ? ` (arg ${arg})` : ""}${where ? ` in ${where}` : ""}`;
-  };
-  /** The value of type `type` at `address` of the memory: a scalar, a string's or array's handle, or a cluster. */
-  const readValue = (address, indicator) => {
-    const { tipo, elemento, dims, disposicion } = indicator;
-    if (indicator.path) return decodePath(readBytes(address));
-    if (tipo === "string") return leerCadena(address);
-    if (disposicion) return leerCluster(address, disposicion);
-    if (elemento) return leerArray(address, elemento, dims);
-    return deWasm(atomicScalar(access, address, wasmTypeOf(tipo)), tipo);
-  };
-  // A path's block, as the panel and the file functions read and write it (DT-067); the path functions themselves are
-  // computed inside the module, by the runtime library (DT-121).
-  const readPath = (handle) => decodePath(readBytes(handle));
-  const writePath = (cell, path) => putBytes(cell, encodePath(path));
-  return { putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), textOf: leerCadena };
+  return { putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, textOf: leerCadena };
 }
 
 /** A seed for Random Number from the computer's entropy. */
@@ -256,83 +223,53 @@ const randomSeed = () => crypto.getRandomValues(new BigUint64Array(1))[0];
  */
 export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const { bytes, controles, indicadores, clumps } = compilado;
-  const { alEscribir, alSoltar, senal, separador = ".", pathRules = hostPathRules() } = opciones;
+  const { senal, separador = ".", pathRules = hostPathRules() } = opciones;
   const escritos = {};
 
-  let ex = null;
   const engine = await engineNamed(opciones.engine);
+  if (runsOnRustHost(engine, opciones)) {
+    checkModuleContract(bytes);
+    for (const port of opciones.poolPorts ?? []) port.close?.();
+    const inbox = opciones.inbox ?? createControlInbox();
+    return runOnRustHost(engine.runAddon, compilado, valores, { ...opciones, separador, inbox, windowsPaths: pathRules === "windows", threads: opciones.poolPorts?.length || ONE_THREAD });
+  }
+  let ex = null;
   const memory = engine.newMemory(compilado.memoryPages);
   const hostFunctions = createHostFunctions({ compilado, pathRules, memory, exports: () => ex });
   const { putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
   const access = memoryAccess(memory);
   const memoria = () => access.view();
-  // A record written by the host for the Run itself (an indicator the diagram reads before writing it), a string, array or cluster under the write lock. What a viewer writes goes through the inbox instead.
-  const writeRecord = (control, shownValue) => {
-    const { record, tipo, elemento, dims, disposicion } = control;
-    const value = control.resourceName || control.task ? memoryValueOf(control, shownValue) : shownValue;
-    const address = record + PANEL_RECORD.value;
-    if (tipo !== "string" && !elemento && !disposicion) return storeAtomicScalar(access, address, wasmTypeOf(tipo), aWasm(value, tipo));
-    ex.write_lock(record + PANEL_RECORD.lock);
-    if (control.path) putBytes(address, encodePath(value ?? EMPTY_PATH));
-    else if (tipo === "string") ponerCadena(address, value);
-    else if (disposicion) ponerCluster(address, disposicion, value);
-    else ponerArray(address, elemento, value, dims);
-    ex.write_unlock(record + PANEL_RECORD.lock);
-  };
-  /**
-   * An indicator a Local Variable reads starts the Run holding what its panel shows (DT-111: LabVIEW does not reset it,
-   * Q2), when the caller hands that value with the controls'; a chart's history is not handed, and starts empty.
-   */
-  const fillIndicatorsReadByLocals = () => {
-    for (const indicator of indicadores) {
-      if (indicator.readByLocal && !indicator.historyLength && indicator.nodo in valores) writeRecord(indicator, valores[indicator.nodo]);
-    }
-  };
   // What a viewer wrote to the controls goes into the module's inbox, which checks and applies it (DT-127 §5).
   const inbox = opciones.inbox ?? createControlInbox();
-  const applyInbox = (from = inbox) => {
-    const block = from.take(controles);
+  const applyInbox = () => {
+    const block = inbox.take(controles);
     if (!block) return;
     putBytes(compilado.panelInbox.cell, block);
-    from.noteRefused(ex.panel_inbox());
+    inbox.noteRefused(ex.panel_inbox());
   };
   // The panel's records in the memory (DT-063 §10): the diagram writes them and never waits. At the end of each turn
   // and before anything the editor shows (a dialog, the debugger), the module gathers what changed since the last time
   // into its outbox (DT-126 §6), read here in one go. A value written twice in between is reported once, as LabVIEW's
-  // panel skips values; a chart reports every write its history still holds. A control the diagram changed comes after
-  // the indicators: a Latch the diagram read as TRUE went back to FALSE (checked in LabVIEW with the Stop button), and
-  // what a Local Variable or Value wrote is kept as the control's value (LabVIEW's next Run reads it,
-  // reports/2026-11-28-local-variable-behavior.md Q1) and shown.
-  const panelEntries = [...indicadores, ...controles];
-  const shownValue = (entry, value) => (entry.historyLength ? value : entry.resourceName ? value["resource name"] : entry.task ? value.name : value);
-  const showPanelValue = (entry, value, index) => {
-    const { nodo } = entry;
-    if (index < indicadores.length) {
-      escritos[nodo] = shownValue(entry, value);
-      return alEscribir?.(nodo, escritos[nodo]);
-    }
-    valores[nodo] = shownValue(entry, value);
-    // A Latch the diagram read is FALSE again; a TRUE is what a Property Node wrote to it.
-    if (entry.mecanica?.startsWith("latch") && !value) alSoltar?.(nodo);
-    else opciones.alEscribirControl?.(nodo, valores[nodo]);
-  };
+  // panel skips values; a chart reports every write its history still holds (panel-reports.ts).
+  const readPanel = createPanelReports(compilado, valores, escritos, opciones);
   const walkPanel = () => {
-    if (!panelEntries.length) return; // a linked object is always one of them
     ex.panel_outbox();
     const outbox = access.handleBytes(compilado.panelOutbox.cell);
-    if (outbox.length) readOutbox(outbox, panelEntries, showPanelValue, compilado.panelObjects, (change) => opciones.alCambiarPanel?.(change));
+    if (outbox.length) readPanel(outbox);
   };
-  /**
-   * The panel as the Run starts: every control holds the value the caller gives, then the state besides the values
-   * is the one the window hands, so a control disabled before the Run still starts with its value (DT-127's amendment of 2026-12-09).
-   */
-  function startPanel() {
-    const firstValues = createControlInbox();
-    for (const control of controles) firstValues.write(control.nodo, valores[control.nodo]);
-    applyInbox(firstValues);
-    // Every control has a Disabled, linked or not: the inbox checks it.
-    for (const { nodo, record } of panelEntries) access.store32(record + PANEL_RECORD.disabled, opciones.estadoPanel?.objects?.[nodo]?.disabled ?? 0);
-    startPanelState({ compilado, access, writeString: ponerCadena, initial: opciones.estadoPanel, panelOpen: !!opciones.panelOpen });
+  /** Writes what the Run starts from (run-start.ts), as native/solder-engine/src/run_host/coordinator.rs does. */
+  function writeStart(start) {
+    const writeWords = (words) => words.forEach(([address, value]) => access.store32(address, value));
+    const apply = (block, applyBlock) => {
+      if (!block.length) return;
+      putBytes(compilado.panelInbox.cell, block);
+      applyBlock();
+    };
+    writeWords(start.wordsBefore);
+    apply(start.controlValues, ex.panel_inbox);
+    apply(start.indicatorValues, ex.panel_start);
+    writeWords(start.wordsAfter);
+    for (const [cell, bytes] of start.strings) putBytes(cell, bytes);
   }
   // Every clump runs, parks and is resumed by the module's own scheduler (DT-061, DT-063 §9): the
   // order is ours, never the host's. Here one thread runs the clumps, one per turn, and JavaScript
@@ -409,16 +346,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // Random Number's seed, the computer's entropy unless the caller fixes it (DT-120 §3).
   memoria().setBigUint64(SCHEDULER + HEADER.randomState, opciones.randomSeed ?? randomSeed(), true);
   restoreState(opciones.estado, bytes, ex.memoria);
-  // The outbox reports what changed in this Run, from no write seen (DT-126 §6).
-  for (let index = 0; index < panelEntries.length; index++) access.store32(compilado.panelOutbox.seen + 4 * index, 0);
-  startPanel();
-  // A Run that was aborted left its parked clumps' frames behind: every clump starts afresh.
-  for (const frame of compilado.frames ?? []) memoria().setInt32(frame, 0, true);
-  // A Feedback Node with its initializer on the node initializes on the first call of each Run (DT-109).
-  for (const flag of compilado.firstCallFlags ?? []) memoria().setInt32(flag, 0, true);
+  writeStart(createRunStart(compilado, valores, { panel: opciones.estadoPanel, panelOpen: !!opciones.panelOpen }));
   // Each item of a global this Run uses finds its slot in the store of globals, which keeps its value (DT-116 §3).
   await bindGlobalItems(globalStore, compilado.globalItems, memoria);
-  fillIndicatorsReadByLocals();
   if (depurador && compilado.debugFlag !== undefined) {
     depurador.activar = (on) => memoria().setInt32(compilado.debugFlag, on ? 1 : 0, true);
     depurador.alConectar?.();
@@ -464,24 +394,15 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   return escritos;
 }
 
-/** The scalar of WebAssembly type `wasmType` at `address`, read in one atomic load (a thread may be writing it). */
-function atomicScalar(access, address, wasmType) {
-  if (wasmType === "i64" || wasmType === "f64") {
-    const bits = access.load64(address);
-    return wasmType === "i64" ? bits : new Float64Array(new BigInt64Array([bits]).buffer)[0];
-  }
-  const bits = access.load32(address);
-  return wasmType === "i32" ? bits : new Float32Array(new Int32Array([bits]).buffer)[0];
-}
-
-/** Stores the scalar `value` of WebAssembly type `wasmType` at `address`, in one atomic store. */
-function storeAtomicScalar(access, address, wasmType, value) {
-  if (wasmType === "i64" || wasmType === "f64") {
-    const bits = wasmType === "i64" ? BigInt.asIntN(64, BigInt(value)) : new BigInt64Array(new Float64Array([value]).buffer)[0];
-    return access.store64(address, bits);
-  }
-  const bits = wasmType === "i32" ? value | 0 : new Int32Array(new Float32Array([value]).buffer)[0];
-  access.store32(address, bits);
+/**
+ * Whether the Run goes on the Rust host (DT-145 §8) instead of this one: on wasmtime, when `SOLDER_RUN_HOST` or the
+ * caller's `runHost` asks for it, and the caller needs nothing it does not have yet: the debugger, a clock of the
+ * caller's own (the reference traces) or a store of globals of the caller's.
+ * @param {any} engine
+ * @param {{ runHost?: string, depurador?: object, host?: object, globals?: object }} options
+ */
+function runsOnRustHost(engine, { runHost = globalThis.process?.env?.SOLDER_RUN_HOST, depurador, host, globals }) {
+  return runHost === "rust" && !!engine.runAddon && !depurador && !host && !globals;
 }
 
 /** The thread that answers from outside the Run: with one thread, the same one that runs the clumps. */

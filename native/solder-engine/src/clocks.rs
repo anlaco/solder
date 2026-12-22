@@ -22,7 +22,7 @@ static ANCHOR: LazyLock<(f64, Instant)> = LazyLock::new(|| {
 });
 
 /// Milliseconds since the epoch, monotonic within the process.
-fn epoch_milliseconds() -> f64 {
+pub fn epoch_milliseconds() -> f64 {
     let (anchor_ms, anchor_instant) = *ANCHOR;
     anchor_ms + anchor_instant.elapsed().as_secs_f64() * 1000.0
 }

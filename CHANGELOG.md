@@ -20,6 +20,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - Inside the repository, the Property Node (DT-143) and the Call Library Function Node (DT-144) are now computed inside the
   compiled OVI. A library call takes about 20 µs on wasmtime where it took about 200. When a diagram writes a property
   of a control several times between two frames, the window now gets only the newest value.
+- **Fixed:** a control that a Property Node had left disabled when a Run ended ignored the value it was given before the
+  next Run, which started with the old one.
 - **Fixed:** on wasmtime, a large diagram took very long to start running, more so the more wires it had alive at once
   (2000 additions in 40 branches: over 20 s, now about 1 s). The code that lets the debugger stop at each node was the
   cause; how fast an OVI runs has not changed.

@@ -7,6 +7,7 @@ mod engine_errors;
 mod engine_finished;
 mod engine_globals;
 mod engine_memory;
+mod engine_run;
 mod engine_values;
 mod files;
 mod library;

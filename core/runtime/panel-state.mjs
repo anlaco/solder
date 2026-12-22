@@ -5,36 +5,28 @@
 // left (DT-127 §1).
 
 import { PANEL_OBJECT, PANEL_STATE, reportedProperty } from "../compiler/panel-state.ts";
-import { PANEL_RECORD } from "../compiler/panel-memory.ts";
+import { textToBytes } from "../model/string-bytes.ts";
 
 /** The size of an object whose window handed none: a panel with no window has no drawing to measure. */
 const NO_BOUNDS = Object.freeze({ Width: 0, Height: 0 });
 
 /**
- * Writes the state the Run of `compilado` starts from: `initial` is what a window hands it, `{ objects: { [nodeId]:
- * { visible, disabled, bounds: { Width, Height } } }, keyFocus }`, and `panelOpen` whether a window shows the panel.
- * What `initial` does not say starts as LabVIEW's objects do (measured, labview-captures/reports/
- * 2026-10-30-panel-property-node-behavior.md): visible, enabled, with its label. The memory is kept from one Run to the
- * next, so every field is written. `writeString(cell, text)` writes a string.
+ * The state the Run of `compilado` starts from, as `{ words, strings }` for its memory (run-start.ts): `initial` is what
+ * a window hands it, `{ objects: { [nodeId]: { visible, disabled, bounds: { Width, Height } } }, keyFocus }`, and
+ * `panelOpen` whether a window shows the panel. What `initial` does not say starts as LabVIEW's objects do (measured,
+ * labview-captures/reports/2026-10-30-panel-property-node-behavior.md): visible, enabled, with its label. The memory is
+ * kept from one Run to the next, so every field is given; Disabled is in each object's record (run-start.ts).
  */
-export function startPanelState({ compilado, access, writeString, initial, panelOpen }) {
-  const { panelState, panelObjects } = compilado;
-  if (!panelState) return;
-  for (const object of panelObjects) {
-    const { visible = true, disabled = 0, bounds = NO_BOUNDS } = initial?.objects?.[object.nodo] ?? {};
-    const store = (field, value) => access.store32(object.address + field, value);
-    store(PANEL_OBJECT.changed, 0);
-    store(PANEL_OBJECT.visible, visible ? 1 : 0);
-    store(PANEL_OBJECT.left, object.position.Left);
-    store(PANEL_OBJECT.top, object.position.Top);
-    store(PANEL_OBJECT.width, bounds.Width);
-    store(PANEL_OBJECT.height, bounds.Height);
-    writeString(object.address + PANEL_OBJECT.label, object.label);
-    access.store32(object.record + PANEL_RECORD.disabled, disabled);
-  }
+export function panelStateStart({ panelState, panelObjects }, initial, panelOpen) {
+  if (!panelState) return { words: [], strings: [] };
+  const words = panelObjects.flatMap((object) => {
+    const { visible = true, bounds = NO_BOUNDS } = initial?.objects?.[object.nodo] ?? {};
+    const fields = { changed: 0, visible: visible ? 1 : 0, left: object.position.Left, top: object.position.Top, width: bounds.Width, height: bounds.Height };
+    return Object.entries(fields).map(([field, value]) => [object.address + PANEL_OBJECT[field], value]);
+  });
   const focused = panelObjects.find((object) => object.nodo === initial?.keyFocus);
-  access.store32(panelState + PANEL_STATE.keyFocus, focused?.address ?? 0);
-  access.store32(panelState + PANEL_STATE.panelOpen, panelOpen ? 1 : 0);
+  words.push([panelState + PANEL_STATE.keyFocus, focused?.address ?? 0], [panelState + PANEL_STATE.panelOpen, panelOpen ? 1 : 0]);
+  return { words, strings: panelObjects.map((object) => [object.address + PANEL_OBJECT.label, textToBytes(object.label)]) };
 }
 
 /** The next property of `object` in the outbox `reader` (panel-outbox-reader.mjs): `{ nodo, property, value }`. */

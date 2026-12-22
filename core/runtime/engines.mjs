@@ -81,6 +81,8 @@ function wasmtimeEngineOver(addon) {
   const memoryOver = memoryMaker(addon);
   return {
     name: "wasmtime",
+    /** The addon, whose Rust host can take a whole Run (rust-host.ts). */
+    runAddon: addon,
     newMemory: (initialPages) => {
       const id = addon.engineNewMemory(initialPages, MAXIMUM_PAGES);
       // The editor's engine session (one per window) names its group, so that it can be killed from outside (DT-114 §5).

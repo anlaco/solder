@@ -52,6 +52,9 @@ runTests(testFiles, namesAFile ? process.env.SOLDER_ENGINE || "v8" : "v8", { env
 if (!namesAFile) {
   console.log("\nThe tests that run OVIs, again on wasmtime (DT-114):");
   runTests(TESTS_THAT_RUN_OVIS, "wasmtime");
+  // The host of the built applications (DT-145), which has to give what the JavaScript one gives.
+  console.log("\nAnd on wasmtime with the Rust host (DT-145 §8):");
+  runTests(TESTS_THAT_RUN_OVIS, "wasmtime", { environment: { SOLDER_RUN_HOST: "rust" } });
   // The editor's path: Electron's V8 refuses an external buffer, so the probe chooses calls there, as in the editor.
   console.log("\nAnd on wasmtime under Electron's binary, its memory reached by calls as in the editor (DT-114 §3):");
   runTests(TESTS_THAT_RUN_OVIS, "wasmtime", ELECTRON_AS_NODE);

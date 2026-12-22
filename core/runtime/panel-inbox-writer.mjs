@@ -88,6 +88,15 @@ function inboxBlock(entries) {
 }
 
 /**
+ * The block that gives each object of `entries` its value in `values`, by its place in `table`; one whose value has not
+ * its shape is left out, and keeps its type's default.
+ */
+export function valuesBlock(entries, values, table = entries) {
+  const taken = entries.map((entry) => [table.indexOf(entry), controlValueBytes(entry, values[entry.nodo])]);
+  return inboxBlock(taken.filter(([, bytes]) => bytes));
+}
+
+/**
  * A control inbox: `write(nodeId, value)` keeps the newest value a viewer wrote to a control; `take(controls)` gives the
  * block of what was written since the last take for the table of controls `controls`, or null when nothing was, and
  * counts as refused each write to an object that is not in the table or whose shape is not its type; `noteRefused(n)`

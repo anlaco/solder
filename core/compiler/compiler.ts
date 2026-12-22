@@ -34,7 +34,7 @@ import { schedulerData } from "./scheduler-layout.ts";
 import { callChainData } from "./call-chain.ts";
 import { compileOVI } from "./compile-ovi.ts";
 import { controlReferenceData } from "./panel-state.ts";
-import { panelInboxFunction, reservePanelInbox } from "./panel-inbox.ts";
+import { panelInboxFunction, panelStartFunction, reservePanelInbox } from "./panel-inbox.ts";
 import { panelOutboxFunction, reservePanelOutbox } from "./panel-outbox.ts";
 import type { Catalog } from "../model/catalog-shapes.ts";
 import type { Graph, NodeId } from "../model/graph-shapes.ts";
@@ -187,7 +187,7 @@ function functionTypeTable(): { types: FunctionType[]; typeIndex(params: ValueTy
 function panelInOutboxes(indicadores: PanelObjectEntry[], controles: PanelObjectEntry[], panel: { state: number; objects: PanelObjectState[] }, reserve: Reserve) {
   const outbox = reservePanelOutbox(indicadores, controles, reserve);
   const inbox = reservePanelInbox(reserve);
-  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, panel, outbox), panelInboxFunction(controles, inbox)] };
+  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, panel, outbox), panelInboxFunction(controles, inbox), panelStartFunction(indicadores, inbox)] };
 }
 
 /** The static zone, from `start` behind the data space: each constant's block and the cell that points to it; and its end. */

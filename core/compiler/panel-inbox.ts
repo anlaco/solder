@@ -52,7 +52,21 @@ export function reservePanelInbox(reserve: Reserve): PanelInbox {
  * The exported function `panel_inbox`, which applies the block of the inbox's cell to the controls, empties it and
  * answers how many entries it refused.
  */
-export function panelInboxFunction(controls: PanelObjectEntry[], { cell }: PanelInbox): RuntimeFunction {
+export const panelInboxFunction = (controls: PanelObjectEntry[], inbox: PanelInbox): RuntimeFunction => applyBlockFunction("panel_inbox", controls, inbox);
+
+/**
+ * The indicators whose shown value a Run starts from, since the diagram reads them (DT-111 §2), in the order of
+ * `panel_start`'s table. A chart's history is not handed, and starts empty.
+ */
+export const startingIndicators = <Entry extends PanelObjectEntry>(indicators: Entry[]): Entry[] => indicators.filter((indicator) => indicator.readByLocal && !indicator.historyLength);
+
+/**
+ * The exported function `panel_start`: `panel_inbox` for the values the starting indicators show as a Run starts. Only the host calls
+ * it, before the first clump: a viewer writes no indicator.
+ */
+export const panelStartFunction = (indicators: PanelObjectEntry[], inbox: PanelInbox): RuntimeFunction => applyBlockFunction("panel_start", startingIndicators(indicators), inbox);
+
+function applyBlockFunction(nombre: string, controls: PanelObjectEntry[], { cell }: PanelInbox): RuntimeFunction {
   const locales: ValueType[] = [];
   const temporal = (wasmType: ValueType) => locales.push(wasmType) - 1;
   const [block, at, end, refused] = Array.from({ length: 4 }, () => temporal("i32"));
@@ -70,7 +84,7 @@ export function panelInboxFunction(controls: PanelObjectEntry[], { cell }: Panel
     ins("end"),
     get(refused),
   ];
-  return { nombre: "panel_inbox", params: [], results: ["i32"], locales, cuerpo };
+  return { nombre, params: [], results: ["i32"], locales, cuerpo };
 }
 
 /**

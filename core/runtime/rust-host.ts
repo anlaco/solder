@@ -1,0 +1,152 @@
+// A Run on the Rust host (native/solder-engine/src/run_host, DT-145): here is only its caller's side in JavaScript. The
+// addon runs the OVI on threads of its own and tells its events on this thread; what the bytes of the panel and the
+// questions mean is read by the same code as on the JavaScript host.
+
+import { bytesToText } from "../model/string-bytes.ts";
+import { MAXIMUM_PAGES } from "../compiler/runtime-functions.ts";
+import { createPanelReports } from "./panel-reports.ts";
+import { createRunStart } from "./run-start.ts";
+import { abortedError } from "./scheduler.mjs";
+import { askAboutError, askAboutFile } from "./user-questions.ts";
+import type { CompiledModule } from "../compiler/compiler.ts";
+import type { NodeId } from "../model/graph-shapes.ts";
+import type { PanelListeners } from "./panel-reports.ts";
+import type { PanelStart, StartWord } from "./run-start.ts";
+import type { ErrorDialogs, FileDialogs } from "./user-questions.ts";
+
+/** An event of the addon (native/solder-io-node/src/engine_run.rs `EngineRunEvent`). */
+interface RunEvent {
+  kind: "panel" | "applied" | "error-question" | "file-question" | "done" | "aborted" | "deadlock" | "failed";
+  bytes?: Uint8Array;
+  message?: string;
+  clumps?: string[];
+  question?: number;
+  numbers?: number[];
+  texts?: Uint8Array[];
+  prompt?: Uint8Array;
+  start?: Uint8Array;
+}
+
+/** The addon's functions of a Run (engine_run.rs). */
+interface RunAddon {
+  engineRunStart(bytes: Uint8Array, start: object, onEvent: (event: RunEvent) => void): number;
+  engineRunWrite(run: number, block: Uint8Array): void;
+  engineRunAbort(run: number): void;
+  engineRunAnswer(question: number, reply: { stop: boolean; aboutAFile: boolean; error: number; yes: boolean; text?: Uint8Array | undefined }): void;
+}
+
+/** What an OVI keeps between Runs while it stays loaded (DT-045): the memory of its last one and the module it was. */
+interface KeptState {
+  bytes?: Uint8Array;
+  memory?: Uint8Array;
+}
+
+/** Where the viewers' writes wait (panel-inbox-writer.mjs). */
+interface ControlInbox {
+  take(controls: CompiledModule["controles"]): Uint8Array | null;
+  noteRefused(count: number): void;
+}
+
+/** The options of a Run this host takes (runtime.mjs `ejecutar`). */
+export interface RustRunOptions extends PanelListeners, ErrorDialogs {
+  threads: number;
+  windowsPaths: boolean;
+  separador: string;
+  inbox: ControlInbox;
+  dialogs?: FileDialogs;
+  estadoPanel?: PanelStart;
+  panelOpen?: boolean;
+  estado?: KeptState;
+  randomSeed?: bigint;
+  senal?: AbortSignal;
+  alAcabarTurno?: () => void;
+}
+
+/** How often what the viewers wrote is handed to the Run: a frame of the display, as the Run passes over its panel. */
+const WRITES_EVERY_MS = 16;
+
+const flat = (words: StartWord[]) => words.flat();
+const sameBytes = (one: Uint8Array | undefined, other: Uint8Array) => !!one && one.length === other.length && one.every((byte, index) => byte === other[index]);
+
+/** What the addon starts the Run from (`EngineRunStart`). */
+function addonStart(compiled: CompiledModule, values: Record<NodeId, unknown>, options: RustRunOptions) {
+  const start = createRunStart(compiled, values, { panel: options.estadoPanel, panelOpen: options.panelOpen ?? false });
+  return {
+    memoryPages: compiled.memoryPages, maximumPages: MAXIMUM_PAGES, outboxCell: compiled.panelOutbox.cell, inboxCell: compiled.panelInbox.cell,
+    wordsBefore: flat(start.wordsBefore), controlValues: start.controlValues, indicatorValues: start.indicatorValues, wordsAfter: flat(start.wordsAfter),
+    stringCells: start.strings.map(([cell]) => cell), strings: start.strings.map(([, bytes]) => bytes),
+    globals: compiled.globalItems.map(({ globalKey, signature, slotCell }) => ({ global: globalKey, signature, slotCell })),
+    clumpCounts: [compiled.clumps.length, ...compiled.planes.map((plan) => plan.length)],
+    threads: options.threads, windowsPaths: options.windowsPaths, decimalSeparator: options.separador.codePointAt(0) ?? 0,
+    randomSeed: options.randomSeed,
+    formerMemory: options.estado && sameBytes(options.estado.bytes, compiled.bytes) ? options.estado.memory : undefined,
+    keepMemory: !!options.estado,
+    // The editor's engine session, so that it can be killed from outside (DT-114 §5).
+    group: (globalThis as { solderEngineGroup?: number }).solderEngineGroup,
+  };
+}
+
+/** Runs `compiled` on the Rust host of `addon`; resolves with what the indicators showed last, as `ejecutar` does. */
+export function runOnRustHost(addon: RunAddon, compiled: CompiledModule, values: Record<NodeId, unknown>, options: RustRunOptions): Promise<Record<NodeId, unknown>> {
+  const written: Record<NodeId, unknown> = {};
+  const readPanel = createPanelReports(compiled, values, written, options);
+  return new Promise((resolve, reject) => {
+    let failure: unknown = null;
+    const fail = (error: unknown) => {
+      failure ??= error;
+      addon.engineRunAbort(run);
+    };
+    const answer = (question: number, reply: { goesOn: boolean; error?: number; yes?: boolean; text?: Uint8Array | null; aboutAFile: boolean }) =>
+      addon.engineRunAnswer(question, { stop: !reply.goesOn, aboutAFile: reply.aboutAFile, error: reply.error ?? 0, yes: reply.yes ?? false, text: reply.text ?? undefined });
+    const finish = (event: RunEvent) => {
+      clearInterval(writes);
+      options.senal?.removeEventListener("abort", abort);
+      if (options.estado) Object.assign(options.estado, { bytes: compiled.bytes, memory: event.bytes });
+      options.alAcabarTurno?.();
+      const error = failure ?? endingError(event);
+      if (error) reject(error);
+      else resolve(written);
+    };
+    const hear = (event: RunEvent) => {
+      if (event.kind === "panel") {
+        readPanel(event.bytes!);
+        options.alAcabarTurno?.();
+      } else if (event.kind === "applied") options.inbox.noteRefused(event.numbers![0]);
+      else if (event.kind === "error-question") Promise.resolve(askAboutError(errorQuestion(event, compiled), options)).then((goesOn) => answer(event.question!, { goesOn, aboutAFile: false })).catch(fail);
+      else if (event.kind === "file-question") askAboutFile(fileQuestion(event), options.dialogs).then((reply) => answer(event.question!, { goesOn: true, aboutAFile: true, ...reply })).catch(fail);
+      else finish(event);
+    };
+    const run = addon.engineRunStart(compiled.bytes, addonStart(compiled, values, options), (event) => {
+      try {
+        hear(event);
+      } catch (error) {
+        fail(error);
+      }
+    });
+    const abort = () => addon.engineRunAbort(run);
+    if (options.senal?.aborted) abort();
+    else options.senal?.addEventListener("abort", abort, { once: true });
+    const writes = setInterval(() => {
+      const block = options.inbox.take(compiled.controles);
+      if (block) addon.engineRunWrite(run, block);
+    }, WRITES_EVERY_MS);
+  });
+}
+
+function errorQuestion({ numbers, texts }: RunEvent, compiled: CompiledModule) {
+  const [automatic, , status, code, node] = numbers!;
+  const [source, message] = texts!.map(bytesToText);
+  return { automatic: automatic !== 0, status: status !== 0, code, source, message, nodo: compiled.automaticos[node] };
+}
+
+function fileQuestion({ numbers, texts, prompt, start }: RunEvent) {
+  const [request, number, secondNumber, multiple] = numbers!;
+  return { request, number, secondNumber, multiple: multiple !== 0, texts: texts!.map(bytesToText), prompt: prompt ? bytesToText(prompt) : null, start: bytesToText(start!) };
+}
+
+/** The error a Run that did not end well is rejected with, as `ejecutar` rejects on the JavaScript host. */
+function endingError({ kind, message, clumps }: RunEvent): Error | null {
+  if (kind === "done") return null;
+  if (kind === "aborted") return abortedError();
+  return Object.assign(new Error(message), kind === "deadlock" && { deadlock: clumps });
+}

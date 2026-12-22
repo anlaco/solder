@@ -268,7 +268,7 @@ test("Abort pressed while the Run on the pool is getting ready stops it", async 
     return prepareForThreads(...args);
   };
   try {
-    await assert.rejects(runOnPool(waitingLoops(4, 1000, 5), {}, { senal: abort.signal }), (error) => error.abortado);
+    await assert.rejects(runOnPool(waitingLoops(4, 1000, 5), {}, { senal: abort.signal, runHost: "javascript" }), (error) => error.abortado);
   } finally {
     engine.forThreads = prepareForThreads;
   }

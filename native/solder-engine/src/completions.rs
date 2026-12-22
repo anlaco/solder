@@ -86,17 +86,27 @@ pub fn start_external_on<H>(caller: &mut Caller<'_, H>, run: u32, start: fn(io_t
     if !queues().contains_key(&run) {
         return Err(Error::msg("this Run's driver drains no finished operations, so an external wait could never end (DT-128 §2)"));
     }
-    let park = caller
-        .get_export(PARK_EXTERNAL_EXPORT)
-        .and_then(|export| export.into_func())
-        .ok_or_else(|| Error::msg("the module does not export park_external"))?
-        .typed::<(), i32>(&*caller)?;
-    let clump = park.call(&mut *caller, ())?;
+    let clump = park(caller)?;
     start(Box::new(move || {
         let outcome = catch_unwind(AssertUnwindSafe(operation)).map_err(|panic| panic_text(panic.as_ref()));
         finish(run, Finished { clump, outcome });
     }));
     Ok(())
+}
+
+/// Parks the clump that called the import of `caller`, and gives its number, for an answer that [`complete`] brings.
+pub fn park<H>(caller: &mut Caller<'_, H>) -> Result<i32, Error> {
+    let park = caller
+        .get_export(PARK_EXTERNAL_EXPORT)
+        .and_then(|export| export.into_func())
+        .ok_or_else(|| Error::msg("the module does not export park_external"))?
+        .typed::<(), i32>(&*caller)?;
+    park.call(&mut *caller, ())
+}
+
+/// The answer to `clump` of `run`, parked for something no I/O thread does (a question to the user).
+pub fn complete(run: u32, clump: i32, completion: Completion) {
+    finish(run, Finished { clump, outcome: Ok(completion) });
 }
 
 /// Queues `finished` for `run` and tells its driver; a Run already over has no queue, and the operation is dropped.

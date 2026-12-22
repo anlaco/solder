@@ -359,7 +359,9 @@ before the rest of this order:**
    [DT-145](05-decisions.md#dt-145), whose "Order" has ten steps. Step 1 done 2026-12-22: the debugger's hooks made
    wasmtime slow to compile large diagrams (2000 additions: over 20 s before, 1 s now, 24 ms in an application). Step 2 done the same day: the
    system's web engine draws the panel on Ubuntu and Windows, refuses every way out tried, and comes back when killed.
-   **Next: step 3, the Rust host with no window**, by the 24th for all to fit before the 31st.*
+   Step 3 done the same day: the Rust host
+   (`native/solder-engine/src/run_host`) passes the core's and the end-to-end tests, a pass of its own in `npm test`.
+   **Next: step 4, the screen in its own process**, the panel's code out of the editor's first.*
 5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,

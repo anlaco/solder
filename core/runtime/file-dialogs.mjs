@@ -47,7 +47,11 @@ export const replaceConfirmation = (fileName) => ({ message: fileName, detail: "
 
 /** The prompt Delete's confirmation starts with when its prompt input is unwired (measured: "Delete <path>?"). */
 const DELETE_PROMPT = "Delete";
-/** Delete's question with `confirm` true. Unverified: the text with a wired prompt. */
+/**
+ * Delete's question with `confirm` true. Unverified: the text with a wired prompt.
+ * @param {string} fileName
+ * @param {string | null} [prompt]
+ */
 export const deleteConfirmation = (fileName, prompt = null) => ({ message: `${prompt ?? DELETE_PROMPT} ${fileName}?`, detail: "" });
 
 /** File Dialog's title when its prompt is unwired or empty, by what it selects (measured). */
