@@ -3,13 +3,16 @@
 
 import assert from "node:assert/strict";
 import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import { setTimeout } from "node:timers/promises";
 
+import { PROGRAMS_FOLDER } from "../../application/build/application-programs.ts";
 import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
 import { escribir } from "../../core/model/ovi-format.ts";
-import { componentsOf } from "../../scripts/build-application-programs.mjs";
+import { pathFromText } from "../../core/model/paths.ts";
+import { componentsOf, tooNewGlibc } from "../../scripts/build-application-programs.mjs";
 import { CAT, RAIZ, buildOVI } from "../helpers.mjs";
 import { LIBRARY_HOST, PROGRAM, WINDOWS, buildPrograms, compileLibrary, counting, did, folders, onPanel, putFakeScreen, removeFolders, run, setScript } from "./application-harness.mjs";
 
@@ -151,6 +154,91 @@ test("an application delivered earlier runs on today's programs", { skip: WINDOW
   }
 });
 
+// The only test with the real window. The programs are built by hand (scripts/build-application-programs.mjs), so it runs
+// where they are: if it says that the contract differs, they are old.
+const REAL_PROGRAMS_BUILT = existsSync(path.join(PROGRAMS_FOLDER, "components.json"));
+const HAS_VIRTUAL_DISPLAY = !WINDOWS && spawnSync("which", ["xvfb-run"]).status === 0;
+const HAS_KEYBOARD = !WINDOWS && ["xdotool", "xwininfo"].every((program) => spawnSync("which", [program]).status === 0);
+
+/** Waits for `holds`, far longer than it takes; whether it came. */
+async function comesTrue(holds) {
+  const deadline = Date.now() + 30_000;
+  while (!holds() && Date.now() < deadline) await setTimeout(50);
+  return holds();
+}
+
+/** Opens the application `program` on a virtual display and ends both once `check(said, display)` has looked at it. */
+async function withRealWindow(program, check) {
+  const { WAYLAND_DISPLAY: _, ...environment } = process.env;
+  const displayFile = `${program}.display`;
+  // The virtual display has no graphics card, on which WebKitGTK paints nothing with its compositing on (DT-145).
+  const env = { ...environment, GDK_BACKEND: "x11", WEBKIT_DISABLE_COMPOSITING_MODE: "1", XDG_CACHE_HOME: folders, DISPLAY_FILE: displayFile };
+  // Without a cookie, so that the test's own tools reach the display too.
+  const application = spawn("xvfb-run", ["-a", "-s", "-screen 0 1280x900x24 -ac", "sh", "-c", 'echo "$DISPLAY" > "$DISPLAY_FILE"; exec "$0"', program], { detached: true, stdio: ["ignore", "ignore", "pipe"], env });
+  let said = "";
+  application.stderr.on("data", (data) => (said += data));
+  try {
+    assert.ok(await comesTrue(() => existsSync(displayFile) && readFileSync(displayFile, "utf8").endsWith("\n")), said);
+    await check(() => said, readFileSync(displayFile, "utf8").trim());
+  } finally {
+    process.kill(-application.pid, "SIGTERM");
+  }
+}
+
+test("the window tells the program it has opened, and the OVI runs", { skip: !REAL_PROGRAMS_BUILT || !HAS_VIRTUAL_DISPLAY }, async () => {
+  const written = path.join(folders, "written by the OVI");
+  const CREATE = { library: "libc.so.6", function: "creat", "calling-convention": "c", thread: "any", "return-type": { type: "numeric", "data-type": "i32" } };
+  const vi = onPanel(buildOVI(CAT, (b) => {
+    b.node("path", "str-const", { value: written });
+    b.node("mode", "const", { value: 0o600, type: "i32" });
+    b.node("call", "call-library", { ...defaultCallLibraryConfig(), ...CREATE, parameters: [{ name: "path", type: "string" }, { name: "mode", type: "numeric", "data-type": "i32", pass: "value" }] });
+    b.wire("path.result", "call.arg-0-in");
+    b.wire("mode.result", "call.arg-1-in");
+    b.node("shown", "indicator", { type: "i32" });
+    b.wire("call.return", "shown.value");
+  }), "shown");
+  const output = path.join(folders, "real");
+  build(saveOvi(vi, "Real.ovi"), "--output", output, "--programs", PROGRAMS_FOLDER);
+  await withRealWindow(path.join(output, "Real"), async (said) => assert.ok(await comesTrue(() => existsSync(written)), said()));
+});
+
+/** An OVI that asks the user with File Dialog, and one that asks before deleting the file `kept`. */
+const asksForFile = () =>
+  onPanel(buildOVI(CAT, (b) => {
+    b.node("file", "file-dialog");
+    b.node("cancelled", "bool-indicator");
+    b.wire("file.cancelled", "cancelled.value");
+  }), "cancelled");
+const asksToDelete = (kept) =>
+  onPanel(buildOVI(CAT, (b) => {
+    b.node("path", "path-constant", { value: pathFromText(kept) });
+    b.node("yes", "bool-const", { value: true });
+    b.node("delete", "delete");
+    b.node("cancelled", "bool-indicator");
+    b.wire("path.result", "delete.path");
+    b.wire("yes.result", "delete.confirm");
+    b.wire("delete.cancelled", "cancelled.value");
+  }), "cancelled");
+
+test("the system's dialogs open over the window, and close", { skip: !REAL_PROGRAMS_BUILT || !HAS_VIRTUAL_DISPLAY || !HAS_KEYBOARD }, async () => {
+  const kept = path.join(folders, "kept.txt");
+  writeFileSync(kept, "kept");
+  for (const [name, vi] of [["Asks a file", asksForFile()], ["Asks to delete", asksToDelete(kept)]]) {
+    const output = path.join(folders, name);
+    build(saveOvi(vi, `${name}.ovi`), "--output", output, "--programs", PROGRAMS_FOLDER);
+    await withRealWindow(path.join(output, name), async (said, display) => {
+      /** The windows of the screen a user sees: GTK has others of a few pixels. */
+      const windows = () => Array.from(spawnSync("xwininfo", ["-display", display, "-root", "-tree"], { encoding: "utf8" }).stdout.matchAll(/(0x\w+) (.*)"Solder-screen"\)\s+\d{3,}x/g), ([, id, title]) => ({ id, title }));
+      assert.ok(await comesTrue(() => windows().length === 2), `${name}: ${said()}`);
+      const dialog = windows().find(({ title }) => !title.includes(`"${name}"`));
+      // With no window manager on the display, nobody else gives it the keyboard.
+      spawnSync("xdotool", ["windowfocus", "--sync", dialog.id, "key", "Escape"], { env: { ...process.env, DISPLAY: display } });
+      assert.ok(await comesTrue(() => windows().length === 1), `${name}: it closes`);
+    });
+  }
+  assert.equal(readFileSync(kept, "utf8"), "kept", "Escape is Cancel");
+});
+
 test("the list of components has each once, and not where it was on the disk", () => {
   const tree = "solder-link v0.1.0 (/home/someone/solder/native/solder-link)|AGPL-3.0-only\nserde v1.0.1|MIT OR Apache-2.0\nserde v1.0.1|MIT OR Apache-2.0 (*)\ndisplaydoc v0.2.5 (proc-macro)|MIT\n";
   assert.deepEqual(componentsOf(tree), [
@@ -158,4 +246,9 @@ test("the list of components has each once, and not where it was on the disk", (
     { name: "serde", version: "1.0.1", license: "MIT OR Apache-2.0" },
     { name: "solder-link", version: "0.1.0", license: "AGPL-3.0-only" },
   ]);
+});
+
+test("a program that asks for a C library newer than Ubuntu 24.04's is told apart", () => {
+  assert.deepEqual(tooNewGlibc("(GLIBC_2.2.5) free\n(GLIBC_2.39) pidfd_spawnp\n"), []);
+  assert.deepEqual(tooNewGlibc("(GLIBC_2.9) a\n(GLIBC_2.41) b\n(GLIBC_2.41) c\n(GLIBC_3.0) d\n"), ["2.41", "3.0"]);
 });

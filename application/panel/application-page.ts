@@ -29,13 +29,21 @@ const panelFile = await (await fetch("/panel/panel.json")).json();
 document.title = panelFile.title;
 const panel = createApplicationPanel(panelFile, { separador: separator, medir: measure, pathRules: hostPathRules() });
 
+/** Whether the Run is over, and the panel only shows its last values. */
+let over = false;
+
 // ——— What the page says ———
 
 /** One after another, since each is a request of its own and the Run has to hear them in order. */
 let lastSaid: Promise<unknown> = Promise.resolve();
 const say = (messages: Uint8Array[] | null): void => {
-  for (const message of messages ?? []) lastSaid = lastSaid.then(() => fetch("/link/send", { method: "POST", body: message as BodyInit }));
+  for (const message of messages ?? []) lastSaid = lastSaid.then(() => send(message));
 };
+async function send(message: Uint8Array): Promise<void> {
+  const { ok } = await fetch("/link/send", { method: "POST", body: message as BodyInit });
+  // A panel that looks alive and is not heard is worse than one that says so.
+  if (!ok && !over) ended({ how: "failed", message: "The window cannot speak to the application." });
+}
 
 // ——— Drawing ———
 
@@ -55,13 +63,12 @@ const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
 const pointOf = (event: MouseEvent) => {
   const corner = canvas.getBoundingClientRect();
-  return { x: event.clientX - corner.left, y: event.clientY - corner.top };
+  return { x: event.clientX - corner.left + canvas.scrollLeft, y: event.clientY - corner.top + canvas.scrollTop };
 };
 const operate = (messages: Uint8Array[]): void => {
   say(messages);
   paint();
 };
-let over = false;
 const operable = (): boolean => !over && !document.querySelector(".application-question");
 
 addEventListener("mousedown", (event) => {

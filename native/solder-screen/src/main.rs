@@ -15,7 +15,9 @@ use std::env;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::process::{self, ExitCode};
+use std::thread;
+use std::time::Duration;
 
 use link::Link;
 use serde_json::Value;
@@ -34,6 +36,9 @@ const FIRST_PAGE: &str = "solder://application/index.html";
 const OWN_PAGES: &str = if cfg!(windows) { "http://solder.application/" } else { "solder://application/" };
 /// The exit code of a screen whose web engine died: the Run opens another.
 const ENGINE_DIED: u8 = 3;
+
+/// How long the window may take to close once the Run is gone.
+const CLOSING_PATIENCE: Duration = Duration::from_secs(2);
 
 /// What other threads tell the window's.
 enum Told {
@@ -63,7 +68,12 @@ fn show(folder: &Path) -> Result<(), String> {
     let events = EventLoopBuilder::<Told>::with_user_event().build();
     let window = open_window(&events, &document)?;
     let run_gone = events.create_proxy();
-    let link = Link::new(io::stdin(), io::stdout(), move || drop(run_gone.send_event(Told::RunGone)));
+    let link = Link::new(io::stdin(), io::stdout(), move || {
+        let _ = run_gone.send_event(Told::RunGone);
+        // A window that does not answer is not left behind by the application.
+        thread::sleep(CLOSING_PATIENCE);
+        process::exit(0);
+    });
     let mut context = WebContext::new(Some(engine_folder(&document)));
     let view = open_page(&window, &mut context, panel, &link, events.create_proxy())?;
     tell_when_the_engine_dies(&view, events.create_proxy())?;
@@ -73,8 +83,8 @@ fn show(folder: &Path) -> Result<(), String> {
         *flow = ControlFlow::Wait;
         match event {
             Event::UserEvent(Told::Dialog(asked, page)) => {
-                let chosen = serde_json::from_slice(&asked).ok().and_then(|asked| dialogs::show(&window, &asked));
-                page.respond(chosen.map_or_else(|| files::answer(400, "text/plain", Vec::new()), |chosen| files::answer(200, "application/json", chosen.to_string().into_bytes())));
+                let asked = serde_json::from_slice(&asked).unwrap_or_default();
+                dialogs::show(&window, &asked, |chosen| page.respond(chosen.map_or_else(|| files::answer(400, "text/plain", Vec::new()), |chosen| files::answer(200, "application/json", chosen.to_string().into_bytes()))));
             }
             Event::UserEvent(Told::RunGone) => *flow = ControlFlow::Exit,
             Event::UserEvent(Told::EngineDied) => *flow = ControlFlow::ExitWithCode(ENGINE_DIED.into()),

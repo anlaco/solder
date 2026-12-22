@@ -50,3 +50,6 @@ addons/*/*/resource/
 
 # The programs of the built applications, by scripts/build-application-programs.mjs (DT-145)
 application/programs/
+
+# Applications built from the examples (`solder build`)
+examples/**/builds/

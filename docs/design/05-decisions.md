@@ -8460,11 +8460,11 @@ macOS, signing with a certificate of ours, dynamic loading of OVIs.
 3. The Rust host drives a Run with no window. *Done 2026-12-22, started from Node: "The Rust host", below. The executable
    that starts it by itself comes with step 4, whose screen it talks to.*
 4. The screen in its own process, with controls and dialogs. *2026-12-22: built, and whole on Windows; on Ubuntu the page and
-   the Run work, and the window in Rust is still to be compiled ("The screen", below).*
+   the Run work; the window in Rust compiled there later the same day ("The screen", below).*
 5. The libraries' process. *Done on Linux 2026-12-22 ("The libraries' process", below); its Windows code is written and
    neither compiled nor tried until step 8.*
 6. `solder build`, and a check that a folder already delivered runs with its engine replaced. *Done on Linux 2026-12-22
-   ("`solder build`", below), with a screen that has no window until step 4's is compiled there.*
+   ("`solder build`", below).*
 7. The editor on the Rust host with wasmtime. *Moved after the first version (2026-12-22, §8); in its place, the editor tried
    by hand before anything is released: opening, editing, running, debugging, charts and dialogs, since the panel's code
    was moved for step 4.*
@@ -8572,7 +8572,24 @@ processes apart.
 Found on the way and fixed, in the editor too: a press within 4 px of the edge of a running control's box selected the
 control, as while editing, instead of typing in it.
 
-**Left:** the window in Rust on Linux; the browse button of a path control and a graph's menu in an application; what
+**On Linux the programs are built in a container of Ubuntu 24.04** (2026-12-22, distrobox `solder-build`; the recipe is in
+`scripts/build-application-programs.mjs`), since a program asks for the C library of the system it was built on: the script
+refuses one that asks for a newer glibc than 24.04's. The same programs opened an application's window on 26.04 and inside the container.
+
+Found by trying it by hand, and fixed: on Linux the web engine's binding gives the body of the page's requests only with its
+feature `linux-body`, so nothing the page said reached the Run, which never started, and nobody said so. The page now shows
+it when the window refuses a message, and a test opens a real window where the programs are built. And a panel larger than its window is
+now reached with scroll bars, as nothing outside it could be seen. The system's dialogs froze the window for ever: the library that
+showed them (`rfd` 0.18) starts a GTK thread of its own and waits for it on the window's, which is the one that has to attend to it. On
+Linux they are now GTK's own, shown by the window's thread without waiting (`native/solder-screen/src/dialogs/linux.rs`);
+Windows keeps `rfd`, tried there before this change. A window that does not close within 2 s of its Run's end is ended.
+
+Tried by hand on Ubuntu 26.04, on a virtual display with no window manager: a number typed and a Boolean pressed, with the
+panel scrolled too; a chart; the screen killed in mid-Run, back in under 3 s with the value typed and the chart's whole
+history; the file dialog cancelled and the error dialog after it; Stop; the window closed, with no process left. While a
+system's dialog is open its window cannot be closed, as it is modal. The developer opened the Oven Controller on the desktop of Ubuntu 26.04 and saw it well (2026-12-22). *Not tried:* a file accepted in the dialog, and on 24.04 anything but the window opening.
+
+**Left:** the window's size, position and look, configured (after every step, in the plan); the browse button of a path control and a graph's menu in an application; what
 LabVIEW's applications show around the panel and do when the OVI ends (unmeasured: here the panel stays with its last
 values); a screen that hangs without dying; a message for a computer with no web engine.
 
@@ -8635,6 +8652,8 @@ Solder's own installer, whose editor has no `build` yet; saying which libraries 
 | The Rust host gives what the JavaScript host gives | the core's and the end-to-end tests on both (`npm test`), and `test/core/rust-host.test.mjs` | Holds on Linux (2026-12-22) |
 | The Run goes on when the screen dies, and the new screen shows the whole state | `test/application/run-application.test.mjs`, with a screen that has no window | Holds on Linux (2026-12-22); tried on Windows |
 | A library that faults is error 1097 and the Run goes on | `native/solder-library-host/tests/host.rs` and an application whose library writes nowhere (`test/application/run-application.test.mjs`) | Holds on Linux (2026-12-22) |
+| The window and the Run hear each other | an application with its real window, whose OVI writes a file (`test/application/build-application.test.mjs`; only where the programs are built) | Holds on Ubuntu 26.04 (2026-12-22) |
+| The system's file dialog opens and does not stop the window | the same file, with the real window on a virtual display | Holds on Ubuntu 26.04 (2026-12-22); the moved Windows code not compiled |
 | No text becomes HTML in the application's panel | hostile texts in a string and a label, drawn whole and by parts (`test/application/application-panel.test.mjs`) | Holds for those (2026-12-22); the other objects not tried |
 | A folder built with an old engine runs after its engine is replaced | a kept folder run on today's programs, and one whose program is replaced (`test/application/build-application.test.mjs`) | Holds on Linux for contract 7 (2026-12-22) |
 | An application runs away from where it was built, its libraries with it | the folder moved and the first library deleted (the same file) | Holds on Linux (2026-12-22) |

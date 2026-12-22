@@ -24,7 +24,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   gives error 1097 at its node and the application goes on. The editor still calls them inside its Run's process.
 - **An OVI can be built into an application** from the command line, on Linux and inside the repository for now:
   `node cli/solder.mjs build file.ovi` writes a folder with its program, its panel and its libraries, which needs no Solder,
-  Node or Electron (DT-145). Its window is not finished on Linux, and the editor does not offer it yet.
+  Node or Electron (DT-145). The editor does not offer it yet.
 - **Fixed:** while an OVI runs, a click within 4 pixels of the edge of a control's box selected the control, as while
   editing, instead of letting the user type.
 - **Fixed:** a control that a Property Node had left disabled when a Run ended ignored the value it was given before the

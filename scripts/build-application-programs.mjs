@@ -1,6 +1,11 @@
 // Builds the programs every application built with `solder build` carries (DT-145 §3) for this system, and leaves them in
-// application/programs/<system>, with the list of what they are made of. The screen's needs the web engine's headers: on
-// Linux, the package libwebkit2gtk-4.1-dev.
+// application/programs/<system>, with the list of what they are made of. On Linux they are built on the oldest system they
+// have to run on, Ubuntu 24.04 (DT-145 §4), since a program asks for the C library of the one it was built on; in a
+// container, which also has the web engine's headers the screen needs:
+//
+//   distrobox create --name solder-build --image ubuntu:24.04 \
+//     --additional-packages "build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libdbus-1-dev"
+//   distrobox enter solder-build -- node scripts/build-application-programs.mjs
 
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
@@ -51,11 +56,33 @@ export function componentsOf(text) {
   return [...components].sort(([one], [other]) => (one < other ? -1 : 1)).map(([, component]) => component);
 }
 
+/** The C library of Ubuntu 24.04. */
+const NEWEST_GLIBC = [2, 39];
+
+/** The versions of the C library that `symbols`, the output of `objdump -T`, asks for and Ubuntu 24.04 does not have. */
+export function tooNewGlibc(symbols) {
+  const versions = [...new Set(Array.from(symbols.matchAll(/GLIBC_(\d+)\.(\d+)/g), ([, major, minor]) => `${major}.${minor}`))];
+  const [newestMajor, newestMinor] = NEWEST_GLIBC;
+  return versions.filter((version) => {
+    const [major, minor] = version.split(".").map(Number);
+    return major > newestMajor || (major === newestMajor && minor > newestMinor);
+  });
+}
+
+function requireOldGlibc(file) {
+  const { status, stdout } = spawnSync("objdump", ["-T", file], { encoding: "utf8", maxBuffer: Infinity });
+  if (status !== 0) throw new Error(`objdump could not read ${file}`);
+  const versions = tooNewGlibc(stdout);
+  if (versions.length) throw new Error(`${file} needs glibc ${versions.join(", ")}, newer than Ubuntu 24.04's: build it in the container this script names.`);
+}
+
 function buildProgram({ file, crate, workspace, built }) {
   cargo(workspace, "build", "--quiet", "--release", "--locked", "-p", crate);
   const target = path.join(PROGRAMS_FOLDER, file);
   mkdirSync(path.dirname(target), { recursive: true });
-  copyFileSync(path.join(ENVIRONMENT.CARGO_TARGET_DIR, "release", built), target);
+  const program = path.join(ENVIRONMENT.CARGO_TARGET_DIR, "release", built);
+  if (process.platform === "linux") requireOldGlibc(program);
+  copyFileSync(program, target);
   return componentsOf(cargo(workspace, "tree", "--locked", "-p", crate, "--edges", "normal", "--prefix", "none", "--format", "{p}|{l}"));
 }
 

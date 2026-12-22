@@ -364,7 +364,7 @@ before the rest of this order:**
    Step 4 built the same day, whole on Windows: the Run opens its screen, which draws the panel with the editor's code and
    may die without stopping it. Step 5 done on Linux the same day: an
    application's libraries run in a process of their own (`native/solder-library-host`), ≈ 25 µs a call. Step 6, `solder build`, done on Linux the same day
-   with a screen that has no window. **Next: the screen's window compiled on Ubuntu, and step 8, Windows.***
+   and the window compiled for Ubuntu 24.04 and 26.04. **Next: step 8, Windows.***
 5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
    Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
@@ -375,6 +375,10 @@ before the rest of this order:**
    answered in Rust (stops, steps, Highlight Execution, probes: the first half of item 6), and an OVI's state kept between
    Runs without copying its memory. Done when the editor's wasmtime Runs, debugged or not, go on that host. **And before
    the first version is released: the editor tried by hand** (opening, editing, running, debugging, charts, dialogs).
+   **After every step of DT-145** (the developer, 2026-12-22: "apúntalo después de todas las fases, en plan tamaño y posición
+   etc"): **how an application's window looks is configured**: its size, its position and the rest (title, whether it can be
+   resized, scroll bars). LabVIEW keeps these in VI Properties; which pages and options they are is measured first. Today the
+   window takes the size saved with the OVI's Front Panel, or 640 × 480, and the system places it.
 6. **What an application does not need, after the Event Structure:** the debugger's imports answered in Rust, and the
    foreign library host of DT-134 (the isolation; until then a faulting library ends every Run, as today). *The host was
    brought forward to step 4 on 2026-12-21 (DT-145 §3).*

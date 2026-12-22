@@ -1626,9 +1626,6 @@ checksum = "c4b9d4857b10297ffb0f64cae711e983a7aeaee561848d56d429d3858bd8ed93"
 dependencies = [
  "block2",
  "dispatch2",
- "glib-sys",
- "gobject-sys",
- "gtk-sys",
  "js-sys",
  "libc",
  "log",
@@ -1807,6 +1804,7 @@ version = "0.1.0"
 name = "solder-screen"
 version = "0.1.0"
 dependencies = [
+ "gtk",
  "rfd",
  "serde_json",
  "solder-link",

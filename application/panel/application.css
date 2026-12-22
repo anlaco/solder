@@ -2,6 +2,7 @@
    bars, and a question of the Run stands over it. Everything else is the editor's (styles.css and the panel style). */
 
 .zona-lienzo { inset: 0; }
-.lienzo-front-panel { cursor: default; user-select: none; }
+/* A panel larger than its window is reached with scroll bars. */
+.lienzo-front-panel { cursor: default; user-select: none; overflow: auto; }
 .application-question { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / 20%); }
 .application-question .dialogo-error { position: static; transform: none; }
