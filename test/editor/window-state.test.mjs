@@ -212,7 +212,7 @@ test("la carpeta timing abre su subpaleta", () => {
 });
 
 // structures/paleta.png y nombres.png, capturadas en LabVIEW 2026 Q3: cuatro
-// columnas y 16 elementos. Done: the For Loop, the While Loop, the Case Structure, the Flat Sequence, the Local and Global Variables and the Feedback Node; the rest, greyed.
+// columnas y 16 elementos. Done: the For Loop, the While Loop, the Case Structure, the Event Structure, the Flat Sequence, the Local and Global Variables and the Feedback Node; the rest, greyed.
 test("la carpeta structures abre su subpaleta", () => {
   const id = "palette.functions.programming.structures";
   const abierta = clic(conPaleta(), INV, id, AQUI);
@@ -227,7 +227,7 @@ test("la carpeta structures abre su subpaleta", () => {
   ];
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   const hechos = INV.hijos(id).filter((e) => !esHueco(e)).map((e) => e.id.slice(id.length + 1));
-  assert.deepEqual(hechos, ["for-loop", "while-loop", "case-structure", "flat-sequence-structure", "local-variable", "global-variable", "feedback-node"]);
+  assert.deepEqual(hechos, ["for-loop", "while-loop", "case-structure", "event-structure", "flat-sequence-structure", "local-variable", "global-variable", "feedback-node"]);
   assert.equal(INV.entrada(`${id}.feedback-node`).bloque, "feedback-node");
   assert.equal(INV.entrada(`${id}.while-loop`).bloque, "while-loop");
   assert.equal(INV.entrada(`${id}.for-loop`).bloque, "for-loop");
@@ -236,7 +236,7 @@ test("la carpeta structures abre su subpaleta", () => {
   // Las carpetas de dentro (Timed Structures, Decorations) se pintan como carpetas, y los huecos, en gris.
   const html = subpaletas(INV, abierta.paleta);
   assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.while-loop"`));
-  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.event-structure"`));
+  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.in-place-element-structure"`));
   assert.match(html, new RegExp(`class="carpeta hueco" data-id="${id}\\.timed-structures"`));
 });
 

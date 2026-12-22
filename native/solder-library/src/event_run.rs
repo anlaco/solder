@@ -82,7 +82,7 @@ fn with_events<T>(operation: impl FnOnce(&mut EventTable) -> T) -> T {
     }
     let events = unsafe { &mut **held };
     let result = operation(&mut events.table);
-    unsafe { core::sync::atomic::AtomicU32::from_ptr(PANEL_LOCKS as *mut u32) }.store(events.table.locks(), core::sync::atomic::Ordering::SeqCst);
+    unsafe { core::sync::atomic::AtomicU32::from_ptr(PANEL_LOCKS as *mut u32) }.store(events.table.lock_word(), core::sync::atomic::Ordering::SeqCst);
     result
 }
 

@@ -103,6 +103,28 @@ test("what the user does goes to the Run as an inbox block, once, and a latch go
   assert.equal(panel.release().length, 1, "it can be pressed again");
 });
 
+test("a value typed again is written again, and a control whose event locks the panel says so", () => {
+  const vi = everything();
+  const document = documentOf(vi);
+  const locked = [];
+  const locking = { ...document, controls: document.controls.map((control) => (control.nodo === vi.id.number ? { ...control, locksPanel: true } : control)) };
+  const panel = createApplicationPanel(locking, HOW_IT_DRAWS, { onLocked: (on) => locked.push(on) });
+  const type = (text) => {
+    panel.press({ tipo: "casilla", id: vi.id.number }, { x: 0, y: 0 });
+    for (const key of ["End", "Backspace", "Backspace", "Backspace", ...text]) panel.type({ key });
+    return panel.type({ key: "Enter" });
+  };
+  assert.equal(type("4").length, 1);
+  assert.equal(panel.tookLock(), true);
+  assert.equal(type("4").length, 1, "the same value is a change too");
+  panel.press({ tipo: "objeto", id: vi.id.button }, { x: 0, y: 0 });
+  panel.release();
+  assert.equal(panel.tookLock(), false);
+  const lockIndex = document.indicators.length + document.controls.length + document.linkedObjects.length;
+  for (const held of [1, 0]) panel.receive(messageBytes(TO_SCREEN.PANEL, concat(word(lockIndex), word(held))));
+  assert.deepEqual(locked, [true, false]);
+});
+
 test("the Run's questions and its end are read, and a message it does not know is passed over", () => {
   const panel = createApplicationPanel(documentOf(everything()), HOW_IT_DRAWS);
   const hex = (text) => Buffer.from(text).toString("hex");

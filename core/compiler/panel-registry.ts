@@ -46,6 +46,8 @@ export interface PanelObjectEntry extends PanelData {
   readByLocal?: true;
   /** Its Value Change is handled by an Event Structure (DT-146): the table of who does. */
   handlers?: number;
+  /** One of those events locks the panel, which a viewer expects as soon as its operator changes the control. */
+  locksPanel?: true;
   writtenByDiagram?: true;
 }
 
@@ -59,7 +61,7 @@ export interface PanelValueAccess {
 export interface PanelRegistry {
   panelRecords: Map<NodeId, PanelSlot>;
   panelRecordOf(id: NodeId, type: DataType | undefined, historyLength?: number | null): PanelSlot;
-  registerControl(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, options?: { writtenByDiagram?: boolean }): number;
+  registerControl(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, options?: { writtenByDiagram?: boolean; locksPanel?: boolean }): number;
   registerIndicator(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, historyLength?: number | null, options?: { readByLocal?: boolean }): PanelSlot;
   linkPanelObject(linkName: string | null | undefined, access: PanelValueAccess): number;
   panelValueTarget(linkName: string): PanelValueTarget | null;
@@ -104,7 +106,7 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
    * A control of the top-level OVI, listed once for the host to write what the editor sends into its record; returns the
    * record. `writtenByDiagram` marks a control a Local Variable writes (DT-111), whose record the host also reads back.
    */
-  function registerControl(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, { writtenByDiagram = false } = {}): number {
+  function registerControl(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, { writtenByDiagram = false, locksPanel = false } = {}): number {
     const { record } = panelRecordOf(id, type);
     let entry = controles.find((control) => control.nodo === id);
     if (!entry) {
@@ -115,6 +117,7 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
       controles.push(entry);
     }
     if (writtenByDiagram) entry.writtenByDiagram = true;
+    if (locksPanel) entry.locksPanel = true;
     return record;
   }
   /**

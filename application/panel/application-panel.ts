@@ -31,6 +31,9 @@ export interface RunEnd {
 /** What a message from the Run asks the page to do. */
 export type Reaction = { paint: "whole" | "changed" } | { question: RunQuestion } | { ended: RunEnd } | null;
 
+/** A key as the panel reads it. */
+export type PressedKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
+
 const ALL_OF_IT = new Uint8Array([1]);
 const WHAT_CHANGES = new Uint8Array([0]);
 
@@ -43,8 +46,8 @@ function graphOf({ nodes, graphTypes }: PanelDocument) {
   return { graph: { nodos: nodes, cables: wires, siguiente: 1 }, types };
 }
 
-/** The panel of `document`, drawn with `ctx` (`{ separador, medir, pathRules }`). */
-export function createApplicationPanel(document: PanelDocument, ctx: object) {
+/** The panel of `document`, drawn with `ctx` (`{ separador, medir, pathRules }`); `onLocked` hears when an event locks it (DT-146). */
+export function createApplicationPanel(document: PanelDocument, ctx: object, { onLocked = () => {} }: { onLocked?: (locked: boolean) => void } = {}) {
   if (document.format !== PANEL_DOCUMENT_FORMAT) throw new Error(`The panel has form ${document.format}, and this page reads form ${PANEL_DOCUMENT_FORMAT}.`);
   const { graph, types } = graphOf(document);
   const drawing = { cat: {}, glifos: {}, ...ctx };
@@ -52,6 +55,8 @@ export function createApplicationPanel(document: PanelDocument, ctx: object) {
   let pressed: any = null;
   /** The controls' values as the Run has them, to send only what the user changes. */
   let known: Record<string, unknown> = controlValues(graph as any);
+  const locking = new Set(document.controls.filter(({ locksPanel }) => locksPanel).map(({ nodo }) => nodo));
+  let tookLock = false;
   const toPaint = new Set<string>();
   let paintWhole = true;
 
@@ -83,6 +88,7 @@ export function createApplicationPanel(document: PanelDocument, ctx: object) {
     alEscribir: (nodo, value) => void (charts.has(nodo) ? (brought.series[nodo] ??= []).push(value) : (brought.values[nodo] = value)),
     alEscribirControl: setControl,
     alSoltar: (nodo) => setControl(nodo, false),
+    onPanelLocked: onLocked,
     alCambiarPanel: (change) => {
       applyPanelChange(change as any, runState);
       paintWhole = true;
@@ -90,12 +96,15 @@ export function createApplicationPanel(document: PanelDocument, ctx: object) {
   });
 
   /** The user did something: the new state, and the messages that tell the Run of it. */
-  const operated = (next: any): Uint8Array[] => {
+  const operated = (next: any, { cancels = false } = {}): Uint8Array[] => {
+    tookLock = false;
     if (next === state) return [];
+    const retyped = cancels ? null : PO.typedControl(state, next);
     state = next;
     paintWhole = true;
     const values: Record<string, unknown> = controlValues(state.g);
-    const changed = Object.keys(values).filter((nodo) => !sameValue(known[nodo], values[nodo]));
+    const changed = Object.keys(values).filter((nodo) => nodo === retyped || !sameValue(known[nodo], values[nodo]));
+    tookLock = changed.some((nodo) => locking.has(nodo));
     known = values;
     const written = document.controls.filter(({ nodo }) => changed.includes(nodo));
     return written.length ? [messageBytes(TO_RUN.WRITE, valuesBlock(written, values, document.controls))] : [];
@@ -130,11 +139,15 @@ export function createApplicationPanel(document: PanelDocument, ctx: object) {
       pressed = null;
       return operated(PO.releaseWhileRunning(state, held));
     },
+    /** Whether a key is for the panel: something is being typed. */
+    types: (key: PressedKey): boolean => PO.typeInPanel(state, key) !== null,
     /** Null when the key is not for the panel. */
-    type: (key: KeyboardEvent): Uint8Array[] | null => {
+    type: (key: PressedKey): Uint8Array[] | null => {
       const typed = PO.typeInPanel(state, key);
-      return typed && operated(typed);
+      return typed && operated(typed, { cancels: key.key === "Escape" });
     },
+    /** Whether the last thing done changed a control whose event locks the panel. */
+    tookLock: (): boolean => tookLock,
     /** What was being typed is taken as it is: the window lost the focus. */
     confirm: (): Uint8Array[] => operated(P.confirmar(state)),
 

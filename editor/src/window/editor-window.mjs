@@ -54,6 +54,8 @@ import { cargarInventario, esHueco, shortcutBlocked, ultimo } from "../common/la
 import { addressFromText } from "../common/array-grid.mjs";
 import * as PO from "../front-panel/panel-operation.mjs";
 import * as MD from "./modal-dialog.mjs";
+import * as ES from "../../../core/model/event-structure.ts";
+import { createPanelLock } from "../front-panel/panel-lock.mjs";
 import * as GM from "../front-panel/graph-menus.mjs";
 import * as GS from "../front-panel/graph-state.mjs";
 import { morphInnerHtml, morphOuterHtml } from "./dom-morph.mjs";
@@ -646,6 +648,8 @@ function modoRun(si, { reserved = false } = {}) {
   }
   debug = si ? DS.startRun(debug, grafo(), Date.now()) : DS.endRun(debug, grafo());
   vistos = si ? valoresDeControles(grafo()) : {};
+  lockingControls = si ? ES.lockingControls(grafo()) : new Set();
+  panelLock.end();
   if (si) {
     // Lo que estuviera a medias se deja: en modo Run no se edita.
     estado = { ...estado, paleta: null, abierta: null, menuBarra: null };
@@ -655,14 +659,29 @@ function modoRun(si, { reserved = false } = {}) {
   pintar();
 }
 
-/** A control changed while the OVI runs: the engine reads it at its next read, and the other window is told by the service. */
-function mandarControles(g) {
-  if (!ejecutando) return;
-  for (const [nodo, valor] of Object.entries(valoresDeControles(g))) {
-    if (RV.sameValue(vistos[nodo], valor)) continue;
+/** A control changed while the OVI runs, or was typed again with the same value (`retyped`): the engine reads it at its next read, and the other window is told by the service. Gives the controls sent. */
+function mandarControles(g, retyped = null) {
+  if (!ejecutando) return [];
+  const sent = Object.entries(valoresDeControles(g)).filter(([nodo, valor]) => nodo === retyped || !RV.sameValue(vistos[nodo], valor));
+  for (const [nodo, valor] of sent) {
     vistos[nodo] = valor;
     run?.writeControl(nodo, valor);
   }
+  return sent.map(([nodo]) => nodo);
+}
+
+/** While an event locks the panel, what the operator does waits here (panel-lock.mjs, DT-146). */
+const panelLock = createPanelLock();
+/** The controls whose changes lock the panel in this Run. */
+let lockingControls = new Set();
+
+/** What the operator does to the running panel: `step(pan)` gives the panel it leaves. An Escape takes no text. */
+function operarPanel(step, { cancels = false } = {}) {
+  panelLock.act(() => {
+    const before = pan;
+    const after = step(before);
+    return cambiarPanel(after, cancels ? null : PO.typedControl(before, after)).some((nodo) => lockingControls.has(nodo));
+  });
 }
 
 /** Un Latch leído vuelve a FALSE en las dos ventanas, sin que cuente como edición. */
@@ -718,6 +737,7 @@ function alMensaje(data) {
   for (const change of data.propiedades ?? []) applyPanelChange(change, runPanelState);
   if (data.debug) applyDebugEvent(data.debug);
   if (data.soltar) soltarLatch(data.soltar);
+  if (data.bloqueado !== undefined) panelLock.said(data.bloqueado);
   if (answersRun) askedByRun(data);
   for (const [nodo, valor] of Object.entries(data.controlesEscritos ?? {})) setControlFromRun(nodo, valor);
   if (data.fin) acabar(data);
@@ -2002,16 +2022,17 @@ function cambiarDiagrama(nuevo, stepName) {
 }
 
 /** Cambiar el panel. Como el diagrama: el paso se guarda cuando queda quieto. */
-function cambiarPanel(nuevo) {
-  if (nuevo === pan) return;
+function cambiarPanel(nuevo, retyped = null) {
+  if (nuevo === pan) return [];
   pan = settleEdit(pan, nuevo);
   if (Et.graphAtRest(pan)) {
     quieto(pan.g);
     learnPlacedDefinitions();
   }
-  mandarControles(pan.g);
+  const sent = mandarControles(pan.g, retyped);
   globalPanel?.panelChanged();
   pintar();
+  return sent;
 }
 
 function volver(r) {
@@ -2263,15 +2284,20 @@ function pulsarEnRun(ev) {
   if (!conPanel) return;
   const target = PO.panelTarget(ev.target);
   if (target) ev.preventDefault();
-  const { panel, pressed } = PO.pressWhileRunning(pan, ctx, target, punto(ev));
-  pulsado = pressed;
-  cambiarPanel(panel);
+  const point = punto(ev);
+  operarPanel((current) => {
+    const { panel, pressed } = PO.pressWhileRunning(current, ctx, target, point);
+    pulsado = pressed;
+    return panel;
+  });
 }
 
 function soltarEnRun() {
-  const pressed = pulsado;
-  pulsado = null;
-  cambiarPanel(PO.releaseWhileRunning(pan, pressed));
+  operarPanel((current) => {
+    const pressed = pulsado;
+    pulsado = null;
+    return PO.releaseWhileRunning(current, pressed);
+  });
 }
 
 /** Is the panel object an element of a user's cluster? It has no terminal, so no cell of the connector pane. */
@@ -2731,10 +2757,13 @@ addEventListener("keydown", (ev) => {
     ev.preventDefault();
     return conDiagrama ? cambiarDiagrama(ED.confirmar(dia, ctx)) : cambiarPanel(P.confirmar(pan));
   }
-  const typedInPanel = conPanel && PO.typeInPanel(pan, ev);
-  if (typedInPanel) {
+  // A key pressed behind something the lock holds waits too: that press may be what opens the text it goes to.
+  const waits = conPanel && ejecutando && panelLock.isHolding() && !ctrl;
+  if (waits || (conPanel && PO.typeInPanel(pan, ev))) {
     ev.preventDefault();
-    return cambiarPanel(typedInPanel);
+    if (!ejecutando) return cambiarPanel(PO.typeInPanel(pan, ev));
+    const pressedKey = { key: ev.key, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey, altKey: ev.altKey };
+    return operarPanel((current) => PO.typeInPanel(current, pressedKey) ?? current, { cancels: ev.key === "Escape" });
   }
   // Ctrl+A while a text is being typed selects all of it (LabVIEW: click in the box, then Ctrl+A).
   if (ctrl && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "a" && conDiagrama && dia.edicion) {

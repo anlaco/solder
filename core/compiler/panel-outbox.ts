@@ -20,7 +20,7 @@
 
 import { ins } from "./instructions.ts";
 import { SCHEDULER } from "./linear-memory.ts";
-import { HEADER } from "./scheduler-layout.ts";
+import { HEADER, PANEL_LOCKS_HELD } from "./scheduler-layout.ts";
 import { appendFlatInto } from "./flat-values.ts";
 import { atomicLoad, isByReference } from "./memory-ops.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
@@ -90,13 +90,13 @@ export function panelOutboxFunction(indicators: PanelObjectEntry[], controls: Pa
   return { nombre: "panel_outbox", params: ["i32"], results: [], locales, cuerpo: [...empty, ...forgetIfWhole, ...walkLock, ...walkIndicators, ...walkControls, ...walkState] };
 }
 
-/** Whether the panel is locked, into the outbox under `index`, when it is not what the word `seenAt` holds or the whole panel is asked for. */
+/** How many events hold the panel locked, into the outbox under `index`, when a lock was taken or given back since the word `seenAt`, or the whole panel is asked for. */
 function lockToOutbox(seenAt: number, index: number, cell: number, temporal: Temporal): Instruction[] {
   const locked = temporal("i32");
   return [
-    ins("i32.const", SCHEDULER + HEADER.panelLocks), ins("i32.atomic.load"), ins("i32.const", 0), ins("i32.ne"), ins("local.tee", locked),
+    ins("i32.const", SCHEDULER + HEADER.panelLocks), ins("i32.atomic.load"), ins("local.tee", locked),
     ins("i32.const", seenAt), ins("i32.load"), ins("i32.ne"), get(WHOLE), ins("i32.or"),
-    ins("if"), ...appendWord([ins("i32.const", index)], cell, temporal), ...appendWord([get(locked)], cell, temporal),
+    ins("if"), ...appendWord([ins("i32.const", index)], cell, temporal), ...appendWord([get(locked), ins("i32.const", PANEL_LOCKS_HELD), ins("i32.and")], cell, temporal),
     ins("i32.const", seenAt), get(locked), ins("i32.store"), ins("end"),
   ];
 }

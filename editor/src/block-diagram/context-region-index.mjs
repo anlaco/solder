@@ -6,7 +6,7 @@
 import { regionTree } from "../../../core/model/context-region.ts";
 import { esc, px } from "../common/free-labels.mjs";
 import { mostrarMarco } from "./diagram-editing.mjs";
-import { esApilada, esCase } from "./diagram-view.mjs";
+import { conSelector } from "./diagram-view.mjs";
 import { originCentring } from "./context-region-editing.mjs";
 
 /** The width the panel opens with, and the least and most a splitter drag gives it, in px. */
@@ -71,7 +71,7 @@ function withFramesShown(d, regionId) {
   let shown = d;
   for (let node = shown.g.nodos.find((n) => n.id === regionId); node?.dentro; ) {
     const parent = shown.g.nodos.find((n) => n.id === node.dentro);
-    if (parent && node.marco !== undefined && (esCase(parent) || esApilada(parent))) shown = mostrarMarco(shown, parent.id, node.marco);
+    if (parent && node.marco !== undefined && conSelector(parent)) shown = mostrarMarco(shown, parent.id, node.marco);
     node = parent;
   }
   return shown;

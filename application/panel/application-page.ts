@@ -5,6 +5,7 @@
 import { hostPathRules } from "../../core/model/paths.ts";
 import { PROTOCOL_VERSION, TO_RUN, messageBytes } from "../../core/runtime/panel-link.ts";
 import { askAboutFile } from "../../core/runtime/user-questions.ts";
+import { createPanelLock } from "../../editor/src/front-panel/panel-lock.mjs";
 import { panelTarget } from "../../editor/src/front-panel/panel-operation.mjs";
 import { defaultAnswer, errorDialogHtml } from "../../editor/src/run-error-dialog/error-dialog-view.ts";
 import { morphInnerHtml, morphOuterHtml } from "../../editor/src/window/dom-morph.mjs";
@@ -27,7 +28,8 @@ const measure = (text: string): number => {
 
 const panelFile = await (await fetch("/panel/panel.json")).json();
 document.title = panelFile.title;
-const panel = createApplicationPanel(panelFile, { separador: separator, medir: measure, pathRules: hostPathRules() });
+const lock = createPanelLock();
+const panel = createApplicationPanel(panelFile, { separador: separator, medir: measure, pathRules: hostPathRules() }, { onLocked: lock.said });
 
 /** Whether the Run is over, and the panel only shows its last values. */
 let over = false;
@@ -65,28 +67,32 @@ const pointOf = (event: MouseEvent) => {
   const corner = canvas.getBoundingClientRect();
   return { x: event.clientX - corner.left + canvas.scrollLeft, y: event.clientY - corner.top + canvas.scrollTop };
 };
-const operate = (messages: Uint8Array[]): void => {
-  say(messages);
-  paint();
-};
+/** Does `step` to the panel, now or as an event of the OVI lets go of it (panel-lock.mjs, DT-146). */
+const operate = (step: () => Uint8Array[]): void =>
+  lock.act(() => {
+    say(step());
+    paint();
+    return panel.tookLock();
+  });
 const operable = (): boolean => !over && !document.querySelector(".application-question");
 
 addEventListener("mousedown", (event) => {
   if (event.button !== 0 || !operable()) return;
   const target = panelTarget(event.target as Element);
   if (target) event.preventDefault();
-  operate(panel.press(target, pointOf(event)));
+  const point = pointOf(event);
+  operate(() => panel.press(target, point));
 });
 addEventListener("mouseup", (event) => {
-  if (event.button === 0) operate(panel.release());
+  if (event.button === 0) operate(() => panel.release());
 });
 addEventListener("keydown", (event) => {
-  const messages = operable() ? panel.type(event) : null;
-  if (!messages) return;
+  if (!operable() || !(lock.isHolding() || panel.types(event))) return;
   event.preventDefault();
-  operate(messages);
+  const { key, ctrlKey, metaKey, shiftKey, altKey } = event;
+  operate(() => panel.type({ key, ctrlKey, metaKey, shiftKey, altKey }) ?? []);
 });
-addEventListener("blur", () => operate(panel.confirm()));
+addEventListener("blur", () => operate(() => panel.confirm()));
 addEventListener("contextmenu", (event) => event.preventDefault());
 
 // ——— The Run's questions ———
@@ -137,6 +143,7 @@ async function answer(asked: RunQuestion): Promise<void> {
 /** The Run is over: the panel stays with its last values. One that failed says why. */
 function ended({ how, message }: RunEnd): void {
   over = true;
+  lock.end();
   if (how !== "failed") return;
   const cover = document.createElement("div");
   cover.className = "application-question";

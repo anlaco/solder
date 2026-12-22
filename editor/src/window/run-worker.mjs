@@ -201,6 +201,7 @@ onmessage = async ({ data }) => {
     panelOpen: true,
     estadoPanel: data.estadoPanel,
     alCambiarPanel: notePanelChange,
+    onPanelLocked: (bloqueado) => postMessage({ bloqueado }),
     poolPorts: data.poolPorts,
     dialogs: windowDialogs,
   };

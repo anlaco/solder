@@ -14,6 +14,7 @@
 import * as CH from "../front-panel/chart-history-dialog.mjs";
 import * as CLD from "../block-diagram/call-library-dialog.mjs";
 import * as FD from "../block-diagram/feedback-node-dialog.mjs";
+import * as EE from "../block-diagram/edit-events-dialog.mjs";
 import * as EI from "../block-diagram/edit-items-dialog.mjs";
 import * as RI from "../block-diagram/ring-items-dialog.mjs";
 import * as XD from "../block-diagram/express-dialog.mjs";
@@ -26,6 +27,7 @@ import * as SI from "../block-diagram/select-item-dialog.mjs";
  */
 export const DIALOGS = [
   { field: "itemsDialog", side: "diagram", mod: EI },
+  { field: "editEventsDialog", side: "diagram", mod: EE },
   { field: "itemsDialog", side: "panel", mod: EI },
   { field: "graphDialog", side: "panel", mod: CH },
   { field: "expressDialog", side: "diagram", mod: XD },

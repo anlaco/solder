@@ -26,6 +26,7 @@ import * as CLT from "./call-library-terminal-menu.mjs";
 import * as FB from "./feedback-node-geometry.mjs";
 import * as SM from "./string-menus.mjs";
 import { feedbackBody } from "./feedback-node-view.mjs";
+import * as EV from "./event-structure-view.mjs";
 import * as LV from "./local-variable-geometry.mjs";
 import { localVariableBody } from "./local-variable-view.mjs";
 import * as GV from "./global-variable-geometry.mjs";
@@ -363,7 +364,10 @@ export const TAM_BORDE = {
   "tunnel-in": [9, 9], "tunnel-out": [9, 9],
   "shift-register-left": [16, 12], "shift-register-right": [16, 12],
   "case-selector": [8, 12], "case-tunnel-out": [9, 9],
+  "event-timeout": EV.TIMEOUT_TERMINAL_SIZE,
 };
+/** How thick the border of a structure is, but for the sequences'. */
+export const grosorBorde = (structure) => (EV.isEventStructure(structure) ? EV.FRAME_WIDTH : MEDIDAS_ESTRUCTURA.borde);
 /** The size of a border node: a tunnel with the conditional terminal is taller than the table says (DT-119). */
 export const tamBorde = (n) => TM.conditionalTunnelSize(n) ?? TAM_BORDE[n.tipo];
 export const esEstructura = (n, ctx) => !!ctx.cat.bloque(n.tipo).estructura;
@@ -396,6 +400,8 @@ function errorFrameInView(caseNode, d, resolved) {
  * terminal, from `resolved` (the types of the graph, `Gr.tipos`).
  */
 export function selectorKind(graph, caseNode, resolved) {
+  // An Event Structure has no selector: its cases are named by their events (DT-146).
+  if (EV.isEventStructure(caseNode)) return { caseTexts: EV.caseTexts(graph, caseNode) };
   const selector = graph.nodos.find((n) => n.dentro === caseNode.id && n.tipo === "case-selector");
   const wire = selector && graph.cables.find((c) => c.a.nodo === selector.id);
   const type = wire && resolved?.cables.get(wire.id)?.tipo;
@@ -456,7 +462,7 @@ export const esFlat = (n) => n.tipo === "flat-sequence";
 export const esApilada = (n) => n.tipo === "stacked-sequence";
 export const esSecuencia = (n) => esFlat(n) || esApilada(n);
 /** ¿Enseña un solo marco, con su selector de marcos? */
-export const conSelector = (n) => esCase(n) || esApilada(n);
+export const conSelector = (n) => esCase(n) || esApilada(n) || EV.isEventStructure(n);
 
 /**
  * El ancho de cada marco. En la Stacked, todos el de la estructura menos el
@@ -490,6 +496,7 @@ export function marcoEnX(n, x) {
  */
 export function textosMarcos(n, kind) {
   const ms = marcosDe(n);
+  if (EV.isEventStructure(n)) return kind?.caseTexts ?? ms.map((_, k) => `[${k}]`);
   return esApilada(n) ? ms.map((_, k) => `${k} [0..${ms.length - 1}]`) : ms.map((m) => etiquetaMarco(m, kind));
 }
 
@@ -624,6 +631,7 @@ export function caja(n, ctx, edicion, g) {
   if (CL.isCallLibraryNode(n)) return { x: n.x, y: n.y, ...CL.callLibrarySize(n) };
   if (FB.isFeedbackNode(n)) return { x: n.x, y: n.y, ...FB.feedbackSize(n) };
   if (LV.isLocalVariable(n)) return { x: n.x, y: n.y, ...LV.localVariableSize(n, g) };
+  if (EV.isEventDataNode(n)) return { x: n.x, y: n.y, ...EV.dataNodeSize(n, ctx.medir) };
   if (GV.isGlobalVariable(n)) return { x: n.x, y: n.y, ...GV.globalVariableSize(n) };
   if (CR.isControlReference(n)) return { x: n.x, y: n.y, ...CR.referenceSize(n, ctx.medir) };
   if (VSR.isOviServerReference(n)) return { x: n.x, y: n.y, ...VSR.size(n, ctx.medir) };
@@ -746,6 +754,7 @@ export function terminales(n, ctx, edicion, g) {
   if (CL.isCallLibraryNode(n)) return CL.callLibraryTerminals(n, k);
   if (FB.isFeedbackNode(n)) return FB.feedbackTerminals(n, k, feedbackLoopBox(n, g, ctx));
   if (LV.isLocalVariable(n)) return LV.localVariableTerminals(n, k);
+  if (EV.isEventDataNode(n)) return EV.dataNodeTerminals(n, k);
   if (GV.isGlobalVariable(n)) return GV.globalVariableTerminals(n, k);
   if (CR.isControlReference(n)) return CR.referenceTerminals(n, k);
   if (VSR.isOviServerReference(n)) return VSR.terminals(n, k);
@@ -1479,6 +1488,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-formato">${feedbackBody(n, k, resueltos, feedbackBodyState(n, d.completo ?? d.g, ctx))}</div>`;
   } else if (LV.isLocalVariable(n)) {
     cuerpo = `<div class="glifo-formato">${localVariableBody(n, k, d.completo ?? d.g, ctx.cat)}</div>`;
+  } else if (EV.isEventDataNode(n)) {
+    cuerpo = `<div class="glifo-formato">${EV.dataNodeBody(n, k, resueltos, d.completo ?? d.g)}</div>`;
   } else if (GV.isGlobalVariable(n)) {
     cuerpo = `<div class="glifo-formato">${globalVariableBody(n, k, ctx.cat)}</div>`;
   } else if (CR.isControlReference(n)) {
@@ -1529,6 +1540,11 @@ function nodo(n, d, ctx, resueltos, elegido) {
     const handle = UN.unbundleHandle(k);
     asas = `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="abajo" style="left:${px(handle.x)};top:${px(handle.y)};width:${px(UN.HANDLE_SIZE)};height:${px(UN.HANDLE_SIZE)}"></div>`;
   }
+  // The event data node is stretched by its bottom edge to show more rows (measured).
+  if (EV.isEventDataNode(n)) {
+    const handle = EV.dataNodeHandle(k);
+    asas = `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="abajo" style="left:${px(handle.x)};top:${px(handle.y)};width:${px(EV.HANDLE_SIZE)};height:${px(EV.HANDLE_SIZE)}"></div>`;
+  }
   // Bundle is stretched downwards by a handle at the middle of its bottom edge; Unbundle has none (reports/2026-11-17-bundle-unbundle.md Q1).
   if (BN.isBundle(n)) {
     const handle = BN.handle(k);
@@ -1569,7 +1585,9 @@ function contextRegion(region, d, selected) {
 function estructura(n, ctx, elegido, d, resueltos) {
   const k = caja(n, ctx);
   const M = MEDIDAS_ESTRUCTURA;
-  const caso = esCase(n);
+  const evento = EV.isEventStructure(n);
+  const caso = esCase(n) || evento;
+  const borde = grosorBorde(n);
   const sec = esSecuencia(n);
   const esFor = n.tipo === "for-loop";
   const banda = (cls, x, y, ancho, alto) => `<div class="banda-estructura ${cls}" style="left:${px(x)};top:${px(y)};width:${px(ancho)};height:${px(alto)}"></div>`;
@@ -1589,8 +1607,8 @@ function estructura(n, ctx, elegido, d, resueltos) {
     // Seleccionada, el interior de cada marco se tiñe (secuencia-seleccion.png).
     if (elegido) tinte = xs.map((x, i) => `<div class="tinte-estructura" style="left:${px(x + 1)};top:${px(S.banda + 1)};width:${px(as[i] - 2)};height:${px(k.alto - 2 * S.banda - 2)}"></div>`).join("");
   } else {
-    marco = caso ? G.marcoCase(k.ancho, k.alto, errorFrameInView(n, d, resueltos)) : esFor ? G.marcoFor(k.ancho, k.alto) : G.marcoWhile(k.ancho, k.alto);
-    bandas = banda("b-n", 0, 0, k.ancho, M.borde) + banda("b-s", 0, k.alto - M.borde, k.ancho, M.borde) + banda("b-w", 0, 0, M.borde, k.alto) + banda("b-e", k.ancho - M.borde, 0, M.borde, k.alto);
+    marco = evento ? EV.eventFrame(k.ancho, k.alto) : caso ? G.marcoCase(k.ancho, k.alto, errorFrameInView(n, d, resueltos)) : esFor ? G.marcoFor(k.ancho, k.alto) : G.marcoWhile(k.ancho, k.alto);
+    bandas = banda("b-n", 0, 0, k.ancho, borde) + banda("b-s", 0, k.alto - borde, k.ancho, borde) + banda("b-w", 0, 0, borde, k.alto) + banda("b-e", k.ancho - borde, 0, borde, k.alto);
     const [ancho, alto] = esFor ? [k.ancho - 4, k.alto - 4] : [k.ancho, k.alto];
     const dentro = esFor ? 1 : M.borde;
     // Un Case seleccionado sólo enseña sus asas: ni tinte ni contorno (structures/case-seleccion.png).
@@ -1628,7 +1646,8 @@ function selectorDeMarcos(n, ctx, d, resueltos) {
   const m = medidasSelector(n, ctx, d.edicion, kind);
   const xd = m.ancho - 9;
   const ed = d.edicion?.marco && d.edicion.nodo === n.id ? d.edicion : null;
-  const t = esc(m.actual);
+  // The number of an Event Structure's case is grey (measured).
+  const t = EV.isEventStructure(n) ? esc(m.actual).replace(/^\[\d+\]/, (number) => `<tspan class="numero-caso">${number}</tspan>`) : esc(m.actual);
   // A frame whose values no longer name items (a stale name after Edit Items) is red (DT-049).
   const invalido = !ed && esEnum(kind) && !frameMatchesItems(marcosDe(n)[activoDe(n)] ?? {}, kind) ? " texto-invalido" : "";
   const texto = ed
@@ -1766,6 +1785,7 @@ function glifoBorde(n, resueltos, g) {
       const t = c && resueltos?.cables.get(c.id)?.tipo;
       return G.terminalSelector(color(t === undefined ? "boolean" : esNumerico(t) ? "i32" : t));
     }
+    case "event-timeout": return EV.timeoutTerminal();
     case "case-tunnel-out": {
       // Hueco si algún marco no lo cablea; con Use Default If Unwired, relleno y con un punto.
       const cableados = new Set(g?.cables.filter((k) => k.a.nodo === n.id).map((k) => k.a.puerto));
@@ -1873,7 +1893,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (isElementNode(n)) return ELEMENT_MENU;
   if (isClusterConstant(n)) return FRAME_MENU;
   // Un túnel de entrada de un Case tiene otro menú que el de un bucle (case-menu-tunel-entrada.png).
-  if (n.tipo === "tunnel-in" && g?.nodos.find((k) => k.id === n.dentro)?.tipo === "case-structure") return "context.case-tunnel-input";
+  if (n.tipo === "tunnel-in" && Gr.hasExclusiveFrames(g?.nodos.find((k) => k.id === n.dentro))) return "context.case-tunnel-input";
   if (isFreeLabel(n)) return FL.DIAGRAM_MENU_ROOT;
   if (RV.isContextRegion(n)) return RV.MENU_ROOT;
   if (n.tipo in MENU_ESTRUCTURA) return MENU_ESTRUCTURA[n.tipo];
@@ -1963,6 +1983,9 @@ const MENU_ESTRUCTURA = {
   "flat-sequence": "context.flat-sequence",
   "stacked-sequence": "context.stacked-sequence",
   "case-selector": "context.case-selector",
+  "event-structure": "context.event-structure",
+  "event-timeout": "context.event-timeout",
+  "event-data-node": "context.event-data-node",
   "case-tunnel-out": "context.case-tunnel-output",
 };
 

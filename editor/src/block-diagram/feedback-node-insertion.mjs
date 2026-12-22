@@ -15,7 +15,7 @@
 import * as Gr from "../../../core/model/graph.ts";
 import { storeHalfId, withFeedbackHalves } from "../../../core/model/feedback-node.ts";
 import { ARROW_WIRE_Y, BASE_WIDTH, DIRECTION_LEFT, DIRECTION_RIGHT, FEEDBACK_NODE, isFeedbackNode } from "./feedback-node-geometry.mjs";
-import { MEDIDAS_ESTRUCTURA, MEDIDAS_SECUENCIA, codosPorDefecto, esSecuencia, extremos } from "./diagram-view.mjs";
+import { MEDIDAS_SECUENCIA, codosPorDefecto, esSecuencia, extremos, grosorBorde } from "./diagram-view.mjs";
 
 /** The arrow row of a node placed above is 15 px over the terminals' row (Q1: "arrow row 15 px above the terminals"). */
 const ARROW_ROW_ABOVE_TERMINALS = 15;
@@ -53,7 +53,7 @@ export function closesCycle(g, source, sink) {
 function innerTop(g, scope) {
   const structure = scope && nodeOf(g, scope);
   if (!structure) return -Infinity;
-  return structure.y + (esSecuencia(structure) ? MEDIDAS_SECUENCIA.banda : MEDIDAS_ESTRUCTURA.borde);
+  return structure.y + (esSecuencia(structure) ? MEDIDAS_SECUENCIA.banda : grosorBorde(structure));
 }
 
 /** The node's place: `{ x, y, direction }` for a closing wire from the output tip `source` to the input point `sink` (both `{ x, y }`). */

@@ -8754,7 +8754,7 @@ parked in the scheduler as a Dequeue is, and is woken once, by an event or by it
 event.**
 
 - **Status:** Accepted on 2026-12-22 by the developer, choice by choice ("Decisions taken", at the end), on the main session's
-  proposal of the same day, for stage A of the Event Structure ([DT-136](#dt-136) point 4). **The core is built (2026-12-22); the editor is not.**
+  proposal of the same day, for stage A of the Event Structure ([DT-136](#dt-136) point 4). **The core and the editor are built (2026-12-22), with Value Change and Timeout; the other events are not.**
 - **Amends** [DT-126](#dt-126) §6 and [DT-127](#dt-127) §5 (the inbox carries operations in order, not the newest value of
   each control) and the host contract (version 8). Builds on [DT-061](#dt-061)/[DT-063](#dt-063) (parking, the pool),
   [DT-120](#dt-120) (nothing leaves the module), [DT-130](#dt-130) (the queues' waits) and [DT-143](#dt-143) (panel state inside).
@@ -8838,6 +8838,20 @@ Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
 - **Found on the way:** Value (Signaling) of a node with other properties too reads the old value and writes the new one in two steps, so a local
   variable that writes between them is not seen in OldVal. A node of Value rows alone, and the operator, exchange them in one.
 
+### As built: the editor (2026-12-22)
+
+- **Where it is:** `core/model/event-structure-edits.ts` (what the menus and the dialog do to the diagram) and, in `editor/src/block-diagram/`,
+  `event-structure-view.mjs`, `event-structure-menus.mjs`, `edit-events-dialog.mjs` and `event-trees.mjs`. The events that do not exist yet are
+  in the dialog's tree, greyed.
+- **The viewer's side of the lock is one module**, `editor/src/front-panel/panel-lock.mjs`, for the editor's window and for an application's screen:
+  presses, releases and keys wait there and are done in order. The Run's word of a lock comes up to a pass later, so **a viewer takes its own
+  change of a control whose event locks as the lock itself**; if the Run says nothing in 250 ms, the panel opens. The module is still
+  who decides: this only keeps the panel from moving.
+- **The lock's word in the scheduler's header counts the locks ever taken too** (high half; the low half is how many are held), so
+  a lock taken and given back between two passes of the outbox is told, and no viewer waits for one that is over.
+- **What counts as a change is said by the viewer:** a text typed and taken is sent even when the value is the same, and a latch nobody
+  read goes back to FALSE with the next click (both measured).
+
 ### Where the later pieces go
 
 | Piece | Its place |
@@ -8870,7 +8884,7 @@ Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
 | Order, OldVal/NewVal, Time, Timeout, two structures, before the first wait, limit, silent writes | one test for each measured row, on both hosts, on the virtual clock | `test/core/event-structure.test.mjs`, on one thread's virtual clock; on both hosts what does not need it (2026-12-22) |
 | No event is lost or doubled between threads | on a pool, two loops of Value (Signaling) and a viewer on one control: every event once in each structure, and each OldVal equal to the NewVal before | Holds on V8 and both wasmtime hosts, one thread and a pool; fails with the events' lock taken out (2026-12-22) |
 | An event and a timeout that meet wake the structure once | the same with a timeout of 1 ms; and the emitted code: append and claim under one lock | Holds in the same places (2026-12-22); the emitted code is not pinned |
-| The lock holds and gives back everything, and never holds Abort | operations sent during a locked case, by the page's code and by raw bytes | Holds for operations sent as bytes; Abort ends the Run during one; the page's side is **not built** |
+| The lock holds and gives back everything, and never holds Abort | operations sent during a locked case, by the page's code and by raw bytes | Holds for operations sent as bytes; Abort ends the Run during one. The page's side: `panel-lock.test.mjs`, `application-panel.test.mjs`, and by hand in the editor (2026-12-22); a built application's window is **not tried by hand** |
 | A hostile viewer cannot fill the memory, nor write outside | the malformed blocks of `panel-inbox.test.mjs` with the new form, and a flood | Malformed blocks: `panel-inbox.test.mjs`; a flood, in the JavaScript host only |
 | A structure among random diagrams gives what the reference gives | a placement in `random-diagrams.mjs`, with operations fired by the test | Three placements, with Value (Signaling) as the event; 2000 diagrams on 2026-12-22 |
 | Producer/consumer with events | the same program in Solder and in LabVIEW | Not built |

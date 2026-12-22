@@ -177,6 +177,11 @@
   --format-node-border: #2b2f36;
   --path-node-border: #2b2f36;
   --structure-terminal-fill: #ffffff;
+  --event-structure-stripe-light: #f6f3e2;
+  --event-structure-stripe-dark: #d9d5bd;
+  --event-data-node-line: #5a5f68;
+  --event-data-node-grip-light: #d5d8dd;
+  --event-data-node-grip-dark: #7d838c;
   --tunnel-border: #2b2f36;
   --terminal-direction-arrow: #2b2f36;
   --connector-selected-cell: #ff7a1a;

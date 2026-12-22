@@ -1,0 +1,111 @@
+// The picture and the measures of the Event Structure (DT-146): its frame, its Event Timeout terminal, the names of its
+// cases and the event data node. Measured at 1:1 in LabVIEW 2026 Q3 for Linux
+// (labview-captures/reports/2026-12-22-event-structure-look-dialog.md); the shapes are drawn anew. Pure, no DOM.
+//
+// Not measured, and decided here: the colours of the rows' texts, which are their types' (seen by eye), and how the
+// width of a row's text becomes whole pixels.
+
+import { EVENT_DATA_NODE, EVENT_STRUCTURE, caseNames, eventFrames, dataRowPort, offeredItems, frameOfDataNode, shownItems } from "../../../core/model/event-structure.ts";
+import { aspecto } from "../../../core/model/types.ts";
+import { escapeText } from "./control-references.mjs";
+
+export const isEventStructure = (node) => node?.tipo === EVENT_STRUCTURE;
+export const isEventDataNode = (node) => node?.tipo === EVENT_DATA_NODE;
+
+/** The frame: 1 px black, 7 of diagonal stripes and 1 black. */
+export const FRAME_WIDTH = 9;
+export const TIMEOUT_TERMINAL_SIZE = [14, 15];
+/** The event data node hangs from the frame's inner black line. */
+export const DATA_NODE_INSET = 8;
+
+// The colours are the theme's; Old School's are the ones measured.
+const LINE = "var(--structure-line)";
+const STRIPES = { light: "var(--event-structure-stripe-light)", dark: "var(--event-structure-stripe-dark)", width: 9 };
+
+const svg = (width, height, body, className) =>
+  `<svg class="${className}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${body}</svg>`;
+const pixels = (x, y, width) => `M${x},${y}h${width}v1h-${width}z`;
+
+/** The dark pixels of the tile of stripes, which lean as "/": those whose x + y is in the second half of the period. */
+function stripesTile() {
+  const period = 2 * STRIPES.width;
+  return Array.from({ length: period }, (_, y) => {
+    const start = (STRIPES.width - (y % period) + period) % period;
+    const first = Math.min(STRIPES.width, period - start);
+    return pixels(start, y, first) + (first < STRIPES.width ? pixels(0, y, STRIPES.width - first) : "");
+  }).join("");
+}
+
+/** The frame of an Event Structure of `width` x `height`. */
+export function eventFrame(width, height) {
+  const period = 2 * STRIPES.width;
+  const tile = `<pattern id="event-structure-stripes" patternUnits="userSpaceOnUse" width="${period}" height="${period}"><rect width="${period}" height="${period}" fill="${STRIPES.light}"/><path d="${stripesTile()}" fill="${STRIPES.dark}"/></pattern>`;
+  const inner = FRAME_WIDTH - 1;
+  const ring = (inset) => `<rect x="${inset + 0.5}" y="${inset + 0.5}" width="${width - 2 * inset - 1}" height="${height - 2 * inset - 1}" fill="none" stroke="${LINE}"/>`;
+  const band = `M1,1H${width - 1}V${height - 1}H1Z M${inner},${inner}V${height - inner}H${width - inner}V${inner}Z`;
+  return svg(width, height, `<defs>${tile}</defs><path d="${band}" fill="url(#event-structure-stripes)" fill-rule="evenodd"/>${ring(0)}${ring(inner)}`, "marco-bucle");
+}
+
+const TIMEOUT_COLOR = aspecto("i32").color;
+const TERMINAL_FILL = "var(--structure-terminal-fill)";
+/** An hourglass of our own in the 10 x 11 px inside the terminal: the width of each of its rows. */
+const HOURGLASS_ROWS = [8, 6, 6, 4, 2, 2, 4, 6, 8];
+
+/** The Event Timeout terminal: a 2 px blue border and an hourglass, the same wired or not. */
+export function timeoutTerminal() {
+  const [width, height] = TIMEOUT_TERMINAL_SIZE;
+  const glass = HOURGLASS_ROWS.map((row, index) => pixels((width - row) / 2, 3 + index, row)).join("");
+  return svg(width, height, `<rect width="${width}" height="${height}" fill="${TIMEOUT_COLOR}"/><rect x="2" y="2" width="${width - 4}" height="${height - 4}" fill="${TERMINAL_FILL}"/><path d="${glass}" fill="${TIMEOUT_COLOR}"/>`, "terminal-selector");
+}
+
+/** The text of each case in the selector and its list: `[1] "a": Value Change`. */
+export const caseTexts = (graph, structure) => caseNames(graph, eventFrames(structure)).map((name, index) => `[${index}] ${name}`);
+
+// ——— The event data node ———
+
+export const ROW_HEIGHT = 16;
+const GRIP_WIDTH = 9;
+const TEXT_LEFT = GRIP_WIDTH + 3;
+const TEXT_RIGHT = 3;
+const TEXT_BASELINE = 12;
+const NODE_LINE = "var(--event-data-node-line)";
+const GRIP = { light: "var(--event-data-node-grip-light)", dark: "var(--event-data-node-grip-dark)" };
+const PAPER = "var(--paper)";
+/** The rows of a case with no event, or whose control is gone, are black (measured). */
+const NO_TYPE_COLOR = "var(--structure-line)";
+export const HANDLE_SIZE = 6;
+
+export const rowOfPort = (port) => (/^row-\d+$/.test(port ?? "") ? Number(port.slice("row-".length)) : -1);
+
+/** As wide as its longest item, a row of 16 px each and the line that closes the last one. */
+export function dataNodeSize(node, measure) {
+  const items = shownItems(node);
+  return { ancho: Math.ceil(Math.max(...items.map(measure))) + TEXT_LEFT + TEXT_RIGHT, alto: items.length * ROW_HEIGHT + 1 };
+}
+
+/** One output a row, on the right edge: the row starts a wire, and the grip at its left moves the node. */
+export function dataNodeTerminals(node, box) {
+  return shownItems(node).map((item, row) => {
+    const top = box.y + row * ROW_HEIGHT;
+    const wire = { x: box.x + box.ancho, y: top + ROW_HEIGHT / 2 };
+    return { puerto: dataRowPort(row), etiqueta: item, dir: "out", ...wire, zona: { x: box.x + GRIP_WIDTH, y: top, ancho: box.ancho - GRIP_WIDTH, alto: ROW_HEIGHT }, centro: wire };
+  });
+}
+
+export const dataNodeHandle = (box) => ({ x: box.ancho / 2 - HANDLE_SIZE / 2, y: box.alto - HANDLE_SIZE / 2 });
+
+/** The picture of the node: `types` are the resolved types of the diagram, which colour each row. */
+export function dataNodeBody(node, box, types, graph) {
+  const [width, height] = [box.ancho, box.alto];
+  const offered = offeredItems(frameOfDataNode(graph, node));
+  const rows = shownItems(node).map((item, row) => {
+    const type = offered.includes(item) ? types?.salidas.get(`${node.id}.${dataRowPort(row)}`) : undefined;
+    const top = row * ROW_HEIGHT;
+    return `<path d="${pixels(GRIP_WIDTH, top, width - GRIP_WIDTH)}" fill="${NODE_LINE}"/><text class="local-variable-text" x="${TEXT_LEFT}" y="${top + TEXT_BASELINE}" fill="${type === undefined ? NO_TYPE_COLOR : aspecto(type).color}">${escapeText(item)}</text>`;
+  }).join("");
+  // The grip: black at both sides and a darker bar in the middle, 2 px short of its ends (measured).
+  const bar = (x, y, wide, tall, fill) => `<rect x="${x}" y="${y}" width="${wide}" height="${tall}" fill="${fill}"/>`;
+  const grip = bar(0, 0, GRIP_WIDTH, height, LINE) + bar(1, 1, GRIP_WIDTH - 2, height - 2, GRIP.light) + bar(3, 2, 3, height - 4, GRIP.dark);
+  const outline = `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="none" stroke="${NODE_LINE}"/>`;
+  return `<svg class="formato event-data-node" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges"><rect width="${width}" height="${height}" fill="${PAPER}"/>${rows}${outline}${grip}</svg>`;
+}

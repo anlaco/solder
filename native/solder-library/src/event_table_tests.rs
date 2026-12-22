@@ -123,3 +123,15 @@ fn an_event_handed_to_a_waiter_holds_the_lock_until_its_case_ends() {
     table.finish(0);
     assert_eq!(table.locks(), 0);
 }
+
+#[test]
+fn a_lock_taken_and_given_back_between_two_looks_is_seen() {
+    let mut table = EventTable::default();
+    let before = table.lock_word();
+    raise(&mut table, &[Handler { locks: true, ..PLAIN }], 1);
+    let held = table.lock_word();
+    taken(&mut table, 0);
+    let after = table.lock_word();
+    assert_eq!([before, held, after].map(|word| word & 0xffff), [0, 1, 0]);
+    assert_ne!(before, after);
+}

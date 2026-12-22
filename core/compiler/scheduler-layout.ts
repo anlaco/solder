@@ -37,10 +37,13 @@ export const HEADER = {
   // The Run's queues (DT-130, queue_run.rs, queue-waits.ts): their lock and table, the Run's number, tickets, waits.
   queueLock: 136, queueTable: 140, runGeneration: 144, waitTicket: 148, queueWaits: 152,
   // The Run's events (DT-146, event_run.rs): their lock and table, whether a change of a control raises them yet (not while
-  // the Run is being prepared), and how many hold the panel locked.
+  // the Run is being prepared), and the word of the panel's lock:
+  // how many events hold it in its low half (PANEL_LOCKS_HELD), and how many ever took it in the high one.
   eventLock: 160, eventTable: 164, eventsOpen: 168, panelLocks: 172,
   panelState: 156, // the panel's state block, 0 when the module links no panel object (panel-state.ts, panel_state.rs)
 };
+/** The half of `panelLocks` that says how many events hold the panel locked. */
+export const PANEL_LOCKS_HELD = 0xffff;
 /** A field of the scheduler's header. */
 export type HeaderField = keyof typeof HEADER;
 

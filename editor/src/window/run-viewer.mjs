@@ -19,6 +19,7 @@ export function snapshotMessages(session) {
   if (session.properties.length) messages.push({ propiedades: session.properties });
   if (Object.keys(session.controls).length) messages.push({ controlesEscritos: session.controls });
   messages.push(...session.pending);
+  if (session.locked) messages.push({ bloqueado: true });
   if (session.paused) messages.push({ debug: { paused: session.paused } });
   return messages;
 }

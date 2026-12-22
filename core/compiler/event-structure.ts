@@ -72,12 +72,13 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
   function writeHandlers(id: NodeId, address: number, pending: PendingHandler[]): void {
     const object = nodeOf(id);
     const logicalType = panelObjectType(cat, object);
-    if (PANEL_CONTROLS.includes(object.tipo)) ovi.registerControl(id, inMemory(logicalType), logicalType);
+    const locks = pending.some((handler) => handler.locks);
+    if (PANEL_CONTROLS.includes(object.tipo)) ovi.registerControl(id, inMemory(logicalType), logicalType, { locksPanel: locks });
     else ovi.registerIndicator(id, inMemory(logicalType), logicalType);
     // One refnum for all the cases that show it: it names the control, not the event.
     const reference = pending.some((handler) => handler.asksReference) ? ovi.registerControlReference(object.name) : 0;
     datosFijos.push(handlerTableData(address, pending.map(({ asksReference: _, ...handler }) => ({ ...handler, reference }))));
-    if (pending.some((handler) => handler.locks)) module.eventsLockPanel = true;
+    if (locks) module.eventsLockPanel = true;
   }
 
   function numberOf(structure: NodeId): number {

@@ -15,7 +15,7 @@ import { conditionPort } from "./loop-tunnels.ts";
 import { bundlePorts, rowsClusterType, unbundlePorts } from "./cluster-node-ports.ts";
 import { connectorPattern, connectorTerminals } from "./connector.ts";
 import { LINKED_CONTROL_TYPE, PROPERTY_NODE, classOfPanelBlock, isImplicit, loadProperties } from "./property-node.ts";
-import { EVENT_DATA_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, eventDataPorts, eventReferenceType, eventStructureProblems, eventValueType } from "./event-structure.ts";
+import { EVENT_DATA_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, eventDataPorts, eventReferenceType, eventStructureProblems, eventValueType, withoutEventsOf } from "./event-structure.ts";
 import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variable.ts";
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
@@ -282,8 +282,11 @@ export function borrarDejandoCables(g: Graph, ids: Iterable<NodeId>, placeOf: Pl
     .filter((c) => !(fuera.has(c.de.nodo!) && fuera.has(c.a.nodo!)) && !feedsDeletedNode(c))
     .map((c) => ({ ...c, de: loosen(c.de), a: loosen(c.a) }))
     .filter((c) => !(esSuelto(c.de) && esSuelto(c.a)));
-  return { ...g, nodos: g.nodos.filter((n) => !fuera.has(n.id)), cables };
+  return withoutEventsOf({ ...g, nodos: g.nodos.filter((n) => !fuera.has(n.id)), cables }, namesOf(g, fuera));
 }
+
+/** The node names of `ids`, which an Event Structure's events call their controls by. */
+const namesOf = (g: Graph, ids: ReadonlySet<NodeId>): Set<string> => new Set(g.nodos.flatMap((node) => (ids.has(node.id) && node.name !== undefined ? [node.name] : [])));
 
 /**
  * The wires whose terminal no longer exists —a subOVI that lost a connector
@@ -407,7 +410,7 @@ export function borrar(g: Graph, ids: Iterable<NodeId>): Graph {
   const fuera = conContenido(g, ids);
   const nodos = g.nodos.filter((n) => !fuera.has(n.id));
   const cables = g.cables.filter((c) => !fuera.has(c.id) && !fuera.has(c.de.nodo!) && !fuera.has(c.a.nodo!));
-  return { ...g, nodos, cables };
+  return withoutEventsOf({ ...g, nodos, cables }, namesOf(g, fuera));
 }
 
 const nodoDe = (g: Graph, id: NodeId | undefined): DiagramNode | undefined => g.nodos.find((n) => n.id === id);
@@ -522,7 +525,8 @@ export function meter(g: Graph, cat: Catalog, ids: Iterable<NodeId>, estructura:
   return {
     ...g,
     nodos: g.nodos.map((n) => {
-      if (!mete.has(n.id) || cat.bloque(n.tipo).borde || n.id === estructura) return n;
+      // An event data node belongs to its case, as what is on a border does to its structure (DT-146).
+      if (!mete.has(n.id) || cat.bloque(n.tipo).borde || n.id === estructura || (n.tipo === EVENT_DATA_NODE && n.dentro)) return n;
       const { dentro, marco: _, ...resto } = n;
       // A node that leaves its region's scope without the region leaves the region.
       if (resto.region && !mete.has(resto.region)) delete resto.region;

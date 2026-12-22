@@ -16,7 +16,7 @@
 import { ins, opcode } from "./instructions.ts";
 import { changeRaisingEvent } from "./event-raising.ts";
 import { SCHEDULER } from "./linear-memory.ts";
-import { HEADER } from "./scheduler-layout.ts";
+import { HEADER, PANEL_LOCKS_HELD } from "./scheduler-layout.ts";
 import { checkFlatValue } from "./flat-value-check.ts";
 import { unflattenAt } from "./flat-values.ts";
 import { atomicStore, isByReference } from "./memory-ops.ts";
@@ -119,7 +119,7 @@ function applyBlockFunction(nombre: string, controls: PanelObjectEntry[], { cell
  */
 function walkEntries(controls: PanelObjectEntry[], { at, end, held, temporal }: { at: number; end: number; held: number; temporal: Temporal }, events: InboxEvents, countRefused: Instruction[]): Instruction[] {
   // The last Run's count is still there until this one opens its events.
-  const stopWhileLocked = events.lockPanel ? [...headerWord("eventsOpen"), ...headerWord("panelLocks"), ins("i32.const", 0), ins("i32.ne"), ins("i32.and"), ins("local.tee", held), ins("br_if", 1)] : [];
+  const stopWhileLocked = events.lockPanel ? [...headerWord("eventsOpen"), ...headerWord("panelLocks"), ins("i32.const", PANEL_LOCKS_HELD), ins("i32.and"), ins("i32.const", 0), ins("i32.ne"), ins("i32.and"), ins("local.tee", held), ins("br_if", 1)] : [];
   const [index, length, entryEnd, ok] = Array.from({ length: 4 }, () => temporal("i32"));
   const locals: EntryLocals = { at, entryEnd, ok, temporal };
   return [

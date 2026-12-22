@@ -375,8 +375,9 @@ before the rest of this order:**
    *2026-12-22: measured in LabVIEW for Linux (three reports), and decided with the developer, choice by choice, in
    [DT-146](05-decisions.md#dt-146). **Its core is built the same day**: format 15, the queues of events in the runtime library, the
    inbox that keeps every operation in order, the panel's lock, Value Change and Timeout, on V8, on wasmtime with both hosts and in a
-   built application. **Next, in this order:** the editor (palette, drawing, event data node, menus, the Edit Events dialog; the page's
-   side of the lock, a value typed again and a latch nobody read, below); the mouse's and the keyboard's events; Panel Close?, the first
+   built application. **Its editor too**: palette, drawing, event data node, menus, the Edit Events dialog, the page's side of the lock, a
+   value typed again and a latch nobody read; tried by hand in the editor, and not yet in a built application's window.
+   **Next, in this order:** the mouse's and the keyboard's events; Panel Close?, the first
    filter event; the producer/consumer in Solder and in LabVIEW; and, when contract 8 is released, its folder in
    `test/fixtures/applications`.*
    **After the App Builder's first version, not to be forgotten** (the developer, 2026-12-22): **the editor runs its OVIs on

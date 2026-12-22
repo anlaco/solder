@@ -195,6 +195,14 @@ test("while an event locks the panel nothing the operator does is applied, and n
   assert.equal(locked.at(-1), false);
 });
 
+test("a lock that is over before anybody looked is told all the same, so that no viewer waits for it", async () => {
+  const told = [];
+  const changes = [[100, "a", 1], [300, "a", 2], [500, "a", 3]];
+  const host = createVirtualHost();
+  await operate(loggers({ locks: true }), [...changes, [700, "stop", true]], { host, onPanelLocked: (on) => told.push([on, host.now()]) });
+  for (const [time] of changes) assert.ok(told.some(([on, when]) => !on && when >= time && when < time + 200), `the change at ${time}`);
+});
+
 test("Abort ends the Run at once while an event locks the panel, with operations held back", async () => {
   const host = createVirtualHost();
   const abort = new AbortController();

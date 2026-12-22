@@ -12,6 +12,7 @@ import { isContextRegion } from "../../../core/model/context-region.ts";
 import { ALTO_LINEA } from "../common/labels.mjs";
 import { CONTROLES, MEDIDAS_PANEL, cajaObjeto, caja as panelBox } from "../front-panel/front-panel.mjs";
 import * as Gr from "../../../core/model/graph.ts";
+import { EVENT_TIMEOUT_TERMINAL } from "../../../core/model/event-structure.ts";
 import { blockForTerminal, createOnTerminal } from "../../../core/model/create-on-terminal.ts";
 import { daqNameText, isDaqName } from "../../../core/model/daq-name.ts";
 import { esCluster, esError } from "../../../core/model/types.ts";
@@ -98,8 +99,11 @@ export function nextPanelSlot(g, { tipo, config, isControl, panelSize = ASSUMED_
  */
 export const LOOP_CONDITION_CONTROL = { configOverride: { style: "stop-button" }, label: "stop" };
 
-/** The only terminal of a loop's border node (condition, count or iteration): its Create rows have no terminal under the pointer to name it. */
-export const borderTerminalPort = (node, ctx) => (node.tipo.startsWith("loop-") ? terminales(node, ctx)[0]?.puerto : undefined);
+/** Create Constant on the Event Timeout terminal makes a -1, which waits for ever (measured, DT-146). */
+export const EVENT_TIMEOUT_CONSTANT = { configOverride: { value: -1 } };
+
+/** The only terminal of a loop's border node (condition, count or iteration) or of an Event Structure's (its timeout): its Create rows have no terminal under the pointer to name it. */
+export const borderTerminalPort = (node, ctx) => (node.tipo.startsWith("loop-") || node.tipo === EVENT_TIMEOUT_TERMINAL ? terminales(node, ctx)[0]?.puerto : undefined);
 
 /**
  * The terminal a Create row means when the menu was opened on a node's body: a control reference is all terminal, so
@@ -197,7 +201,7 @@ export function createForTerminal(g, ctx, { nodo, puerto, kind, panelSize, stack
   const block = blockForTerminal(type, kind, source);
   if (!block) return { g, motivo: `There is no ${kind} for this type yet.` };
   const isPanelObject = kind !== "constant";
-  const special = kind === "control" && node.tipo === "loop-condition" ? LOOP_CONDITION_CONTROL : null;
+  const special = kind === "control" && node.tipo === "loop-condition" ? LOOP_CONDITION_CONTROL : kind === "constant" && node.tipo === EVENT_TIMEOUT_TERMINAL ? EVENT_TIMEOUT_CONSTANT : null;
   const slot = isPanelObject ? nextPanelSlot(g, { tipo: block.tipo, config: { ...block.config, ...special?.configOverride }, isControl: kind === "control", panelSize }) : {};
   const scope = scopeOfTerminal(g, ctx.cat, node, terminal);
   // A terminal with no name (a control reference constant's) gives the object the label it is born with (unverified).

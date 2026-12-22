@@ -69,12 +69,22 @@ struct StructureQueue {
 pub struct EventTable {
     structures: Vec<StructureQueue>,
     locks: u32,
+    /// How many events have locked the panel since the Run began, wrapping.
+    locks_taken: u32,
 }
 
 impl EventTable {
     /// How many events, waiting or being handled, hold the panel locked.
     pub fn locks(&self) -> u32 {
         self.locks
+    }
+
+    /// What the viewers are told of the lock, in one word: how many events hold it in its low half, and in its high half how
+    /// many ever took it, so that a lock taken and given back between two looks is seen too.
+    pub fn lock_word(&self) -> u32 {
+        const HALF_BITS: u32 = 16;
+        const LOW_HALF: u32 = (1 << HALF_BITS) - 1;
+        self.locks_taken << HALF_BITS | self.locks.min(LOW_HALF)
     }
 
     /// An event happened: each structure of `handlers` gets it, at once if it waits.
@@ -87,6 +97,7 @@ impl EventTable {
     fn raise_for(&mut self, event: QueuedEvent, waits: &mut impl EventWaits) {
         let handler = event.handler;
         self.locks += u32::from(handler.locks);
+        self.locks_taken = self.locks_taken.wrapping_add(u32::from(handler.locks));
         let waiter = self.structure(handler.structure).waiter.take().filter(|&waiter| waits.claim(waiter));
         if let Some(waiter) = waiter {
             self.structure(handler.structure).holds_lock = handler.locks;

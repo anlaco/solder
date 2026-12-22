@@ -77,6 +77,12 @@ export function eventScope(source: EventSource | undefined): EventScope {
   return typeof source === "string" ? "control" : source.scope;
 }
 
+/** The ids of the controls whose changes lock the panel until their case ends. */
+export function lockingControls(g: Graph): Set<NodeId> {
+  const events = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE).flatMap(eventFrames).flatMap(handledEvents).filter((event) => event.lock);
+  return new Set(events.flatMap((event) => eventSourceNode(g, event)?.id ?? []));
+}
+
 /** What makes two events the same: their name and their source. */
 export const eventKey = ({ event, source }: HandledEvent): string => JSON.stringify([event, source ?? null]);
 
@@ -84,6 +90,35 @@ const panelNodeNamed = (g: Graph, name: string | null): DiagramNode | undefined 
 
 /** The control or indicator an event comes from, or undefined when it comes from elsewhere or is not on the panel. */
 export const eventSourceNode = (g: Graph, event: HandledEvent): DiagramNode | undefined => panelNodeNamed(g, eventControl(event));
+
+/**
+ * `g` without the events of the controls named `gone`, deleted from the panel: their cases stay, and one left with no
+ * event breaks the OVI (measured).
+ */
+export function withoutEventsOf(g: Graph, gone: ReadonlySet<string>): Graph {
+  const isGone = (event: HandledEvent) => gone.has(eventControl(event) ?? "");
+  if (!gone.size || !g.nodos.some((node) => node.tipo === EVENT_STRUCTURE && eventFrames(node).some((frame) => handledEvents(frame).some(isGone)))) return g;
+  const kept = (frame: Frame): Frame => ({ ...frame, eventos: handledEvents(frame).filter((event) => !isGone(event)) });
+  return { ...g, nodos: g.nodos.map((node) => (node.tipo === EVENT_STRUCTURE ? { ...node, config: { ...node.config, marcos: eventFrames(node).map(kept) } } : node)) };
+}
+
+/**
+ * The name of each case of `structure`, as its selector and the Edit Events dialog say it (measured): the controls of one
+ * event in quotes and after them the event, `"a", "b": Value Change`; several events apart by a semicolon; empty with none.
+ */
+export function caseNames(g: Graph, frames: Frame[]): string[] {
+  return frames.map((frame) => {
+    const groups: { label: string; sources: string[] }[] = [];
+    for (const event of handledEvents(frame)) {
+      const label = eventNamed(event.event)?.label ?? event.event;
+      const source = eventControl(event) === null ? [] : [`"${eventSourceNode(g, event)?.label?.text ?? eventControl(event)}"`];
+      const last = groups.at(-1);
+      if (last?.label === label && source.length) last.sources.push(...source);
+      else groups.push({ label, sources: source });
+    }
+    return groups.map(({ label, sources }) => (sources.length ? `${sources.join(", ")}: ${label}` : label)).join(";  ");
+  });
+}
 
 /** The frame an event data node is in: its structure's, or undefined when it is not in an Event Structure's. */
 export function frameOfDataNode(g: Graph, node: DiagramNode): Frame | undefined {
