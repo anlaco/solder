@@ -6088,6 +6088,7 @@ the addon for an external buffer, which Electron refuses (reports/2026-12-09-eng
 | The three memories keep one contract: grow, past the old end, a snapshot restored, another thread's growth, the maximum | `test/native/memory-contract.test.mjs`; a planted call for a buffer in the calls access fails four of its cases | **Verified** |
 | Every Run after the first of a loaded OVI gives what the first gives | `test/core/second-run.test.mjs` (a memory the first Run grew); `compiler-properties` runs each placement's panels as successive Runs; a restore shifted by 8 bytes fails it | **Verified** |
 | The pinned wasmtime is its LTS's latest patch, and Rust a recent stable one, at each release (amendment of 2026-12-19) | — (a step of the release, in the main session's local `CLAUDE.md`, not a test: patches come out by date) | **Unverified**; 48.0.12 and its advisories checked by hand on 2026-12-19 |
+| A Run that is over leaves nothing behind: the engine holds the imports' functions weakly and the exports keep them alive, so the ring they make with the instance is collected (2026-12-23; before, every Run's memory stayed) | `test/core/run-released.test.mjs`: 20 Runs, no more than 2 instances left | **Verified** on both engines; in a pool's threads by hand (1200 Runs: 342 → 378 MB, where it passed 1600) |
 | The editor runs on wasmtime by default, V8 asked for with `--engine=v8` | `test/editor/run-engine.test.mjs` (fails with the old default); tried under Xvfb (reports/2026-12-09-engine-editor-try-2.md, -3.md) | **Verified** |
 
 ## DT-115
@@ -8820,8 +8821,6 @@ array of 20 numbers 38–49 → 51–86; wasmtime, 22 → 34, 138 → 181, 83 �
 
 - A block never returns from one size to another, as today: a program that uses many large blocks of one size and then of another keeps both.
 - The square root and the arrays still lose something with 8 loops. It is not the heap; the cause is not known.
-- **Found and not fixed:** on wasmtime with the JavaScript host the process grows about 0.3 MB at every Run of the same OVI (1500 Runs: 142 → 625 MB; before this
-  change, 141 → 601), with no end seen. With the Rust host, which applications use, it stays at 167 MB; on V8, at 141 (300 Runs). It is outside the Run's memory.
 - **Read, not tried:** the abort of last resort can stop a thread in the middle of the heap's work, and that memory is kept for the next Run. It was so before.
 
 ### Steps

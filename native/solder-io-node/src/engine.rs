@@ -28,6 +28,10 @@ use crate::engine_values::{from_js, property, set_property, to_js, undefined, Ra
 
 /// What a store holds: the thread's environment, the JavaScript function of each import (none for the memory), and
 /// the exception an import threw while it is on its way out of the module.
+///
+/// The references to the functions are weak. They remember the whole Run, the instance's exports among them, and the exports hold
+/// the store: with strong ones no part of that ring could ever be collected, and each Run left its memory behind. What keeps
+/// the functions alive is the exports, by a property of theirs ([`KEPT_BY_EXPORT`]), a ring that V8 sees whole.
 pub(crate) struct JsBridge {
     env: sys::napi_env,
     functions: Vec<sys::napi_ref>,
@@ -35,6 +39,19 @@ pub(crate) struct JsBridge {
     thrown: Option<sys::napi_ref>,
     size: MemorySize,
 }
+
+impl Drop for JsBridge {
+    fn drop(&mut self) {
+        for reference in self.functions.iter().copied().chain(self.thrown).filter(|reference| !reference.is_null()) {
+            unsafe { sys::napi_delete_reference(self.env, reference) };
+        }
+    }
+}
+
+/// The property of each export with what its instance needs alive: the imports' functions and the memory's size cell.
+const KEPT_BY_EXPORT: &str = "solderKeeps";
+/// The references of a weak reference: none.
+const WEAK: u32 = 0;
 
 /// Where JavaScript reads the memory's size without a call (DT-114 §3): the one element of the `Float64Array` the
 /// memory's object holds, written before every import runs and after every export returns, so its view of the
@@ -47,7 +64,7 @@ pub(crate) struct MemorySize {
 
 impl MemorySize {
     pub(crate) fn publish(&self) {
-        // The cell belongs to an array the memory's object keeps alive by a reference held for the instance's life.
+        // The cell belongs to an array that every export keeps alive ([`KEPT_BY_EXPORT`]), the one running now among them.
         unsafe { self.cell.write(self.memory.data_size() as f64) };
     }
 }
@@ -159,11 +176,15 @@ pub fn engine_instantiate(env: Env, bytes: Uint8Array, imports: RawValue) -> nap
     let mut result_types = Vec::new();
     let mut memory_id = None;
     let mut size_cell = null_mut();
-    for import in module.imports() {
+    let mut kept = null_mut();
+    unsafe { sys::napi_create_array(raw_env, &mut kept) };
+    for (position, import) in module.imports().enumerate() {
         let value = property(raw_env, property(raw_env, imports.0, import.module()), import.name());
         if import.ty().memory().is_some() {
             memory_id = Some(number_property(raw_env, value, "engineMemoryId")? as u32);
-            size_cell = size_cell_of(raw_env, value)?;
+            let array = property(raw_env, value, "engineSizeCell");
+            size_cell = size_cell_of(raw_env, array)?;
+            unsafe { sys::napi_set_element(raw_env, kept, position as u32, array) };
             functions.push(null_mut());
             result_types.push(Vec::new());
             continue;
@@ -171,7 +192,10 @@ pub fn engine_instantiate(env: Env, bytes: Uint8Array, imports: RawValue) -> nap
         let signature = import.ty().func().cloned().ok_or_else(|| napi::Error::from_reason("only functions and the memory are imported"))?;
         result_types.push(signature.results().collect());
         let mut reference = null_mut();
-        unsafe { sys::napi_create_reference(raw_env, value, 1, &mut reference) };
+        unsafe {
+            sys::napi_set_element(raw_env, kept, position as u32, value);
+            sys::napi_create_reference(raw_env, value, WEAK, &mut reference);
+        }
         functions.push(reference);
     }
     let memory_id = memory_id.ok_or_else(|| napi::Error::from_reason("the module imports no memory"))?;
@@ -196,23 +220,23 @@ pub fn engine_instantiate(env: Env, bytes: Uint8Array, imports: RawValue) -> nap
     unsafe { sys::napi_create_object(raw_env, &mut exports) };
     for ((name, func), signature) in exported.into_iter().zip(signatures) {
         let data = ExportData { cell: cell.clone(), size: size.clone(), func, params: signature.params().collect(), results: signature.results().collect() };
-        set_property(raw_env, exports, &name, export_function(raw_env, &name, data));
+        let function = export_function(raw_env, &name, data);
+        set_property(raw_env, function, KEPT_BY_EXPORT, kept);
+        set_property(raw_env, exports, &name, function);
     }
-    set_property(raw_env, exports, engine_finished::DRAIN_EXPORT, engine_finished::drain_function(raw_env, cell, size));
+    let drain = engine_finished::drain_function(raw_env, cell, size);
+    set_property(raw_env, drain, KEPT_BY_EXPORT, kept);
+    set_property(raw_env, exports, engine_finished::DRAIN_EXPORT, drain);
     Ok(RawValue(exports))
 }
 
-/// The size cell of the memory's object (`engineSizeCell`, a `Float64Array` of one element), kept alive by a
-/// reference for as long as the process runs: one per memory object, a few bytes each.
-fn size_cell_of(env: sys::napi_env, memory_object: sys::napi_value) -> napi::Result<*mut f64> {
-    let array = property(env, memory_object, "engineSizeCell");
+/// Where the size cell of the memory's object is: `array` is its `engineSizeCell`, a `Float64Array` of one element.
+fn size_cell_of(env: sys::napi_env, array: sys::napi_value) -> napi::Result<*mut f64> {
     let (mut kind, mut length, mut data, mut buffer, mut offset) = (0, 0usize, null_mut(), null_mut(), 0usize);
     let status = unsafe { sys::napi_get_typedarray_info(env, array, &mut kind, &mut length, &mut data, &mut buffer, &mut offset) };
     if status != sys::Status::napi_ok || kind != sys::TypedarrayType::float64_array || length != 1 {
         return Err(napi::Error::from_reason("the memory import is not the engine's: it has no engineSizeCell"));
     }
-    let mut keep = null_mut();
-    unsafe { sys::napi_create_reference(env, array, 1, &mut keep) };
     Ok(data.cast())
 }
 
