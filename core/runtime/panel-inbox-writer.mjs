@@ -15,6 +15,7 @@ import { isIntegerText } from "../model/wide-integers.ts";
 import { clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
 import { OPERATOR_EVENT } from "../model/operator-events.ts";
 import { encodeFlatValue } from "./flat-value-codec.mjs";
+import { heldValue } from "./variant-value.mjs";
 
 /** An entry's index and byte count, each an I32. */
 const ENTRY_HEADER_BYTES = 8;
@@ -36,6 +37,7 @@ export const emptyTaskNamed = (text) => ({ name: text ?? "", number: 0, record: 
 export function memoryValueOf(control, shown) {
   if (control.resourceName) return resourceNameValue(shown);
   if (control.task) return emptyTaskNamed(shown);
+  if (control.variantsOf) return heldValue(control.variantsOf, shown);
   if (control.path) return encodePath(shown ?? EMPTY_PATH);
   if (control.elemento?.path) return eachLeaf(shown ?? [], encodePath);
   return shown;

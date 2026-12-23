@@ -45,7 +45,7 @@ export interface NumericInfo {
  * The scalar types: the numerics, and the types of their own (DT-060's void element, DT-066, DT-067, the TCP
  * connection); every other type is an object.
  */
-export type ScalarType = NumericType | "boolean" | "string" | typeof VOID | typeof PATH | typeof VISA_RESOURCE | typeof FILE_REFNUM | "tcp-connection";
+export type ScalarType = NumericType | "boolean" | "string" | typeof VOID | typeof PATH | typeof VISA_RESOURCE | typeof FILE_REFNUM | typeof VARIANT | "tcp-connection";
 
 /** An array: its element, never an array (LabVIEW has none of arrays), and its dimension count, left out for one (DT-044). */
 export interface ArrayType {
@@ -163,6 +163,15 @@ export const VISA_RESOURCE_LAYOUT: Readonly<ClusterType> = Object.freeze<Cluster
 export const PATH = "path";
 
 /**
+ * LabVIEW's variant (DT-147): a value of any type together with its type and its attributes. Every type but itself
+ * coerces to it, and nothing coerces from it: Variant To Data gives the data back.
+ */
+export const VARIANT = "variant";
+
+/** Does a value of this type hold a variant, itself or inside? */
+export const holdsVariant = (t: DataType): boolean => t === VARIANT || (esArray(t) && holdsVariant(t.array)) || (esCluster(t) && t.cluster.some((field) => holdsVariant(field.type)));
+
+/**
  * LabVIEW's file refnum (DT-067 §5): a scalar type of its own, laid out as a U32 that names an open file in
  * `solder-io`; 0 is Not A Refnum. It never coerces to or from a number.
  */
@@ -170,7 +179,8 @@ export const FILE_REFNUM = "file-refnum";
 
 /**
  * A type as the compiler lays it out in memory: a VISA resource name becomes its cluster, a path one
- * handle like a string's, whose block holds its kind and components (DT-067 §1), and a file refnum or a control
+ * handle like a string's, whose block holds its kind and components (DT-067 §1), a variant the same with its type, its
+ * data and its attributes (DT-147 §2), and a file refnum or a control
  * reference its U32, inside arrays and clusters too; every other type is itself.
  */
 export function inMemory(t: DataType): DataType;
@@ -180,7 +190,7 @@ export function inMemory(t: DataType | undefined): DataType | undefined {
   if (t === undefined) return undefined;
   if (t === VISA_RESOURCE) return VISA_RESOURCE_LAYOUT;
   if (isDaqName(t)) return daqNameInMemory(t);
-  if (t === PATH) return "string";
+  if (t === PATH || t === VARIANT) return "string";
   if (t === FILE_REFNUM || esRefnum(t)) return "u32";
   // An element's layout is never an array: only an array's is.
   if (esArray(t)) return { ...t, array: inMemory(t.array) as ElementType };
@@ -240,7 +250,11 @@ export function iguales(a: DataType | undefined, b: DataType | undefined): boole
  */
 export function conversion(desde: DataType, hacia: DataType): Conversion {
   if (iguales(desde, hacia)) return "igual";
+  if (hacia === VARIANT) return "coercion";
   if (esNumerico(desde) && esNumerico(hacia)) return "coercion";
+  // An array wired into one of variants breaks. In LabVIEW, Insert Into Array and Replace Array Subset convert it element by
+  // element (measured, 2026-12-23-variant-structures-and-nodes.md §3); a plain wire is not measured.
+  if (esArray(hacia) && hacia.array === VARIANT) return null;
   if (esArray(desde) && esArray(hacia)) return dimensionsOf(desde) === dimensionsOf(hacia) && conversion(desde.array, hacia.array) ? "coercion" : null;
   return daqNameConversion(desde, hacia);
 }

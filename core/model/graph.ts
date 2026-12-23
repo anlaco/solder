@@ -25,7 +25,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
 import type { ArrayPattern, Block, Catalog, CatalogData, DoublePattern, FoundOvi, HalfPattern, LoadedOvi, LoadedPolymorphic, NumPattern, Port, PortDeclaration, PortType, Ports, ResolvedTypes, ResolvedWire, ScalarPattern, TypeVariables, VariablePattern } from "./catalog-shapes.ts";
 import type { BorderSide, ClusterElement, ConnectedWire, Created, DiagramNode, Direction, Frame, FrameRange, FrameValue, Graph, LooseEnd, NodeConfig, NodeId, Point, Terminal, TerminalEnd, Value, Wire, WireEnd, WireId } from "./graph-shapes.ts";
 import type { ClusterType, DataType, ElementType, EnumType, NumericType } from "./types.ts";
@@ -1102,7 +1102,16 @@ function restringir(t: DataType, decl: NumPattern): DataType {
   return t;
 }
 
-/** Liga las variables de un tipo declarado con el tipo que le llega por el cable. */
+/**
+ * The type of a variable bound to `bound` when `arriving` comes too: numbers go to their common type, a variant takes in
+ * anything, in either order (DT-147 §5), and of two other kinds the first stays, so the second wire breaks.
+ */
+function joined(bound: DataType | undefined, arriving: DataType): DataType {
+  if (bound === undefined || arriving === VARIANT) return arriving;
+  return esNumerico(bound) && esNumerico(arriving) ? comun(bound, arriving) : bound;
+}
+
+/** Binds the variables of a declared type to the type its wire brings. */
 function ligar(declarado: PortType | undefined, llega: DataType | undefined, vars: TypeVariables): void {
   if (!declarado || typeof declarado !== "object" || llega === undefined) return;
   if ("num" in declarado) {
@@ -1126,8 +1135,7 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     // A path is compared too (DT-067), never mixed with a string: the second wire breaks.
     // A Case tunnel takes any type (`anyType`): a VISA resource name or a DAQ task passes through it as in LabVIEW.
     if (!declarado.anyType && llega !== "boolean" && llega !== "string" && llega !== PATH && !esNumerico(llega) && !esCluster(llega)) return;
-    const v = vars[declarado.escalar];
-    vars[declarado.escalar] = v === undefined ? llega : !esNumerico(v) || !esNumerico(llega) ? v : comun(v, llega);
+    vars[declarado.escalar] = joined(vars[declarado.escalar], llega);
   } else if ("texto" in declarado) {
     if (llega !== "string" && !esNumerico(llega)) return;
     if (vars[declarado.texto] === undefined) vars[declarado.texto] = llega;
@@ -1164,8 +1172,7 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
   // Una entrada de Build Array: un elemento o un array de elementos; E es el elemento.
   else if ("elemOArray" in declarado) {
     const e = esArray(llega) ? llega.array : llega;
-    if (vars[declarado.elemOArray] === undefined) vars[declarado.elemOArray] = e;
-    else if (esNumerico(e) && esNumerico(vars[declarado.elemOArray])) vars[declarado.elemOArray] = comun(vars[declarado.elemOArray] as NumericType | EnumType, e);
+    vars[declarado.elemOArray] = joined(vars[declarado.elemOArray], e) as ElementType;
   }
 }
 

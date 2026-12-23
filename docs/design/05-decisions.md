@@ -8943,3 +8943,85 @@ Measured in `labview-captures/reports/2026-12-22-event-structure-panel-close.md`
    the first filter event. The dialog lists the rest greyed, with the reason. **Accepted on 2026-12-22** by the developer ("Los tres
    grupos").
 4. The file's form, events by name in format 15 (point 8). **Accepted on 2026-12-22** by the developer ("Sí, por nombre").
+
+## DT-147
+
+**A variant is one block of bytes: the type of what it holds, the value in its flat form, and its attributes. The compiler writes the
+type, the runtime library converts the data by it inside the module, and to everything that only carries a value a variant is a string.**
+
+- **Status:** Accepted on 2026-12-22 by the developer, who left its design to the main session ("Empieza con Variant […] no hace falta
+  que me preguntes, te dejo mano ancha"). **Its base is built (2026-12-23): the type, To Variant, Variant To Data, the Variant Constant,
+  the coercion and the panel's values. The attribute functions, the comparisons, the events and the editor are not ("What is left").**
+- **Builds on** [DT-067](#dt-067) (a path, the first value kept as a string's block), [DT-120](#dt-120) (nothing leaves the module),
+  [DT-121](#dt-121) (the runtime library), [DT-127](#dt-127) (panel values as flat bytes). Completes [DT-146](#dt-146)'s row "Variant".
+- **Why:** a queue of orders, an event of several controls or a table of settings needs one wire for values of different types.
+
+### What was measured in LabVIEW (2026-12-22 and 23, for Linux)
+
+Reports `labview-captures/reports/2026-12-22-variant-conversions.md` and `2026-12-23-variant-*.md`. Nothing is measured on Windows.
+
+1. **Variant To Data converts by family.** Numbers always; Booleans, strings and paths into their own kind; enums when their items agree over
+   the shorter list; arrays of the same dimensions and clusters of as many elements, one by one, whatever the names; a cluster of
+   elements alike into a 1D array. Anything else is error 91 with the default of the **type**, not the value wired to `type`.
+2. **A variant inside a variant is reached through every level** for data. Asked for as a variant, one level is taken off, and the
+   attributes of the outer level are lost, even when there is only that one. A variant that holds nothing gives error 1.
+3. **Attributes stay while the wire is a variant**: clusters, arrays, queues, shift registers, locals.
+4. **Where a variant meets another type the result is a variant**, in any order: a Case tunnel, Select, Build Array, a shift register. Where
+   the type is fixed, data goes into a variant and a variant never into data: that wire is broken.
+5. **Set** with the name "" is error 1. **Delete** with the name "" deletes all, as with none. **Get** of a name that is there but does not
+   convert into the default's type is error 91, found? FALSE and the default's **value**. Names are in the order of their bytes.
+6. **Equal?** looks at the type, the data and the attributes; not at labels nor at the names of a cluster's elements, but at an enum's items.
+   NaN equals NaN and -0 equals 0. Less? and Greater? order variants too, by a rule not derived. A variant against plain data is broken.
+7. **An event case for controls of different types** gives OldVal and NewVal as variants, DBL with I32 included, with the control's own type
+   and label and no attributes; two controls of one type keep it.
+
+### Decision
+
+1. **One scalar type, `variant`**, laid out in memory as a string: a cell whose block holds the bytes. Queues, arrays, clusters, locals,
+   subOVIs and copies between threads carry it with the code they have.
+2. **The block** is the type's bytes, the data's and the attributes', each with its length; an attribute is a name and a variant's block.
+   Attributes are kept sorted by the bytes of their names. One that holds nothing and has no attributes is an empty block.
+   The type's bytes are a tag and what it needs (`core/model/variant-type.ts`, `variant_type.rs`): they keep a path a path and an enum its
+   items; a type the library does not convert (a refnum, a resource name) goes as its JSON and its layout, and only into itself.
+3. **The conversion is the library's**, over flat forms, since the type is known only while the program runs. Bytes cut short are a
+   mismatch, never a read past them.
+4. **On the panel** a variant is `{ type, value, attributes }`. The host builds and reads its block; the module takes what a viewer sends as
+   bytes that may be malformed, and reads those as a variant that holds nothing.
+5. **Typing:** any type coerces to `variant`, with its dot; nothing coerces from it. A variable of the type system that meets a variant becomes
+   one, in either order (`joined` in `core/model/graph.ts`).
+6. The file's schema gains `variant` in format 15, which no release has written yet.
+
+### Contrasted with
+
+- **A tagged union laid out in the module's memory, with pointers to its parts:** faster to convert one number, but every place that copies,
+  frees or passes a value between threads would have to learn to walk it. The flat form exists and is tested.
+- **The type as an index into a table of the module:** shorter. Rejected: a value that crosses to another module, to a viewer or to a file would need
+  the table too.
+- **Converting in the host**, which has the types as JSON: rejected by DT-120.
+
+### What is left
+
+| Piece | State |
+|---|---|
+| Set, Get and Delete Variant Attribute | the block's operations are written (`variant_block.rs`), the nodes are not |
+| Select, and Equal? and the other comparisons | the wire is broken; a comparison of bytes would be wrong (point 6: names, -0) |
+| Insert Into Array, Replace Array Subset | not compiled for any element that is not a scalar (M6) |
+| OldVal and NewVal of controls of different types | greyed (DT-146) |
+| Labels | a variant does not keep its data's label, which the events and Get Type Information give |
+| The editor | no palette cells, no drawing of the control, the indicator and the constant, no wire of its own |
+| Data Type Parsing; Flattened String To Variant and back | not begun |
+| A time stamp in a variant | waits for the type (DT-097) |
+
+### How it is verified
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Variant To Data gives LabVIEW's data or its error 91 | every measured pair of types, against the values LabVIEW gave | `test/core/variant-conversions.test.mjs`, on V8; the time stamp's left out |
+| A variant asked for as a variant loses the outer attributes only | one of one level and one of two | `test/core/variants.test.mjs` |
+| Type and attributes cross the panel both ways | values written and read back, on one thread and on a pool | `variants.test.mjs` |
+| The order of the wires does not change the type | a Case tunnel and Build Array, number first and variant first | `variants.test.mjs` |
+| A wire carries a value | three turns of a loop, indexed and through a shift register | `variants.test.mjs` |
+| Bytes cut short are not read past | short data, a short text, a count too large | `variant_convert_tests.rs` |
+
+**Unverified:** an empty variant that has attributes, asked for as a variant (here error 1); an array wired straight into an array of variants (here a
+broken wire); a string and a variant in one tunnel (here a variant, as measured with a number).

@@ -1,0 +1,109 @@
+// How a variant says the type of what it holds (DT-147 §2): the type as bytes, written by the compiler for a type it knows
+// and read at run time by the runtime library (native/solder-library/src/variant_type.rs), which converts the data, and
+// by whoever shows a variant. The bytes keep the type as the diagram has it: a path is a path and an enum keeps its items.
+//
+// A type is a tag byte and what the tag needs: an enum its items, an array its dimensions and its element, a cluster the
+// name and the type of each element, any other type (a refnum, a VISA resource name) its JSON and how it is laid out in
+// memory. Counts and lengths are little-endian U32s; a text is its length and its UTF-8.
+
+import { NUMERICOS, PATH, VARIANT, dimensionsOf, esArray, esCluster, esEnum, inMemory } from "./types.ts";
+import type { ClusterField, DataType, ElementType, NumericType } from "./types.ts";
+
+/** The numeric types' tags are their places in NUMERICOS, from 1. */
+const NUMERIC_TYPES = Object.keys(NUMERICOS) as NumericType[];
+const FIRST_NUMERIC_TAG = 1;
+const TAG = { boolean: 0x10, string: 0x11, path: 0x12, variant: 0x13, enum: 0x20, array: 0x21, cluster: 0x22, other: 0x2f };
+const SIMPLE_TAGS = new Map<DataType, number>([["boolean", TAG.boolean], ["string", TAG.string], [PATH, TAG.path], [VARIANT, TAG.variant], ...NUMERIC_TYPES.map((type, index): [DataType, number] => [type, FIRST_NUMERIC_TAG + index])]);
+const SIMPLE_TYPES = new Map([...SIMPLE_TAGS].map(([type, tag]) => [tag, type]));
+
+const COUNT_BYTES = 4;
+
+/** The bytes that say `type`. */
+export function variantTypeBytes(type: DataType): Uint8Array {
+  const bytes: number[] = [];
+  writeType(type, bytes);
+  return Uint8Array.from(bytes);
+}
+
+function writeType(type: DataType, bytes: number[]): void {
+  const simple = SIMPLE_TAGS.get(type);
+  if (simple !== undefined) return void bytes.push(simple);
+  if (esEnum(type)) {
+    bytes.push(TAG.enum);
+    writeCount(type.enum.length, bytes);
+    for (const item of type.enum) writeText(item, bytes);
+  } else if (esArray(type)) {
+    bytes.push(TAG.array);
+    writeCount(dimensionsOf(type), bytes);
+    writeType(type.array, bytes);
+  } else if (esCluster(type)) {
+    bytes.push(TAG.cluster);
+    writeCount(type.cluster.length, bytes);
+    for (const field of type.cluster) {
+      writeText(field.name ?? "", bytes);
+      writeType(field.type, bytes);
+    }
+  } else {
+    bytes.push(TAG.other);
+    writeText(JSON.stringify(type), bytes);
+    writeType(inMemory(type), bytes);
+  }
+}
+
+function writeCount(count: number, bytes: number[]): void {
+  for (let byte = 0; byte < COUNT_BYTES; byte++) bytes.push((count >>> (8 * byte)) & 0xff);
+}
+
+function writeText(text: string, bytes: number[]): void {
+  const encoded = new TextEncoder().encode(text);
+  writeCount(encoded.length, bytes);
+  for (const byte of encoded) bytes.push(byte);
+}
+
+/** The type that `bytes`, written by variantTypeBytes, say; throws for bytes that say none. */
+export function variantTypeOf(bytes: Uint8Array): DataType {
+  return readType({ bytes, at: 0 });
+}
+
+interface TypeReader {
+  bytes: Uint8Array;
+  at: number;
+}
+
+function readType(reader: TypeReader): DataType {
+  const tag = reader.bytes[reader.at++];
+  const simple = SIMPLE_TYPES.get(tag);
+  if (simple !== undefined) return simple;
+  if (tag === TAG.enum) return { enum: readMany(reader, readText) };
+  if (tag === TAG.array) return readArrayType(reader);
+  if (tag === TAG.cluster) return { cluster: readMany(reader, (from): ClusterField => ({ name: readText(from), type: readType(from) })) };
+  if (tag !== TAG.other) throw new Error(`No type of a variant has the tag ${tag}.`);
+  const type = JSON.parse(readText(reader)) as DataType;
+  readType(reader);
+  return type;
+}
+
+function readArrayType(reader: TypeReader): DataType {
+  const dims = readCount(reader);
+  const array = readType(reader) as ElementType;
+  return dims === 1 ? { array } : { array, dims };
+}
+
+/** A count and that many things, each read by `readOne`. */
+function readMany<Thing>(reader: TypeReader, readOne: (reader: TypeReader) => Thing): Thing[] {
+  return Array.from({ length: readCount(reader) }, () => readOne(reader));
+}
+
+function readCount(reader: TypeReader): number {
+  const { bytes, at } = reader;
+  if (at + COUNT_BYTES > bytes.length) throw new Error("The type of a variant is cut short.");
+  reader.at += COUNT_BYTES;
+  return new DataView(bytes.buffer, bytes.byteOffset + at, COUNT_BYTES).getUint32(0, true);
+}
+
+function readText(reader: TypeReader): string {
+  const length = readCount(reader);
+  const text = new TextDecoder().decode(reader.bytes.subarray(reader.at, reader.at + length));
+  reader.at += length;
+  return text;
+}

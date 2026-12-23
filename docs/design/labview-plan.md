@@ -382,6 +382,9 @@ before the rest of this order:**
    and the keyboard were tried in a built application's window as well.
    **The milestone too:** `examples/burst-bench`, a producer/consumer with events, gives the same in Solder and in LabVIEW for Linux.
    **Stage A is done. Left:** when contract 8 is released, its folder in `test/fixtures/applications`; next in the phase, Variant.*
+   *2026-12-23: **Variant begun**, measured in LabVIEW for Linux (six reports) and decided in [DT-147](05-decisions.md#dt-147). Its base is in the
+   core: the type, To Variant, Variant To Data, the constant and the panel's values. **Next: its attribute functions, Select and Equal?, the
+   events of controls of different types, then the editor** (DT-147, "What is left") and an example like Burst Bench with variants.*
    **After the App Builder's first version, not to be forgotten** (the developer, 2026-12-22): **the editor runs its OVIs on
    the Rust host with wasmtime** ([DT-145](05-decisions.md#dt-145) §8, its step 7). Needs first: the debugger's imports
    answered in Rust (stops, steps, Highlight Execution, probes: the first half of item 6), and an OVI's state kept between

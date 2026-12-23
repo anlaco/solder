@@ -13,6 +13,7 @@ import { GLOBAL_VARIABLE } from "../model/global-variable.ts";
 import { dimensionsOf, esArray } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { coercion, convertValue, valueTypeOf, wasmTypeOf } from "./wasm-types.ts";
+import { variantCoercion } from "./nodes/variants.ts";
 import { DEFAULT_CHART_HISTORY } from "../model/chart-history.ts";
 import { NODE_EMITTERS } from "./node-table.ts";
 import { automaticErrorDialog } from "./nodes/error-dialogs.ts";
@@ -54,7 +55,7 @@ export interface NodeEmissionPart {
 }
 
 /** The panel blocks that are indicators: what reaches their terminal is written, never read. */
-const INDICATOR_BLOCKS = new Set(["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "waveform-chart", "waveform-graph", "xy-graph"]);
+const INDICATOR_BLOCKS = new Set(["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "variant-indicator", "waveform-chart", "waveform-graph", "xy-graph"]);
 
 export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
   const { cat, module, asSubOVI, chainIndex, g, logicalTypes, resueltos, calls, nodeOf, llegaA, clumpDe, nuevaCelda, cadena, arrayConstante, clusterConstante, autoErrores, valor, errores, automaticos, bufer } = ovi;
@@ -92,8 +93,8 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
       // el punto de coerción de LabVIEW (DT-042).
       const into = tIn(i);
       if (esArray(t) && esArray(into) && JSON.stringify(t.array) !== JSON.stringify(into.array)) return convertirArray(t, into, leer);
-      const daqCoercion = daqTaskCoercion(logicalTypes.salidas.get(`${c.de.nodo}.${c.de.puerto}`), logicalTIn(i), leer);
-      return daqCoercion ?? [...leer, ...coercion(t, tIn(i))];
+      const from = logicalTypes.salidas.get(`${c.de.nodo}.${c.de.puerto}`);
+      return variantCoercion(from, logicalTIn(i), leer, { celda: nuevaCelda, cadena, temporal: nuevoLocal }) ?? daqTaskCoercion(from, logicalTIn(i), leer) ?? [...leer, ...coercion(t, tIn(i))];
     };
     /** Copia el array que deja `origen` a una celda nueva, convirtiendo cada arrayElement de `desde.array` a `hacia.array`. */
     const convertirArray = (desde: ArrayType, hacia: ArrayType, origen: Instruction[]): Instruction[] => {
