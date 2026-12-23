@@ -76,6 +76,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [144](#dt-144) | The Call Library Function Node is computed inside the module; one import, `io.library_request`, carries an encoded call to one executor in Rust for both engines | Accepted (DT-134, amendment of 2026-12-21, 1–2) · built 2026-12-21 |
 | [145](#dt-145) | The Application Builder's basics: a folder with three processes in Rust (Run, screen, libraries) around the same WebAssembly module; the system's web engine draws the panel; the editor uses the same Rust host on wasmtime | Accepted 2026-12-21 · not built |
 | [146](#dt-146) | The Event Structure: a panel event is born inside the module, from operations that viewers report in order; a queue per structure, whose wait is a Dequeue's | Accepted · being implemented |
+| [147](#dt-147) | The variant: its type, its data and its attributes in one block; amended to a counted value with a tree of attributes | Base built 2026-12-23 · amendment accepted, waits for DT-148 |
 
 ## The 34 Red decisions
 
@@ -9002,6 +9003,116 @@ Reports `labview-captures/reports/2026-12-22-variant-conversions.md` and `2026-1
   the table too.
 - **Converting in the host**, which has the types as JSON: rejected by DT-120.
 
+### Amendment of 2026-12-23: a counted value with a tree of attributes
+
+**Proposed by the main session and accepted by the developer on 2026-12-23. Nothing of it is built: step 1 found that the heap has to change first.** It replaces points 1 to 3 of the decision above; the nodes,
+the diagrams, the `.ovi` file and the panel's bytes do not change.
+
+**A variant is one reference to a value that is never changed while anybody else can see it. A wire that branches counts one more user and
+copies nothing; a change makes a new value that shares with the old one all it did not touch.**
+
+- **Why:** the flat block is written whole on every Set, and copied whole again into every shift register, array and cluster that keeps it. LabVIEW
+  gathers 4000 attributes in 13 ms and Solder in 285; 16000, in 88 ms and in 4.6 s.
+- **How it was chosen:** twelve agents were given the problem, with no answer suggested, each from another field (functional and dynamic languages,
+  databases, dataflow compilers, binary formats, dictionaries, memory management, component systems, editors, real time, scientific data, first
+  principles). Each built a prototype; the main session measured them all again, one at a time, and put them through one examination: random operations
+  against a model, damaged bytes, 100 000 nested variants, blocks left over. Eleven came to this design and one to a trie in place of the tree.
+  They are copies of one model, so their agreement weighs less than the numbers. Reports, prototypes and bench:
+  `labview-captures/variant/architectures/`.
+
+In ms, one thread, on a copy of Solder's heap with atomic counts, V8:
+
+| Work | Flat block (today) | Flat, with an index | **Tree of 32** (prototype 8) |
+|---|---|---|---|
+| gather 1000 / 16000 | 23 / 3842 | 2.9 / 459 | **2.1 / 43** |
+| read 16000 | 1320 | 11.5 | **7.4** |
+| branch and change both, 100 times, 4000 attributes | 99 (27 MB) | 72 (27 MB) | **38 (2 MB)** |
+| 50 labels on 8 MB of data | 121 | 61 | **4.5** |
+| 100 000 numbers in and out | 43 | 21 | **13** |
+| 30 000 numbers with three labels | 86 | **28** | 45 |
+| to bytes and back, 10 / 16000 attributes | **0.002 / 0.33** | 0.001 / 0.68 | 0.011 / 7.4 |
+
+#### Decision
+
+1. **A cell holds the address of a counted body**, 0 for the variant that holds nothing. A body has its count, the type's bytes and the data (inside it when
+   they are short, else in a counted block of their own, so a label on 8 MB does not copy them) and the root of its attributes.
+2. **The attributes are a B+ tree** ordered by the bytes of their names, up to 32 in a node, each a name and a reference to a variant. Three attributes
+   are one sorted node. A change copies the nodes from the root to the leaf, and writes in place the ones whose count is 1. No cycle can be made: a value
+   only holds values that existed before it.
+3. **Counts are two functions of the module**, retain and release, written with our encoder's atomic instructions and imported by the runtime library as
+   `asignar` is, with a pointer type of its own in Rust. Not Rust's `Arc`: the library is built without WebAssembly's atomics, where it would count
+   without them and say nothing, and the compiler flag that adds them warns that it will be refused.
+4. **Who owns what.** A cell owns one reference. Keeping a value (a shift register, a tunnel, a feedback node, a local, a subOVI's terminal, a cluster's field,
+   an array's element) retains the new one and then releases the old one. A node reads its input wires without counting. The elements past the end of an array
+   that shrank keep their references until they are used again, as strings keep their blocks. One function of `memory-ops.ts` does it, by type, and
+   no other code moves the address of a variant.
+5. **A cell that another thread may overwrite** (a local, a global, the panel's) is read and retained under the lock it already has.
+6. **Outside the module it is bytes**, in today's form: the panel, a global of another module, a file. Reading them refuses names out of order or
+   repeated, and a depth or a size past a limit; today's reader does not look at the order. Writing them has a limit too: a value that holds itself
+   twice, again and again, is small in memory and has no end as bytes.
+7. **Queues carry bytes at first and references later** (step 5). Until then a queue of large variants is slower than today.
+8. **No walk is recursive** over how deep variants are nested: dropping, comparing, reading and writing keep their own list.
+9. The compiler need not know which use of a wire is the last. If it learns to some day, gathering takes a quarter of the time.
+
+#### Order, each step with what stops it
+
+1. **Before anything else, what the bench could not say:** the prototype in shared memory with several threads that make, branch and drop variants at once, on V8
+   and on wasmtime. *Stops if* two threads working on variants of their own take longer than one doing the work of both: the heap's single lock would
+   have to change first, in a decision of its own. ***Done on 2026-12-23, and it stopped: see "Step 1" below.***
+2. The tree and its counts in the runtime library, with the common examination as tests.
+3. Ownership in the compiler (4 and 5), with **a count of the bodies alive** read by the tests: random diagrams with variants
+   (`random-diagrams.mjs`) must end with as many as their cells hold.
+4. The functions already built move to it; their tests do not change. The same diagrams as LabVIEW's are timed again.
+5. Queues and events carry references, and release them on flush, overflow and destroy.
+
+**Target:** the diagrams of `2026-12-23-variant-attributes.md` within twice LabVIEW's times, and a variant with three attributes no slower than today.
+
+#### Step 1: several threads (2026-12-23)
+
+Prototype 8 on the module's real memory functions, in shared memory, the same `.wasm` on V8 and on wasmtime 48.0.12 (`architectures/threads`). **Right on both**, with 1 to 8
+threads: variants of their own, one shared by all and changed by each in its branch, and variants handed from one thread to another; no wrong value and no block
+left over. **Not fast enough:** each thread doing the same work, ms, with the heap as it is and with an experiment in which each thread keeps
+up to 256 of the blocks of each size that it frees:
+
+| Work of each thread | Engine | 1 thread | 2 | 4 | 8 | *kept blocks:* 1 | 2 | 4 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| gathers 1000 attributes, 60 times | V8 | 98 | 375 | 975 | 2364 | 101 | 143 | 240 | 509 |
+| | wasmtime | 111 | 428 | 1154 | 2552 | 129 | 164 | 238 | 493 |
+| 60 000 numbers with three labels | V8 | 92 | 502 | 1680 | 4004 | 76 | 126 | 123 | 152 |
+| | wasmtime | 112 | 1307 | 1915 | 3810 | 126 | 171 | 257 | 279 |
+| 40 000 branches of one shared variant | V8 | 83 | 364 | 962 | 2214 | 84 | 244 | 465 | 732 |
+| | wasmtime | 107 | 393 | 1147 | 2355 | 112 | 263 | 354 | 434 |
+
+- With the heap as it is, two threads take 375 ms for what one does in 196: the condition to stop. The cause is the heap's single lock, as the experiment shows:
+  with kept blocks they take 143.
+- **It is not the variant's alone.** Today's flat block, with three labels, goes from 148 ms on one thread to 7768 on eight, and to 194 with kept
+  blocks. In compiled diagrams it is what the runtime library's functions pay, number to text among them; arrays of numbers hardly do ([DT-148](#dt-148)).
+- **So the heap comes first**, in a decision of its own, and step 2 waits for it. The experiment is not its design: it finds the thread by its
+  stack, and says nothing of blocks kept by a thread that has ended.
+
+#### What it costs
+
+- **A forgotten release is a leak and a forgotten retain reads freed memory**, in programs that run for months. This is the price of the design, more than the
+  tree; it is why step 3 comes with its count.
+- To bytes and back is some 20 times slower for large variants: a panel that shows one, a global, a queue until step 5.
+- About 100 bytes for each attribute, against 25 to 30.
+- A variant inside a cluster that is itself held by a variant stays as bytes there, and is built again when it is taken out.
+
+#### Contrasted with
+
+- **The flat block with an index of its names:** a tenth of the code, no ownership to keep, and the best with three labels. Rejected: gathering
+  is still quadratic, 10 times slower than the tree at 16000. **It is the way back** if step 1 or step 3 fails.
+- **One sorted array shared by count, copied when it is changed** (Qt, Swift's arrays): in our compiler the shift register still holds the old one, so it copies
+  all each turn: 2.5 s at 16000, without atomics.
+- **A hash trie** (Erlang, Clojure): not in the order of the names, and names chosen to collide make it slow. **A trie on the bits of the name** (prototype 6): as fast,
+  the best at reading, slow with names that are prefixes of each other.
+- **Two forms, flat until the first change** (PostgreSQL, GLib): cheap to send and to change. Rejected for now: two codes for everything and the
+  moment to pass from one to the other. It could be added to this one if sending turns out to matter.
+
+#### Unverified
+
+WAMR; the times inside a compiled diagram; whether LabVIEW's own is a red-black tree, as posts in its forums say.
+
 ### What is left
 
 | Piece | State |
@@ -9010,7 +9121,7 @@ Reports `labview-captures/reports/2026-12-22-variant-conversions.md` and `2026-1
 | Insert Into Array, Replace Array Subset | not compiled for any element that is not a scalar (M6) |
 | OldVal and NewVal of controls of different types | greyed (DT-146) |
 | Get's outputs with `name` wired | the ports still read `names` and `values`; LabVIEW's read `found` and `value`. For the editor |
-| Large sets of attributes | each Set copies the whole block, so gathering N attributes costs N²: a whole Run on V8 takes 2 ms for 100, 21 ms for 1000 and 294 ms for 4000 (2026-12-23). LabVIEW's times are not measured |
+| Large sets of attributes | each Set copies the whole block, so gathering N attributes costs N²: on V8 0.26 ms for 100, 17 ms for 1000, 285 ms for 4000 and 4.6 s for 16000, where LabVIEW takes 0.15, 1.9, 13 and 88 ms (2026-12-23, `2026-12-23-variant-attributes.md`). To be redesigned |
 | Labels | a variant does not keep its data's label, which the events and Get Type Information give |
 | The editor | no palette cells, no drawing of the control, the indicator and the constant, no wire of its own |
 | Data Type Parsing; Flattened String To Variant and back | not begun |
