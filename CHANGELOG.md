@@ -9,6 +9,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Fixed: an OVI lost memory each time an array of strings, of clusters with strings or of rows was filled again: a For Loop that builds one inside
+  another loop took more on every turn, until a program that runs for days had none left.
+
 ## 0.18.0-beta — 2026-12-22
 
 - **An OVI can be built into an application** (DT-145), on Linux and Windows: a folder with its program, its panel and its

@@ -57,6 +57,9 @@ const set = (local: number): Instruction => ins("local.set", local);
 const tee = (local: number): Instruction => ins("local.tee", local);
 const k = (value: number): Instruction => ins("i32.const", value);
 
+/** Leaves how many bytes the block in the local `block` holds: 2^c, its class c in the 4 bytes before it. */
+const capacityOf = (block: number): Instruction[] => [k(1), get(block), k(4), ins("i32.sub"), ins("i32.load"), ins("i32.shl")];
+
 /** The memory's functions, in their order in the module. `llamar(n)` gives the index of the inner function `n`. */
 export function funcionesMemoria(llamar: (name: string) => number): RuntimeFunction[] {
   // lock(address): takes the lock at `address`, sleeping while another thread holds it.
@@ -208,7 +211,7 @@ export function funcionesMemoria(llamar: (name: string) => number): RuntimeFunct
     cuerpo: [
       get(0), ins("i32.load"), tee(2),
       ins("if"),
-      k(1), get(2), k(4), ins("i32.sub"), ins("i32.load"), ins("i32.shl"), tee(4), get(1), ins("i32.ge_u"),
+      ...capacityOf(2), tee(4), get(1), ins("i32.ge_u"),
       ins("if"), get(2), ins("return"), ins("end"),
       ins("end"),
       get(1), ins("call", llamar("asignar")), set(3),
@@ -260,22 +263,22 @@ export function funcionesMemoria(llamar: (name: string) => number): RuntimeFunct
     locales: ["i32"],
     cuerpo: [get(0), ins("i32.load"), tee(1), ins("if"), get(1), k(8), ins("i32.add"), ins("return"), ins("end"), k(0)],
   };
-  // nuevo_array(celda, n, tam, ref) → dónde empiezan sus elementos: el bloque de
-  // la celda, con sitio para n elementos de `tam` bytes y n escrito. Con `ref`
-  // (elementos que son celdas: cadenas, clusters), lo nuevo se pone a cero, para
-  // que no herede basura de un bloque reutilizado.
+  // nuevo_array(cell, n, size, ref) → where its elements start: the cell's block, with room for n elements of `size` bytes and
+  // n written. With `ref` (elements that keep blocks of their own: strings, clusters, rows), everything in the block past
+  // the header is at all times zero or an element's own, those past n included: a block is zeroed where it is new, once, and
+  // an array that shrinks keeps its elements' blocks to use again. Zeroing them as they came back lost those blocks.
   const nuevoArray: RuntimeFunction = {
     nombre: "nuevo_array",
     params: ["i32", "i32", "i32", "i32"],
     results: ["i32"],
-    locales: ["i32", "i32"], // 4 n de antes, 5 bloque
+    locales: ["i32", "i32", "i32"], // 4 the block before, 5 the block, 6 the bytes of it that held something
     cuerpo: [
-      get(0), ins("call", llamar("longitud")), set(4),
+      get(0), ins("i32.load"), set(4),
+      // A block that moves takes all its old one held, not only what the old n counted.
+      k(8), set(6), get(4), ins("if"), ...capacityOf(4), set(6), ins("end"),
       get(0), k(8), get(1), get(2), ins("i32.mul"), ins("i32.add"), ins("call", llamar("redimensionar")), tee(5), get(1), ins("i32.store"),
-      get(3), get(1), get(4), ins("i32.gt_s"), ins("i32.and"),
-      ins("if"),
-      get(5), k(8), ins("i32.add"), get(4), get(2), ins("i32.mul"), ins("i32.add"), k(0), get(1), get(4), ins("i32.sub"), get(2), ins("i32.mul"), ins("memory.fill"),
-      ins("end"),
+      get(3), get(4), get(5), ins("i32.ne"), ins("i32.and"), ins("if"),
+      get(5), get(6), ins("i32.add"), k(0), ...capacityOf(5), get(6), ins("i32.sub"), ins("memory.fill"), ins("end"),
       get(5), k(8), ins("i32.add"),
     ],
   };

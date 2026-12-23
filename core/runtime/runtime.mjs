@@ -142,18 +142,14 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
     const values = d.campos.map((c) => readClusterField(dir + c.off, c));
     return d.byName ? Object.fromEntries(d.campos.map((c, index) => [c.nombre, values[index]])) : values;
   };
-  // Los arrays (DT-042): [n][relleno][elementos] en el bloque de la celda; un
-  // valor de array es un array de JavaScript. Lo nuevo de un array de cadenas o
-  // de clusters lo pone a cero `nuevo_array`.
+  // Arrays (DT-042): [n][padding][elements] in the cell's block; an array's value is a JavaScript array. The cells of an
+  // array of strings or clusters are zero, or hold a block to use again, when `nuevo_array` gives them.
   const LEER = { "i32.load8_s": "getInt8", "i32.load8_u": "getUint8", "i32.load16_s": "getInt16", "i32.load16_u": "getUint16", "i32.load": "getInt32", "i64.load": "getBigInt64", "f32.load": "getFloat32", "f64.load": "getFloat64" };
   const ESCRIBIR = { "i32.store8": "setInt8", "i32.store16": "setInt16", "i32.store": "setInt32", "i64.store": "setBigInt64", "f32.store": "setFloat32", "f64.store": "setFloat64" };
   // An array of two dimensions is nested JavaScript arrays, its rows (DT-044):
   // in memory, [rows][columns][elements in row order].
   const ponerArray = (celda, el, valor = [], dims = 1) => {
     const { sizes, elements: lista } = flattenArrayValue(valor, dims, undefined);
-    const p = memoria().getInt32(celda, true);
-    // `nuevo_array` reads the old element count in the first word.
-    if (p && dims > 1) memoria().setInt32(p, memoria().getInt32(p, true) * memoria().getInt32(p + 4, true), true);
     const d = exports().nuevo_array(celda, lista.length, el.tam, el.ref ? 1 : 0);
     sizes.forEach((size, dimension) => memoria().setInt32(d - 8 + 4 * dimension, size, true));
     lista.forEach((v, k) => {
