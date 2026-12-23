@@ -1002,7 +1002,7 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     // array of strings with count wired and a string, the next line, without it (measured).
     if ("marksWired" in t) return t.is;
     if ("ifWired" in t) return sustituir(vars[t.ifWired] ? t.then : t.else, vars);
-    if ("var" in t) return vars[t.var];
+    if ("var" in t) return vars[t.var] ?? t.defecto;
     // A queue's refnum, of the element type its variable holds (DT-130).
     if ("queueOf" in t) return vars[t.queueOf] === undefined ? undefined : queueRefnum(vars[t.queueOf]!);
     if ("clusterOf" in t) return vars[t.clusterOf];
@@ -1517,9 +1517,12 @@ export function nodesWithUndefinedInput(g: Graph, resueltos: ResolvedTypes): Set
 /**
  * ¿Hace falta cablear esta entrada? Sí, si no tiene valor por defecto; salvo la
  * cuenta de un For que tiene un túnel de entrada indexado: da tantas vueltas
- * como elementos tenga (DT-041, autoindexado).
+ * como elementos tenga (DT-041, autoindexado). A port with `required-with` is needed only when that other one is wired:
+ * Get Variant Attribute's name, with a default value (measured, DT-147).
  */
 export function requerido(g: Graph, n: DiagramNode, p: Port): boolean {
+  const company = p["required-with"];
+  if (company !== undefined) return g.cables.some((wire) => wire.a.nodo === n.id && wire.a.puerto === company);
   if (p.default !== undefined || p.optional) return false;
   if (n.tipo === "loop-count") return !g.nodos.some((k) => k.dentro === n.dentro && k.tipo === "tunnel-in" && k.config?.indexado);
   return true;

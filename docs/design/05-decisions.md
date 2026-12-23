@@ -8951,7 +8951,7 @@ type, the runtime library converts the data by it inside the module, and to ever
 
 - **Status:** Accepted on 2026-12-22 by the developer, who left its design to the main session ("Empieza con Variant […] no hace falta
   que me preguntes, te dejo mano ancha"). **Its base is built (2026-12-23): the type, To Variant, Variant To Data, the Variant Constant,
-  the coercion and the panel's values. The attribute functions, the comparisons, the events and the editor are not ("What is left").**
+  the coercion, the panel's values, and Set, Get and Delete Variant Attribute. The comparisons, the events and the editor are not ("What is left").**
 - **Builds on** [DT-067](#dt-067) (a path, the first value kept as a string's block), [DT-120](#dt-120) (nothing leaves the module),
   [DT-121](#dt-121) (the runtime library), [DT-127](#dt-127) (panel values as flat bytes). Completes [DT-146](#dt-146)'s row "Variant".
 - **Why:** a queue of orders, an event of several controls or a table of settings needs one wire for values of different types.
@@ -8990,6 +8990,9 @@ Reports `labview-captures/reports/2026-12-22-variant-conversions.md` and `2026-1
 5. **Typing:** any type coerces to `variant`, with its dot; nothing coerces from it. A variable of the type system that meets a variant becomes
    one, in either order (`joined` in `core/model/graph.ts`).
 6. The file's schema gains `variant` in format 15, which no release has written yet.
+7. **Get Variant Attribute is one node whose outputs follow its `name` input**, as Read from Text File's follow `count`: the port `names` is the
+   array of names, or with `name` wired the Boolean `found`; `values` is the array of variants, or the value in the type of `default value`. In the
+   file the ports keep those two names. `name` is required once `default value` is wired (`required-with` in `blocks.json`).
 
 ### Contrasted with
 
@@ -9003,10 +9006,11 @@ Reports `labview-captures/reports/2026-12-22-variant-conversions.md` and `2026-1
 
 | Piece | State |
 |---|---|
-| Set, Get and Delete Variant Attribute | the block's operations are written (`variant_block.rs`), the nodes are not |
 | Select, and Equal? and the other comparisons | the wire is broken; a comparison of bytes would be wrong (point 6: names, -0) |
 | Insert Into Array, Replace Array Subset | not compiled for any element that is not a scalar (M6) |
 | OldVal and NewVal of controls of different types | greyed (DT-146) |
+| Get's outputs with `name` wired | the ports still read `names` and `values`; LabVIEW's read `found` and `value`. For the editor |
+| Large sets of attributes | each Set copies the whole block, so gathering N attributes costs N²: a whole Run on V8 takes 2 ms for 100, 21 ms for 1000 and 294 ms for 4000 (2026-12-23). LabVIEW's times are not measured |
 | Labels | a variant does not keep its data's label, which the events and Get Type Information give |
 | The editor | no palette cells, no drawing of the control, the indicator and the constant, no wire of its own |
 | Data Type Parsing; Flattened String To Variant and back | not begun |
@@ -9019,9 +9023,11 @@ Reports `labview-captures/reports/2026-12-22-variant-conversions.md` and `2026-1
 | Variant To Data gives LabVIEW's data or its error 91 | every measured pair of types, against the values LabVIEW gave | `test/core/variant-conversions.test.mjs`, on V8; the time stamp's left out |
 | A variant asked for as a variant loses the outer attributes only | one of one level and one of two | `test/core/variants.test.mjs` |
 | Type and attributes cross the panel both ways | values written and read back, on one thread and on a pool | `variants.test.mjs` |
+| Set, Get and Delete give what LabVIEW gave | every measured row, with an error and a warning coming in | `test/core/variant-attributes.test.mjs` |
 | The order of the wires does not change the type | a Case tunnel and Build Array, number first and variant first | `variants.test.mjs` |
 | A wire carries a value | three turns of a loop, indexed and through a shift register | `variants.test.mjs` |
 | Bytes cut short are not read past | short data, a short text, a count too large | `variant_convert_tests.rs` |
 
-**Unverified:** an empty variant that has attributes, asked for as a variant (here error 1); an array wired straight into an array of variants (here a
+**Unverified:** an empty variant that has attributes, asked for as a variant (here error 1), or with all of them deleted (here found? TRUE); an
+attribute that is an empty variant, asked for with a default (here error 91); an array wired straight into an array of variants (here a
 broken wire); a string and a variant in one tunnel (here a variant, as measured with a number).

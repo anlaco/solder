@@ -68,6 +68,13 @@ impl<'a> Variant<'a> {
         self.place_of(name).map(|place| self.attributes.remove(place)).is_ok()
     }
 
+    /// Takes every attribute away; whether the variant held anything, which is what LabVIEW answers, not whether it had any.
+    pub fn delete_attributes(&mut self) -> bool {
+        let held_something = !self.type_bytes.is_empty() || !self.attributes.is_empty();
+        self.attributes.clear();
+        held_something
+    }
+
     /// Where the attribute `name` is, or where it would go.
     fn place_of(&self, name: &[u8]) -> Result<usize, usize> {
         self.attributes.binary_search_by(|(known, _)| (*known).cmp(name))

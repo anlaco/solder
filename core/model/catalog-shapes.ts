@@ -80,9 +80,10 @@ export interface IfWiredPattern {
   then: PortType;
   else: PortType;
 }
-/** Whatever is wired, as it is. */
+/** Whatever is wired, as it is; `defecto` with nothing wired. */
 export interface VariablePattern {
   var: string;
+  defecto?: DataType;
 }
 /** A queue refnum of the element its variable holds (DT-130). */
 export interface QueueOfPattern {
@@ -173,6 +174,8 @@ export interface PortDeclaration {
   optional?: boolean;
   "type-if-config"?: Record<string, PortType>;
   "label-if-config"?: Record<string, string>;
+  /** The input that, when it is wired, makes this one required (DT-147). */
+  "required-with"?: string;
 }
 
 /** A node's port, as the catalog answers it: the declaration with its direction, and what a node's kind adds to it. */
