@@ -17,7 +17,7 @@ export const defaultEngineName = () => globalThis.process?.env?.SOLDER_ENGINE ||
 
 const v8Engine = {
   name: "v8",
-  newMemory: (initialPages) => new WebAssembly.Memory({ initial: initialPages, maximum: MAXIMUM_PAGES, shared: true }),
+  newMemory: (initialPages, maximumPages = MAXIMUM_PAGES) => new WebAssembly.Memory({ initial: initialPages, maximum: maximumPages, shared: true }),
   instantiate: async (bytes, imports) => (await WebAssembly.instantiate(bytes, imports)).instance.exports,
   /** What a pool thread gets to instantiate the module: V8 shares the compiled module between workers. */
   forThreads: async (bytes, memory) => ({ module: await WebAssembly.compile(bytes), memory }),
@@ -83,8 +83,8 @@ function wasmtimeEngineOver(addon) {
     name: "wasmtime",
     /** The addon, whose Rust host can take a whole Run (rust-host.ts). */
     runAddon: addon,
-    newMemory: (initialPages) => {
-      const id = addon.engineNewMemory(initialPages, MAXIMUM_PAGES);
+    newMemory: (initialPages, maximumPages = MAXIMUM_PAGES) => {
+      const id = addon.engineNewMemory(initialPages, maximumPages);
       // The editor's engine session (one per window) names its group, so that it can be killed from outside (DT-114 §5).
       if (globalThis.solderEngineGroup !== undefined) addon.engineJoinGroup(id, globalThis.solderEngineGroup);
       return memoryOver(id);

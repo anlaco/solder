@@ -2,9 +2,9 @@
 //
 // Map of the linear memory:
 //   0                the null handle: an empty array or string
-//   CIMA (4)         where the heap ends (I32)
-//   LISTAS (8)       the head of the free list of each size class (32 × I32)
-//   HEAP_LOCK (136)  the lock of the heap, since the threads of a pool share it (DT-063 §2)
+//   HEAP_END (4)     where the heap ends (I32)
+//   SHARED_BATCHES (8) the heap's store for all threads and its tables (heap.ts, DT-148; 32 × I32)
+//   HEAP_LOCK (136)  the lock of that store, since the threads of a pool share it (DT-063 §2)
 //   SCHEDULER (144)  the header of the Run's scheduler (scheduler-layout.ts, DT-063 §9)
 //   LIBRARY_BASE (304) the runtime library's static data (DT-121, library/runtime-library.ts), when it has any
 //   CELDAS           the data space: one cell (I32) per buffer of a node; the cell is the *handle* and holds the
@@ -17,15 +17,14 @@
 // The functions here are emitted in every module, before the OVI's.
 
 import { textToBytes } from "../model/string-bytes.ts";
+import { HEAP_END, HEAP_LOCK, heapFunctions } from "./heap.ts";
 import { LIBRARY_BASE } from "./library-join.ts";
 import { LIBRARY_END } from "./library/runtime-library.ts";
 import { ins } from "./instructions.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
 import type { Instruction } from "./wasm-encoder.ts";
 
-export const CIMA = 4;
-export const LISTAS = 8;
-export const HEAP_LOCK = LISTAS + 32 * 4;
+export { HEAP_END, HEAP_LOCK };
 export const SCHEDULER = HEAP_LOCK + 8;
 export const SCHEDULER_HEADER_BYTES = 160; // scheduler-layout.ts HEADER_BYTES
 // The runtime library's data follows the scheduler's header, at the address it was built for (DT-121).
@@ -60,8 +59,8 @@ const k = (value: number): Instruction => ins("i32.const", value);
 /** Leaves how many bytes the block in the local `block` holds: 2^c, its class c in the 4 bytes before it. */
 const capacityOf = (block: number): Instruction[] => [k(1), get(block), k(4), ins("i32.sub"), ins("i32.load"), ins("i32.shl")];
 
-/** The memory's functions, in their order in the module. `llamar(n)` gives the index of the inner function `n`. */
-export function funcionesMemoria(llamar: (name: string) => number): RuntimeFunction[] {
+/** The memory's functions, in their order in the module. `llamar(n)` gives the index of the inner function `n`; `threadTable`, the global of the heap (heap.ts). */
+export function funcionesMemoria(llamar: (name: string) => number, threadTable: number): RuntimeFunction[] {
   // lock(address): takes the lock at `address`, sleeping while another thread holds it.
   const lock: RuntimeFunction = {
     nombre: "lock",
@@ -152,54 +151,6 @@ export function funcionesMemoria(llamar: (name: string) => number): RuntimeFunct
       get(0), k(1), ins("i32.atomic.rmw.add", READ_WRITE.writersOut), ins("drop"), ...notifyAll(READ_WRITE.writersOut),
     ],
   };
-  /** `inner`, called between taking the heap's lock and letting it go. */
-  const underHeapLock = (nombre: string, inner: RuntimeFunction): RuntimeFunction => ({
-    nombre,
-    params: inner.params,
-    results: inner.results,
-    locales: [],
-    cuerpo: [k(HEAP_LOCK), ins("call", llamar("lock")), ...inner.params.map((_, i) => get(i)), ins("call", llamar(inner.nombre)), k(HEAP_LOCK), ins("call", llamar("unlock"))],
-  });
-  // allocateUnlocked(tam) → the address of a block that holds `tam` bytes.
-  const allocateUnlocked: RuntimeFunction = {
-    nombre: "allocateUnlocked",
-    params: ["i32"],
-    results: ["i32"],
-    locales: ["i32", "i32", "i32"], // 1 clase, 2 dirección, 3 páginas que faltan
-    cuerpo: [
-      // clase = max(4, 32 − clz(tam − 1))
-      k(32), get(0), k(1), ins("i32.sub"), ins("i32.clz"), ins("i32.sub"), tee(1), k(4), get(1), k(4), ins("i32.gt_u"), ins("select"), set(1),
-      // ¿hay uno libre de esa clase?
-      get(1), k(2), ins("i32.shl"), ins("i32.load", LISTAS), tee(2),
-      ins("if"),
-      get(1), k(2), ins("i32.shl"), get(2), ins("i32.load"), ins("i32.store", LISTAS),
-      get(2), ins("return"),
-      ins("end"),
-      // Si no, del final del montón: cabecera y 2^clase bytes.
-      k(0), ins("i32.load", CIMA), k(4), ins("i32.add"), set(2),
-      k(0), get(2), k(1), get(1), ins("i32.shl"), ins("i32.add"), ins("i32.store", CIMA),
-      // Que quepa en la memoria: crecer las páginas que falten.
-      k(0), ins("i32.load", CIMA), ins("memory.size"), k(16), ins("i32.shl"), ins("i32.sub"), tee(3), k(0), ins("i32.gt_s"),
-      ins("if"),
-      get(3), k(65535), ins("i32.add"), k(16), ins("i32.shr_u"), ins("memory.grow"), ins("drop"),
-      ins("end"),
-      get(2), k(4), ins("i32.sub"), get(1), ins("i32.store"),
-      get(2),
-    ],
-  };
-  // freeUnlocked(dirección): el bloque vuelve a la lista de su clase.
-  const freeUnlocked: RuntimeFunction = {
-    nombre: "freeUnlocked",
-    params: ["i32"],
-    results: [],
-    locales: ["i32"],
-    cuerpo: [
-      get(0), ins("i32.eqz"), ins("if"), ins("return"), ins("end"),
-      get(0), k(4), ins("i32.sub"), ins("i32.load"), k(2), ins("i32.shl"), set(1),
-      get(0), get(1), ins("i32.load", LISTAS), ins("i32.store"),
-      get(1), get(0), ins("i32.store", LISTAS),
-    ],
-  };
   // redimensionar(celda, tam) → dirección: el bloque de la celda, con sitio para
   // `tam` bytes. Crece en su sitio mientras cabe; si no, se mueve (y se copia lo
   // que tenía) y el viejo se libera. La celda queda apuntando al bloque.
@@ -273,6 +224,8 @@ export function funcionesMemoria(llamar: (name: string) => number): RuntimeFunct
     results: ["i32"],
     locales: ["i32", "i32", "i32"], // 4 the block before, 5 the block, 6 the bytes of it that held something
     cuerpo: [
+      // Its bytes in 64 bits: in 32 a very large array would be given the small block of what is left over.
+      get(1), ins("i64.extend_i32_u"), get(2), ins("i64.extend_i32_u"), ins("i64.mul"), ins("i64.const", 0xffffffffn - 8n), ins("i64.gt_u"), ins("if"), ins("call", llamar("memory_full")), ins("end"),
       get(0), ins("i32.load"), set(4),
       // A block that moves takes all its old one held, not only what the old n counted.
       k(8), set(6), get(4), ins("if"), ...capacityOf(4), set(6), ins("end"),
@@ -282,13 +235,11 @@ export function funcionesMemoria(llamar: (name: string) => number): RuntimeFunct
       get(5), k(8), ins("i32.add"),
     ],
   };
-  const asignar = underHeapLock("asignar", allocateUnlocked);
-  const liberar = underHeapLock("liberar", freeUnlocked);
-  return [asignar, liberar, redimensionar, longitud, datos, copiar, datos8, nuevoArray, lock, unlock, allocateUnlocked, freeUnlocked, readLock, readUnlock, writeLock, writeUnlock];
+  return [...heapFunctions({ call: (name) => ins("call", llamar(name)), threadTable }), redimensionar, longitud, datos, copiar, datos8, nuevoArray, lock, unlock, readLock, readUnlock, writeLock, writeUnlock];
 }
 
 /** The names of the memory functions, in the order they go in the module. */
-export const MEMORY_FUNCTION_NAMES = funcionesMemoria(() => 0).map((f) => f.nombre);
+export const MEMORY_FUNCTION_NAMES = funcionesMemoria(() => 0, 0).map((f) => f.nombre);
 
 /** The memory functions the host calls: to write into the data space, and the panel's locks (DT-063 §10). */
 export const EXPORTADAS = ["redimensionar", "nuevo_array", "read_lock", "read_unlock", "write_lock", "write_unlock"];

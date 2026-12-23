@@ -75,6 +75,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [143](#dt-143) | The Property Node runs inside the module: a panel object's properties are state in the Run's memory, with no import; a VISA session's go over `io.visa_request`; `io.panel_draw` is removed | Built 2026-12-21 · not yet reviewed by the developer |
 | [144](#dt-144) | The Call Library Function Node is computed inside the module; one import, `io.library_request`, carries an encoded call to one executor in Rust for both engines | Accepted (DT-134, amendment of 2026-12-21, 1–2) · built 2026-12-21 |
 | [145](#dt-145) | The Application Builder's basics: a folder with three processes in Rust (Run, screen, libraries) around the same WebAssembly module; the system's web engine draws the panel; the editor uses the same Rust host on wasmtime | Accepted 2026-12-21 · not built |
+| [148](#dt-148) | The Run's heap for several threads: each thread keeps free blocks of its own and exchanges them in batches with a shared store; the lock is taken once a batch | Accepted 2026-12-23 · built on `feature/thread-heap` |
 
 ## The 34 Red decisions
 
@@ -8744,3 +8745,103 @@ what was built and leaves the folder, without asking.
 **Sources** (2026-12-21): [WebView2's distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
 and [CEF's branches](https://chromiumembedded.github.io/cef/branches_and_building), and
 [Red Hat's bug on WebKitGTK in EL10](https://bugzilla.redhat.com/show_bug.cgi?id=2309509).
+
+## DT-148
+
+**The Run's heap for several threads. Each thread keeps free blocks of its own, by size, and takes and gives them back with no lock. When it has none, or
+too many, it exchanges a whole batch with a store that all share, and only that takes the lock. Written in the module, like today's heap.**
+
+- **Status:** Accepted on 2026-12-23 by the developer ("sí, apruebo la DT-148, empieza por las pruebas"); built the same day on `feature/thread-heap`. It amends [DT-042](#dt-042) and [DT-063](#dt-063) §2, and
+  step 2 of DT-147's amendment (the variant, on its own branch) waits for it.
+- **Why:** the heap has one lock, taken by every block asked for and every block given back. DT-063 put it there when the pool came, and it is right, but eight
+  loops that ask at once spend their time in the queue.
+
+### Measured (2026-12-23)
+
+Independent For Loops in one diagram, each doing the same work, so the ideal is a constant time. ms with 1 and 8 loops; every column in
+`labview-captures/reports/2026-12-23-parallel-loops-memory.md`.
+
+| Body | LabVIEW | V8 today | V8, prototype | wasmtime today | wasmtime, prototype |
+|---|---|---|---|---|---|
+| square root | 22 → 25 | 20 → 34 | 19 → 33 | 21 → 34 | 25 → 34 |
+| select and join strings | 506 → 3432 | 105 → 450 | 106 → 139 | 141 → 755 | 137 → 142 |
+| number to text | 36 → 154 | 49 → 1999 | 34 → 46 | 76 → 2271 | 78 → 82 |
+| array of 20 numbers | 19 → 27 | 36 → 91 | 39 → 74 | 140 → 341 | 165 → 209 |
+| to variant and back | 41 → 604 | 170 → 5308 | 127 → 183 | 207 → 5566 | 163 → 244 |
+
+- LabVIEW slows down with strings and variants too. Solder today is 9 to 15 times slower than it in the two worst rows; with 8 loops the prototype is faster than it in both, though one loop alone with variants
+  is still 3 times slower (41 against 127).
+- The prototype passes the core's tests on V8 but for ten that do not concern results (six lacked a test program, four look at the module's shape). It is a
+  throwaway, not reviewed.
+
+### Decision
+
+1. **Each thread's blocks.** A table of the thread's own: for each size, its first free block and how many it has. Taking and giving back are an ordinary load
+   and store, with no atomic. The table is in the Run's memory; a global of the module, which each thread has its own of, says where it is.
+   A clump that parks and resumes on another thread carries nothing: a thread's table is used only within one call.
+2. **The shared store** keeps, for each size, batches: chains of a fixed number of blocks, linked through the free blocks themselves. A thread with none of a size
+   takes one batch; one that reaches two gives one back. Under the lock a batch is one link, whatever its length.
+3. **Sizes of a batch:** 16 KB, at most 64 blocks. The first of each size a thread uses is cut from the end of the heap, one piece for one
+   thread, so two threads do not start by writing in neighbouring blocks. From 32 KB up a block goes straight to the store: there the copy costs more than the lock, and
+   threads would keep too much.
+4. **A block given back by another thread** stays with the one that gave it back, and returns to the others in batches. A producer and a consumer therefore pass
+   memory round without growing.
+5. **From one Run to the next** (*corrected while building, 2026-12-23*). The proposal said that a thread's blocks go with the Run's memory. They do not: an OVI that stays
+   loaded keeps its memory for its next Run ([DT-045](#dt-045)), with new instances, and what only an instance knew would be lost at every Run. So the tables stay in
+   the memory: `prepare_run` makes sure there is one for each thread, keeping those there are with their blocks, and `run_thread` takes its own. The
+   coordinator has one more. Within a Run no thread of the pool ends, so nothing else is needed.
+6. **The bound:** a thread keeps less than two batches of each size, so at most about 260 KB in all, and only of the sizes it uses. The batch is a
+   constant of the target, smaller for the embedded one; with one thread a batch of one block is today's heap.
+7. **The blocks do not change:** same sizes, same header, same alignment. Whoever uses the heap (the compiler, the runtime library, the host) is not touched.
+8. **Running out of memory is said.** Today the answer of `memory.grow` is thrown away, so a Run that does not fit fails with "memory access out of bounds" (tried). The new heap checks it, and the Run
+   ends with "The OVI ran out of memory." on every host. Its memory is not kept: the next Run starts afresh. What LabVIEW says and keeps is not measured.
+9. **The library's stack is the thread's too** (*added while building*). Each instance took 64 kB from the heap for the runtime library's stack and never gave it
+   back, so an OVI that stays loaded lost 64 kB a thread at every Run (measured: 262 160 bytes a Run with 4 threads; in 0.18.0). It is kept in the thread's table.
+10. **An array whose bytes do not fit in 32 bits** was given the small block of what was left over (2^29 elements of 8 bytes asked for 8 bytes). It is now out of memory.
+
+### Built (2026-12-23)
+
+`core/compiler/heap.ts`. The same diagrams, ms with 1 and 8 loops, on the branch's code (it has no variants yet): V8, square root 22 → 34, strings 103 → 84, number to text 39 → 49,
+array of 20 numbers 38–49 → 51–86; wasmtime, 22 → 34, 138 → 181, 83 → 86, 160 → 166. The small array takes what it took before in alternate runs.
+
+### Contrasted with
+
+- **tcmalloc's per-thread mode** (Google): this design, reduced: a list per size and thread, batches to a central one. Not taken as code: it is C++ over an operating system.
+- **mimalloc** (Microsoft): each thread owns pages, and a block freed elsewhere returns to its owner's page. The best known, and it works in WebAssembly:
+  Emscripten offers it because its default heap has our problem (web.dev, 2025-01-30). Rejected **on reading it, not on trying it**: about 12 000 lines of C and a C compiler in
+  our build; it reserves its memory up front, against the embedded target; its general cases (threads that end, giving memory back to the system) do
+  not occur in a Run. It would replace a heap the compiler emits and the host shares. **It is the way out** if this one proves short.
+- **A lock for each size:** less queue, but loops that do the same work ask for the same size, which is the case measured.
+- **Lists without a lock (compare and swap):** all threads still fight for one word, and a block that comes back at the wrong moment corrupts the list (ABA).
+- **Fewer temporary blocks in the runtime library:** worth doing for its own sake, but each function would have to be right for ever; the variant's tree
+  needs many small blocks anyway.
+
+### What it does not solve
+
+- A block never returns from one size to another, as today: a program that uses many large blocks of one size and then of another keeps both.
+- The square root and the arrays still lose something with 8 loops. It is not the heap; the cause is not known.
+- **Found and not fixed:** on wasmtime with the JavaScript host the process grows about 0.3 MB at every Run of the same OVI (1500 Runs: 142 → 625 MB; before this
+  change, 141 → 601), with no end seen. With the Rust host, which applications use, it stays at 167 MB; on V8, at 141 (300 Runs). It is outside the Run's memory.
+- **Read, not tried:** the abort of last resort can stop a thread in the middle of the heap's work, and that memory is kept for the next Run. It was so before.
+
+### Steps
+
+1. Tests first: threads that take and give back every size; a thread that takes and another that gives back; the bound of point 6; a memory that does not fit.
+2. The heap in a file of its own, on a branch from `main` that has the fix of the leak in arrays of strings.
+3. The whole suite on both engines, one thread and a pool; 2000 random diagrams; the times above again.
+4. A long check of memory in the suite: the heap ends in the same place after few turns and after many, for every kind of data. It would have caught that leak.
+
+### How it is verified
+
+`test/core/heap.test.mjs`. Six faults were planted one by one (no lock, never giving back, a batch not cut from the rest, the tables of former Runs lost, the stack taken
+at every Run, the 32 bits) and each was seen by at least one test.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| No block is in two hands | 4 threads writing their number in blocks of 1 byte to 100 kB and reading it back | Verified on V8 |
+| Memory does not grow with the turns | producer and consumer; 100 Runs over one memory; an OVI's twentieth Run against its third | Verified |
+| A thread keeps no more than its bound | a burst of 10 000 blocks, then as many on another thread | Verified |
+| A thread with blocks of its own takes no lock | it works with the lock held by nobody who will let it go | Verified on V8 |
+| No memory left is an error with its cause | a Run with a maximum of 32 MB, on one thread and on a pool | Verified |
+
+**Unverified:** WAMR; more than 8 threads; a program running for days with it.

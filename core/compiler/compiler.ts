@@ -27,7 +27,7 @@ import { fullClusterLayout } from "./panel-data.ts";
 import { ERROR, VISA_RESOURCE_LAYOUT } from "../model/types.ts";
 import { codificar } from "./wasm-encoder.ts";
 import { ins } from "./instructions.ts";
-import { CELDAS, CIMA, EXPORTADAS, i32 } from "./linear-memory.ts";
+import { CELDAS, EXPORTADAS, HEAP_END, i32 } from "./linear-memory.ts";
 import { makeStackless } from "./stackless.ts";
 import { SCHEDULER_EXPORTS } from "./pool-scheduler.ts";
 import { schedulerData } from "./scheduler-layout.ts";
@@ -242,7 +242,7 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
   const datos: DataSegment[] = [...constantData];
   datos.push(...datosFijos, ...schedulerTables, callChain.data, ...controlReferences, ...library.data);
   const heapStart = (staticEnd + 7) & ~7; // the heap goes behind the static zone
-  datos.push({ desde: CIMA, bytes: i32(heapStart) });
+  datos.push({ desde: HEAP_END, bytes: i32(heapStart) });
   const firstClumpFunction = FIRST_COMPILED_FUNCTION + directFunctions.length;
   const initialize = initializeFunction(datos);
   const afterLibrary = HOST_IMPORTS.length + stackless.length + library.functions.length;

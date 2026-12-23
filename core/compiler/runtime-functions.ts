@@ -19,11 +19,13 @@ export const SHARED_MEMORY_IMPORT = { modulo: "env", nombre: "memory" };
 export const MAXIMUM_PAGES = 65536;
 export const PAGE_BYTES = 65536;
 export const pagesFor = (bytes: number): number => Math.max(1, Math.ceil(bytes / PAGE_BYTES));
-export const MEMORY_FUNCTIONS = funcionesMemoria((n: string) => HOST_IMPORTS.length + MEMORY_FUNCTION_NAMES.indexOf(n));
 
 // The globals of each thread (each instance of the module has its own): whether its clump is
-// parking, the answer it resumes with (stackless.ts), and the clump and thread it runs.
-export const THREAD_GLOBALS = { parking: 0, resumeValue: 1, currentClump: 2, currentThread: 3 };
+// parking, the answer it resumes with (stackless.ts), the clump and thread it runs, and the address of
+// its table of free blocks (heap.ts).
+export const THREAD_GLOBALS = { parking: 0, resumeValue: 1, currentClump: 2, currentThread: 3, threadTable: 4 };
+export const MEMORY_FUNCTIONS = funcionesMemoria((n: string) => HOST_IMPORTS.length + MEMORY_FUNCTION_NAMES.indexOf(n), THREAD_GLOBALS.threadTable);
+
 // A clump takes nothing and gives nothing: its type is the first of every module.
 export const CLUMP_TYPE = 0;
 export const FIRST_SCHEDULER_FUNCTION = HOST_IMPORTS.length + MEMORY_FUNCTIONS.length;

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.ts";
-import { CIMA } from "../../core/compiler/linear-memory.ts";
+import { HEAP_END } from "../../core/compiler/linear-memory.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 
@@ -43,7 +43,7 @@ async function runOuterLoop(turns, counts, body) {
   assert.equal(compiled.errores, undefined, JSON.stringify(compiled.errores));
   const state = {};
   const shown = await ejecutar(compiled, { [ovi.id.text]: TEXT }, { estado: state });
-  return { top: new DataView(state.memory.buffer).getInt32(CIMA, true), last: shown[ovi.id.last] };
+  return { top: new DataView(state.memory.buffer).getInt32(HEAP_END, true), last: shown[ovi.id.last] };
 }
 
 /**

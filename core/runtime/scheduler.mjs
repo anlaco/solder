@@ -18,6 +18,8 @@
 
 /** The error a Run ends with when it is aborted: not a fault of the OVI. */
 export const abortedError = () => Object.assign(new Error("The OVI was aborted."), { abortado: true });
+/** The error of a Run whose memory could not grow (DT-148 §8), in the same words on every host (coordinator.rs). LabVIEW's own are unverified. */
+export const outOfMemoryError = () => new Error("The OVI ran out of memory.");
 
 /** Why a parked clump waits, for the deadlock message. */
 const PARK_REASONS = {

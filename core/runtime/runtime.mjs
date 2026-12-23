@@ -20,7 +20,8 @@ import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { DIALOG_FUNCTION_NAMES, createDialogRequests } from "./dialog-requests.mjs";
-import { abortedError, createRealHost } from "./scheduler.mjs";
+import { abortedError, createRealHost, outOfMemoryError } from "./scheduler.mjs";
+import { MEMORY_FULL } from "../compiler/heap.ts";
 import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/scheduler-layout.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
@@ -63,11 +64,16 @@ function restoreState(estado, bytes, memory) {
 
 function saveState(estado, bytes, memory) {
   if (!estado || !memory) return;
+  // A full memory would leave no room to the next Run, which starts afresh instead.
+  if (ranOutOfMemory(memory)) return void Object.assign(estado, { bytes: undefined, memory: undefined });
   estado.bytes = bytes;
   estado.memory = memorySnapshot(memoryAccess(memory));
 }
 
 const PAGE_BYTES = 65536;
+
+/** Did a thread ask the heap for more than the memory can grow to (DT-148 §8)? */
+const ranOutOfMemory = (memory) => memoryAccess(memory).load32(MEMORY_FULL) !== 0;
 
 /** Is it the same module? The editor recompiles on every Run, so it is compared by content. */
 const sameBytes = (a, b) => !!a && a.length === b.length && a.every((byte, i) => byte === b[i]);
@@ -215,6 +221,7 @@ const randomSeed = () => crypto.getRandomValues(new BigUint64Array(1))[0];
  * - `engine`: "v8" or "wasmtime", the engine the module runs on (DT-114 §7); by default `SOLDER_ENGINE` in Node, else V8.
  * - `senal`: un AbortSignal; el Abort para el OVI aunque esté esperando, y la
  *   promesa se rechaza con un error `abortado`.
+ * - `maximumPages`: how far the Run's memory may grow, in pages of 64 kB; by default all that 32 bits address.
  * - `randomSeed`: a BigInt that fixes Random Number's sequence; by default the computer's entropy.
  */
 export async function ejecutar(compilado, valores = {}, opciones = {}) {
@@ -230,7 +237,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     return runOnRustHost(engine.runAddon, compilado, valores, { ...opciones, separador, inbox, windowsPaths: pathRules === "windows", threads: opciones.poolPorts?.length || ONE_THREAD });
   }
   let ex = null;
-  const memory = engine.newMemory(compilado.memoryPages);
+  const memory = engine.newMemory(compilado.memoryPages, opciones.maximumPages);
+  /** What a Run that failed with `error` is rejected with: the engine's own words do not say that the memory was full. */
+  const causeOf = (error) => (ranOutOfMemory(memory) ? outOfMemoryError() : error);
   const hostFunctions = createHostFunctions({ compilado, pathRules, memory, exports: () => ex });
   const { putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
   const access = memoryAccess(memory);
@@ -367,6 +376,8 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   if (onPool) {
     try {
       await runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal, setDrainFinished: (drain) => (drainFinished = drain) });
+    } catch (error) {
+      throw causeOf(error);
     } finally {
       saveState(opciones.estado, bytes, ex.memoria);
       engine.endRun(memory);
@@ -380,6 +391,8 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
       applyInbox();
       opciones.alAcabarTurno?.();
     }, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (requestTurn = request), setDrainFinished: (drain) => (drainFinished = drain) });
+  } catch (error) {
+    throw causeOf(error);
   } finally {
     stopClock();
     saveState(opciones.estado, bytes, ex.memoria);
