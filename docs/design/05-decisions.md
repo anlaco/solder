@@ -75,7 +75,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [143](#dt-143) | The Property Node runs inside the module: a panel object's properties are state in the Run's memory, with no import; a VISA session's go over `io.visa_request`; `io.panel_draw` is removed | Built 2026-12-21 · not yet reviewed by the developer |
 | [144](#dt-144) | The Call Library Function Node is computed inside the module; one import, `io.library_request`, carries an encoded call to one executor in Rust for both engines | Accepted (DT-134, amendment of 2026-12-21, 1–2) · built 2026-12-21 |
 | [145](#dt-145) | The Application Builder's basics: a folder with three processes in Rust (Run, screen, libraries) around the same WebAssembly module; the system's web engine draws the panel; the editor uses the same Rust host on wasmtime | Accepted 2026-12-21 · not built |
-| [148](#dt-148) | The Run's heap for several threads: each thread keeps free blocks of its own and exchanges them in batches with a shared store; the lock is taken once a batch | Accepted 2026-12-23 · built on `feature/thread-heap` |
+| [148](#dt-148) | The Run's heap for several threads: each thread keeps free blocks of its own and exchanges them in batches with a shared store; the lock is taken once a batch | Built 2026-12-23 |
 
 ## The 34 Red decisions
 
@@ -8752,7 +8752,7 @@ and [CEF's branches](https://chromiumembedded.github.io/cef/branches_and_buildin
 **The Run's heap for several threads. Each thread keeps free blocks of its own, by size, and takes and gives them back with no lock. When it has none, or
 too many, it exchanges a whole batch with a store that all share, and only that takes the lock. Written in the module, like today's heap.**
 
-- **Status:** Accepted on 2026-12-23 by the developer ("sí, apruebo la DT-148, empieza por las pruebas"); built the same day on `feature/thread-heap`. It amends [DT-042](#dt-042) and [DT-063](#dt-063) §2, and
+- **Status:** Accepted on 2026-12-23 by the developer ("sí, apruebo la DT-148, empieza por las pruebas"); built the same day. It amends [DT-042](#dt-042) and [DT-063](#dt-063) §2, and
   step 2 of DT-147's amendment (the variant, on its own branch) waits for it.
 - **Why:** the heap has one lock, taken by every block asked for and every block given back. DT-063 put it there when the pool came, and it is right, but eight
   loops that ask at once spend their time in the queue.
