@@ -32,7 +32,9 @@ readonly XVFB_SCREEN=1920x1080x24
 readonly XVFB_SOCKET=/tmp/.X11-unix/X77
 # labview-mcp drives LabVIEW for Linux through this VI, which runs when opened and listens on a local TCP
 # port (labview-mcp's docs/decisions/2026-12-20-linux-labview.md).
-readonly LABVIEW_MCP_DIR="${LABVIEW_MCP_DIR:-$HOME/Proyectos/labview-mcp}"
+# Beside this repository by default: true on every development machine so far (~/Proyectos, and since
+# 2026-12-23 a folder on another disk).
+readonly LABVIEW_MCP_DIR="${LABVIEW_MCP_DIR:-$(cd "$(dirname "$0")/../.." && pwd)/labview-mcp}"
 readonly SERVER_VI="$LABVIEW_MCP_DIR/src/labview_mcp/helper_vis/labview-mcp Server.vi"
 readonly SERVER_VI_PORT="${LABVIEW_MCP_SERVER_VI_PORT:-47125}"
 readonly SERVER_VI_START_SECONDS=120
