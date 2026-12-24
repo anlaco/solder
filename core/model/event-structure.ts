@@ -7,7 +7,7 @@
 // a node of the frame whose `config.items` are the rows it shows.
 
 import { MODS, modsType, operatorFieldType } from "./operator-events.ts";
-import { esEnum, strictRefnum } from "./types.ts";
+import { VARIANT, esEnum, strictRefnum } from "./types.ts";
 import type { PortWithoutDirection } from "./catalog-shapes.ts";
 import type { DiagramNode, EventSource, Frame, Graph, HandledEvent, NodeId } from "./graph-shapes.ts";
 import type { DataType } from "./types.ts";
@@ -222,17 +222,28 @@ export const eventDataPorts = (node: DiagramNode): PortWithoutDirection[] =>
 /** The inputs of an event filter node, one a row; one left unwired does not discard the event (measured). */
 export const eventFilterPorts = (node: DiagramNode): PortWithoutDirection[] => shownItems(node).map((item, row) => ({ name: dataRowPort(row), label: item, type: "boolean", default: 0 }));
 
-/**
- * The one type OldVal and NewVal have in the frame of `node`: its controls', when all hold the same; undefined otherwise,
- * since LabVIEW gives a Variant there, which Solder does not have yet (DT-146).
- */
-export function eventValueType(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined): DataType | undefined {
-  const types = handledEvents(frameOfDataNode(g, node)).map((event) => {
+/** The types of the controls whose events the frame of `node` handles; undefined for one that is gone. */
+function eventSourceTypes(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined): (DataType | undefined)[] {
+  return handledEvents(frameOfDataNode(g, node)).map((event) => {
     const source = eventSourceNode(g, event);
     return source && typeOf(source);
   });
-  const [first] = types;
-  return first !== undefined && types.every((type) => sameType(type, first)) ? first : undefined;
+}
+
+/**
+ * Whether the controls of the frame of `node` hold different types, in whatever: a DBL and an I32, two enums with other items. OldVal
+ * and NewVal are then variants, each event's with the type and the label of its own control (measured, DT-147).
+ */
+export function eventValuesDiffer(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined): boolean {
+  const types = eventSourceTypes(g, node, typeOf);
+  return !types.includes(undefined) && types.some((type) => !sameType(type, types[0]));
+}
+
+/** The one type OldVal and NewVal have in the frame of `node`: its controls', when all hold the same, or a variant; undefined when one is gone. */
+export function eventValueType(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined): DataType | undefined {
+  const [first, ...rest] = eventSourceTypes(g, node, typeOf);
+  if (first === undefined || rest.includes(undefined)) return undefined;
+  return rest.every((type) => sameType(type, first)) ? first : VARIANT;
 }
 
 /** The type of Mods in the frame of `node`: its events' names, when they have the same. */
@@ -242,8 +253,8 @@ export function eventModsType(g: Graph, node: DiagramNode): DataType | undefined
 }
 
 /**
- * The refnum CtlRef gives in the frame of `node`: strict, of its controls' class, when they are all of one; undefined
- * otherwise (LabVIEW's refnum of a class they share is not built). `valueType` is eventValueType's.
+ * The refnum CtlRef gives in the frame of `node`: of its controls' class, when they are all of one, and strict when their values
+ * have one type, `valueType`; undefined otherwise (LabVIEW's refnum of a class they share is not built).
  */
 export function eventReferenceType(g: Graph, node: DiagramNode, valueType: DataType | undefined, classOf: (blockType: string) => string | undefined): DataType | undefined {
   const classes = new Set(handledEvents(frameOfDataNode(g, node)).map((event) => {

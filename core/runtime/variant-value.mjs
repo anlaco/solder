@@ -1,5 +1,6 @@
 // A variant as a panel holds it (DT-147 §4): `{ type, value, attributes }`, its data's type, the data as a panel shows it and
-// its attributes, `[{ name, variant }]` in the order of their names; one that holds nothing has no `type`. In memory it is a
+// its attributes, `[{ name, variant }]` in the order of their names; one that holds nothing has no `type`, and one whose data had
+// a label, its control's, has a `label`. In memory it is a
 // block of bytes (native/solder-library/src/variant_block.rs), which these functions read and write, so a value is taken
 // apart by its type in the diagram: a path or a variant inside an array or a cluster too.
 
@@ -8,7 +9,7 @@ import { EMPTY_VARIANT } from "../model/control-values.ts";
 import { EMPTY_PATH, decodePath, encodePath } from "../model/paths.ts";
 import { bytesToText } from "../model/string-bytes.ts";
 import { PATH, VARIANT, dimensionsOf, esArray, esCluster, inMemory } from "../model/types.ts";
-import { variantTypeBytes, variantTypeOf } from "../model/variant-type.ts";
+import { variantLabelOf, variantTypeBytes, variantTypeOf } from "../model/variant-type.ts";
 import { FlatReader, encodeFlatValue } from "./flat-value-codec.mjs";
 
 const COUNT_BYTES = 4;
@@ -50,14 +51,15 @@ export function decodeVariant(bytes) {
   const attributes = Array.from({ length: reader.value("i32") }, () => ({ name: reader.value("string"), variant: decodeVariant(reader.value("string", true)) }));
   if (!typeBytes.length) return { attributes };
   const type = variantTypeOf(typeBytes);
-  return { type, value: shownValue(type, new FlatReader(data).value(inMemory(type), true)), attributes };
+  const label = variantLabelOf(typeBytes);
+  return { type, ...(label && { label }), value: shownValue(type, new FlatReader(data).value(inMemory(type), true)), attributes };
 }
 
 /** The block of `variant`. */
 export function encodeVariant(variant) {
-  const { type, value, attributes = [] } = variant ?? EMPTY_VARIANT;
+  const { type, label, value, attributes = [] } = variant ?? EMPTY_VARIANT;
   if (type === undefined && !attributes.length) return new Uint8Array();
-  const typeBytes = type === undefined ? new Uint8Array() : variantTypeBytes(type);
+  const typeBytes = type === undefined ? new Uint8Array() : variantTypeBytes(type, label);
   const data = type === undefined ? new Uint8Array() : encodeFlatValue(inMemory(type), heldValue(type, value));
   const count = new Uint8Array(COUNT_BYTES);
   new DataView(count.buffer).setInt32(0, attributes.length, LITTLE_ENDIAN);

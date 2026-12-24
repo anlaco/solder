@@ -9,7 +9,7 @@ use crate::memory::{block_bytes, extend_block, memory_full, new_array, write_blo
 use crate::variant_codec;
 use crate::variant_convert::{data_as, data_as_variant, default_of};
 use crate::variant_equal::are_equal;
-use crate::variant_type::{parse, push_text};
+use crate::variant_type::{parse, push_text, Type};
 use crate::variant_value::Variant;
 
 /// LabVIEW's error codes of the variant functions (measured, labview-captures/reports/2026-12-22-variant-conversions.md).
@@ -84,6 +84,17 @@ pub extern "C" fn variant_equal(one: u32, two: u32) -> i32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn variant_make(type_cell: u32, data: u32, out: u32) {
     unsafe { keep(out, Variant::new(block_bytes(type_cell), block_bytes(data))) };
+}
+
+/// OldVal or NewVal of a case that handles controls of different types: the variant of the flat value in `data`, of the type and
+/// label whose bytes are in `type_cell`, those of the control the event came from. A variant control's is the variant itself (how
+/// LabVIEW gives it is not measured).
+#[unsafe(no_mangle)]
+pub extern "C" fn variant_of_event(type_cell: u32, data: u32, out: u32) {
+    let (type_bytes, flat) = unsafe { (block_bytes(type_cell), block_bytes(data)) };
+    let variant = Variant::new(type_bytes, flat);
+    let is_variant = parse(type_bytes) == Some(Type::Variant);
+    unsafe { keep(out, if is_variant { data_as_variant(&variant).unwrap_or_default() } else { variant }) };
 }
 
 /// Variant To Data: the flat form of what `variant` holds as the type of `type_cell` into `out`, the type's default with

@@ -45,10 +45,11 @@ mod record {
     pub const NEW: u32 = 24;
     /// The case Timeout runs, which the compiler writes; -1 when none handles it.
     pub const TIMEOUT_CASE: u32 = 28;
+    pub const VALUE_TYPE: u32 = 32;
 }
 
 /// A row of the table of handlers: `EVENT_HANDLER` of core/compiler/event-layout.ts. The table's first word is its count.
-const HANDLER_WORDS: usize = 5;
+const HANDLER_WORDS: usize = 6;
 
 fn word(address: u32) -> u32 {
     unsafe { *(address as usize as *const u32) }
@@ -60,7 +61,7 @@ fn set_word(address: u32, value: u32) {
 /// The handlers of the table at `address`.
 fn handlers(address: u32) -> impl Iterator<Item = Handler> {
     let rows = unsafe { core::slice::from_raw_parts((address as usize + 4) as *const u32, word(address) as usize * HANDLER_WORDS) };
-    rows.chunks_exact(HANDLER_WORDS).map(|row| Handler { structure: row[0], case: row[1], locks: row[2] != 0, limit: row[3], reference: row[4] })
+    rows.chunks_exact(HANDLER_WORDS).map(|row| Handler { structure: row[0], case: row[1], locks: row[2] != 0, limit: row[3], reference: row[4], value_type: row[5] })
 }
 
 /// The events of one Run: the memory is kept from one Run to the next, and with it the last one's, let go here, since
@@ -100,7 +101,7 @@ fn locked<T>(operation: impl FnOnce(&mut EventTable) -> T) -> T {
 }
 
 fn put_event(at: u32, event: &QueuedEvent) {
-    for (field, value) in [(record::CASE, event.handler.case), (record::KIND, event.data.kind), (record::SOURCE, event.data.source), (record::TIME, event.data.time), (record::REFERENCE, event.handler.reference)] {
+    for (field, value) in [(record::CASE, event.handler.case), (record::KIND, event.data.kind), (record::SOURCE, event.data.source), (record::TIME, event.data.time), (record::REFERENCE, event.handler.reference), (record::VALUE_TYPE, event.handler.value_type)] {
         set_word(at + field, value);
     }
     unsafe {

@@ -8837,7 +8837,8 @@ Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
 - **In the file, the event data node is a node of its case** (`event-data-node`, its rows in `config.items`), and not a `data` key of the frame as §8
   said: it holds the same, and its wires, its place and its comments are saved as any node's.
 - **Type is an enumeration with LabVIEW's names and order** (measured, U32 there); Solder's enums are U16. Source and Time are U32.
-- **Not built:** OldVal and NewVal of a case that handles controls of different types (a Variant in LabVIEW), CtlRef of controls of different classes, a
+- **OldVal and NewVal of a case that handles controls of different types** are variants since 2026-12-24 ([DT-147](#dt-147)).
+- **Not built:** CtlRef of controls of different classes, a
   structure in a subOVI beyond its Timeout (nobody operates a subOVI's panel, and its Value (Signaling) is not built).
 - **Found on the way:** Value (Signaling) of a node with other properties too reads the old value and writes the new one in two steps, so a local
   variable that writes between them is not seen in OldVal. A node of Value rows alone, and the operator, exchange them in one.
@@ -8906,7 +8907,6 @@ Measured in `labview-captures/reports/2026-12-22-event-structure-panel-close.md`
 | Filter events (Panel Close?, Key Down?) | the operation is held in the module, not applied; the frame ends with its verdict (Discard?, or changed fields), and only then the module applies it or tells the viewer to go on. The machinery is the lock's, for one operation |
 | Dynamic registration (stage B) | the table of who handles what, written by the compiler, gains rows while running, under the same lock; a registration refnum is a queue of these |
 | User events (stage B) | an append with no operation behind it; they need no viewer |
-| Variant | OldVal and NewVal of a case that handles controls of different types. Until it exists those two rows are greyed there, with their reason; the values are already stored flat with their type |
 
 ### Contrasted with
 
@@ -9120,6 +9120,15 @@ variants still turns them into bytes and back, and takes no longer than before.
 **Found, not the variant's:** a loop with two nodes or more whose error out is not wired takes 40 to 50 µs a turn, against about 1 with the errors wired or automatic error
 handling off: as any of them may stop to ask, the body becomes clumps of its own that are started at every turn.
 
+#### Labels, and events of controls of different types (2026-12-24)
+
+- **The label goes before the type's bytes** (`variant-type.ts`), so whoever reads the type passes over it: a conversion and Equal? do not see it (measured). A panel gets it
+  as `label`. It is the control's, when the control is wired straight into To Variant or into a terminal that takes a variant.
+- **A case that handles controls of different types** gives OldVal and NewVal as variants; an I32 beside a DBL is enough, or two enums with other items (measured). The
+  event stays as it was, flat bytes of its control's own type. What is new is a word in the table of who handles it: the cell of the type and
+  the label of that control, for the cases that need it. So one event is plain in one case and a variant in another.
+- **Unverified:** a variant control among them (here OldVal and NewVal are its own variants, not variants of variants); the label of an attribute's value.
+
 #### What it costs
 
 - **A forgotten release is a leak and a forgotten retain reads freed memory**, in programs that run for months. This is the price of the design, more than the
@@ -9150,9 +9159,8 @@ WAMR; the times inside a compiled diagram; whether LabVIEW's own is a red-black 
 | Less?, Greater? and the other two that order | LabVIEW runs them and its rule is not derived (§6): the node says it is not measured |
 | Equal? of two arrays of variants | LabVIEW gives an array of Booleans, element by element; no comparison takes arrays yet (M5) |
 | Insert Into Array, Replace Array Subset | not compiled for any element that is not a scalar (M6) |
-| OldVal and NewVal of controls of different types | greyed (DT-146) |
 | Get's outputs with `name` wired | the ports still read `names` and `values`; LabVIEW's read `found` and `value`. For the editor |
-| Labels | a variant does not keep its data's label, which the events and Get Type Information give |
+| Labels | kept from a control wired straight into a variant and in OldVal and NewVal. How LabVIEW carries one through a tunnel or a function is not measured: there it is lost. A constant's own label is not kept |
 | The editor | no palette cells, no drawing of the control, the indicator and the constant, no wire of its own |
 | Data Type Parsing; Flattened String To Variant and back | not begun |
 | A time stamp in a variant | waits for the type (DT-097) |
@@ -9168,6 +9176,7 @@ WAMR; the times inside a compiled diagram; whether LabVIEW's own is a red-black 
 | The order of the wires does not change the type | a Case tunnel and Build Array, number first and variant first | `variants.test.mjs` |
 | A variant is what a plain ordered map says after any changes, and none is left over | 60 000 random operations, 100 000 nested ones, 8 threads | `variant_value_tests.rs` |
 | Equal? and Not Equal? answer as LabVIEW, and Select takes a variant with any type | the 35 rows measured or that follow from them, in both orders; the wires that break | `variant-comparison.test.mjs` |
+| OldVal and NewVal of controls of different types are variants with each control's type and label | the pairs measured, in both orders, on one thread and on a pool | `variant-events.test.mjs` |
 | Every place that keeps a variant counts it once, and lets go of the one it had | the blocks in use after few turns and after many, in 16 structures, on a pool and from Run to Run | `variant-ownership.test.mjs` |
 | Diagrams of variants give what copying them whole would | random diagrams against an evaluator, and the blocks in use after each Run | `variant-diagrams.test.mjs` |
 | A wire carries a value | three turns of a loop, indexed and through a shift register | `variants.test.mjs` |

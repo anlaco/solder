@@ -4,7 +4,8 @@
 //
 // A type is a tag byte and what the tag needs: an enum its items, an array its dimensions and its element, a cluster the
 // name and the type of each element, any other type (a refnum, a VISA resource name) its JSON and how it is laid out in
-// memory. Counts and lengths are little-endian U32s; a text is its length and its UTF-8.
+// memory. Before it all goes the label of the data, when it has one: a tag, the label and the type. Counts and lengths are
+// little-endian U32s; a text is its length and its UTF-8.
 
 import { NUMERICOS, PATH, VARIANT, dimensionsOf, esArray, esCluster, esEnum, inMemory } from "./types.ts";
 import type { ClusterField, DataType, ElementType, NumericType } from "./types.ts";
@@ -12,15 +13,19 @@ import type { ClusterField, DataType, ElementType, NumericType } from "./types.t
 /** The numeric types' tags are their places in NUMERICOS, from 1. */
 const NUMERIC_TYPES = Object.keys(NUMERICOS) as NumericType[];
 const FIRST_NUMERIC_TAG = 1;
-const TAG = { boolean: 0x10, string: 0x11, path: 0x12, variant: 0x13, enum: 0x20, array: 0x21, cluster: 0x22, other: 0x2f };
+const TAG = { boolean: 0x10, string: 0x11, path: 0x12, variant: 0x13, enum: 0x20, array: 0x21, cluster: 0x22, other: 0x2f, labelled: 0x30 };
 const SIMPLE_TAGS = new Map<DataType, number>([["boolean", TAG.boolean], ["string", TAG.string], [PATH, TAG.path], [VARIANT, TAG.variant], ...NUMERIC_TYPES.map((type, index): [DataType, number] => [type, FIRST_NUMERIC_TAG + index])]);
 const SIMPLE_TYPES = new Map([...SIMPLE_TAGS].map(([type, tag]) => [tag, type]));
 
 const COUNT_BYTES = 4;
 
-/** The bytes that say `type`. */
-export function variantTypeBytes(type: DataType): Uint8Array {
+/** The bytes that say `type`, of data with the label `label` (a control's, measured), none for "". */
+export function variantTypeBytes(type: DataType, label = ""): Uint8Array {
   const bytes: number[] = [];
+  if (label !== "") {
+    bytes.push(TAG.labelled);
+    writeText(label, bytes);
+  }
   writeType(type, bytes);
   return Uint8Array.from(bytes);
 }
@@ -62,7 +67,18 @@ function writeText(text: string, bytes: number[]): void {
 
 /** The type that `bytes`, written by variantTypeBytes, say; throws for bytes that say none. */
 export function variantTypeOf(bytes: Uint8Array): DataType {
-  return readType({ bytes, at: 0 });
+  const reader = { bytes, at: 0 };
+  readLabel(reader);
+  return readType(reader);
+}
+
+/** The label of the data whose type `bytes` say; "" for none. */
+export const variantLabelOf = (bytes: Uint8Array): string => readLabel({ bytes, at: 0 });
+
+function readLabel(reader: TypeReader): string {
+  if (reader.bytes[reader.at] !== TAG.labelled) return "";
+  reader.at++;
+  return readText(reader);
 }
 
 interface TypeReader {

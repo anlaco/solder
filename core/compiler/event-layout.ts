@@ -13,8 +13,9 @@ export const EVENT_RECORD = {
   old: 20, // the cell of OldVal's flat bytes
   new: 24,
   timeoutCase: 28, // written by the compiler: the case that handles Timeout, or NO_CASE
+  valueType: 32, // the cell of the type's bytes of OldVal and NewVal, for a case that gives them as variants; 0 for none
 };
-export const EVENT_RECORD_BYTES = 32;
+export const EVENT_RECORD_BYTES = 36;
 /** What the record's case holds when the time ran out and no case handles Timeout. */
 export const NO_CASE = -1;
 
@@ -27,17 +28,19 @@ export interface EventHandler {
   limit: number;
   /** The refnum CtlRef gives, 0 for none. */
   reference: number;
+  /** The cell of the bytes of the value's type and label (variant-type.ts), when the case gives it as a variant; 0 for none. */
+  valueType: number;
 }
 
 const WORD_BYTES = 4;
-const HANDLER_WORDS = 5;
+const HANDLER_WORDS = 6;
 
 /** The bytes of a table of `count` handlers: how many there are, then each. */
 export const handlerTableBytes = (count: number): number => WORD_BYTES * (1 + HANDLER_WORDS * count);
 
 /** The table of `handlers` at `address`, as the module's static data. */
 export function handlerTableData(address: number, handlers: EventHandler[]): DataSegment {
-  const words = [handlers.length, ...handlers.flatMap((handler) => [handler.structure, handler.case, handler.locks ? 1 : 0, handler.limit, handler.reference])];
+  const words = [handlers.length, ...handlers.flatMap((handler) => [handler.structure, handler.case, handler.locks ? 1 : 0, handler.limit, handler.reference, handler.valueType])];
   const view = new DataView(new ArrayBuffer(words.length * WORD_BYTES));
   words.forEach((word, index) => view.setInt32(index * WORD_BYTES, word, true));
   return { desde: address, bytes: new Uint8Array(view.buffer) };

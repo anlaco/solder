@@ -16,16 +16,16 @@ import type { Instruction } from "../wasm-encoder.ts";
 /** What making a variant needs of the function it is made in. */
 type Places = Pick<NodeEmission, "celda" | "cadena" | "temporal">;
 
-/** The variant of the value of the diagram's type `type` that `value` leaves on the stack: leaves its cell. */
-export function variantOf(type: DataType, value: Instruction[], { celda, cadena, temporal }: Places): Instruction[] {
+/** The variant of the value of the diagram's type `type`, with the label `label`, that `value` leaves on the stack: leaves its cell. */
+export function variantOf(type: DataType, label: string, value: Instruction[], { celda, cadena, temporal }: Places): Instruction[] {
   if (!isFlattenable(inMemory(type))) throw new Error("A variant of a value of this type is not compiled yet.");
   const [data, variant] = [celda(), celda()];
-  return [...flattenInto(inMemory(type), value, data, temporal), i32Const(cadena(variantTypeBytes(type))), i32Const(data), i32Const(variant), callRuntimeLibrary("variant_make"), i32Const(variant)];
+  return [...flattenInto(inMemory(type), value, data, temporal), i32Const(cadena(variantTypeBytes(type, label))), i32Const(data), i32Const(variant), callRuntimeLibrary("variant_make"), i32Const(variant)];
 }
 
-/** The coercion dot of a value of type `from` that `read` leaves, wired into a terminal of type `to`; null when it is not a variant's. */
-export function variantCoercion(from: DataType | undefined, to: DataType | undefined, read: Instruction[], places: Places): Instruction[] | null {
-  return to === VARIANT && from !== undefined && from !== VARIANT ? variantOf(from, read, places) : null;
+/** The coercion dot of a value of type `from` and label `label` that `read` leaves, wired into a terminal of type `to`; null when it is not a variant's. */
+export function variantCoercion(from: DataType | undefined, label: string, to: DataType | undefined, read: Instruction[], places: Places): Instruction[] | null {
+  return to === VARIANT && from !== undefined && from !== VARIANT ? variantOf(from, label, read, places) : null;
 }
 
 /** Leaves the value of the diagram's type `type` whose flat form is in the cell `flat`. */
@@ -53,7 +53,7 @@ const variantBooleanError = (node: NodeEmission) => ({ out: node.celda(), said: 
 function setAttribute(node: NodeEmission): Instruction[] {
   const { out, said, errorOut } = variantBooleanError(node);
   const type = node.logicalTIn(2);
-  const value = type === VARIANT ? node.entrada(2) : variantOf(type, node.entrada(2), node);
+  const value = type === VARIANT ? node.entrada(2) : variantOf(type, node.labelOf(2), node.entrada(2), node);
   return [
     ...node.entrada(0), ...node.entrada(1), ...value, i32Const(out), ...node.entrada(3), i32Const(errorOut), i32Const(node.chainIndex),
     callRuntimeLibrary("variant_set_attribute"), ins("local.set", said), i32Const(out), ins("local.get", said), i32Const(errorOut),
@@ -107,7 +107,7 @@ function everyAttribute(node: NodeEmission, variant: number, errorOut: number): 
 }
 
 export const VARIANT_EMITTERS: Readonly<Record<string, NodeEmitter>> = Object.freeze({
-  "to-variant": (node) => variantOf(node.logicalTIn(0), node.entrada(0), node),
+  "to-variant": (node) => variantOf(node.logicalTIn(0), node.labelOf(0), node.entrada(0), node),
   "variant-to-data": variantToData,
   "set-variant-attribute": setAttribute,
   "get-variant-attribute": getAttribute,

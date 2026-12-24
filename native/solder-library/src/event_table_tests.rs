@@ -20,7 +20,7 @@ impl EventWaits for Recorder {
     }
 }
 
-const PLAIN: Handler = Handler { structure: 0, case: 1, locks: false, limit: 0, reference: 0 };
+const PLAIN: Handler = Handler { structure: 0, case: 1, locks: false, limit: 0, reference: 0, value_type: 0 };
 
 fn change(new: u8) -> EventData {
     EventData { kind: VALUE_CHANGE, source: 0, time: 0, old: vec![], new: vec![new], filter: false }

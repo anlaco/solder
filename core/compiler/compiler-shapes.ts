@@ -55,6 +55,8 @@ export interface NodeEmission {
   /** Leaves input i on the stack, converted to its terminal's type, or its default when it is unwired. */
   entrada(i: number): Instruction[];
   cableada(i: number): boolean;
+  /** The label of the data that comes to input i: its control's, when it is wired straight from one; "" otherwise. */
+  labelOf(i: number): string;
   temporal: Temporal;
   /** A new cell (I32) of the data space. */
   celda(): number;

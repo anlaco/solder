@@ -142,7 +142,8 @@ test("Select gives a variant when either of its values is one, and turns the oth
     const module = compilar(ovi.g, CAT);
     assert.equal(module.errores, undefined, JSON.stringify(module.errores));
     const values = { variant: seven, other: text("other"), number: half };
-    const expected = { ...values, number: dbl(half) };
+    // A value that is turned into a variant takes the label of its control with it (measured).
+    const expected = { ...values, number: { ...dbl(half), label: "control_1" } };
     for (const [s, chosen] of [[true, whenTrue], [false, whenFalse]]) {
       const shown = await ejecutar(module, { ...Object.fromEntries(Object.entries(values).map(([name, value]) => [ovi.id[name], value])), [ovi.id.s]: s });
       assert.deepEqual(shown[ovi.id.shown], expected[chosen], `${whenTrue} or ${whenFalse}, ${s}`);

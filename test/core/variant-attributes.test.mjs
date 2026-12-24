@@ -30,12 +30,15 @@ const compiledOf = (steps) => {
   return { ovi, compiled: compilar(ovi.g, CAT) };
 };
 
+/** A panel's value with the labels that variants keep of the controls their data came from taken off (variant-events.test.mjs looks at them). */
+const withoutLabels = (value) => JSON.parse(JSON.stringify(value, (key, held) => (key === "label" && typeof held === "string" ? undefined : held)));
+
 /** Runs the OVI that `steps` build with `values` and gives its indicators by name. */
 async function run(steps, values, options = {}) {
   const { ovi, compiled } = compiledOf(steps);
   assert.equal(compiled.errores, undefined, JSON.stringify(compiled.errores));
   const shown = await ejecutar(compiled, Object.fromEntries(Object.entries(values).map(([name, value]) => [ovi.id[name], value])), options);
-  return Object.fromEntries(Object.entries(ovi.id).filter(([, id]) => id in shown).map(([name, id]) => [name, shown[id]]));
+  return Object.fromEntries(Object.entries(ovi.id).filter(([, id]) => id in shown).map(([name, id]) => [name, withoutLabels(shown[id])]));
 }
 
 const BLOCK_OF = { string: "str", variant: "variant", boolean: "bool" };

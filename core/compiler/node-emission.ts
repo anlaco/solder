@@ -2,7 +2,7 @@
 // Part of compileOVI (compile-ovi.ts): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
-import { FILE_FUNCTIONS, PANEL_CONTROLS, VISA_FUNCTIONS, daqTaskCoercion, escalar } from "./node-kinds.ts";
+import { FILE_FUNCTIONS, PANEL_CONTROLS, VISA_FUNCTIONS, daqTaskCoercion, escalar, labelTextOf } from "./node-kinds.ts";
 import { callMemory } from "./runtime-functions.ts";
 import { dimensionSize, elementCount, isByReference, reserveArray } from "./memory-ops.ts";
 import { ERROR_FIELDS, constantOf } from "./constants.ts";
@@ -38,6 +38,7 @@ export interface NodeContext {
   nuevoLocal: Temporal;
   entrada(i: number): Instruction[];
   cableada(i: number): boolean;
+  labelOf(i: number): string;
   nombre: string | undefined;
 }
 
@@ -94,7 +95,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
       const into = tIn(i);
       if (esArray(t) && esArray(into) && JSON.stringify(t.array) !== JSON.stringify(into.array)) return convertirArray(t, into, leer);
       const from = logicalTypes.salidas.get(`${c.de.nodo}.${c.de.puerto}`);
-      return variantCoercion(from, logicalTIn(i), leer, { celda: nuevaCelda, cadena, temporal: nuevoLocal }) ?? daqTaskCoercion(from, logicalTIn(i), leer) ?? [...leer, ...coercion(t, tIn(i))];
+      return variantCoercion(from, labelAt(id, entradas[i].name), logicalTIn(i), leer, { celda: nuevaCelda, cadena, temporal: nuevoLocal }) ?? daqTaskCoercion(from, logicalTIn(i), leer) ?? [...leer, ...coercion(t, tIn(i))];
     };
     /** Copia el array que deja `origen` a una celda nueva, convirtiendo cada arrayElement de `desde.array` a `hacia.array`. */
     const convertirArray = (desde: ArrayType, hacia: ArrayType, origen: Instruction[]): Instruction[] => {
@@ -119,7 +120,16 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
       ];
     };
     const cableada = (i: number) => llegaA.has(`${id}.${entradas[i].name}`);
-    return { n, entradas, salidas, tIn, tOut, logicalTIn, logicalTOut, nuevoLocal, entrada, cableada, nombre: n.label?.text ?? n.name };
+    return { n, entradas, salidas, tIn, tOut, logicalTIn, logicalTOut, nuevoLocal, entrada, cableada, labelOf: (i: number) => labelAt(id, entradas[i].name), nombre: n.label?.text ?? n.name };
+  }
+
+  /**
+   * The label of the data that a terminal takes: its control's, when it is wired straight from one. How a label goes on through
+   * a tunnel or a function is not measured, and there it has none (DT-147).
+   */
+  function labelAt(id: NodeId, terminal: string): string {
+    const source = llegaA.get(`${id}.${terminal}`)?.de.nodo;
+    return source !== undefined && PANEL_CONTROLS.includes(nodeOf(source).tipo) ? labelTextOf(nodeOf(source)) : "";
   }
 
   /**
@@ -180,8 +190,8 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
   }
 
   /** The emitting context a node emitter is given (compiler-shapes.ts NodeEmission). */
-  function emissionOf({ n, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, nuevoLocal }: NodeContext): NodeEmission {
-    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, linkPanelObject, panelValue, registerControlReference };
+  function emissionOf({ n, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, nuevoLocal }: NodeContext): NodeEmission {
+    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, linkPanelObject, panelValue, registerControlReference };
   }
 
   /** The emitter of node `n`: its own part's for a subOVI call, a Feedback Node, a variable or a subOVI's control; else the table's. */

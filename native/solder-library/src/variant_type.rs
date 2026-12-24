@@ -94,9 +94,18 @@ pub fn push_count(count: usize, into: &mut Vec<u8>) {
     into.extend_from_slice(&(count as u32).to_le_bytes());
 }
 
-/// The type that `bytes` say; `None` for bytes that say none.
+/// Before a type, the label of the data it is of: the tag, the label and then the type.
+const LABELLED: u8 = 0x30;
+
+/// The type that `bytes` say, whatever the label of its data: neither a conversion nor Equal? looks at it (measured); `None` for
+/// bytes that say none.
 pub fn parse(bytes: &[u8]) -> Option<Type<'_>> {
-    read(&mut Reader::new(bytes))
+    let mut reader = Reader::new(bytes);
+    if bytes.first() == Some(&LABELLED) {
+        reader.take(1)?;
+        reader.text()?;
+    }
+    read(&mut reader)
 }
 
 fn read<'a>(reader: &mut Reader<'a>) -> Option<Type<'a>> {

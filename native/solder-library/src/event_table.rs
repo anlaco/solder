@@ -17,6 +17,8 @@ pub struct Handler {
     pub limit: u32,
     /// The refnum CtlRef gives, 0 for none.
     pub reference: u32,
+    /// The cell of the bytes of the value's type, for a case that gives OldVal and NewVal as variants; 0 for none.
+    pub value_type: u32,
 }
 
 /// What an event carries, whoever handles it.

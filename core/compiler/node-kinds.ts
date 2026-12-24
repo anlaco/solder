@@ -6,6 +6,7 @@ import { VARIANT, dimensionsOf, esArray, esCluster, esNumerico } from "../model/
 import { ins } from "./instructions.ts";
 import { MAX_COMPILED_DIMENSIONS } from "./memory-ops.ts";
 import { clusterLayout } from "./wasm-types.ts";
+import type { DiagramNode } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { Instruction } from "./wasm-encoder.ts";
 
@@ -31,6 +32,9 @@ export const RESOURCE_NAME_PANEL_OBJECTS = new Set(["visa-control", "visa-indica
  */
 export const escalar = (t: DataType | undefined): boolean =>
   t === "boolean" || t === "string" || t === VARIANT || esNumerico(t) || (esCluster(t) && t.cluster.every((f) => escalar(f.type))) || (esArray(t) && dimensionsOf(t) <= MAX_COMPILED_DIMENSIONS && escalar(t.array));
+
+/** The text of the label of a panel object, which a variant of its value keeps (DT-147): its name, unless its label says another. */
+export const labelTextOf = (object: DiagramNode): string => object.label?.text ?? object.name ?? "";
 
 /** Where a task's name lies in its memory (DT-087 §7). */
 export function daqTaskNameOffset(): number {
