@@ -10,7 +10,7 @@ When the developer says "keep going":
 
 1. Read this document: §2 (where we are) and §3b (what is next). **Since 2026-11-23 the order is DT-105's, at the
    top of §3b ("The order by importance for programming"): continue with its first step not done.** **From 2026-12-19 [DT-136](05-decisions.md#dt-136) sets the next
-   steps ahead of it: "The next steps (DT-136)" at the top of §3b.** A fault reported
+   steps ahead of it.** **From 2026-12-24 the work is back on DT-105's phase 1: continue at "START HERE" at the top of §3b.** A fault reported
    in an issue goes before that step. What follows in this item is the history of the order before DT-105.
    The execution scheduler
    at the end of the road in §3b (DT-061, DT-063) is done and merged into `main`
@@ -162,6 +162,16 @@ breaks its wire or its Case, and the file opens. The same day, found on the way 
 type (`core/compiler/case-number-frames.ts`; before, in 32 bits with a sign), and Add Case After a frame `0..` no longer hangs the editor
 (`test/editor/case-wide-frames.test.mjs`). Not done: a label the type does not hold is not drawn quoted and red, and `1.5` typed in one is
 ignored where LabVIEW keeps it and breaks the VI; changing the selector's representation does not convert the labels. Next: the 72 h run read and repeated.*
+
+*2026-12-24, later: **0.19.1-beta published** (tag on `06e8b83b`), issues #2 to #8 and #12 to #14 closed; open: #10, #17, #18 (its key changes the file format: a
+decision first) and #19. The AppImage tried by hand (reports/2026-12-24-package-0.19.1-editor.md); the `.deb` and the Windows installer not. **Left, for the next version:***
+
+1. *The Run arrow stays whole with an error only the compiler finds (a Case's empty frame, a value in two frames): `editor-window.mjs` asks `Gr.ejecutable` and the
+   hierarchy, not the compiler. Compiling at every edit may be slow: measure, and decide where those checks live, before touching it.*
+2. *Those errors name the Case by its internal name ("case-structure_1").*
+3. *Burst Bench and Settings Bench are marked modified after a Run with no edit; whether 0.19.0 did it too is not known.*
+4. *In the Project Explorer at its default size, File ▸ Exit was out of reach under Xvfb, with no window manager; the wheel was said to scroll that menu since 0.14.*
+5. *Not measured in LabVIEW: Add Case After a frame `0..`; a frame with no value in a numeric or enum Case; whether a built application's window closes at its Stop.*
 
 *2026-12-11: issue #5 fixed before the next step, as DT-105 orders: the reader refuses a repeated name with a
 message that names it (flat namespace over nodes, structures, tunnels, shift registers and panel items;
@@ -325,8 +335,21 @@ goes out in several MINOR releases; a milestone is tried by hand before its rele
 of the editor's tools that weigh most when programming (Create SubOVI from Selection, Clean Up Diagram, Quick Drop,
 Find and Replace).
 
-**The next steps ([DT-136](05-decisions.md#dt-136), decided by the developer on 2026-12-19, amended on 2026-12-21),
-before the rest of this order:**
+**START HERE. Back to phase 1, in its order and with nothing in between (decided by the developer on 2026-12-24, [DT-136](05-decisions.md#dt-136)'s
+amendment of that day).** Phase 1 had stood still since 2026-12-03, just before the stacked shift registers: DT-136's steps 1 to 5 are done (the Event
+Structure's stage A and the basic variant included), but its promise that phase 1 would go in with each release was not kept. Only a fault reported in an issue
+goes before the next step here (open: #17 and #18; #18 changes the file format and needs a decision first). Next, each measured in LabVIEW before it is written:
+
+- [ ] **0.20.0:** stacked shift registers; Diagram Disable and Conditional Disable; Mathematics ▸ Elementary (trigonometric, exponential and logarithmic,
+  hyperbolic): on 2026-12-24 Solder had none of them, not even Sine. With it, the retouches of "Left, for the next version" in §2 (the Run arrow first).
+- [ ] **0.21.0:** the Formula Node, a language of its own.
+- [ ] **Then, in the order of phase 1 below:** the special functions; Array (17 of 34 on that day); String (35 of 66); Comparison (21 of 29); the time stamp and
+  Timing (4 of 15); errors (General Error Handler, Find First Error, Error Ring); Core 1 lesson by lesson, which closes the phase. After it, what is left of phase 2.
+- **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10, read on 2026-12-25 and run again with an application built by 0.19.1.
+- **After phase 1, not before:** the editor on the Rust host, the debugger's imports in Rust, the loop with unwired error outs (step 8 below), the look of an
+  application's window, an application built for another system.
+
+**The steps of DT-136 (decided by the developer on 2026-12-19, amended on 2026-12-21), done up to the fifth; what is left of them waits, as said above:**
 
 1. **The dialog shown behind the Block Diagram**, released in 0.17.0-beta (phase 0's step 3b, "(d)"): measure which
    window LabVIEW brings forward, fix it with a test, release 0.17.1-beta.
@@ -851,7 +874,7 @@ one that may come from the architecture is diagnosed first, since later work bui
    host in Rust and step 4, the bridged imports answered in Rust, wait; with them step 5, since 1b needs every import
    answered in Rust. Work goes on with the first item not done in DT-105's order: phase 1, step 1, **stacked shift
    registers**.* *Amended the same day by [DT-136](05-decisions.md#dt-136): these steps come back right after DT-135's
-   step 4.3, before the Event Structure and 1b; see "The next steps (DT-136)" at the top of §3b.*
+   step 4.3, before the Event Structure and 1b; see "The steps of DT-136" at the top of §3b.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;

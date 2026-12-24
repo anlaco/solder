@@ -8000,6 +8000,14 @@ in parallel.
 | The order is followed | The plan's §3b marks each step done in this order | Not checkable by a test; read at each step |
 | A built application answers every import its OVIs use without JavaScript | 1b's tests: a built OVI with files, a Property Node, an error dialog and a library call, run by the Runtime | **Unverified** (not built) |
 
+### Amendment of 2026-12-24: back to phase 1
+
+Decided by the developer ("ya habia un plan que llevamos tiempo saltandonoslo a la torera"; then "sí, apúntalo en el plan"). Steps 1 to 5 are done, but for the 72
+hours of [DT-145](#dt-145)'s step 10, the Event Structure's stage B and the editor on the Rust host. **Point 6 was not kept: nothing of phase 1 went in after
+2026-12-03.** So phase 1 of [DT-105](#dt-105) goes on now, in its order, with nothing in between but a fault reported in an issue. What is left of this decision
+(the editor on the Rust host, the debugger's imports in Rust, the slow loop with unwired error outs, the look of an application's window, building for another
+system) comes after phase 1. The releases it is split into are in the plan, at the top of §3b.
+
 ## DT-137
 
 **A Run's error dialogs (the automatic one and Simple Error Handler's) are windows of their own, opened by the main
