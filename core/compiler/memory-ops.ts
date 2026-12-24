@@ -123,7 +123,7 @@ export function reserveArrayAt(t: ArrayType, cell: Instruction[], sizes: number[
   if (dimensionsOf(t) === 1) return allocate([g(sizes[0])]);
   const [block, data] = [temporal("i32"), temporal("i32")];
   return [
-    ...allocate([g(sizes[0]), g(sizes[1]), ins("i32.mul")]), ins("local.tee", data),
+    ...allocate([g(sizes[0]), g(sizes[1]), callMemory("count_of_sizes")]), ins("local.tee", data),
     ins("i32.const", ARRAY_HEADER_BYTES), ins("i32.sub"), ins("local.tee", block), g(sizes[0]), ins("i32.store"),
     g(block), g(sizes[1]), ins("i32.store", SECOND_SIZE_OFFSET),
     g(data),

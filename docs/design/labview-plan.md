@@ -156,6 +156,10 @@ When the developer says "keep going":
 unique functions, about 198 in Solder. DT-105 orders the work by importance for programming, in seven phases (§3b).
 Next: phase 0, type definitions' stage (a3).*
 
+*2026-12-24: issues #2, #4, #6, #8 and #13 fixed before the next step, as DT-105 orders (`test/core/hand-written-files.test.mjs`, `heap.test.mjs`; each
+shown to fail without its fix); #7 was already right since DT-122 (9007199254740993 in an I64 and the largest U64 run exactly). A fault of a hand-written file
+breaks its wire or its Case, and the file opens. Unverified in LabVIEW: a Case value inside another frame's range. Next: the 72 h run read and repeated.*
+
 *2026-12-11: issue #5 fixed before the next step, as DT-105 orders: the reader refuses a repeated name with a
 message that names it (flat namespace over nodes, structures, tunnels, shift registers and panel items;
 `test/core/reader-names.test.mjs`), and `cli/solder.mjs` prints each compiler error with its wire's two ends or

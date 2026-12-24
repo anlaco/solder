@@ -49,7 +49,7 @@ export function buildArray2d(node: NodeEmission): Instruction[] {
     if (input.is2d) code.push(...dimensionSize(input.handle, 0, node.temporal), ins("local.set", input.rows), ...dimensionSize(input.handle, 1, node.temporal), ins("local.set", input.columns));
     else code.push(ins("i32.const", 1), ins("local.set", input.rows), g(input.handle), callMemory("longitud"), ins("local.set", input.columns));
     code.push(
-      g(rows), g(input.rows), ins("i32.add"), ins("local.set", rows),
+      g(rows), g(input.rows), callMemory("add_counts"), ins("local.set", rows),
       g(input.columns), g(columns), g(input.columns), g(columns), ins("i32.gt_s"), ins("select"), ins("local.set", columns),
     );
   });

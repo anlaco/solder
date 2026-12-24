@@ -7,6 +7,7 @@ import { callRuntimeLibrary } from "./runtime-functions.ts";
 import { ERROR_FIELDS, constantOf } from "./constants.ts";
 import { esCluster, esEnum, esError } from "../model/types.ts";
 import { ins } from "./instructions.ts";
+import { repeatedValues } from "./case-frame-values.ts";
 import { coercion, valueTypeOf, wasmTypeOf } from "./wasm-types.ts";
 import { framesOf } from "./sequences.ts";
 import type { Frame, FrameRange, FrameValue, NodeId } from "../model/graph-shapes.ts";
@@ -44,9 +45,9 @@ function reportStaleEnumItems(t: EnumType, frames: Frame[], errores: CompileErro
   }
 }
 
-/** Whether a frame value of a numeric or Boolean selector is of its kind: a number, a Boolean, or a range of integers. */
+/** Whether a frame value of a numeric or Boolean selector is of its kind: an integer (not 1.5, issue #6), a Boolean, or a range of integers. */
 const isWrongKind = (value: FrameValue): boolean =>
-  typeof value === "number" || typeof value === "boolean"
+  isInteger(value) || typeof value === "boolean"
     ? false
     : value && typeof value === "object"
       ? [asRange(value)?.min, asRange(value)?.max].some((bound) => bound !== undefined && !Number.isInteger(bound))
@@ -64,11 +65,11 @@ function reportWrongKindValues(frames: Frame[], errores: CompileError[], sid: No
 }
 
 /**
- * The i32 a numeric or Boolean selector compares a frame value with, rounded as the selector is; null when the value
+ * The i32 a numeric or Boolean selector compares a frame value with; null when the value
  * is of another kind, which contributes no comparison (its error is reported above) instead of a NaN that would die
  * in the encoder (issue #12).
  */
-const i32OfValue = (value: FrameValue): number | null => (value === true ? 1 : value === false ? 0 : typeof value === "number" ? Math.round(value) : null);
+const i32OfValue = (value: FrameValue): number | null => (value === true ? 1 : value === false ? 0 : isInteger(value) ? value : null);
 
 /**
  * The comparisons a range `{ min, max }` leaves on the stack for the selector in local `sel`, in order; a bound that
@@ -148,14 +149,7 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
     // Lo que rompe la flecha de Run en LabVIEW: un selector numérico sin Default,
     // uno booleano sin sus dos marcos, o un valor en dos marcos.
     const nombre = s.label?.text ?? s.name;
-    const vistos = new Set<string>();
-    for (const m of marcos) {
-      for (const v of m.valores ?? []) {
-        const clave = JSON.stringify(v);
-        if (vistos.has(clave)) errores.push({ nodo: sid, motivo: `In "${nombre}", the value ${clave} is in two frames.` });
-        vistos.add(clave);
-      }
-    }
+    const vistos = new Set(marcos.flatMap((m) => m.valores ?? []).map((v) => JSON.stringify(v)));
     for (const id of deAqui.filter((x) => nodeOf(x).tipo === "case-selector")) {
       const x = contexto(id, k);
       const t = x.tIn(0);
@@ -184,6 +178,7 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
     // A frame value of another kind (a string, as a hand-written file carries) reached `valorI32` and died in the
     // encoder, NaN into BigInt (issue #12); it breaks the Case as a stale name does, with the same words.
     if (!stringSelector && !enumSelector && !errorSelector) reportWrongKindValues(marcos, errores, sid);
+    errores.push(...repeatedValues(marcos, { enumType: enumSelector, caseInsensitive: !!s.config?.caseInsensitive }).map((repeated) => ({ nodo: sid, motivo: `In "${nombre}", ${repeated}` })));
     // Its input tunnels show their values once the selector has arrived, as the frame starts (measured).
     for (const id of deAqui.filter((x) => nodeOf(x).tipo === "tunnel-in")) c.push(...borderHook(id, "y", tunnelLocal(id), k));
     c.push(...frameHook(sid, "start"));

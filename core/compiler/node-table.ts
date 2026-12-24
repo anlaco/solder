@@ -260,7 +260,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
     const c: Instruction[] = [];
     esArr.forEach((a, i) => c.push(...e.entrada(i), ins("local.set", inputLocals[i])));
     c.push(ins("i32.const", 0), ins("local.set", total));
-    esArr.forEach((a, i) => c.push(g(total), ...(a ? [g(ent[i]), callMemory("longitud")] : [ins("i32.const", 1)]), ins("i32.add"), ins("local.set", total)));
+    esArr.forEach((a, i) => c.push(g(total), ...(a ? [g(ent[i]), callMemory("longitud")] : [ins("i32.const", 1)]), callMemory("add_counts"), ins("local.set", total)));
     c.push(ins("i32.const", celda), g(total), ins("i32.const", el.tam), ins("i32.const", el.ref ? 1 : 0), callMemory("nuevo_array"), ins("local.set", d));
     esArr.forEach((a, i) => {
       if (!a) {

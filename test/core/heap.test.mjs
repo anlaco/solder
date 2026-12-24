@@ -166,7 +166,60 @@ test("an array whose bytes do not fit in 32 bits is not given a small block", ()
   const memory = emptyHeap(16);
   const heap = prepareHeap(memory, 1);
   assert.throws(() => heap.nuevo_array(CELL, ELEMENTS, 8, 0), WebAssembly.RuntimeError);
+  assert.throws(() => heap.nuevo_array(CELL, -1, 1, 0), WebAssembly.RuntimeError, "a count that wrapped");
   assert.equal(new DataView(memory.buffer).getInt32(CELL, true), 0, "the cell is as it was");
+});
+
+test("the elements of a 2D array and those of joined arrays are counted without wrapping (issue #2)", () => {
+  const heap = prepareHeap(emptyHeap(16), 1);
+  const MOST_ELEMENTS = 2 ** 31 - 1;
+  assert.equal(heap.count_of_sizes(3, 4), 12);
+  assert.equal(heap.count_of_sizes(MOST_ELEMENTS, 1), MOST_ELEMENTS);
+  assert.equal(heap.count_of_sizes(0, MOST_ELEMENTS), 0);
+  assert.throws(() => heap.count_of_sizes(65536, 65536), WebAssembly.RuntimeError, "0 in 32 bits");
+  assert.throws(() => heap.count_of_sizes(65536, 32768), WebAssembly.RuntimeError, "negative in 32 bits");
+  assert.throws(() => heap.count_of_sizes(-1, 0), WebAssembly.RuntimeError, "a size that already wrapped");
+  assert.equal(heap.add_counts(MOST_ELEMENTS, 0), MOST_ELEMENTS);
+  assert.throws(() => heap.add_counts(2 ** 30, 2 ** 30), WebAssembly.RuntimeError, "negative in 32 bits");
+});
+
+/** An OVI that makes a U8 array with `sizes` by Initialize Array, then what `body` adds; its indicator is an I32. */
+const initializedArray = (sizes, body) => compilar(buildOVI(CAT, (b) => {
+  b.node("element", "num-const", { type: "u8", value: 7 });
+  b.node("array", "initialize-array", { dims: sizes.length });
+  b.wire("element.result", "array.element");
+  sizes.forEach((size, dimension) => {
+    b.node(`size${dimension}`, "num-const", { type: "i32", value: size });
+    b.wire(`size${dimension}.result`, dimension === 0 ? "array.size" : `array.size-${dimension}`);
+  });
+  b.node("out", "indicator", { type: "i32" });
+  body(b);
+}).g, CAT);
+
+/** Runs it with at most 64 MB: enough for the arrays that go in, and no more taken from the computer. */
+const runInLittleMemory = (compiled) => ejecutar(compiled, {}, { maximumPages: 1024 });
+
+test("Initialize Array of 65536 x 65536 is out of memory, never an array with no elements behind it (issue #2)", async () => {
+  const compiled = initializedArray([65536, 65536], (b) => {
+    b.node("sizes", "array-size");
+    b.wire("array.result", "sizes.array");
+    b.node("first", "index-array");
+    b.wire("sizes.size", "first.array");
+    b.wire("first.element", "out.value");
+  });
+  await assert.rejects(runInLittleMemory(compiled), OUT_OF_MEMORY);
+});
+
+test("Build Array of so many copies of an array that their count wraps is out of memory (issue #2)", async () => {
+  const COPIES = 256; // of 2^24 elements each: 2^32, 0 in 32 bits
+  const compiled = initializedArray([2 ** 24], (b) => {
+    b.node("joined", "build-array", { inputs: COPIES, concatenate: true });
+    for (let input = 0; input < COPIES; input++) b.wire("array.result", `joined.element-${input}`);
+    b.node("size", "array-size");
+    b.wire("joined.result", "size.array");
+    b.wire("size.size", "out.value");
+  });
+  await assert.rejects(runInLittleMemory(compiled), OUT_OF_MEMORY);
 });
 
 /** Keeps and lets go of one block again and again, then lets go of the one it was given: how many times it was the last. */

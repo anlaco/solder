@@ -20,7 +20,7 @@ import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variab
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
 import { isDaqTask } from "./daq-name.ts";
-import { FEEDBACK_STORE, feedbackTypeHints, withFeedbackHalves, withNodeTerminals, wiredTerminals } from "./feedback-node.ts";
+import { FEEDBACK_STORE, feedbackTypeHints, loopOfInitializer, withFeedbackHalves, withNodeTerminals, wiredTerminals } from "./feedback-node.ts";
 import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDetail, renamedByCell, selectedInstance } from "./polymorphic.ts";
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
@@ -453,10 +453,11 @@ function closure(g: Graph, ids: Iterable<NodeId>, belongs: (node: DiagramNode, t
  */
 export function ambitoDe(g: Graph, cat: Catalog, nodo: NodeId | undefined, puerto: string | undefined, dir: Direction): NodeId | undefined {
   const n = nodoDe(g, nodo)!;
-  const p = cat.puertos(n)[dir].find((q) => q.name === puerto);
-  if (p?.lado === "fuera") return nodoDe(g, n.dentro)?.dentro;
-  return n.dentro;
+  return scopeOfPort((id) => nodoDe(g, id), n, cat.puertos(n)[dir].find((q) => q.name === puerto));
 }
+
+/** The structure whose body `port` of `node` is in, as `ambitoDe`. */
+const scopeOfPort = (find: FindNode, node: DiagramNode, port: Port | undefined): NodeId | undefined => (port?.lado === "fuera" ? find(node.dentro)?.dentro : node.dentro);
 
 /** Whether a structure runs one of its frames each time: a Case, or an Event Structure (DT-146). */
 export const hasExclusiveFrames = (node: DiagramNode | undefined): boolean => node?.tipo === "case-structure" || node?.tipo === EVENT_STRUCTURE;
@@ -815,6 +816,29 @@ export const alternarInvertida = (g: Graph, id: NodeId, puerto: string): Graph =
 export const alternarTerminales = (g: Graph, id: NodeId): Graph =>
   cambiarNodo(g, id, (n) => ({ ...n, vista: { ...n.vista, terminales: !n.vista?.terminales } }));
 
+/** How a check finds a node by its id: one that goes over every wire brings an index, since a search for each is slow in a large diagram. */
+type FindNode = (id: NodeId | undefined) => DiagramNode | undefined;
+
+/**
+ * Why a wire from the output `from` to the input `to` crosses a structure's border, or passes between two of its frames, as no
+ * wire may (DT-041, spec/03 Rule 5b): what crosses a border goes through a tunnel. Undefined when it does not.
+ */
+function borderFault(g: Graph, find: FindNode, cat: Catalog, from: TerminalEnd, to: TerminalEnd): string | undefined {
+  const source = find(from.nodo)!;
+  const output = cat.puertos(source).out.find((port) => port.name === from.puerto);
+  const scope = scopeOfPort(find, source, output);
+  const loop = find(loopOfInitializer(g, find(to.nodo)!, to.puerto));
+  // The initializer of a Feedback Node moved out of a loop is on that loop's border: what reaches it is wired to the loop (DT-109 §6).
+  const sink = loop && loop.dentro === scope ? loop : find(to.nodo)!;
+  const input = cat.puertos(sink).in.find((port) => port.name === to.puerto);
+  if (scope !== scopeOfPort(find, sink, input)) return "The two terminals are on different sides of a structure's border: the wire has to go through a tunnel.";
+  const [fromFrame, toFrame] = [source.marco ?? output?.marco, sink.marco ?? input?.marco];
+  if (fromFrame === undefined || toFrame === undefined || fromFrame === toFrame) return undefined;
+  // A sequence's frame passes data to a later one, never to an earlier one.
+  if (!esSecuencia(find(scope))) return "The two terminals are in different frames of the Case.";
+  return fromFrame > toFrame ? "A sequence frame only passes data to the frames after it." : undefined;
+}
+
 /**
  * Une dos terminales, en el orden en que se pulsaron. Devuelve el diagrama y,
  * si no se pudo, el motivo (spec/05 regla 31). Un cable entre tipos que no
@@ -829,14 +853,8 @@ export function conectar(g: Graph, cat: Catalog, t1: Terminal, t2: Terminal, cod
   const [de, a] = t1.dir === "out" ? [t1, t2] : [t2, t1];
   cat.puerto(nodoDe(g, de.nodo)!, de.puerto, "out");
   cat.puerto(nodoDe(g, a.nodo)!, a.puerto, "in");
-  // DT-041: un cable no cruza el borde de una estructura; para eso están los túneles (conectarCruzando).
-  if (ambitoDe(g, cat, de.nodo, de.puerto, "out") !== ambitoDe(g, cat, a.nodo, a.puerto, "in"))
-    return { g, motivo: "The two terminals are on different sides of a structure's border: the wire has to go through a tunnel." };
-  const [m1, m2] = [marcoDe(g, cat, de.nodo, de.puerto, "out"), marcoDe(g, cat, a.nodo, a.puerto, "in")];
-  // En una secuencia, un marco pasa datos a uno posterior; nunca a uno anterior.
-  const secuencia = esSecuencia(nodoDe(g, ambitoDe(g, cat, de.nodo, de.puerto, "out")));
-  if (secuencia && m1 !== undefined && m2 !== undefined && m1 > m2) return { g, motivo: "A sequence frame only passes data to the frames after it." };
-  if (!secuencia && m1 !== undefined && m2 !== undefined && m1 !== m2) return { g, motivo: "The two terminals are in different frames of the Case." };
+  const motivo = borderFault(g, (id) => nodoDe(g, id), cat, de, a);
+  if (motivo) return { g, motivo };
   const ya = g.cables.find((c) => c.de.nodo === de.nodo && c.de.puerto === de.puerto && c.a.nodo === a.nodo && c.a.puerto === a.puerto);
   if (ya) return { g, id: ya.id };
   // Regla 32: la entrada ocupada se queda con el cable nuevo.
@@ -1316,6 +1334,19 @@ export function tipos(original: Graph, cat: Catalog): ResolvedTypes {
   return g === original ? resolved : withNodeTerminals(g, resolved);
 }
 
+/** Why the wires that end on one input are broken: all of them, since nothing says which one's value it would take (spec/02 §1.1, issue #4). */
+const SHARED_INPUT_REASON = "This input has more than one wire: it can take a value from only one.";
+
+/** The inputs, as `node.port`, where more than one wire ends. The editor never makes one (rule 32); a file written by hand may hold it. */
+function inputsOfSeveralWires(g: Graph): Set<string> {
+  const [seen, shared] = [new Set<string>(), new Set<string>()];
+  for (const { a } of g.cables.filter(conectado)) {
+    const input = `${a.nodo}.${a.puerto}`;
+    (seen.has(input) ? shared : seen).add(input);
+  }
+  return shared;
+}
+
 function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): ResolvedTypes {
   const { orden: ord, ciclo } = orden(g);
   const enCiclo = new Set(ciclo);
@@ -1406,6 +1437,8 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
   for (const id of ciclo) resolverNodo(nodoDe(g, id)!);
 
   const cables = new Map<WireId, ResolvedWire>();
+  const sharedInputs = inputsOfSeveralWires(g);
+  const nodeById = new Map(g.nodos.map((node) => [node.id, node]));
   /** The port a wire ends on, to see what it accepts (a chart or a graph). */
   const puertoDestino = (c: ConnectedWire): Port | undefined => cat.puertos(nodoDe(g, c.a.nodo)!).in.find((p) => p.name === c.a.puerto);
   for (const c of g.cables) {
@@ -1418,7 +1451,10 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     const hacia = entradas.get(`${c.a.nodo}.${c.a.puerto}`);
     let roto = null;
     let coercion = false;
-    if (enCiclo.has(c.de.nodo) && enCiclo.has(c.a.nodo)) roto = "This wire closes a cycle: a node cannot depend on its own output.";
+    const misplaced = borderFault(g, (id) => nodeById.get(id!), cat, c.de, c.a);
+    if (misplaced) roto = misplaced;
+    else if (sharedInputs.has(`${c.a.nodo}.${c.a.puerto}`)) roto = SHARED_INPUT_REASON;
+    else if (enCiclo.has(c.de.nodo) && enCiclo.has(c.a.nodo)) roto = "This wire closes a cycle: a node cannot depend on its own output.";
     else if (desde === undefined || hacia === undefined) roto = "The type of one of the ends cannot be determined.";
     else if (puertoDestino(c)?.acepta && !graphAccepts(puertoDestino(c)!.acepta!, desde)) roto = `This ${puertoDestino(c)!.acepta!.replace("-", " ")} does not accept ${nombre(desde)}.`;
     else {

@@ -67,6 +67,10 @@ export function initializingLoop(graph: Graph, node: DiagramNode): NodeId | null
   return loops.length ? loops[Math.min(loopsOut, loops.length) - 1] : null;
 }
 
+/** The loop on whose border the terminal `port` of `node` is: the one a Feedback Node's initializer was moved out to; undefined for any other. */
+export const loopOfInitializer = (graph: Graph, node: DiagramNode, port: string): NodeId | undefined =>
+  node.tipo === FEEDBACK_NODE && port === "initializer" ? initializingLoop(graph, node) ?? undefined : undefined;
+
 /** The delay of a Feedback Node: an integer of at least 1; LabVIEW ignores 0 and less (measured, Q3). */
 export const feedbackDelay = (node: DiagramNode): number => Math.max(1, Math.trunc(Number(node.config?.delay ?? 1)) || 1);
 

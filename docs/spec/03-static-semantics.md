@@ -529,10 +529,10 @@ fails when it is broken.)*
 | 2c forward propagation | Test: `index-array` on `array<string>` returns `string` | Pending |
 | 2d same variable, same type | Test: `build-array(number, string)` is an error | Pending |
 | 2e unbound variable | Test: the error points at the unconnected port | Pending |
-| 5b no direct boundary crossings | Test per row of the §5.1 table | Pending |
+| 5b no direct boundary crossings | `test/core/hand-written-files.test.mjs` (into a loop, out of it, between frames of a Case): the wire is broken; not yet a test per row of the §5.1 table | **Verified in part** |
 | 5c tunnel with exactly one wire on its side | Test | Pending |
 | 5 `can_connect` | Table of cases: one test per row of §5.1 | Pending |
-| 7 fan-in | Test "un cable a una entrada ocupada sustituye al anterior"; the validation on load is missing | **Verified in the editor** |
+| 7 fan-in | Test "un cable a una entrada ocupada sustituye al anterior"; read from a file, "two wires into one input break, both" (`test/core/hand-written-files.test.mjs`) | ✅ **Verified** |
 | 8, 9 cycles | Test "un ciclo se devuelve con sus nodos y rompe sus cables" | **Verified in the editor** |
 | 10 unconnected inputs | Negative `check` case | Pending |
 | All | The 14 files of the repaired corpus **MUST** pass `check` | Pending |

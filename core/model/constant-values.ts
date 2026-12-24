@@ -3,7 +3,7 @@
 // of them and variants (DT-147), whose values say their own type, are handled here; paths, clusters and the rest keep their own readers, and a cluster's elements are
 // read one by one as objects of their own.
 
-import { VARIANT, esArray, esCluster, esNumerico, representacion, withoutOneDimension } from "./types.ts";
+import { VARIANT, convertirValor, esArray, esCluster, esEntero, esEnum, esNumerico, representacion, withoutOneDimension } from "./types.ts";
 import { isIntegerText, isWideInteger, toWideInteger } from "./wide-integers.ts";
 import type { ClusterType, DataType } from "./types.ts";
 import type { WideInteger } from "./wide-integers.ts";
@@ -91,11 +91,22 @@ export function checkScalarValue({ name, type, value, ErrorType }: { name: strin
 export function valueFromFile(value: unknown, type: DataType | undefined): unknown {
   if (isWideInteger(representacion(type))) return value === undefined || value === null ? value : toWideInteger(value as Value, representacion(type) as WideInteger);
   // A float written with an integer's many digits is read as a BigInt (file-json.ts): a DBL takes its nearest double.
-  if (esNumerico(type)) return NUMBER_OF_TEXT.has(value as string) ? NUMBER_OF_TEXT.get(value as string) : typeof value === "bigint" ? Number(value) : value;
+  if (esNumerico(type)) return narrowNumberFromFile(value, type);
   if (type === VARIANT && isVariantValue(value)) return withVariantData(value, valueFromFile);
   if (esArray(type) && Array.isArray(value)) return value.map((element: unknown) => valueFromFile(element, withoutOneDimension(type)));
   if (esCluster(type) && value && typeof value === "object") return clusterFromFile(value as unknown[] | Record<string, unknown>, type);
   return value;
+}
+
+/**
+ * A number of at most 32 bits, or a float, read by its type: an integer's is rounded and kept in its range, as LabVIEW does with
+ * one typed in a control (3000000000 in an I32 is 2147483647, reports/2026-10-15-numeric-display.md) and as To Unsigned Byte Integer
+ * does (300 is 255, -5 is 0, 2.5 is 2, reports/2026-11-16-numeric-edges.md). Without it a U8 ran as 4294967295 (issue #8).
+ * An enum's value is an item, checked against its items elsewhere.
+ */
+function narrowNumberFromFile(value: unknown, type: DataType): unknown {
+  const number = NUMBER_OF_TEXT.has(value as string) ? NUMBER_OF_TEXT.get(value as string) : typeof value === "bigint" ? Number(value) : value;
+  return typeof number === "number" && esEntero(type) && !esEnum(type) ? convertirValor(number, type) : number;
 }
 
 /**

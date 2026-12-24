@@ -180,8 +180,11 @@ number of iterations.
 > **Rule 17b.** The selector is a boolean, an integer, an enum or a string (Rule 17d); a decimal is rounded
 > to the nearest integer, to even on a tie (2.5 → 2). A numeric selector
 > needs a Default frame; a boolean one, its True and False frames. A value cannot
-> be in two frames. *(Verified in LabVIEW 2026 Q3 on 2026-10-01: a DBL at the selector is
-> coerced to an integer with 2.5 → frame 2, 1.5 → 2 and 0.5 → 0.)*
+> be in two frames, a range counting for every value it holds; a fraction is not a value
+> of a frame. *(Verified in LabVIEW 2026 Q3 on 2026-10-01: a DBL at the selector is
+> coerced to an integer with 2.5 → frame 2, 1.5 → 2 and 0.5 → 0. Tests "an integer inside another
+> frame's range…" in `test/core/hand-written-files.test.mjs`. Unverified in LabVIEW: a value inside
+> another frame's range, and a fraction typed in a frame.)*
 
 *(Without this rule, the output value would depend on which frame ran, and might
 not exist. LabVIEW requires the same.)*

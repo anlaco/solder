@@ -9,6 +9,14 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- **Fixed:** Initialize Array with sizes whose product does not fit in 32 bits (65536 × 65536) gave an array that read the memory after it. It
+  now ends the Run saying that it ran out of memory, as do a 2D array and a Build Array of more than 2,147,483,647 elements (issue #2).
+- **Fixed:** a file whose integer control or constant holds a value outside its type (1000 in an I8, -1 in a U8) ran with it, and a U8 could be
+  4294967295. It is read rounded and at the end of the range, as LabVIEW does with one typed in a control (issue #8).
+- **Fixed:** three faults that a hand-written file can hold ran instead of breaking the OVI: two wires into one input, where the last one won
+  (issue #4); a wire that crosses a structure's border without a tunnel, or goes from one frame of a Case to another (issue #13); and a Case with a value
+  also inside another frame's range, or with a fraction as a value (issue #6). The file opens with the fault marked.
+
 ## 0.19.0-beta — 2026-12-24
 
 - **The Event Structure** (DT-146), in Functions ▸ Programming ▸ Structures: the diagram sleeps until an operator changes a control, and

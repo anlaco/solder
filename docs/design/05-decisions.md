@@ -9257,6 +9257,8 @@ Independent For Loops in one diagram, each doing the same work, so the ideal is 
 9. **The library's stack is the thread's too** (*added while building*). Each instance took 64 kB from the heap for the runtime library's stack and never gave it
    back, so an OVI that stays loaded lost 64 kB a thread at every Run (measured: 262 160 bytes a Run with 4 threads; in 0.18.0). It is kept in the thread's table.
 10. **An array whose bytes do not fit in 32 bits** was given the small block of what was left over (2^29 elements of 8 bytes asked for 8 bytes). It is now out of memory.
+   *2026-12-24 (issue #2):* the count itself wrapped before it got there: 65536 × 65536 is 0 in 32 bits, and so is the sum of enough arrays in a Build Array. Counts are
+   multiplied and added by the heap's `count_of_sizes` and `add_counts`, and past 2^31 − 1 elements, what an I32 holds, it is out of memory.
 
 ### Built (2026-12-23)
 

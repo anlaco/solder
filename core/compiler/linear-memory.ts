@@ -17,6 +17,7 @@
 // The functions here are emitted in every module, before the OVI's.
 
 import { textToBytes } from "../model/string-bytes.ts";
+import { arrayCountFunctions } from "./array-counts.ts";
 import { COUNT_FUNCTIONS } from "./counts.ts";
 import { HEAP_END, HEAP_LOCK, heapFunctions } from "./heap.ts";
 import { LIBRARY_BASE } from "./library-join.ts";
@@ -225,8 +226,8 @@ export function funcionesMemoria(llamar: (name: string) => number, threadTable: 
     results: ["i32"],
     locales: ["i32", "i32", "i32"], // 4 the block before, 5 the block, 6 the bytes of it that held something
     cuerpo: [
-      // Its bytes in 64 bits: in 32 a very large array would be given the small block of what is left over.
-      get(1), ins("i64.extend_i32_u"), get(2), ins("i64.extend_i32_u"), ins("i64.mul"), ins("i64.const", 0xffffffffn - 8n), ins("i64.gt_u"), ins("if"), ins("call", llamar("memory_full")), ins("end"),
+      // Its bytes in 64 bits: in 32 a very large array would be given the small block of what is left over. A negative n is a count past what an I32 holds.
+      get(1), ins("i64.extend_i32_u"), get(2), ins("i64.extend_i32_u"), ins("i64.mul"), ins("i64.const", 0xffffffffn - 8n), ins("i64.gt_u"), get(1), k(0), ins("i32.lt_s"), ins("i32.or"), ins("if"), ins("call", llamar("memory_full")), ins("end"),
       get(0), ins("i32.load"), set(4),
       // A block that moves takes all its old one held, not only what the old n counted.
       k(8), set(6), get(4), ins("if"), ...capacityOf(4), set(6), ins("end"),
@@ -236,7 +237,7 @@ export function funcionesMemoria(llamar: (name: string) => number, threadTable: 
       get(5), k(8), ins("i32.add"),
     ],
   };
-  return [...heapFunctions({ call: (name) => ins("call", llamar(name)), threadTable }), redimensionar, longitud, datos, copiar, datos8, nuevoArray, lock, unlock, readLock, readUnlock, writeLock, writeUnlock, ...COUNT_FUNCTIONS];
+  return [...heapFunctions({ call: (name) => ins("call", llamar(name)), threadTable }), redimensionar, longitud, datos, copiar, datos8, nuevoArray, ...arrayCountFunctions((name) => ins("call", llamar(name))), lock, unlock, readLock, readUnlock, writeLock, writeUnlock, ...COUNT_FUNCTIONS];
 }
 
 /** The names of the memory functions, in the order they go in the module. */
