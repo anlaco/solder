@@ -102,7 +102,7 @@ test("Save As writes .ovi unless the chosen path already names an OVI file, of a
 });
 
 test("the three extensions name an OVI file, and the debugger and the error chain drop any of them", () => {
-  assert.deepEqual(["a.ovi", "a.sdg", "a.qvi", "A.QVI", "a.sdt", "a.sdproj", "a.vi", "a.octl"].map(Paths.isOVIFile), [true, true, true, true, false, false, false, false]);
+  assert.deepEqual(["a.ovi", "a.sdg", "a.qvi", "A.QVI", "a.sdt", "a.tovi", "a.sdproj", "a.vi", "a.octl"].map(Paths.isOVIFile), [true, true, true, true, false, false, false, false, false]);
   assert.deepEqual(["Parse Reply.ovi", "Parse Reply.sdg", "Parse Reply.qvi", "Parse Reply"].map(Paths.withoutOVIExtension), ["Parse Reply", "Parse Reply", "Parse Reply", "Parse Reply"]);
 });
 

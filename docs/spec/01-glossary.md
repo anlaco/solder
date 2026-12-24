@@ -206,8 +206,8 @@ derived artifact and **MUST NOT** be stored inside the file. Until DT-094 it was
 written `.sdg` (*Solder Graphics*), and until DT-051 `.qvi`; both still open, and saved in place they keep
 their name.
 
-**`.sdt`** (Solder Text) — Reserved for a future textual Solder language: an *OVI*
-written as code (DT-051, DT-071). Nothing reads or writes it yet.
+**`.tovi`** (*text OVI*) — Reserved for a future textual Solder language: an *OVI*
+written as code (DT-140, which replaced DT-051's `.sdt`). Nothing reads or writes it yet.
 
 **`.sdlib`** — A library: a set of OVIs distributed as a unit (`.qlib` before DT-051).
 

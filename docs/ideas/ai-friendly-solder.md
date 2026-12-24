@@ -41,7 +41,7 @@ see the diagram change live.
    of three states"), given to Claude now and then: how many come out right at once, how many after corrections.
    Every improvement of 1 to 5 shows in that number.
 
-A textual language (`.sdt`, reserved by DT-051) only if the battery shows JSON is the bottleneck; the guess is that,
+A textual language (`.tovi`, reserved by DT-140; the candidates in `textual-language.md`) only if the battery shows JSON is the bottleneck; the guess is that,
 with a good reference and good errors, it is not.
 
 ## An AI assistant in the editor, changing the diagram live
