@@ -1,9 +1,12 @@
 // The text a Variant control or indicator shows (DT-147): its data, then its attributes, and its type above them with Show
 // Type on. The layout of the data is LabVIEW 2026 Q3's, measured (labview-captures/reports/2026-12-24-variant-look-panel.md
-// Q3-Q4); how a type is described is worded anew.
+// Q3-Q4, and 2026-12-24-variant-text-and-settings-bench.md); how a type is described is worded anew.
 //
-// Not measured, and shown as the nearest thing that was: an enum (its item), a path (its text), a refnum (its number), an
-// array of several dimensions, an index of three digits or more, and the attributes of a variant that is inside another.
+// An array and a cluster are laid out one element to a line only when they are the variant's own data; inside anything else
+// they are written close: (1, 2) and {3, "two"}.
+//
+// Not measured, and shown as the nearest thing that was: a refnum (its number), an index of three digits or more, and an array
+// or a cluster in a variant that is inside another.
 //
 // A pure module: a value in, lines out. `variant` is as a panel holds it (core/runtime/variant-value.mjs).
 
@@ -28,9 +31,9 @@ const LEFT_OUT = "…";
 const quoted = (name) => `'${name ?? ""}'`;
 const isEmpty = (variant) => variant?.type === undefined && !variant?.attributes?.length;
 
-/** The lines of `variant`: `[{ text, indent }]`. `rules` are the host's path rules and `separator` the decimal one. */
-export function variantLines(variant, { showType = false, showData = true, separator = ".", rules } = {}) {
-  const writer = { separator, rules, itemsLeft: MAX_ITEMS };
+/** The lines of `variant`: `[{ text, indent }]`. `rules` are the host's path rules. */
+export function variantLines(variant, { showType = false, showData = true, rules } = {}) {
+  const writer = { rules, itemsLeft: MAX_ITEMS };
   const type = showType ? typeLines(variant?.type, variant?.label) : [];
   const data = showData ? dataLines(variant, writer) : [];
   return type.length && data.length ? [...type, line(""), ...data] : [...type, ...data];
@@ -41,7 +44,7 @@ const line = (text, indent = 0) => ({ text, indent });
 /** The data and the attributes of a variant, a blank line between them when it has both. */
 function dataLines(variant, writer) {
   if (!variant || isEmpty(variant)) return [];
-  const data = variant.type === undefined ? [] : dataText(variant.type, variant.value, writer).split("\n").map((text) => line(text));
+  const data = variant.type === undefined ? [] : ownDataText(variant.type, variant.value, writer).split("\n").map((text) => line(text));
   const attributes = attributeLines(variant.attributes ?? [], writer);
   return data.length && attributes.length ? [...data, line(""), ...attributes] : [...data, ...attributes];
 }
@@ -49,7 +52,8 @@ function dataLines(variant, writer) {
 function attributeLines(attributes, writer) {
   if (!attributes.length) return [];
   const items = writtenItems(attributes, writer, ({ name, variant }) => `${quoted(name)} -> ${dataText(variant.type, variant.value, writer)}`);
-  return [line(`${attributes.length} Attribute(s):`), ...items.flatMap((item) => item.split("\n")).map((text) => line(text, ATTRIBUTE_INDENT))];
+  const linesOf = (item) => item.split("\n").map((text, index) => line(text, index === 0 ? ATTRIBUTE_INDENT : 0));
+  return [line(`${attributes.length} Attribute(s):`), ...items.flatMap(linesOf)];
 }
 
 /** Each of `items` written by `write`, up to what `writer` has left. */
@@ -63,54 +67,75 @@ function writtenItems(items, writer, write) {
   return written;
 }
 
-/** `value`, data of type `type`, as text; its lines are separated by line feeds. */
+/** `value`, a variant's own data of type `type`, as text; its lines are separated by line feeds. */
+function ownDataText(type, value, writer) {
+  if (esArray(type) && dimensionsOf(type) === 1) {
+    const elements = writtenItems(value ?? [], writer, (element, index) => `[${String(index).padStart(INDEX_WIDTH)}] -> ${dataText(type.array, element, writer)}`);
+    return [sizeText(type, value), ...elements].join("\n");
+  }
+  if (!esCluster(type)) return dataText(type, value, writer);
+  return clusterFields(type, value, writer).map(({ name, text }) => `${quoted(name)} -> ${text}`).join("\n");
+}
+
+/** `value`, data of type `type` inside something else, as text. */
 function dataText(type, value, writer) {
   if (type === undefined) return "";
   if (type === "boolean") return value ? "TRUE" : "FALSE";
-  if (type === VARIANT) return `<Variant\n: ${isEmpty(value) ? "Empty" : dataLines(value, writer).map(({ text }) => text).join("\n")}>`;
-  if (type === PATH) return pathToText(value, writer.rules);
-  if (esArray(type)) return arrayText(type, value, writer);
-  if (esCluster(type)) return writtenItems(type.cluster, writer, (field, index) => `${quoted(field.name)} -> ${dataText(field.type, elementValueIn(value, index, field.name), writer)}`).join("\n");
+  if (type === VARIANT) return `<Variant\n: ${heldText(value, writer)}>`;
+  if (type === PATH) return `"${pathToText(value, writer.rules)}"`;
+  if (esArray(type)) return innerArrayText(type, value, writer);
+  if (esCluster(type)) return `{${clusterFields(type, value, writer).map(({ text }) => text).join(", ")}}`;
   if (esEnum(type)) return type.enum[Number(value)] ?? String(value);
-  if (esNumerico(type)) return esEntero(type) ? String(value) : floatText(value, writer.separator);
+  if (esNumerico(type)) return esEntero(type) ? String(value) : floatText(value);
   return typeof value === "string" ? `"${value}"` : String(value);
 }
 
-/** A float with three decimals and an exponent that is never padded: 2.500E+0. */
-function floatText(value, separator) {
+/** What a variant inside another holds; its attributes are not told, not even that it has them. */
+function heldText(variant, writer) {
+  if (isEmpty(variant)) return "Empty";
+  return variant.type === undefined ? "<void\n>" : dataText(variant.type, variant.value, writer);
+}
+
+/** The elements of a cluster, as many as `writer` has left: `[{ name, text }]`. */
+function clusterFields(type, value, writer) {
+  const fields = writtenItems(type.cluster, writer, ({ name, type: fieldType }, index) => ({ name, text: dataText(fieldType, elementValueIn(value, index, name), writer) }));
+  return fields.map((field) => (field === LEFT_OUT ? { name: "", text: LEFT_OUT } : field));
+}
+
+/** An array inside something else: its size and, below, its elements. One of several dimensions says only its size. */
+function innerArrayText(type, value, writer) {
+  if (dimensionsOf(type) > 1) return sizeText(type, value);
+  return `${sizeText(type, value)}\n(${writtenItems(value ?? [], writer, (element) => dataText(type.array, element, writer)).join(", ")})`;
+}
+
+/** An array's size: [3], or [2x3]. */
+function sizeText(type, value) {
+  const sizes = [];
+  for (let list = value; sizes.length < dimensionsOf(type); list = list?.[0]) sizes.push(list?.length ?? 0);
+  return `[${sizes.join("x")}]`;
+}
+
+/**
+ * A float with three decimals and an exponent that goes three by three and is never padded: 2.500E+0, 60.500E+0, 425.600E+3.
+ * The digits are rounded where they are cut, so 999.9996 is 1.000E+3. The decimal separator is a point also where the system's is a
+ * comma and every other number of the panel has one (measured).
+ */
+function floatText(value) {
   if (Number.isNaN(value)) return "NaN";
   if (!Number.isFinite(value)) return value > 0 ? "Inf" : "-Inf";
-  return value.toExponential(FRACTION_DIGITS).replace("e", "E").replace(".", separator);
+  const magnitude = Math.abs(value);
+  const group = groupOf(exponentOf(magnitude.toExponential()));
+  const rounded = magnitude.toExponential(FRACTION_DIGITS + exponentOf(magnitude.toExponential()) - group);
+  const shownGroup = groupOf(exponentOf(rounded));
+  const wholeDigits = exponentOf(rounded) - shownGroup + 1;
+  const digits = rounded.slice(0, rounded.indexOf("e")).replace(".", "").padEnd(wholeDigits + FRACTION_DIGITS, "0");
+  const mantissa = `${digits.slice(0, wholeDigits)}.${digits.slice(wholeDigits, wholeDigits + FRACTION_DIGITS)}`;
+  return `${value < 0 ? "-" : ""}${mantissa}E${shownGroup < 0 ? "-" : "+"}${Math.abs(shownGroup)}`;
 }
 
-/** An array: its size, and each element after its index. */
-function arrayText(type, value, writer) {
-  const dimensions = dimensionsOf(type);
-  const sizes = sizesOf(value ?? [], dimensions);
-  const elements = [];
-  const visit = (list, indices) => {
-    for (const [index, item] of list.entries()) {
-      if (writer.itemsLeft < 0) return;
-      const place = [...indices, index];
-      if (place.length < dimensions) visit(item, place);
-      else elements.push(...elementText(place, type.array, item, writer));
-    }
-  };
-  visit(value ?? [], []);
-  return [`[${sizes.join(", ")}]`, ...elements].join("\n");
-}
-
-/** One element's line, or the mark that the rest is left out, once. */
-function elementText(place, type, item, writer) {
-  if (writer.itemsLeft-- <= 0) return [LEFT_OUT];
-  return [`[${place.map((index) => String(index).padStart(INDEX_WIDTH)).join(",")}] -> ${dataText(type, item, writer)}`];
-}
-
-function sizesOf(value, dimensions) {
-  const sizes = [];
-  for (let list = value; sizes.length < dimensions; list = list?.[0]) sizes.push(list?.length ?? 0);
-  return sizes;
-}
+const EXPONENT_STEP = 3;
+const exponentOf = (exponential) => Number(exponential.slice(exponential.indexOf("e") + 1));
+const groupOf = (exponent) => Math.floor(exponent / EXPONENT_STEP) * EXPONENT_STEP;
 
 /** The type of data labelled `label`: its name and what it is, and below, further in, what it is made of. */
 function typeLines(type, label, indent = 0) {

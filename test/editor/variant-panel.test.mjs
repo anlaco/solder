@@ -70,6 +70,44 @@ test("a variant shows its data as LabVIEW writes it, by its type", () => {
   for (const [variant, lines] of cases) assert.deepEqual(text(variant), lines);
 });
 
+test("a float has three decimals and an exponent that goes three by three", () => {
+  const shown = [[0, "0.000E+0"], [1e-5, "10.000E-6"], [0.05, "50.000E-3"], [0.9996, "999.600E-3"], [999.9994, "999.999E+0"], [999.9996, "1.000E+3"], [1e6, "1.000E+6"],
+    [123456.789, "123.457E+3"], [-0.0005, "-500.000E-6"], [1e-300, "1.000E-300"], [607.25, "607.250E+0"], [425600, "425.600E+3"],
+    // Not in the measure: a rounding that adds a digit and stays in its three.
+    [9.9996, "10.000E+0"], [NaN, "NaN"], [-Infinity, "-Inf"]];
+  for (const [value, expected] of shown) assert.deepEqual(text(plain("number", value)), [expected]);
+  assert.deepEqual(text(plain("sgl", Math.fround(0.1))), ["100.000E-3"]);
+  const withComma = D.contexto(CAT, D.glifosPorBloque(INV), ",");
+  const p = placed("variant-indicator", { value: plain("number", 2.5) });
+  assert.match(P.objectHtml(p, withComma, only(p).id), />2\.500E\+0</, "a point, also where the panel's other numbers have a comma");
+});
+
+test("an array or a cluster inside something else is written close", () => {
+  const PAIR = { cluster: [{ name: "", type: "i32" }, { name: "", type: "string" }] };
+  const holding = (type, value) => plain({ cluster: [{ name: "", type: "i32" }, { name: "", type }] }, [1, value]);
+  assert.deepEqual(text(holding(PAIR, [3, "two"])), ["'' -> 1", "'' -> {3, \"two\"}"]);
+  assert.deepEqual(text(holding({ array: "string" }, ["s", "s"])), ["'' -> 1", "'' -> [2]", '("s", "s")']);
+  assert.deepEqual(text(holding({ array: "i32" }, [])), ["'' -> 1", "'' -> [0]", "()"]);
+  assert.deepEqual(text(holding({ array: "number", dims: 2 }, [[1, 2, 3], [4, 5, 6]])), ["'' -> 1", "'' -> [2x3]"]);
+  assert.deepEqual(text(plain({ array: PAIR }, [[3, "two"], [3, "two"]])), ["[2]", '[ 0] -> {3, "two"}', '[ 1] -> {3, "two"}']);
+  assert.deepEqual(text(plain({ array: "i32", dims: 2 }, [[7, 7, 7], [7, 7, 7]])), ["[2x3]"], "an array of two dimensions says only its size");
+  assert.deepEqual(text(plain({ array: "i32" }, [])), ["[0]"]);
+});
+
+test("a path is quoted, an enum is its item, and a variant inside another tells no attributes", () => {
+  assert.match(text(plain("path", { kind: 0, components: ["tmp", "a b.txt"] }), { rules: "posix" })[0], /^".*a b\.txt"$/);
+  assert.deepEqual(text(plain({ enum: ["Bake", "Grill"] }, 1)), ["Grill"]);
+  const unit = [{ name: "unit", variant: plain("string", "V") }];
+  assert.deepEqual(text(plain("variant", plain("i32", 7, unit))), ["<Variant", ": 7>"]);
+  assert.deepEqual(text(plain("variant", { attributes: unit })), ["<Variant", ": <void", ">>"]);
+});
+
+test("only the first line of an attribute goes further in", () => {
+  const attributes = [{ name: "cal", variant: plain({ array: "number" }, [1.5, 1.5]) }, { name: "s", variant: plain("string", "one\ntwo") }];
+  assert.deepEqual(variantLines({ attributes }).slice(1).map(({ text: shown, indent }) => [shown, indent]),
+    [["'cal' -> [2]", 9], ["(1.500E+0, 1.500E+0)", 0], ["'s' -> \"one", 9], ['two"', 0]]);
+});
+
 test("the attributes go below the data, further in, and a blank line parts them", () => {
   const attributes = [{ name: "channel", variant: plain("i32", 2) }, { name: "unit", variant: plain("string", "V") }];
   assert.deepEqual(variantLines(plain("i32", 7, attributes)), [
@@ -84,7 +122,8 @@ test("a long variant is cut: a window is not stopped by an array of a million", 
   assert.deepEqual([lines[0], lines.at(-1)], ["[1000000]", "…"]);
   const many = Array.from({ length: 3000 }, (_, index) => ({ name: `a${index}`, variant: plain("i32", index) }));
   assert.equal(text({ attributes: many }).length, 1002);
-  assert.ok(text(plain({ array: "i32", dims: 2 }, new Array(2000).fill([1, 2]))).length <= 1002);
+  const inside = text({ attributes: [{ name: "long", variant: plain({ array: "i32" }, new Array(1e6).fill(1)) }] });
+  assert.ok(inside.at(-1).length < 5000 && inside.at(-1).endsWith("…)"), "inside something else too");
 });
 
 test("Show Type and Show Data choose what the variant shows of itself", () => {

@@ -416,7 +416,7 @@ const textoValor = (n, ctx, valores) => {
 const encendido = (n, valores) => !!(valores?.[n.id] ?? valorActual(n));
 
 /** The lines a variant shows, with what `config` says it shows of itself (Show Type, Show Data). */
-const shownVariantLines = (variant, config, ctx) => variantLines(variant, { ...VM.shownParts(config), separator: ctx.separador, rules: ctx.pathRules ?? hostPathRules() });
+const shownVariantLines = (variant, config, ctx) => variantLines(variant, { ...VM.shownParts(config), rules: ctx.pathRules ?? hostPathRules() });
 
 /** A Variant control or indicator. With neither its type nor its data shown it has no scroll bars (measured, Q4). */
 function variantObject(n, ctx, frame, valores) {
