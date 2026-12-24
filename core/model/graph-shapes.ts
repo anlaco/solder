@@ -89,15 +89,15 @@ export interface HandledEvent {
 
 /** A range of values a Case frame matches; either end may be left open. */
 export interface FrameRange {
-  min?: string | number;
-  max?: string | number;
+  min?: string | number | bigint;
+  max?: string | number | bigint;
 }
 
 /**
  * A value a Case frame matches: a Boolean, a number, a string or an enum's item, a range, or an error selector's No
  * Error (DT-083).
  */
-export type FrameValue = string | number | boolean | FrameRange | { noError: true };
+export type FrameValue = string | number | bigint | boolean | FrameRange | { noError: true };
 
 /**
  * A user cluster's element (DT-095): the block it is, its label, its own configuration and its place, relative to the

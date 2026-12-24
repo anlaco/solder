@@ -732,13 +732,31 @@ export const editarMarco = (d, id, ctx) => {
 /** Cada marco con su índice actual en `de`, para que `fijarMarcos` sepa a quién sigue cada uno. */
 const conOrigen = (s) => marcosDe(s).map((m, i) => ({ ...m, de: i }));
 
-/** Primer entero por encima de lo que cubre el marco anterior que ningún marco usa: lo que LabVIEW da a un marco nuevo (case-9.png). */
+/** An integer as a frame keeps it: a number, or a BigInt when a double does not hold it (DT-122). */
+const frameInteger = (value) => (Number.isSafeInteger(Number(value)) ? Number(value) : BigInt(value));
+
+/** The integers a frame value holds, `{ low, high }` as BigInts, with no end where the range is open; null for a value of another kind. */
+function integersOf(value) {
+  const isInteger = (bound) => typeof bound === "bigint" || Number.isInteger(bound);
+  if (isInteger(value)) return { low: BigInt(value), high: BigInt(value) };
+  if (!value || typeof value !== "object") return null;
+  return { low: isInteger(value.min) ? BigInt(value.min) : undefined, high: isInteger(value.max) ? BigInt(value.max) : undefined };
+}
+
+/**
+ * The first integer above what the frame before holds that no frame has: what LabVIEW gives a new frame (case-9.png). None when a
+ * range goes on for ever from there; what LabVIEW does then is unverified.
+ */
 function valorNuevo(marcos, anterior) {
-  const cubre = (v) => marcos.some((m) => (m.valores ?? []).some((x) => (typeof x === "number" ? x === v : typeof x === "object" && (x.min ?? -Infinity) <= v && v <= (x.max ?? Infinity))));
-  const tope = Math.max(-1, ...(anterior?.valores ?? []).map((x) => (typeof x === "number" ? x : (x.max ?? x.min ?? 0))));
-  let v = tope + 1;
-  while (cubre(v)) v++;
-  return v;
+  const taken = marcos.flatMap((m) => m.valores ?? []).map(integersOf).filter(Boolean);
+  const before = (anterior?.valores ?? []).map(integersOf).filter(Boolean);
+  let free = before.map(({ low, high }) => (high ?? low ?? 0n) + 1n).reduce((highest, next) => (next > highest ? next : highest), 0n);
+  for (;;) {
+    const holder = taken.find(({ low, high }) => (low === undefined || low <= free) && (high === undefined || free <= high));
+    if (!holder) return frameInteger(free);
+    if (holder.high === undefined) return undefined;
+    free = holder.high + 1n;
+  }
 }
 
 /**
@@ -753,7 +771,8 @@ function valuesOfNewFrame(caseNode, frames, previous, kind) {
     const first = uncoveredItems(caseNode, kind)[0];
     return first !== undefined ? [kind.enum[first]] : [];
   }
-  return [valorNuevo(frames, previous)];
+  const free = valorNuevo(frames, previous);
+  return free === undefined ? [] : [free];
 }
 
 /** The code of a frame added to an error Case: the first from 1 up that no frame has (measured "Error 1"; above it, unverified). */
@@ -900,8 +919,8 @@ export function leerMarco(texto, kind) {
     if (/^default$/i.test(parte)) predeterminado = true;
     else if (/^true$/i.test(parte)) valores.push(true);
     else if (/^false$/i.test(parte)) valores.push(false);
-    else if (/^-?\d+$/.test(parte)) valores.push(Number(parte));
-    else if (rango && (rango[1] !== undefined || rango[2] !== undefined)) valores.push({ ...(rango[1] !== undefined && { min: Number(rango[1]) }), ...(rango[2] !== undefined && { max: Number(rango[2]) }) });
+    else if (/^-?\d+$/.test(parte)) valores.push(frameInteger(parte));
+    else if (rango && (rango[1] !== undefined || rango[2] !== undefined)) valores.push({ ...(rango[1] !== undefined && { min: frameInteger(rango[1]) }), ...(rango[2] !== undefined && { max: frameInteger(rango[2]) }) });
     else return null;
   }
   return { valores, ...(predeterminado && { default: true }) };

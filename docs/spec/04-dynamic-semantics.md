@@ -182,9 +182,12 @@ number of iterations.
 > needs a Default frame; a boolean one, its True and False frames. A value cannot
 > be in two frames, a range counting for every value it holds; a fraction is not a value
 > of a frame. *(Verified in LabVIEW 2026 Q3 on 2026-10-01: a DBL at the selector is
-> coerced to an integer with 2.5 → frame 2, 1.5 → 2 and 0.5 → 0. Tests "an integer inside another
-> frame's range…" in `test/core/hand-written-files.test.mjs`. Unverified in LabVIEW: a value inside
-> another frame's range, and a fraction typed in a frame.)*
+> coerced to an integer with 2.5 → frame 2, 1.5 → 2 and 0.5 → 0. The rest measured on 2026-12-24,
+> `labview-captures/reports/2026-12-24-case-wide-selectors.md`; tests in `test/core/hand-written-files.test.mjs`.)*
+>
+> An integer selector is compared in its own type, with all its bits and its sign: 4294967301 in an I64 is not `5`,
+> and `0..` takes every U32. A value or a bound that the type does not hold (`-1` for a U32) breaks the OVI: "Selector
+> values have wrong type". *(Same report and tests. Unverified: selectors of 8 and 16 bits, and a range that fits only in part.)*
 
 *(Without this rule, the output value would depend on which frame ran, and might
 not exist. LabVIEW requires the same.)*

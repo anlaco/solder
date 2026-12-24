@@ -16,6 +16,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Fixed:** three faults that a hand-written file can hold ran instead of breaking the OVI: two wires into one input, where the last one won
   (issue #4); a wire that crosses a structure's border without a tunnel, or goes from one frame of a Case to another (issue #13); and a Case with a value
   also inside another frame's range, or with a fraction as a value (issue #6). The file opens with the fault marked.
+- **Fixed:** a Case Structure compared its selector in 32 bits with a sign: 4294967301 in an I64 ran the frame `5`, and 4294967295 in a U32 the
+  frame `-1`. It is compared in its own type, as LabVIEW does, its labels keep every digit of a 64-bit value, and a value that the type does not hold
+  (-1 for a U32) breaks the Case.
+- **Fixed:** the editor hung on Add Case After a frame with an open range (`0..`). The new frame has no value then.
 
 ## 0.19.0-beta — 2026-12-24
 

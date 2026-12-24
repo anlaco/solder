@@ -2,16 +2,17 @@
 // Part of compileOVI (compile-ovi.ts): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
-import { coversEveryError, isErrorFrameValue } from "../model/error-case.ts";
+import { coversEveryError, isErrorFrameValue, isNoError } from "../model/error-case.ts";
 import { callRuntimeLibrary } from "./runtime-functions.ts";
 import { ERROR_FIELDS, constantOf } from "./constants.ts";
 import { esCluster, esEnum, esError } from "../model/types.ts";
 import { ins } from "./instructions.ts";
+import { comparedType, isFrameValueOf, numberConditions } from "./case-number-frames.ts";
 import { repeatedValues } from "./case-frame-values.ts";
 import { coercion, valueTypeOf, wasmTypeOf } from "./wasm-types.ts";
 import { framesOf } from "./sequences.ts";
 import type { Frame, FrameRange, FrameValue, NodeId } from "../model/graph-shapes.ts";
-import type { EnumType } from "../model/types.ts";
+import type { EnumType, NumericType } from "../model/types.ts";
 import type { CompileError, FunctionBody } from "./compiler-shapes.ts";
 import type { OviCompilation } from "./ovi-compilation.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
@@ -28,59 +29,35 @@ export interface CaseStructure {
  */
 const asRange = (value: FrameValue | undefined): FrameRange | null => (value && typeof value === "object" ? (value as FrameRange) : null);
 
-const isInteger = (value: unknown): value is number => Number.isInteger(value);
-
 /**
  * A frame value that no longer names an item — a stale name left by deleting the item in Edit Items — breaks the
  * Case, as in LabVIEW; the wire stays whole (measured, DT-049).
  */
 function reportStaleEnumItems(t: EnumType, frames: Frame[], errores: CompileError[], sid: NodeId): void {
-  const isItem = (name: string | number) => typeof name === "string" && t.enum.includes(name);
+  const isItem = (name: string | number | bigint) => typeof name === "string" && t.enum.includes(name);
   for (const frame of frames) {
     for (const value of frame.valores ?? []) {
       const range = asRange(value);
       const wrongType = typeof value === "string" ? !isItem(value) : range ? (range.min !== undefined && !isItem(range.min)) || (range.max !== undefined && !isItem(range.max)) : true;
-      if (wrongType) errores.push({ nodo: sid, motivo: "Case Structure: Selector values have wrong type" });
+      if (wrongType) errores.push({ nodo: sid, motivo: WRONG_TYPE });
     }
   }
 }
 
-/** Whether a frame value of a numeric or Boolean selector is of its kind: an integer (not 1.5, issue #6), a Boolean, or a range of integers. */
-const isWrongKind = (value: FrameValue): boolean =>
-  isInteger(value) || typeof value === "boolean"
-    ? false
-    : value && typeof value === "object"
-      ? [asRange(value)?.min, asRange(value)?.max].some((bound) => bound !== undefined && !Number.isInteger(bound))
-      : true;
+const WRONG_TYPE = "Case Structure: Selector values have wrong type";
 
 /**
- * A frame value of another kind on a numeric or Boolean selector — a string, as a hand-written file carries (issue
- * #12) — breaks the Case as a stale enum name does (DT-049), with the same words: the selector's kind is known only
- * once it is wired, so the check belongs to the compiler's error list.
+ * A frame value that a selector compared as `type` does not hold — a string, as a hand-written file carries (issue #12), 1.5
+ * (issue #6), or -1 for a U32 — breaks the Case as a stale enum name does (DT-049), with the same words: the selector's type
+ * is known only once it is wired, so the check belongs to the compiler's error list.
  */
-function reportWrongKindValues(frames: Frame[], errores: CompileError[], sid: NodeId): void {
-  for (const frame of frames) {
-    for (const value of frame.valores ?? []) if (isWrongKind(value)) errores.push({ nodo: sid, motivo: "Case Structure: Selector values have wrong type" });
-  }
+function reportValuesOutOf(type: NumericType, frames: Frame[], errores: CompileError[], sid: NodeId): void {
+  for (const value of frames.flatMap((frame) => frame.valores ?? [])) if (!isFrameValueOf(type, value)) errores.push({ nodo: sid, motivo: WRONG_TYPE });
 }
 
-/**
- * The i32 a numeric or Boolean selector compares a frame value with; null when the value
- * is of another kind, which contributes no comparison (its error is reported above) instead of a NaN that would die
- * in the encoder (issue #12).
- */
-const i32OfValue = (value: FrameValue): number | null => (value === true ? 1 : value === false ? 0 : isInteger(value) ? value : null);
-
-/**
- * The comparisons a range `{ min, max }` leaves on the stack for the selector in local `sel`, in order; a bound that
- * is not an integer contributes none (its error is reported above; only an integer can be an i32 constant).
- */
-function rangeCondition(sel: number, bounds: FrameRange): Instruction[][] {
-  const partes: Instruction[][] = [];
-  if (isInteger(bounds.min)) partes.push([ins("local.get", sel), ins("i32.const", bounds.min), ins("i32.ge_s")]);
-  if (isInteger(bounds.max)) partes.push([ins("local.get", sel), ins("i32.const", bounds.max), ins("i32.le_s")]);
-  return partes;
-}
+/** Leaves whether every one of the `conditions` holds; true when there is none. */
+const allOf = (conditions: Instruction[][]): Instruction[] =>
+  conditions.length ? conditions.flatMap((condition, index) => (index ? [...condition, ins("i32.and")] : condition)) : [ins("i32.const", 1)];
 
 export function createCaseStructure(ovi: OviCompilation): CaseStructure {
   const { nodeOf, llegaA, cadena, valor, errores, ids } = ovi;
@@ -104,7 +81,7 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
    * item covers nothing.
    */
   function coversEveryItem(t: EnumType, frames: Frame[]): boolean {
-    const at = (name: string | number) => (typeof name === "string" ? t.enum.indexOf(name) : -1);
+    const at = (name: string | number | bigint) => (typeof name === "string" ? t.enum.indexOf(name) : -1);
     const covered = (item: number) =>
       frames.some((frame) => (frame.valores ?? []).some((v) => {
         if (typeof v === "string") return at(v) === item;
@@ -138,8 +115,10 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
       c.push(...x.entrada(0), ins("local.set", l));
       valor.set(`${id}.y`, { local: l, clump: k });
     }
-    // The selector: a Boolean or an integer as an i32, or a string by its handle.
-    const sel = L("i32");
+    // The selector: a Boolean or an integer, or a string by its handle.
+    const selectorId = deAqui.find((id) => nodeOf(id).tipo === "case-selector");
+    const compared = comparedType(selectorId ? contexto(selectorId, k).tIn(0) : undefined);
+    const sel = L(valueTypeOf(compared));
     let stringSelector = false;
     // An enum selector travels as its item index (U16) and names its frames by item (DT-049).
     let enumSelector: EnumType | null = null;
@@ -157,7 +136,7 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
       // included, and otherwise the frame whose codes hold the code ("Error 7", "Error .." for any code).
       errorSelector = esError(t);
       if (esCluster(t) && !errorSelector) errores.push({ nodo: sid, motivo: `The selector of "${nombre}" is a cluster: only an error cluster can select a frame.` });
-      if (errorSelector && marcos.some((m) => (m.valores ?? []).some((v) => !isErrorFrameValue(v)))) errores.push({ nodo: sid, motivo: "Case Structure: Selector values have wrong type" });
+      if (errorSelector && marcos.some((m) => (m.valores ?? []).some((v) => !isErrorFrameValue(v) || (!isNoError(v) && !isFrameValueOf(compared, v))))) errores.push({ nodo: sid, motivo: WRONG_TYPE });
       if (errorSelector && !marcos.some((m) => m.default) && !coversEveryError(marcos)) errores.push({ nodo: sid, motivo: "Case Structure: No case for some selector values" });
       if (t === "boolean" && !(vistos.has("true") && vistos.has("false")) && !marcos.some((m) => m.default)) errores.push({ nodo: sid, motivo: `"${nombre}" needs a True frame and a False frame.` });
       if (t !== "boolean" && !errorSelector && !marcos.some((m) => m.default) && !(esEnum(t) && coversEveryItem(t, marcos))) errores.push({ nodo: sid, motivo: `"${nombre}" needs a Default frame: some selector values have no frame.` });
@@ -169,7 +148,7 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
         const cluster = L("i32");
         c.push(ins("local.tee", cluster), ins("i32.load", ERROR_FIELDS.status), ins("local.set", errorStatus), ins("local.get", cluster), ins("i32.load", ERROR_FIELDS.code));
       }
-      else if (t !== "boolean" && !stringSelector && !esCluster(t)) c.push(...coercion(t, "i32"));
+      else if (t !== "boolean" && !stringSelector && !esCluster(t)) c.push(...coercion(t, compared));
       c.push(ins("local.set", sel));
     }
     // A frame value that no longer names an item — a stale name left by deleting the item in
@@ -177,7 +156,7 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
     if (enumSelector) reportStaleEnumItems(enumSelector, marcos, errores, sid);
     // A frame value of another kind (a string, as a hand-written file carries) reached `valorI32` and died in the
     // encoder, NaN into BigInt (issue #12); it breaks the Case as a stale name does, with the same words.
-    if (!stringSelector && !enumSelector && !errorSelector) reportWrongKindValues(marcos, errores, sid);
+    if (!stringSelector && !enumSelector && !errorSelector) reportValuesOutOf(compared, marcos, errores, sid);
     errores.push(...repeatedValues(marcos, { enumType: enumSelector, caseInsensitive: !!s.config?.caseInsensitive }).map((repeated) => ({ nodo: sid, motivo: `In "${nombre}", ${repeated}` })));
     // Its input tunnels show their values once the selector has arrived, as the frame starts (measured).
     for (const id of deAqui.filter((x) => nodeOf(x).tipo === "tunnel-in")) c.push(...borderHook(id, "y", tunnelLocal(id), k));
@@ -207,7 +186,7 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
     };
     // An enum value is an item name: it selects by the item's index. A stale name (already
     // reported above) selects nothing.
-    const enumIndex = (selector: EnumType, name: string | number | undefined): number | null => (name === undefined ? null : typeof name === "string" ? selector.enum.indexOf(name) : -1);
+    const enumIndex = (selector: EnumType, name: string | number | bigint | undefined): number | null => (name === undefined ? null : typeof name === "string" ? selector.enum.indexOf(name) : -1);
     const enumCondition = (selector: EnumType, v: FrameValue): Instruction[] => {
       if (typeof v === "string") {
         const i = enumIndex(selector, v) ?? -1;
@@ -224,15 +203,9 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
       }
       return [];
     };
-    // An integer value or range over the code, held only when the status is T; No Error, only when it is F.
-    // A value of the wrong kind contributes nothing: its error was reported above (issue #12).
-    const errorCondition = (v: FrameValue): Instruction[] => {
-      if (v && typeof v === "object" && "noError" in v) return [ins("local.get", errorStatus), ins("i32.eqz")];
-      const range = asRange(v);
-      const partes = range ? rangeCondition(sel, range) : isInteger(v) ? [[ins("local.get", sel), ins("i32.const", v), ins("i32.eq")]] : [];
-      partes.push([ins("local.get", errorStatus), ins("i32.const", 0), ins("i32.ne")]);
-      return [...partes.flat(), ...partes.slice(1).map(() => ins("i32.and"))];
-    };
+    // A code or a range of them, held only when the status is T; No Error, only when it is F.
+    const errorCondition = (v: FrameValue): Instruction[] =>
+      isNoError(v) ? [ins("local.get", errorStatus), ins("i32.eqz")] : allOf([...numberConditions(sel, compared, v), [ins("local.get", errorStatus), ins("i32.const", 0), ins("i32.ne")]]);
     const condicion = (valores: FrameValue[]) => {
       // Each value leaves one boolean on the stack, joined with or; a value that matches
       // nothing (a stale enum name) contributes none.
@@ -241,14 +214,7 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
           if (stringSelector) return stringCondition(v);
           if (enumSelector) return enumCondition(enumSelector, v);
           if (errorSelector) return errorCondition(v);
-          const range = asRange(v);
-          if (range) {
-            const partes = rangeCondition(sel, range);
-            return [...partes.flat(), ...(partes.length === 2 ? [ins("i32.and")] : partes.length ? [] : [ins("i32.const", 1)])];
-          }
-          // A value of another kind contributes nothing: its error was reported above (issue #12).
-          const i32Value = i32OfValue(v);
-          return i32Value === null ? [] : [ins("local.get", sel), ins("i32.const", i32Value), ins("i32.eq")];
+          return allOf(numberConditions(sel, compared, v));
         })
         .filter((trozo) => trozo.length);
       const r = trozos.flatMap((trozo, j) => (j ? [...trozo, ins("i32.or")] : trozo));

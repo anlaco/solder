@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.ts";
-import { VERSION, leer } from "../../core/model/ovi-format.ts";
+import { fileJsonText, parseFileJson } from "../../core/model/file-json.ts";
+import { VERSION, escribir, leer } from "../../core/model/ovi-format.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT } from "../helpers.mjs";
 
@@ -108,6 +109,53 @@ test("the items of an enum are compared by their order, not by their names", () 
 
 test("a fraction is not a value of an integer selector", () => {
   assert.match(onInteger([1.5]).join(), /Selector values have wrong type/);
+});
+
+// ——— Selectors wider than an I32, or with no sign (reports/2026-12-24-case-wide-selectors.md) ———
+
+/** What a Case gives, 111 in the frame of `match` and 222 in the Default, for each of `values` in its selector of `type`. */
+async function framesRun(type, match, values) {
+  const give = (name, value) => ({ nodes: [integer(name, value)], wires: [{ from: `${name}.result`, to: "choice.out" }] });
+  const text = fileJsonText(file({
+    nodes: [indicatorNode, { name: "selector", type: "control" }],
+    structures: [{ name: "choice", kind: "case-structure", tunnels: [{ name: "out", dir: "out" }], frames: [{ match, body: give("chosen", 111) }, { default: true, body: give("other", 222) }] }],
+    wires: [{ from: "selector.result", to: "choice.selector" }, { from: "choice.out", to: "r.value" }],
+  }, "i32", [{ name: "selector", role: "control", type }]));
+  // Written and read again, as a file: its integers keep every digit (DT-122).
+  const graph = leer(escribir(leer(parseFileJson(text), CAT), CAT), CAT);
+  const compiled = compilar(graph, CAT);
+  assert.deepEqual(compiled.errores ?? [], []);
+  const control = graph.nodos.find((node) => node.tipo === "control").id;
+  const shown = [];
+  for (const value of values) shown.push(Object.values(await ejecutar(compiled, { [control]: value }))[0]);
+  return shown;
+}
+
+test("a 64-bit selector is compared with all its bits", async () => {
+  const PAST_32_BITS = 4294967301; // 2^32 + 5
+  assert.deepEqual(await framesRun("i64", [5], [5, PAST_32_BITS, -4294967291]), [111, 222, 222]);
+  assert.deepEqual(await framesRun("u64", [5], [5, PAST_32_BITS]), [111, 222]);
+  assert.deepEqual(await framesRun("i64", [PAST_32_BITS], [PAST_32_BITS, 5]), [111, 222]);
+  assert.deepEqual(await framesRun("u64", [18446744073709551615n], [18446744073709551615n, 18446744073709551614n]), [111, 222]);
+  assert.deepEqual(await framesRun("u64", [{ min: 9223372036854775808n }], [18446744073709551615n, 5]), [111, 222]);
+  assert.deepEqual(await framesRun("i64", [{ min: -9007199254740993n, max: -1 }], [-9007199254740993n, -9007199254740994n, 0]), [111, 222, 222]);
+});
+
+test("a U32 selector is compared without a sign", async () => {
+  assert.deepEqual(await framesRun("u32", [4294967295], [4294967295, 5]), [111, 222]);
+  assert.deepEqual(await framesRun("u32", [{ min: 0 }], [3000000000, 5, 4294967295]), [111, 111, 111]);
+});
+
+test("a value that the selector's type does not hold breaks the Case", () => {
+  const WRONG_TYPE = /Selector values have wrong type/;
+  assert.match(caseReasons([[-1], "default"], "u32", { value: 0 }).join(), WRONG_TYPE);
+  assert.match(caseReasons([[4294967301], "default"], "u32", { value: 0 }).join(), WRONG_TYPE);
+  assert.match(caseReasons([[18446744073709551615n], "default"], "i64", { value: 0 }).join(), WRONG_TYPE);
+});
+
+test("two values that a double does not tell apart are not one", () => {
+  assert.deepEqual(caseReasons([[9007199254740992n], [9007199254740993n], "default"], "i64", { value: 0 }), []);
+  assert.match(caseReasons([[9007199254740993n], [{ min: 9007199254740993n }], "default"], "i64", { value: 0 }).join(), IN_TWO_FRAMES);
 });
 
 // ——— A default out of its type's range (issue #8) ———
