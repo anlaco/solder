@@ -140,7 +140,9 @@ export function createCaseStructure(ovi: OviCompilation): CaseStructure {
       if (errorSelector && !marcos.some((m) => m.default) && !coversEveryError(marcos)) errores.push({ nodo: sid, motivo: "Case Structure: No case for some selector values" });
       if (t === "boolean" && !(vistos.has("true") && vistos.has("false")) && !marcos.some((m) => m.default)) errores.push({ nodo: sid, motivo: `"${nombre}" needs a True frame and a False frame.` });
       if (t !== "boolean" && !errorSelector && !marcos.some((m) => m.default) && !(esEnum(t) && coversEveryItem(t, marcos))) errores.push({ nodo: sid, motivo: `"${nombre}" needs a Default frame: some selector values have no frame.` });
-      if (t === "string" && marcos.some((m) => !m.default && !m.valores?.length)) errores.push({ nodo: sid, motivo: `In "${nombre}", a frame has no selector value.` });
+      // Every frame needs a value, or to be the Default (measured on strings and error clusters, reports/2026-10-10-string-case.md Q3
+      // and 2026-11-06-case-error-selector-2.md; on the other selectors, unverified).
+      if (marcos.some((m) => !m.default && !m.valores?.length)) errores.push({ nodo: sid, motivo: `In "${nombre}", a frame has no selector value.` });
       stringSelector = t === "string";
       enumSelector = esEnum(t) ? t : null;
       c.push(...x.entrada(0));

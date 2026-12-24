@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { compilar } from "../../core/compiler/compiler.ts";
 import { fileJsonText, parseFileJson } from "../../core/model/file-json.ts";
 import { VERSION, escribir, leer } from "../../core/model/ovi-format.ts";
+import { readTypeDefinition } from "../../core/model/type-definition.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT } from "../helpers.mjs";
 
@@ -24,6 +25,13 @@ const file = (blockDiagram, type = "i32", controls = []) => ({
 
 /** Why the diagram does not run: the reasons of its errors. */
 const reasons = (blockDiagram, ...rest) => (compilar(leer(file(blockDiagram, ...rest), CAT), CAT).errores ?? []).map(({ motivo }) => motivo);
+
+test("a file that holds no object is refused with words (issue #14)", () => {
+  for (const text of ["null", "3", '"text"']) {
+    assert.throws(() => leer(text, CAT), /does not hold an OVI/);
+    assert.throws(() => readTypeDefinition(text, CAT), /does not hold a type definition/);
+  }
+});
 
 // ——— Two wires into one input (issue #4) ———
 
@@ -67,12 +75,12 @@ test("a wire to a Feedback Node's initializer moved out of its loop crosses that
 
 // ——— A value in two frames (issue #6) ———
 
-/** Why a Case with `frames` (each its `match`, or "default") and a selector of `type` does not run. */
+/** Why a Case with `frames` (each its `match`, null for none, or "default") and a selector of `type` does not run. */
 function caseReasons(frames, type, { value, ...structure }) {
   const selector = { name: "selector", role: "control", type, default: value };
   return reasons({
     nodes: [indicatorNode, { name: "selector", type: "control" }, integer("k", 0)],
-    structures: [{ name: "choice", kind: "case-structure", ...structure, frames: frames.map((match) => (match === "default" ? { default: true, body: {} } : { match, body: {} })) }],
+    structures: [{ name: "choice", kind: "case-structure", ...structure, frames: frames.map((match) => (match === "default" ? { default: true, body: {} } : { ...(match && { match }), body: {} })) }],
     wires: [{ from: "selector.result", to: "choice.selector" }, { from: "k.result", to: "r.value" }],
   }, "i32", [selector]);
 }
@@ -109,6 +117,10 @@ test("the items of an enum are compared by their order, not by their names", () 
 
 test("a fraction is not a value of an integer selector", () => {
   assert.match(onInteger([1.5]).join(), /Selector values have wrong type/);
+});
+
+test("a frame with no value that is not the Default breaks the Case, whatever its selector", () => {
+  for (const [type, value] of [["i32", 0], ["string", "a"], [{ enum: ["Init", "Done"] }, 0]]) assert.match(caseReasons([null, "default"], type, { value }).join(), /a frame has no selector value/);
 });
 
 // ——— Selectors wider than an I32, or with no sign (reports/2026-12-24-case-wide-selectors.md) ———

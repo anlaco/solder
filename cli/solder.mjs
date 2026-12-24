@@ -107,7 +107,10 @@ if (orden === "check") {
   const valores = Object.fromEntries(c.controles.map((k) => [k.nodo, startValue(porId.get(k.nodo))]));
   // The pool lives as long as this one Run (DT-063 §11).
   const pool = createNodePool(threads);
-  const escritos = await ejecutar(c, valores, { poolPorts: pool.connect(), io: instrumentIo() }).finally(() => pool.close());
+  // A Run that fails says why in one line (issue #3): where it failed inside Solder tells its user nothing.
+  const escritos = await ejecutar(c, valores, { poolPorts: pool.connect(), io: instrumentIo() })
+    .finally(() => pool.close())
+    .catch((error) => fail([`${fichero}: ${error.message}`]));
   for (const i of c.indicadores) {
     const n = porId.get(i.nodo);
     const v = escritos[i.nodo];

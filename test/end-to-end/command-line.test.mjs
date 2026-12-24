@@ -109,3 +109,38 @@ test("a wire error says which wire it is about, with its two ends", (context) =>
     (error) => error.status === 1 && /the wire b\.result → r\.value: Incompatible types/.test(error.stderr),
   );
 });
+
+/** A 2D array of 65536 x 65536 elements, more than an array holds (issue #2): it takes no memory to fail. */
+const HUGE_ARRAY_OVI = {
+  solder: 15,
+  "front-panel": [{ name: "r", role: "indicator", type: "i32" }],
+  "block-diagram": {
+    nodes: [
+      { name: "r", type: "indicator" },
+      { name: "element", type: "num-const", config: { type: "u8", default: 0 } },
+      { name: "size", type: "num-const", config: { type: "i32", default: 65536 } },
+      { name: "array", type: "initialize-array", config: { dims: 2 } },
+      { name: "sizes", type: "array-size" },
+      { name: "rows", type: "index-array" },
+    ],
+    wires: [
+      { from: "element.result", to: "array.element" },
+      { from: "size.result", to: "array.size" },
+      { from: "size.result", to: "array.size-1" },
+      { from: "array.result", to: "sizes.array" },
+      { from: "sizes.size", to: "rows.array" },
+      { from: "rows.element", to: "r.value" },
+    ],
+  },
+};
+
+test("a Run that fails says why in one line, with no JavaScript stack (issue #3)", (context) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "solder-failed-run-"));
+  context.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "huge.ovi");
+  writeFileSync(file, JSON.stringify(HUGE_ARRAY_OVI));
+  assert.throws(
+    () => execFileSync(process.execPath, [path.join(RAIZ, "cli/solder.mjs"), "run", file, ...FEW_THREADS], { stdio: "pipe" }),
+    (error) => error.status === 1 && String(error.stderr) === `${file}: The OVI ran out of memory.\n`,
+  );
+});

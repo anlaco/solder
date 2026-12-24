@@ -9,6 +9,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.19.1-beta — 2026-12-24
+
+Fixes of wrong results in huge arrays and in the Case Structure, and of faults that a file written by hand could hide.
+
 - **Fixed:** Initialize Array with sizes whose product does not fit in 32 bits (65536 × 65536) gave an array that read the memory after it. It
   now ends the Run saying that it ran out of memory, as do a 2D array and a Build Array of more than 2,147,483,647 elements (issue #2).
 - **Fixed:** a file whose integer control or constant holds a value outside its type (1000 in an I8, -1 in a U8) ran with it, and a U8 could be
@@ -20,6 +24,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   frame `-1`. It is compared in its own type, as LabVIEW does, its labels keep every digit of a 64-bit value, and a value that the type does not hold
   (-1 for a U32) breaks the Case.
 - **Fixed:** the editor hung on Add Case After a frame with an open range (`0..`). The new frame has no value then.
+- **Fixed:** a frame of a numeric or enum Case with no value, and not the Default, was never run and nothing said so. It breaks the OVI, as in a string Case.
+- `solder run` says why a Run failed in one line, not with a JavaScript stack (issue #3), and a file that holds no object is refused with words (issue #14).
 
 ## 0.19.0-beta — 2026-12-24
 

@@ -124,6 +124,7 @@ function objectFromFile(stored: unknown, catalog: Catalog): DefinitionObject {
  */
 export function readTypeDefinition(data: string | JsonObject, catalog: Catalog): TypeDefinition {
   const parsed: JsonObject = typeof data === "string" ? parseFileJson(data) : data;
+  if (parsed === null || typeof parsed !== "object") throw new ErrorOvi("the file does not hold a type definition: it must be a JSON object");
   // A version that is an integer, checked first, is a number.
   if (!Number.isInteger(parsed.solder) || (parsed.solder as number) < 1 || (parsed.solder as number) > VERSION) throw new ErrorOvi(`format version ${parsed.solder}: this Solder reads versions 1 to ${VERSION}`);
   // Validated against its schema once it is in the current shape (DT-132): the list of `objects` first, then the schema.

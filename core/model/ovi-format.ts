@@ -591,6 +591,8 @@ function checkConnector(vi: OviFile): void {
 
 export function leer(datos: string | OviFile, cat: Catalog): Graph {
   const read: OviFile = typeof datos === "string" ? parseFileJson(datos) : datos;
+  // JSON that is no object, as a lone null, has not even a version to read (issue #14).
+  if (read === null || typeof read !== "object") throw new ErrorOvi("the file does not hold an OVI: it must be a JSON object");
   // A newer file is refused rather than read halfway; an older one is migrated first.
   if (!Number.isInteger(read.solder) || read.solder < 1 || read.solder > VERSION) throw new ErrorOvi(`format version ${read.solder}: this Solder reads versions 1 to ${VERSION}`);
   // The file is validated against its schema once it is in the current version (DT-132): what the schema cannot
