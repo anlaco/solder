@@ -287,14 +287,18 @@ test("the system's dialogs open over the window, and close", { skip: !REAL_PROGR
     const output = path.join(folders, name);
     build(saveOvi(vi, `${name}.ovi`), "--output", output, "--programs", PROGRAMS_FOLDER);
     await withRealWindow(path.join(output, name), async (said, display) => {
-      /** The windows of the screen a user sees: GTK has others of a few pixels. */
-      const windows = () => Array.from(spawnSync("xwininfo", ["-display", display, "-root", "-tree"], { encoding: "utf8" }).stdout.matchAll(/(0x\w+) (.*)"Solder-screen"\)\s+\d{3,}x/g), ([, id, title]) => ({ id, title }));
-      assert.ok(await comesTrue(() => windows().length === 2), `${name}: ${said()}`);
-      const dialog = windows().find(({ title }) => !title.includes(`"${name}"`));
+      const xwininfo = (...options) => spawnSync("xwininfo", ["-display", display, ...options], { encoding: "utf8" }).stdout;
+      const isShown = (id) => xwininfo("-id", id).includes("Map State: IsViewable");
+      /** The windows a user sees: GTK has others of a few pixels, and now and then a bigger one that is not on the screen. */
+      const windows = () => Array.from(xwininfo("-root", "-tree").matchAll(/(0x\w+) (.*)"Solder-screen"\)\s+\d{3,}x/g), ([, id, title]) => ({ id, title })).filter(({ id }) => isShown(id));
+      const what = () => `${name}: ${JSON.stringify(windows())} ${said()}`;
+      assert.ok(await comesTrue(() => windows().length === 2), what());
+      // Looked for at each press: what is on the screen while the dialog opens may not be the dialog yet.
+      const dialogs = () => windows().filter(({ title }) => !title.includes(`"${name}"`));
       // With no window manager on the display, nobody else gives it the keyboard.
-      const pressEscape = () => spawnSync("xdotool", ["windowfocus", dialog.id, "key", "Escape"], { env: { ...process.env, DISPLAY: display } });
+      const pressEscape = () => dialogs().forEach(({ id }) => spawnSync("xdotool", ["windowfocus", id, "key", "Escape"], { env: { ...process.env, DISPLAY: display } }));
       // One pressed before the dialog attends to its keys is lost, so it is pressed until it closes.
-      assert.ok(await comesTrue(() => windows().length === 1 || void pressEscape()), `${name}: it closes`);
+      assert.ok(await comesTrue(() => windows().length === 1 || void pressEscape()), `it closes: ${what()}`);
     });
   }
   assert.equal(readFileSync(kept, "utf8"), "kept", "Escape is Cancel");
