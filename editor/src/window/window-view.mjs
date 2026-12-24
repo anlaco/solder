@@ -115,6 +115,16 @@ const REJILLAS = {
   "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions": { columnas: 6, celdas: {} },
   "palette.functions.mathematics.elementary-and-special-functions.exponential-functions": { columnas: 6, celdas: {} },
   "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions": { columnas: 6, celdas: {} },
+  // Its nine palettes of special functions (reports/2026-12-24-special-functions-look.md §1).
+  "palette.functions.mathematics.elementary-and-special-functions.gating-functions": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.discrete-math": { columnas: 5, celdas: { permute: [1, 0], "continued-fraction": [2, 0] } },
+  "palette.functions.mathematics.elementary-and-special-functions.bessel-functions": { columnas: 3, celdas: { "modified-bessel-function-iv": [1, 0], "spherical-bessel-function-jn": [2, 0], "airy-functions": [3, 0], "kelvin-functions-be": [4, 0] } },
+  "palette.functions.mathematics.elementary-and-special-functions.gamma-functions": { columnas: 4, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.hypergeometric-functions": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.elliptic-integrals": { columnas: 2, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.error-functions": { columnas: 3, celdas: { "fresnel-integrals": [2, 0] } },
+  "palette.functions.mathematics.elementary-and-special-functions.elliptic-and-parabolic-functions": { columnas: 2, celdas: {} },
   "palette.functions.programming.timing": { columnas: 4, celdas: {} },
   "palette.functions.programming.structures": { columnas: 4, celdas: {} },
   // String, de labview-captures/string/string-subpaleta.png: 5 columnas y 28 elementos.

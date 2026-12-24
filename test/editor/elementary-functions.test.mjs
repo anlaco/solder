@@ -7,7 +7,6 @@ import * as Gr from "../../core/model/graph.ts";
 import { ELEMENTARY_FUNCTIONS } from "../../core/compiler/nodes/elementary-math.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as G from "../../editor/src/common/glyphs.mjs";
-import { esHueco } from "../../editor/src/common/labview-inventory.mjs";
 import { tamanoSubpaleta } from "../../editor/src/window/window-view.mjs";
 import { CAT, INV } from "../helpers.mjs";
 
@@ -22,7 +21,6 @@ test("the palettes are LabVIEW's, in its order", () => {
   assert.deepEqual(labels(ELEMENTARY).slice(0, 3), ["Trigonometric Functions", "Exponential Functions", "Hyperbolic Functions"]);
   assert.deepEqual(labels(`${ELEMENTARY}.trigonometric-functions`).slice(-3), ["Sine & Cosine", "Sinc", "Inverse Tangent (2 Input)"]);
   assert.deepEqual(BUILT_PALETTES.map((palette) => labels(`${ELEMENTARY}.${palette}`).length), [15, 11, 12]);
-  assert.ok(INV.hijos(ELEMENTARY).slice(3).every(esHueco), "the rest look the same, greyed");
   for (const id of [ROOT, ELEMENTARY]) for (const entry of INV.hijos(id)) assert.ok(G.SUBPALETAS[entry.id.split(".").at(-1)], `${entry.id} has a drawing`);
 });
 

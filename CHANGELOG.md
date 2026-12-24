@@ -9,6 +9,12 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.22.0-beta — 2026-12-24
+
+- **The special functions** (DT-153), in Functions ▸ Mathematics ▸ Elementary & Special Functions: 46 functions of LabVIEW's nine palettes, from Bessel, gamma, beta and the error functions to the
+  elliptic integrals, primes and combinations. Compared with LabVIEW on 13,000 values: each gives LabVIEW's value, or the exact one where LabVIEW loses digits. The five whose value is a
+  complex number (Zeta, Hankel and Kelvin) are greyed.
+
 ## 0.21.0-beta — 2026-12-24
 
 - **The Formula Node** (DT-152), in Functions ▸ Programming ▸ Structures: formulas and small programs written as text, in LabVIEW's language: `if`, `for`, `while`, `do`, `switch`, arrays,

@@ -20,6 +20,8 @@ pub mod format;
 pub mod format_into;
 pub mod library_layout;
 mod elementary_exports;
+pub mod special;
+pub mod special_exports;
 pub mod math_exports;
 pub mod memory;
 pub mod paths;

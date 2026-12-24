@@ -32,7 +32,7 @@
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 274 / 638 (43 %) | `████░░░░░░` |
+| Functions palette | 321 / 681 (47 %) | `█████░░░░░` |
 | Controls palette | 35 / 94 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 251 / 765 (33 %) | `███░░░░░░░` |
 | Right-click menus | 877 / 3041 (29 %) | `███░░░░░░░` |
@@ -297,7 +297,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Instrument I/O ▸ VISA | 10 / 73 (14 %) | `█░░░░░░░░░` |
 | Instrument I/O ▸ GPIB | not captured yet | |
 | Instrument I/O ▸ Serial | 5 / 8 (63 %) | `██████░░░░` |
-| Mathematics | 38 / 58 (66 %) | `███████░░░` |
+| Mathematics | 85 / 101 (84 %) | `████████░░` |
 | Signal Processing | not captured yet | |
 | Data Communication | not captured yet | |
 | Connectivity | 1 / 12 (8 %) | `█░░░░░░░░░` |

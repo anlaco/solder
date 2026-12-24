@@ -8,6 +8,7 @@ import { FILE_NODE_SIZE } from "../block-diagram/file-nodes.mjs";
 import { QUEUE_NODE_SIZE } from "../block-diagram/queue-nodes.mjs";
 import { queueGlyphs } from "./queue-glyphs.mjs";
 import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nodes.mjs";
+import { SPECIAL_BLOCKS, specialFunctionGlyphs } from "./special-function-glyphs.mjs";
 import { ELEMENTARY_BLOCKS, ELEMENTARY_NODE_SIZE, elementaryGlyphs } from "./elementary-glyphs.mjs";
 import { variantGlyphs } from "./variant-glyphs.mjs";
 import { COLORES } from "../../../core/model/types.ts";
@@ -2867,8 +2868,8 @@ for (const block of Object.keys(VARIANT_GLYPHS.functions)) {
 
 // The elementary functions (DT-151) and the folders of Mathematics, drawn in elementary-glyphs.mjs.
 const ELEMENTARY_GLYPHS = elementaryGlyphs({ svg, caja, texto, ink: INK, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER });
-Object.assign(FUNCIONES, ELEMENTARY_GLYPHS.functions);
-for (const block of ELEMENTARY_BLOCKS) {
+Object.assign(FUNCIONES, ELEMENTARY_GLYPHS.functions, specialFunctionGlyphs({ svg, caja, texto, ink: INK }));
+for (const block of [...ELEMENTARY_BLOCKS, ...SPECIAL_BLOCKS]) {
   CAJAS[block] = [0, 0, ELEMENTARY_NODE_SIZE * 1.5, ELEMENTARY_NODE_SIZE * 1.5];
   TAMANOS[block] = [ELEMENTARY_NODE_SIZE, ELEMENTARY_NODE_SIZE];
 }

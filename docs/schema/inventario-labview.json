@@ -12085,74 +12085,505 @@
     {
       "id": "palette.functions.mathematics.elementary-and-special-functions.gating-functions",
       "etiqueta": "Gating Functions",
-      "estado": "todo",
-      "labview": "Window and gate functions.",
-      "necesita": "bloques",
-      "captura": "elementary-math/02-elementary.png"
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the nine palettes are LabVIEW's, in its places",
+      "captura": "special-functions/01-gating.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gating-functions.spike-function",
+      "etiqueta": "Spike Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/01-gating.png",
+      "bloque": "spike-function"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gating-functions.square-function",
+      "etiqueta": "Square Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/01-gating.png",
+      "bloque": "square-function"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gating-functions.step-function",
+      "etiqueta": "Step Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/01-gating.png",
+      "bloque": "step-function"
     },
     {
       "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math",
       "etiqueta": "Discrete Math",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the nine palettes are LabVIEW's, in its places",
+      "captura": "special-functions/02-discrete.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math.gcd",
+      "etiqueta": "Gcd",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/02-discrete.png",
+      "bloque": "gcd"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math.lcm",
+      "etiqueta": "Lcm",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/02-discrete.png",
+      "bloque": "lcm"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math.factorial",
+      "etiqueta": "Factorial",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/02-discrete.png",
+      "bloque": "factorial"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math.prime-factor",
+      "etiqueta": "Prime Factor",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/02-discrete.png",
+      "bloque": "prime-factor"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math.check-prime",
+      "etiqueta": "Check Prime",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/02-discrete.png",
+      "bloque": "check-prime"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math.permute",
+      "etiqueta": "Permute",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/02-discrete.png",
+      "bloque": "permute"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math.binomial-coefficient",
+      "etiqueta": "Binomial Coefficient",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/02-discrete.png",
+      "bloque": "binomial-coefficient"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math.continued-fraction",
+      "etiqueta": "Continued Fraction",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/02-discrete.png",
+      "bloque": "continued-fraction"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math.zeta-function",
+      "etiqueta": "(Riemann) Zeta Function",
       "estado": "todo",
-      "labview": "Factorials, combinations, primes and divisors.",
-      "necesita": "bloques",
-      "captura": "elementary-math/02-elementary.png"
+      "labview": "The zeta function, a complex number.",
+      "necesita": "tipos-numericos",
+      "captura": "special-functions/02-discrete.png"
     },
     {
       "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions",
       "etiqueta": "Bessel Functions",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the nine palettes are LabVIEW's, in its places",
+      "captura": "special-functions/03-bessel.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.bessel-function-jv",
+      "etiqueta": "Bessel Function Jv",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/03-bessel.png",
+      "bloque": "bessel-function-jv"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.bessel-function-yv",
+      "etiqueta": "Bessel Function Yv",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/03-bessel.png",
+      "bloque": "bessel-function-yv"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.hankel-function-hv",
+      "etiqueta": "Hankel Function Hv",
       "estado": "todo",
-      "labview": "The Bessel functions and their relatives.",
-      "necesita": "bloques",
-      "captura": "elementary-math/02-elementary.png"
+      "labview": "The Hankel functions, complex numbers.",
+      "necesita": "tipos-numericos",
+      "captura": "special-functions/03-bessel.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.modified-bessel-function-iv",
+      "etiqueta": "Modified Bessel Function Iv",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/03-bessel.png",
+      "bloque": "modified-bessel-function-iv"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.modified-bessel-function-kn",
+      "etiqueta": "Modified Bessel Function Kn",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/03-bessel.png",
+      "bloque": "modified-bessel-function-kn"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.spherical-bessel-function-jn",
+      "etiqueta": "Spherical Bessel Function jn",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/03-bessel.png",
+      "bloque": "spherical-bessel-function-jn"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.spherical-bessel-function-yn",
+      "etiqueta": "Spherical Bessel Function yn",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/03-bessel.png",
+      "bloque": "spherical-bessel-function-yn"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.spherical-hankel-function-hn",
+      "etiqueta": "Spherical Hankel Function hn",
+      "estado": "todo",
+      "labview": "The spherical Hankel functions, complex numbers.",
+      "necesita": "tipos-numericos",
+      "captura": "special-functions/03-bessel.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.airy-functions",
+      "etiqueta": "Airy Functions",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/03-bessel.png",
+      "bloque": "airy-functions"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.struve-function",
+      "etiqueta": "Struve Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/03-bessel.png",
+      "bloque": "struve-function"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.kelvin-functions-be",
+      "etiqueta": "Kelvin Functions be",
+      "estado": "todo",
+      "labview": "The Kelvin functions ber and bei, as a complex number.",
+      "necesita": "tipos-numericos",
+      "captura": "special-functions/03-bessel.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions.kelvin-functions-ke",
+      "etiqueta": "Kelvin Functions ke",
+      "estado": "todo",
+      "labview": "The Kelvin functions ker and kei, as a complex number.",
+      "necesita": "tipos-numericos",
+      "captura": "special-functions/03-bessel.png"
     },
     {
       "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions",
       "etiqueta": "Gamma Functions",
-      "estado": "todo",
-      "labview": "The gamma function and its relatives.",
-      "necesita": "bloques",
-      "captura": "elementary-math/02-elementary.png"
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the nine palettes are LabVIEW's, in its places",
+      "captura": "special-functions/04-gamma.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions.factorial",
+      "etiqueta": "Factorial",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/04-gamma.png",
+      "bloque": "factorial"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions.incomplete-gamma",
+      "etiqueta": "(Incomplete) Gamma Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the four polymorphic functions are OVIs of ovi.lib with their selector shown",
+      "captura": "special-functions/04-gamma.png",
+      "bloque": "subvi",
+      "config": {
+        "vi": "<ovilib>/gmath/(Incomplete) Gamma Function.sdp",
+        "instance": null,
+        "selected": 0,
+        "selector": true
+      }
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions.stirlings-formula",
+      "etiqueta": "Stirling's Formula",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/04-gamma.png",
+      "bloque": "stirlings-formula"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions.incomplete-beta",
+      "etiqueta": "(Incomplete) Beta Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the four polymorphic functions are OVIs of ovi.lib with their selector shown",
+      "captura": "special-functions/04-gamma.png",
+      "bloque": "subvi",
+      "config": {
+        "vi": "<ovilib>/gmath/(Incomplete) Beta Function.sdp",
+        "instance": null,
+        "selected": 0,
+        "selector": true
+      }
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions.logarithm-of-factorial",
+      "etiqueta": "Logarithm of Factorial",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/04-gamma.png",
+      "bloque": "logarithm-of-factorial"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions.logarithm-of-complete-gamma-function",
+      "etiqueta": "Logarithm of Complete Gamma Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/04-gamma.png",
+      "bloque": "logarithm-of-complete-gamma-function"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions.complementary-incomplete-gamma-function",
+      "etiqueta": "Complementary Incomplete Gamma Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/04-gamma.png",
+      "bloque": "complementary-incomplete-gamma-function"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions.psi-function",
+      "etiqueta": "Psi (Digamma) Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/04-gamma.png",
+      "bloque": "psi-function"
     },
     {
       "id": "palette.functions.mathematics.elementary-and-special-functions.hypergeometric-functions",
       "etiqueta": "Hypergeometric Functions",
-      "estado": "todo",
-      "labview": "The hypergeometric functions.",
-      "necesita": "bloques",
-      "captura": "elementary-math/02-elementary.png"
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the nine palettes are LabVIEW's, in its places",
+      "captura": "special-functions/05-hypergeometric.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hypergeometric-functions.gauss-function",
+      "etiqueta": "Gauss Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/05-hypergeometric.png",
+      "bloque": "gauss-function"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hypergeometric-functions.kummer-function",
+      "etiqueta": "Kummer Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/05-hypergeometric.png",
+      "bloque": "kummer-function"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hypergeometric-functions.tricomi-function",
+      "etiqueta": "Tricomi Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/05-hypergeometric.png",
+      "bloque": "tricomi-function"
     },
     {
       "id": "palette.functions.mathematics.elementary-and-special-functions.elliptic-integrals",
       "etiqueta": "Elliptic Integrals",
-      "estado": "todo",
-      "labview": "The elliptic integrals.",
-      "necesita": "bloques",
-      "captura": "elementary-math/02-elementary.png"
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the nine palettes are LabVIEW's, in its places",
+      "captura": "special-functions/06-elliptic.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.elliptic-integrals.elliptic-integral-1",
+      "etiqueta": "Elliptic Integral of the 1st kind",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the four polymorphic functions are OVIs of ovi.lib with their selector shown",
+      "captura": "special-functions/06-elliptic.png",
+      "bloque": "subvi",
+      "config": {
+        "vi": "<ovilib>/gmath/Elliptic Integral of the 1st kind.sdp",
+        "instance": null,
+        "selected": 0,
+        "selector": true
+      }
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.elliptic-integrals.elliptic-integral-2",
+      "etiqueta": "Elliptic Integral of the 2nd kind",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the four polymorphic functions are OVIs of ovi.lib with their selector shown",
+      "captura": "special-functions/06-elliptic.png",
+      "bloque": "subvi",
+      "config": {
+        "vi": "<ovilib>/gmath/Elliptic Integral of the 2nd kind.sdp",
+        "instance": null,
+        "selected": 0,
+        "selector": true
+      }
     },
     {
       "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals",
       "etiqueta": "Exponential Integrals",
-      "estado": "todo",
-      "labview": "The exponential integrals, the sine's and the cosine's.",
-      "necesita": "bloques",
-      "captura": "elementary-math/02-elementary.png"
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the nine palettes are LabVIEW's, in its places",
+      "captura": "special-functions/07-expintegrals.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals.exponential-integral",
+      "etiqueta": "Exponential Integral",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/07-expintegrals.png",
+      "bloque": "exponential-integral"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals.sine-integral",
+      "etiqueta": "Sine Integral",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/07-expintegrals.png",
+      "bloque": "sine-integral"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals.cosine-integral",
+      "etiqueta": "Cosine Integral",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/07-expintegrals.png",
+      "bloque": "cosine-integral"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals.dilogarithm",
+      "etiqueta": "Dilogarithm",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/07-expintegrals.png",
+      "bloque": "dilogarithm"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals.hyperbolic-sine-integral",
+      "etiqueta": "Hyperbolic Sine Integral",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/07-expintegrals.png",
+      "bloque": "hyperbolic-sine-integral"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals.hyperbolic-cosine-integral",
+      "etiqueta": "Hyperbolic Cosine Integral",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/07-expintegrals.png",
+      "bloque": "hyperbolic-cosine-integral"
     },
     {
       "id": "palette.functions.mathematics.elementary-and-special-functions.error-functions",
       "etiqueta": "Error Functions",
-      "estado": "todo",
-      "labview": "The error function and its relatives.",
-      "necesita": "bloques",
-      "captura": "elementary-math/02-elementary.png"
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the nine palettes are LabVIEW's, in its places",
+      "captura": "special-functions/08-error.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.error-functions.error-function",
+      "etiqueta": "Error Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/08-error.png",
+      "bloque": "error-function"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.error-functions.error-function-complement",
+      "etiqueta": "Error Function Complement",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/08-error.png",
+      "bloque": "error-function-complement"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.error-functions.scaled-error-function-complement",
+      "etiqueta": "Scaled Error Function Complement",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/08-error.png",
+      "bloque": "scaled-error-function-complement"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.error-functions.inverse-error-function",
+      "etiqueta": "Inverse Error Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/08-error.png",
+      "bloque": "inverse-error-function"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.error-functions.inverse-error-function-complement",
+      "etiqueta": "Inverse Error Function Complement",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/08-error.png",
+      "bloque": "inverse-error-function-complement"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.error-functions.fresnel-integrals",
+      "etiqueta": "Fresnel Integrals",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/08-error.png",
+      "bloque": "fresnel-integrals"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.error-functions.dawsons-integral",
+      "etiqueta": "Dawson's Integral",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/08-error.png",
+      "bloque": "dawsons-integral"
     },
     {
       "id": "palette.functions.mathematics.elementary-and-special-functions.elliptic-and-parabolic-functions",
       "etiqueta": "Elliptic & Parabolic Functions",
-      "estado": "todo",
-      "labview": "The Jacobian elliptic functions and the parabolic cylinder's.",
-      "necesita": "bloques",
-      "captura": "elementary-math/02-elementary.png"
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::the nine palettes are LabVIEW's, in its places",
+      "captura": "special-functions/09-elliptic-parabolic.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.elliptic-and-parabolic-functions.jacobian-elliptic-functions",
+      "etiqueta": "Jacobian Elliptic Functions",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/09-elliptic-parabolic.png",
+      "bloque": "jacobian-elliptic-functions"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.elliptic-and-parabolic-functions.parabolic-cylinder-function",
+      "etiqueta": "Parabolic Cylinder Function",
+      "estado": "built",
+      "prueba": "test/editor/special-functions.test.mjs::every function goes on the diagram with its terminals where LabVIEW has them",
+      "captura": "special-functions/09-elliptic-parabolic.png",
+      "bloque": "parabolic-cylinder-function"
     },
     {
       "id": "palette.functions.mathematics.linear-algebra",

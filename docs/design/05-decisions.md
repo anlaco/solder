@@ -82,6 +82,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [150](#dt-150) | Diagram Disable and Conditional Disable: only the active frame is compiled, chosen on the graph before the types that run and the compiler | Built 2026-12-24 |
 | [151](#dt-151) | Mathematics ▸ Elementary: 38 functions in the runtime library, the nearest double where LabVIEW misses it | Built 2026-12-24 |
 | [152](#dt-152) | The Formula Node: its language read and checked in the model, compiled to WebAssembly in the clump; LabVIEW's rules measured with 670 formulas | Built 2026-12-24 |
+| [153](#dt-153) | The special functions: SciPy's xsf and two functions of Solder's own in the runtime library; LabVIEW's domain, exact values | Built 2026-12-24 |
 
 ## The 34 Red decisions
 
@@ -9396,7 +9397,7 @@ at every Run, the 32 bits) and each was seen by at least one test.
 | The palettes, the terminals and the size are LabVIEW's | `elementary-functions.test.mjs` (editor) | Verified |
 
 **Known:** a reciprocal (secant, csch…) is rounded twice, so it can miss the last digit: csch(2) does. **Not done:** complex numbers, which Solder has not; whole arrays, as in the other
-numeric functions; the nine palettes of special functions, greyed.
+numeric functions.
 
 ## DT-152
 
@@ -9433,3 +9434,33 @@ numeric functions; the nine palettes of special functions, greyed.
 **Not done:** Line Numbers, Remove and Rewire, Properties; arrays of three dimensions through a terminal. **Not measured:** whether `ceil`, `intrz` and `rem` give integers as `floor`,
 `int` and `mod` do (here they do); how an unwired terminal starts a wire (here just outside its box, as a
 tunnel's; a wire in course ends anywhere on the box); terminals that do not fit on a side of a small node.
+
+## DT-153
+
+**Mathematics ▸ Elementary & Special Functions: the nine palettes of special functions, by xsf and by Solder's own code in the runtime library**
+
+- **Status:** Built on 2026-12-24, the step 0.22.0 of the plan: 46 of the 51 functions of LabVIEW's palettes. It extends [DT-151](#dt-151). Measured: 13 000 values of 50 VIs, and the look
+  (`labview-captures/reports/2026-12-24-special-functions-look.md`).
+
+1. **xsf** (`native/solder-library/xsf/`, BSD-3-Clause), SciPy's library of special functions in C++, vendored unchanged and compiled to WebAssembly as CORE-MATH is
+   ([DT-123](#dt-123)), whose functions it calls as its `<math.h>`: the same digits on every machine. An OVI takes into its module only the functions it calls. The packages carry the
+   licences. *Rejected:* porting each function by hand, with its errors to be found again.
+2. **Solder's own, where xsf loses digits** (`native/solder-library/src/special/`): Kummer's M, by its series in 32 digits; Tricomi's U, by its integral with the trapezoidal rule, then by the
+   recurrences in the direction that is stable; the parabolic cylinder function, by those two; and the discrete ones, with primes by Miller and Rabin's test and Pollard's rho, so a large I64
+   does not hold the OVI.
+3. **Where a function has a value is LabVIEW's word; which value, mathematics'.** Outside the domain LabVIEW gives it, NaN (or the infinity it gives); inside it, the exact value, as DT-151 §4 decided.
+   LabVIEW for Linux misses digits in places: Struve's function by up to 30 % for a large x, the inverse error function in the sixth digit near 1, U in the third. It gives NaN inside
+   the domain where its algorithm overflows (I of 1000, U with a whole `a` ≤ 0, D of −25): Solder gives the value. The list of what is not followed, each with its reason, is `NOT_FOLLOWED` in the test.
+4. **`k` is the parameter m, the square of the modulus,** in the elliptic integrals and Jacobi's functions, though LabVIEW calls it `k` (measured: K(0.5) = 1.854).
+5. **The four polymorphic ones are polymorphic OVIs of `ovi.lib/gmath`** ([DT-074](#dt-074)), as in LabVIEW, each instance an OVI around one node: the selector, Select Type and Automatic
+   are those every polymorphic OVI has. The other functions are nodes of the catalog, not OVIs: their panels say nothing that the terminals do not.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each function gives LabVIEW's value, or the exact one, to 2 × 10⁻¹² | `test/core/special-functions.test.mjs`: 6 700 rows | Verified |
+| Solder's own functions hold on arguments nobody chose | 14 000 random arguments against mpmath, by a script that is not in the repository: M exact to the last digits, U and D to 1.3 × 10⁻¹³ | Verified once |
+| Huge orders and counts end within 2 s | the same test | Verified |
+| The palettes, the terminals and the polymorphic ones are LabVIEW's | `test/editor/special-functions.test.mjs` | Verified |
+
+**Not done:** the Zeta, Hankel (two) and Kelvin (two) functions, whose value is a complex number, a type Solder has not: greyed. An application built with Solder carries no copy of the licences yet.
+**Differs:** in LabVIEW, a polymorphic function stays Incomplete when its extra wire is deleted, and its icon changes with the instance.

@@ -45,6 +45,7 @@ import { isDisableStructure } from "../../../core/model/disable-structure.ts";
 import * as DM from "./disable-structure-menus.mjs";
 import * as DV from "./disable-structure-view.mjs";
 import * as FE from "./formula-node-editing.mjs";
+import * as SF from "./special-function-nodes.mjs";
 import * as FV from "./formula-node-view.mjs";
 import * as SR from "./stacked-registers.mjs";
 import { registerElements } from "../../../core/model/shift-register.ts";
@@ -762,6 +763,7 @@ export function terminales(n, ctx, edicion, g) {
   if (isClusterConstant(n)) return [outputTerminal(n, "")];
   if (FV.isFormulaNode(n)) return FV.formulaTerminals(n, k, ctx.medir);
   if (isSubOVI(n)) return terminalesSubOVI(n, k, ctx);
+  if (SF.isSpecialFunction(n)) return SF.specialFunctionTerminals(n, k, ctx.cat);
   if (FN.isFormatNode(n, ctx.cat)) return FN.formatNodeTerminals(n, k, ctx.cat);
   if (ExpressNodes.isExpressNode(n, ctx.cat)) return ExpressNodes.expressTerminals(n, k, ctx.cat);
   if (UN.isByName(n)) return UN.unbundleTerminals(n, k, ctx.cat);

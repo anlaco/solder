@@ -1,7 +1,7 @@
 {
   "name": "@solder/editor",
   "productName": "Solder",
-  "version": "0.21.0-beta",
+  "version": "0.22.0-beta",
   "private": true,
   "type": "module",
   "description": "Solder: a free visual programming language inspired by LabVIEW.",
@@ -55,6 +55,18 @@
       {
         "from": "ovi.lib",
         "to": "ovi.lib"
+      },
+      {
+        "from": "native/solder-library/core-math/LICENSE",
+        "to": "licenses/core-math.txt"
+      },
+      {
+        "from": "native/solder-library/xsf/LICENSE",
+        "to": "licenses/xsf.txt"
+      },
+      {
+        "from": "native/solder-library/xsf/LICENSES_bundled.txt",
+        "to": "licenses/xsf-bundled.txt"
       }
     ],
     "linux": {
