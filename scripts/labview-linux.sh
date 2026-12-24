@@ -32,11 +32,31 @@ readonly XVFB_SCREEN=1920x1080x24
 readonly XVFB_SOCKET=/tmp/.X11-unix/X77
 # labview-mcp drives LabVIEW for Linux through this VI, which runs when opened and listens on a local TCP
 # port (labview-mcp's docs/decisions/2026-12-20-linux-labview.md).
-readonly LABVIEW_MCP_DIR="${LABVIEW_MCP_DIR:-$HOME/Proyectos/labview-mcp}"
+# Beside this repository by default: true on every development machine so far (~/Proyectos, and since
+# 2026-12-23 a folder on another disk).
+readonly LABVIEW_MCP_DIR="${LABVIEW_MCP_DIR:-$(cd "$(dirname "$0")/../.." && pwd)/labview-mcp}"
 readonly SERVER_VI="$LABVIEW_MCP_DIR/src/labview_mcp/helper_vis/labview-mcp Server.vi"
 readonly SERVER_VI_PORT="${LABVIEW_MCP_SERVER_VI_PORT:-47125}"
 readonly SERVER_VI_START_SECONDS=120
 readonly SERVER_LOG="$HOME/.local/share/labview-box/server.log"
+
+# Every command enters the box with --no-workdir: otherwise distrobox first changes to the host's current folder,
+# and the box may not be let into it (a folder under /media opened to the user only by an ACL is refused with
+# "OCI permission denied", measured 2026-12-23).
+readonly ENTER_BOX=(distrobox enter --no-workdir "$BOX_NAME" --)
+
+# distrobox 1.7 (Ubuntu 24.04's package) runs nothing and still returns 0 when handed a multi-line `bash -c`
+# script, and it expands any `$` in its arguments again (both measured 2026-12-23). So a script goes to the box
+# as a file in the box's home; the terminal stays its standard input, for apt's questions.
+run_script_in_box() {
+    local script=$1
+    local script_file status=0
+    script_file=$(mktemp -p "$BOX_HOME" box-script.XXXXXX)
+    printf '%s\n' "$script" >"$script_file"
+    "${ENTER_BOX[@]}" bash "$script_file" || status=$?
+    rm -f "$script_file"
+    return "$status"
+}
 
 install_host_tools() {
     sudo apt install -y podman distrobox
@@ -52,15 +72,15 @@ create_box() {
 }
 
 install_labview() {
-    local unpack_dir
+    local unpack_dir status=0
     unpack_dir=$(mktemp -d -p "$BOX_HOME")  # the box sees its own home, not necessarily the host's /tmp
-    trap 'rm -rf "$unpack_dir"' RETURN
     unzip -q "$NI_ZIP" "$NI_REPO_DEB_PATTERN" -d "$unpack_dir"
-    distrobox enter "$BOX_NAME" -- bash -c "
-        set -e
-        sudo apt install -y $unpack_dir/$NI_REPO_DEB_PATTERN
-        sudo apt update
-        sudo apt install $NI_PACKAGE"
+    run_script_in_box "set -e
+sudo apt install -y $unpack_dir/$NI_REPO_DEB_PATTERN
+sudo apt update
+sudo apt install $NI_PACKAGE" || status=$?
+    rm -rf "$unpack_dir"  # by hand, not by a trap: `set -e` leaves before a RETURN trap would run
+    [[ $status -eq 0 ]] || exit "$status"
     open_web_pages_on_host
 }
 
@@ -70,7 +90,10 @@ install_labview() {
 # not work here: it needs Flatpak on the host. The box runs its own systemd, hence its own session bus, so
 # the host's bus is named explicitly. Each call is logged in the box's /tmp/xdg-open.log.
 open_web_pages_on_host() {
-    distrobox enter "$BOX_NAME" -- sudo tee /usr/local/bin/xdg-open >/dev/null <<'EOF'
+    # distrobox 1.7 leaves here a link to the host's distrobox-host-exec, mounted read-only (measured
+    # 2026-12-23): tee would follow it and fail, so the link goes first.
+    "${ENTER_BOX[@]}" sudo rm -f /usr/local/bin/xdg-open
+    "${ENTER_BOX[@]}" sudo tee /usr/local/bin/xdg-open >/dev/null <<'EOF'
 #!/bin/sh
 echo "$(date +%T) xdg-open $*" >> /tmp/xdg-open.log
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/host/run/user/1000/bus
@@ -78,7 +101,7 @@ exec gdbus call --session --dest org.freedesktop.portal.Desktop \
     --object-path /org/freedesktop/portal/desktop \
     --method org.freedesktop.portal.OpenURI.OpenURI "" "$1" "{}" >> /tmp/xdg-open.log 2>&1
 EOF
-    distrobox enter "$BOX_NAME" -- sudo chmod 755 /usr/local/bin/xdg-open
+    "${ENTER_BOX[@]}" sudo chmod 755 /usr/local/bin/xdg-open
 }
 
 # The activation is a file in the box's home (natinst/.config/LabVIEW-2026/.lvce.2026.lc, measured
@@ -93,20 +116,18 @@ save_snapshot() {
 }
 
 start_on_desktop() {
-    distrobox enter "$BOX_NAME" -- "$LABVIEW_EXECUTABLE"
+    "${ENTER_BOX[@]}" "$LABVIEW_EXECUTABLE"
 }
 
 start_on_virtual_display() {
-    distrobox enter "$BOX_NAME" -- bash -c "
-        Xvfb $XVFB_DISPLAY -screen 0 $XVFB_SCREEN -nolisten tcp &
-        sleep 1
-        DISPLAY=$XVFB_DISPLAY exec $LABVIEW_EXECUTABLE"
+    run_script_in_box "Xvfb $XVFB_DISPLAY -screen 0 $XVFB_SCREEN -nolisten tcp &
+sleep 1
+DISPLAY=$XVFB_DISPLAY exec $LABVIEW_EXECUTABLE"
 }
 
 start_virtual_display_once() {
     [[ -S "$XVFB_SOCKET" ]] && return
-    distrobox enter "$BOX_NAME" -- bash -c "setsid Xvfb $XVFB_DISPLAY -screen 0 $XVFB_SCREEN -nolisten tcp \
-        >/dev/null 2>&1 < /dev/null &"
+    run_script_in_box "setsid Xvfb $XVFB_DISPLAY -screen 0 $XVFB_SCREEN -nolisten tcp >/dev/null 2>&1 < /dev/null &"
     for _ in $(seq 20); do [[ -S "$XVFB_SOCKET" ]] && return; sleep 0.5; done
     echo "Xvfb did not start on $XVFB_DISPLAY" >&2; exit 1
 }
@@ -123,8 +144,7 @@ start_server() {
     if server_vi_listens; then echo "The server VI already listens on $SERVER_VI_PORT"; return; fi
     [[ -f "$SERVER_VI" ]] || { echo "No server VI at $SERVER_VI (set LABVIEW_MCP_DIR)" >&2; exit 1; }
     start_virtual_display_once
-    DISPLAY=$XVFB_DISPLAY setsid distrobox enter "$BOX_NAME" -- \
-        env DISPLAY=$XVFB_DISPLAY "$LABVIEW_EXECUTABLE" "$SERVER_VI" >"$SERVER_LOG" 2>&1 < /dev/null &
+    DISPLAY=$XVFB_DISPLAY setsid "${ENTER_BOX[@]}" env DISPLAY=$XVFB_DISPLAY "$LABVIEW_EXECUTABLE" "$SERVER_VI" >"$SERVER_LOG" 2>&1 < /dev/null &
     for _ in $(seq "$SERVER_VI_START_SECONDS"); do
         if server_vi_listens; then echo "The server VI listens on $SERVER_VI_PORT (display $XVFB_DISPLAY)"; return; fi
         sleep 1

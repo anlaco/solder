@@ -51,6 +51,7 @@ interface ControlInbox {
 /** The options of a Run this host takes (runtime.mjs `ejecutar`). */
 export interface RustRunOptions extends PanelListeners, ErrorDialogs {
   threads: number;
+  maximumPages?: number;
   windowsPaths: boolean;
   separador: string;
   inbox: ControlInbox;
@@ -73,7 +74,7 @@ const sameBytes = (one: Uint8Array | undefined, other: Uint8Array) => !!one && o
 function addonStart(compiled: CompiledModule, values: Record<NodeId, unknown>, options: RustRunOptions) {
   const start = createRunStart(compiled, values, { panel: options.estadoPanel, panelOpen: options.panelOpen ?? false });
   return {
-    memoryPages: compiled.memoryPages, maximumPages: MAXIMUM_PAGES, outboxCell: compiled.panelOutbox.cell, inboxCell: compiled.panelInbox.cell,
+    memoryPages: compiled.memoryPages, maximumPages: options.maximumPages ?? MAXIMUM_PAGES, outboxCell: compiled.panelOutbox.cell, inboxCell: compiled.panelInbox.cell,
     wordsBefore: flat(start.wordsBefore), controlValues: start.controlValues, indicatorValues: start.indicatorValues, wordsAfter: flat(start.wordsAfter),
     stringCells: start.strings.map(([cell]) => cell), strings: start.strings.map(([, bytes]) => bytes),
     globals: compiled.globalItems.map(({ globalKey, signature, slotCell }) => ({ global: globalKey, signature, slotCell })),

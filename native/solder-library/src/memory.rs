@@ -122,17 +122,12 @@ pub unsafe fn array_elements(cell: u32, dimensions: usize) -> (usize, Vec<usize>
 }
 
 /// Makes `cell` an array of `sizes` whose elements take `element_bytes` each (cells when `by_reference`) and gives where
-/// they start, as the runtime's writeSpreadsheetArray did: `nuevo_array` reads the old element count in the block's
-/// first word, so a 2D block gets its rows times columns there first.
+/// they start.
 ///
 /// # Safety
 /// `cell` is a cell of the Run's memory holding an array of `sizes.len()` dimensions, or empty.
 #[cfg(target_arch = "wasm32")]
 pub unsafe fn new_array(cell: u32, sizes: &[usize], element_bytes: u32, by_reference: bool) -> usize {
-    let block = unsafe { *(cell as usize as *const u32) } as usize;
-    if block != 0 && sizes.len() > 1 {
-        unsafe { *(block as *mut u32) *= *((block + 4) as *const u32) };
-    }
     let count: usize = sizes.iter().product();
     let elements = unsafe { module::nuevo_array(cell, count as u32, element_bytes, u32::from(by_reference)) } as usize;
     for (dimension, &size) in sizes.iter().enumerate() {

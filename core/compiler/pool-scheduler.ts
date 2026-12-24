@@ -440,7 +440,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     // turns): one clump, then `stepped`, or `idle` when nothing is ready. Blocking (a thread of a
     // pool): clumps until the Run is over, sleeping while there is nothing to do.
     fn("run_thread", ["i32", "i32"], ["i32"], ["i32", "i32", "f64", "i64"], [
-      get(0), ins("global.set", globals.currentThread),
+      get(0), ins("global.set", globals.currentThread), get(0), call("use_thread_table"),
       ins("block"), ins("loop"),
       // Read before looking for work, so a push made after the look wakes this thread.
       ...loadHeader("workEpoch"), set(3),
@@ -483,7 +483,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     // prepare_run(threads, now): the Run starts afresh on `threads` threads, at real time `now` (0 on the virtual host's
     // clock of the budget, DT-124).
     fn("prepare_run", ["i32", "f64"], [], ["i32", "i32", "i32"], [
-      k(0), k(0), ins("i32.store", HEAP_LOCK),
+      k(0), k(0), ins("i32.store", HEAP_LOCK), get(0), call("prepare_thread_tables"),
       ...ifThen(onVirtualHost, [ins("f64.const", 0), set(1)]),
       ...(["abort", "runState", "liveClumps", "externalWaits", "workEpoch", "idleThreads", "timerLock", "timerCount", "timerSequence", "subOVILockLock", "oneClumpAtATime", "runningClumps", "queueLock", "queueWaits", "eventLock", "panelLocks"] as const).flatMap((field) => storeHeader(field, [k(0)])),
       ...storeHeader("threads", [get(0)]), ...storeHeader("eventsOpen", [k(1)]), get(0), ins("global.set", globals.currentThread), // this instance's events wake onto the coordinator's deque (DT-146 §4)

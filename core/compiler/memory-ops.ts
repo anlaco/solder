@@ -109,9 +109,7 @@ export function dimensionSize(handle: number, dimension: number, temporal: Tempo
 
 /**
  * Makes the block of `cell` an array of type `t` with the sizes held in the
- * locals `sizes` and leaves where its elements start, like `nuevo_array`. For
- * two dimensions, the old header is first turned into an element count, which
- * is what `nuevo_array` reads to know which elements are new.
+ * locals `sizes` and leaves where its elements start, like `nuevo_array`.
  */
 export function reserveArray(t: ArrayType, cell: number, sizes: number[], temporal: Temporal): Instruction[] {
   return reserveArrayAt(t, [ins("i32.const", cell)], sizes, temporal);
@@ -125,8 +123,6 @@ export function reserveArrayAt(t: ArrayType, cell: Instruction[], sizes: number[
   if (dimensionsOf(t) === 1) return allocate([g(sizes[0])]);
   const [block, data] = [temporal("i32"), temporal("i32")];
   return [
-    ...cell, ins("i32.load"), ins("local.tee", block),
-    ins("if"), g(block), g(block), ins("i32.load"), g(block), ins("i32.load", SECOND_SIZE_OFFSET), ins("i32.mul"), ins("i32.store"), ins("end"),
     ...allocate([g(sizes[0]), g(sizes[1]), ins("i32.mul")]), ins("local.tee", data),
     ins("i32.const", ARRAY_HEADER_BYTES), ins("i32.sub"), ins("local.tee", block), g(sizes[0]), ins("i32.store"),
     g(block), g(sizes[1]), ins("i32.store", SECOND_SIZE_OFFSET),

@@ -22,6 +22,17 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   open one saved by this version.
 - What a built application needs of its programs changed (host contract 8): today's programs run the applications built before too.
 
+## 0.18.1-beta — 2026-12-24
+
+Applications built with 0.18.0 carry the first two of these faults inside: build them again with this version.
+
+- Fixed: an OVI lost memory each time an array of strings, of clusters with strings or of rows was filled again: a For Loop that builds one inside
+  another loop took more on every turn, until a program that runs for days had none left.
+- Fixed: an OVI that stays open lost 64 kB for each thread at every Run.
+- Fixed: on wasmtime, Solder kept the memory of every Run after it was over, and so grew each time an OVI ran. Built applications did not.
+- Fixed: a Run that needs more memory than there is ends saying so, not with "memory access out of bounds".
+- Loops that run at once no longer wait for each other to take memory (DT-148): eight that turn numbers into text go some 40 times faster than before.
+
 ## 0.18.0-beta — 2026-12-22
 
 - **An OVI can be built into an application** (DT-145), on Linux and Windows: a folder with its program, its panel and its

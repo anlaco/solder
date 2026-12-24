@@ -308,7 +308,7 @@ export function joinLibrary(library: DecodedLibrary, names: string[], { firstInd
   const importCount = library.imports.length;
   const renumber = renumberer(library, position, { firstIndex, runtimeFunctionIndex, stackPointerGlobal, typeIndex });
   const usesStack = order.some((index) => library.bodies[index - importCount].references.some((reference) => reference.kind === "global"));
-  const prologue = usesStack ? stackPrologue(stackPointerGlobal, runtimeFunctionIndex("asignar")) : null;
+  const prologue = usesStack ? stackPrologue(stackPointerGlobal, runtimeFunctionIndex("library_stack")) : null;
   const functions = order.map((index): WasmFunction => {
     const type = library.types[library.functionTypes[index - importCount]];
     const body = library.bodies[index - importCount];
@@ -331,14 +331,15 @@ const encodeSleb = (value: number): number[] => {
 
 /**
  * What a function the module calls in the library does first: if this thread has no library stack yet (its stack
- * pointer, a global of its own instance, is 0), take one from the heap; the stack grows down from its end.
+ * pointer, a global of its own instance, is 0), ask for the one the heap keeps for it (heap.ts, `library_stack`): an
+ * OVI that stays loaded has new instances at every Run. The stack grows down from its end.
  */
-function stackPrologue(stackPointerGlobal: number, allocate: number): Uint8Array {
+function stackPrologue(stackPointerGlobal: number, libraryStack: number): Uint8Array {
   const [GLOBAL_GET, GLOBAL_SET, I32_EQZ, IF, EMPTY, I32_CONST, CALL, I32_ADD, END] = [0x23, 0x24, 0x45, 0x04, 0x40, 0x41, 0x10, 0x6a, 0x0b];
   const size = encodeSleb(LIBRARY_STACK_BYTES);
   return Uint8Array.from([
     GLOBAL_GET, ...encodeUleb(stackPointerGlobal), I32_EQZ, IF, EMPTY,
-    I32_CONST, ...size, CALL, ...encodeUleb(allocate), I32_CONST, ...size, I32_ADD, GLOBAL_SET, ...encodeUleb(stackPointerGlobal),
+    I32_CONST, ...size, CALL, ...encodeUleb(libraryStack), I32_CONST, ...size, I32_ADD, GLOBAL_SET, ...encodeUleb(stackPointerGlobal),
     END,
   ]);
 }

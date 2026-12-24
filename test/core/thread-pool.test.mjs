@@ -10,7 +10,7 @@ import * as Gr from "../../core/model/graph.ts";
 import { compilar } from "../../core/compiler/compiler.ts";
 import { MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "../../core/compiler/runtime-functions.ts";
 import { wasmTypeOf } from "../../core/compiler/wasm-types.ts";
-import { CIMA, MEMORY_FUNCTION_NAMES, funcionesMemoria } from "../../core/compiler/linear-memory.ts";
+import { MEMORY_FUNCTION_NAMES, funcionesMemoria } from "../../core/compiler/linear-memory.ts";
 import { codificar } from "../../core/compiler/wasm-encoder.ts";
 import { RUN_STATUS } from "../../core/compiler/scheduler-layout.ts";
 import { PANEL_RECORD } from "../../core/compiler/panel-memory.ts";
@@ -32,9 +32,9 @@ function runWorker(source, workerData) {
   }).finally(() => worker.terminate());
 }
 
-// The globals of each thread: whether its clump is parking, the answer it resumes with, and the clump
-// and thread it runs.
-const PER_THREAD_GLOBALS = ["i32", "i32", "i32", "i32"];
+// The globals of each thread: whether its clump is parking, the answer it resumes with, the clump and
+// thread it runs, and its table of free blocks.
+const PER_THREAD_GLOBALS = ["i32", "i32", "i32", "i32", "i32"];
 
 /** One count wired to two parallel For Loops that wait 1 ms each turn: the count crosses into both loops' clumps. */
 function sharedCountTwoLoops(count) {
@@ -82,80 +82,6 @@ test("a value read by another clump crosses through the data space, not through 
   assert.throws(() => new WebAssembly.Instance(module, withUnsharedMemory), WebAssembly.LinkError, "and it must be shared");
   const written = await ejecutar(compiled, {});
   for (const shown of ids.shown) assert.equal(written[shown], COUNT - 1);
-});
-
-/**
- * A module with the memory functions over a shared memory and `churn(thread, times, locked)`: each turn
- * takes two blocks, writes the thread's number in them, checks that both still hold it and frees them;
- * it returns how many times a block held another thread's number. With `locked` 0 it uses the heap
- * without its lock, so the test can show that it sees a race when there is one.
- */
-function churnModule() {
-  const call = (name) => MEMORY_FUNCTION_NAMES.indexOf(name);
-  const memoryFunctions = funcionesMemoria(call);
-  const ins = (op, arg) => (arg === undefined ? { op } : { op, arg });
-  const get = (local) => ins("local.get", local);
-  const [THREAD, TIMES, LOCKED, TURN, FIRST, SECOND, ERRORS] = [0, 1, 2, 3, 4, 5, 6];
-  const BLOCK_BYTES = 60;
-  const allocate = (into) => [get(LOCKED), ins("if"), ins("i32.const", BLOCK_BYTES), ins("call", call("asignar")), ins("local.set", into), ins("else"), ins("i32.const", BLOCK_BYTES), ins("call", call("allocateUnlocked")), ins("local.set", into), ins("end")];
-  const free = (block) => [get(LOCKED), ins("if"), get(block), ins("call", call("liberar")), ins("else"), get(block), ins("call", call("freeUnlocked")), ins("end")];
-  const countIfForeign = (block) => [get(block), ins("i32.load"), get(THREAD), ins("i32.ne"), get(ERRORS), ins("i32.add"), ins("local.set", ERRORS)];
-  const churn = {
-    params: ["i32", "i32", "i32"],
-    results: ["i32"],
-    locales: ["i32", "i32", "i32", "i32"],
-    cuerpo: [
-      ins("block"), ins("loop"),
-      get(TURN), get(TIMES), ins("i32.ge_s"), ins("br_if", 1),
-      ...allocate(FIRST), get(FIRST), get(THREAD), ins("i32.store"),
-      ...allocate(SECOND), get(SECOND), get(THREAD), ins("i32.store"),
-      ...countIfForeign(FIRST), ...countIfForeign(SECOND),
-      ...free(FIRST), ...free(SECOND),
-      get(TURN), ins("i32.const", 1), ins("i32.add"), ins("local.set", TURN), ins("br", 0),
-      ins("end"), ins("end"),
-      get(ERRORS),
-    ],
-  };
-  const functions = [...memoryFunctions, churn];
-  const types = functions.map((f) => ({ params: f.params, results: f.results }));
-  return codificar({
-    tipos: types,
-    importaciones: [],
-    funciones: functions.map((f, index) => ({ tipo: index, locales: f.locales, cuerpo: f.cuerpo })),
-    memoria: { paginas: 1, maximo: MAXIMUM_PAGES, compartida: true, importada: SHARED_MEMORY_IMPORT },
-    exportaciones: [{ nombre: "churn", funcion: functions.length - 1 }],
-  });
-}
-
-/** Runs `churn` on `threads` worker threads at once over one memory; resolves to the foreign blocks each saw. */
-function churnOnThreads(threads, times, locked) {
-  const bytes = churnModule();
-  const memory = new WebAssembly.Memory({ initial: 1, maximum: MAXIMUM_PAGES, shared: true });
-  const HEAP_START = 4096;
-  new DataView(memory.buffer).setInt32(CIMA, HEAP_START, true);
-  const start = new Int32Array(new SharedArrayBuffer(4));
-  const source = `
-    const { workerData, parentPort } = require("node:worker_threads");
-    const { bytes, memory, start, thread, times, locked, importName } = workerData;
-    const instance = new WebAssembly.Instance(new WebAssembly.Module(bytes), { [importName.modulo]: { [importName.nombre]: memory } });
-    Atomics.wait(start, 0, 0);
-    parentPort.postMessage(instance.exports.churn(thread, times, locked));`;
-  const runs = Array.from({ length: threads }, (_, index) => {
-    return runWorker(source, { bytes, memory, start, thread: index + 1, times, locked: locked ? 1 : 0, importName: SHARED_MEMORY_IMPORT });
-  });
-  // Every thread waits for the same start, so they really allocate at the same time.
-  setTimeout(() => {
-    Atomics.store(start, 0, 1);
-    Atomics.notify(start, 0);
-  }, 50);
-  return Promise.all(runs);
-}
-
-test("the heap's lock lets threads allocate and free at once without sharing a block", async () => {
-  const THREADS = 4;
-  const TIMES = 200_000;
-  const foreign = await churnOnThreads(THREADS, TIMES, true);
-  assert.deepEqual(foreign, Array(THREADS).fill(0));
 });
 
 /**
@@ -402,11 +328,12 @@ function readWriteModule() {
       k(RW_LOCK), call("write_unlock"),
     ]),
   };
-  const functions = [...funcionesMemoria((name) => MEMORY_FUNCTION_NAMES.indexOf(name)), reader, writer];
+  const functions = [...funcionesMemoria((name) => MEMORY_FUNCTION_NAMES.indexOf(name), 0), reader, writer];
   return codificar({
     tipos: functions.map((f) => ({ params: f.params, results: f.results })),
     importaciones: [],
     funciones: functions.map((f, index) => ({ tipo: index, locales: f.locales, cuerpo: f.cuerpo })),
+    globales: ["i32"],
     memoria: { paginas: 1, maximo: MAXIMUM_PAGES, compartida: true, importada: SHARED_MEMORY_IMPORT },
     exportaciones: [{ nombre: "reader", funcion: functions.length - 2 }, { nombre: "writer", funcion: functions.length - 1 }],
   });

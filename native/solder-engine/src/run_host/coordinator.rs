@@ -27,6 +27,10 @@ const HEADER_CLOCK_ORIGIN: usize = SCHEDULER + 104;
 const HEADER_VIRTUAL_NOW: usize = SCHEDULER + 112;
 const HEADER_DECIMAL_SEPARATOR: usize = SCHEDULER + 120;
 const HEADER_RANDOM_STATE: usize = SCHEDULER + 128;
+/// `MEMORY_FULL` (core/compiler/heap.ts): not 0 once the memory could not grow.
+const MEMORY_FULL: usize = 20;
+/// The words of `outOfMemoryError` (core/runtime/scheduler.mjs).
+const OUT_OF_MEMORY: &str = "The OVI ran out of memory.";
 /// `RUN_STATUS`.
 const STATUS_ABORTED: i32 = 2;
 const STATUS_DEADLOCK: i32 = 3;
@@ -69,7 +73,10 @@ pub(super) fn coordinate(mut start: RunStart, control: RunControl, commands: Rec
     let finished = control.commands.clone();
     completions::open_queue(run, std::sync::Arc::new(move || drop(finished.send(Command::Drain))));
     let ending = run_to_end(&mut start, &control, run, &commands, &mut viewer).unwrap_or_else(|error| Ending::Failed(failure_text(&error)));
-    let memory = crate::memory(run).filter(|_| start.keep_memory).map(|memory| memory.data().iter().map(|byte| unsafe { *byte.get() }).collect());
+    let out_of_memory = matches!(ending, Ending::Failed(_)) && ran_out_of_memory(run);
+    let ending = if out_of_memory { Ending::Failed(OUT_OF_MEMORY.to_owned()) } else { ending };
+    // A full memory would leave no room to the next Run, which starts afresh instead.
+    let memory = crate::memory(run).filter(|_| start.keep_memory && !out_of_memory).map(|memory| memory.data().iter().map(|byte| unsafe { *byte.get() }).collect());
     crate::forget_memory(run);
     Ended { ending, memory }
 }
@@ -337,6 +344,11 @@ impl Module {
     fn read_word(&self, address: usize) -> Result<i32, Error> {
         Ok(i32::from_le_bytes(memory_cells::read(&self.memory, address)?))
     }
+}
+
+/// Did a thread ask the heap for more than the memory can grow to (DT-148 §8)?
+fn ran_out_of_memory(run: u32) -> bool {
+    crate::memory(run).and_then(|memory| memory_cells::read::<4>(&memory, MEMORY_FULL).ok()).is_some_and(|word| i32::from_le_bytes(word) != 0)
 }
 
 /// 64 bits of the computer's entropy, which the standard library keys its hash maps with.

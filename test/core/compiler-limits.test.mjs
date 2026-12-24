@@ -24,7 +24,7 @@ const LONG_FUNCTIONS = {
   "compiler.ts::assemble": 68,
   "expression-parser.ts::analizar": 102,
   "expression-parser.ts::atomo": 36,
-  "linear-memory.ts::funcionesMemoria": 225,
+  "linear-memory.ts::funcionesMemoria": 177,
   "loop-structures.ts::emitirEstructura": 96,
   "node-emission.ts::contexto": 50,
   "node-emission.ts::emitirNodo": 34,
