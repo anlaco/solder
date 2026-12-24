@@ -365,8 +365,8 @@ as the default frame:
 ]
 ```
 
-A frame **MUST** declare `match` or `default`. An unreachable frame is declared
-dead code, and the schema rejects it.
+A frame declares `match` or `default`. One with neither is a frame whose selector is still empty, as Add Case leaves it
+in a string case: the file is valid, since unfinished work is saved like any other, and the OVI does not run.
 
 A value in `match` is a Boolean, an integer (an enum item by its number), a string, or a
 range `{ "min": …, "max": … }` of integers or of strings (spec/04 Rules 17b and 17d). A Case

@@ -25,6 +25,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   not read yet takes it back to FALSE, both as in LabVIEW.
 - The `.ovi` and `.octl` go to version 15, for the Event Structure: older files open as they were, and an older Solder does not
   open one saved by this version.
+- **Fixed:** an OVI that Solder had saved could not be opened again ("must match the pattern", "must be array", "must have a match"),
+  since 0.17.0, when it held a cluster type with an element whose label has spaces, signs or accents, or no label (an Unbundle wired to
+  it, an indicator made from it), a Bundle with nothing wired to its top, a case with its selector still empty, or a wire to the
+  data of Write Delimited Spreadsheet. The files were whole: this version opens them.
 - What a built application needs of its programs changed (host contract 8): today's programs run the applications built before too.
 
 ## 0.18.1-beta — 2026-12-24

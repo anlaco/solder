@@ -7234,6 +7234,22 @@ nothing; the message picks Ajv's deepest error and names its object (`core/model
 rules of §5 and a subOVI output marked `required` are the `.ovi` reader's own checks. Left: the doc example
 `docs/schema/examples/escalar-array.qvi.json` is a stale version-1 file, outside the four formats.
 
+### Amendment of 2026-12-24: a file the editor saves always opens
+
+From 0.17.0 to 0.18.1 the check refused whole files that the editor itself had written, found by trying Settings Bench in the Windows
+virtual machine: saved, it did not open. Four rules of the schema were narrower than the editor:
+
+| What the editor writes | What the schema asked for | Now |
+|------------------------|---------------------------|-----|
+| the type of a cluster names each element by its label: `Target (bar)`, `Presión`, or nothing | an identifier | any text; two may be the same, since a cluster is positional |
+| `rows` of a Bundle with nothing wired to its top, a number (DT-098) | the list of a Property Node | a number for a Bundle, a list for any other node |
+| a case whose selector is still empty has neither `match` nor `default` | one of the two | it reads, and the OVI does not run: unfinished work is saved like any other |
+| a wire to `2d-data` or `1d-data` of Write Delimited Spreadsheet | a terminal's name that begins with a letter | it may begin with a digit |
+
+They were found by saving and reopening every diagram that the editor's tests make (a throwaway copy). What stays is
+`test/core/saved-files-open.test.mjs`: every block of the catalog placed, and again with a cluster of such names wired to each input that
+takes it, is saved, opened and saved again as the same file. A field of the format that a new edit writes needs its case there.
+
 
 ## DT-133
 

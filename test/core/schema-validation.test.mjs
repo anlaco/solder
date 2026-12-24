@@ -99,7 +99,7 @@ test("two terminals in one cell of the pattern are refused, naming the cell (DT-
   refusedByReader(file, "r", /cell 5/);
 });
 
-test("a Case frame with neither match nor default is refused, naming the Case (spec/02 §5.2)", () => {
+test("a Case frame with neither match nor default reads: its selector is still empty, as Add Case leaves it (spec/02 §5.2)", () => {
   const file = ovi({
     "block-diagram": {
       nodes: [{ name: "r", type: "indicator" }],
@@ -107,7 +107,7 @@ test("a Case frame with neither match nor default is refused, naming the Case (s
       wires: [],
     },
   });
-  refusedByReader(file, "case_1", /match/);
+  assert.doesNotThrow(() => leer(file, CAT));
 });
 
 test("a Case frame with an empty match is refused, naming the Case", () => {

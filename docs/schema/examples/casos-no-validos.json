@@ -116,18 +116,6 @@
       }
     },
     {
-      "nombre": "marco sin match ni default",
-      "porque": "Un marco al que no se puede llegar es código muerto declarado (spec/02 §5.2)",
-      "doc": {
-        "solder": 14,
-        "block-diagram": {
-          "structures": [
-            { "name": "cs", "kind": "case-structure", "frames": [{ "body": {} }, { "default": true, "body": {} }] }
-          ]
-        }
-      }
-    },
-    {
       "nombre": "marco con match vacío",
       "porque": "`match` declara al menos un valor de selector",
       "doc": {
