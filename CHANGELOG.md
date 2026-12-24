@@ -9,6 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.19.0-beta — 2026-12-24
+
 - **The Event Structure** (DT-146), in Functions ▸ Programming ▸ Structures: the diagram sleeps until an operator changes a control, and
   each case handles its events in the order they happened, with none lost. It has Timeout, Value Change and the mouse's and the keyboard's
   events of a control, the pane and the OVI (down, up, move, enter, leave, wheel; key down, repeat, up), the event data node (OldVal, NewVal,

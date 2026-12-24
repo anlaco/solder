@@ -1,7 +1,7 @@
 {
   "name": "@solder/editor",
   "productName": "Solder",
-  "version": "0.18.1-beta",
+  "version": "0.19.0-beta",
   "private": true,
   "type": "module",
   "description": "Solder: a free visual programming language inspired by LabVIEW.",
