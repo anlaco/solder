@@ -25,7 +25,7 @@
       "type": "boolean",
       "default": false,
       "style": "ok-button",
-      "mechanical-action": "switch-when-pressed"
+      "mechanical-action": "latch-when-released"
     },
     {
       "name": "bool-control_2",
@@ -33,7 +33,7 @@
       "type": "boolean",
       "default": false,
       "style": "stop-button",
-      "mechanical-action": "switch-when-pressed"
+      "mechanical-action": "latch-when-released"
     },
     {
       "name": "variant-indicator_1",

@@ -39,7 +39,7 @@ async function operate(steps, mode) {
   assert.equal(compiled.errores, undefined, JSON.stringify(compiled.errores));
   const labelOf = new Map(g.nodos.map((node) => [node.id, node.label?.text]));
   const inbox = createControlInbox();
-  const panel = { Log: [], Changes: [], "Last change": [], Result: [] };
+  const panel = { Log: [], Changes: [], "Last change": [], Result: [], released: [] };
   const waiting = [...steps];
   const lookAtPanel = () => {
     while (waiting.length && waiting[0].when(panel)) {
@@ -56,6 +56,7 @@ async function operate(steps, mode) {
       panel[label].push(typeof value === "object" ? textOf(value) : value);
       lookAtPanel();
     },
+    alSoltar: (nodeId) => panel.released.push(labelOf.get(nodeId)),
     senal: AbortSignal.timeout(RUN_LIMIT_MS),
     ...mode.options(),
   });
@@ -82,5 +83,6 @@ for (const mode of MODES) {
     assert.deepEqual(panel.Result, [resultText("60.500E+0", 3, "Ana"), resultText("43.250E+0", 4, "Eve")]);
     assert.equal(panel.Log.at(-1), "Ana: 3 cycles at 60.0 bar, mean 60.500 bar\nEve: 4 cycles at 42.5 bar, mean 43.250 bar\nMade safe\n");
     assert.equal(panel.Changes.at(-1), 3);
+    assert.deepEqual(panel.released, ["Test", "Test", "Stop"], "each button comes back up once its case has read it");
   });
 }
