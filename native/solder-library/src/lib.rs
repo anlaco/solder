@@ -11,8 +11,11 @@ pub mod decimal;
 pub mod delimited_rows;
 pub mod error_message;
 pub mod error_texts;
+pub mod event_table;
 #[cfg(target_arch = "wasm32")]
 pub mod error_out;
+#[cfg(target_arch = "wasm32")]
+pub mod event_run;
 pub mod format;
 pub mod format_into;
 pub mod library_layout;
@@ -27,6 +30,15 @@ pub mod queue_exports;
 pub mod scan;
 pub mod spreadsheet;
 pub mod text;
+pub mod attribute_tree;
+pub mod counted;
+pub mod variant_codec;
+pub mod variant_convert;
+pub mod variant_equal;
+pub mod variant_type;
+pub mod variant_value;
+#[cfg(target_arch = "wasm32")]
+pub mod variant_exports;
 
 #[cfg(target_arch = "wasm32")]
 pub mod number_exports;

@@ -54,12 +54,12 @@ export function buildOVI(cat, steps) {
       vi.id[name] = r.id;
       if (inside) vi.g = Gr.meter(vi.g, cat, [r.id], vi.id[inside], frame);
     },
-    /** A structure (a loop, a Case, a sequence); its own terminals are named "name:i", "name:stop", "name:N" and "name:sel". */
+    /** A structure (a loop, a Case, a sequence); its own terminals are named "name:i", "name:stop", "name:N", "name:sel" and "name:timeout". */
     loop(name, block) {
       const r = Gr.crearEstructura(vi.g, cat, block, 0, 0, 200, 150);
       vi.g = r.g;
       vi.id[name] = r.id;
-      for (const n of vi.g.nodos.filter((k) => k.dentro === r.id)) vi.id[`${name}:${{ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "N", "case-selector": "sel" }[n.tipo]}`] = n.id;
+      for (const n of vi.g.nodos.filter((k) => k.dentro === r.id)) vi.id[`${name}:${{ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "N", "case-selector": "sel", "event-timeout": "timeout" }[n.tipo]}`] = n.id;
     },
     /** Adds the conditional terminal of the For Loop `loop` (DT-118), named "loop:stop" as a While Loop's. */
     conditional(loop) {

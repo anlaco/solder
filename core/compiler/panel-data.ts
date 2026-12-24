@@ -3,7 +3,7 @@
 
 import { isNamedCluster } from "../model/cluster-values.ts";
 import { isDaqTask } from "../model/daq-name.ts";
-import { PATH, dimensionsOf, esArray, esCluster } from "../model/types.ts";
+import { PATH, dimensionsOf, esArray, esCluster, holdsVariant } from "../model/types.ts";
 import { arrayElement } from "./memory-ops.ts";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.ts";
 import type { ArrayElement } from "./memory-ops.ts";
@@ -53,6 +53,12 @@ export function panelDataOf(t: DataType | undefined, logical: DataType | undefin
  * name out of the task wire.
  */
 export const taskPanelData = (logicalType: DataType | undefined): { task?: true } => (isDaqTask(logicalType) ? { task: true } : {});
+
+/**
+ * The type in the diagram of a value that holds a variant, itself or inside (DT-147 §4): the host reads the variant's block
+ * by it.
+ */
+export const variantPanelData = (logicalType: DataType | undefined): { variantsOf?: DataType } => (logicalType !== undefined && holdsVariant(logicalType) ? { variantsOf: logicalType } : {});
 
 /** A cluster's layout with those of the clusters inside it, so that the host reads and writes it. */
 export function fullClusterLayout(t: ClusterType): FullClusterLayout {

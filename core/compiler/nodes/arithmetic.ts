@@ -3,7 +3,7 @@
 //
 // Each emitter takes the node's emitting context (`node`, compile-ovi's `e`) and returns its instructions.
 
-import { PATH, esCluster } from "../../model/types.ts";
+import { PATH, VARIANT, esCluster } from "../../model/types.ts";
 import { constantOf } from "../constants.ts";
 import { callByName, callRuntimeLibrary } from "../runtime-functions.ts";
 import { i32Const, ins, opcode } from "../instructions.ts";
@@ -41,6 +41,10 @@ export function compare(node: NodeEmission, operation: string): Instruction[] {
   if (node.logicalTIn(0) === PATH) {
     if (operation !== "eq" && operation !== "ne") throw new Error("Comparing paths by order is not measured in LabVIEW yet.");
     return [...node.entrada(0), ...node.entrada(1), callByName("paths_equal"), ...(operation === "ne" ? [ins("i32.eqz")] : [])];
+  }
+  if (node.logicalTIn(0) === VARIANT) {
+    if (operation !== "eq" && operation !== "ne") throw new Error("How LabVIEW orders two variants is not measured yet (DT-147).");
+    return [...node.entrada(0), ...node.entrada(1), callRuntimeLibrary("variant_equal"), ...(operation === "ne" ? [ins("i32.eqz")] : [])];
   }
   // Strings are compared byte by byte, by the host, which gives -1, 0 or 1.
   if (node.tIn(0) === "string") return [...node.entrada(0), ...node.entrada(1), callRuntimeLibrary("cmp"), i32Const(0), ins(opcode(`i32.${operation}${operation === "eq" || operation === "ne" ? "" : "_s"}`))];

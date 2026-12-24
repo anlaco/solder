@@ -3,12 +3,13 @@
 // tunnels and shift registers, the panel (panel-io.ts) and the subOVI calls (subovi-calls.ts).
 
 import { CONDITION_PORT, isConditionalTunnel } from "../model/loop-tunnels.ts";
+import { EVENT_STRUCTURE, eventStructureProblems } from "../model/event-structure.ts";
 import { ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
 import { LARGOS } from "./node-kinds.ts";
 import { ARRAY_HEADER_BYTES, arrayElement, elementByValue, SECOND_SIZE_OFFSET } from "./memory-ops.ts";
 import { scalarBytes, setZeroClusterAddress } from "./constants.ts";
 import { subOVIInstance } from "./subovi-calls.ts";
-import { dimensionsOf, esCluster, flattenArrayValue, inMemory } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esCluster, flattenArrayValue, inMemory } from "../model/types.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { wideIntegerBits } from "../model/wide-integers.ts";
 import { clusterLayout } from "./wasm-types.ts";
@@ -16,6 +17,7 @@ import { bloqueCadena, i32 } from "./linear-memory.ts";
 import { splitIntoClumps, topologicalOrder } from "./clumps.ts";
 import { createSequences } from "./sequences.ts";
 import { createCaseStructure } from "./case-structure.ts";
+import { createEventStructures } from "./event-structure.ts";
 import { createLoopStructures } from "./loop-structures.ts";
 import { createNodeEmission } from "./node-emission.ts";
 import { createDebugHooks } from "./debug-hooks.ts";
@@ -40,6 +42,9 @@ function laidOutInMemory(resolved: ResolvedTypes): ResolvedTypes {
   return { ...resolved, entradas: mapTypes(resolved.entradas), salidas: mapTypes(resolved.salidas) };
 }
 
+/** What breaks the Event Structures of `g` (DT-146), as the compiler's errors. */
+const eventStructureErrors = (g: Graph): CompileError[] => eventStructureProblems(g).map(({ node, text }) => ({ nodo: node, motivo: text }));
+
 /**
  * The graph that is compiled: without free labels and other decorations (DT-085), which are presentation, with no
  * ports and nothing to emit; and with each Feedback Node as its two halves (DT-109).
@@ -51,8 +56,10 @@ const graphToCompile = (withDecorations: Graph, cat: Catalog): Graph => withFeed
  * (DT-122), never through a Number.
  */
 function scalarElementBytes(type: DataType, size: number, value: Value): Uint8Array {
-  const scalar = elementByValue(type);
   const bytes = new Uint8Array(size);
+  // A variant in a constant holds nothing: its cell is 0.
+  if (type === VARIANT) return bytes;
+  const scalar = elementByValue(type);
   const view = new DataView(bytes.buffer);
   const number = type === "boolean" ? (value ? 1 : 0) : Number(value ?? 0);
   const writers: Record<number, () => void> = {
@@ -77,7 +84,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   // panel, look at the types as the graph has them.
   const logicalTypes = tipos(g, cat);
   const resueltos = laidOutInMemory(logicalTypes);
-  const variableErrors = [...localVariableErrors(g, cat, module.callChain[chainIndex]?.name ?? undefined), ...globalVariableErrors(g, cat)];
+  const variableErrors = [...localVariableErrors(g, cat, module.callChain[chainIndex]?.name ?? undefined), ...globalVariableErrors(g, cat), ...eventStructureErrors(g)];
   if (variableErrors.length) return { errores: variableErrors };
   if (!ejecutable(g, cat, resueltos)) return { errores: whyNotRunnable(g, cat, resueltos) };
   // The subOVIs first, each into its own instance, before this OVI claims the zero zone (DT-045).
@@ -113,7 +120,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
     const m = deMarco(id);
     if (m) return g.nodos.some((k) => k.dentro === m[0] && k.marco === Number(m[1]) && esLargo(k.id));
     const n = nodeOf(id);
-    if (LARGOS.has(n.tipo) || n.tipo === "while-loop" || n.tipo === "for-loop") return true;
+    if (LARGOS.has(n.tipo) || n.tipo === "while-loop" || n.tipo === "for-loop" || n.tipo === EVENT_STRUCTURE) return true;
     if (n.tipo === "subvi") return (calls.get(n.id)?.plan ?? null) !== null;
     // Un «error out» sin cablear puede sacar el diálogo del manejo automático, que espera al usuario.
     if (g.vi?.["automatic-error-handling"] !== false && n.tipo !== "simple-error-handler" && cat.puertos(n).out.some((p) => p.name === "error-out") && !g.cables.some((c) => c.de.nodo === id && c.de.puerto === "error-out")) return true;
@@ -236,9 +243,9 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   Object.assign(ovi, createFeedbackNodes(ovi));
   Object.assign(ovi, createLocalVariables(ovi), createGlobalVariables(ovi));
   Object.assign(ovi, createNodeEmission(ovi));
-  Object.assign(ovi, createLoopStructures(ovi));
-  Object.assign(ovi, createCaseStructure(ovi));
+  Object.assign(ovi, createLoopStructures(ovi), createCaseStructure(ovi), createEventStructures(ovi));
   Object.assign(ovi, createSequences(ovi));
+  ovi.prepareEvents();
   for (const id of arriba) ovi.emitirEn(id, clumps[clumpIndexOf(clumpRaiz, id)]);
   if (errores.length) return { errores };
   return { clumps, controles, indicadores };

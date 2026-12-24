@@ -9,6 +9,24 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- **The Event Structure** (DT-146), in Functions ▸ Programming ▸ Structures: the diagram sleeps until an operator changes a control, and
+  each case handles its events in the order they happened, with none lost. It has Timeout, Value Change and the mouse's and the keyboard's
+  events of a control, the pane and the OVI (down, up, move, enter, leave, wheel; key down, repeat, up), the event data node (OldVal, NewVal,
+  Coords, Button, VKey…), the Edit Events dialog, the panel's lock and the limit of instances, in the editor and in a built application.
+  With **Panel Close?** the program decides whether its window closes: a case that gives TRUE to Discard? keeps it open.
+  The other events (menus, dragging, resizing) are greyed. Value (Signaling) now raises its event.
+- A new example, `examples/burst-bench`: a producer/consumer with events, a queue and Panel Close?, the same in Solder and in LabVIEW.
+- Another, `examples/settings-bench`: the same shape with variants, one event case for three controls of different types and settings that
+  travel as attributes.
+- **Variants** (DT-147): a wire that carries a value of any type, with its attributes. To Variant, Variant To Data and Set, Get and Delete
+  Variant Attribute, the constant, and the control and the indicator, which show the data, the attributes and, with Show Type, the type.
+  Select, Equal? and Not Equal? take them, and a case that handles controls of different types gives OldVal and NewVal as variants.
+- While an OVI runs, typing in a control the value it already had counts as a change, and clicking a latched Boolean that the diagram has
+  not read yet takes it back to FALSE, both as in LabVIEW.
+- The `.ovi` and `.octl` go to version 15, for the Event Structure: older files open as they were, and an older Solder does not
+  open one saved by this version.
+- What a built application needs of its programs changed (host contract 8): today's programs run the applications built before too.
+
 ## 0.18.1-beta — 2026-12-24
 
 Applications built with 0.18.0 carry the first two of these faults inside: build them again with this version.

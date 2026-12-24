@@ -1,0 +1,1624 @@
+{
+  "solder": 15,
+  "front-panel": [
+    {
+      "name": "control_1",
+      "role": "control",
+      "type": "number",
+      "default": 60
+    },
+    {
+      "name": "control_2",
+      "role": "control",
+      "type": "i32",
+      "default": 3
+    },
+    {
+      "name": "str-control_1",
+      "role": "control",
+      "type": "string",
+      "default": "Ana"
+    },
+    {
+      "name": "bool-control_1",
+      "role": "control",
+      "type": "boolean",
+      "default": false,
+      "style": "ok-button",
+      "mechanical-action": "latch-when-released"
+    },
+    {
+      "name": "bool-control_2",
+      "role": "control",
+      "type": "boolean",
+      "default": false,
+      "style": "stop-button",
+      "mechanical-action": "latch-when-released"
+    },
+    {
+      "name": "variant-indicator_1",
+      "role": "indicator",
+      "type": "variant"
+    },
+    {
+      "name": "variant-indicator_2",
+      "role": "indicator",
+      "type": "variant"
+    },
+    {
+      "name": "indicator_1",
+      "role": "indicator",
+      "type": "i32",
+      "default": 0
+    },
+    {
+      "name": "str-indicator_1",
+      "role": "indicator",
+      "type": "string",
+      "default": ""
+    }
+  ],
+  "block-diagram": {
+    "nodes": [
+      {
+        "name": "str-const_1",
+        "type": "str-const",
+        "config": {
+          "default": ""
+        }
+      },
+      {
+        "name": "variant-constant_1",
+        "type": "variant-constant"
+      },
+      {
+        "name": "bundle_1",
+        "type": "bundle",
+        "config": {
+          "type": {
+            "cluster": [
+              {
+                "name": "command",
+                "type": "string"
+              },
+              {
+                "name": "data",
+                "type": "variant"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "obtain-queue_1",
+        "type": "obtain-queue"
+      },
+      {
+        "name": "num-const_1",
+        "type": "num-const",
+        "config": {
+          "type": "i32",
+          "default": 0
+        }
+      },
+      {
+        "name": "str-const_8",
+        "type": "str-const",
+        "config": {
+          "default": ""
+        }
+      },
+      {
+        "name": "release-queue_1",
+        "type": "release-queue"
+      }
+    ],
+    "wires": [
+      {
+        "from": "str-const_1.result",
+        "to": "bundle_1.campo-0"
+      },
+      {
+        "from": "variant-constant_1.result",
+        "to": "bundle_1.campo-1"
+      },
+      {
+        "from": "bundle_1.result",
+        "to": "obtain-queue_1.element-data-type"
+      },
+      {
+        "from": "obtain-queue_1.queue-out",
+        "to": "while-loop_1.tunnel-in_1"
+      },
+      {
+        "from": "obtain-queue_1.queue-out",
+        "to": "while-loop_1.tunnel-in_3"
+      },
+      {
+        "from": "obtain-queue_1.queue-out",
+        "to": "while-loop_1.tunnel-in_5"
+      },
+      {
+        "from": "obtain-queue_1.queue-out",
+        "to": "while-loop_2.tunnel-in_7"
+      },
+      {
+        "from": "num-const_1.result",
+        "to": "while-loop_2.shift-register-left_1"
+      },
+      {
+        "from": "str-const_8.result",
+        "to": "while-loop_2.shift-register-left_2"
+      },
+      {
+        "from": "while-loop_2.tunnel-out_1",
+        "to": "release-queue_1.queue"
+      }
+    ],
+    "structures": [
+      {
+        "name": "while-loop_1",
+        "kind": "while-loop",
+        "tunnels": [
+          {
+            "name": "tunnel-in_1",
+            "dir": "in"
+          },
+          {
+            "name": "tunnel-in_3",
+            "dir": "in"
+          },
+          {
+            "name": "tunnel-in_5",
+            "dir": "in"
+          }
+        ],
+        "body": {
+          "wires": [
+            {
+              "from": "while-loop_1.tunnel-in_1",
+              "to": "event-structure_1.tunnel-in_2"
+            },
+            {
+              "from": "while-loop_1.tunnel-in_3",
+              "to": "event-structure_1.tunnel-in_4"
+            },
+            {
+              "from": "while-loop_1.tunnel-in_5",
+              "to": "event-structure_1.tunnel-in_6"
+            },
+            {
+              "from": "event-structure_1.case-tunnel-out_1",
+              "to": "while-loop_1.condition"
+            }
+          ],
+          "structures": [
+            {
+              "name": "event-structure_1",
+              "kind": "event-structure",
+              "tunnels": [
+                {
+                  "name": "tunnel-in_2",
+                  "dir": "in"
+                },
+                {
+                  "name": "tunnel-in_4",
+                  "dir": "in"
+                },
+                {
+                  "name": "tunnel-in_6",
+                  "dir": "in"
+                },
+                {
+                  "name": "case-tunnel-out_1",
+                  "dir": "out",
+                  "use-default": true
+                }
+              ],
+              "frames": [
+                {
+                  "events": [
+                    {
+                      "source": "control_1",
+                      "event": "value-change"
+                    },
+                    {
+                      "source": "control_2",
+                      "event": "value-change"
+                    },
+                    {
+                      "source": "str-control_1",
+                      "event": "value-change"
+                    }
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "event-data-node_1",
+                        "type": "event-data-node",
+                        "config": {
+                          "items": [
+                            "NewVal"
+                          ]
+                        }
+                      },
+                      {
+                        "name": "str-const_2",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Changed"
+                        }
+                      },
+                      {
+                        "name": "bundle_2",
+                        "type": "bundle",
+                        "config": {
+                          "type": {
+                            "cluster": [
+                              {
+                                "name": "command",
+                                "type": "string"
+                              },
+                              {
+                                "name": "data",
+                                "type": "variant"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "enqueue-element_1",
+                        "type": "enqueue-element"
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "str-const_2.result",
+                        "to": "bundle_2.campo-0"
+                      },
+                      {
+                        "from": "event-data-node_1.row-0",
+                        "to": "bundle_2.campo-1"
+                      },
+                      {
+                        "from": "bundle_2.result",
+                        "to": "enqueue-element_1.element"
+                      },
+                      {
+                        "from": "event-structure_1.tunnel-in_2",
+                        "to": "enqueue-element_1.queue"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "events": [
+                    {
+                      "source": "bool-control_1",
+                      "event": "value-change",
+                      "lock": true
+                    }
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "control_1",
+                        "type": "control"
+                      },
+                      {
+                        "name": "control_2",
+                        "type": "control"
+                      },
+                      {
+                        "name": "str-control_1",
+                        "type": "str-control"
+                      },
+                      {
+                        "name": "bool-control_1",
+                        "type": "bool-control"
+                      },
+                      {
+                        "name": "variant-constant_2",
+                        "type": "variant-constant"
+                      },
+                      {
+                        "name": "str-const_3",
+                        "type": "str-const",
+                        "config": {
+                          "default": "target"
+                        }
+                      },
+                      {
+                        "name": "set-variant-attribute_1",
+                        "type": "set-variant-attribute"
+                      },
+                      {
+                        "name": "str-const_4",
+                        "type": "str-const",
+                        "config": {
+                          "default": "cycles"
+                        }
+                      },
+                      {
+                        "name": "set-variant-attribute_2",
+                        "type": "set-variant-attribute"
+                      },
+                      {
+                        "name": "str-const_5",
+                        "type": "str-const",
+                        "config": {
+                          "default": "operator"
+                        }
+                      },
+                      {
+                        "name": "set-variant-attribute_3",
+                        "type": "set-variant-attribute"
+                      },
+                      {
+                        "name": "str-const_6",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Test"
+                        }
+                      },
+                      {
+                        "name": "bundle_3",
+                        "type": "bundle",
+                        "config": {
+                          "type": {
+                            "cluster": [
+                              {
+                                "name": "command",
+                                "type": "string"
+                              },
+                              {
+                                "name": "data",
+                                "type": "variant"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "enqueue-element_2",
+                        "type": "enqueue-element"
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "variant-constant_2.result",
+                        "to": "set-variant-attribute_1.variant"
+                      },
+                      {
+                        "from": "str-const_3.result",
+                        "to": "set-variant-attribute_1.name"
+                      },
+                      {
+                        "from": "control_1.result",
+                        "to": "set-variant-attribute_1.value"
+                      },
+                      {
+                        "from": "set-variant-attribute_1.variant-out",
+                        "to": "set-variant-attribute_2.variant"
+                      },
+                      {
+                        "from": "str-const_4.result",
+                        "to": "set-variant-attribute_2.name"
+                      },
+                      {
+                        "from": "control_2.result",
+                        "to": "set-variant-attribute_2.value"
+                      },
+                      {
+                        "from": "set-variant-attribute_1.error-out",
+                        "to": "set-variant-attribute_2.error-in"
+                      },
+                      {
+                        "from": "set-variant-attribute_2.variant-out",
+                        "to": "set-variant-attribute_3.variant"
+                      },
+                      {
+                        "from": "str-const_5.result",
+                        "to": "set-variant-attribute_3.name"
+                      },
+                      {
+                        "from": "str-control_1.result",
+                        "to": "set-variant-attribute_3.value"
+                      },
+                      {
+                        "from": "set-variant-attribute_2.error-out",
+                        "to": "set-variant-attribute_3.error-in"
+                      },
+                      {
+                        "from": "str-const_6.result",
+                        "to": "bundle_3.campo-0"
+                      },
+                      {
+                        "from": "set-variant-attribute_3.variant-out",
+                        "to": "bundle_3.campo-1"
+                      },
+                      {
+                        "from": "bundle_3.result",
+                        "to": "enqueue-element_2.element"
+                      },
+                      {
+                        "from": "event-structure_1.tunnel-in_4",
+                        "to": "enqueue-element_2.queue"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "events": [
+                    {
+                      "source": "bool-control_2",
+                      "event": "value-change",
+                      "lock": true
+                    }
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "bool-control_2",
+                        "type": "bool-control"
+                      },
+                      {
+                        "name": "variant-constant_3",
+                        "type": "variant-constant"
+                      },
+                      {
+                        "name": "str-const_7",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Exit"
+                        }
+                      },
+                      {
+                        "name": "bundle_4",
+                        "type": "bundle",
+                        "config": {
+                          "type": {
+                            "cluster": [
+                              {
+                                "name": "command",
+                                "type": "string"
+                              },
+                              {
+                                "name": "data",
+                                "type": "variant"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "enqueue-element_3",
+                        "type": "enqueue-element"
+                      },
+                      {
+                        "name": "bool-const_1",
+                        "type": "bool-const",
+                        "config": {
+                          "default": true
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "str-const_7.result",
+                        "to": "bundle_4.campo-0"
+                      },
+                      {
+                        "from": "variant-constant_3.result",
+                        "to": "bundle_4.campo-1"
+                      },
+                      {
+                        "from": "bundle_4.result",
+                        "to": "enqueue-element_3.element"
+                      },
+                      {
+                        "from": "event-structure_1.tunnel-in_6",
+                        "to": "enqueue-element_3.queue"
+                      },
+                      {
+                        "from": "bool-const_1.result",
+                        "to": "event-structure_1.case-tunnel-out_1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "while-loop_2",
+        "kind": "while-loop",
+        "tunnels": [
+          {
+            "name": "tunnel-in_7",
+            "dir": "in"
+          },
+          {
+            "name": "tunnel-out_1",
+            "dir": "out"
+          }
+        ],
+        "shift-registers": [
+          {
+            "name": "shift-register-left_1"
+          },
+          {
+            "name": "shift-register-left_2"
+          }
+        ],
+        "body": {
+          "nodes": [
+            {
+              "name": "dequeue-element_1",
+              "type": "dequeue-element"
+            },
+            {
+              "name": "unbundle_1",
+              "type": "unbundle",
+              "config": {
+                "type": {
+                  "cluster": [
+                    {
+                      "name": "command",
+                      "type": "string"
+                    },
+                    {
+                      "name": "data",
+                      "type": "variant"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "indicator_1",
+              "type": "indicator"
+            },
+            {
+              "name": "concatenate-strings_1",
+              "type": "concatenate-strings",
+              "config": {
+                "inputs": 2
+              }
+            },
+            {
+              "name": "str-indicator_1",
+              "type": "str-indicator"
+            }
+          ],
+          "wires": [
+            {
+              "from": "while-loop_2.tunnel-in_7",
+              "to": "dequeue-element_1.queue"
+            },
+            {
+              "from": "dequeue-element_1.element",
+              "to": "unbundle_1.value"
+            },
+            {
+              "from": "unbundle_1.campo-0",
+              "to": "case-structure_1.selector"
+            },
+            {
+              "from": "unbundle_1.campo-1",
+              "to": "case-structure_1.tunnel-in_8"
+            },
+            {
+              "from": "shift-register-left_1.left",
+              "to": "case-structure_1.tunnel-in_9"
+            },
+            {
+              "from": "unbundle_1.campo-1",
+              "to": "case-structure_1.tunnel-in_10"
+            },
+            {
+              "from": "shift-register-left_1.left",
+              "to": "case-structure_1.tunnel-in_12"
+            },
+            {
+              "from": "shift-register-left_1.left",
+              "to": "case-structure_1.tunnel-in_13"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_2",
+              "to": "indicator_1.value"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_2",
+              "to": "shift-register-left_1.right"
+            },
+            {
+              "from": "shift-register-left_2.left",
+              "to": "concatenate-strings_1.string-0"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_3",
+              "to": "concatenate-strings_1.string-1"
+            },
+            {
+              "from": "concatenate-strings_1.concatenated-string",
+              "to": "shift-register-left_2.right"
+            },
+            {
+              "from": "concatenate-strings_1.concatenated-string",
+              "to": "str-indicator_1.value"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_4",
+              "to": "while-loop_2.condition"
+            },
+            {
+              "from": "dequeue-element_1.queue-out",
+              "to": "while-loop_2.tunnel-out_1"
+            }
+          ],
+          "structures": [
+            {
+              "name": "case-structure_1",
+              "kind": "case-structure",
+              "tunnels": [
+                {
+                  "name": "tunnel-in_8",
+                  "dir": "in"
+                },
+                {
+                  "name": "tunnel-in_9",
+                  "dir": "in"
+                },
+                {
+                  "name": "tunnel-in_10",
+                  "dir": "in"
+                },
+                {
+                  "name": "case-tunnel-out_2",
+                  "dir": "out"
+                },
+                {
+                  "name": "tunnel-in_12",
+                  "dir": "in"
+                },
+                {
+                  "name": "tunnel-in_13",
+                  "dir": "in"
+                },
+                {
+                  "name": "case-tunnel-out_3",
+                  "dir": "out"
+                },
+                {
+                  "name": "case-tunnel-out_4",
+                  "dir": "out",
+                  "use-default": true
+                }
+              ],
+              "frames": [
+                {
+                  "match": [
+                    "Changed"
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "variant-indicator_1",
+                        "type": "variant-indicator"
+                      },
+                      {
+                        "name": "increment_1",
+                        "type": "increment"
+                      },
+                      {
+                        "name": "str-const_16",
+                        "type": "str-const",
+                        "config": {
+                          "default": ""
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "case-structure_1.tunnel-in_8",
+                        "to": "variant-indicator_1.value"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_9",
+                        "to": "increment_1.x"
+                      },
+                      {
+                        "from": "increment_1.result",
+                        "to": "case-structure_1.case-tunnel-out_2"
+                      },
+                      {
+                        "from": "str-const_16.result",
+                        "to": "case-structure_1.case-tunnel-out_3"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "match": [
+                    "Test"
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "str-const_9",
+                        "type": "str-const",
+                        "config": {
+                          "default": "target"
+                        }
+                      },
+                      {
+                        "name": "const_1",
+                        "type": "const",
+                        "config": {
+                          "default": 0
+                        }
+                      },
+                      {
+                        "name": "get-variant-attribute_1",
+                        "type": "get-variant-attribute"
+                      },
+                      {
+                        "name": "str-const_10",
+                        "type": "str-const",
+                        "config": {
+                          "default": "cycles"
+                        }
+                      },
+                      {
+                        "name": "num-const_2",
+                        "type": "num-const",
+                        "config": {
+                          "type": "i32",
+                          "default": 0
+                        }
+                      },
+                      {
+                        "name": "get-variant-attribute_2",
+                        "type": "get-variant-attribute"
+                      },
+                      {
+                        "name": "str-const_11",
+                        "type": "str-const",
+                        "config": {
+                          "default": "operator"
+                        }
+                      },
+                      {
+                        "name": "str-const_12",
+                        "type": "str-const",
+                        "config": {
+                          "default": ""
+                        }
+                      },
+                      {
+                        "name": "get-variant-attribute_3",
+                        "type": "get-variant-attribute"
+                      },
+                      {
+                        "name": "const_2",
+                        "type": "const",
+                        "config": {
+                          "default": 0
+                        }
+                      },
+                      {
+                        "name": "div_1",
+                        "type": "div"
+                      },
+                      {
+                        "name": "to-variant_1",
+                        "type": "to-variant"
+                      },
+                      {
+                        "name": "str-const_13",
+                        "type": "str-const",
+                        "config": {
+                          "default": "cycles"
+                        }
+                      },
+                      {
+                        "name": "set-variant-attribute_4",
+                        "type": "set-variant-attribute"
+                      },
+                      {
+                        "name": "str-const_14",
+                        "type": "str-const",
+                        "config": {
+                          "default": "operator"
+                        }
+                      },
+                      {
+                        "name": "set-variant-attribute_5",
+                        "type": "set-variant-attribute"
+                      },
+                      {
+                        "name": "variant-indicator_2",
+                        "type": "variant-indicator"
+                      },
+                      {
+                        "name": "str-const_15",
+                        "type": "str-const",
+                        "config": {
+                          "default": "%s: %d cycles at %.1f bar, mean %.3f bar\n"
+                        }
+                      },
+                      {
+                        "name": "format-into-string_1",
+                        "type": "format-into-string",
+                        "config": {
+                          "inputs": 4
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "case-structure_1.tunnel-in_10",
+                        "to": "get-variant-attribute_1.variant"
+                      },
+                      {
+                        "from": "str-const_9.result",
+                        "to": "get-variant-attribute_1.name"
+                      },
+                      {
+                        "from": "const_1.result",
+                        "to": "get-variant-attribute_1.default-value"
+                      },
+                      {
+                        "from": "get-variant-attribute_1.duplicate-variant",
+                        "to": "get-variant-attribute_2.variant"
+                      },
+                      {
+                        "from": "str-const_10.result",
+                        "to": "get-variant-attribute_2.name"
+                      },
+                      {
+                        "from": "num-const_2.result",
+                        "to": "get-variant-attribute_2.default-value"
+                      },
+                      {
+                        "from": "get-variant-attribute_1.error-out",
+                        "to": "get-variant-attribute_2.error-in"
+                      },
+                      {
+                        "from": "get-variant-attribute_2.duplicate-variant",
+                        "to": "get-variant-attribute_3.variant"
+                      },
+                      {
+                        "from": "str-const_11.result",
+                        "to": "get-variant-attribute_3.name"
+                      },
+                      {
+                        "from": "str-const_12.result",
+                        "to": "get-variant-attribute_3.default-value"
+                      },
+                      {
+                        "from": "get-variant-attribute_2.error-out",
+                        "to": "get-variant-attribute_3.error-in"
+                      },
+                      {
+                        "from": "get-variant-attribute_2.values",
+                        "to": "for-loop_1.N"
+                      },
+                      {
+                        "from": "const_2.result",
+                        "to": "for-loop_1.shift-register-left_3"
+                      },
+                      {
+                        "from": "get-variant-attribute_1.values",
+                        "to": "for-loop_1.tunnel-in_11"
+                      },
+                      {
+                        "from": "for-loop_1.shift-register-left_3",
+                        "to": "div_1.a"
+                      },
+                      {
+                        "from": "get-variant-attribute_2.values",
+                        "to": "div_1.b"
+                      },
+                      {
+                        "from": "div_1.result",
+                        "to": "to-variant_1.anything"
+                      },
+                      {
+                        "from": "to-variant_1.variant",
+                        "to": "set-variant-attribute_4.variant"
+                      },
+                      {
+                        "from": "str-const_13.result",
+                        "to": "set-variant-attribute_4.name"
+                      },
+                      {
+                        "from": "get-variant-attribute_2.values",
+                        "to": "set-variant-attribute_4.value"
+                      },
+                      {
+                        "from": "get-variant-attribute_3.error-out",
+                        "to": "set-variant-attribute_4.error-in"
+                      },
+                      {
+                        "from": "set-variant-attribute_4.variant-out",
+                        "to": "set-variant-attribute_5.variant"
+                      },
+                      {
+                        "from": "str-const_14.result",
+                        "to": "set-variant-attribute_5.name"
+                      },
+                      {
+                        "from": "get-variant-attribute_3.values",
+                        "to": "set-variant-attribute_5.value"
+                      },
+                      {
+                        "from": "set-variant-attribute_4.error-out",
+                        "to": "set-variant-attribute_5.error-in"
+                      },
+                      {
+                        "from": "set-variant-attribute_5.variant-out",
+                        "to": "variant-indicator_2.value"
+                      },
+                      {
+                        "from": "str-const_15.result",
+                        "to": "format-into-string_1.format-string"
+                      },
+                      {
+                        "from": "get-variant-attribute_3.values",
+                        "to": "format-into-string_1.input-0"
+                      },
+                      {
+                        "from": "get-variant-attribute_2.values",
+                        "to": "format-into-string_1.input-1"
+                      },
+                      {
+                        "from": "get-variant-attribute_1.values",
+                        "to": "format-into-string_1.input-2"
+                      },
+                      {
+                        "from": "div_1.result",
+                        "to": "format-into-string_1.input-3"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_12",
+                        "to": "case-structure_1.case-tunnel-out_2"
+                      },
+                      {
+                        "from": "format-into-string_1.resulting-string",
+                        "to": "case-structure_1.case-tunnel-out_3"
+                      }
+                    ],
+                    "structures": [
+                      {
+                        "name": "for-loop_1",
+                        "kind": "for-loop",
+                        "tunnels": [
+                          {
+                            "name": "tunnel-in_11",
+                            "dir": "in"
+                          }
+                        ],
+                        "shift-registers": [
+                          {
+                            "name": "shift-register-left_3"
+                          }
+                        ],
+                        "body": {
+                          "nodes": [
+                            {
+                              "name": "const_3",
+                              "type": "const",
+                              "config": {
+                                "default": 0.5
+                              }
+                            },
+                            {
+                              "name": "mul_1",
+                              "type": "mul"
+                            },
+                            {
+                              "name": "add_1",
+                              "type": "add"
+                            },
+                            {
+                              "name": "add_2",
+                              "type": "add"
+                            }
+                          ],
+                          "wires": [
+                            {
+                              "from": "for-loop_1.i",
+                              "to": "mul_1.a"
+                            },
+                            {
+                              "from": "const_3.result",
+                              "to": "mul_1.b"
+                            },
+                            {
+                              "from": "for-loop_1.tunnel-in_11",
+                              "to": "add_1.a"
+                            },
+                            {
+                              "from": "mul_1.result",
+                              "to": "add_1.b"
+                            },
+                            {
+                              "from": "add_1.result",
+                              "to": "add_2.a"
+                            },
+                            {
+                              "from": "shift-register-left_3.left",
+                              "to": "add_2.b"
+                            },
+                            {
+                              "from": "add_2.result",
+                              "to": "shift-register-left_3.right"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "match": [
+                    "Exit"
+                  ],
+                  "default": true,
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "str-const_17",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Made safe\n"
+                        }
+                      },
+                      {
+                        "name": "bool-const_2",
+                        "type": "bool-const",
+                        "config": {
+                          "default": true
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "case-structure_1.tunnel-in_13",
+                        "to": "case-structure_1.case-tunnel-out_2"
+                      },
+                      {
+                        "from": "str-const_17.result",
+                        "to": "case-structure_1.case-tunnel-out_3"
+                      },
+                      {
+                        "from": "bool-const_2.result",
+                        "to": "case-structure_1.case-tunnel-out_4"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "layout": {
+    "diagram": {
+      "str-const_1": {
+        "x": 30,
+        "y": 100
+      },
+      "variant-constant_1": {
+        "x": 45,
+        "y": 135
+      },
+      "bundle_1": {
+        "x": 105,
+        "y": 100
+      },
+      "obtain-queue_1": {
+        "x": 180,
+        "y": 90
+      },
+      "num-const_1": {
+        "x": 230,
+        "y": 565
+      },
+      "str-const_8": {
+        "x": 230,
+        "y": 845
+      },
+      "release-queue_1": {
+        "x": 1580,
+        "y": 465
+      },
+      "while-loop_1": {
+        "x": 300,
+        "y": 40,
+        "w": 790,
+        "h": 340
+      },
+      "while-loop_1.i": {
+        "x": 310,
+        "y": 354
+      },
+      "while-loop_1.condition": {
+        "x": 1064,
+        "y": 354
+      },
+      "tunnel-in_1": {
+        "x": 300,
+        "y": 110
+      },
+      "tunnel-in_3": {
+        "x": 300,
+        "y": 110
+      },
+      "tunnel-in_5": {
+        "x": 300,
+        "y": 110
+      },
+      "event-structure_1": {
+        "x": 370,
+        "y": 70,
+        "w": 620,
+        "h": 260
+      },
+      "tunnel-in_2": {
+        "x": 370,
+        "y": 110
+      },
+      "tunnel-in_4": {
+        "x": 370,
+        "y": 110
+      },
+      "tunnel-in_6": {
+        "x": 370,
+        "y": 110
+      },
+      "case-tunnel-out_1": {
+        "x": 981,
+        "y": 290
+      },
+      "event-data-node_1": {
+        "x": 390,
+        "y": 190
+      },
+      "str-const_2": {
+        "x": 770,
+        "y": 120
+      },
+      "bundle_2": {
+        "x": 845,
+        "y": 130
+      },
+      "enqueue-element_1": {
+        "x": 910,
+        "y": 95
+      },
+      "control_1": {
+        "x": 485,
+        "y": 262,
+        "label": {
+          "text": "Target (bar)"
+        }
+      },
+      "control_2": {
+        "x": 595,
+        "y": 262,
+        "label": {
+          "text": "Cycles"
+        }
+      },
+      "str-control_1": {
+        "x": 715,
+        "y": 262,
+        "label": {
+          "text": "Operator"
+        }
+      },
+      "bool-control_1": {
+        "x": 430,
+        "y": 82,
+        "label": {
+          "text": "Test"
+        }
+      },
+      "variant-constant_2": {
+        "x": 420,
+        "y": 150
+      },
+      "str-const_3": {
+        "x": 455,
+        "y": 205
+      },
+      "set-variant-attribute_1": {
+        "x": 520,
+        "y": 146
+      },
+      "str-const_4": {
+        "x": 565,
+        "y": 205
+      },
+      "set-variant-attribute_2": {
+        "x": 630,
+        "y": 146
+      },
+      "str-const_5": {
+        "x": 675,
+        "y": 205
+      },
+      "set-variant-attribute_3": {
+        "x": 740,
+        "y": 146
+      },
+      "str-const_6": {
+        "x": 770,
+        "y": 120
+      },
+      "bundle_3": {
+        "x": 845,
+        "y": 130
+      },
+      "enqueue-element_2": {
+        "x": 910,
+        "y": 95
+      },
+      "bool-control_2": {
+        "x": 430,
+        "y": 82,
+        "label": {
+          "text": "Stop"
+        }
+      },
+      "variant-constant_3": {
+        "x": 785,
+        "y": 165
+      },
+      "str-const_7": {
+        "x": 770,
+        "y": 120
+      },
+      "bundle_4": {
+        "x": 845,
+        "y": 130
+      },
+      "enqueue-element_3": {
+        "x": 910,
+        "y": 95
+      },
+      "bool-const_1": {
+        "x": 900,
+        "y": 270
+      },
+      "while-loop_2": {
+        "x": 300,
+        "y": 430,
+        "w": 1230,
+        "h": 500
+      },
+      "while-loop_2.i": {
+        "x": 310,
+        "y": 904
+      },
+      "while-loop_2.condition": {
+        "x": 1500,
+        "y": 800
+      },
+      "tunnel-in_7": {
+        "x": 300,
+        "y": 480
+      },
+      "tunnel-out_1": {
+        "x": 1521,
+        "y": 470
+      },
+      "shift-register-left_1": {
+        "x": 300,
+        "y": 570
+      },
+      "shift-register-left_1.right": {
+        "x": 1514,
+        "y": 570
+      },
+      "shift-register-left_2": {
+        "x": 300,
+        "y": 850
+      },
+      "shift-register-left_2.right": {
+        "x": 1514,
+        "y": 850
+      },
+      "dequeue-element_1": {
+        "x": 350,
+        "y": 465
+      },
+      "unbundle_1": {
+        "x": 430,
+        "y": 475
+      },
+      "indicator_1": {
+        "x": 1400,
+        "y": 520,
+        "label": {
+          "text": "Changes"
+        }
+      },
+      "concatenate-strings_1": {
+        "x": 1370,
+        "y": 842
+      },
+      "str-indicator_1": {
+        "x": 1430,
+        "y": 700,
+        "label": {
+          "text": "Log"
+        }
+      },
+      "case-structure_1": {
+        "x": 510,
+        "y": 455,
+        "w": 810,
+        "h": 370,
+        "active-frame": 1
+      },
+      "case-structure_1.selector": {
+        "x": 510,
+        "y": 480
+      },
+      "tunnel-in_8": {
+        "x": 510,
+        "y": 520
+      },
+      "tunnel-in_9": {
+        "x": 510,
+        "y": 570
+      },
+      "tunnel-in_10": {
+        "x": 510,
+        "y": 520
+      },
+      "case-tunnel-out_2": {
+        "x": 1311,
+        "y": 570
+      },
+      "tunnel-in_12": {
+        "x": 510,
+        "y": 570
+      },
+      "tunnel-in_13": {
+        "x": 510,
+        "y": 570
+      },
+      "case-tunnel-out_3": {
+        "x": 1311,
+        "y": 775
+      },
+      "case-tunnel-out_4": {
+        "x": 1311,
+        "y": 805
+      },
+      "variant-indicator_1": {
+        "x": 760,
+        "y": 520,
+        "label": {
+          "text": "Last change"
+        }
+      },
+      "increment_1": {
+        "x": 900,
+        "y": 570
+      },
+      "str-const_16": {
+        "x": 1210,
+        "y": 770
+      },
+      "str-const_9": {
+        "x": 559,
+        "y": 575
+      },
+      "const_1": {
+        "x": 580,
+        "y": 610
+      },
+      "get-variant-attribute_1": {
+        "x": 625,
+        "y": 515
+      },
+      "str-const_10": {
+        "x": 669,
+        "y": 575
+      },
+      "num-const_2": {
+        "x": 690,
+        "y": 610
+      },
+      "get-variant-attribute_2": {
+        "x": 735,
+        "y": 515
+      },
+      "str-const_11": {
+        "x": 779,
+        "y": 575
+      },
+      "str-const_12": {
+        "x": 800,
+        "y": 610
+      },
+      "get-variant-attribute_3": {
+        "x": 845,
+        "y": 515
+      },
+      "const_2": {
+        "x": 600,
+        "y": 769
+      },
+      "div_1": {
+        "x": 910,
+        "y": 762
+      },
+      "to-variant_1": {
+        "x": 965,
+        "y": 530
+      },
+      "str-const_13": {
+        "x": 992,
+        "y": 580
+      },
+      "set-variant-attribute_4": {
+        "x": 1060,
+        "y": 530
+      },
+      "str-const_14": {
+        "x": 1102,
+        "y": 580
+      },
+      "set-variant-attribute_5": {
+        "x": 1170,
+        "y": 530
+      },
+      "variant-indicator_2": {
+        "x": 1215,
+        "y": 510,
+        "label": {
+          "text": "Result"
+        }
+      },
+      "str-const_15": {
+        "x": 930,
+        "y": 640
+      },
+      "format-into-string_1": {
+        "x": 1220,
+        "y": 665
+      },
+      "for-loop_1": {
+        "x": 650,
+        "y": 665,
+        "w": 225,
+        "h": 135
+      },
+      "for-loop_1.N": {
+        "x": 650,
+        "y": 665
+      },
+      "for-loop_1.i": {
+        "x": 665,
+        "y": 735
+      },
+      "tunnel-in_11": {
+        "x": 650,
+        "y": 703
+      },
+      "shift-register-left_3": {
+        "x": 650,
+        "y": 772
+      },
+      "shift-register-left_3.right": {
+        "x": 866,
+        "y": 772
+      },
+      "const_3": {
+        "x": 705,
+        "y": 752
+      },
+      "mul_1": {
+        "x": 745,
+        "y": 735
+      },
+      "add_1": {
+        "x": 790,
+        "y": 700
+      },
+      "add_2": {
+        "x": 830,
+        "y": 762
+      },
+      "str-const_17": {
+        "x": 1170,
+        "y": 735
+      },
+      "bool-const_2": {
+        "x": 1210,
+        "y": 800
+      }
+    },
+    "panel": {
+      "control_1": {
+        "x": 30,
+        "y": 40,
+        "label": {
+          "text": "Target (bar)"
+        }
+      },
+      "control_2": {
+        "x": 30,
+        "y": 95,
+        "label": {
+          "text": "Cycles"
+        }
+      },
+      "str-control_1": {
+        "x": 30,
+        "y": 150,
+        "label": {
+          "text": "Operator"
+        }
+      },
+      "bool-control_1": {
+        "x": 30,
+        "y": 215,
+        "label": {
+          "text": "Test"
+        }
+      },
+      "bool-control_2": {
+        "x": 30,
+        "y": 265,
+        "label": {
+          "text": "Stop"
+        }
+      },
+      "variant-indicator_1": {
+        "x": 190,
+        "y": 40,
+        "label": {
+          "text": "Last change"
+        }
+      },
+      "variant-indicator_2": {
+        "x": 190,
+        "y": 150,
+        "w": 330,
+        "h": 110,
+        "label": {
+          "text": "Result"
+        }
+      },
+      "indicator_1": {
+        "x": 370,
+        "y": 40,
+        "label": {
+          "text": "Changes"
+        }
+      },
+      "str-indicator_1": {
+        "x": 190,
+        "y": 295,
+        "w": 330,
+        "h": 90,
+        "label": {
+          "text": "Log"
+        }
+      }
+    }
+  }
+}

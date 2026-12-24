@@ -54,6 +54,10 @@ import { cargarInventario, esHueco, shortcutBlocked, ultimo } from "../common/la
 import { addressFromText } from "../common/array-grid.mjs";
 import * as PO from "../front-panel/panel-operation.mjs";
 import * as MD from "./modal-dialog.mjs";
+import * as ES from "../../../core/model/event-structure.ts";
+import { createPanelLock } from "../front-panel/panel-lock.mjs";
+import { CLOSE_OPERATION, createCloseQuestion } from "../front-panel/close-question.mjs";
+import { createOperatorEvents, pointerPlace } from "../front-panel/operator-events.mjs";
 import * as GM from "../front-panel/graph-menus.mjs";
 import * as GS from "../front-panel/graph-state.mjs";
 import { morphInnerHtml, morphOuterHtml } from "./dom-morph.mjs";
@@ -646,6 +650,11 @@ function modoRun(si, { reserved = false } = {}) {
   }
   debug = si ? DS.startRun(debug, grafo(), Date.now()) : DS.endRun(debug, grafo());
   vistos = si ? valoresDeControles(grafo()) : {};
+  lockingControls = si ? ES.lockingControls(grafo()) : new Set();
+  operatorEvents = createOperatorEvents(si ? ES.handledOperatorEvents(grafo()) : []);
+  panelLock.end();
+  closeQuestion.end();
+  if (conPanel) window.solder?.asksBeforeClosing?.(si && ES.asksBeforeClosing(grafo()));
   if (si) {
     // Lo que estuviera a medias se deja: en modo Run no se edita.
     estado = { ...estado, paleta: null, abierta: null, menuBarra: null };
@@ -655,15 +664,66 @@ function modoRun(si, { reserved = false } = {}) {
   pintar();
 }
 
-/** A control changed while the OVI runs: the engine reads it at its next read, and the other window is told by the service. */
-function mandarControles(g) {
-  if (!ejecutando) return;
-  for (const [nodo, valor] of Object.entries(valoresDeControles(g))) {
-    if (RV.sameValue(vistos[nodo], valor)) continue;
+/** A control changed while the OVI runs, or was typed again with the same value (`retyped`): the engine reads it at its next read, and the other window is told by the service. Gives the controls sent. */
+function mandarControles(g, retyped = null) {
+  if (!ejecutando) return [];
+  const sent = Object.entries(valoresDeControles(g)).filter(([nodo, valor]) => nodo === retyped || !RV.sameValue(vistos[nodo], valor));
+  for (const [nodo, valor] of sent) {
     vistos[nodo] = valor;
     run?.writeControl(nodo, valor);
   }
+  return sent.map(([nodo]) => nodo);
 }
+
+/** While an event locks the panel, what the operator does waits here (panel-lock.mjs, DT-146). */
+const panelLock = createPanelLock();
+/** The controls whose changes lock the panel in this Run. */
+let lockingControls = new Set();
+
+/** The window asked to close while the OVI runs (close-question.mjs); the main process closes it. */
+const closeQuestion = createCloseQuestion({
+  lock: panelLock,
+  ask() {
+    run?.raiseOperatorEvent(CLOSE_OPERATION);
+    return ES.handlesPanelClose(grafo());
+  },
+  close: () => window.solder?.mayClose(),
+});
+// The Run may have ended while the main process asked.
+window.solder?.onCloseAsked?.(() => (ejecutando ? closeQuestion.asked() : window.solder.mayClose()));
+
+/** The mouse and the keyboard as events of the Event Structures of this Run (operator-events.mjs). */
+let operatorEvents = createOperatorEvents();
+
+/**
+ * What the operator does to the running panel: `raises(pan)` gives the events it is, which go first, and `step(pan)` the
+ * panel it leaves. An Escape takes no text. `replaces` is panel-lock.mjs's.
+ */
+function operarPanel(step, { cancels = false, raises = () => [], replaces = null } = {}) {
+  panelLock.act(() => {
+    const before = pan;
+    const events = raises(before);
+    events.forEach((event) => run?.raiseOperatorEvent(event));
+    const after = step(before);
+    const changed = cambiarPanel(after, cancels ? null : PO.typedControl(before, after));
+    return operatorEvents.lock(events) || changed.some((nodo) => lockingControls.has(nodo));
+  }, { replaces });
+}
+
+const samePanel = (panel) => panel;
+/** Whether the mouse and the keys are the running panel's: nothing is open over it. */
+const listensToOperator = () => conPanel && ejecutando && operatorEvents.isWanted && !pan.menu && !estado.menuBarra && !propiedades && !dialogoModal();
+/** Where the pointer is now: by the point, since a held button sends every move and release to where it was pressed. */
+const placeOf = (ev) => pointerPlace(PO.panelTarget(document.elementFromPoint(ev.clientX, ev.clientY)), pan.g.nodos);
+const isInWindow = (ev) => ev.clientX >= 0 && ev.clientY >= 0 && ev.clientX < innerWidth && ev.clientY < innerHeight;
+/** Tells the Run of a mouse event that does nothing else to the panel; `make(place, point)` gives its events. */
+function tellOfMouse(ev, make, options) {
+  if (!listensToOperator()) return;
+  const [place, point] = [placeOf(ev), punto(ev)];
+  operarPanel(samePanel, { raises: () => make(place, point), ...options });
+}
+/** The events of a key, the control being typed into having it too. */
+const keyEvents = (ev) => (panel) => (operatorEvents.isWanted ? operatorEvents.key(ev, panel.edicion ? pointerPlace({ id: panel.edicion.nodo }, panel.g.nodos).object : null) : []);
 
 /** Un Latch leído vuelve a FALSE en las dos ventanas, sin que cuente como edición. */
 const soltarLatch = (nodo) => setControlFromRun(nodo, false);
@@ -718,6 +778,8 @@ function alMensaje(data) {
   for (const change of data.propiedades ?? []) applyPanelChange(change, runPanelState);
   if (data.debug) applyDebugEvent(data.debug);
   if (data.soltar) soltarLatch(data.soltar);
+  if (data.bloqueado !== undefined) panelLock.said(data.bloqueado);
+  if (data.mayClose) closeQuestion.allowed();
   if (answersRun) askedByRun(data);
   for (const [nodo, valor] of Object.entries(data.controlesEscritos ?? {})) setControlFromRun(nodo, valor);
   if (data.fin) acabar(data);
@@ -2002,16 +2064,17 @@ function cambiarDiagrama(nuevo, stepName) {
 }
 
 /** Cambiar el panel. Como el diagrama: el paso se guarda cuando queda quieto. */
-function cambiarPanel(nuevo) {
-  if (nuevo === pan) return;
+function cambiarPanel(nuevo, retyped = null) {
+  if (nuevo === pan) return [];
   pan = settleEdit(pan, nuevo);
   if (Et.graphAtRest(pan)) {
     quieto(pan.g);
     learnPlacedDefinitions();
   }
-  mandarControles(pan.g);
+  const sent = mandarControles(pan.g, retyped);
   globalPanel?.panelChanged();
   pintar();
+  return sent;
 }
 
 function volver(r) {
@@ -2126,7 +2189,7 @@ async function browseForPath(ev, button) {
 }
 
 addEventListener("mousedown", (ev) => {
-  if (ev.button !== 0) return;
+  if (ev.button !== 0) return tellOfMouse(ev, (place, point) => operatorEvents.press(place, point, ev));
   if (ev.target.closest?.(".lienzo")) punteroEnLienzo = punto(ev);
   // Press and hold on Highlight Execution opens its speed menu (REPORT.md §1).
   const bulb = ev.target.closest?.(`[data-id="${HIGHLIGHT_BUTTON_ID}"]`);
@@ -2156,6 +2219,7 @@ addEventListener("mousedown", (ev) => {
   if (reorderOfWindow()) return pressWhileReordering(ev);
   const regionIndexPanel = ev.target.closest?.(".indice-regiones");
   if (regionIndexPanel) return pressRegionIndex(ev);
+  if (!dia.menu && !pan.menu && PO.isOnScrollBar(ev)) return;
   if (ejecutando && !pan.menu) return pulsarEnRun(ev);
   if (dia.menu) {
     if (ev.target.closest(".menu-contextual")) return;
@@ -2263,15 +2327,23 @@ function pulsarEnRun(ev) {
   if (!conPanel) return;
   const target = PO.panelTarget(ev.target);
   if (target) ev.preventDefault();
-  const { panel, pressed } = PO.pressWhileRunning(pan, ctx, target, punto(ev));
-  pulsado = pressed;
-  cambiarPanel(panel);
+  const [place, point] = [placeOf(ev), punto(ev)];
+  const step = (current) => {
+    const { panel, pressed } = PO.pressWhileRunning(current, ctx, target, point);
+    pulsado = pressed;
+    return panel;
+  };
+  operarPanel(step, { raises: () => operatorEvents.press(place, point, ev) });
 }
 
-function soltarEnRun() {
-  const pressed = pulsado;
-  pulsado = null;
-  cambiarPanel(PO.releaseWhileRunning(pan, pressed));
+function soltarEnRun(ev) {
+  const [place, point] = [placeOf(ev), punto(ev)];
+  const step = (current) => {
+    const pressed = pulsado;
+    pulsado = null;
+    return PO.releaseWhileRunning(current, pressed);
+  };
+  operarPanel(step, { raises: () => operatorEvents.release(place, point, ev) });
 }
 
 /** Is the panel object an element of a user's cluster? It has no terminal, so no cell of the connector pane. */
@@ -2524,7 +2596,10 @@ addEventListener(
     const list = ev.target.closest?.(".menu-contextual.desplazable");
     if (!list) {
       if (ev.ctrlKey || !ev.target.closest?.(".lienzo, .barra-desplazamiento")) return;
-      ev.preventDefault();
+      const scrollsText = PO.wheelScrollsText(ev);
+      if (!scrollsText) ev.preventDefault();
+      tellOfMouse(ev, (place, point) => operatorEvents.wheel(place, point, ev));
+      if (scrollsText) return;
       return scrollBy("y", Scroll.wheelScroll(ev));
     }
     ev.preventDefault();
@@ -2538,6 +2613,7 @@ addEventListener(
 
 addEventListener("mousemove", (ev) => {
   if (debugUi.drag) return moveFloatingDrag(ev);
+  tellOfMouse(ev, (place, point) => (isInWindow(ev) ? operatorEvents.move(place, point) : operatorEvents.leave()), { replaces: operatorEvents.moveLocks ? "move" : null });
   mostrarTip(ev);
   if (conPanel) {
     // Pasar por una fila con submenú lo abre; por otra, lo cierra.
@@ -2569,12 +2645,13 @@ addEventListener("mousemove", (ev) => {
 });
 
 addEventListener("mouseup", (ev) => {
-  if (ev.button !== 0) return;
+  if (ev.button !== 0) return tellOfMouse(ev, (place, point) => operatorEvents.release(place, point, ev));
   clearTimeout(debugUi.speedMenuTimer);
   if (debugUi.drag) debugUi.drag = null;
   if (estado.menuBarra?.id === HIGHLIGHT_BUTTON_ID) return finishSpeedMenu(ev);
   if (estado.menuBarra?.id === CONTROL_TYPE_BUTTON_ID) return finishControlTypeMenu(ev);
-  if (pulsado) return soltarEnRun();
+  // Also with nothing pressed yet: the press may be waiting for the panel's lock.
+  if (conPanel && ejecutando && !pan.menu) return soltarEnRun(ev);
   if (conPanel && pan.accion) return cambiarPanel(P.soltar(pan, ctx, PO.panelTarget(document.elementFromPoint(ev.clientX, ev.clientY)), punto(ev)));
   if (!conDiagrama || !dia.accion) return;
   cambiarDiagrama(ED.soltar(dia, ctx, objetivoEn(ev.clientX, ev.clientY), punto(ev)));
@@ -2731,11 +2808,16 @@ addEventListener("keydown", (ev) => {
     ev.preventDefault();
     return conDiagrama ? cambiarDiagrama(ED.confirmar(dia, ctx)) : cambiarPanel(P.confirmar(pan));
   }
-  const typedInPanel = conPanel && PO.typeInPanel(pan, ev);
-  if (typedInPanel) {
+  // A key pressed behind something the lock holds waits too: that press may be what opens the text it goes to.
+  const waits = conPanel && ejecutando && panelLock.isHolding() && !ctrl;
+  if (waits || (conPanel && PO.typeInPanel(pan, ev))) {
     ev.preventDefault();
-    return cambiarPanel(typedInPanel);
+    if (!ejecutando) return cambiarPanel(PO.typeInPanel(pan, ev));
+    const pressedKey = { key: ev.key, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey, altKey: ev.altKey };
+    return operarPanel((current) => PO.typeInPanel(current, pressedKey) ?? current, { cancels: ev.key === "Escape", raises: keyEvents(ev) });
   }
+  // The OVI hears the shortcuts too, before they do what they do (measured).
+  if (listensToOperator()) operarPanel(samePanel, { raises: keyEvents(ev) });
   // Ctrl+A while a text is being typed selects all of it (LabVIEW: click in the box, then Ctrl+A).
   if (ctrl && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "a" && conDiagrama && dia.edicion) {
     ev.preventDefault();
@@ -2881,6 +2963,10 @@ addEventListener("mouseover", (ev) => {
 });
 
 addEventListener("mouseleave", ocultarEmergente);
+document.documentElement.addEventListener("mouseleave", (ev) => tellOfMouse(ev, () => operatorEvents.leave()));
+addEventListener("keyup", (ev) => {
+  if (listensToOperator()) operarPanel(samePanel, { raises: keyEvents(ev) });
+});
 
 // El tip strip de LabVIEW: el nombre de un terminal, de una función de la
 // paleta o, en un cable roto, por qué lo está. Sale enseguida, debajo del

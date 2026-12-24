@@ -7,6 +7,9 @@ import { DEFAULT_PATTERN, cellRect } from "../../../core/model/connector.ts";
 import { FILE_NODE_SIZE } from "../block-diagram/file-nodes.mjs";
 import { QUEUE_NODE_SIZE } from "../block-diagram/queue-nodes.mjs";
 import { queueGlyphs } from "./queue-glyphs.mjs";
+import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nodes.mjs";
+import { variantGlyphs } from "./variant-glyphs.mjs";
+import { COLORES } from "../../../core/model/types.ts";
 import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.ts";
 import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
 
@@ -2847,6 +2850,18 @@ for (const [block, icon] of Object.entries(QUEUE_GLYPHS.functions)) {
   TAMANOS[block] = [QUEUE_NODE_SIZE, QUEUE_NODE_SIZE];
 }
 
+// The variant functions (DT-147), the constant and the terminals, drawn in variant-glyphs.mjs.
+const VARIANT_GLYPHS = variantGlyphs({ svg, linea, caja, poligono, ink: INK, paper: PAPER, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER, arrow: TERMINAL_DIRECTION_ARROW, variant: COLORES.variant });
+export const terminalVariant = VARIANT_GLYPHS.terminal;
+Object.assign(CONTROLES, VARIANT_GLYPHS.controls);
+Object.assign(FUNCIONES, VARIANT_GLYPHS.functions, { "variant-constant": VARIANT_GLYPHS.constant, "flattened-string-to-variant": VARIANT_GLYPHS.strings(true), "variant-to-flattened-string": VARIANT_GLYPHS.strings(false) });
+CAJAS["variant-constant"] = [16, 12, 32, 36];
+for (const block of Object.keys(VARIANT_GLYPHS.functions)) {
+  const { ancho, alto } = block === "to-variant" ? TO_VARIANT_SIZE : VARIANT_NODE_SIZE;
+  CAJAS[block] = [0, 0, ancho * 1.5, alto * 1.5];
+  TAMANOS[block] = [ancho, alto];
+}
+
 // The three constants in the palette: the box of a path in its colour with the two-box glyph; the empty and Not A Path ones
 // on the pale yellow of their diagram constants.
 const pathConstantIcon = (fill, inner) => svg48(caja(10, 14, 38, 34, fill, 3, PATH_COLOR) + inner);
@@ -2864,7 +2879,7 @@ Object.assign(SUBPALETAS, {
   "tdms-advanced-synchronous-i-o": fileFolder("SYNC"), "tdms-advanced-asynchronous-i-o": fileFolder("ASYNC"), "storage-dataplugin": fileFolder("DATA"),
   "advanced-storage": fileFolder("DATA+"), zip: fileFolder("ZIP"), xml: fileFolder("XML"), "labview-schema": fileFolder("SCHEMA"), "waveform-file-i-o": fileFolder("WFM"),
   "advanced-file-functions": fileFolder("ADV"), datalog: fileFolder("LOG"), "packed-library": fileFolder("PKG"),
-  "queue-operations": QUEUE_GLYPHS.folder,
+  "queue-operations": QUEUE_GLYPHS.folder, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder,
 });
 
 // ——— The control refnum (DT-072 §2), drawn anew after reports/2026-11-03-control-references.md Q2 ———

@@ -14,7 +14,8 @@
 import { conditionPort } from "./loop-tunnels.ts";
 import { bundlePorts, rowsClusterType, unbundlePorts } from "./cluster-node-ports.ts";
 import { connectorPattern, connectorTerminals } from "./connector.ts";
-import { LINKED_CONTROL_TYPE, PROPERTY_NODE, isImplicit, loadProperties } from "./property-node.ts";
+import { LINKED_CONTROL_TYPE, PROPERTY_NODE, classOfPanelBlock, isImplicit, loadProperties } from "./property-node.ts";
+import { EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, eventDataPorts, eventFilterPorts, eventModsType, eventReferenceType, eventStructureProblems, eventValueType, eventValuesDiffer, withoutEventsOf } from "./event-structure.ts";
 import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variable.ts";
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
@@ -24,7 +25,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
 import type { ArrayPattern, Block, Catalog, CatalogData, DoublePattern, FoundOvi, HalfPattern, LoadedOvi, LoadedPolymorphic, NumPattern, Port, PortDeclaration, PortType, Ports, ResolvedTypes, ResolvedWire, ScalarPattern, TypeVariables, VariablePattern } from "./catalog-shapes.ts";
 import type { BorderSide, ClusterElement, ConnectedWire, Created, DiagramNode, Direction, Frame, FrameRange, FrameValue, Graph, LooseEnd, NodeConfig, NodeId, Point, Terminal, TerminalEnd, Value, Wire, WireEnd, WireId } from "./graph-shapes.ts";
 import type { ClusterType, DataType, ElementType, EnumType, NumericType } from "./types.ts";
@@ -70,6 +71,10 @@ export function cargarCatalogo(datos: CatalogData, propertiesData?: PropertiesDa
       if (b[dir] === "dynamic:call-library") return callLibraryPorts(nodo)[dir].map((p) => ({ ...p, dir }));
       // A Local Variable: its one terminal, an input when it writes and an output when it reads (DT-111).
       if (b[dir] === "dynamic:local-variable") return localVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
+      // An event data node: one output per row, the item it shows (DT-146).
+      if (b[dir] === "dynamic:event-data") return eventDataPorts(nodo).map((p) => ({ ...p, dir }));
+      // An event filter node: one input per row.
+      if (b[dir] === "dynamic:event-filter") return eventFilterPorts(nodo).map((p) => ({ ...p, dir }));
       // A Global Variable: the same, its type the item's in its global (DT-116).
       if (b[dir] === "dynamic:global-variable") return globalVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
       // Bundle and Unbundle: one row per element of the wired cluster's copied type (DT-098, cluster-node-ports.ts).
@@ -279,8 +284,11 @@ export function borrarDejandoCables(g: Graph, ids: Iterable<NodeId>, placeOf: Pl
     .filter((c) => !(fuera.has(c.de.nodo!) && fuera.has(c.a.nodo!)) && !feedsDeletedNode(c))
     .map((c) => ({ ...c, de: loosen(c.de), a: loosen(c.a) }))
     .filter((c) => !(esSuelto(c.de) && esSuelto(c.a)));
-  return { ...g, nodos: g.nodos.filter((n) => !fuera.has(n.id)), cables };
+  return withoutEventsOf({ ...g, nodos: g.nodos.filter((n) => !fuera.has(n.id)), cables }, namesOf(g, fuera));
 }
+
+/** The node names of `ids`, which an Event Structure's events call their controls by. */
+const namesOf = (g: Graph, ids: ReadonlySet<NodeId>): Set<string> => new Set(g.nodos.flatMap((node) => (ids.has(node.id) && node.name !== undefined ? [node.name] : [])));
 
 /**
  * The wires whose terminal no longer exists —a subOVI that lost a connector
@@ -404,7 +412,7 @@ export function borrar(g: Graph, ids: Iterable<NodeId>): Graph {
   const fuera = conContenido(g, ids);
   const nodos = g.nodos.filter((n) => !fuera.has(n.id));
   const cables = g.cables.filter((c) => !fuera.has(c.id) && !fuera.has(c.de.nodo!) && !fuera.has(c.a.nodo!));
-  return { ...g, nodos, cables };
+  return withoutEventsOf({ ...g, nodos, cables }, namesOf(g, fuera));
 }
 
 const nodoDe = (g: Graph, id: NodeId | undefined): DiagramNode | undefined => g.nodos.find((n) => n.id === id);
@@ -450,6 +458,9 @@ export function ambitoDe(g: Graph, cat: Catalog, nodo: NodeId | undefined, puert
   return n.dentro;
 }
 
+/** Whether a structure runs one of its frames each time: a Case, or an Event Structure (DT-146). */
+export const hasExclusiveFrames = (node: DiagramNode | undefined): boolean => node?.tipo === "case-structure" || node?.tipo === EVENT_STRUCTURE;
+
 /** ¿Es una Flat o una Stacked Sequence? */
 export const esSecuencia = (n: DiagramNode | undefined): boolean => n?.tipo === "flat-sequence" || n?.tipo === "stacked-sequence";
 
@@ -472,7 +483,7 @@ export function crearEstructura(g: Graph, cat: Catalog, tipo: string, x: number,
   let r = crearNodo(g, cat, tipo, x, y);
   const id = r.id;
   r = { g: cambiarNodo(r.g, id, (n) => ({ ...n, tam: { ancho, alto } })), id };
-  const sitio: Record<string, Point> = { "loop-iteration": [x + 8, y + alto - 24], "loop-condition": [x + ancho - CONDITION_INSET, y + alto - CONDITION_INSET], "loop-count": [x + 8, y + 8], "case-selector": [x, y + alto / 2] };
+  const sitio: Record<string, Point> = { "loop-iteration": [x + 8, y + alto - 24], "loop-condition": [x + ancho - CONDITION_INSET, y + alto - CONDITION_INSET], "loop-count": [x + 8, y + 8], "case-selector": [x, y + alto / 2], [EVENT_TIMEOUT_TERMINAL]: [x, y] };
   let g2 = r.g;
   for (const t of b.terminales ?? []) {
     const k = crearNodo(g2, cat, t, ...sitio[t]);
@@ -511,12 +522,13 @@ export function meter(g: Graph, cat: Catalog, ids: Iterable<NodeId>, estructura:
   // A Context Region's members live in its scope, so they go wherever it goes (DT-131 §3).
   const mete = withRegionMembers(g, ids);
   const s = (estructura && nodoDe(g, estructura)) as DiagramNode | undefined;
-  const conMarcos = s?.tipo === "case-structure" || esSecuencia(s);
+  const conMarcos = hasExclusiveFrames(s) || esSecuencia(s);
   const k = conMarcos ? (marco ?? s!.config?.activo ?? 0) : undefined;
   return {
     ...g,
     nodos: g.nodos.map((n) => {
-      if (!mete.has(n.id) || cat.bloque(n.tipo).borde || n.id === estructura) return n;
+      // An event data or filter node belongs to its case, as what is on a border does to its structure (DT-146).
+      if (!mete.has(n.id) || cat.bloque(n.tipo).borde || n.id === estructura || ([EVENT_DATA_NODE, EVENT_FILTER_NODE].includes(n.tipo) && n.dentro)) return n;
       const { dentro, marco: _, ...resto } = n;
       // A node that leaves its region's scope without the region leaves the region.
       if (resto.region && !mete.has(resto.region)) delete resto.region;
@@ -623,9 +635,11 @@ export function editarItemsEnum(g: Graph, id: NodeId, items: string[], renombres
 /** Un túnel en el borde de una estructura: de entrada en el izquierdo, de salida en el derecho, a la altura `y`. */
 export function crearTunel(g: Graph, cat: Catalog, estructura: NodeId, dir: Direction, y: number): Created {
   const s = nodoDe(g, estructura)!;
-  const caso = s.tipo === "case-structure";
+  const caso = hasExclusiveFrames(s);
+  // A new output tunnel of an Event Structure gives the default of its type from a case that does not wire it (measured).
+  const useDefault = s.tipo === EVENT_STRUCTURE ? { "use-default": true } : {};
   const r = crearNodo(g, cat, dir === "in" ? "tunnel-in" : caso ? "case-tunnel-out" : "tunnel-out", dir === "in" ? s.x : s.x! + s.tam!.ancho, y);
-  return { g: cambiarNodo(r.g, r.id, (n) => ({ ...n, dentro: estructura, ...(caso && dir !== "in" ? { config: { ...n.config, marcos: (s.config!.marcos as Frame[]).length } } : {}) })), id: r.id };
+  return { g: cambiarNodo(r.g, r.id, (n) => ({ ...n, dentro: estructura, ...(caso && dir !== "in" ? { config: { ...n.config, marcos: (s.config!.marcos as Frame[]).length, ...useDefault } } : {}) })), id: r.id };
 }
 
 /** Un shift register: su par de nodos en los bordes izquierdo y derecho, a la altura `y`. */
@@ -988,7 +1002,7 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     // array of strings with count wired and a string, the next line, without it (measured).
     if ("marksWired" in t) return t.is;
     if ("ifWired" in t) return sustituir(vars[t.ifWired] ? t.then : t.else, vars);
-    if ("var" in t) return vars[t.var];
+    if ("var" in t) return vars[t.var] ?? t.defecto;
     // A queue's refnum, of the element type its variable holds (DT-130).
     if ("queueOf" in t) return vars[t.queueOf] === undefined ? undefined : queueRefnum(vars[t.queueOf]!);
     if ("clusterOf" in t) return vars[t.clusterOf];
@@ -1088,7 +1102,16 @@ function restringir(t: DataType, decl: NumPattern): DataType {
   return t;
 }
 
-/** Liga las variables de un tipo declarado con el tipo que le llega por el cable. */
+/**
+ * The type of a variable bound to `bound` when `arriving` comes too: numbers go to their common type, a variant takes in
+ * anything, in either order (DT-147 §5), and of two other kinds the first stays, so the second wire breaks.
+ */
+function joined(bound: DataType | undefined, arriving: DataType): DataType {
+  if (bound === undefined || arriving === VARIANT) return arriving;
+  return esNumerico(bound) && esNumerico(arriving) ? comun(bound, arriving) : bound;
+}
+
+/** Binds the variables of a declared type to the type its wire brings. */
 function ligar(declarado: PortType | undefined, llega: DataType | undefined, vars: TypeVariables): void {
   if (!declarado || typeof declarado !== "object" || llega === undefined) return;
   if ("num" in declarado) {
@@ -1111,9 +1134,11 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     // de Case y Select aceptan clusters y cadenas; I32 con DBL da DBL; cadena con número rompe el cable.
     // A path is compared too (DT-067), never mixed with a string: the second wire breaks.
     // A Case tunnel takes any type (`anyType`): a VISA resource name or a DAQ task passes through it as in LabVIEW.
-    if (!declarado.anyType && llega !== "boolean" && llega !== "string" && llega !== PATH && !esNumerico(llega) && !esCluster(llega)) return;
-    const v = vars[declarado.escalar];
-    vars[declarado.escalar] = v === undefined ? llega : !esNumerico(v) || !esNumerico(llega) ? v : comun(v, llega);
+    const isTaken = declarado.anyType || (llega === VARIANT ? declarado.variants !== undefined : llega === "boolean" || llega === "string" || llega === PATH || esNumerico(llega) || esCluster(llega));
+    if (!isTaken) return;
+    const bound = vars[declarado.escalar];
+    // Compared with a plain value a variant breaks its wire, whichever was wired first (measured): the plain type stays.
+    vars[declarado.escalar] = declarado.variants === "alone" && (bound === VARIANT || llega === VARIANT) ? (bound === undefined || bound === VARIANT ? llega : bound) : joined(bound, llega);
   } else if ("texto" in declarado) {
     if (llega !== "string" && !esNumerico(llega)) return;
     if (vars[declarado.texto] === undefined) vars[declarado.texto] = llega;
@@ -1150,8 +1175,7 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
   // Una entrada de Build Array: un elemento o un array de elementos; E es el elemento.
   else if ("elemOArray" in declarado) {
     const e = esArray(llega) ? llega.array : llega;
-    if (vars[declarado.elemOArray] === undefined) vars[declarado.elemOArray] = e;
-    else if (esNumerico(e) && esNumerico(vars[declarado.elemOArray])) vars[declarado.elemOArray] = comun(vars[declarado.elemOArray] as NumericType | EnumType, e);
+    vars[declarado.elemOArray] = joined(vars[declarado.elemOArray], e) as ElementType;
   }
 }
 
@@ -1189,6 +1213,7 @@ export function localVariableType(g: Graph, cat: Catalog, node: DiagramNode): Da
 function linkedType(g: Graph, cat: Catalog, node: DiagramNode, dataTypeOfReference: (node: DiagramNode) => DataType | undefined): DataType | undefined {
   if (node.tipo === LOCAL_VARIABLE) return localVariableType(g, cat, node);
   if (node.tipo === GLOBAL_VARIABLE) return globalVariableType(cat, node);
+  if (node.tipo === EVENT_DATA_NODE) return eventValueType(g, node, (panelObject) => panelObjectType(cat, panelObject));
   return linkedControlType(g, cat, node) ?? dataTypeOfReference(node);
 }
 
@@ -1320,6 +1345,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     }
     // A Property Node linked to a control: its Value rows carry the control's type (DT-072).
     if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = linkedType(g, cat, n, referencedDataType);
+    if (n.tipo === EVENT_DATA_NODE) Object.assign(vars, { R: eventReferenceType(g, n, eventValuesDiffer(g, n, (panelObject) => panelObjectType(cat, panelObject)) ? undefined : vars[LINKED_CONTROL_TYPE], classOfPanelBlock), M: eventModsType(g, n) });
     for (const p of ins) {
       const c = llegaA.get(`${n.id}.${p.name}`);
       if (c && !enCiclo.has(c.de.nodo)) ligar(p.type, salidas.get(`${c.de.nodo}.${c.de.puerto}`), vars);
@@ -1398,7 +1424,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     else {
       const conv = conversion(desde, hacia);
       if (!conv) roto = polymorphicWireReason(g, cat, c, salidas, hacia) ?? `Incompatible types: the terminal expects ${nombre(hacia)} and the wire carries ${nombre(desde)}.`;
-      coercion = conv === "coercion";
+      coercion = conv === "coercion" && !puertoDestino(c)?.["without-dot"];
     }
     cables.set(c.id, { tipo: desde, coercion, roto });
   }
@@ -1465,6 +1491,7 @@ function cablesEnCicloDeEstructura(g: Graph, cat: Catalog): Set<WireId> {
 export function ejecutable(g: Graph, cat: Catalog, resueltos: ResolvedTypes): boolean {
   if ([...resueltos.cables.values()].some((c) => c.roto)) return false;
   if (undefinedArrayNodes(g).length || nodesWithUndefinedInput(g, resueltos).size) return false;
+  if (eventStructureProblems(g).length) return false;
   const llegan = wiredTerminals(g);
   return g.nodos.every((n) => cat.bloque(n.tipo).panel || cat.puertos(n).in.every((p) => !requerido(g, n, p) || llegan.has(`${n.id}.${p.name}`)));
 }
@@ -1493,9 +1520,12 @@ export function nodesWithUndefinedInput(g: Graph, resueltos: ResolvedTypes): Set
 /**
  * ¿Hace falta cablear esta entrada? Sí, si no tiene valor por defecto; salvo la
  * cuenta de un For que tiene un túnel de entrada indexado: da tantas vueltas
- * como elementos tenga (DT-041, autoindexado).
+ * como elementos tenga (DT-041, autoindexado). A port with `required-with` is needed only when that other one is wired:
+ * Get Variant Attribute's name, with a default value (measured, DT-147).
  */
 export function requerido(g: Graph, n: DiagramNode, p: Port): boolean {
+  const company = p["required-with"];
+  if (company !== undefined) return g.cables.some((wire) => wire.a.nodo === n.id && wire.a.puerto === company);
   if (p.default !== undefined || p.optional) return false;
   if (n.tipo === "loop-count") return !g.nodos.some((k) => k.dentro === n.dentro && k.tipo === "tunnel-in" && k.config?.indexado);
   return true;

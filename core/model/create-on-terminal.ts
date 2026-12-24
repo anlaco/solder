@@ -8,7 +8,7 @@ import * as CV from "./control-values.ts";
 import { RING_STYLES, ringItems } from "./ring.ts";
 import { conectar, crearEnPanel, crearNodo, fijarConfig } from "./graph.ts";
 import { isDaqName } from "./daq-name.ts";
-import { PATH, VISA_RESOURCE, esArray, esCluster, esEnum, esError, esNumerico, esRefnum } from "./types.ts";
+import { PATH, VARIANT, VISA_RESOURCE, esArray, esCluster, esEnum, esError, esNumerico, esRefnum } from "./types.ts";
 import type { Catalog } from "./catalog-shapes.ts";
 import type { DiagramNode, Graph, NodeConfig, NodeId, Terminal } from "./graph-shapes.ts";
 import type { DataType } from "./types.ts";
@@ -66,6 +66,7 @@ function constantBlock(type: DataType | undefined): CreatedBlock | null {
   if (type === VISA_RESOURCE) return { tipo: "visa-resource-constant", config: { value: "" } };
   if (isDaqName(type)) return { tipo: "daq-name-constant", config: { type, value: "" } };
   if (type === PATH) return { tipo: "path-constant" };
+  if (type === VARIANT) return { tipo: "variant-constant" };
   if (esArray(type)) return { tipo: "arr-const", config: { type, value: [] } };
   return null;
 }
@@ -82,6 +83,7 @@ function panelBlock(type: DataType | undefined, isControl: boolean): CreatedBloc
   // A DAQ name of any kind makes the control or indicator of the same kind (DT-076 §5).
   if (isDaqName(type)) return { tipo: `daq-name-${suffix}`, config: { type } };
   if (type === PATH) return { tipo: `path-${suffix}` };
+  if (type === VARIANT) return { tipo: `variant-${suffix}` };
   // A control reference's terminal or wire makes a control refnum of its strict type (measured, reports/2026-11-03-control-reference-subvi.md Q1, Q4).
   if (esRefnum(type)) return { tipo: `refnum-${suffix}`, config: { type } };
   if (esArray(type)) return { tipo: `arr-${suffix}`, config: { type } };

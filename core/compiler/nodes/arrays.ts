@@ -7,7 +7,7 @@
 import { dimensionsOf, esArray } from "../../model/types.ts";
 import { constantOf } from "../constants.ts";
 import { ins, opcode } from "../instructions.ts";
-import { MAX_COMPILED_DIMENSIONS, NULL_HANDLE, SECOND_SIZE_OFFSET, arrayElement, copyElement, elementByValue, copyRow, copyValueTo, dimensionSize, loadElement, reserveArray, storeElement } from "../memory-ops.ts";
+import { MAX_COMPILED_DIMENSIONS, NULL_HANDLE, SECOND_SIZE_OFFSET, arrayElement, copyElement, elementByValue, copyRow, copyValueTo, dimensionSize, isHandle, loadElement, reserveArray, storeElement } from "../memory-ops.ts";
 import { callMemory, runtimeFunctionIndex } from "../runtime-functions.ts";
 import { ELEMENT_KINDS } from "../array-functions.ts";
 import { arrayTypeOf, narrowInteger, valueTypeOf } from "../wasm-types.ts";
@@ -55,7 +55,7 @@ export function buildArray2d(node: NodeEmission): Instruction[] {
   });
   code.push(...reserveArray(t, cell, [rows, columns], node.temporal), ins("local.set", target));
   const rowBytes = (count: number) => [g(count), ins("i32.const", element.tam), ins("i32.mul")];
-  const defaultSource = element.ref ? (t.array === "string" ? NULL_HANDLE : node.bufer(element.tam)) : null;
+  const defaultSource = element.ref ? (isHandle(t.array) ? NULL_HANDLE : node.bufer(element.tam)) : null;
   for (const input of inputs) {
     const [row, source] = [node.temporal("i32"), node.temporal("i32")];
     code.push(

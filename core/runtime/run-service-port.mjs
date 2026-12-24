@@ -10,6 +10,7 @@ const OPERATIONS = {
   // The key is the OVI's, given when the port was attached, never the message's own.
   run: (holder, { orden, clave, ...request }) => holder.run(request),
   control: (holder, { nodo, valor }) => holder.writeControl(nodo, valor),
+  "operator-event": (holder, { operatorEvent }) => holder.raiseOperatorEvent(operatorEvent),
   respuesta: (holder, { id, valor }) => holder.answer(id, valor),
   "debug-config": (holder, { config }) => holder.debugConfig(config),
   "debug-pause": (holder) => holder.debugPause(),

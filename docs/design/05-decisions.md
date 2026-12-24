@@ -75,6 +75,8 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [143](#dt-143) | The Property Node runs inside the module: a panel object's properties are state in the Run's memory, with no import; a VISA session's go over `io.visa_request`; `io.panel_draw` is removed | Built 2026-12-21 · not yet reviewed by the developer |
 | [144](#dt-144) | The Call Library Function Node is computed inside the module; one import, `io.library_request`, carries an encoded call to one executor in Rust for both engines | Accepted (DT-134, amendment of 2026-12-21, 1–2) · built 2026-12-21 |
 | [145](#dt-145) | The Application Builder's basics: a folder with three processes in Rust (Run, screen, libraries) around the same WebAssembly module; the system's web engine draws the panel; the editor uses the same Rust host on wasmtime | Accepted 2026-12-21 · not built |
+| [146](#dt-146) | The Event Structure: a panel event is born inside the module, from operations that viewers report in order; a queue per structure, whose wait is a Dequeue's | Accepted · being implemented |
+| [147](#dt-147) | The variant: its type, its data and its attributes in one block; amended to a counted value with a tree of attributes | Base built 2026-12-23 · the tree built 2026-12-24, but for queues and events (step 5) |
 | [148](#dt-148) | The Run's heap for several threads: each thread keeps free blocks of its own and exchanges them in batches with a shared store; the lock is taken once a batch | Built 2026-12-23 |
 
 ## The 34 Red decisions
@@ -8746,6 +8748,446 @@ what was built and leaves the folder, without asking.
 **Sources** (2026-12-21): [WebView2's distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
 and [CEF's branches](https://chromiumembedded.github.io/cef/branches_and_building), and
 [Red Hat's bug on WebKitGTK in EL10](https://bugzilla.redhat.com/show_bug.cgi?id=2309509).
+
+## DT-146
+
+**A panel event is born inside the module: a viewer reports what the operator did, in order; the module checks it, changes the
+value and, in the same step, puts the event in the queue of every Event Structure that handles it. A structure that waits is
+parked in the scheduler as a Dequeue is, and is woken once, by an event or by its Timeout. No host computes, merges or drops an
+event.**
+
+- **Status:** Accepted on 2026-12-22 by the developer, choice by choice ("Decisions taken", at the end), on the main session's
+  proposal of the same day, for stage A of the Event Structure ([DT-136](#dt-136) point 4). **The core and the editor are built (2026-12-22), with Timeout, Value Change, the mouse and the keyboard; the other events are not.**
+- **Amends** [DT-126](#dt-126) §6 and [DT-127](#dt-127) §5 (the inbox carries operations in order, not the newest value of
+  each control) and the host contract (version 8). Builds on [DT-061](#dt-061)/[DT-063](#dt-063) (parking, the pool),
+  [DT-120](#dt-120) (nothing leaves the module), [DT-130](#dt-130) (the queues' waits) and [DT-143](#dt-143) (panel state inside).
+- **Why:** without events an interface is a polling loop. The panel's values already belong to the Run (DT-127), so the only place
+  that knows a control's old value, its new one and what the diagram writes meanwhile is the module.
+
+### What was measured in LabVIEW (2026-12-22, for Linux)
+
+Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
+
+1. **First in, first out**, across controls. Nothing is merged or dropped, and each event has its own OldVal and NewVal.
+2. **Two structures on one event** each get every event, at their own pace.
+3. **Events count from the start of the Run**, before a structure is first reached. Nothing is left for the next Run.
+4. **OldVal is the value just before**, whoever wrote it: a local writes 42, the next event says 42→50. Typing the same value again
+   is an event (5→5).
+5. **Who raises Value Change:** the operator and Value (Signaling). Not a local variable, nor a value set from outside, nor a latch
+   going back to FALSE when it is read. Value (Signaling) on a latch is error 1193.
+6. **When:** a number, when its text is taken (before the click that took it); an arrow, at each step; a switch, at the press; a
+   latch when released, at the release.
+7. **Timeout:** −1 or any negative, never; 0, at once if nothing waits; otherwise counted from zero each time the structure is reached.
+8. **Lock panel**, chosen for each event and ticked from the start: from when the event is queued, not when its case starts, until that
+   case ends, the panel shows no change and answers nothing, Stop included; only Abort does. Value (Signaling) locks too. What the operator did is applied afterwards, one thing at a time, with the Time of that moment. Without it the panel answers at once and
+   the events wait with the Time of the click.
+9. **Limit of instances**, chosen for each event: with 1, of those waiting only the newest stays, with its own values.
+10. **A structure is broken** by a case with no event (its control deleted, for example), or by a filter event beside a notify event in one case. The same event cannot
+    be in two cases.
+
+### Decision
+
+1. **The inbox carries operations in order.** An entry says what the operator did: a kind (1, a control's new value; later kinds: a
+   key, the mouse, a request to close the panel), then what the kind needs. No host merges two of them. The host hands them over as
+   they arrive, not at the next 16 ms pass, so an event reaches its case in microseconds inside the module.
+   *Bounded without losing:* while the operations held back in the module take more than a fixed size, it answers "full" and the
+   host stops reading that viewer. A viewer that floods holds back only itself.
+2. **The module applies an operation and raises its event as one step** (`event_queue.rs`, in the runtime library): under one lock,
+   it checks the operation as today, exchanges the value for the new one, which gives OldVal, and appends the event to the queue of
+   each structure that handles it. Value (Signaling) calls the same function from the diagram's threads. So two changes of a control
+   from two threads give events in the order in which the values changed, and each OldVal is the NewVal before it unless the diagram
+   wrote silently in between.
+3. **A queue per structure**, in the Run's memory, made when the Run starts from a table the compiler writes (who handles what, with
+   its lock and its limit). A subOVI's structure has one per instance. An event is flat bytes: which one, its source, Time, OldVal,
+   NewVal. The limit is applied when appending. Without a limit the queue grows, as LabVIEW's.
+4. **The wait is a queue's wait.** Under the events' lock: something waits, it is taken; nothing, the clump registers its ticket and
+   parks ([DT-130](#dt-130) §3), with its Timeout in the timers' heap. Whoever claims the ticket first wakes it: the event is handed
+   to the waiter in the claim, or the timeout wins and the event stays for the next time. Never lost, never twice. `wake_wait` takes
+   the deque to wake onto, since the coordinator, which runs no clump, will wake structures too.
+5. **The lock of the panel is a count in the module.** It goes up when an event that locks is queued, and down when its case ends.
+   While it is not 0 the module holds back the operations that arrive, and applies them in order as it reaches 0; the first that
+   raises a locking event locks again, which is what was measured. Viewers are told through the outbox, and then hold the operator's
+   presses and keys themselves, unapplied, so the panel does not move. The module's holding covers what was on its way.
+   **Abort never waits for the lock.** Closing the window does, as measured afterwards: see "As built: Panel Close?" (this point first said
+   that it never would).
+6. **Compilation:** `core/compiler/event-structure.ts`. The structure is a Case whose selector is the wait: begin, park, a jump to the
+   frame of what arrived, the frame, the end (which takes the lock down). The event data node reads the event's bytes. Output tunnels
+   as a Case's. Every instruction is in the module; no new import. The exports change (`panel_inbox` takes operations), so the
+   contract goes to 8, and the Rust host answers 7 too, for the applications already delivered ([DT-145](#dt-145), "`solder build`").
+7. **Both hosts and an application** only carry bytes: `panel-inbox-writer.mjs` stops merging, `run_host` applies a block on
+   arrival, and the page of the editor and of an application send the same entries.
+8. **The file:** format 15. A structure of kind `event-structure`; each frame has `events`, a list of
+   `{ "source": …, "event": "value-change", "lock": true, "limit": 1 }`, the source being a control by its id, this OVI, a pane or the
+   application, and `data`, the rows its event data node shows. Events are written by name, never by NI's number. Older files need no
+   change; an older Solder refuses a version 15 file, as always.
+
+### As built: the core (2026-12-22)
+
+- **Where it is:** `core/model/event-structure.ts` (names, what each event carries, what breaks a structure), `core/compiler/event-structure.ts`,
+  `event-raising.ts` (a value changed with its event), `event-layout.ts`; `native/solder-library/src/event_table.rs` (the rules, tested
+  alone) and `event_run.rs`; the inbox and the outbox in `panel-inbox.ts` and `panel-outbox.ts`.
+- **What the lock holds back stays in the inbox's own block**, not in a list apart: `panel_inbox` stops at the first entry it cannot apply and
+  keeps the rest, and a host hands no other block until it is empty. So an operation held back is applied at the next pass (up to 16 ms
+  after the case ends), and what arrives meanwhile waits in the host.
+- **A flood is refused, not stopped at its source** (§1 said the host would stop reading that viewer): past 10 000 operations waiting, the
+  JavaScript host refuses the new ones and counts them. Stopping to read a viewer would hold its Abort too. The Rust host has no such
+  limit yet: its only viewer is the application's own screen. **It is needed before a remote viewer.**
+- **Contract 8** adds no import: a host must not hand a block while the module keeps one. A module of 7 always empties it, so the Rust programs
+  run both.
+- **In the file, the event data node is a node of its case** (`event-data-node`, its rows in `config.items`), and not a `data` key of the frame as §8
+  said: it holds the same, and its wires, its place and its comments are saved as any node's.
+- **Type is an enumeration with LabVIEW's names and order** (measured, U32 there); Solder's enums are U16. Source and Time are U32.
+- **OldVal and NewVal of a case that handles controls of different types** are variants since 2026-12-24 ([DT-147](#dt-147)).
+- **Not built:** CtlRef of controls of different classes, a
+  structure in a subOVI beyond its Timeout (nobody operates a subOVI's panel, and its Value (Signaling) is not built).
+- **Found on the way:** Value (Signaling) of a node with other properties too reads the old value and writes the new one in two steps, so a local
+  variable that writes between them is not seen in OldVal. A node of Value rows alone, and the operator, exchange them in one.
+
+### As built: the editor (2026-12-22)
+
+- **Where it is:** `core/model/event-structure-edits.ts` (what the menus and the dialog do to the diagram) and, in `editor/src/block-diagram/`,
+  `event-structure-view.mjs`, `event-structure-menus.mjs`, `edit-events-dialog.mjs` and `event-trees.mjs`. The events that do not exist yet are
+  in the dialog's tree, greyed.
+- **The viewer's side of the lock is one module**, `editor/src/front-panel/panel-lock.mjs`, for the editor's window and for an application's screen:
+  presses, releases and keys wait there and are done in order. The Run's word of a lock comes up to a pass later, so **a viewer takes its own
+  change of a control whose event locks as the lock itself**; if the Run says nothing in 250 ms, the panel opens. The module is still
+  who decides: this only keeps the panel from moving.
+- **The lock's word in the scheduler's header counts the locks ever taken too** (high half; the low half is how many are held), so
+  a lock taken and given back between two passes of the outbox is told, and no viewer waits for one that is over.
+- **What counts as a change is said by the viewer:** a text typed and taken is sent even when the value is the same, and a latch nobody
+  read goes back to FALSE with the next click (both measured).
+
+### As built: the mouse and the keyboard (2026-12-22)
+
+- **They go through the same inbox as the values**, so they keep their order with them, meet the same checks and wait for the same lock: an index past
+  the controls' names one of the events the module handles (`operatorEvents`), and its value is one cluster with the fields of all of them
+  (`core/model/operator-events.ts`). Neither host changed: the Rust one carries the bytes.
+- **Who gets each, in which order and with which fields is said by the viewer**, in one module for the editor and for an application
+  (`editor/src/front-panel/operator-events.mjs`, `key-codes.mjs`), as measured: the pane gets what happens over a control too, before it (the wheel, after); a
+  release goes to who is under the pointer then; the OVI gets every key, and after it the control being typed into; the event goes before
+  what the same press or key does to a value. A viewer makes only what some structure handles.
+- **A Mouse Move that locks the panel** loses the positions in between, as in LabVIEW; anything else held by the lock is kept, in its order.
+- **Not as LabVIEW for Linux, on purpose:** Menu Key is Ctrl alone, and Opt is never set (there Alt also sets the first, and both keys and the middle
+  button the second); a character of two bytes is one Key Down with its code, not a Key Down and a Key Repeat; a wheel turned sideways is a
+  Mouse Wheel of Orientation Horizontal, not a Mouse Down of button 6 or 7; Shift with the wheel does not multiply Delta.
+- **ScanCode is X11's keycode on every system**, so a program reads the same number anywhere; LabVIEW's on Windows is not measured.
+- **Not built:** FocusObj, PaneRef and VIRef (their refnums do not exist yet).
+- **Unverified:** the names in Mods of Mouse Up, Key Repeat and Key Up, taken as their press's; a right click over the empty pane, which here has its Mouse Up.
+
+### As built: Panel Close? (2026-12-22)
+
+Measured in `labview-captures/reports/2026-12-22-event-structure-panel-close.md`, on LabVIEW for Linux.
+
+- **The window asks and waits; the module answers.** The viewer puts the question in the inbox, behind what the operator did before. The module
+  asks the structures that handle it one after another (`EventTable::ask`): the first Discard? TRUE ends it and the window stays; when the last
+  case ends without one, the word of the panel's lock says that the window may close (`PANEL_MAY_CLOSE`), and the viewer closes it, which aborts the
+  Run as always. No new import, and the Rust host did not change.
+- **It always locks the panel** (the dialog shows the box ticked and greyed), so each click on the X while a case runs is one more event, after it.
+- **An event that locks the panel holds the window's closing too**, whether Panel Close? is handled or not. So a module with any lock has the question,
+  with nobody to answer it, and a window asks its Run only in such a module; in any other it closes at once.
+- **A structure that is never reached again keeps its window open**, with the panel locked, while the OVI runs. It is LabVIEW's behaviour and it was
+  kept. In the editor Abort ends it; **a built application has no Abort button**, and only the system can end it.
+- **The question is not asked again when the Run ends:** the window stays, and the next click on the X closes it. Abort, the end of the Run and Exit raise
+  nothing (measured); neither does Close All here (unverified).
+- **The event filter node** (`event-filter-node`, its rows in `config.items`) is a node of its case, as the event data node is: it comes with
+  the first filter event of a case and goes with the last, and is not deleted by hand. Its answer is read when the case's diagram has run.
+- **In an application** the window's process (`native/solder-screen`) tells the page that the X was pressed, and the page says when it may
+  close; before the page has greeted the Run, or if the OVI has nothing to ask, the window closes at once. An application built before closes as it did.
+- **In the editor** the Run is asked first and then the question about unsaved changes comes; a Cancel there leaves the Run going, and the next X asks
+  the Run again (all measured).
+- **Not built: Panel Close**, the notify event. Closing the window of a top-level OVI aborts it at that moment, so in LabVIEW its case begins and is cut off,
+  unless something else holds a reference to the VI, which Solder does not have yet. VIRef neither.
+- **Unverified:** whether two structures are asked by the order they were made or by their place (here, the order in which they were made).
+
+### Where the later pieces go
+
+| Piece | Its place |
+|---|---|
+| Mouse, keyboard, panel resize | more kinds of operation (1) and more names in `event` (8); the module turns them into events where it turns a value |
+| Filter events (Panel Close?, Key Down?) | the operation is held in the module, not applied; the frame ends with its verdict (Discard?, or changed fields), and only then the module applies it or tells the viewer to go on. The machinery is the lock's, for one operation |
+| Dynamic registration (stage B) | the table of who handles what, written by the compiler, gains rows while running, under the same lock; a registration refnum is a queue of these |
+| User events (stage B) | an append with no operation behind it; they need no viewer |
+
+### Contrasted with
+
+- **Reactor and event loop** (Schmidt, POSA2; the browser's): one queue for the process and handlers called one at a time. Rejected
+  as the shape: LabVIEW has as many consumers as structures, each at its own pace, on several threads.
+- **Publish–subscribe with a queue per subscriber**, each the mailbox of one consumer: this one. The structures are known when
+  compiling, so subscribing costs nothing at run-time.
+- **One shared log and a cursor per structure:** less copying. Rejected: the slowest structure would hold everybody's memory, and the
+  limit of instances, which removes from the middle of one structure's queue, does not fit.
+- **Events computed by the host** (JavaScript and Rust): rejected, two copies of the same rules, and no host can read the old value and
+  write the new one as one step against the diagram's threads.
+- **Events computed by the page**, sending OldVal and NewVal: rejected, it would believe a viewer (DT-127 §5), and its old value is
+  late when the diagram has written.
+- **A patch: keep today's inbox and compare values at each pass.** Rejected: it loses the steps between two passes and the change to
+  the same value, both measured as events.
+
+### How it is verified
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Order, OldVal/NewVal, Time, Timeout, two structures, before the first wait, limit, silent writes | one test for each measured row, on both hosts, on the virtual clock | `test/core/event-structure.test.mjs`, on one thread's virtual clock; on both hosts what does not need it (2026-12-22) |
+| No event is lost or doubled between threads | on a pool, two loops of Value (Signaling) and a viewer on one control: every event once in each structure, and each OldVal equal to the NewVal before | Holds on V8 and both wasmtime hosts, one thread and a pool; fails with the events' lock taken out (2026-12-22) |
+| An event and a timeout that meet wake the structure once | the same with a timeout of 1 ms; and the emitted code: append and claim under one lock | Holds in the same places (2026-12-22); the emitted code is not pinned |
+| The lock holds and gives back everything, and never holds Abort | operations sent during a locked case, by the page's code and by raw bytes | Holds for operations sent as bytes; Abort ends the Run during one. The page's side: `panel-lock.test.mjs`, `application-panel.test.mjs`, and by hand in the editor (2026-12-22); a built application's window is **not tried by hand** |
+| A hostile viewer cannot fill the memory, nor write outside | the malformed blocks of `panel-inbox.test.mjs` with the new form, and a flood | Malformed blocks: `panel-inbox.test.mjs`; a flood, in the JavaScript host only |
+| The mouse and the keyboard as LabVIEW tells them | the measured sequences and the table of keys | `operator-events.test.mjs`; that they keep their order with the values, `event-structure.test.mjs`; by hand in the editor (2026-12-22) |
+| A structure among random diagrams gives what the reference gives | a placement in `random-diagrams.mjs`, with operations fired by the test | Three placements, with Value (Signaling) as the event; 2000 diagrams on 2026-12-22 |
+| Producer/consumer with events | the same program in Solder and in LabVIEW | `examples/burst-bench`: the same log and chart as LabVIEW for Linux (`burst-bench.test.mjs`); by hand in the editor and in a built application (2026-12-22) |
+
+### Decisions taken
+
+1. The event is born in the module and the inbox keeps every operation (points 1 to 4). **Accepted on 2026-12-22** by the developer, as
+   what is closest to LabVIEW.
+2. The lock is held in the module and in the viewer, and is ticked for a new Value Change as in LabVIEW (point 5). **Accepted on
+   2026-12-22** by the developer ("Sí, como LabVIEW").
+3. Stage A offers three groups, each finished before the next: Value Change and Timeout; the mouse's and the keyboard's; Panel Close?,
+   the first filter event. The dialog lists the rest greyed, with the reason. **Accepted on 2026-12-22** by the developer ("Los tres
+   grupos").
+4. The file's form, events by name in format 15 (point 8). **Accepted on 2026-12-22** by the developer ("Sí, por nombre").
+
+## DT-147
+
+**A variant is one block of bytes: the type of what it holds, the value in its flat form, and its attributes. The compiler writes the
+type, the runtime library converts the data by it inside the module, and to everything that only carries a value a variant is a string.**
+
+- **Status:** Accepted on 2026-12-22 by the developer, who left its design to the main session ("Empieza con Variant […] no hace falta
+  que me preguntes, te dejo mano ancha"). **Its base is built (2026-12-23): the type, To Variant, Variant To Data, the Variant Constant,
+  the coercion, the panel's values, and Set, Get and Delete Variant Attribute. The comparisons, the events and the editor are not ("What is left").**
+- **Builds on** [DT-067](#dt-067) (a path, the first value kept as a string's block), [DT-120](#dt-120) (nothing leaves the module),
+  [DT-121](#dt-121) (the runtime library), [DT-127](#dt-127) (panel values as flat bytes). Completes [DT-146](#dt-146)'s row "Variant".
+- **Why:** a queue of orders, an event of several controls or a table of settings needs one wire for values of different types.
+
+### What was measured in LabVIEW (2026-12-22 and 23, for Linux)
+
+Reports `labview-captures/reports/2026-12-22-variant-conversions.md` and `2026-12-23-variant-*.md`. Nothing is measured on Windows.
+
+1. **Variant To Data converts by family.** Numbers always; Booleans, strings and paths into their own kind; enums when their items agree over
+   the shorter list; arrays of the same dimensions and clusters of as many elements, one by one, whatever the names; a cluster of
+   elements alike into a 1D array. Anything else is error 91 with the default of the **type**, not the value wired to `type`.
+2. **A variant inside a variant is reached through every level** for data. Asked for as a variant, one level is taken off, and the
+   attributes of the outer level are lost, even when there is only that one. A variant that holds nothing gives error 1.
+3. **Attributes stay while the wire is a variant**: clusters, arrays, queues, shift registers, locals.
+4. **Where a variant meets another type the result is a variant**, in any order: a Case tunnel, Select, Build Array, a shift register. Where
+   the type is fixed, data goes into a variant and a variant never into data: that wire is broken.
+5. **Set** with the name "" is error 1. **Delete** with the name "" deletes all, as with none. **Get** of a name that is there but does not
+   convert into the default's type is error 91, found? FALSE and the default's **value**. Names are in the order of their bytes.
+6. **Equal?** looks at the type, the data and the attributes; not at labels nor at the names of a cluster's elements, but at an enum's items.
+   NaN equals NaN and -0 equals 0. Less? and Greater? order variants too, by a rule not derived. A variant against plain data is broken.
+7. **An event case for controls of different types** gives OldVal and NewVal as variants, DBL with I32 included, with the control's own type
+   and label and no attributes; two controls of one type keep it.
+
+### Decision
+
+1. **One scalar type, `variant`**, laid out in memory as a string: a cell whose block holds the bytes. Queues, arrays, clusters, locals,
+   subOVIs and copies between threads carry it with the code they have.
+2. **The block** is the type's bytes, the data's and the attributes', each with its length; an attribute is a name and a variant's block.
+   Attributes are kept sorted by the bytes of their names. One that holds nothing and has no attributes is an empty block.
+   The type's bytes are a tag and what it needs (`core/model/variant-type.ts`, `variant_type.rs`): they keep a path a path and an enum its
+   items; a type the library does not convert (a refnum, a resource name) goes as its JSON and its layout, and only into itself.
+3. **The conversion is the library's**, over flat forms, since the type is known only while the program runs. Bytes cut short are a
+   mismatch, never a read past them.
+4. **On the panel** a variant is `{ type, value, attributes }`. The host builds and reads its block; the module takes what a viewer sends as
+   bytes that may be malformed, and reads those as a variant that holds nothing.
+5. **Typing:** any type coerces to `variant`, with its dot; nothing coerces from it. A variable of the type system that meets a variant becomes
+   one, in either order (`joined` in `core/model/graph.ts`).
+6. The file's schema gains `variant` in format 15, which no release has written yet.
+7. **Get Variant Attribute is one node whose outputs follow its `name` input**, as Read from Text File's follow `count`: the port `names` is the
+   array of names, or with `name` wired the Boolean `found`; `values` is the array of variants, or the value in the type of `default value`. In the
+   file the ports keep those two names. `name` is required once `default value` is wired (`required-with` in `blocks.json`).
+
+### Contrasted with
+
+- **A tagged union laid out in the module's memory, with pointers to its parts:** faster to convert one number, but every place that copies,
+  frees or passes a value between threads would have to learn to walk it. The flat form exists and is tested.
+- **The type as an index into a table of the module:** shorter. Rejected: a value that crosses to another module, to a viewer or to a file would need
+  the table too.
+- **Converting in the host**, which has the types as JSON: rejected by DT-120.
+
+### Amendment of 2026-12-23: a counted value with a tree of attributes
+
+**Proposed by the main session and accepted by the developer on 2026-12-23. Step 1 found that the heap had to change first; it has ([DT-148](#dt-148), 0.18.1).** It replaces points 1 to 3 of the decision above; the nodes,
+the diagrams, the `.ovi` file and the panel's bytes do not change.
+
+**A variant is one reference to a value that is never changed while anybody else can see it. A wire that branches counts one more user and
+copies nothing; a change makes a new value that shares with the old one all it did not touch.**
+
+- **Why:** the flat block is written whole on every Set, and copied whole again into every shift register, array and cluster that keeps it. LabVIEW
+  gathers 4000 attributes in 13 ms and Solder in 285; 16000, in 88 ms and in 4.6 s.
+- **How it was chosen:** twelve agents were given the problem, with no answer suggested, each from another field (functional and dynamic languages,
+  databases, dataflow compilers, binary formats, dictionaries, memory management, component systems, editors, real time, scientific data, first
+  principles). Each built a prototype; the main session measured them all again, one at a time, and put them through one examination: random operations
+  against a model, damaged bytes, 100 000 nested variants, blocks left over. Eleven came to this design and one to a trie in place of the tree.
+  They are copies of one model, so their agreement weighs less than the numbers. Reports, prototypes and bench:
+  `labview-captures/variant/architectures/`.
+
+In ms, one thread, on a copy of Solder's heap with atomic counts, V8:
+
+| Work | Flat block (today) | Flat, with an index | **Tree of 32** (prototype 8) |
+|---|---|---|---|
+| gather 1000 / 16000 | 23 / 3842 | 2.9 / 459 | **2.1 / 43** |
+| read 16000 | 1320 | 11.5 | **7.4** |
+| branch and change both, 100 times, 4000 attributes | 99 (27 MB) | 72 (27 MB) | **38 (2 MB)** |
+| 50 labels on 8 MB of data | 121 | 61 | **4.5** |
+| 100 000 numbers in and out | 43 | 21 | **13** |
+| 30 000 numbers with three labels | 86 | **28** | 45 |
+| to bytes and back, 10 / 16000 attributes | **0.002 / 0.33** | 0.001 / 0.68 | 0.011 / 7.4 |
+
+#### Decision
+
+1. **A cell holds the address of a counted body**, 0 for the variant that holds nothing. A body has its count, the type's bytes and the data (inside it when
+   they are short, else in a counted block of their own, so a label on 8 MB does not copy them) and the root of its attributes.
+2. **The attributes are a B+ tree** ordered by the bytes of their names, up to 32 in a node, each a name and a reference to a variant. Three attributes
+   are one sorted node. A change copies the nodes from the root to the leaf, and writes in place the ones whose count is 1. No cycle can be made: a value
+   only holds values that existed before it.
+3. **Counts are two functions of the module**, retain and release, written with our encoder's atomic instructions and imported by the runtime library as
+   `asignar` is, with a pointer type of its own in Rust. Not Rust's `Arc`: the library is built without WebAssembly's atomics, where it would count
+   without them and say nothing, and the compiler flag that adds them warns that it will be refused.
+4. **Who owns what.** A cell owns one reference. Keeping a value (a shift register, a tunnel, a feedback node, a local, a subOVI's terminal, a cluster's field,
+   an array's element) retains the new one and then releases the old one. A node reads its input wires without counting. The elements past the end of an array
+   that shrank keep their references until they are used again, as strings keep their blocks. One function of `memory-ops.ts` does it, by type, and
+   no other code moves the address of a variant.
+5. **A cell that another thread may overwrite** (a local, a global, the panel's) is read and retained under the lock it already has.
+6. **Outside the module it is bytes**, in today's form: the panel, a global of another module, a file. Reading them refuses names out of order or
+   repeated, and a depth or a size past a limit; today's reader does not look at the order. Writing them has a limit too: a value that holds itself
+   twice, again and again, is small in memory and has no end as bytes.
+7. **Queues carry bytes at first and references later** (step 5). Until then a queue of large variants is slower than today.
+8. **No walk is recursive** over how deep variants are nested: dropping, comparing, reading and writing keep their own list.
+9. The compiler need not know which use of a wire is the last. If it learns to some day, gathering takes a quarter of the time.
+
+#### Order, each step with what stops it
+
+1. **Before anything else, what the bench could not say:** the prototype in shared memory with several threads that make, branch and drop variants at once, on V8
+   and on wasmtime. *Stops if* two threads working on variants of their own take longer than one doing the work of both: the heap's single lock would
+   have to change first, in a decision of its own. ***Done on 2026-12-23, and it stopped: see "Step 1" below.***
+2. The tree and its counts in the runtime library, with the common examination as tests. ***Done on 2026-12-24:** `attribute_tree.rs`, `variant_value.rs`,
+   `variant_codec.rs`, `counted.rs` and `core/compiler/counts.ts`.*
+3. Ownership in the compiler (4 and 5), with **a count of the bodies alive** read by the tests: random diagrams with variants
+   (`random-diagrams.mjs`) must end with as many as their cells hold.
+4. The functions already built move to it; their tests do not change. The same diagrams as LabVIEW's are timed again.
+   ***3 and 4 done on 2026-12-24, together: see "Steps 3 and 4" below.***
+5. Queues and events carry references, and release them on flush, overflow and destroy.
+
+**Target:** the diagrams of `2026-12-23-variant-attributes.md` within twice LabVIEW's times, and a variant with three attributes no slower than today.
+
+#### Step 1: several threads (2026-12-23)
+
+Prototype 8 on the module's real memory functions, in shared memory, the same `.wasm` on V8 and on wasmtime 48.0.12 (`architectures/threads`). **Right on both**, with 1 to 8
+threads: variants of their own, one shared by all and changed by each in its branch, and variants handed from one thread to another; no wrong value and no block
+left over. **Not fast enough:** each thread doing the same work, ms, with the heap as it is and with an experiment in which each thread keeps
+up to 256 of the blocks of each size that it frees:
+
+| Work of each thread | Engine | 1 thread | 2 | 4 | 8 | *kept blocks:* 1 | 2 | 4 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| gathers 1000 attributes, 60 times | V8 | 98 | 375 | 975 | 2364 | 101 | 143 | 240 | 509 |
+| | wasmtime | 111 | 428 | 1154 | 2552 | 129 | 164 | 238 | 493 |
+| 60 000 numbers with three labels | V8 | 92 | 502 | 1680 | 4004 | 76 | 126 | 123 | 152 |
+| | wasmtime | 112 | 1307 | 1915 | 3810 | 126 | 171 | 257 | 279 |
+| 40 000 branches of one shared variant | V8 | 83 | 364 | 962 | 2214 | 84 | 244 | 465 | 732 |
+| | wasmtime | 107 | 393 | 1147 | 2355 | 112 | 263 | 354 | 434 |
+
+- With the heap as it is, two threads take 375 ms for what one does in 196: the condition to stop. The cause is the heap's single lock, as the experiment shows:
+  with kept blocks they take 143.
+- **It is not the variant's alone.** Today's flat block, with three labels, goes from 148 ms on one thread to 7768 on eight, and to 194 with kept
+  blocks. In compiled diagrams it is what the runtime library's functions pay, number to text among them; arrays of numbers hardly do ([DT-148](#dt-148)).
+- **So the heap comes first**, in a decision of its own, and step 2 waits for it. The experiment is not its design: it finds the thread by its
+  stack, and says nothing of blocks kept by a thread that has ended.
+
+#### Steps 3 and 4: ownership in the compiler (2026-12-24)
+
+- **The variant is a type of its own in memory** (`inMemory` left it as a string). `copyValueTo` copies one with the library's `variant_copy`, and so does everything
+  that keeps a value: registers, tunnels, arrays, clusters, subOVIs, locals, the panel, events. `flat-values.ts` writes and reads its bytes with
+  `variant_flatten` and `variant_unflatten`. The nodes read their input cells without counting.
+- **The count of what is alive** needed nothing in the module: `test/core/heap-census.mjs` walks the heap of a Run that is over and counts its blocks in use, of
+  any type. One that is given back twice shows as well.
+- **Asked for as a variant**, an attribute or what a variant holds is shared and not turned into bytes: a dictionary inside a dictionary is read
+  as fast as a number.
+- **Lost for now:** a probe does not show a variant (it showed its raw bytes), and the Value property of a variant control cannot run (it ran as a string).
+
+ms, V8 / wasmtime, the diagrams of `2026-12-23-variant-attributes.md`:
+
+| | 100 | 1000 | 4000 | 16000 |
+|---|---|---|---|---|
+| gather: LabVIEW | 0.15 | 1.9 | 13 | 88 |
+| before | 0.26 | 17 | 285 | 4600 |
+| **now** | 0.11 / 0.17 | 2.1 / 2.9 | 21 / 27 | 98 / 105 |
+| gather and read, now | 0.17 / 0.31 | 2.2 / 3.3 | 9.7 / 15 | 50 / 73 |
+
+A turn of a loop that puts three labels on a number takes 1.2 µs on V8 and 2.1 on wasmtime (1.6 and 3.0 before); ten labels, 4.2 and 7.6 (6.4 and 11.8). A queue of
+variants still turns them into bytes and back, and takes no longer than before.
+
+**Found, not the variant's:** a loop with two nodes or more whose error out is not wired takes 40 to 50 µs a turn, against about 1 with the errors wired or automatic error
+handling off: as any of them may stop to ask, the body becomes clumps of its own that are started at every turn.
+
+#### Labels, and events of controls of different types (2026-12-24)
+
+- **The label goes before the type's bytes** (`variant-type.ts`), so whoever reads the type passes over it: a conversion and Equal? do not see it (measured). A panel gets it
+  as `label`. It is the control's, when the control is wired straight into To Variant or into a terminal that takes a variant.
+- **A case that handles controls of different types** gives OldVal and NewVal as variants; an I32 beside a DBL is enough, or two enums with other items (measured). The
+  event stays as it was, flat bytes of its control's own type. What is new is a word in the table of who handles it: the cell of the type and
+  the label of that control, for the cases that need it. So one event is plain in one case and a variant in another.
+- **Unverified:** a variant control among them (here OldVal and NewVal are its own variants, not variants of variants); the label of an attribute's value.
+
+#### What it costs
+
+- **A forgotten release is a leak and a forgotten retain reads freed memory**, in programs that run for months. This is the price of the design, more than the
+  tree; it is why step 3 comes with its count.
+- To bytes and back is some 20 times slower for large variants: a panel that shows one, a global, a queue until step 5.
+- About 100 bytes for each attribute, against 25 to 30.
+- A variant inside a cluster that is itself held by a variant stays as bytes there, and is built again when it is taken out.
+
+#### Contrasted with
+
+- **The flat block with an index of its names:** a tenth of the code, no ownership to keep, and the best with three labels. Rejected: gathering
+  is still quadratic, 10 times slower than the tree at 16000. **It is the way back** if step 1 or step 3 fails.
+- **One sorted array shared by count, copied when it is changed** (Qt, Swift's arrays): in our compiler the shift register still holds the old one, so it copies
+  all each turn: 2.5 s at 16000, without atomics.
+- **A hash trie** (Erlang, Clojure): not in the order of the names, and names chosen to collide make it slow. **A trie on the bits of the name** (prototype 6): as fast,
+  the best at reading, slow with names that are prefixes of each other.
+- **Two forms, flat until the first change** (PostgreSQL, GLib): cheap to send and to change. Rejected for now: two codes for everything and the
+  moment to pass from one to the other. It could be added to this one if sending turns out to matter.
+
+#### Unverified
+
+WAMR; the times inside a compiled diagram; whether LabVIEW's own is a red-black tree, as posts in its forums say.
+
+### What is left
+
+| Piece | State |
+|---|---|
+| Less?, Greater? and the other two that order | LabVIEW runs them and its rule is not derived (§6): the node says it is not measured |
+| Equal? of two arrays of variants | LabVIEW gives an array of Booleans, element by element; no comparison takes arrays yet (M5) |
+| Insert Into Array, Replace Array Subset | not compiled for any element that is not a scalar (M6) |
+| Labels | kept from a control wired straight into a variant and in OldVal and NewVal. How LabVIEW carries one through a tunnel or a function is not measured: there it is lost. A constant's own label is not kept |
+| The control and the indicator on the panel | hiding the scroll bars, and Cut, Copy, Paste and Clear Data, are greyed. Not measured, and shown as the nearest thing that was: a refnum, an index of three digits or more, an array or a cluster in a variant inside another, an array of variants on the panel; whether the wheel scrolls the text. After 1000 elements or attributes Solder writes "…": LabVIEW's limit, if any, is not known |
+| The constant on the diagram | LabVIEW's can be stretched, and Show Type and Show Data say what it holds; its menu is greyed. The menu of the terminals was not read |
+| Data Type Parsing; Flattened String To Variant and back | not begun |
+| A time stamp in a variant | waits for the type (DT-097) |
+
+### How it is verified
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Variant To Data gives LabVIEW's data or its error 91 | every measured pair of types, against the values LabVIEW gave | `test/core/variant-conversions.test.mjs`, on V8; the time stamp's left out |
+| A variant asked for as a variant loses the outer attributes only | one of one level and one of two | `test/core/variants.test.mjs` |
+| Type and attributes cross the panel both ways | values written and read back, on one thread and on a pool | `variants.test.mjs` |
+| Set, Get and Delete give what LabVIEW gave | every measured row, with an error and a warning coming in | `test/core/variant-attributes.test.mjs` |
+| The order of the wires does not change the type | a Case tunnel and Build Array, number first and variant first | `variants.test.mjs` |
+| A variant is what a plain ordered map says after any changes, and none is left over | 60 000 random operations, 100 000 nested ones, 8 threads | `variant_value_tests.rs` |
+| Equal? and Not Equal? answer as LabVIEW, and Select takes a variant with any type | the 35 rows measured or that follow from them, in both orders; the wires that break | `variant-comparison.test.mjs` |
+| OldVal and NewVal of controls of different types are variants with each control's type and label | the pairs measured, in both orders, on one thread and on a pool | `variant-events.test.mjs` |
+| On the panel: the palette (it drops an indicator), the box, the text of each kind of data, Show Type and Show Data, the menu, the smallest size and that nothing is typed are LabVIEW's; how a type is described is worded anew. A default value is kept in the file with its type, its label and its attributes | what was measured of each; a saved default read back equal | `test/editor/variant-panel.test.mjs` |
+| A producer/consumer whose messages carry a variant | the same program in Solder and in LabVIEW | `examples/settings-bench`: the same log, changes and texts as LabVIEW for Linux (`settings-bench.test.mjs`); by hand in the editor and in a built application (2026-12-24) |
+| On the diagram: the palette, the sizes, the places of the terminals, the wires, the coercion dots and Get's names with `name` wired are LabVIEW's | what was measured of each | `test/editor/variant-nodes.test.mjs` |
+| Every place that keeps a variant counts it once, and lets go of the one it had | the blocks in use after few turns and after many, in 16 structures, on a pool and from Run to Run | `variant-ownership.test.mjs` |
+| Diagrams of variants give what copying them whole would | random diagrams against an evaluator, and the blocks in use after each Run | `variant-diagrams.test.mjs` |
+| A wire carries a value | three turns of a loop, indexed and through a shift register | `variants.test.mjs` |
+| Bytes cut short, damaged or out of order are not read past nor believed | short data, a count too large, 50 000 damaged blocks | `variant_convert_tests.rs`, `variant_codec_tests.rs` |
+
+**Unverified:** an empty variant that has attributes, asked for as a variant (here error 1), or with all of them deleted (here found? TRUE); an
+attribute that is an empty variant, asked for with a default (here error 91); an array wired straight into an array of variants (here a
+broken wire); a string and a variant in one tunnel (here a variant, as measured with a number).
 
 ## DT-148
 

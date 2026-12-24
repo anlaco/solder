@@ -2,6 +2,7 @@
 //! wakes the clumps whose answer came from outside, and turns Abort and failures into the module's abort flag. It runs
 //! no clump, so nothing the diagram does delays the panel or Abort.
 
+use std::collections::VecDeque;
 use std::hash::{BuildHasher, RandomState};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
@@ -83,7 +84,7 @@ pub(super) fn coordinate(mut start: RunStart, control: RunControl, commands: Rec
 fn run_to_end(start: &mut RunStart, control: &RunControl, run: u32, commands: &Receiver<Command>, viewer: &mut impl Viewer) -> Result<Ending, Error> {
     let mut module = Module::new(control, run)?;
     module.prepare(start)?;
-    module.pass_over_panel(start, viewer, &mut Vec::new())?;
+    module.pass_over_panel(start, viewer, &mut VecDeque::new())?;
     let threads = start.threads.max(1);
     module.instance.get_typed_func::<(i32, f64), ()>(&mut module.store, "prepare_run")?.call(&mut module.store, (threads as i32, clocks::epoch_milliseconds()))?;
     for number in 0..threads {
@@ -92,7 +93,7 @@ fn run_to_end(start: &mut RunStart, control: &RunControl, run: u32, commands: &R
             let _ = control.commands.send(Command::ThreadEnded(Err(error.to_string())));
         }
     }
-    let failure = Coordination { module: &mut module, control, start, commands, viewer, threads, failure: None, written: Vec::new() }.until_every_thread_ends();
+    let failure = Coordination { module: &mut module, control, start, commands, viewer, threads, failure: None, written: VecDeque::new() }.until_every_thread_ends();
     match failure {
         Some(failure) => Ok(Ending::Failed(failure)),
         None => module.ending(start),
@@ -108,8 +109,9 @@ struct Coordination<'run, V: Viewer> {
     viewer: &'run mut V,
     threads: u32,
     failure: Option<String>,
-    /// The inbox blocks written since the last pass, each applied by itself: a malformed one ends its own walk, never another's.
-    written: Vec<Vec<u8>>,
+    /// The inbox blocks not handed to the module yet, each applied by itself: a malformed one ends its own walk, never
+    /// another's. The module takes the next once it has none left, which an event that locks the panel delays (DT-146 §5).
+    written: VecDeque<Vec<u8>>,
 }
 
 impl<V: Viewer> Coordination<'_, V> {
@@ -160,7 +162,11 @@ impl<V: Viewer> Coordination<'_, V> {
             Command::Drain => {
                 completions::drain(&mut self.module.store, &self.module.instance, self.threads as i32, self.module.run)?;
             }
-            Command::Write(block) => self.written.push(block),
+            Command::Write(block) => {
+                // At once, not at the next pass: it may be an event some structure waits for (DT-146 §1).
+                self.written.push_back(block);
+                self.module.apply_written(self.start, self.viewer, &mut self.written)?;
+            }
             Command::Abort => self.module.request_abort.call(&mut self.module.store, ())?,
             Command::Ask { clump, record, about_a_file } => {
                 // The panel behind a dialog shows the last values.
@@ -269,7 +275,7 @@ impl Module {
     }
 
     /// What changed on the panel goes to the viewer, and then what the viewers wrote into the module.
-    fn pass_over_panel(&mut self, start: &RunStart, viewer: &mut impl Viewer, written: &mut Vec<Vec<u8>>) -> Result<(), Error> {
+    fn pass_over_panel(&mut self, start: &RunStart, viewer: &mut impl Viewer, written: &mut VecDeque<Vec<u8>>) -> Result<(), Error> {
         self.show_panel(start, viewer, Wanted::Changes)?;
         self.apply_written(start, viewer, written)
     }
@@ -284,14 +290,28 @@ impl Module {
         Ok(())
     }
 
-    /// What the viewers wrote into the module, one block after another.
-    fn apply_written(&mut self, start: &RunStart, viewer: &mut impl Viewer, written: &mut Vec<Vec<u8>>) -> Result<(), Error> {
-        for block in written.drain(..) {
-            memory_cells::fill_block(&mut self.store, &self.resize, &self.memory, start.inbox_cell as i32, &block)?;
+    /// What the viewers wrote into the module, one block after another, until it keeps something of one: the panel is locked.
+    fn apply_written(&mut self, start: &RunStart, viewer: &mut impl Viewer, written: &mut VecDeque<Vec<u8>>) -> Result<(), Error> {
+        let mut holds = self.inbox_holds(start)?;
+        while holds || !written.is_empty() {
+            if !holds && let Some(block) = written.pop_front() {
+                memory_cells::fill_block(&mut self.store, &self.resize, &self.memory, start.inbox_cell as i32, &block)?;
+            }
             let refused = self.panel_inbox.call(&mut self.store, ())?;
-            viewer.applied(refused as u32);
+            holds = self.inbox_holds(start)?;
+            if !holds || refused > 0 {
+                viewer.applied(refused as u32);
+            }
+            if holds {
+                break;
+            }
         }
         Ok(())
+    }
+
+    /// Whether the module keeps entries of the last block it was handed.
+    fn inbox_holds(&self, start: &RunStart) -> Result<bool, Error> {
+        Ok(!memory_cells::block_bytes(&self.memory, start.inbox_cell as i32)?.is_empty())
     }
 
     /// How a Run whose threads have all ended without failing did end.

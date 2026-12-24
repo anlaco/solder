@@ -39,6 +39,8 @@ export function createRunRecord() {
   let pending = new Map();
   /** Where the debugger holds the OVI (the `paused` of a `debug` message), or `null`. */
   let paused = null;
+  /** Whether an event of an Event Structure holds the panel locked (DT-146). */
+  let locked = false;
 
   const noteProperties = (changes) => {
     for (const change of changes) {
@@ -64,6 +66,7 @@ export function createRunRecord() {
       Object.assign(controls, startValues);
       pending = new Map();
       paused = null;
+      locked = false;
     },
     /** Takes in one message the engine sent. */
     note(message) {
@@ -73,6 +76,7 @@ export function createRunRecord() {
       if (message.controlesEscritos) Object.assign(controls, message.controlesEscritos);
       // A Latch that was read goes back to FALSE (run-worker.mjs `soltar`).
       if (message.soltar) controls[message.soltar] = false;
+      if (message.bloqueado !== undefined) locked = message.bloqueado;
       if (message.debug) noteDebug(message.debug);
       const question = questionIn(message);
       if (question) pending.set(question.id, question.message);
@@ -81,6 +85,7 @@ export function createRunRecord() {
         running = false;
         pending = new Map();
         paused = null;
+        locked = false;
       }
     },
     /** A control a viewer changed while the OVI runs. */
@@ -106,6 +111,7 @@ export function createRunRecord() {
         series: Object.fromEntries(Object.entries(series).map(([chart, writes]) => [chart, [...writes]])),
         pending: [...pending.values()],
         paused,
+        locked,
       };
     },
   };

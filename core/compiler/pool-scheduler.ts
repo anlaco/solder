@@ -485,8 +485,8 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     fn("prepare_run", ["i32", "f64"], [], ["i32", "i32", "i32"], [
       k(0), k(0), ins("i32.store", HEAP_LOCK), get(0), call("prepare_thread_tables"),
       ...ifThen(onVirtualHost, [ins("f64.const", 0), set(1)]),
-      ...(["abort", "runState", "liveClumps", "externalWaits", "workEpoch", "idleThreads", "timerLock", "timerCount", "timerSequence", "subOVILockLock", "oneClumpAtATime", "runningClumps", "queueLock", "queueWaits"] as const).flatMap((field) => storeHeader(field, [k(0)])),
-      ...storeHeader("threads", [get(0)]),
+      ...(["abort", "runState", "liveClumps", "externalWaits", "workEpoch", "idleThreads", "timerLock", "timerCount", "timerSequence", "subOVILockLock", "oneClumpAtATime", "runningClumps", "queueLock", "queueWaits", "eventLock", "panelLocks"] as const).flatMap((field) => storeHeader(field, [k(0)])),
+      ...storeHeader("threads", [get(0)]), ...storeHeader("eventsOpen", [k(1)]), get(0), ins("global.set", globals.currentThread), // this instance's events wake onto the coordinator's deque (DT-146 §4)
       ...addHeader("runGeneration", 1), ins("drop"),
       // One deque per thread and one for the coordinator; kept with the memory for the next Run.
       get(0), k(1), ins("i32.add"), set(2),

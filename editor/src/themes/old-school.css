@@ -247,6 +247,11 @@
   --format-node-border: #4c4c3d;
   --path-node-border: #4c4c3d;
   --structure-terminal-fill: #ffffcc;
+  --event-structure-stripe-light: #ffffe5; /* An Event Structure's frame and its event data node. */
+  --event-structure-stripe-dark: #d8d8c2;
+  --event-data-node-line: #4c4c3d;
+  --event-data-node-grip-light: #ccccb7;
+  --event-data-node-grip-dark: #666666;
   --tunnel-border: #4c4c3d;
   --terminal-direction-arrow: #4c4c3d;
   --connector-selected-cell: #0078d7;

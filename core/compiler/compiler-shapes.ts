@@ -4,6 +4,7 @@
 import type { Catalog } from "../model/catalog-shapes.ts";
 import type { DiagramNode, NodeId, Value } from "../model/graph-shapes.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
+import type { EventCells, OperatorEventEntry } from "./event-raising.ts";
 import type { PanelData } from "./panel-data.ts";
 import type { PanelSlot, PanelValueAccess, PanelValueTarget } from "./panel-registry.ts";
 import type { PanelObjectState } from "./panel-state.ts";
@@ -54,6 +55,8 @@ export interface NodeEmission {
   /** Leaves input i on the stack, converted to its terminal's type, or its default when it is unwired. */
   entrada(i: number): Instruction[];
   cableada(i: number): boolean;
+  /** The label of the data that comes to input i: its control's, when it is wired straight from one; "" otherwise. */
+  labelOf(i: number): string;
   temporal: Temporal;
   /** A new cell (I32) of the data space. */
   celda(): number;
@@ -72,6 +75,8 @@ export interface NodeEmission {
   panelValue: {
     target(linkName: string): PanelValueTarget | null;
     register(target: PanelValueTarget, access: { writes: boolean; reads: boolean }): PanelSlot;
+    /** Who handles the object's Value Change, which Value (Signaling) raises (DT-146); null when nobody does. */
+    valueChange(target: PanelValueTarget): { handlers: number; cells: EventCells } | null;
   };
   registerControlReference(linkName: string | null | undefined): number;
   /** A control of the top-level OVI: its record in the panel's memory. */
@@ -163,6 +168,14 @@ export interface ModuleState {
   bufer: Reserve;
   /** Where the host writes 1 while debugging (DT-047). */
   debugFlag: number;
+  /** How many Event Structures the module has so far; each is known by its number (DT-146). */
+  eventStructureCount: number;
+  /** The cells OldVal and NewVal are made in, once a control raises events. */
+  eventCells: EventCells | null;
+  /** The events of the mouse and the keyboard some structure handles, in the order of the inbox. */
+  operatorEvents: OperatorEventEntry[];
+  /** Some event locks the panel until its case ends. */
+  eventsLockPanel: boolean;
   /** A node needs the I/O process (VISA, files, a library call). */
   usesInstrumentIo?: boolean;
 }

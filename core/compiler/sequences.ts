@@ -6,6 +6,7 @@ import { callScheduler } from "./runtime-functions.ts";
 import { ins } from "./instructions.ts";
 import { valueTypeOf } from "./wasm-types.ts";
 import { splitIntoClumps, topologicalOrder } from "./clumps.ts";
+import { EVENT_STRUCTURE } from "../model/event-structure.ts";
 import { FEEDBACK_STORE } from "../model/feedback-node.ts";
 import type { DiagramNode, Frame, NodeId } from "../model/graph-shapes.ts";
 import type { FunctionBody } from "./compiler-shapes.ts";
@@ -119,6 +120,7 @@ export function createSequences(ovi: OviCompilation): Sequences {
     const tipo = nodeOf(id).tipo;
     if (tipo === FEEDBACK_STORE) return ovi.emitFeedbackStore(id, k);
     if (tipo === "case-structure") return emitirCase(id, k);
+    if (tipo === EVENT_STRUCTURE) return ovi.emitEventStructure(id, k);
     if (tipo === "flat-sequence" || tipo === "stacked-sequence") return emitirSecuencia(id, k);
     return esEstructura(id) ? emitirEstructura(id, k) : emitirNodo(id, k);
   };

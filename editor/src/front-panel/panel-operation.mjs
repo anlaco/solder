@@ -46,6 +46,23 @@ export function panelTarget(el) {
   return { tipo: "fondo" };
 }
 
+/** The field of a variant that `element` is in and that has its scroll bars, or null. */
+const scrollingField = (element) => element?.closest?.(".sd-variant.sd-scrolls > .sd-field") ?? null;
+
+/** Whether the mouse of `event` is on a scroll bar of a variant: the bar is the browser's own, and a press on it only scrolls. */
+export function isOnScrollBar(event) {
+  const field = scrollingField(event.target);
+  if (!field) return false;
+  const { left, top } = field.getBoundingClientRect();
+  return event.clientX - left - field.clientLeft >= field.clientWidth || event.clientY - top - field.clientTop >= field.clientHeight;
+}
+
+/** Whether the wheel scrolls the text of the variant under it: it has more than it shows. Not measured in LabVIEW. */
+export function wheelScrollsText(event) {
+  const field = scrollingField(event.target);
+  return !!field && field.scrollHeight > field.clientHeight;
+}
+
 /** The controls whose arrows step their value. */
 const STEPPED_CONTROLS = new Set(["control", "str-control", "visa-control", "daq-name-control", "path-control"]);
 
@@ -103,16 +120,31 @@ export function releaseWhileRunning(p, pressed) {
   return node ? operateBoolean(p, node, "release", pressed.before) : p;
 }
 
+/**
+ * The control whose text was typed and taken between the panels `before` and `after`, or null: a value typed again is a
+ * change too, even when it is the same (measured, DT-146). Text that is opened and left as it was is not.
+ */
+export function typedControl(before, after) {
+  const typed = before.edicion;
+  const taken = typed?.valor && typed.touched && (!after.edicion || after.edicion.nodo !== typed.nodo);
+  return taken && (after.g !== before.g || typed.texto === typed.shown) ? typed.nodo : null;
+}
+
 /** What a press or a release does to a Boolean control by its mechanical action; `before` is its value at the press. */
 function operateBoolean(p, node, moment, before) {
   const action = node.config?.mechanical ?? P.estiloDe(node.tipo, node.config)?.mecanica ?? "switch-when-pressed";
-  const isLatch = action.startsWith("latch");
+  // A latch that nobody has read yet is still TRUE, and a click takes it back to FALSE (measured, DT-146).
   const value = !!CV.currentValue(node);
   let next = value;
   if (action.endsWith("until-released")) next = moment === "press" ? !value : before;
-  else if (action.endsWith("when-pressed") ? moment === "press" : moment === "release") next = isLatch ? true : !value;
+  else if (action.endsWith("when-pressed") ? moment === "press" : moment === "release") next = !value;
   return next === value ? p : { ...p, g: CV.setCurrentValue(p.g, node.id, next) };
 }
+
+const ERASING_KEYS = new Set(["Backspace", "Delete"]);
+
+/** The panel with its text marked as typed into, by a key that writes or erases (typedControl). */
+const withTouchedText = (panel, key) => (panel.edicion && (key.length === 1 || ERASING_KEYS.has(key)) ? { ...panel, edicion: { ...panel.edicion, touched: true } } : panel);
 
 /** What a key does to the text being typed into the panel, or null when nothing is typed or the key is not for it. */
 export function typeInPanel(p, { key, ctrlKey, metaKey, shiftKey, altKey }) {
@@ -123,5 +155,5 @@ export function typeInPanel(p, { key, ctrlKey, metaKey, shiftKey, altKey }) {
     // Ctrl+A selects all the text (LabVIEW: click in the box, then Ctrl+A).
     return key.toLowerCase() === "a" && !shiftKey && !altKey ? P.seleccionarTodoTexto(p) : null;
   }
-  return key === "Escape" ? P.escape(p) : P.teclear(p, key);
+  return key === "Escape" ? P.escape(p) : withTouchedText(P.teclear(p, key), key);
 }

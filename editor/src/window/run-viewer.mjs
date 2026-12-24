@@ -19,6 +19,7 @@ export function snapshotMessages(session) {
   if (session.properties.length) messages.push({ propiedades: session.properties });
   if (Object.keys(session.controls).length) messages.push({ controlesEscritos: session.controls });
   messages.push(...session.pending);
+  if (session.locked) messages.push({ bloqueado: true });
   if (session.paused) messages.push({ debug: { paused: session.paused } });
   return messages;
 }
@@ -36,6 +37,7 @@ export function createRunViewer(port, onEvent) {
   return {
     /** Starts a Run: the run message of DT-113 §1 without `orden`; the service names the OVI, never the window. */
     run: (request) => send({ orden: "run", ...request }),
+    raiseOperatorEvent: (operatorEvent) => send({ orden: "operator-event", operatorEvent }),
     writeControl: (node, value) => send({ orden: "control", nodo: node, valor: value }),
     answer: (id, value) => send({ orden: "respuesta", id, valor: value }),
     debugConfig: (config) => send({ orden: "debug-config", config }),

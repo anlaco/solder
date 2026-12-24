@@ -9,10 +9,11 @@
 
 use crate::error_out::{has_error, pass_on, pass_warning, write};
 use crate::memory::{block_bytes, write_block};
+use crate::event_run::with_events_locked;
 use crate::panel_state::{with_panel, PanelObject, ValueStorage, HEIGHT, LABEL, LEFT, TOP, VISIBLE, WIDTH};
 use crate::property_rows::{error_source, Row, Rows};
 
-/// Value read of a Boolean with a latch mechanical action (measured).
+/// Value read, or Value (Signaling) written, of a Boolean with a latch mechanical action (measured).
 const LATCH_VALUE_READ: i32 = 1193;
 /// A reference that is not a valid refnum (measured on a null refnum).
 const INVALID_REFNUM: i32 = 1055;
@@ -29,6 +30,7 @@ mod property {
     pub const POSITION: u32 = 5;
     pub const BOUNDS: u32 = 6;
     pub const HAS_CAPTION: u32 = 7;
+    pub const VALUE_SIGNALING: u32 = 9;
 }
 
 /// Runs the rows of `table` over `object`, or over the object `refnum` names when it is 0 (an explicit node).
@@ -78,6 +80,9 @@ fn run_rows(rows: Rows, object: PanelObject, ignore_errors: bool) -> Option<(usi
 fn run_row(row: Row, object: PanelObject) -> Result<(), i32> {
     match (row.property(), row.writes()) {
         (property::VALUE, true) => write_value(row, object),
+        // Measured: labview-captures/reports/2026-12-22-event-structure-runtime-scripted.md.
+        (property::VALUE_SIGNALING, _) if object.is_latch() => return Err(LATCH_VALUE_READ),
+        (property::VALUE_SIGNALING, _) => signal_value(object, || write_value(row, object)),
         (property::VALUE, false) if object.is_latch() => return Err(LATCH_VALUE_READ),
         (property::VALUE, false) => read_value(row, object),
         (_, true) => return write_state(row, object),
@@ -107,6 +112,17 @@ fn write_value(row: Row, object: PanelObject) {
         ValueStorage::String => object.write_string(|cell| unsafe { write_block(cell, row.string()) }),
         ValueStorage::Other => {}
     }
+}
+
+/// Runs `write`, which writes the object's Value, with its Value Change for the Event Structures that handle it (DT-146 §2).
+fn signal_value(object: PanelObject, write: impl FnOnce()) {
+    let Some(change) = object.value_change() else { return write() };
+    with_events_locked(|| {
+        object.flatten_into(change.old_cell);
+        write();
+        object.flatten_into(change.new_cell);
+        change.raise();
+    });
 }
 
 fn read_state(row: Row, object: PanelObject) -> Result<(), i32> {

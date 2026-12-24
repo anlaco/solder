@@ -44,6 +44,8 @@ export interface ScalarPattern {
   escalar: string;
   defecto?: DataType;
   anyType?: boolean;
+  /** Whether it takes a variant (DT-147 §5): "mixed" with another type, which is then coerced (Select), or "alone" (a comparison). */
+  variants?: "mixed" | "alone";
 }
 /** A string or a number (the character functions). */
 export interface TextPattern {
@@ -80,9 +82,10 @@ export interface IfWiredPattern {
   then: PortType;
   else: PortType;
 }
-/** Whatever is wired, as it is. */
+/** Whatever is wired, as it is; `defecto` with nothing wired. */
 export interface VariablePattern {
   var: string;
+  defecto?: DataType;
 }
 /** A queue refnum of the element its variable holds (DT-130). */
 export interface QueueOfPattern {
@@ -173,6 +176,10 @@ export interface PortDeclaration {
   optional?: boolean;
   "type-if-config"?: Record<string, PortType>;
   "label-if-config"?: Record<string, string>;
+  /** The input that, when it is wired, makes this one required (DT-147). */
+  "required-with"?: string;
+  /** What is converted as it comes in shows no coercion dot, as measured in LabVIEW (DT-147). */
+  "without-dot"?: true;
 }
 
 /** A node's port, as the catalog answers it: the declaration with its direction, and what a node's kind adds to it. */

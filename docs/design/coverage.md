@@ -24,7 +24,7 @@
 | Area | Covered | |
 |------|---------|---|
 | Language and types | 14 / 25 (56 %) | `██████░░░░` |
-| Structures | 14 / 22 (64 %) | `██████░░░░` |
+| Structures | 15 / 22 (68 %) | `███████░░░` |
 | Execution | 8 / 15 (53 %) | `█████░░░░░` |
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
@@ -32,10 +32,10 @@
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 226 / 572 (40 %) | `████░░░░░░` |
-| Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
-| Windows and dialogs | 234 / 719 (33 %) | `███░░░░░░░` |
-| Right-click menus | 813 / 2861 (28 %) | `███░░░░░░░` |
+| Functions palette | 233 / 580 (40 %) | `████░░░░░░` |
+| Controls palette | 35 / 94 (37 %) | `████░░░░░░` |
+| Windows and dialogs | 248 / 761 (33 %) | `███░░░░░░░` |
+| Right-click menus | 837 / 2949 (28 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -84,7 +84,7 @@
 - [x] Stacked Sequence, with sequence locals
 - [x] Expression Node
 - [ ] Formula Node
-- [ ] Event Structure
+- [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, Panel Close?, the panel's lock and the limit of instances; not yet the other events, dynamic registration nor user events
 - [ ] Timed Loop and Timed Sequence
 - [ ] Diagram Disable and Conditional Disable
 - [ ] In Place Element Structure
@@ -276,9 +276,9 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Subpalette | Covered | |
 |------------|---------|---|
-| Programming ▸ Structures | 7 / 16 (44 %) | `████░░░░░░` |
+| Programming ▸ Structures | 8 / 16 (50 %) | `█████░░░░░` |
 | Programming ▸ Array | 17 / 34 (50 %) | `█████░░░░░` |
-| Programming ▸ Cluster, Class, & Variant | 5 / 19 (26 %) | `███░░░░░░░` |
+| Programming ▸ Cluster, Class, & Variant | 11 / 27 (41 %) | `████░░░░░░` |
 | Programming ▸ Numeric | 71 / 92 (77 %) | `████████░░` |
 | Programming ▸ Boolean | 16 / 16 (100 %) | `██████████` |
 | Programming ▸ String | 35 / 66 (53 %) | `█████░░░░░` |
@@ -319,7 +319,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Modern ▸ Ring & Enum | 3 / 5 (60 %) | `██████░░░░` |
 | Modern ▸ Layout | not captured yet | |
 | Modern ▸ I/O | 8 / 19 (42 %) | `████░░░░░░` |
-| Modern ▸ Variant & Class | not captured yet | |
+| Modern ▸ Variant & Class | 1 / 2 (50 %) | `█████░░░░░` |
 | Modern ▸ Decorations | not captured yet | |
 | Modern ▸ Refnum | not captured yet | |
 | Fuse Design System | not captured yet | |
@@ -346,6 +346,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Chart History Length | 2 / 3 (67 %) | `███████░░░` |
 | Configure Express OVI | 9 / 11 (82 %) | `████████░░` |
 | Enum Constant Properties | 10 / 15 (67 %) | `███████░░░` |
+| Edit Events | 14 / 42 (33 %) | `███░░░░░░░` |
 | Getting Started | 9 / 51 (18 %) | `██░░░░░░░░` |
 | Polymorphic OVI | 22 / 42 (52 %) | `█████░░░░░` |
 | Edit Instance Name | 2 / 3 (67 %) | `███████░░░` |
@@ -360,5 +361,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 813 / 2861 (28 %) | `███░░░░░░░` |
+| Every right-click menu captured | 837 / 2949 (28 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

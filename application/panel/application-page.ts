@@ -5,7 +5,9 @@
 import { hostPathRules } from "../../core/model/paths.ts";
 import { PROTOCOL_VERSION, TO_RUN, messageBytes } from "../../core/runtime/panel-link.ts";
 import { askAboutFile } from "../../core/runtime/user-questions.ts";
-import { panelTarget } from "../../editor/src/front-panel/panel-operation.mjs";
+import { createCloseQuestion } from "../../editor/src/front-panel/close-question.mjs";
+import { createPanelLock } from "../../editor/src/front-panel/panel-lock.mjs";
+import { isOnScrollBar, panelTarget } from "../../editor/src/front-panel/panel-operation.mjs";
 import { defaultAnswer, errorDialogHtml } from "../../editor/src/run-error-dialog/error-dialog-view.ts";
 import { morphInnerHtml, morphOuterHtml } from "../../editor/src/window/dom-morph.mjs";
 import { createApplicationPanel } from "./application-panel.ts";
@@ -27,7 +29,8 @@ const measure = (text: string): number => {
 
 const panelFile = await (await fetch("/panel/panel.json")).json();
 document.title = panelFile.title;
-const panel = createApplicationPanel(panelFile, { separador: separator, medir: measure, pathRules: hostPathRules() });
+const lock = createPanelLock();
+const panel = createApplicationPanel(panelFile, { separador: separator, medir: measure, pathRules: hostPathRules() }, { onLocked: lock.said, onMayClose: () => closeQuestion.allowed() });
 
 /** Whether the Run is over, and the panel only shows its last values. */
 let over = false;
@@ -57,7 +60,9 @@ function paint(): void {
   if (!drawn) morphInnerHtml(canvas, panel.html());
 }
 
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+/** A window that is not seen, as a minimized one, gets no frames, and has to go on hearing the Run. */
+const LONGEST_FRAME_MS = 250;
+const nextFrame = () => Promise.race([new Promise((resolve) => requestAnimationFrame(resolve)), new Promise((resolve) => setTimeout(resolve, LONGEST_FRAME_MS))]);
 
 // ——— What the user does ———
 
@@ -65,29 +70,64 @@ const pointOf = (event: MouseEvent) => {
   const corner = canvas.getBoundingClientRect();
   return { x: event.clientX - corner.left + canvas.scrollLeft, y: event.clientY - corner.top + canvas.scrollTop };
 };
-const operate = (messages: Uint8Array[]): void => {
-  say(messages);
-  paint();
-};
+/** Does `step` to the panel, now or as an event of the OVI lets go of it (panel-lock.mjs, DT-146). */
+const operate = (step: () => Uint8Array[], options?: { replaces: string | null }): void =>
+  lock.act(() => {
+    say(step());
+    paint();
+    return panel.tookLock();
+  }, options);
 const operable = (): boolean => !over && !document.querySelector(".application-question");
 
+/** What is under the pointer now: a held button sends every move and its release to where it was pressed. */
+const under = (event: MouseEvent) => panelTarget(document.elementFromPoint(event.clientX, event.clientY));
+const isInWindow = ({ clientX, clientY }: MouseEvent) => clientX >= 0 && clientY >= 0 && clientX < innerWidth && clientY < innerHeight;
+/** Tells the Run of what the mouse did, when it changes no control. */
+function tellOfMouse(kind: Parameters<typeof panel.mouse>[0], event: MouseEvent, replaces: string | null = null): void {
+  if (!panel.hearsOperator || !operable()) return;
+  const [over, point] = [under(event), pointOf(event)];
+  operate(() => panel.mouse(kind, over, point, event), { replaces });
+}
+
 addEventListener("mousedown", (event) => {
-  if (event.button !== 0 || !operable()) return;
+  if (event.button !== 0) return tellOfMouse("press", event);
+  if (!operable() || isOnScrollBar(event)) return;
   const target = panelTarget(event.target as Element);
   if (target) event.preventDefault();
-  operate(panel.press(target, pointOf(event)));
+  const point = pointOf(event);
+  operate(() => panel.press(target, point, event));
 });
 addEventListener("mouseup", (event) => {
-  if (event.button === 0) operate(panel.release());
+  if (event.button !== 0) return tellOfMouse("release", event);
+  const [over, point] = [under(event), pointOf(event)];
+  operate(() => panel.release(over, point, operable() ? event : undefined));
 });
+addEventListener("mousemove", (event) => tellOfMouse(isInWindow(event) ? "move" : "leave", event, panel.moveLocks ? "move" : null));
+document.documentElement.addEventListener("mouseleave", (event) => tellOfMouse("leave", event));
+addEventListener("wheel", (event) => tellOfMouse("wheel", event));
 addEventListener("keydown", (event) => {
-  const messages = operable() ? panel.type(event) : null;
-  if (!messages) return;
+  if (!operable() || !(panel.hearsOperator || lock.isHolding() || panel.types(event))) return;
   event.preventDefault();
-  operate(messages);
+  const { key, ctrlKey, metaKey, shiftKey, altKey } = event;
+  operate(() => panel.type({ key, ctrlKey, metaKey, shiftKey, altKey }, event) ?? []);
 });
-addEventListener("blur", () => operate(panel.confirm()));
+addEventListener("keyup", (event) => {
+  if (panel.hearsOperator && operable()) operate(() => panel.keyUp(event));
+});
+addEventListener("blur", () => operate(() => panel.confirm()));
 addEventListener("contextmenu", (event) => event.preventDefault());
+
+// ——— The window's closing ———
+
+const closeWindow = (): void => void fetch("/link/close", { method: "POST" });
+const closeQuestion = createCloseQuestion({
+  lock,
+  ask() {
+    say(panel.askToClose());
+    return panel.answersForWindow;
+  },
+  close: closeWindow,
+});
 
 // ——— The Run's questions ———
 
@@ -137,6 +177,8 @@ async function answer(asked: RunQuestion): Promise<void> {
 /** The Run is over: the panel stays with its last values. One that failed says why. */
 function ended({ how, message }: RunEnd): void {
   over = true;
+  lock.end();
+  closeQuestion.end();
   if (how !== "failed") return;
   const cover = document.createElement("div");
   cover.className = "application-question";
@@ -156,6 +198,11 @@ for (;;) {
   const next = await fetch("/link/next", { cache: "no-store" });
   if (!next.ok) break; // the Run is gone, and the window with it
   const reaction = panel.receive(new Uint8Array(await next.arrayBuffer()));
+  if (reaction === "close-asked") {
+    if (over) closeWindow();
+    else closeQuestion.asked();
+    continue;
+  }
   if (reaction && "question" in reaction) lastAsked = lastAsked.then(() => answer(reaction.question));
   if (reaction && "ended" in reaction) ended(reaction.ended);
   if (!reaction || !("paint" in reaction)) continue;

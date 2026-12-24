@@ -14,9 +14,12 @@ export const NO_ERROR = Object.freeze({ status: false, code: 0, source: "" });
 const NOT_A_REFNUM = 0;
 
 // A VISA resource name control holds its resource string (DT-066); a path control, a path (DT-067); a control refnum, a refnum; a DAQ name control, the text of its name (DT-076 §5).
-const EMPTY_VALUE_BY_CONTROL: Record<string, Value> = { "str-control": "", "cluster-control": NO_ERROR, "arr-control": [], "visa-control": "", "path-control": EMPTY_PATH, "refnum-control": NOT_A_REFNUM, "daq-name-control": "" };
+/** The variant that holds nothing, which a variant control starts with (DT-147 §4). */
+export const EMPTY_VARIANT: Value = { attributes: [] };
 
-const CONTROL_TYPES = new Set(["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control"]);
+const EMPTY_VALUE_BY_CONTROL: Record<string, Value> = { "str-control": "", "cluster-control": NO_ERROR, "arr-control": [], "visa-control": "", "path-control": EMPTY_PATH, "refnum-control": NOT_A_REFNUM, "daq-name-control": "", "variant-control": EMPTY_VARIANT };
+
+const CONTROL_TYPES = new Set(["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control"]);
 
 /** Is this node a control of the front panel? */
 export const isControl = (node: DiagramNode): boolean => CONTROL_TYPES.has(node.tipo);

@@ -28,6 +28,7 @@ import { joinNumbers, logicalShift, mantissaAndExponent, rotate, rotateWithCarry
 import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.ts";
 import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.ts";
 import { QUEUE_EMITTERS } from "./nodes/queues.ts";
+import { VARIANT_EMITTERS } from "./nodes/variants.ts";
 import { i32Const, ins, localGet, opcode } from "./instructions.ts";
 import { arrayTypeOf, coercion, isFloat, isSigned, narrowInteger, valueTypeOf } from "./wasm-types.ts";
 import type { NodeEmission, NodeEmitter } from "./compiler-shapes.ts";
@@ -189,6 +190,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
     fileFunction(e, "read_text", [...optionalHandle(e, 0), ...fileInput(e, 1), ...e.entrada(2), i32Const(readMode(e)), i32Const(e.nodo.config?.["convert-eol"] ?? true ? 1 : 0)], ["refnum", "cell", "boolean", "error"]),
   "delete": (e) =>
     fileFunction(e, "delete", [...optionalHandle(e, 0), ...(e.cableada(1) ? e.entrada(1) : [i32Const(0)]), i32Const(e.cableada(1) ? 1 : 0), ...e.entrada(2), ...e.entrada(3)], ["cell", "boolean", "error"]),
+  ...VARIANT_EMITTERS,
   ...QUEUE_EMITTERS,
   "get-file-size": (e) => fileFunction(e, "size", [...e.entrada(0), i32Const(e.logicalTIn(0) === PATH ? 1 : 0)], ["refnum", "size", "error"]),
   "write-delimited-spreadsheet-vi": writeDelimitedSpreadsheet,
@@ -413,6 +415,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   "visa-control": (e) => readControl(e),
   "daq-name-control": (e) => readControl(e),
   "path-control": (e) => readControl(e),
+  "variant-control": (e) => readControl(e),
   "refnum-control": (e) => readControl(e),
   // Timing: el reloj de milisegundos de LabVIEW es un U32 que da la vuelta.
   "tick-count-ms": () => [ins("call", importIndex("reloj"))],

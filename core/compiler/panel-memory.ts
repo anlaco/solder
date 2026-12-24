@@ -9,7 +9,7 @@
 // A chart keeps a ring of its last writes instead of one value, as long as its history.
 
 import { READ_WRITE_LOCK_BYTES } from "./linear-memory.ts";
-import { esArray } from "../model/types.ts";
+import { isHandle } from "./value-layout.ts";
 import type { DataType } from "../model/types.ts";
 
 export const PANEL_RECORD = {
@@ -25,7 +25,7 @@ const HANDLE_BYTES = 4;
 
 /** The bytes one value of `type` takes in a record, rounded up to 8: `clusterBytes` is a cluster's size. */
 export function slotBytes(type: DataType | undefined, clusterBytes: number | undefined): number {
-  const bytes = clusterBytes ?? (type === "string" || esArray(type) ? HANDLE_BYTES : SCALAR_BYTES);
+  const bytes = clusterBytes ?? (isHandle(type) ? HANDLE_BYTES : SCALAR_BYTES);
   return (bytes + 7) & ~7;
 }
 

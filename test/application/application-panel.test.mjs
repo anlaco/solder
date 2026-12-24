@@ -103,6 +103,67 @@ test("what the user does goes to the Run as an inbox block, once, and a latch go
   assert.equal(panel.release().length, 1, "it can be pressed again");
 });
 
+test("a value typed again is written again, and a control whose event locks the panel says so", () => {
+  const vi = everything();
+  const document = documentOf(vi);
+  const locked = [];
+  const locking = { ...document, controls: document.controls.map((control) => (control.nodo === vi.id.number ? { ...control, locksPanel: true } : control)) };
+  const panel = createApplicationPanel(locking, HOW_IT_DRAWS, { onLocked: (on) => locked.push(on) });
+  const type = (text) => {
+    panel.press({ tipo: "casilla", id: vi.id.number }, { x: 0, y: 0 });
+    for (const key of ["End", "Backspace", "Backspace", "Backspace", ...text]) panel.type({ key });
+    return panel.type({ key: "Enter" });
+  };
+  assert.equal(type("4").length, 1);
+  assert.equal(panel.tookLock(), true);
+  assert.equal(type("4").length, 1, "the same value is a change too");
+  panel.press({ tipo: "objeto", id: vi.id.button }, { x: 0, y: 0 });
+  panel.release();
+  assert.equal(panel.tookLock(), false);
+  const lockIndex = document.indicators.length + document.controls.length + document.linkedObjects.length;
+  for (const held of [1, 0]) panel.receive(messageBytes(TO_SCREEN.PANEL, concat(word(lockIndex), word(held))));
+  assert.deepEqual(locked, [true, false]);
+});
+
+test("the mouse and the keys go to the Run as events, before what the same press does to a control", () => {
+  const vi = everything();
+  const document = documentOf(vi);
+  const operatorEvents = [{ event: "mouse-down", scope: "pane", kind: 38, handlers: 0 }, { event: "key-down", scope: "control", nodo: vi.id.number, kind: 28, handlers: 0, locksPanel: true }];
+  const panel = createApplicationPanel({ ...document, operatorEvents }, HOW_IT_DRAWS);
+  const box = { tipo: "casilla", id: vi.id.number };
+  const mouse = { button: 0, detail: 1 };
+  const indexOf = (message) => new DataView(Uint8Array.from(readMessage(message).body).buffer).getInt32(0, true);
+  assert.deepEqual(panel.press(box, { x: 5, y: 6 }, mouse).map(indexOf), [document.controls.length]);
+  assert.equal(panel.tookLock(), false);
+  assert.deepEqual(panel.type({ key: "7" }, { type: "keydown", key: "7", code: "Digit7" }).map(indexOf), [document.controls.length + 1], "the text is not taken yet");
+  assert.equal(panel.tookLock(), true);
+  const control = document.controls.findIndex(({ nodo }) => nodo === vi.id.number);
+  assert.deepEqual(panel.type({ key: "Enter" }, { type: "keydown", key: "Enter", code: "Enter" }).map(indexOf), [document.controls.length + 1, control]);
+  assert.deepEqual(panel.mouse("release", { tipo: "fondo" }, { x: 0, y: 0 }, mouse), [], "nobody handles it");
+  const releases = createApplicationPanel({ ...document, operatorEvents: [{ event: "mouse-up", scope: "pane", kind: 43, handlers: 0 }] }, HOW_IT_DRAWS);
+  const button = { tipo: "objeto", id: vi.id.button };
+  releases.press(button, { x: 0, y: 0 }, mouse);
+  const pressed = document.controls.findIndex(({ nodo }) => nodo === vi.id.button);
+  assert.deepEqual(releases.release(button, { x: 0, y: 0 }, mouse).map(indexOf), [document.controls.length, pressed], "the release goes before what it does to the button");
+});
+
+test("the window asked to close is a question to the Run, whose answer comes with the panel", () => {
+  const document = documentOf(everything());
+  let closes = 0;
+  const question = { event: "panel-close?", scope: "this-ovi", kind: 48, handlers: 0, asks: true };
+  const panelWith = (entry) => createApplicationPanel({ ...document, operatorEvents: [entry] }, HOW_IT_DRAWS, { onMayClose: () => closes++ });
+  assert.equal(panelWith(question).answersForWindow, false, "nobody handles it: it only waits for the panel to open");
+  const panel = panelWith({ ...question, locksPanel: true });
+  assert.deepEqual([panel.answersForWindow, panel.hearsOperator], [true, false], "it is not an event of the mouse");
+  assert.equal(panel.receive(messageBytes(TO_SCREEN.CLOSE_ASKED)), "close-asked");
+  const [asked] = panel.askToClose();
+  assert.equal(new DataView(Uint8Array.from(readMessage(asked).body).buffer).getInt32(0, true), document.controls.length);
+  const lockIndex = document.indicators.length + document.controls.length + document.linkedObjects.length;
+  const MAY_CLOSE = 0x8000;
+  for (const said of [1, 0, MAY_CLOSE]) panel.receive(messageBytes(TO_SCREEN.PANEL, concat(word(lockIndex), word(said))));
+  assert.equal(closes, 1);
+});
+
 test("the Run's questions and its end are read, and a message it does not know is passed over", () => {
   const panel = createApplicationPanel(documentOf(everything()), HOW_IT_DRAWS);
   const hex = (text) => Buffer.from(text).toString("hex");

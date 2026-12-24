@@ -3,6 +3,7 @@
 
 use std::collections::VecDeque;
 use std::io::{self, BufReader, Read, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use solder_link::{Message, to_run};
@@ -26,6 +27,8 @@ struct Waiting {
 pub struct Link {
     waiting: Arc<Mutex<Waiting>>,
     run: Arc<Mutex<Box<dyn Write + Send>>>,
+    /// The page has greeted the Run, and hears what it is told.
+    page_hears: Arc<AtomicBool>,
 }
 
 fn locked<T: ?Sized>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -35,7 +38,7 @@ fn locked<T: ?Sized>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 impl Link {
     /// The link over the pipes the Run gave this process; `on_end` is called when the Run is gone.
     pub fn new(from_run: impl Read + Send + 'static, to_run: impl Write + Send + 'static, on_end: impl FnOnce() + Send + 'static) -> Link {
-        let link = Link { waiting: Arc::default(), run: Arc::new(Mutex::new(Box::new(to_run))) };
+        let link = Link { waiting: Arc::default(), run: Arc::new(Mutex::new(Box::new(to_run))), page_hears: Arc::default() };
         let heard = link.clone();
         std::thread::spawn(move || {
             let mut from_run = BufReader::new(from_run);
@@ -50,6 +53,15 @@ impl Link {
     /// The page asks for the Run's next message, answered when there is one.
     pub fn next(&self, page: RequestAsyncResponder) {
         self.give(None, Some(page));
+    }
+
+    /// Tells the page something of this process' own. Whether there is a page that hears it.
+    pub fn tell_page(&self, message: Message) -> bool {
+        let hears = self.page_hears.load(Ordering::Relaxed);
+        if hears {
+            self.give(Some(message), None);
+        }
+        hears
     }
 
     fn give(&self, message: Option<Message>, page: Option<RequestAsyncResponder>) {
@@ -70,6 +82,9 @@ impl Link {
     /// What the page says to the Run: a kind and a body. Whether it was one of those a page may say.
     pub fn say_for_page(&self, message: &[u8]) -> bool {
         let Some((&kind, body)) = message.split_first() else { return false };
+        if kind == to_run::HELLO {
+            self.page_hears.store(true, Ordering::Relaxed);
+        }
         PAGE_MAY_SAY.contains(&kind) && self.say(&Message::new(kind, body)).is_ok()
     }
 

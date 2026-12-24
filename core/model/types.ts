@@ -45,7 +45,7 @@ export interface NumericInfo {
  * The scalar types: the numerics, and the types of their own (DT-060's void element, DT-066, DT-067, the TCP
  * connection); every other type is an object.
  */
-export type ScalarType = NumericType | "boolean" | "string" | typeof VOID | typeof PATH | typeof VISA_RESOURCE | typeof FILE_REFNUM | "tcp-connection";
+export type ScalarType = NumericType | "boolean" | "string" | typeof VOID | typeof PATH | typeof VISA_RESOURCE | typeof FILE_REFNUM | typeof VARIANT | "tcp-connection";
 
 /** An array: its element, never an array (LabVIEW has none of arrays), and its dimension count, left out for one (DT-044). */
 export interface ArrayType {
@@ -163,6 +163,15 @@ export const VISA_RESOURCE_LAYOUT: Readonly<ClusterType> = Object.freeze<Cluster
 export const PATH = "path";
 
 /**
+ * LabVIEW's variant (DT-147): a value of any type together with its type and its attributes. Every type but itself
+ * coerces to it, and nothing coerces from it: Variant To Data gives the data back.
+ */
+export const VARIANT = "variant";
+
+/** Does a value of this type hold a variant, itself or inside? */
+export const holdsVariant = (t: DataType): boolean => t === VARIANT || (esArray(t) && holdsVariant(t.array)) || (esCluster(t) && t.cluster.some((field) => holdsVariant(field.type)));
+
+/**
  * LabVIEW's file refnum (DT-067 §5): a scalar type of its own, laid out as a U32 that names an open file in
  * `solder-io`; 0 is Not A Refnum. It never coerces to or from a number.
  */
@@ -171,7 +180,8 @@ export const FILE_REFNUM = "file-refnum";
 /**
  * A type as the compiler lays it out in memory: a VISA resource name becomes its cluster, a path one
  * handle like a string's, whose block holds its kind and components (DT-067 §1), and a file refnum or a control
- * reference its U32, inside arrays and clusters too; every other type is itself.
+ * reference its U32, inside arrays and clusters too; every other type is itself, a variant among them: a cell with the
+ * address of a counted body (DT-147, amendment of 2026-12-23).
  */
 export function inMemory(t: DataType): DataType;
 /** A terminal whose type is not known yet (an unwired chart's) stays unknown. */
@@ -240,7 +250,11 @@ export function iguales(a: DataType | undefined, b: DataType | undefined): boole
  */
 export function conversion(desde: DataType, hacia: DataType): Conversion {
   if (iguales(desde, hacia)) return "igual";
+  if (hacia === VARIANT) return "coercion";
   if (esNumerico(desde) && esNumerico(hacia)) return "coercion";
+  // An array wired into one of variants breaks. In LabVIEW, Insert Into Array and Replace Array Subset convert it element by
+  // element (measured, 2026-12-23-variant-structures-and-nodes.md §3); a plain wire is not measured.
+  if (esArray(hacia) && hacia.array === VARIANT) return null;
   if (esArray(desde) && esArray(hacia)) return dimensionsOf(desde) === dimensionsOf(hacia) && conversion(desde.array, hacia.array) ? "coercion" : null;
   return daqNameConversion(desde, hacia);
 }
@@ -274,6 +288,8 @@ export interface WireLook {
   error?: boolean;
   cluster?: boolean;
   dashed?: boolean;
+  /** Its inner rows alternate its colour and white, pixel by pixel (a variant's). */
+  checkered?: boolean;
 }
 
 /**
@@ -293,8 +309,12 @@ export function aspecto(t: DataType): WireLook {
   const dimension = dimensionsOf(t);
   const base = esArray(t) ? aspecto(t.array).color : colorEscalar(t);
   // A path, alone or in an array, is dashed three on and one off in its colour (measured, reports/2026-10-26-path-type.md §2).
-  return { color: base, dimension, ...(isPathOrArrayOfPaths(t) ? { dashed: true } : {}) };
+  // A variant, alone or in an array: checkered inside (measured, reports/2026-12-24-variant-look-diagram.md Q4).
+  return { color: base, dimension, ...(isPathOrArrayOfPaths(t) ? { dashed: true } : {}), ...(isVariantOrArrayOfVariants(t) ? { checkered: true } : {}) };
 }
+
+/** Is this type a variant, or an array whose elements are variants? */
+const isVariantOrArrayOfVariants = (t: DataType): boolean => (esArray(t) ? isVariantOrArrayOfVariants(t.array) : t === VARIANT);
 
 /** Is this type a path, or an array whose elements are paths? */
 function isPathOrArrayOfPaths(t: DataType): boolean {
@@ -322,6 +342,8 @@ export const COLORES = {
   visa: "#7f007f",
   /** The wire, terminals and constants of a path: teal #007f7f, measured in LabVIEW 2026 Q3 (reports/2026-10-26-path-type.md §2). */
   path: "#007f7f",
+  /** The wire, terminals and constant of a variant: #7f007f, measured in LabVIEW 2026 Q3 (reports/2026-12-24-variant-look-diagram.md Q4-Q6). */
+  variant: "#7f007f",
   /** The wire, terminals and constant of a cluster that holds only numbers, or nothing: brown #993300, measured in LabVIEW 2026 Q3 (reports/2026-11-16-cluster-diagram.md Q1, Q6). */
   cluster: "#993300",
   /** The same, for a cluster of mixed kinds: magenta #ff00ff (reports/2026-11-16-cluster-panel.md §5). */
@@ -337,6 +359,7 @@ function colorEscalar(t: DataType): string {
   if (t === "string") return COLORES.cadena;
   if (t === VISA_RESOURCE || isDaqName(t)) return COLORES.visa;
   if (t === PATH) return COLORES.path;
+  if (t === VARIANT) return COLORES.variant;
   // A file refnum is the path's teal, solid where the path is dashed (measured, reports/2026-10-28-file-nodes-look.md §2-3).
   if (t === FILE_REFNUM) return COLORES.path;
   // A control reference's wire is the same teal, 1 px and solid (measured, reports/2026-11-03-control-references.md Q2).

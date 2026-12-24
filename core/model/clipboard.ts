@@ -5,6 +5,7 @@
 
 import { borrar, conContenido, etiquetaLibre } from "./graph.ts";
 import { isFreeLabel } from "./free-label.ts";
+import { EVENT_STRUCTURE, eventControl, eventFrames, handledEvents } from "./event-structure.ts";
 import { PROPERTY_NODE } from "./property-node.ts";
 import type { DiagramNode, Graph, NodeId, Wire } from "./graph-shapes.ts";
 
@@ -110,6 +111,11 @@ function relinkPastedPropertyNodes(originals: DiagramNode[], pasted: DiagramNode
   for (const node of pasted) {
     const link = LINKED_BLOCKS.has(node.tipo) ? node.config?.link : undefined;
     if (typeof link === "string" && newName.has(link)) node.config!.link = newName.get(link);
+    // An Event Structure's events call their controls by name too (DT-146).
+    for (const event of node.tipo === EVENT_STRUCTURE ? eventFrames(node).flatMap(handledEvents) : []) {
+      const control = eventControl(event);
+      if (control !== null && newName.get(control) !== undefined) event.source = newName.get(control)!;
+    }
   }
 }
 

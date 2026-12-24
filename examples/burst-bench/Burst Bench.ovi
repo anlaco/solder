@@ -1,0 +1,1750 @@
+{
+  "solder": 15,
+  "front-panel": [
+    {
+      "name": "control_1",
+      "role": "control",
+      "type": "number",
+      "default": 60
+    },
+    {
+      "name": "bool-control_1",
+      "role": "control",
+      "type": "boolean",
+      "default": false,
+      "style": "ok-button",
+      "mechanical-action": "latch-when-released"
+    },
+    {
+      "name": "bool-control_2",
+      "role": "control",
+      "type": "boolean",
+      "default": false,
+      "style": "ok-button",
+      "mechanical-action": "latch-when-released"
+    },
+    {
+      "name": "bool-control_3",
+      "role": "control",
+      "type": "boolean",
+      "default": false,
+      "style": "stop-button",
+      "mechanical-action": "latch-when-released"
+    },
+    {
+      "name": "waveform-chart_1",
+      "role": "indicator",
+      "type": "number"
+    },
+    {
+      "name": "bool-indicator_1",
+      "role": "indicator",
+      "type": "boolean",
+      "default": false,
+      "style": "round-led"
+    },
+    {
+      "name": "str-indicator_1",
+      "role": "indicator",
+      "type": "string",
+      "default": ""
+    }
+  ],
+  "block-diagram": {
+    "nodes": [
+      {
+        "name": "str-const_1",
+        "type": "str-const",
+        "config": {
+          "default": ""
+        }
+      },
+      {
+        "name": "const_1",
+        "type": "const",
+        "config": {
+          "default": 0
+        }
+      },
+      {
+        "name": "bundle_1",
+        "type": "bundle",
+        "config": {
+          "type": {
+            "cluster": [
+              {
+                "name": "command",
+                "type": "string"
+              },
+              {
+                "name": "value",
+                "type": "number"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "obtain-queue_1",
+        "type": "obtain-queue"
+      },
+      {
+        "name": "num-const_1",
+        "type": "num-const",
+        "config": {
+          "type": "i32",
+          "default": -1
+        }
+      },
+      {
+        "name": "const_5",
+        "type": "const",
+        "config": {
+          "default": 0
+        }
+      },
+      {
+        "name": "const_6",
+        "type": "const",
+        "config": {
+          "default": 0
+        }
+      },
+      {
+        "name": "str-const_7",
+        "type": "str-const",
+        "config": {
+          "default": ""
+        }
+      },
+      {
+        "name": "release-queue_1",
+        "type": "release-queue"
+      }
+    ],
+    "wires": [
+      {
+        "from": "str-const_1.result",
+        "to": "bundle_1.campo-0"
+      },
+      {
+        "from": "const_1.result",
+        "to": "bundle_1.campo-1"
+      },
+      {
+        "from": "bundle_1.result",
+        "to": "obtain-queue_1.element-data-type"
+      },
+      {
+        "from": "obtain-queue_1.queue-out",
+        "to": "while-loop_1.tunnel-in_1"
+      },
+      {
+        "from": "obtain-queue_1.queue-out",
+        "to": "while-loop_2.tunnel-in_3"
+      },
+      {
+        "from": "num-const_1.result",
+        "to": "while-loop_2.shift-register-left_1"
+      },
+      {
+        "from": "const_5.result",
+        "to": "while-loop_2.shift-register-left_2"
+      },
+      {
+        "from": "const_6.result",
+        "to": "while-loop_2.shift-register-left_3"
+      },
+      {
+        "from": "str-const_7.result",
+        "to": "while-loop_2.shift-register-left_4"
+      },
+      {
+        "from": "while-loop_2.tunnel-out_1",
+        "to": "release-queue_1.queue"
+      }
+    ],
+    "structures": [
+      {
+        "name": "while-loop_1",
+        "kind": "while-loop",
+        "tunnels": [
+          {
+            "name": "tunnel-in_1",
+            "dir": "in"
+          }
+        ],
+        "body": {
+          "wires": [
+            {
+              "from": "while-loop_1.tunnel-in_1",
+              "to": "event-structure_1.tunnel-in_2"
+            },
+            {
+              "from": "event-structure_1.case-tunnel-out_1",
+              "to": "while-loop_1.condition"
+            }
+          ],
+          "structures": [
+            {
+              "name": "event-structure_1",
+              "kind": "event-structure",
+              "tunnels": [
+                {
+                  "name": "tunnel-in_2",
+                  "dir": "in"
+                },
+                {
+                  "name": "case-tunnel-out_1",
+                  "dir": "out",
+                  "use-default": true
+                }
+              ],
+              "frames": [
+                {
+                  "events": [
+                    {
+                      "source": "control_1",
+                      "event": "value-change"
+                    }
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "str-const_2",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Target"
+                        }
+                      },
+                      {
+                        "name": "bundle_2",
+                        "type": "bundle",
+                        "config": {
+                          "type": {
+                            "cluster": [
+                              {
+                                "name": "command",
+                                "type": "string"
+                              },
+                              {
+                                "name": "value",
+                                "type": "number"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "enqueue-element_1",
+                        "type": "enqueue-element"
+                      },
+                      {
+                        "name": "event-data-node_1",
+                        "type": "event-data-node",
+                        "config": {
+                          "items": [
+                            "OldVal",
+                            "NewVal"
+                          ]
+                        }
+                      },
+                      {
+                        "name": "sub_1",
+                        "type": "sub"
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "str-const_2.result",
+                        "to": "bundle_2.campo-0"
+                      },
+                      {
+                        "from": "event-structure_1.tunnel-in_2",
+                        "to": "enqueue-element_1.queue"
+                      },
+                      {
+                        "from": "bundle_2.result",
+                        "to": "enqueue-element_1.element"
+                      },
+                      {
+                        "from": "event-data-node_1.row-1",
+                        "to": "sub_1.a"
+                      },
+                      {
+                        "from": "event-data-node_1.row-0",
+                        "to": "sub_1.b"
+                      },
+                      {
+                        "from": "sub_1.result",
+                        "to": "bundle_2.campo-1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "events": [
+                    {
+                      "source": "bool-control_1",
+                      "event": "value-change",
+                      "lock": true
+                    }
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "control_1",
+                        "type": "control"
+                      },
+                      {
+                        "name": "bool-control_1",
+                        "type": "bool-control"
+                      },
+                      {
+                        "name": "str-const_3",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Test"
+                        }
+                      },
+                      {
+                        "name": "bundle_3",
+                        "type": "bundle",
+                        "config": {
+                          "type": {
+                            "cluster": [
+                              {
+                                "name": "command",
+                                "type": "string"
+                              },
+                              {
+                                "name": "value",
+                                "type": "number"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "enqueue-element_2",
+                        "type": "enqueue-element"
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "str-const_3.result",
+                        "to": "bundle_3.campo-0"
+                      },
+                      {
+                        "from": "event-structure_1.tunnel-in_2",
+                        "to": "enqueue-element_2.queue"
+                      },
+                      {
+                        "from": "bundle_3.result",
+                        "to": "enqueue-element_2.element"
+                      },
+                      {
+                        "from": "control_1.result",
+                        "to": "bundle_3.campo-1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "events": [
+                    {
+                      "source": "bool-control_2",
+                      "event": "value-change",
+                      "lock": true
+                    }
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "bool-control_2",
+                        "type": "bool-control"
+                      },
+                      {
+                        "name": "str-const_4",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Vent"
+                        }
+                      },
+                      {
+                        "name": "bundle_4",
+                        "type": "bundle",
+                        "config": {
+                          "type": {
+                            "cluster": [
+                              {
+                                "name": "command",
+                                "type": "string"
+                              },
+                              {
+                                "name": "value",
+                                "type": "number"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "enqueue-element-at-opposite-end_1",
+                        "type": "enqueue-element-at-opposite-end"
+                      },
+                      {
+                        "name": "const_2",
+                        "type": "const",
+                        "config": {
+                          "default": 0
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "str-const_4.result",
+                        "to": "bundle_4.campo-0"
+                      },
+                      {
+                        "from": "event-structure_1.tunnel-in_2",
+                        "to": "enqueue-element-at-opposite-end_1.queue"
+                      },
+                      {
+                        "from": "bundle_4.result",
+                        "to": "enqueue-element-at-opposite-end_1.element"
+                      },
+                      {
+                        "from": "const_2.result",
+                        "to": "bundle_4.campo-1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "events": [
+                    {
+                      "source": "bool-control_3",
+                      "event": "value-change",
+                      "lock": true
+                    }
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "bool-control_3",
+                        "type": "bool-control"
+                      },
+                      {
+                        "name": "str-const_5",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Exit"
+                        }
+                      },
+                      {
+                        "name": "bundle_5",
+                        "type": "bundle",
+                        "config": {
+                          "type": {
+                            "cluster": [
+                              {
+                                "name": "command",
+                                "type": "string"
+                              },
+                              {
+                                "name": "value",
+                                "type": "number"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "enqueue-element_3",
+                        "type": "enqueue-element"
+                      },
+                      {
+                        "name": "const_3",
+                        "type": "const",
+                        "config": {
+                          "default": 0
+                        }
+                      },
+                      {
+                        "name": "bool-const_1",
+                        "type": "bool-const",
+                        "config": {
+                          "default": true
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "str-const_5.result",
+                        "to": "bundle_5.campo-0"
+                      },
+                      {
+                        "from": "event-structure_1.tunnel-in_2",
+                        "to": "enqueue-element_3.queue"
+                      },
+                      {
+                        "from": "bundle_5.result",
+                        "to": "enqueue-element_3.element"
+                      },
+                      {
+                        "from": "const_3.result",
+                        "to": "bundle_5.campo-1"
+                      },
+                      {
+                        "from": "bool-const_1.result",
+                        "to": "event-structure_1.case-tunnel-out_1"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "events": [
+                    {
+                      "source": {
+                        "scope": "this-ovi"
+                      },
+                      "event": "panel-close?",
+                      "lock": true
+                    }
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "str-const_6",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Exit"
+                        }
+                      },
+                      {
+                        "name": "bundle_6",
+                        "type": "bundle",
+                        "config": {
+                          "type": {
+                            "cluster": [
+                              {
+                                "name": "command",
+                                "type": "string"
+                              },
+                              {
+                                "name": "value",
+                                "type": "number"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "name": "enqueue-element_4",
+                        "type": "enqueue-element"
+                      },
+                      {
+                        "name": "const_4",
+                        "type": "const",
+                        "config": {
+                          "default": 0
+                        }
+                      },
+                      {
+                        "name": "bool-const_2",
+                        "type": "bool-const",
+                        "config": {
+                          "default": true
+                        }
+                      },
+                      {
+                        "name": "bool-const_3",
+                        "type": "bool-const",
+                        "config": {
+                          "default": true
+                        }
+                      },
+                      {
+                        "name": "event-filter-node_1",
+                        "type": "event-filter-node",
+                        "config": {
+                          "items": [
+                            "Discard?"
+                          ]
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "str-const_6.result",
+                        "to": "bundle_6.campo-0"
+                      },
+                      {
+                        "from": "event-structure_1.tunnel-in_2",
+                        "to": "enqueue-element_4.queue"
+                      },
+                      {
+                        "from": "bundle_6.result",
+                        "to": "enqueue-element_4.element"
+                      },
+                      {
+                        "from": "const_4.result",
+                        "to": "bundle_6.campo-1"
+                      },
+                      {
+                        "from": "bool-const_2.result",
+                        "to": "event-structure_1.case-tunnel-out_1"
+                      },
+                      {
+                        "from": "bool-const_3.result",
+                        "to": "event-filter-node_1.row-0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "while-loop_2",
+        "kind": "while-loop",
+        "tunnels": [
+          {
+            "name": "tunnel-in_3",
+            "dir": "in"
+          },
+          {
+            "name": "tunnel-out_1",
+            "dir": "out"
+          }
+        ],
+        "shift-registers": [
+          {
+            "name": "shift-register-left_1"
+          },
+          {
+            "name": "shift-register-left_2"
+          },
+          {
+            "name": "shift-register-left_3"
+          },
+          {
+            "name": "shift-register-left_4"
+          }
+        ],
+        "body": {
+          "nodes": [
+            {
+              "name": "dequeue-element_1",
+              "type": "dequeue-element"
+            },
+            {
+              "name": "unbundle_1",
+              "type": "unbundle",
+              "config": {
+                "type": {
+                  "cluster": [
+                    {
+                      "name": "command",
+                      "type": "string"
+                    },
+                    {
+                      "name": "value",
+                      "type": "number"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "waveform-chart_1",
+              "type": "waveform-chart"
+            },
+            {
+              "name": "bool-indicator_1",
+              "type": "bool-indicator"
+            },
+            {
+              "name": "concatenate-strings_1",
+              "type": "concatenate-strings",
+              "config": {
+                "inputs": 2
+              }
+            },
+            {
+              "name": "str-indicator_1",
+              "type": "str-indicator"
+            }
+          ],
+          "wires": [
+            {
+              "from": "while-loop_2.tunnel-in_3",
+              "to": "dequeue-element_1.queue"
+            },
+            {
+              "from": "shift-register-left_1.left",
+              "to": "dequeue-element_1.timeout"
+            },
+            {
+              "from": "dequeue-element_1.element",
+              "to": "unbundle_1.value"
+            },
+            {
+              "from": "unbundle_1.campo-0",
+              "to": "case-structure_1.selector"
+            },
+            {
+              "from": "shift-register-left_1.left",
+              "to": "case-structure_1.tunnel-in_4"
+            },
+            {
+              "from": "unbundle_1.campo-1",
+              "to": "case-structure_1.tunnel-in_5"
+            },
+            {
+              "from": "shift-register-left_2.left",
+              "to": "case-structure_1.tunnel-in_6"
+            },
+            {
+              "from": "shift-register-left_3.left",
+              "to": "case-structure_1.tunnel-in_7"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_2",
+              "to": "shift-register-left_1.right"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_3",
+              "to": "shift-register-left_2.right"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_4",
+              "to": "shift-register-left_3.right"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_3",
+              "to": "waveform-chart_1.value"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_5",
+              "to": "bool-indicator_1.value"
+            },
+            {
+              "from": "shift-register-left_4.left",
+              "to": "concatenate-strings_1.string-0"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_6",
+              "to": "concatenate-strings_1.string-1"
+            },
+            {
+              "from": "concatenate-strings_1.concatenated-string",
+              "to": "shift-register-left_4.right"
+            },
+            {
+              "from": "concatenate-strings_1.concatenated-string",
+              "to": "str-indicator_1.value"
+            },
+            {
+              "from": "case-structure_1.case-tunnel-out_7",
+              "to": "while-loop_2.condition"
+            },
+            {
+              "from": "dequeue-element_1.queue-out",
+              "to": "while-loop_2.tunnel-out_1"
+            }
+          ],
+          "structures": [
+            {
+              "name": "case-structure_1",
+              "kind": "case-structure",
+              "tunnels": [
+                {
+                  "name": "tunnel-in_4",
+                  "dir": "in"
+                },
+                {
+                  "name": "tunnel-in_5",
+                  "dir": "in"
+                },
+                {
+                  "name": "tunnel-in_6",
+                  "dir": "in"
+                },
+                {
+                  "name": "tunnel-in_7",
+                  "dir": "in"
+                },
+                {
+                  "name": "case-tunnel-out_2",
+                  "dir": "out"
+                },
+                {
+                  "name": "case-tunnel-out_3",
+                  "dir": "out"
+                },
+                {
+                  "name": "case-tunnel-out_4",
+                  "dir": "out"
+                },
+                {
+                  "name": "case-tunnel-out_5",
+                  "dir": "out",
+                  "use-default": true
+                },
+                {
+                  "name": "case-tunnel-out_6",
+                  "dir": "out"
+                },
+                {
+                  "name": "case-tunnel-out_7",
+                  "dir": "out",
+                  "use-default": true
+                }
+              ],
+              "frames": [
+                {
+                  "match": [
+                    ""
+                  ],
+                  "default": true,
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "const_7",
+                        "type": "const",
+                        "config": {
+                          "default": 5
+                        }
+                      },
+                      {
+                        "name": "add_1",
+                        "type": "add"
+                      },
+                      {
+                        "name": "const_8",
+                        "type": "const",
+                        "config": {
+                          "default": 75
+                        }
+                      },
+                      {
+                        "name": "greater-or-equal_1",
+                        "type": "greater-or-equal"
+                      },
+                      {
+                        "name": "greater-or-equal_2",
+                        "type": "greater-or-equal"
+                      },
+                      {
+                        "name": "or-op_1",
+                        "type": "or-op"
+                      },
+                      {
+                        "name": "num-const_2",
+                        "type": "num-const",
+                        "config": {
+                          "type": "i32",
+                          "default": -1
+                        }
+                      },
+                      {
+                        "name": "select_1",
+                        "type": "select"
+                      },
+                      {
+                        "name": "const_9",
+                        "type": "const",
+                        "config": {
+                          "default": 0
+                        }
+                      },
+                      {
+                        "name": "select_2",
+                        "type": "select"
+                      },
+                      {
+                        "name": "str-const_8",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Burst at %.0f bar\n"
+                        }
+                      },
+                      {
+                        "name": "str-const_9",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Holding %.0f bar\n"
+                        }
+                      },
+                      {
+                        "name": "select_3",
+                        "type": "select"
+                      },
+                      {
+                        "name": "format-into-string_1",
+                        "type": "format-into-string",
+                        "config": {
+                          "inputs": 1
+                        }
+                      },
+                      {
+                        "name": "str-const_10",
+                        "type": "str-const",
+                        "config": {
+                          "default": ""
+                        }
+                      },
+                      {
+                        "name": "select_4",
+                        "type": "select"
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "case-structure_1.tunnel-in_6",
+                        "to": "add_1.a"
+                      },
+                      {
+                        "from": "const_7.result",
+                        "to": "add_1.b"
+                      },
+                      {
+                        "from": "add_1.result",
+                        "to": "greater-or-equal_1.x"
+                      },
+                      {
+                        "from": "const_8.result",
+                        "to": "greater-or-equal_1.y"
+                      },
+                      {
+                        "from": "add_1.result",
+                        "to": "greater-or-equal_2.x"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_7",
+                        "to": "greater-or-equal_2.y"
+                      },
+                      {
+                        "from": "greater-or-equal_1.result",
+                        "to": "or-op_1.x"
+                      },
+                      {
+                        "from": "greater-or-equal_2.result",
+                        "to": "or-op_1.y"
+                      },
+                      {
+                        "from": "num-const_2.result",
+                        "to": "select_1.t"
+                      },
+                      {
+                        "from": "or-op_1.result",
+                        "to": "select_1.s"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_4",
+                        "to": "select_1.f"
+                      },
+                      {
+                        "from": "select_1.result",
+                        "to": "case-structure_1.case-tunnel-out_2"
+                      },
+                      {
+                        "from": "const_9.result",
+                        "to": "select_2.t"
+                      },
+                      {
+                        "from": "greater-or-equal_1.result",
+                        "to": "select_2.s"
+                      },
+                      {
+                        "from": "add_1.result",
+                        "to": "select_2.f"
+                      },
+                      {
+                        "from": "select_2.result",
+                        "to": "case-structure_1.case-tunnel-out_3"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_7",
+                        "to": "case-structure_1.case-tunnel-out_4"
+                      },
+                      {
+                        "from": "str-const_8.result",
+                        "to": "select_3.t"
+                      },
+                      {
+                        "from": "greater-or-equal_1.result",
+                        "to": "select_3.s"
+                      },
+                      {
+                        "from": "str-const_9.result",
+                        "to": "select_3.f"
+                      },
+                      {
+                        "from": "select_3.result",
+                        "to": "format-into-string_1.format-string"
+                      },
+                      {
+                        "from": "add_1.result",
+                        "to": "format-into-string_1.input-0"
+                      },
+                      {
+                        "from": "format-into-string_1.resulting-string",
+                        "to": "select_4.t"
+                      },
+                      {
+                        "from": "or-op_1.result",
+                        "to": "select_4.s"
+                      },
+                      {
+                        "from": "str-const_10.result",
+                        "to": "select_4.f"
+                      },
+                      {
+                        "from": "select_4.result",
+                        "to": "case-structure_1.case-tunnel-out_6"
+                      },
+                      {
+                        "from": "greater-or-equal_1.result",
+                        "to": "case-structure_1.case-tunnel-out_5"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "match": [
+                    "Test"
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "num-const_3",
+                        "type": "num-const",
+                        "config": {
+                          "type": "i32",
+                          "default": 50
+                        }
+                      },
+                      {
+                        "name": "const_10",
+                        "type": "const",
+                        "config": {
+                          "default": 0
+                        }
+                      },
+                      {
+                        "name": "str-const_11",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Test to %.0f bar\n"
+                        }
+                      },
+                      {
+                        "name": "format-into-string_2",
+                        "type": "format-into-string",
+                        "config": {
+                          "inputs": 1
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "num-const_3.result",
+                        "to": "case-structure_1.case-tunnel-out_2"
+                      },
+                      {
+                        "from": "const_10.result",
+                        "to": "case-structure_1.case-tunnel-out_3"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_5",
+                        "to": "case-structure_1.case-tunnel-out_4"
+                      },
+                      {
+                        "from": "str-const_11.result",
+                        "to": "format-into-string_2.format-string"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_5",
+                        "to": "format-into-string_2.input-0"
+                      },
+                      {
+                        "from": "format-into-string_2.resulting-string",
+                        "to": "case-structure_1.case-tunnel-out_6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "match": [
+                    "Target"
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "str-const_12",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Target %+.0f bar\n"
+                        }
+                      },
+                      {
+                        "name": "format-into-string_3",
+                        "type": "format-into-string",
+                        "config": {
+                          "inputs": 1
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "case-structure_1.tunnel-in_4",
+                        "to": "case-structure_1.case-tunnel-out_2"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_6",
+                        "to": "case-structure_1.case-tunnel-out_3"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_7",
+                        "to": "case-structure_1.case-tunnel-out_4"
+                      },
+                      {
+                        "from": "str-const_12.result",
+                        "to": "format-into-string_3.format-string"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_5",
+                        "to": "format-into-string_3.input-0"
+                      },
+                      {
+                        "from": "format-into-string_3.resulting-string",
+                        "to": "case-structure_1.case-tunnel-out_6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "match": [
+                    "Vent"
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "num-const_4",
+                        "type": "num-const",
+                        "config": {
+                          "type": "i32",
+                          "default": -1
+                        }
+                      },
+                      {
+                        "name": "const_11",
+                        "type": "const",
+                        "config": {
+                          "default": 0
+                        }
+                      },
+                      {
+                        "name": "str-const_13",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Vented\n"
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "num-const_4.result",
+                        "to": "case-structure_1.case-tunnel-out_2"
+                      },
+                      {
+                        "from": "const_11.result",
+                        "to": "case-structure_1.case-tunnel-out_3"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_7",
+                        "to": "case-structure_1.case-tunnel-out_4"
+                      },
+                      {
+                        "from": "str-const_13.result",
+                        "to": "case-structure_1.case-tunnel-out_6"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "match": [
+                    "Exit"
+                  ],
+                  "body": {
+                    "nodes": [
+                      {
+                        "name": "num-const_5",
+                        "type": "num-const",
+                        "config": {
+                          "type": "i32",
+                          "default": -1
+                        }
+                      },
+                      {
+                        "name": "const_12",
+                        "type": "const",
+                        "config": {
+                          "default": 0
+                        }
+                      },
+                      {
+                        "name": "str-const_14",
+                        "type": "str-const",
+                        "config": {
+                          "default": "Made safe\n"
+                        }
+                      },
+                      {
+                        "name": "bool-const_4",
+                        "type": "bool-const",
+                        "config": {
+                          "default": true
+                        }
+                      }
+                    ],
+                    "wires": [
+                      {
+                        "from": "num-const_5.result",
+                        "to": "case-structure_1.case-tunnel-out_2"
+                      },
+                      {
+                        "from": "const_12.result",
+                        "to": "case-structure_1.case-tunnel-out_3"
+                      },
+                      {
+                        "from": "case-structure_1.tunnel-in_7",
+                        "to": "case-structure_1.case-tunnel-out_4"
+                      },
+                      {
+                        "from": "str-const_14.result",
+                        "to": "case-structure_1.case-tunnel-out_6"
+                      },
+                      {
+                        "from": "bool-const_4.result",
+                        "to": "case-structure_1.case-tunnel-out_7"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "layout": {
+    "diagram": {
+      "str-const_1": {
+        "x": 40,
+        "y": 100
+      },
+      "const_1": {
+        "x": 40,
+        "y": 130
+      },
+      "bundle_1": {
+        "x": 110,
+        "y": 100
+      },
+      "obtain-queue_1": {
+        "x": 180,
+        "y": 90
+      },
+      "num-const_1": {
+        "x": 230,
+        "y": 505
+      },
+      "const_5": {
+        "x": 230,
+        "y": 575
+      },
+      "const_6": {
+        "x": 230,
+        "y": 615
+      },
+      "str-const_7": {
+        "x": 230,
+        "y": 795
+      },
+      "release-queue_1": {
+        "x": 1480,
+        "y": 430
+      },
+      "while-loop_1": {
+        "x": 300,
+        "y": 40,
+        "w": 720,
+        "h": 330
+      },
+      "while-loop_1.i": {
+        "x": 310,
+        "y": 344
+      },
+      "while-loop_1.condition": {
+        "x": 994,
+        "y": 344
+      },
+      "tunnel-in_1": {
+        "x": 300,
+        "y": 110
+      },
+      "event-structure_1": {
+        "x": 380,
+        "y": 70,
+        "w": 540,
+        "h": 250,
+        "active-frame": 1
+      },
+      "tunnel-in_2": {
+        "x": 380,
+        "y": 110
+      },
+      "case-tunnel-out_1": {
+        "x": 911,
+        "y": 290
+      },
+      "str-const_2": {
+        "x": 560,
+        "y": 148
+      },
+      "bundle_2": {
+        "x": 650,
+        "y": 170
+      },
+      "enqueue-element_1": {
+        "x": 740,
+        "y": 100
+      },
+      "event-data-node_1": {
+        "x": 400,
+        "y": 200
+      },
+      "sub_1": {
+        "x": 510,
+        "y": 205
+      },
+      "control_1": {
+        "x": 460,
+        "y": 205,
+        "label": {
+          "text": "Target (bar)"
+        }
+      },
+      "bool-control_1": {
+        "x": 420,
+        "y": 130,
+        "label": {
+          "text": "Test"
+        }
+      },
+      "str-const_3": {
+        "x": 560,
+        "y": 148
+      },
+      "bundle_3": {
+        "x": 650,
+        "y": 170
+      },
+      "enqueue-element_2": {
+        "x": 740,
+        "y": 100
+      },
+      "bool-control_2": {
+        "x": 420,
+        "y": 130,
+        "label": {
+          "text": "Vent"
+        }
+      },
+      "str-const_4": {
+        "x": 560,
+        "y": 148
+      },
+      "bundle_4": {
+        "x": 650,
+        "y": 170
+      },
+      "enqueue-element-at-opposite-end_1": {
+        "x": 740,
+        "y": 100
+      },
+      "const_2": {
+        "x": 575,
+        "y": 192
+      },
+      "bool-control_3": {
+        "x": 420,
+        "y": 130,
+        "label": {
+          "text": "Stop"
+        }
+      },
+      "str-const_5": {
+        "x": 560,
+        "y": 148
+      },
+      "bundle_5": {
+        "x": 650,
+        "y": 170
+      },
+      "enqueue-element_3": {
+        "x": 740,
+        "y": 100
+      },
+      "const_3": {
+        "x": 575,
+        "y": 192
+      },
+      "bool-const_1": {
+        "x": 840,
+        "y": 285
+      },
+      "str-const_6": {
+        "x": 560,
+        "y": 148
+      },
+      "bundle_6": {
+        "x": 650,
+        "y": 170
+      },
+      "enqueue-element_4": {
+        "x": 740,
+        "y": 100
+      },
+      "const_4": {
+        "x": 575,
+        "y": 192
+      },
+      "bool-const_2": {
+        "x": 840,
+        "y": 285
+      },
+      "bool-const_3": {
+        "x": 790,
+        "y": 220
+      },
+      "event-filter-node_1": {
+        "x": 905,
+        "y": 215
+      },
+      "while-loop_2": {
+        "x": 300,
+        "y": 430,
+        "w": 1120,
+        "h": 430
+      },
+      "while-loop_2.i": {
+        "x": 310,
+        "y": 834
+      },
+      "while-loop_2.condition": {
+        "x": 1385,
+        "y": 758
+      },
+      "tunnel-in_3": {
+        "x": 300,
+        "y": 480
+      },
+      "tunnel-out_1": {
+        "x": 1411,
+        "y": 444
+      },
+      "shift-register-left_1": {
+        "x": 300,
+        "y": 510
+      },
+      "shift-register-left_1.right": {
+        "x": 1404,
+        "y": 510
+      },
+      "shift-register-left_2": {
+        "x": 300,
+        "y": 580
+      },
+      "shift-register-left_2.right": {
+        "x": 1404,
+        "y": 580
+      },
+      "shift-register-left_3": {
+        "x": 300,
+        "y": 620
+      },
+      "shift-register-left_3.right": {
+        "x": 1404,
+        "y": 620
+      },
+      "shift-register-left_4": {
+        "x": 300,
+        "y": 800
+      },
+      "shift-register-left_4.right": {
+        "x": 1404,
+        "y": 800
+      },
+      "dequeue-element_1": {
+        "x": 350,
+        "y": 470
+      },
+      "unbundle_1": {
+        "x": 440,
+        "y": 480
+      },
+      "waveform-chart_1": {
+        "x": 1220,
+        "y": 530,
+        "label": {
+          "text": "Pressure (bar)"
+        }
+      },
+      "bool-indicator_1": {
+        "x": 1220,
+        "y": 650,
+        "label": {
+          "text": "Burst"
+        }
+      },
+      "concatenate-strings_1": {
+        "x": 1240,
+        "y": 792
+      },
+      "str-indicator_1": {
+        "x": 1310,
+        "y": 700,
+        "label": {
+          "text": "Log"
+        }
+      },
+      "case-structure_1": {
+        "x": 520,
+        "y": 460,
+        "w": 620,
+        "h": 320
+      },
+      "case-structure_1.selector": {
+        "x": 520,
+        "y": 480
+      },
+      "tunnel-in_4": {
+        "x": 520,
+        "y": 510
+      },
+      "tunnel-in_5": {
+        "x": 520,
+        "y": 540
+      },
+      "tunnel-in_6": {
+        "x": 520,
+        "y": 580
+      },
+      "tunnel-in_7": {
+        "x": 520,
+        "y": 620
+      },
+      "case-tunnel-out_2": {
+        "x": 1131,
+        "y": 510
+      },
+      "case-tunnel-out_3": {
+        "x": 1131,
+        "y": 580
+      },
+      "case-tunnel-out_4": {
+        "x": 1131,
+        "y": 620
+      },
+      "case-tunnel-out_5": {
+        "x": 1131,
+        "y": 690
+      },
+      "case-tunnel-out_6": {
+        "x": 1131,
+        "y": 735
+      },
+      "case-tunnel-out_7": {
+        "x": 1131,
+        "y": 765
+      },
+      "const_7": {
+        "x": 610,
+        "y": 600
+      },
+      "add_1": {
+        "x": 660,
+        "y": 575
+      },
+      "const_8": {
+        "x": 715,
+        "y": 545
+      },
+      "greater-or-equal_1": {
+        "x": 765,
+        "y": 550
+      },
+      "greater-or-equal_2": {
+        "x": 765,
+        "y": 610
+      },
+      "or-op_1": {
+        "x": 845,
+        "y": 500
+      },
+      "num-const_2": {
+        "x": 900,
+        "y": 480
+      },
+      "select_1": {
+        "x": 960,
+        "y": 500
+      },
+      "const_9": {
+        "x": 905,
+        "y": 555
+      },
+      "select_2": {
+        "x": 960,
+        "y": 570
+      },
+      "str-const_8": {
+        "x": 560,
+        "y": 650
+      },
+      "str-const_9": {
+        "x": 560,
+        "y": 690
+      },
+      "select_3": {
+        "x": 815,
+        "y": 665
+      },
+      "format-into-string_1": {
+        "x": 880,
+        "y": 655
+      },
+      "str-const_10": {
+        "x": 940,
+        "y": 742
+      },
+      "select_4": {
+        "x": 1000,
+        "y": 715
+      },
+      "num-const_3": {
+        "x": 960,
+        "y": 505
+      },
+      "const_10": {
+        "x": 960,
+        "y": 575
+      },
+      "str-const_11": {
+        "x": 690,
+        "y": 655
+      },
+      "format-into-string_2": {
+        "x": 860,
+        "y": 650
+      },
+      "str-const_12": {
+        "x": 690,
+        "y": 655
+      },
+      "format-into-string_3": {
+        "x": 860,
+        "y": 650
+      },
+      "num-const_4": {
+        "x": 960,
+        "y": 505
+      },
+      "const_11": {
+        "x": 960,
+        "y": 575
+      },
+      "str-const_13": {
+        "x": 900,
+        "y": 725
+      },
+      "num-const_5": {
+        "x": 960,
+        "y": 505
+      },
+      "const_12": {
+        "x": 960,
+        "y": 575
+      },
+      "str-const_14": {
+        "x": 900,
+        "y": 725
+      },
+      "bool-const_4": {
+        "x": 1060,
+        "y": 762
+      }
+    },
+    "panel": {
+      "control_1": {
+        "x": 30,
+        "y": 40,
+        "label": {
+          "text": "Target (bar)"
+        }
+      },
+      "bool-control_1": {
+        "x": 30,
+        "y": 110,
+        "label": {
+          "text": "Test"
+        }
+      },
+      "bool-control_2": {
+        "x": 30,
+        "y": 165,
+        "label": {
+          "text": "Vent"
+        }
+      },
+      "bool-control_3": {
+        "x": 30,
+        "y": 220,
+        "label": {
+          "text": "Stop"
+        }
+      },
+      "waveform-chart_1": {
+        "x": 150,
+        "y": 40,
+        "label": {
+          "text": "Pressure (bar)"
+        }
+      },
+      "bool-indicator_1": {
+        "x": 36,
+        "y": 290,
+        "label": {
+          "text": "Burst"
+        }
+      },
+      "str-indicator_1": {
+        "x": 150,
+        "y": 295,
+        "w": 328,
+        "h": 160,
+        "label": {
+          "text": "Log"
+        }
+      }
+    }
+  }
+}

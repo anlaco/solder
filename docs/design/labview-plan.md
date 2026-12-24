@@ -372,6 +372,19 @@ before the rest of this order:**
    Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
    built in Solder and in LabVIEW. Then Variant (phase 2, step 3); stage B (dynamic registration, user events) after
    the references (phase 2, step 5).
+   *2026-12-22: measured in LabVIEW for Linux (three reports), and decided with the developer, choice by choice, in
+   [DT-146](05-decisions.md#dt-146). **Its core is built the same day**: format 15, the queues of events in the runtime library, the
+   inbox that keeps every operation in order, the panel's lock, Value Change and Timeout, on V8, on wasmtime with both hosts and in a
+   built application. **Its editor too**: palette, drawing, event data node, menus, the Edit Events dialog, the page's side of the lock, a
+   value typed again and a latch nobody read; tried by hand in the editor.
+   **The mouse's and the keyboard's events too**, on a control, the pane and the OVI, measured first and tried by hand in the editor.
+   **Panel Close? too**, the first filter event, in the editor and in a built application, tried by hand in both; the lock, the mouse
+   and the keyboard were tried in a built application's window as well.
+   **The milestone too:** `examples/burst-bench`, a producer/consumer with events, gives the same in Solder and in LabVIEW for Linux.
+   **Stage A is done. Left:** when contract 8 is released, its folder in `test/fixtures/applications`; next in the phase, Variant.*
+   *2026-12-23: **Variant begun**, measured in LabVIEW for Linux (six reports) and decided in [DT-147](05-decisions.md#dt-147). Its base is in the
+   core: the type, To Variant, Variant To Data, the constant, the panel's values and the three attribute functions. The attributes are a tree that is shared (2026-12-24). Select, Equal? and the
+   events of controls of different types take them (2026-12-24). The Block Diagram draws them (2026-12-24). So does the Front Panel (2026-12-24). `examples/settings-bench`, a producer/consumer with variants, gives the same in Solder and in LabVIEW for Linux (2026-12-24): **the basic variant is complete**.*
    **After the App Builder's first version, not to be forgotten** (the developer, 2026-12-22): **the editor runs its OVIs on
    the Rust host with wasmtime** ([DT-145](05-decisions.md#dt-145) §8, its step 7). Needs first: the debugger's imports
    answered in Rust (stops, steps, Highlight Execution, probes: the first half of item 6), and an OVI's state kept between

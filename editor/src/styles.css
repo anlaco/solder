@@ -784,6 +784,25 @@ body.run-error-dialog .dialogo-error { width: 332px; max-width: none; max-height
 .glifo-formato .glifo-celda { font: bold 6px Arial, "Liberation Sans", sans-serif; text-anchor: middle; dominant-baseline: central; }
 /* Select Item… of an enum, from labview-captures/select-item/a1.png (select-item-dialog.mjs sets the positions):
    the field keeps the focus border, and the highlight hugs the item's text instead of the whole row. */
+/* Edit Events (DT-146): its lists scroll by themselves. */
+.pv-dialogo.dialogo-edit-events { font-size: var(--fuente); }
+.dialogo-edit-events .pv-check, .dialogo-edit-events .pv-grupo, .dialogo-edit-events .pv-campo { position: absolute; }
+.dialogo-edit-events .desactivada { color: var(--placeholder-text); }
+.edit-events-ring { justify-content: flex-start; padding: 0 20px 0 6px; }
+.edit-events-list, .edit-events-popup { box-sizing: border-box; overflow: auto; background: var(--list-background); border: 1px solid var(--list-border); }
+.edit-events-popup { z-index: 2; }
+.edit-events-row { position: absolute; left: 0; right: 0; box-sizing: border-box; display: flex; align-items: center; gap: 4px; white-space: nowrap; padding-left: 4px; }
+.edit-events-row.elegida { background: var(--list-selection-background); color: var(--list-selection-text); }
+.edit-events-row.hueco { font-style: italic; color: var(--placeholder-text); }
+.edit-events-header { position: absolute; left: 0; right: 0; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding-left: 4px; border-bottom: 1px solid var(--list-border); }
+.edit-events-cell { display: inline-block; overflow: hidden; text-overflow: ellipsis; }
+.edit-events-divider { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--list-border); pointer-events: none; }
+.edit-events-group { display: inline-flex; width: 9px; height: 9px; align-items: center; justify-content: center; border: 1px solid var(--checkbox-border); font-size: 9px; line-height: 9px; }
+.edit-events-arrow { flex: none; }
+.edit-events-placeholder { color: var(--placeholder-text); }
+.edit-events-description { box-sizing: border-box; padding: 4px; border: 1px solid var(--dialog-page-border); }
+.edit-events-description.aviso { color: var(--invalid-frame-label); }
+.numero-caso { fill: var(--placeholder-text); }
 .pv-dialogo.dialogo-seleccion-item { font-size: var(--fuente); border-color: var(--select-item-dialog-border); }
 .dialogo-seleccion-item .pv-titulo { background: var(--window-titlebar-background); }
 .seleccion-item-filtro { border-color: var(--focus-border); background: var(--select-item-filter-background); }

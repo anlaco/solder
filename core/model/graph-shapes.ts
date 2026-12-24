@@ -66,9 +66,25 @@ export interface NodeView {
 export interface Frame {
   valores?: FrameValue[];
   default?: boolean;
+  /** The events a case of an Event Structure handles (DT-146). */
+  eventos?: HandledEvent[];
   ancho?: number;
   /** While frames are being edited, the index the frame had before (fijarMarcos). */
   de?: number;
+}
+
+/** Where an event comes from: a control by its node name, or what is not a control. */
+export type EventSource = string | { scope: "this-ovi" | "pane" | "application" };
+
+/**
+ * An event a case of an Event Structure handles (DT-146), as the file writes it: its name, its source (none for Timeout),
+ * whether the panel is locked until the case ends, and how many of it may wait at once (any number when left out).
+ */
+export interface HandledEvent {
+  event: string;
+  source?: EventSource;
+  lock?: boolean;
+  limit?: number;
 }
 
 /** A range of values a Case frame matches; either end may be left open. */

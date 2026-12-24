@@ -3,13 +3,13 @@
 // flattening is compiled into the module, so the host only moves bytes, in any engine and in a browser (DT-115).
 //
 // The flat form is Solder's own and is never saved: little-endian; a scalar as its WebAssembly type's width (a Boolean
-// as an i32); a string as its byte count (I32) and its bytes; an array as the size of each dimension (I32) and its
+// as an i32); a string as its byte count (I32) and its bytes, and a variant as its byte form (variant_codec.rs) the same way; an array as the size of each dimension (I32) and its
 // elements, a row of fixed-size ones copied as the array holds them; a cluster as its fields in order.
 
-import { dimensionsOf, esArray, esCluster } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray, esCluster } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { arrayElement, dimensionSize, elementCount, isByReference, reserveArrayAt } from "./memory-ops.ts";
-import { callMemory } from "./runtime-functions.ts";
+import { callMemory, callRuntimeLibrary } from "./runtime-functions.ts";
 import { clusterLayout, valueTypeOf, wasmTypeOf } from "./wasm-types.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
 import type { Temporal } from "./compiler-shapes.ts";
@@ -19,6 +19,9 @@ import type { Instruction, ValueType } from "./wasm-encoder.ts";
 /** Writes into a string block (see flatWriter). */
 interface FlatWriter {
   at: number;
+  /** The cell of the block and the local with how many bytes it has, for what the runtime library appends. */
+  cell: number;
+  written: number;
   reserve(bytes: Instruction[]): Instruction[];
   advance(bytes: Instruction[]): Instruction[];
   start: Instruction[];
@@ -73,15 +76,16 @@ function flatWriter(cell: number, temporal: Temporal, { append = false } = {}): 
   ];
   const advance = (bytes: Instruction[]) => [get(written), ...bytes, ins("i32.add"), set(written)];
   return {
-    at, reserve, advance,
+    at, cell, written, reserve, advance,
     start: append ? [ins("i32.const", cell), callMemory("longitud"), set(written)] : [ins("i32.const", 0), set(written)],
     finish: [...reserve([ins("i32.const", 0)]), get(block), get(written), ins("i32.store")],
   };
 }
 
-/** Flattens the string, array or cluster at the address in the local `place`. */
+/** Flattens the string, variant, array or cluster at the address in the local `place`. */
 function flattenAt(type: DataType, place: number, writer: FlatWriter, temporal: Temporal): Instruction[] {
   if (type === "string") return flattenString(place, writer, temporal);
+  if (type === VARIANT) return [get(place), ins("i32.const", writer.cell), get(writer.written), callRuntimeLibrary("variant_flatten"), set(writer.written)];
   if (esArray(type)) return flattenArray(type, place, writer, temporal);
   return clusterLayout(type).campos.flatMap((field) => flattenField(field, place, writer, temporal));
 }
@@ -152,6 +156,7 @@ export function unflattenFrom(type: DataType, cell: number, target: number | nul
 /** Reads into the place in the local `place` the string, array or cluster that starts at the address in the local `at`, moving `at` past it. */
 export function unflattenAt(type: DataType, place: number, at: number, temporal: Temporal): Instruction[] {
   if (type === "string") return unflattenString(place, at, temporal);
+  if (type === VARIANT) return [get(at), get(place), callRuntimeLibrary("variant_unflatten"), set(at)];
   if (esArray(type)) return unflattenArray(type, place, at, temporal);
   return clusterLayout(type).campos.flatMap((field) => unflattenField(field, place, at, temporal));
 }
@@ -216,7 +221,7 @@ export function unflattenListFrom(arrayType: ArrayType, cell: number, target: nu
 
 /** The flat form of the default value of `type`: zeros, an empty string, an empty array, a cluster of defaults. */
 export function defaultFlatBytes(type: DataType): Uint8Array {
-  if (type === "string") return new Uint8Array(SIZE_BYTES);
+  if (type === "string" || type === VARIANT) return new Uint8Array(SIZE_BYTES);
   if (esArray(type)) return new Uint8Array(dimensionsOf(type) * SIZE_BYTES);
   if (esCluster(type)) {
     const fields = clusterLayout(type).campos.map((field) => (isByReference(field.tipo) ? defaultFlatBytes(field.tipo) : new Uint8Array(widthOf(wasmTypeOf(field.tipo)))));

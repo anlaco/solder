@@ -117,6 +117,10 @@ function createRunClient(connection, clock) {
     writeControl(node, value) {
       connection.send({ orden: "control", nodo: node, valor: value });
     },
+    /** The operator's mouse or keyboard did something an Event Structure handles (DT-146). */
+    raiseOperatorEvent(operatorEvent) {
+      connection.send({ orden: "operator-event", operatorEvent });
+    },
     /** What the user answered to a dialog or a request that waits for it. */
     answer(id, value) {
       connection.send({ orden: "respuesta", id, valor: value });

@@ -23,13 +23,14 @@ export const PANEL_OBJECT = {
   label: 20, // a string's cell
   left: 24, top: 28,
   width: 32, height: 36,
+  handlers: 40, // who handles its Value Change (event-layout.ts), 0 for nobody, and the cells of OldVal and NewVal
+  oldValue: 44, newValue: 48,
 };
-export const PANEL_OBJECT_BYTES = 40;
+export const PANEL_OBJECT_BYTES = 52;
 
 /** The properties of a panel object, numbered as panel_property_node.rs `Property` reads them. */
 export const PANEL_PROPERTIES: Readonly<Record<string, number>> = Object.freeze({
   "Value": 0,
-  "Value (Signaling)": 0, // Value plus an event, once events exist (DT-072 §6)
   "Visible": 1,
   "Disabled": 2,
   "Key Focus": 3,
@@ -38,6 +39,7 @@ export const PANEL_PROPERTIES: Readonly<Record<string, number>> = Object.freeze(
   "Bounds": 6,
   "Has Caption": 7,
   "Caption:Text": 8,
+  "Value (Signaling)": 9, // Value and its Value Change (DT-146)
 });
 
 const POSITION_TYPE: DataType = { cluster: [{ name: "Left", type: "i32" }, { name: "Top", type: "i32" }] };
@@ -53,3 +55,9 @@ export const REPORTED_PROPERTIES: readonly { name: string; type: DataType }[] = 
 
 /** The property of a record of the outbox by its number: its name and the type of its value. */
 export const reportedProperty = (number: number) => REPORTED_PROPERTIES.find(({ name }) => PANEL_PROPERTIES[name] === number);
+
+// The word of the panel's lock (HEADER.panelLocks of scheduler-layout.ts, DT-146), which the viewers read too.
+/** The bits of `panelLocks` that say how many events hold the panel locked. */
+export const PANEL_LOCKS_HELD = 0x7fff;
+/** The one that says that the program let the window close, the last time its operator asked to. */
+export const PANEL_MAY_CLOSE = 0x8000;

@@ -26,6 +26,8 @@ export interface PanelDocument {
   indicators: CompiledModule["indicadores"];
   controls: CompiledModule["controles"];
   linkedObjects: { nodo: NodeId }[];
+  /** The events of the mouse and the keyboard the OVI handles, after the controls in the inbox (DT-146). */
+  operatorEvents: CompiledModule["operatorEvents"];
 }
 
 const GRAPHS = new Set(["waveform-chart", "waveform-graph", "xy-graph"]);
@@ -61,5 +63,6 @@ export function panelDocument({ graph, catalog, compiled, title }: { graph: Grap
     graphTypes: Object.fromEntries(nodes.flatMap(typeOf)),
     indicators: compiled.indicadores, controls: compiled.controles,
     linkedObjects: compiled.panelObjects.map(({ nodo }) => ({ nodo })),
+    operatorEvents: compiled.operatorEvents,
   };
 }

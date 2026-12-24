@@ -13,11 +13,12 @@ import { appendFlatInto } from "./flat-values.ts";
 import { PANEL_OBJECT, PANEL_PROPERTIES, PANEL_STATE, REPORTED_PROPERTIES } from "./panel-layout.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
 import { callMemory } from "./runtime-functions.ts";
-import { esArray, esCluster } from "../model/types.ts";
+import { isByReference } from "./value-layout.ts";
 import { wasmTypeOf } from "./wasm-types.ts";
 import type { NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { Temporal } from "./compiler-shapes.ts";
+import type { EventCells } from "./event-raising.ts";
 import type { DataSegment, Instruction } from "./wasm-encoder.ts";
 
 export { PANEL_OBJECT, PANEL_OBJECT_BYTES, PANEL_PROPERTIES, PANEL_STATE, PANEL_STATE_BYTES, reportedProperty } from "./panel-layout.ts";
@@ -40,7 +41,7 @@ export interface PanelObjectState {
 /** How a record holds a Value of `type`: a cluster's or an array's is not reached by a Property Node yet. */
 function valueStorageOf(type: DataType | undefined): number {
   if (type === "string") return VALUE_STORAGE.string;
-  if (type === undefined || esCluster(type) || esArray(type)) return VALUE_STORAGE.other;
+  if (type === undefined || isByReference(type)) return VALUE_STORAGE.other;
   return VALUE_STORAGE[wasmTypeOf(type) ?? "other"];
 }
 
@@ -52,8 +53,10 @@ function wordsAt(address: number, words: number[]): DataSegment {
 }
 
 /** The fields of the object's block at `address` that the compiler writes. */
-export const panelObjectData = (address: number, { record, latch, type }: { record: number; latch: boolean; type: DataType | undefined }): DataSegment =>
-  wordsAt(address, [record, latch ? FLAG_LATCH : 0, valueStorageOf(type)]);
+export const panelObjectData = (address: number, { record, latch, type, valueChange }: { record: number; latch: boolean; type: DataType | undefined; valueChange: { handlers: number; cells: EventCells } | null }): DataSegment[] => [
+  wordsAt(address, [record, latch ? FLAG_LATCH : 0, valueStorageOf(type)]),
+  ...(valueChange ? [wordsAt(address + PANEL_OBJECT.handlers, [valueChange.handlers, valueChange.cells.old, valueChange.cells.new])] : []),
+];
 
 /** The table of control references of the panel's block at `state`: `references` are the addresses of their objects. */
 export function controlReferenceData(state: number, references: number[], reserve: (bytes: number, alignment: number) => number): DataSegment[] {

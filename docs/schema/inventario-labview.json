@@ -288,8 +288,8 @@
       "ref": "design/labview-plan.md M6"
     },
     "estructura-de-eventos": {
-      "desc": "the Event structure and the panel activity functions, which wait for what the user does",
-      "ref": "design/labview-plan.md M6"
+      "desc": "the events the Event Structure does not handle yet, and the windows and functions around it",
+      "ref": "design/05-decisions.md, DT-146"
     },
     "tipo-set-map": {
       "desc": "the Set and Map types and their controls",
@@ -680,6 +680,10 @@
     },
     "search-results-window": {
       "desc": "the Search Results window, which lists where a variable or a text is found"
+    },
+    "eventos-dinamicos": {
+      "desc": "registering events while the OVI runs, and user events (stage B of the Event Structure)",
+      "ref": "design/05-decisions.md, DT-136, DT-146"
     }
   },
   "entradas": [
@@ -6485,10 +6489,10 @@
     {
       "id": "palette.functions.programming.structures.event-structure",
       "etiqueta": "Event Structure",
-      "estado": "todo",
-      "labview": "Runs a subdiagram when a panel or system event occurs.",
-      "necesita": "estructuras-de-control",
-      "captura": "structures/paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::an_Event_Structure_is_placed_with_two_clicks,_with_its_Timeout_case_and_its_event_data_node",
+      "captura": "structures/paleta.png",
+      "bloque": "event-structure"
     },
     {
       "id": "palette.functions.programming.structures.in-place-element-structure",
@@ -7030,10 +7034,89 @@
     {
       "id": "palette.functions.programming.cluster-class-and-variant.variant",
       "etiqueta": "Variant",
+      "estado": "built",
+      "prueba": "test/editor/variant-nodes.test.mjs::the Variant palette has LabVIEW's nine cells, with the names that were measured",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.thumbtack",
+      "etiqueta": "Thumbtack",
       "estado": "todo",
-      "labview": "Folder of the variant functions: converting data to and from variant and reading and writing its attributes. Captured: 9 functions, their names not read yet.",
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.to-variant",
+      "etiqueta": "To Variant",
+      "estado": "built",
+      "prueba": "test/editor/variant-nodes.test.mjs::the variant functions and the constant are placed from the Variant palette",
+      "bloque": "to-variant",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.variant-to-data",
+      "etiqueta": "Variant To Data",
+      "estado": "built",
+      "prueba": "test/editor/variant-nodes.test.mjs::the variant functions and the constant are placed from the Variant palette",
+      "bloque": "variant-to-data",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.variant-constant",
+      "etiqueta": "Variant Constant",
+      "estado": "built",
+      "prueba": "test/editor/variant-nodes.test.mjs::the variant functions and the constant are placed from the Variant palette",
+      "bloque": "variant-constant",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.flattened-string-to-variant",
+      "etiqueta": "Flattened String To Variant",
+      "estado": "todo",
+      "labview": "A flattened string and its type as a variant.",
+      "necesita": "aplanar-datos",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.variant-to-flattened-string",
+      "etiqueta": "Variant To Flattened String",
+      "estado": "todo",
+      "labview": "A variant as its flattened string and its type.",
+      "necesita": "aplanar-datos",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.get-variant-attribute",
+      "etiqueta": "Get Variant Attribute",
+      "estado": "built",
+      "prueba": "test/editor/variant-nodes.test.mjs::the variant functions and the constant are placed from the Variant palette",
+      "bloque": "get-variant-attribute",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.set-variant-attribute",
+      "etiqueta": "Set Variant Attribute",
+      "estado": "built",
+      "prueba": "test/editor/variant-nodes.test.mjs::the variant functions and the constant are placed from the Variant palette",
+      "bloque": "set-variant-attribute",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.delete-variant-attribute",
+      "etiqueta": "Delete Variant Attribute",
+      "estado": "built",
+      "prueba": "test/editor/variant-nodes.test.mjs::the variant functions and the constant are placed from the Variant palette",
+      "bloque": "delete-variant-attribute",
+      "captura": "variant/look/q1-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.cluster-class-and-variant.variant.data-type-parsing",
+      "etiqueta": "Data Type Parsing",
+      "estado": "todo",
+      "labview": "Folder of the functions that say of a variant which type it holds, and what that type is made of.",
       "necesita": "tipo-variant",
-      "captura": "cluster/v1.png"
+      "captura": "variant/look/q1-palette.png"
     },
     {
       "id": "palette.functions.programming.numeric",
@@ -12911,10 +12994,33 @@
     {
       "id": "palette.controls.modern.variant-and-class",
       "etiqueta": "Variant & Class",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Controls Modern Variant and Class places a Variant indicator, as LabVIEW does",
+      "captura": "variant/look/q1-modern.png"
+    },
+    {
+      "id": "palette.controls.modern.variant-and-class.thumbtack",
+      "etiqueta": "Thumbtack",
       "estado": "todo",
-      "labview": "Variant and LabVIEW class controls.",
-      "necesita": "panel-frontal",
-      "captura": "paletas/controls.png"
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "variant/look/q1-modern.png"
+    },
+    {
+      "id": "palette.controls.modern.variant-and-class.variant",
+      "etiqueta": "Variant",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Controls Modern Variant and Class places a Variant indicator, as LabVIEW does",
+      "captura": "variant/look/q1-modern.png",
+      "bloque": "variant-indicator"
+    },
+    {
+      "id": "palette.controls.modern.variant-and-class.labview-object",
+      "etiqueta": "LabVIEW Object",
+      "estado": "todo",
+      "labview": "An object of LabVIEW's root class, which any class goes into.",
+      "necesita": "clases-de-labview",
+      "captura": "variant/look/q1-modern.png"
     },
     {
       "id": "palette.controls.modern.decorations",
@@ -23234,6 +23340,382 @@
       "separado": true
     },
     {
+      "id": "context.event-structure",
+      "etiqueta": "Event Structure",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_menus_of_an_Event_Structure_have_LabVIEW's_rows_in_their_order",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.event-inspector-window",
+      "etiqueta": "Event Inspector Window",
+      "estado": "todo",
+      "labview": "Opens the window that lists the events of the running VI.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_menus_of_an_Event_Structure_have_LabVIEW's_rows_in_their_order",
+      "captura": "event-structure/look/a4-visible-items.png"
+    },
+    {
+      "id": "context.event-structure.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the structure's label.",
+      "necesita": "etiquetas",
+      "captura": "event-structure/look/a4-visible-items.png"
+    },
+    {
+      "id": "context.event-structure.visible-items.subdiagram-label",
+      "etiqueta": "Subdiagram Label",
+      "estado": "todo",
+      "labview": "Shows or hides the text each case carries.",
+      "necesita": "etiquetas",
+      "captura": "event-structure/look/a4-visible-items.png"
+    },
+    {
+      "id": "context.event-structure.visible-items.event-data-node",
+      "etiqueta": "Event Data Node for This Case",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Visible_Items_takes_the_event_data_node_away_and_brings_it_back",
+      "captura": "event-structure/look/a4-visible-items.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-structure.visible-items.dynamic-event-terminals",
+      "etiqueta": "Dynamic Event Terminals",
+      "estado": "todo",
+      "labview": "Shows the terminals an event registration refnum is wired to.",
+      "necesita": "eventos-dinamicos",
+      "captura": "event-structure/look/a4-visible-items.png"
+    },
+    {
+      "id": "context.event-structure.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the structure's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Looks for examples that use the structure.",
+      "necesita": "ejemplos",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "todo",
+      "labview": "Puts a breakpoint on the structure.",
+      "necesita": "puntos-de-parada-en-estructuras",
+      "captura": "event-structure/look/a4-menu-border-3cases.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-structure.structures-palette",
+      "etiqueta": "Structures Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Structures palette.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-border-3cases.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-structure.auto-grow",
+      "etiqueta": "Auto Grow",
+      "estado": "todo",
+      "labview": "The structure grows by itself when an object is brought close to its border. Ticked from the start.",
+      "necesita": "auto-grow",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.exclude-from-diagram-cleanup",
+      "etiqueta": "Exclude from Diagram Cleanup",
+      "estado": "todo",
+      "labview": "Leaves the structure out of Clean Up Diagram.",
+      "necesita": "diagrama",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.remove-event-structure",
+      "etiqueta": "Remove Event Structure",
+      "estado": "todo",
+      "labview": "Removes the structure and leaves the contents of the case in view on the diagram.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.edit-events-handled-by-this-case",
+      "etiqueta": "Edit Events Handled by This Case...",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Edit_Events_opens_on_the_case_in_view_and_OK_writes_its_events",
+      "captura": "event-structure/look/b1-existing.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-structure.add-event-case",
+      "etiqueta": "Add Event Case...",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Add_Event_Case_makes_a_case_with_its_event_data_node_and_Cancel_leaves_none",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.duplicate-event-case",
+      "etiqueta": "Duplicate Event Case...",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Duplicate_Event_Case_copies_what_is_inside_the_case_in_view",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.delete-this-event-case",
+      "etiqueta": "Delete This Event Case",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Delete_This_Event_Case_takes_the_case_in_view_and_is_greyed_on_the_only_one",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.show-case",
+      "etiqueta": "Show Case...",
+      "estado": "todo",
+      "labview": "Opens a dialog to choose the case in view.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-border-3cases.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-structure.rearrange-cases",
+      "etiqueta": "Rearrange Cases...",
+      "estado": "todo",
+      "labview": "Opens a dialog to put the cases in another order.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-border-3cases.png"
+    },
+    {
+      "id": "context.event-structure.find-control",
+      "etiqueta": "Find Control",
+      "estado": "todo",
+      "labview": "Shows on the front panel the control whose event the case in view handles.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-border-3cases.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-structure.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the object and joins the wires that came in and went out.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-border-3cases.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-structure.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "event-structure/look/a4-menu-border-3cases.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-timeout",
+      "etiqueta": "Event Timeout",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_menus_of_an_Event_Structure_have_LabVIEW's_rows_in_their_order",
+      "captura": "event-structure/look/a4-menu-timeout.png"
+    },
+    {
+      "id": "context.event-timeout.create-constant",
+      "etiqueta": "Create Constant",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_Event_Timeout_terminal_makes_its_constant,_with_-1",
+      "captura": "event-structure/look/a4-menu-timeout.png"
+    },
+    {
+      "id": "context.event-timeout.create-control",
+      "etiqueta": "Create Control",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_Event_Timeout_terminal_makes_its_constant,_with_-1",
+      "captura": "event-structure/look/a4-menu-timeout.png"
+    },
+    {
+      "id": "context.event-timeout.create-indicator",
+      "etiqueta": "Create Indicator",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_Event_Timeout_terminal_makes_its_constant,_with_-1",
+      "captura": "event-structure/look/a4-menu-timeout.png"
+    },
+    {
+      "id": "context.event-timeout.numeric-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Numeric palette.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-timeout.png"
+    },
+    {
+      "id": "context.event-timeout.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the object and joins the wires that came in and went out.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-timeout.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-timeout.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "event-structure/look/a4-menu-timeout.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-data-node",
+      "etiqueta": "Event Data Node",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_menus_of_an_Event_Structure_have_LabVIEW's_rows_in_their_order",
+      "captura": "event-structure/look/a4-menu-datarow.png"
+    },
+    {
+      "id": "context.event-data-node.select-item",
+      "etiqueta": "Select Item",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_event_data_node's_rows_are_chosen,_added_and_removed_from_its_menu",
+      "captura": "event-structure/look/a4-menu-datarow.png"
+    },
+    {
+      "id": "context.event-data-node.add-element",
+      "etiqueta": "Add Element",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_event_data_node's_rows_are_chosen,_added_and_removed_from_its_menu",
+      "captura": "event-structure/look/a4-menu-datarow.png"
+    },
+    {
+      "id": "context.event-data-node.remove-element",
+      "etiqueta": "Remove Element",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::the_event_data_node's_rows_are_chosen,_added_and_removed_from_its_menu",
+      "captura": "event-structure/look/a4-menu-datarow.png"
+    },
+    {
+      "id": "context.event-data-node.type-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette of the type of the row.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-datarow.png"
+    },
+    {
+      "id": "context.event-data-node.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/unbundle-by-name.test.mjs::Create_on_the_output_of_a_row_makes_an_indicator_of_the_type_of_its_element",
+      "captura": "cluster/w14c.png"
+    },
+    {
+      "id": "context.event-data-node.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Constant_from_the_node_menu_wires_a_constant_and_leaves_its_value_typed_in",
+      "captura": "create-paste/create-constant-on-and-x-input-result.png"
+    },
+    {
+      "id": "context.event-data-node.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "create-paste/create-control-on-x-diagram-result.png"
+    },
+    {
+      "id": "context.event-data-node.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "create-paste/create-indicator-on-output-result.png"
+    },
+    {
+      "id": "context.event-data-node.create.scalar",
+      "etiqueta": "Scalar",
+      "estado": "todo",
+      "labview": "On an array terminal: makes the constant or the control of one element of the array instead of the whole array. Only shown on array terminals.",
+      "necesita": "crear-escalar",
+      "captura": "create-paste/array-size-input-create-scalar-submenu.png"
+    },
+    {
+      "id": "context.event-data-node.create.scalar.constant",
+      "etiqueta": "Constant",
+      "estado": "todo",
+      "labview": "Makes a constant of the array's element type, wired to the array terminal.",
+      "necesita": "crear-escalar",
+      "captura": "create-paste/array-size-input-create-scalar-submenu.png"
+    },
+    {
+      "id": "context.event-data-node.create.scalar.control",
+      "etiqueta": "Control",
+      "estado": "todo",
+      "labview": "Makes a control of the array's element type, wired to the array terminal.",
+      "necesita": "crear-escalar",
+      "captura": "create-paste/array-size-input-create-scalar-submenu.png"
+    },
+    {
+      "id": "context.event-data-node.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Makes a Channel Writer wired to the terminal under the cursor.",
+      "necesita": "canales",
+      "captura": "create-paste/menu-create-submenu-on-x-terminal.png"
+    },
+    {
+      "id": "context.event-data-node.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "create-paste/create-all-controls-and-indicators-result.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-data-node.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "create-paste/create-all-constants-result.png"
+    },
+    {
+      "id": "context.event-data-node.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and its wires.",
+      "necesita": "menus-contextuales",
+      "captura": "event-structure/look/a4-menu-datarow.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-data-node.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "event-structure/look/a4-menu-datarow.png",
+      "separado": true
+    },
+    {
       "id": "context.array-constant",
       "etiqueta": "Array Constant",
       "estado": "built",
@@ -28774,6 +29256,335 @@
       "captura": "enum-edit/41-eidialog.png"
     },
     {
+      "id": "dialog.edit-events",
+      "etiqueta": "Edit Events",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Edit_Events_opens_on_the_case_in_view_and_OK_writes_its_events",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.ok",
+      "etiqueta": "OK",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Edit_Events_opens_on_the_case_in_view_and_OK_writes_its_events",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.cancel",
+      "etiqueta": "Cancel",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Add_Event_Case_makes_a_case_with_its_event_data_node_and_Cancel_leaves_none",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "The dialog's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.source-dynamic",
+      "etiqueta": "Dynamic",
+      "estado": "todo",
+      "labview": "Events registered while the VI runs, through a refnum wired to the structure.",
+      "necesita": "eventos-dinamicos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.source-splitters",
+      "etiqueta": "Splitters",
+      "estado": "todo",
+      "labview": "The bars that divide the front panel into panes.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.application-instance-close",
+      "etiqueta": "Application Instance Close",
+      "estado": "todo",
+      "labview": "Happens when LabVIEW is about to close, or closes.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.application-instance-close-filter",
+      "etiqueta": "Application Instance Close?",
+      "estado": "todo",
+      "labview": "Happens when LabVIEW is about to close, or closes. The program may discard it before it happens.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.bookmark-info-change",
+      "etiqueta": "Bookmark Info Change",
+      "estado": "todo",
+      "labview": "Happens when a bookmark of the diagram changes.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.ni-security-user-change",
+      "etiqueta": "NI Security User Change",
+      "estado": "todo",
+      "labview": "Happens when another user signs in to the security system.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.timeout",
+      "etiqueta": "Timeout",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Edit_Events_opens_on_the_case_in_view_and_OK_writes_its_events",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.key-down",
+      "etiqueta": "Key Down",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.key-down-filter",
+      "etiqueta": "Key Down?",
+      "estado": "todo",
+      "labview": "Happens when a key is pressed, held or released while the source has the focus. The program may discard it before it happens.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.key-repeat",
+      "etiqueta": "Key Repeat",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.key-repeat-filter",
+      "etiqueta": "Key Repeat?",
+      "estado": "todo",
+      "labview": "Happens when a key is pressed, held or released while the source has the focus. The program may discard it before it happens.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.key-up",
+      "etiqueta": "Key Up",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.mouse-enter",
+      "etiqueta": "Mouse Enter",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.mouse-leave",
+      "etiqueta": "Mouse Leave",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.menu-activation-filter",
+      "etiqueta": "Menu Activation?",
+      "estado": "todo",
+      "labview": "Happens when the panel window's menu is opened or a row of it is chosen. The program may discard it before it happens.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.menu-selection-app",
+      "etiqueta": "Menu Selection (App)",
+      "estado": "todo",
+      "labview": "Happens when the panel window's menu is opened or a row of it is chosen.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.menu-selection-filter-app",
+      "etiqueta": "Menu Selection? (App)",
+      "estado": "todo",
+      "labview": "Happens when the panel window's menu is opened or a row of it is chosen.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.menu-selection-user",
+      "etiqueta": "Menu Selection (User)",
+      "estado": "todo",
+      "labview": "Happens when the panel window's menu is opened or a row of it is chosen.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.panel-close",
+      "etiqueta": "Panel Close",
+      "estado": "todo",
+      "labview": "Happens when the front panel's window is closed or changes size.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.panel-close-filter",
+      "etiqueta": "Panel Close?",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Panel_Close?_always_locks_the_panel,_and_its_case_has_a_node_on_the_right_with_Discard?",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.panel-resize",
+      "etiqueta": "Panel Resize",
+      "estado": "todo",
+      "labview": "Happens when the front panel's window is closed or changes size.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.mouse-down",
+      "etiqueta": "Mouse Down",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.mouse-down-filter",
+      "etiqueta": "Mouse Down?",
+      "estado": "todo",
+      "labview": "Happens when the mouse is pressed, released, moved over the source or its wheel is turned. The program may discard it before it happens.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.mouse-move",
+      "etiqueta": "Mouse Move",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.mouse-up",
+      "etiqueta": "Mouse Up",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.mouse-wheel",
+      "etiqueta": "Mouse Wheel",
+      "estado": "built",
+      "prueba": "test/editor/operator-events.test.mjs::Edit_Events_writes_every_event_of_the_mouse_and_the_keyboard_and_the_module_knows_them",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.shortcut-menu-activation-filter",
+      "etiqueta": "Shortcut Menu Activation?",
+      "estado": "todo",
+      "labview": "Happens when the right-click menu of the source opens or a row of it is chosen. The program may discard it before it happens.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.shortcut-menu-selection-user",
+      "etiqueta": "Shortcut Menu Selection (User)",
+      "estado": "todo",
+      "labview": "Happens when the right-click menu of the source opens or a row of it is chosen.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.pane-size",
+      "etiqueta": "Pane Size",
+      "estado": "todo",
+      "labview": "Happens when the pane changes size.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.drag-ended",
+      "etiqueta": "Drag Ended",
+      "estado": "todo",
+      "labview": "Happens when something is dragged from the source or over it.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.drag-enter",
+      "etiqueta": "Drag Enter",
+      "estado": "todo",
+      "labview": "Happens when something is dragged from the source or over it.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.drag-leave",
+      "etiqueta": "Drag Leave",
+      "estado": "todo",
+      "labview": "Happens when something is dragged from the source or over it.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.drag-over",
+      "etiqueta": "Drag Over",
+      "estado": "todo",
+      "labview": "Happens when something is dragged from the source or over it.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.drag-source-update",
+      "etiqueta": "Drag Source Update",
+      "estado": "todo",
+      "labview": "Happens when something is dragged from the source or over it.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.drop",
+      "etiqueta": "Drop",
+      "estado": "todo",
+      "labview": "Happens when something is dropped on the source.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.shortcut-menu-dismissed",
+      "etiqueta": "Shortcut Menu Dismissed",
+      "estado": "todo",
+      "labview": "Happens when the right-click menu of the source opens or a row of it is chosen.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.shortcut-menu-selection-filter-app",
+      "etiqueta": "Shortcut Menu Selection? (App)",
+      "estado": "todo",
+      "labview": "Happens when the right-click menu of the source opens or a row of it is chosen.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.shortcut-menu-selection-app",
+      "etiqueta": "Shortcut Menu Selection (App)",
+      "estado": "todo",
+      "labview": "Happens when the right-click menu of the source opens or a row of it is chosen.",
+      "necesita": "estructura-de-eventos",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
+      "id": "dialog.edit-events.event.value-change",
+      "etiqueta": "Value Change",
+      "estado": "built",
+      "prueba": "test/editor/event-structure.test.mjs::Edit_Events_opens_on_the_case_in_view_and_OK_writes_its_events",
+      "captura": "event-structure/look/b1-existing.png"
+    },
+    {
       "id": "window.getting-started",
       "etiqueta": "Getting Started",
       "estado": "built",
@@ -34014,6 +34825,283 @@
       "separado": true
     },
     {
+      "id": "context.variant-control",
+      "etiqueta": "Variant",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::the Variant control has its measured menu on the panel",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts of the object are shown.",
+      "necesita": "etiquetas",
+      "captura": "variant/look/menu-ind-visible.png"
+    },
+    {
+      "id": "context.variant-control.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the label.",
+      "necesita": "etiquetas",
+      "captura": "variant/look/menu-ind-visible.png"
+    },
+    {
+      "id": "context.variant-control.visible-items.caption",
+      "etiqueta": "Caption",
+      "estado": "todo",
+      "labview": "Shows or hides the caption.",
+      "necesita": "etiquetas",
+      "captura": "variant/look/menu-ind-visible.png"
+    },
+    {
+      "id": "context.variant-control.visible-items.scrollbar",
+      "etiqueta": "Scrollbar",
+      "estado": "todo",
+      "labview": "Shows or hides the scroll bars of the text.",
+      "necesita": "etiquetas",
+      "captura": "variant/look/menu-ind-visible.png"
+    },
+    {
+      "id": "context.variant-control.find-terminal",
+      "etiqueta": "Find Terminal",
+      "estado": "todo",
+      "labview": "Points out the control's terminal on the diagram.",
+      "necesita": "resaltar-terminal",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "captura": "variant/look/menu-ctl.png",
+      "prueba": "test/editor/variant-panel.test.mjs::Change to Control turns the indicator into a control and back, with its wire"
+    },
+    {
+      "id": "context.variant-control.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the control into an array of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "variant/look/menu-ctl.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "variant/look/menu-ctl.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "captura": "variant/look/menu-ctl.png",
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
+    },
+    {
+      "id": "context.variant-control.create.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
+    },
+    {
+      "id": "context.variant-control.create.reference",
+      "etiqueta": "Reference",
+      "estado": "todo",
+      "labview": "A reference to the control.",
+      "necesita": "menus-contextuales"
+    },
+    {
+      "id": "context.variant-control.create.property-node",
+      "etiqueta": "Property Node",
+      "estado": "todo",
+      "labview": "A Property Node of the control.",
+      "necesita": "nodos-de-propiedades"
+    },
+    {
+      "id": "context.variant-control.create.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "todo",
+      "labview": "An Invoke Node of the control.",
+      "necesita": "nodos-de-propiedades"
+    },
+    {
+      "id": "context.variant-control.create.cluster-from-selection",
+      "etiqueta": "Cluster from Selection",
+      "estado": "todo",
+      "labview": "Groups the selection in a cluster.",
+      "necesita": "tipo-cluster"
+    },
+    {
+      "id": "context.variant-control.replace",
+      "etiqueta": "Replace",
+      "estado": "built",
+      "prueba": "test/editor/panel-replace.test.mjs::replacing_keeps_the_node_and_its_wire,_the_label,_the_representation_and_the_value;_a_Text_Ring_shows_<n>_when_no_item_has_it"
+    },
+    {
+      "id": "context.variant-control.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Data Operations of a variant makes its current value its default, and the file keeps it",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.reinitialize-to-default-value",
+      "etiqueta": "Reinitialize to Default Value",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Data Operations of a variant makes its current value its default, and the file keeps it",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.make-current-value-default",
+      "etiqueta": "Make Current Value Default",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Data Operations of a variant makes its current value its default, and the file keeps it",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.cut-data",
+      "etiqueta": "Cut Data",
+      "estado": "todo",
+      "labview": "Cuts the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "variant/look/menu-ctl-dataops.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.data-operations.copy-data",
+      "etiqueta": "Copy Data",
+      "estado": "todo",
+      "labview": "Copies the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.paste-data",
+      "etiqueta": "Paste Data",
+      "estado": "todo",
+      "labview": "Pastes a value from the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.clear-data",
+      "etiqueta": "Clear Data",
+      "estado": "todo",
+      "labview": "Leaves the variant holding nothing.",
+      "necesita": "copiar-datos",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.advanced",
+      "etiqueta": "Advanced",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.key-navigation",
+      "etiqueta": "Key Navigation...",
+      "estado": "todo",
+      "labview": "Chooses how the keyboard reaches the control.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.synchronous-display",
+      "etiqueta": "Synchronous Display",
+      "estado": "todo",
+      "labview": "Makes the panel redraw the control each time its value changes.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.customize",
+      "etiqueta": "Customize...",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.run-time-shortcut-menu",
+      "etiqueta": "Run-Time Shortcut Menu",
+      "estado": "todo",
+      "labview": "Chooses the menu the control shows when the VI runs.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the control on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "variant/look/menu-ctl-adv.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.advanced.enabled-state",
+      "etiqueta": "Enabled State",
+      "estado": "todo",
+      "labview": "Enables or disables the control, or disables it and greys it.",
+      "necesita": "panel-frontal",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "The control grows to fill the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "The control grows with the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.show-type",
+      "etiqueta": "Show Type",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Show Type and Show Data choose what the variant shows of itself",
+      "captura": "variant/look/menu-ctl.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.show-data",
+      "etiqueta": "Show Data",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Show Type and Show Data choose what the variant shows of itself",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "The object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "variant/look/menu-ctl.png",
+      "separado": true
+    },
+    {
       "id": "context.path-control-terminal",
       "etiqueta": "File Path Control",
       "estado": "built",
@@ -34167,6 +35255,138 @@
       "necesita": "propiedades",
       "captura": "file-io/path/menu-term-ctl-x2.png",
       "separado": true
+    },
+    {
+      "id": "context.variant-constant",
+      "etiqueta": "Variant Constant",
+      "estado": "built",
+      "prueba": "test/editor/variant-nodes.test.mjs::the constant is an empty box in the variant's colour, with the menu that was measured",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Submenu with the constant's label.",
+      "necesita": "etiquetas",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.change-to-control",
+      "etiqueta": "Change to Control",
+      "estado": "todo",
+      "labview": "Makes the constant a control.",
+      "necesita": "panel-frontal",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "todo",
+      "labview": "Makes the constant an indicator.",
+      "necesita": "panel-frontal",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Makes it an array of variants.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Makes a type definition of the constant.",
+      "necesita": "definiciones-de-tipo",
+      "separado": true,
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Opens the dialog of the description and the tip.",
+      "necesita": "descripciones",
+      "separado": true,
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.variant-palette",
+      "etiqueta": "Variant Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Variant palette.",
+      "necesita": "menus-contextuales",
+      "separado": true,
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.create",
+      "etiqueta": "Create",
+      "estado": "todo",
+      "labview": "Creates a control, a constant or an indicator wired to it.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the constant by another node.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "todo",
+      "labview": "Submenu to copy, paste and clear its data.",
+      "necesita": "copiar-datos",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Submenu of advanced options.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.size-to-text",
+      "etiqueta": "Size To Text",
+      "estado": "todo",
+      "labview": "Fits the box to what it shows.",
+      "necesita": "justificar-constantes",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.show-type",
+      "etiqueta": "Show Type",
+      "estado": "todo",
+      "labview": "Shows the type of what it holds.",
+      "necesita": "menus-contextuales",
+      "separado": true,
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.show-data",
+      "etiqueta": "Show Data",
+      "estado": "todo",
+      "labview": "Shows what it holds.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.variant-constant.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the properties of the constant.",
+      "necesita": "propiedades",
+      "separado": true,
+      "captura": "variant/look/menu-vconst.png"
     },
     {
       "id": "context.path-constant",

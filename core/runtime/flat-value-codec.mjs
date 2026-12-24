@@ -4,11 +4,11 @@
 // through both and fails when they differ. Values are as a panel holds them: a number or a Boolean, a string's text,
 // an array as nested JavaScript arrays, a cluster as a list, or a record by name for Solder's own clusters.
 //
-// Little-endian; a scalar as its WebAssembly type's width; a string as its byte count (I32) and its bytes; an array as
+// Little-endian; a scalar as its WebAssembly type's width; a string or a variant as its byte count (I32) and its bytes; an array as
 // the size of each dimension (I32) and its elements, a scalar element packed as the array holds it; a cluster as its
 // fields in order.
 
-import { dimensionsOf, esArray, flattenArrayValue, nestArrayValue } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray, flattenArrayValue, nestArrayValue } from "../model/types.ts";
 import { elementValueIn, isNamedCluster } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
 import { arrayElement, clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
@@ -78,6 +78,8 @@ export function encodeFlatValue(type, value) {
 function readValue(type, reader) {
   if (!isByReference(type)) return readScalar(type, wasmTypeOf(type), reader);
   if (type === "string") return readString(reader);
+  // A variant is its bytes, which whoever shows it takes apart (variant-value.mjs).
+  if (type === VARIANT) return readBytes(reader);
   if (esArray(type)) return readArray(type, reader);
   return readCluster(type, reader);
 }
@@ -89,11 +91,16 @@ function readScalar(type, wasmType, reader) {
   return fromWasm(value, type);
 }
 
-function readString(reader) {
+/** A byte count and that many bytes. */
+function readBytes(reader) {
   const count = reader.view.getInt32(reader.at, LITTLE_ENDIAN);
   const start = reader.at + SIZE_BYTES;
   reader.at = start + count;
-  const stringBytes = reader.bytes.slice(start, start + count);
+  return reader.bytes.slice(start, start + count);
+}
+
+function readString(reader) {
+  const stringBytes = readBytes(reader);
   return reader.stringsAsBytes ? stringBytes : bytesToText(stringBytes);
 }
 
@@ -125,7 +132,7 @@ function readCluster(type, reader) {
 
 function writeValue(type, value, writer) {
   if (!isByReference(type)) return writeScalar(type, value, writer);
-  if (type === "string") return writeString(value, writer);
+  if (type === "string" || type === VARIANT) return writeString(value, writer);
   if (esArray(type)) return writeArray(type, value, writer);
   clusterLayout(type).campos.forEach((field, index) => writeValue(field.tipo, elementValueIn(value, index, field.nombre), writer));
 }

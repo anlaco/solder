@@ -118,6 +118,8 @@ const REJILLAS = {
   "palette.functions.programming.string.path-array-string-conversion": { columnas: 4, celdas: {} },
   "palette.functions.programming.string.flatten-unflatten-string": { columnas: 2, celdas: {} },
   "palette.controls.modern.string-and-path": { columnas: 3, celdas: {} },
+  // Variant & Class: Variant and LabVIEW Object (reports/2026-12-24-variant-look-panel.md Q1).
+  "palette.controls.modern.variant-and-class": { columnas: 2, celdas: {} },
   // Array, de labview-captures/array/subpaleta-array-5-columnas.png: 5 columnas y 34 elementos; en la
   // última fila, Remove Duplicates y, dejando una celda libre, las tres carpetas.
   "palette.functions.programming.array": { columnas: 5, celdas: { unsorted: [6, 2] } },
@@ -126,6 +128,8 @@ const REJILLAS = {
   // Cluster, Class, & Variant, from labview-captures/cluster/pal_s.png: 5 columns; rows 1 and 3 end with a free cell,
   // and the last row holds only the Variant folder, in its fifth column.
   "palette.functions.programming.cluster-class-and-variant": { columnas: 5, celdas: { "cluster-constant": [1, 0], "lv-object-constant": [3, 0], variant: [4, 4] } },
+  // Variant: 3 columns; the second and the last rows have free cells (reports/2026-12-24-variant-look-diagram.md Q1).
+  "palette.functions.programming.cluster-class-and-variant.variant": { columnas: 3, celdas: { "get-variant-attribute": [2, 0], "data-type-parsing": [3, 2] } },
   // Data Containers (Array, Matrix & Cluster), de errores/300-controls-data-containers.png: 2 columnas y 8 elementos.
   "palette.controls.modern.data-containers": { columnas: 2, celdas: {} },
   // Graph, from labview-captures/graphs/01-palette-graph-grid.png: 4 × 4; the last row has the folder Controls, a free cell, 3D Picture and 3D Graph.

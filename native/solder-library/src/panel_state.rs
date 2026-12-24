@@ -2,6 +2,9 @@
 //! through the scheduler's header, and one block for each control or indicator a Property Node or a control reference
 //! links. Its Value and its Disabled are in the object's record (core/compiler/panel-memory.ts).
 
+use crate::event_run::event_raise;
+use crate::memory::{block_bytes, write_block};
+
 #[link(wasm_import_module = "env")]
 unsafe extern "C" {
     fn lock(address: u32);
@@ -13,6 +16,8 @@ unsafe extern "C" {
     fn load_panel_scalar(record: u32, is_64: u32) -> i64;
     fn store_panel_scalar(record: u32, bits: i64, is_64: u32);
     fn count_panel_write(record: u32);
+    /// The millisecond timer.
+    fn reloj() -> i32;
 }
 
 /// `SCHEDULER + HEADER.panelState` (core/compiler/scheduler-layout.ts): the panel's block, 0 when nothing is linked.
@@ -35,6 +40,9 @@ pub const LEFT: u32 = 24;
 pub const TOP: u32 = 28;
 pub const WIDTH: u32 = 32;
 pub const HEIGHT: u32 = 36;
+const HANDLERS: u32 = 40;
+const OLD_VALUE: u32 = 44;
+const NEW_VALUE: u32 = 48;
 const FLAG_LATCH: u32 = 1;
 // `PANEL_RECORD` (core/compiler/panel-memory.ts).
 const RECORD_LOCK: u32 = 0;
@@ -90,6 +98,25 @@ impl PanelObject {
             _ => ValueStorage::Other,
         }
     }
+    /// Who handles the object's Value Change and the cells its values are made in; none when nobody does.
+    pub fn value_change(self) -> Option<ValueChange> {
+        let handlers = word(self.0 + HANDLERS);
+        (handlers != 0).then(|| ValueChange { handlers, old_cell: word(self.0 + OLD_VALUE), new_cell: word(self.0 + NEW_VALUE) })
+    }
+    /// The Value's flat bytes (core/compiler/flat-values.ts) into the string of `cell`.
+    pub fn flatten_into(self, cell: u32) {
+        match self.value_storage() {
+            ValueStorage::F64 | ValueStorage::I64 => unsafe { write_block(cell, &self.scalar(true).to_le_bytes()) },
+            ValueStorage::F32 | ValueStorage::I32 => unsafe { write_block(cell, &(self.scalar(false) as u32).to_le_bytes()) },
+            ValueStorage::String => self.read_string(|place| {
+                let text = unsafe { block_bytes(place) };
+                let mut flat = (text.len() as u32).to_le_bytes().to_vec();
+                flat.extend_from_slice(text);
+                unsafe { write_block(cell, &flat) };
+            }),
+            ValueStorage::Other => {}
+        }
+    }
     fn record(self) -> u32 {
         word(self.0 + RECORD)
     }
@@ -121,6 +148,23 @@ impl PanelObject {
             count_panel_write(record);
             write_unlock(record + RECORD_LOCK);
         }
+    }
+}
+
+/// The Value Change of an object that some Event Structure handles.
+pub struct ValueChange {
+    handlers: u32,
+    pub old_cell: u32,
+    pub new_cell: u32,
+}
+
+impl ValueChange {
+    /// Value Change's number in the data node's Type (core/model/event-structure.ts EVENT_TYPE_ITEMS).
+    const KIND: u32 = 67;
+
+    /// Raises the event with the values in its two cells; the events' lock is held.
+    pub fn raise(&self) {
+        event_raise(self.handlers, Self::KIND, unsafe { reloj() } as u32, self.old_cell, self.new_cell);
     }
 }
 

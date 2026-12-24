@@ -16,6 +16,7 @@ import { ultimo } from "./labview-inventory.mjs";
 export const PANEL_REPLACE_ROOTS = new Set([
   "context.numeric-panel-control", "context.boolean-control", "context.boolean-indicator", "context.enum-control", "context.enum-indicator",
   "context.ring-control", "context.ring-indicator", "context.path-control", "context.visa-control", "context.daq-task-name-control", "context.daq-name-control",
+  "context.variant-control",
 ]);
 
 /** The Controls palette, whose folders and items the submenu shows. */

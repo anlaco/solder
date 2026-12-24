@@ -100,6 +100,41 @@
 /* A string's field fills its box and keeps the lines of its text. */
 .sd-panel .sd-string .sd-field { width: 100%; white-space: pre; line-height: 15px; }
 
+/* ——— Variant ———
+   Measured at 1:1 (labview-captures/reports/2026-12-24-variant-look-panel.md Q2). A raised 1 px frame, light above and dark
+   below, round a #b3b3b3 face, and in it a sunken 1 px one, 6 px in from the left and 2 from the other sides, that holds the
+   text and the two scroll bars, 16 px thick with buttons of 16 × 13 and 16 × 16. An arrow is grey while there is nothing to
+   scroll, and there is no thumb then. */
+.sd-panel .sd-variant {
+  display: block; border-radius: 0; background: #b3b3b3;
+  box-shadow: inset 1px 1px 0 #d9d9d9, inset -1px -1px 0 #595959;
+}
+.sd-panel .sd-variant > .sd-field {
+  position: absolute; left: 6px; top: 2px; right: 2px; bottom: 2px; padding: 0 2px; border: 1px solid; border-radius: 0;
+  border-color: #595959 #d9d9d9 #d9d9d9 #595959; background: #b3b3b3; font-size: var(--fuente); color: #000;
+}
+/* The browser ignores the bars drawn below while these two have a value of their own, as plain.css gives them. */
+.sd-panel .sd-variant.sd-scrolls > .sd-field { scrollbar-width: auto; scrollbar-color: auto; }
+/* An array's element that is a variant writes from its top, as a Variant does. */
+.sd-panel .sd-array .sd-element .sd-element-variant.sd-field { align-items: flex-start; }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar { width: 16px; height: 16px; background: #cccccc; }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-track { background: conic-gradient(#cccccc 25%, #eeeeee 0 50%, #cccccc 0 75%, #eeeeee 0) 0 0 / 2px 2px; }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-thumb, .sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button {
+  background-color: #cccccc; border: 1px solid; border-color: #eeeeee #000 #000 #eeeeee; box-shadow: inset -1px -1px 0 #666666;
+}
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button { display: block; background-position: center; background-repeat: no-repeat; }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:vertical { width: 16px; height: 13px; }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:horizontal { width: 16px; height: 16px; }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-corner { background: #cccccc; }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M3.5 2 L6.5 5 H0.5 Z' fill='%23000000'/%3E%3C/svg%3E"); }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:vertical:decrement:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M3.5 2 L6.5 5 H0.5 Z' fill='%23666666'/%3E%3C/svg%3E"); }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M3.5 5 L6.5 2 H0.5 Z' fill='%23000000'/%3E%3C/svg%3E"); }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:vertical:increment:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M3.5 5 L6.5 2 H0.5 Z' fill='%23666666'/%3E%3C/svg%3E"); }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M2 3.5 L5 0.5 V6.5 Z' fill='%23000000'/%3E%3C/svg%3E"); }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:horizontal:decrement:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M2 3.5 L5 0.5 V6.5 Z' fill='%23666666'/%3E%3C/svg%3E"); }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M5 3.5 L2 0.5 V6.5 Z' fill='%23000000'/%3E%3C/svg%3E"); }
+.sd-panel .sd-variant > .sd-field::-webkit-scrollbar-button:single-button:horizontal:increment:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M5 3.5 L2 0.5 V6.5 Z' fill='%23666666'/%3E%3C/svg%3E"); }
+
 /* ——— VISA resource name ———
    Measured at 1:1 (labview-captures/visa/resource-name-p0.png and -i0.png, reports/2026-10-26-visa-resource-name-look.md
    Q3). The box is 104 × 26 with a 4 px sunken bevel (its four rows on each side, from the outside in) round an

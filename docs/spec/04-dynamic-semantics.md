@@ -218,6 +218,44 @@ not exist. LabVIEW requires the same.)*
 
 ### 5.3b Flat and Stacked Sequence
 
+> **Rule 17f — Event structure.** An event structure waits for the next event that one of its cases handles, or for
+> its timeout, and runs that case; every case but that one does nothing ([DT-146](../design/05-decisions.md#dt-146)).
+> Its events come out in the order they happened, whatever control they come from; none is merged with another or lost,
+> and each carries the value the control had just before (OldVal), its new value and the time it happened. Every
+> structure that handles an event gets it, in a queue of its own that counts from the start of the Run; no event
+> reaches the next Run. An event's `limit` keeps, of those that wait, only that many, the newest.
+>
+> **Rule 17g — What is a Value Change.** What the operator does to a control, and a Property Node's Value (Signaling),
+> even when the value stays the same. A local variable, Value, and a latch going back to FALSE when it is read change
+> the value with no event. Value (Signaling) on a Boolean with a latch is error 1193.
+>
+> **Rule 17h — Timeout.** Its milliseconds count from zero each time the structure is reached: 0 runs the Timeout case
+> at once when no event waits, and a negative number (the default is −1) waits for ever. An event that arrives as the
+> time runs out is not lost: it waits for the next time.
+>
+> **Rule 17i — Locking the panel.** From an event with `lock` until its case ends in every structure that handles it,
+> nothing the operator does is applied. It is applied afterwards, in order and one at a time, and its time is that
+> moment. Abort never waits.
+>
+> **Rule 17j — A broken event structure.** A case with no event or whose control is gone, an event in two cases, a filter
+> event beside one that is not, or a timeout wired that no case handles **MUST** break the VI. An output tunnel gives its
+> type's default from a case that does not wire it, unless it is told not to (Rule 17).
+>
+> **Rule 17k — The mouse and the keyboard.** Their events come in one order with the changes of the controls, each before
+> what the same press or key does to a value. The pane gets the presses, releases and moves over a control too, before the
+> control; the wheel, after it. A release goes to what is under the pointer then. The OVI gets every key, and then the
+> control being typed into, if any. Coords are the panel's, wherever it is scrolled to. A Mouse Move that locks the panel
+> gives, of the moves made meanwhile, only the newest.
+>
+> **Rule 17l — Closing the window.** When the operator closes the window of an OVI that runs and some case handles Panel
+> Close?, the window waits. The structures that handle it are asked one after another; a case that gives TRUE to Discard?
+> keeps the window and ends the question, and when the last one ends without it (FALSE or unwired) the window closes and the
+> OVI is aborted. Panel Close? always locks the panel. While any event locks the panel the window waits as well, handled or
+> not. If no structure can answer any more, the window stays while the OVI runs. Abort raises no event.
+>
+> Rules 17f to 17l were measured in LabVIEW 2026 Q3 for Linux on 2026-12-22 and are checked by
+> `test/core/event-structure.test.mjs`, `test/editor/operator-events.test.mjs` and `test/editor/close-question.test.mjs`.
+>
 > **Rule 17c.** The frames of a sequence run in order, each one when the previous
 > one finishes, and a frame only passes data to the ones after it. In a **Flat
 > Sequence**, what leaves a frame leaves **when that frame finishes** (verified in

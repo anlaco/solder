@@ -1,9 +1,9 @@
 // The instructions that move values in linear memory (DT-042, DT-044): atomic loads and stores, array elements and
 // their sizes, reserving an array's block, and copying strings, clusters and arrays into places of their own.
 
-import { dimensionsOf, esArray, esCluster } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray, esCluster } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
-import { callMemory } from "./runtime-functions.ts";
+import { callMemory, callRuntimeLibrary } from "./runtime-functions.ts";
 import { arrayElement, clusterLayout, isByReference } from "./value-layout.ts";
 import { valueTypeOf } from "./wasm-types.ts";
 import type { Temporal } from "./compiler-shapes.ts";
@@ -11,7 +11,7 @@ import type { ArrayType, ClusterType, DataType } from "../model/types.ts";
 import type { ElementByValue } from "./value-layout.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
-export { arrayElement, isByReference } from "./value-layout.ts";
+export { arrayElement, isByReference, isHandle } from "./value-layout.ts";
 export type { ArrayElement, ElementByReference, ElementByValue } from "./value-layout.ts";
 
 /** Loads a value of WebAssembly type `wasmType` from the address on the stack, in one atomic load. */
@@ -138,7 +138,7 @@ export const loadElement = (t: DataType, dir: Instruction[]): Instruction[] => {
 
 /**
  * Copies the value of type `t` that `source` leaves on the stack (a handle or a cluster's address) to `target`, a fixed
- * address: a string into its cell; a cluster field by field, with its strings copied. It is how a node keeps a value of
+ * address: a string into its cell, a variant by one more that keeps it; a cluster field by field, with its strings copied. It is how a node keeps a value of
  * its own, as a shift register or a Bundle does (DT-042).
  */
 export function copyValue(t: DataType, origen: Instruction[], destino: number, temporal: Temporal): Instruction[] {
@@ -148,6 +148,9 @@ export function copyValue(t: DataType, origen: Instruction[], destino: number, t
 /** Like copyValue, with the target computed: `target` are the instructions that leave its address. */
 export function copyValueTo(t: DataType, origen: Instruction[], destino: Instruction[], temporal: Temporal): Instruction[] {
   if (t === "string") return [...origen, ...destino, callMemory("copiar")];
+  // A variant is shared, not copied: the target keeps the source's too and lets go of the one it had. No other code moves the
+  // address of a variant from a cell to another (DT-147, amendment of 2026-12-23 §4).
+  if (t === VARIANT) return [...origen, ...destino, callRuntimeLibrary("variant_copy")];
   const [from, to] = [temporal("i32"), temporal("i32")];
   const addresses = [...origen, ins("local.set", from), ...destino, ins("local.set", to)];
   if (esArray(t)) return [...addresses, ...copyArrayBetween(t, from, to, temporal)];

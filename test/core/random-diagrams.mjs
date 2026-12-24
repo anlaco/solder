@@ -64,10 +64,16 @@ export const PLACEMENTS = [
   { name: "in a For Loop of N 5 whose output tunnels keep only iteration 2 (Conditional Last Value)", structure: "for-loop", waits: false, takenAt: 2 },
   { name: "in a Case", structure: "case-structure", waits: false },
   { name: "in a Case that is a subplan", structure: "case-structure", waits: true },
+  { name: "in an Event Structure's Timeout", structure: "event-structure", waits: false },
+  { name: "in an Event Structure's Value Change, which brings its first control", structure: "event-structure", waits: false, signaled: true },
+  { name: "in an Event Structure's Value Change that is a subplan", structure: "event-structure", waits: true, signaled: true },
 ];
 
-/** The frame of a Case with a Boolean selector that TRUE chooses. */
+/** The frame that runs: a Case's with a Boolean selector that TRUE chooses, an Event Structure's that handles what happens. */
 const TRUE_FRAME = 1;
+const hasChosenFrame = (structure) => structure === "case-structure" || structure === "event-structure";
+/** The control whose Value Change brings the diagram's first control into the case (DT-146). */
+const SIGNALED = "signaled";
 const STRUCTURE = "structure";
 
 /**
@@ -76,14 +82,15 @@ const STRUCTURE = "structure";
  * with the node and port it shows.
  */
 export function buildDiagram(diagram, placement, cat) {
-  const { structure, waits, conditional = false, takenAt = null } = placement;
+  const { structure, waits, conditional = false, takenAt = null, signaled = false } = placement;
   const inside = structure ? STRUCTURE : undefined;
-  const frame = structure === "case-structure" ? TRUE_FRAME : undefined;
+  const frame = hasChosenFrame(structure) ? TRUE_FRAME : undefined;
   const isBoolean = booleanOutputs(diagram, cat);
   const shown = [];
   const outputTunnels = [];
   const vi = buildOVI(cat, (b) => {
-    if (structure) runOnce(b, structure, conditional ? "stop" : takenAt !== null ? "five" : "once");
+    if (structure === "event-structure") b.node(SIGNALED, "control");
+    if (structure) runOnce(b, structure, signaled ? "signaled" : conditional ? "stop" : takenAt !== null ? "five" : "once");
     if (takenAt !== null) iterationTaken(b, takenAt);
     // What a node inside reads a control from: the control's own output, or its input tunnel's.
     const controlOutput = new Map();
@@ -91,8 +98,10 @@ export function buildDiagram(diagram, placement, cat) {
       b.node(control.name, "control");
       controlOutput.set(control.name, structure ? `${throughInputTunnel(b, control.name)}.y` : `${control.name}.result`);
     }
+    const tunnelOutput = new Map(controlOutput);
+    if (signaled) controlOutput.set(diagram.controls[0].name, valueFromEvent(b, diagram.controls[0].name));
     if (waits) twoWaits(b, inside, frame, "");
-    if (structure === "case-structure") unchosenFrame(b, diagram, controlOutput, waits);
+    if (hasChosenFrame(structure)) unchosenFrame(b, diagram, tunnelOutput, waits);
     for (const node of diagram.nodes) {
       b.node(node.name, node.block, null, inside, frame);
       for (const [port, source] of Object.entries(node.inputs)) b.wire(controlOutput.get(source.from) ?? `${source.from}.${source.port}`, `${node.name}.${port}`);
@@ -107,8 +116,9 @@ export function buildDiagram(diagram, placement, cat) {
     }
   });
   // A Case's output tunnel is wired in the TRUE frame only: the other one gives the default value.
-  if (structure === "case-structure") for (const tunnel of outputTunnels) vi.g = Gr.fijarConfig(vi.g, vi.id[tunnel], { "use-default": true });
+  if (hasChosenFrame(structure)) for (const tunnel of outputTunnels) vi.g = Gr.fijarConfig(vi.g, vi.id[tunnel], { "use-default": true });
   for (const control of diagram.controls) vi.g = Gr.fijarRepresentacion(vi.g, vi.id[control.name], control.type);
+  if (vi.id[SIGNALED]) vi.g = Gr.fijarRepresentacion(vi.g, vi.id[SIGNALED], diagram.controls[0].type);
   return { ...vi, shown };
 }
 
@@ -125,7 +135,8 @@ function booleanOutputs(diagram, cat) {
 /**
  * Makes the structure run its body once, or the same body five times: a Case whose selector is TRUE; a For Loop of N 1
  * (`turns` "once"), of N 5 stopped at once by a conditional terminal TRUE ("stop", Stop if True, DT-118), or of N 5
- * whose iterations all give the same results ("five").
+ * whose iterations all give the same results ("five"); or an Event Structure whose timeout of 0 has run out, or that
+ * waits for a Value Change ("signaled").
  */
 function runOnce(b, structure, turns) {
   b.loop(STRUCTURE, structure);
@@ -136,10 +147,24 @@ function runOnce(b, structure, turns) {
     b.conditional(STRUCTURE);
     b.node("stop at once", "bool-const", { value: true });
     b.wire("stop at once.result", `${STRUCTURE}:stop.stop`);
+  } else if (structure === "event-structure") {
+    const cases = [{ event: "value-change", source: b.nodeName(SIGNALED) }, { event: "timeout" }];
+    b.frames(STRUCTURE, (turns === "signaled" ? cases.reverse() : cases).map((event) => ({ eventos: [event] })));
+    if (turns === "signaled") return;
+    b.node("no wait", "num-const", { value: 0 });
+    b.wire("no wait.result", `${STRUCTURE}:timeout.timeout`);
   } else {
     b.node("chosen", "bool-const", { value: true });
     b.wire("chosen.result", `${STRUCTURE}:sel.selector`);
   }
+}
+
+/** Signals the value of `control` on SIGNALED and gives the output of the case that has it: the event's NewVal. */
+function valueFromEvent(b, control) {
+  b.node("signal", "property-node", { class: "Numeric", link: b.nodeName(SIGNALED), rows: [{ property: "Value (Signaling)", write: true }] });
+  b.wire(`${control}.result`, "signal.row-0");
+  b.node("event", "event-data-node", { items: ["NewVal"] }, STRUCTURE, TRUE_FRAME);
+  return "event.row-0";
 }
 
 /** "taken": whether the loop's iteration is `iteration`, the condition of every conditional output tunnel (DT-119). */
@@ -184,7 +209,7 @@ function twoWaits(b, inside, frame, suffix) {
 }
 
 /**
- * The frame of the Case that does not run: it reads every input tunnel too, as the chosen one does, so that what the
+ * The frame of the Case or the Event Structure that does not run: it reads every input tunnel too, as the chosen one does, so that what the
  * compiler emits for one frame's readers cannot be what the other frame's rely on.
  */
 function unchosenFrame(b, diagram, controlOutput, waits) {

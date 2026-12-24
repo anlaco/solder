@@ -28,7 +28,7 @@
 //              node or one of its terminals; `en`, the canvas point where it was opened
 //   aviso      why the last action could not be done (spec/05 rule 31)
 
-import { CONSTANTES, MEDIDAS_ARRAY_2D, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, tamBorde, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, sinkBoxOf, terminales, wireBends } from "./diagram-view.mjs";
+import { CONSTANTES, MEDIDAS_ARRAY_2D, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, grosorBorde, tamBorde, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, sinkBoxOf, terminales, wireBends } from "./diagram-view.mjs";
 import * as FN from "./format-nodes.mjs";
 import * as UN from "./unbundle-by-name.mjs";
 import * as BN from "./bundle-nodes.mjs";
@@ -68,6 +68,9 @@ import * as ExpressDialog from "./express-dialog.mjs";
 import * as CL from "./call-library-nodes.mjs";
 import * as CallLibraryDialog from "./call-library-dialog.mjs";
 import * as FB from "./feedback-node-geometry.mjs";
+import * as EV from "./event-structure-view.mjs";
+import * as EVM from "./event-structure-menus.mjs";
+import { withDataNode, withRowCount } from "../../../core/model/event-structure-edits.ts";
 import * as LV from "./local-variable-geometry.mjs";
 import * as TM from "./tunnel-modes.mjs";
 import * as FM from "./feedback-node-menus.mjs";
@@ -75,6 +78,7 @@ import * as LVM from "./local-variable-menus.mjs";
 import * as GV from "./global-variable-geometry.mjs";
 import * as GVM from "./global-variable-menus.mjs";
 import * as SM from "./string-menus.mjs";
+import * as VM from "../front-panel/variant-menus.mjs";
 import * as CRE from "./context-region-editing.mjs";
 import { isPlacedByRectangle } from "./context-region-view.mjs";
 import { CONTEXT_REGION, REGION_MINIMUM, createContextRegion, isContextRegion } from "../../../core/model/context-region.ts";
@@ -312,12 +316,17 @@ export function fijarBordes(g, cat) {
   const M = MEDIDAS_ESTRUCTURA;
   let cambia = false;
   const nodos = g.nodos.map((n) => {
+    if (EV.isEventNode(n)) {
+      const placed = eventNodeInPlace(g, n);
+      cambia ||= placed !== n;
+      return placed;
+    }
     if (!esBorde(n)) return n;
     const s = g.nodos.find((k) => k.id === n.dentro);
     if (!s?.tam) return n;
     const [w, h] = tamBorde(n);
     const { ancho, alto } = s.tam;
-    const banda = esSecuencia(s) ? MEDIDAS_SECUENCIA.banda : M.borde;
+    const banda = esSecuencia(s) ? MEDIDAS_SECUENCIA.banda : grosorBorde(s);
     const y = Math.min(Math.max(n.y, s.y + banda), s.y + alto - banda - h);
     const [x1, y1] = {
       "loop-iteration": [s.x + M.izquierdaI, s.y + alto - M.sobreElPie],
@@ -330,12 +339,24 @@ export function fijarBordes(g, cat) {
       "case-tunnel-out": [s.x + ancho - w, y],
       // El terminal selector: su base, en la mitad del lado izquierdo (structures/case-1.png).
       "case-selector": [s.x, s.y + Math.floor(alto / 2) - h],
+      "event-timeout": [s.x, s.y],
     }[n.tipo];
     if (x1 === n.x && y1 === n.y) return n;
     cambia = true;
     return { ...n, x: x1, y: y1 };
   });
   return cambia ? { ...g, nodos } : g;
+}
+
+/** An event data node hangs from the left of its structure's frame and slides along it, inside the structure while it fits. */
+function eventNodeInPlace(g, node) {
+  const structure = nodoPor(g, node.dentro);
+  if (!structure?.tam) return node;
+  const height = EV.dataNodeSize(node, () => 0).alto;
+  const [top, bottom] = [structure.y + EV.FRAME_WIDTH, structure.y + structure.tam.alto - EV.FRAME_WIDTH - height];
+  const line = EV.isEventFilterNode(node) ? structure.tam.ancho - EV.DATA_NODE_INSET : EV.DATA_NODE_INSET;
+  const [x, y] = [structure.x + line, Math.max(top, Math.min(node.y, bottom))];
+  return x === node.x && y === node.y ? node : { ...node, x, y };
 }
 
 /**
@@ -352,7 +373,7 @@ export function alojar(g, ctx, ids) {
   });
   for (const id of raices) {
     const n = g.nodos.find((k) => k.id === id);
-    if (!n || esBorde(n)) continue;
+    if (!n || esBorde(n) || EV.isEventNode(n)) continue;
     const k = caja(n, ctx, undefined, g);
     const destino = estructuraEn(g, ctx, k, Gr.conContenido(g, [id]));
     // En una Flat Sequence cae en el marco que tiene debajo; en las demás, en el que se ve.
@@ -531,14 +552,15 @@ function ponerEstructura(d, ctx, a, b) {
   [ancho, alto] = [Math.max(M.minimo, ancho), Math.max(M.minimo, alto)];
   [x, y, ancho, alto] = [x, y, ancho, alto].map(Math.round);
   const r = Gr.crearEstructura(d.g, ctx.cat, d.accion.bloque, x, y, ancho, alto);
-  let g = fijarBordes(r.g, ctx.cat);
+  const born = EV.isEventStructure({ tipo: d.accion.bloque }) ? withDataNode(r.g, ctx.cat, r.id, 0) : r.g;
+  let g = fijarBordes(born, ctx.cat);
   const destino = estructuraEn(g, ctx, { x, y, ancho, alto }, new Set([r.id]));
   if (destino) g = Gr.meter(g, ctx.cat, [r.id], destino);
   const dentro = (n) => {
     const k = caja(n, ctx, undefined, g);
     return k.x >= x && k.y >= y && k.x + k.ancho <= x + ancho && k.y + k.alto <= y + alto;
   };
-  const rodeados = g.nodos.filter((n) => n.id !== r.id && !esBorde(n) && n.dentro === destino && dentro(n)).map((n) => n.id);
+  const rodeados = g.nodos.filter((n) => n.id !== r.id && !esBorde(n) && !EV.isEventNode(n) && n.dentro === destino && dentro(n)).map((n) => n.id);
   if (rodeados.length) g = Gr.meter(g, ctx.cat, rodeados, r.id);
   return { ...d, g: reparar(g, ctx), seleccion: [], accion: null, aviso: null };
 }
@@ -573,7 +595,7 @@ function desplazar(g, ctx, ids, dx, dy) {
   const slid = new Set();
   for (const id of ids) {
     const n = nodos(id);
-    if (!esBorde(n) || llevados.has(id) || slid.has(id) || n.tipo.startsWith("loop-") || n.tipo === "case-selector") continue;
+    if (!esBorde(n) || llevados.has(id) || slid.has(id) || n.tipo.startsWith("loop-") || n.tipo === "case-selector" || n.tipo === "event-timeout") continue;
     // Both terminals of a shift register are selected together: each pair slides once, not once per terminal.
     const par = n.config?.par;
     slid.add(id).add(par);
@@ -1202,6 +1224,7 @@ export function moverA(d, ctx, p) {
       if (esEstructura(accion.g0.nodos.find((k) => k.id === accion.nodo), ctx)) return { ...d, g: estirarEstructura(accion, p, ctx) };
       if (arr && ExpressNodes.isExpressNode(arr, ctx.cat)) return { ...d, g: ExpressNodes.stretchedRows(accion.g0, accion.nodo, ctx.cat, Math.round((p.y - accion.y0) / ExpressNodes.ROW_PITCH)) };
       if (UN.isByName(arr)) return { ...d, g: UN.stretchedRows(accion.g0, accion.nodo, ctx.cat, Math.round((p.y - accion.y0) / UN.ROW_STEP)) };
+      if (EV.isEventDataNode(arr)) return { ...d, g: withRowCount(accion.g0, ctx.cat, accion.nodo, arr.config.items.length + Math.round((p.y - accion.y0) / EV.ROW_HEIGHT)) };
       if (BN.isBundle(arr)) return { ...d, g: BN.stretchedRows(accion.g0, accion.nodo, Math.round((p.y - accion.y0) / BN.ROW_PITCH)) };
       if (arr && FN.isFormatNode(arr, ctx.cat)) return { ...d, g: FN.stretchedRows(accion.g0, accion.nodo, ctx.cat, Math.round((p.y - accion.y0) / FN.FORMAT_ROW_STEP)) };
       // Cada celda que se estira es una entrada más; por arriba, las nuevas
@@ -1247,7 +1270,7 @@ function dropWireOnStructureBorder(d, ctx, structureId, p) {
   const sourceIsInside = scope === structureId;
   if (!sourceIsInside && scope !== structure.dentro) return ended;
   const tunnelDirection = sourceIsInside === (desde.dir === "out") ? "out" : "in";
-  const tunnelType = tunnelDirection === "in" ? "tunnel-in" : esCase(structure) ? "case-tunnel-out" : "tunnel-out";
+  const tunnelType = tunnelDirection === "in" ? "tunnel-in" : Gr.hasExclusiveFrames(structure) ? "case-tunnel-out" : "tunnel-out";
   const created = Gr.crearTunel(d.g, ctx.cat, structureId, tunnelDirection, Math.round(p.y - TAM_BORDE[tunnelType][1] / 2));
   const tunnelId = created.id;
   const tunnelEnd = (port, dir) => ({ nodo: tunnelId, puerto: port, dir });
@@ -1661,6 +1684,9 @@ export function orden(d, id, ctx, inv) {
   const repair = (g) => alojar(g, ctx, []);
   const feedbackResult = FM.menuCommand(d, id, ctx, repair) ?? FM.shiftRegisterCommand(d, id, ctx, repair);
   if (feedbackResult) return feedbackResult;
+  // An Event Structure's and its data node's own rows (event-structure-menus.mjs).
+  const eventResult = EVM.menuCommand(d, id, ctx);
+  if (eventResult) return eventResult;
   // The Local Variable's own rows (local-variable-menus.mjs) and Create ▸ Local Variable on a control's terminal.
   const localVariableResult = LVM.menuCommand(d, id, ctx) ?? LVM.createLocalCommand(d, id, coger);
   if (localVariableResult) return localVariableResult;
@@ -1670,6 +1696,9 @@ export function orden(d, id, ctx, inv) {
   // Normal Display and '\' Codes Display of a string object (string-menus.mjs, DT-110).
   const stringResult = SM.menuCommand(d, id);
   if (stringResult) return stringResult;
+  // Show Type and Show Data of a variant (variant-menus.mjs, DT-147).
+  const variantResult = VM.menuCommand(d, id);
+  if (variantResult) return variantResult;
   const { nodo, puerto } = d.menu;
   const cerrar = (g) => ({ ...d, g, menu: null });
   if (id.endsWith(".size-to-text") && isFreeLabel(nodoPor(d.g, nodo))) return cerrar(FL.toggleSizeToText(d.g, nodo, ctx.medir, FL.canvasOf(nodoPor(d.g, nodo))));
@@ -1769,7 +1798,7 @@ export function orden(d, id, ctx, inv) {
   }
   // Los marcos de un Case (structures/case-menu-*.png).
   if (id.endsWith(".add-case-after") || id.endsWith(".add-case-before")) return cerrar(anadirMarco(d.g, ctx, nodo, id.endsWith("after")));
-  if (id.endsWith(".delete-this-case")) return cerrar(quitarMarco(d.g, ctx, nodo));
+  if (id.endsWith(".delete-this-case") || id.endsWith(".delete-this-event-case")) return cerrar(quitarMarco(d.g, ctx, nodo));
   if (id.endsWith(".add-case-for-every-value")) return cerrar(anadirMarcosParaCadaValor(d.g, ctx, nodo));
   if (id.endsWith(".case-insensitive-match")) return cerrar(alternarCaseInsensitive(d.g, nodo));
   // Los marcos de una Flat o una Stacked Sequence (structures/secuencia-menu-*.png).
@@ -1828,7 +1857,7 @@ const condicionDe = (g, id) => {
 
 const PANEL_ARRAY_KINDS = ["arr-control", "arr-indicator"];
 /** The panel objects whose terminal Change to Control and Change to Indicator flip: the arrays and the DAQ names (DT-076 §5). */
-const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator"];
+const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "variant-indicator"];
 const NUMERIC_ELEMENT_ROOT = "context.panel-array-element";
 const isArrayNode = (node) => node?.tipo === "arr-const" || PANEL_ARRAY_KINDS.includes(node?.tipo);
 
@@ -1971,6 +2000,7 @@ function nodeVariants(d, ctx) {
   if (n && ["arr-const", "arr-control", "arr-indicator"].includes(n.tipo)) return arrayVariants(n, r);
   // Remove Parameter on the only row of Scan From String does nothing: there is always one.
   if (n?.tipo === "scan-from-string" && (n.config?.inputs ?? 1) <= 1) return { desactivados: new Set([`${r}.remove-parameter`]) };
+  if (EV.isEventStructure(n) || EV.isEventDataNode(n)) return EVM.menuVariants(d);
   if (UN.isByName(n)) return unbundleVariants(d, ctx, n);
   if (n && BN.isBundleNode(n) && ctx) return BM.menuVariants(d, ctx, n);
   if (PN.isPropertyNode(n) && ctx) return PNM.nodeVariants(d, ctx);
@@ -1982,6 +2012,7 @@ function nodeVariants(d, ctx) {
   // LabVIEW greys Advanced on the terminals of a VISA resource name (reports/2026-10-26-visa-resource-name-look.md Q5; why is unverified).
   if (r === "context.visa-control-terminal" || r === "context.visa-indicator-terminal") return { desactivados: new Set([`${r}.advanced`]) };
   if (n && PATH_INDICATOR_ROOTS.has(r) && n.tipo === "path-indicator") return pathIndicatorVariants(r);
+  if (n && r === VM.PANEL_MENU) return VM.menuVariants(n);
   if (n && isDaqNamePanelMenu(r)) return daqNameMenuVariants(n, r);
   if (n && r === CLT.TERMINAL_MENU_ROOT && ctx) return CLT.menuVariants(d.g, ctx, n, d.menu.puerto);
   if (n?.tipo === "case-selector") {
@@ -2178,9 +2209,11 @@ function ownMarks(d, ctx) {
   if (CL.isCallLibraryNode(n)) for (const mark of r === CLT.TERMINAL_MENU_ROOT ? CLT.NAME_FORMAT_MARKS : CL.NAME_FORMAT_MARKS) m.add(mark);
   if (VSR.isOviServerReference(n)) for (const mark of VSR.menuMarks(n)) m.add(mark);
   if (FB.isFeedbackNode(n)) for (const mark of FM.menuMarks(n)) m.add(mark);
+  for (const mark of EVM.menuMarks(d)) m.add(mark);
   if (LV.isLocalVariable(n)) for (const mark of LVM.menuMarks(d)) m.add(mark);
   if (GV.isGlobalVariable(n)) for (const mark of GVM.menuMarks(d)) m.add(mark);
   for (const mark of SM.menuMarks(r, n)) m.add(mark);
+  for (const mark of VM.menuMarks(r, n)) m.add(mark);
   if (n.config?.mode) m.add(`${r}.change-mode.${n.config.mode}`);
   if (n.config?.mechanical) m.add(`${r}.mechanical-action.${n.config.mechanical}`);
   const abrev = (r.startsWith("context.numeric-") || isRingMenu(r)) && NUMERICOS[n.config?.type ?? (isRing(n) ? RING_REPRESENTATION : DBL)]?.abrev;
@@ -2298,8 +2331,8 @@ export function escape(d) {
 /** What Delete and Cut take away: the selected nodes (and the nodes that go with them) apart from the wires selected. */
 function selectionToDelete(d) {
   const nodo = (id) => d.g.nodos.find((n) => n.id === id);
-  // Los terminales «i», condición y cuenta no se borran; un shift register se va con su pareja.
-  const ids = d.seleccion.filter((id) => !esEtiqueta(id)).map(cableDe).filter((id) => !nodo(id)?.tipo.startsWith("loop-") && nodo(id)?.tipo !== "case-selector");
+  // Los terminales «i», condición y cuenta no se borran, ni el nodo con que un caso responde a su evento; un shift register se va con su pareja.
+  const ids = d.seleccion.filter((id) => !esEtiqueta(id)).map(cableDe).filter((id) => !nodo(id)?.tipo.startsWith("loop-") && nodo(id)?.tipo !== "case-selector" && nodo(id)?.tipo !== "event-timeout" && !EV.isEventFilterNode(nodo(id)));
   const pares = ids.map((id) => nodo(id)?.config?.par).filter(Boolean);
   const todos = [...new Set([...ids, ...pares])];
   return { wires: todos.filter((id) => d.g.cables.some((wire) => wire.id === id)), nodes: todos.filter((id) => nodo(id)) };

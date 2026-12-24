@@ -5,8 +5,8 @@
 // the other tests check the cases someone thought of; these check the ones nobody did.
 //
 // The seeds are fixed, so a run is repeatable: a failure names its seed, which SOLDER_PROPERTY_SEED runs alone.
-// SOLDER_PROPERTY_DIAGRAMS=2000 tries that many diagrams instead of the few of every run, and SOLDER_PROPERTY_FIRST_SEED says from
-// which seed, so that a long hunt can be shared out among processes.
+// SOLDER_PROPERTY_DIAGRAMS=2000 tries that many diagrams instead of the few of every run, from SOLDER_PROPERTY_FIRST_SEED on,
+// so a long hunt can be shared between processes.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

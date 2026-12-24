@@ -4,7 +4,7 @@
 
 import { panelObjectType } from "../model/graph.ts";
 import { PANEL_CONTROLS, RESOURCE_NAME_PANEL_OBJECTS } from "./node-kinds.ts";
-import { panelDataOf, taskPanelData } from "./panel-data.ts";
+import { panelDataOf, taskPanelData, variantPanelData } from "./panel-data.ts";
 import { mechanicalAction } from "./panel-io.ts";
 import { PATH, esCluster, inMemory } from "../model/types.ts";
 import { clusterLayout } from "./wasm-types.ts";
@@ -42,8 +42,14 @@ export interface PanelObjectEntry extends PanelData {
   slot?: number;
   resourceName?: true;
   path?: true;
+  /** Its type in the diagram, when it holds a variant (DT-147 §4). */
+  variantsOf?: DataType;
   task?: true;
   readByLocal?: true;
+  /** Its Value Change is handled by an Event Structure (DT-146): the table of who does. */
+  handlers?: number;
+  /** One of those events locks the panel, which a viewer expects as soon as its operator changes the control. */
+  locksPanel?: true;
   writtenByDiagram?: true;
 }
 
@@ -57,7 +63,7 @@ export interface PanelValueAccess {
 export interface PanelRegistry {
   panelRecords: Map<NodeId, PanelSlot>;
   panelRecordOf(id: NodeId, type: DataType | undefined, historyLength?: number | null): PanelSlot;
-  registerControl(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, options?: { writtenByDiagram?: boolean }): number;
+  registerControl(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, options?: { writtenByDiagram?: boolean; locksPanel?: boolean }): number;
   registerIndicator(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, historyLength?: number | null, options?: { readByLocal?: boolean }): PanelSlot;
   linkPanelObject(linkName: string | null | undefined, access: PanelValueAccess): number;
   panelValueTarget(linkName: string): PanelValueTarget | null;
@@ -92,7 +98,7 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     let entry = indicadores.find((indicator) => indicator.nodo === id);
     if (!entry) {
       const n = nodeOf(id);
-      entry = { nodo: id, name: n.name, tipo: type, record, ...(historyLength && { historyLength, slot }), ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...taskPanelData(logicalType) };
+      entry = { nodo: id, name: n.name, tipo: type, record, ...(historyLength && { historyLength, slot }), ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...variantPanelData(logicalType), ...taskPanelData(logicalType) };
       indicadores.push(entry);
     }
     if (readByLocal) entry.readByLocal = true;
@@ -102,15 +108,18 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
    * A control of the top-level OVI, listed once for the host to write what the editor sends into its record; returns the
    * record. `writtenByDiagram` marks a control a Local Variable writes (DT-111), whose record the host also reads back.
    */
-  function registerControl(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, { writtenByDiagram = false } = {}): number {
+  function registerControl(id: NodeId, type: DataType | undefined, logicalType: DataType | undefined, { writtenByDiagram = false, locksPanel = false } = {}): number {
     const { record } = panelRecordOf(id, type);
     let entry = controles.find((control) => control.nodo === id);
     if (!entry) {
       const n = nodeOf(id);
-      entry = { nodo: id, name: n.name, tipo: type, mecanica: mechanicalAction(cat, n), record, ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...taskPanelData(logicalType) };
+      entry = { nodo: id, name: n.name, tipo: type, mecanica: mechanicalAction(cat, n), record, ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...variantPanelData(logicalType), ...taskPanelData(logicalType) };
+      const handled = ovi.valueChangeOf(id);
+      if (handled) entry.handlers = handled.handlers;
       controles.push(entry);
     }
     if (writtenByDiagram) entry.writtenByDiagram = true;
+    if (locksPanel) entry.locksPanel = true;
     return record;
   }
   /**
@@ -135,7 +144,7 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     if (known) return known.address;
     module.panelState ||= module.bufer(PANEL_STATE_BYTES, 4);
     const address = module.bufer(PANEL_OBJECT_BYTES, 4);
-    module.datosFijos.push(panelObjectData(address, { record, latch: !!mechanicalAction(cat, node)?.startsWith("latch"), type }));
+    module.datosFijos.push(...panelObjectData(address, { record, latch: !!mechanicalAction(cat, node)?.startsWith("latch"), type, valueChange: ovi.valueChangeOf(node.id) }));
     module.panelObjects.push({ nodo: node.id, address, record, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 } });
     return address;
   }

@@ -9,6 +9,7 @@
 
 import * as Gr from "../../../core/model/graph.ts";
 import { nodeDisplayName } from "./debug-plan.mjs";
+import { eventStructureProblems } from "../../../core/model/event-structure.ts";
 import { localVariableProblems } from "../../../core/model/local-variable.ts";
 import { globalVariableProblems } from "../../../core/model/global-variable.ts";
 import { mechanicalAction } from "../../../core/compiler/panel-io.ts";
@@ -87,6 +88,10 @@ function localVariableRows(graph, catalog, oviName) {
   return problems.map(({ node, text, details, onPanel }, index) => ({ id: `local.${index}.${node}`, text, details, target: { node }, ...(onPanel && { group: PANEL_GROUP_TITLE }) }));
 }
 
+/** The rows of what an OVI's Event Structures break (DT-146), in our own words: LabVIEW lists an empty case as three errors. */
+const eventStructureRows = (graph) => eventStructureProblems(graph).map(({ node, text }, index) => ({ id: `event.${index}.${node}`, text, details: EVENT_STRUCTURE_DETAILS, target: { node } }));
+const EVENT_STRUCTURE_DETAILS = "Each case of an Event Structure needs an event of its own. Right-click its border and choose Edit Events Handled by This Case to see and change them.";
+
 /**
  * The rows of what an OVI's Global Variables break (DT-116 §8), with LabVIEW's words: unwired, a missing global, an item
  * not found. Like a local's, their nodes are not listed again from the compiler's errors.
@@ -110,7 +115,7 @@ export function collect({ graph, catalog, resolved, hierarchyErrors = [], compil
   const listedNodes = new Set();
 
   for (const problem of hierarchyErrors) rows.push(hierarchyRow(problem, rows.length));
-  for (const row of [...localVariableRows(graph, catalog, oviName), ...globalVariableRows(graph, catalog, untitledGlobalName)]) {
+  for (const row of [...eventStructureRows(graph), ...localVariableRows(graph, catalog, oviName), ...globalVariableRows(graph, catalog, untitledGlobalName)]) {
     listedNodes.add(row.target.node);
     rows.push(row);
   }

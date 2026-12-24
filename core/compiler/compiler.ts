@@ -40,7 +40,7 @@ import type { Catalog } from "../model/catalog-shapes.ts";
 import type { Graph, NodeId } from "../model/graph-shapes.ts";
 import type { FullClusterLayout } from "./panel-data.ts";
 import type { Clump, CompileError, ModuleState, Reserve, WasmFunction } from "./compiler-shapes.ts";
-import type { PanelInbox } from "./panel-inbox.ts";
+import type { InboxEvents, PanelInbox } from "./panel-inbox.ts";
 import type { PanelOutbox } from "./panel-outbox.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
 import type { PanelObjectState } from "./panel-state.ts";
@@ -76,6 +76,10 @@ export interface CompiledModule {
   frames: number[];
   firstCallFlags: number[];
   globalItems: ModuleState["globalItems"];
+  /** An Event Structure handles changes of a control: a host merges no two of them (DT-146 §1). */
+  handlesEvents: boolean;
+  /** The events of the mouse and the keyboard it handles, which a viewer sends as well as the controls' changes. */
+  operatorEvents: ModuleState["operatorEvents"];
 }
 
 /** The OVI compiled into one module, or why it cannot be. */
@@ -139,6 +143,7 @@ function newModule(): ModuleState {
     // where each call to it writes the chain index of its caller; the top-level OVI has no cell.
     callChain: [],
     firstCallFlags: [], // DT-109: the flags of the Feedback Nodes that initialize on the first call, cleared every Run
+    eventStructureCount: 0, eventCells: null, eventsLockPanel: false, operatorEvents: [], // DT-146
     globalItems: [], // DT-116: each item of a global the module uses, with the cell where the runtime writes its slot
   };
   const bufer = dataSpaceReserver(state);
@@ -184,10 +189,10 @@ function functionTypeTable(): { types: FunctionType[]; typeIndex(params: ValueTy
  * by the module (DT-126 §6, DT-127), reserved with `reserve(bytes, alignment)`: `{ outbox, inbox }` for the host and
  * their exported functions.
  */
-function panelInOutboxes(indicadores: PanelObjectEntry[], controles: PanelObjectEntry[], panel: { state: number; objects: PanelObjectState[] }, reserve: Reserve) {
-  const outbox = reservePanelOutbox(indicadores, controles, reserve);
+function panelInOutboxes(indicadores: PanelObjectEntry[], controles: PanelObjectEntry[], panel: { state: number; objects: PanelObjectState[] }, events: InboxEvents, reserve: Reserve) {
+  const outbox = reservePanelOutbox(indicadores, controles, reserve, events.lockPanel);
   const inbox = reservePanelInbox(reserve);
-  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, panel, outbox), panelInboxFunction(controles, inbox), panelStartFunction(indicadores, inbox)] };
+  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, panel, outbox), panelInboxFunction(controles, inbox, events), panelStartFunction(indicadores, inbox)] };
 }
 
 /** The static zone, from `start` behind the data space: each constant's block and the cell that points to it; and its end. */
@@ -213,8 +218,9 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
   // data space, so it is reserved before the static zone is placed behind it.
   const bodies: WasmFunction[] = [...directFunctions, ...clumps, ...planes.flat()].map((k) => ({ params: [], results: [], locales: k.locales, cuerpo: k.cuerpo }));
   const allFunctions: WasmFunction[] = [...RUNTIME_FUNCTIONS, ...bodies];
-  // The runtime library's functions the OVI calls go after its own (DT-121).
-  const library = joinLibraryCalls(bodies, { firstIndex: HOST_IMPORTS.length + allFunctions.length, globals: globales, typeIndex: tipo });
+  const panelBoxes = panelInOutboxes(indicadores, controles, { state: module.panelState, objects: module.panelObjects }, { cells: module.eventCells, lockPanel: module.eventsLockPanel, operatorEvents: module.operatorEvents }, module.bufer);
+  // The runtime library's functions the OVI calls go after its own (DT-121); the panel's inbox raises events through it.
+  const library = joinLibraryCalls([...bodies, ...panelBoxes.functions], { firstIndex: HOST_IMPORTS.length + allFunctions.length, globals: globales, typeIndex: tipo });
   const { functions: stackless, frames } = makeStackless(allFunctions, {
     importCount: HOST_IMPORTS.length,
     parkPrimitives: PARK_PRIMITIVES,
@@ -235,7 +241,6 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
   });
   const schedulerClumps = groups.flatMap((members, group) => members.map((k) => ({ group, deps: [...k.deps].map((index) => schedulerGroups[group].first + index) })));
   const callChain = callChainData(module.callChain, (bytes) => module.bufer(bytes, 4));
-  const panelBoxes = panelInOutboxes(indicadores, controles, { state: module.panelState, objects: module.panelObjects }, module.bufer);
   const controlReferences = controlReferenceData(module.panelState, module.controlReferences, module.bufer);
   const schedulerTables = schedulerData({ clumps: schedulerClumps, groups: schedulerGroups, lockCount: module.lockCount, callChainTable: callChain.address, panelState: module.panelState, reserve: (bytes) => module.bufer(bytes, 8) });
   const { data: constantData, end: staticEnd } = placeConstants(constantes, CELDAS + ((module.space + 7) & ~7));
@@ -267,5 +272,5 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
     ],
   };
   const plan = (lista: Clump[]): PlannedClump[] => lista.map((k) => ({ deps: [...k.deps], largo: k.largo }));
-  return { bytes: codificar(modulo), memoryPages: pagesFor(heapStart), modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, panelState: module.panelState, panelObjects: module.panelObjects, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames, firstCallFlags: module.firstCallFlags, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
+  return { bytes: codificar(modulo), memoryPages: pagesFor(heapStart), modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, panelState: module.panelState, panelObjects: module.panelObjects, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames, firstCallFlags: module.firstCallFlags, handlesEvents: module.eventCells !== null, operatorEvents: module.operatorEvents, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
 }

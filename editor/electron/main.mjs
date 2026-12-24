@@ -15,7 +15,7 @@ import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../core/model/polym
 import { CONTROL_FILE_EXTENSION, isControlPath, kindOfText } from "../../core/model/type-definition.ts";
 import { isGlobalText } from "../../core/model/global-variable.ts";
 import { OVI_EXTENSIONS, isOVIFile, isUntitledKey, pathKey, polymorphicSavePathFor, polymorphicSaveProposal, readHierarchyTexts, rebaseText, relinkUntitledFileText, saveAsProposal, savePathFor, untitledKey, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
-import { closeAllDialogText, closeAllOrder, closeDialogText } from "./close-flow.mjs";
+import { closeAllDialogText, closeAllOrder, closeDialogText, waitsForRun } from "./close-flow.mjs";
 import { ABORT_BUTTONS, abortRunningDialogText, confirmExit, exitDialogText } from "./exit-flow.mjs";
 import { SAVE_ANSWERS, askAboutEach, saveQuestionBox, saveQuestionReply } from "./save-questions.mjs";
 import { moveOVIFile, rebaserFor } from "./ovi-file-rename.mjs";
@@ -995,8 +995,16 @@ async function askToDefer(open, owner) {
   return (await writeOVI(open, owner, open.entry.current, false)) !== null;
 }
 
-/** Closes an OVI and its windows, after asking about unsaved changes unless `force`. Returns whether it closed. */
-async function closeOVI(open, { force = false } = {}) {
+/**
+ * Closes an OVI and its windows, after asking its Run, if it handles that (`isAllowed`: it has answered already), and then
+ * about unsaved changes, unless `force`. Returns whether it closed.
+ */
+async function closeOVI(open, { force = false, isAllowed = false } = {}) {
+  const page = primaryWindow(open).webContents;
+  if (!force && waitsForRun({ isRunning: runHolds.isRunning(open.entry.id), asks: open.asksBeforeClosing, isAllowed, isPageAlive: !page.isCrashed() })) {
+    page.send("ovi:close-asked");
+    return false;
+  }
   const owner = dialogOwner(primaryWindow(open));
   if (!force && !(await canDiscard(open, owner))) return false;
   // What it called and nothing else calls, closed with Defer Decision, is about to leave memory now (measured).
@@ -1411,6 +1419,9 @@ function handleRequests() {
     if (open.windows["block-diagram"]?.webContents.id === event.sender.id) return open.windows["block-diagram"].hide();
     closeOVI(open);
   });
+  // An OVI that runs may answer for its window (DT-146): its page says that it has to be asked, and later that it may close.
+  ipcMain.on("ovi:asks-before-closing", (event, asks) => (openOf(event).asksBeforeClosing = asks === true));
+  ipcMain.on("ovi:may-close", (event) => closeOVI(openOf(event), { isAllowed: true }));
   // File ▸ New...: the New dialog; its OK opens what was chosen and Cancel only closes it.
   // The New dialog remembers the project it was opened from, which Add to project adds to (measured: new-custom-control.md Q2).
   ipcMain.on("ovi:new-dialog", (event) => {

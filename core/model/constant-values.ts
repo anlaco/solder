@@ -1,9 +1,9 @@
 // The values that constants and controls store in Solder's files: what a scalar value may be, checked when the file
-// is read (issue #22), and the numbers JSON cannot hold, written as the texts LabVIEW shows (DT-108). Only scalars and
-// arrays of them are handled here; paths, clusters and the rest keep their own readers, and a cluster's elements are
+// is read (issue #22), and the numbers JSON cannot hold, written as the texts LabVIEW shows (DT-108). Only scalars, arrays
+// of them and variants (DT-147), whose values say their own type, are handled here; paths, clusters and the rest keep their own readers, and a cluster's elements are
 // read one by one as objects of their own.
 
-import { esArray, esCluster, esNumerico, representacion, withoutOneDimension } from "./types.ts";
+import { VARIANT, esArray, esCluster, esNumerico, representacion, withoutOneDimension } from "./types.ts";
 import { isIntegerText, isWideInteger, toWideInteger } from "./wide-integers.ts";
 import type { ClusterType, DataType } from "./types.ts";
 import type { WideInteger } from "./wide-integers.ts";
@@ -27,6 +27,7 @@ const TEXT = "text";
 const BOOLEAN = "true or false";
 const NUMBER = `a number (or "${INFINITY_TEXT}", "${MINUS_INFINITY_TEXT}", "${NAN_TEXT}")`;
 const WIDE_INTEGER = "an integer";
+const VARIANT_WORDS = "a variant: a type, its value and its attributes";
 
 /**
  * The kind of value `type` needs and whether `value` is one, or null for a type not checked here. A number may also
@@ -39,12 +40,36 @@ interface ExpectedKind {
 
 function expectedKind(type: DataType | undefined): ExpectedKind | null {
   if (type === "string") return { words: TEXT, accepts: (value: unknown) => typeof value === "string" };
+  if (type === VARIANT) return { words: VARIANT_WORDS, accepts: isVariantValue };
   if (type === "boolean") return { words: BOOLEAN, accepts: (value: unknown) => typeof value === "boolean" };
   // A 64-bit integer is read as a BigInt when a double cannot hold it (file-json.ts, DT-122); a file written on
   // 2026-12-03 before that holds its decimal text.
   if (isWideInteger(representacion(type))) return { words: WIDE_INTEGER, accepts: (value: unknown) => typeof value === "number" || typeof value === "bigint" || isIntegerText(value) };
   if (esNumerico(type)) return { words: NUMBER, accepts: (value: unknown) => value === null || typeof value === "number" || typeof value === "bigint" || NUMBER_OF_TEXT.has(value as string) };
   return null;
+}
+
+/** A variant as a panel holds it (DT-147 §4, core/runtime/variant-value.mjs): what the file stores for one. */
+interface VariantValue {
+  type?: DataType;
+  label?: string;
+  value?: unknown;
+  attributes: { name: string; variant: VariantValue }[];
+}
+
+/** Whether `value` has a variant's shape, its attributes too, and data of the type it says. */
+function isVariantValue(value: unknown): value is VariantValue {
+  if (!value || typeof value !== "object") return false;
+  const { type, value: data, attributes } = value as Partial<VariantValue>;
+  if (!Array.isArray(attributes) || (type === undefined) !== (data === undefined)) return false;
+  const kind = expectedKind(type);
+  return (!kind || kind.accepts(data)) && attributes.every((attribute) => typeof attribute?.name === "string" && isVariantValue(attribute.variant));
+}
+
+/** `variant` with its data, and that of its attributes, changed by `convert`, which is told their type. */
+function withVariantData(variant: VariantValue, convert: (value: unknown, type: DataType | undefined) => unknown): VariantValue {
+  const attributes = variant.attributes.map(({ name, variant: held }) => ({ name, variant: withVariantData(held, convert) }));
+  return { ...variant, ...(variant.type !== undefined && { value: convert(variant.value, variant.type) }), attributes };
 }
 
 /**
@@ -67,6 +92,7 @@ export function valueFromFile(value: unknown, type: DataType | undefined): unkno
   if (isWideInteger(representacion(type))) return value === undefined || value === null ? value : toWideInteger(value as Value, representacion(type) as WideInteger);
   // A float written with an integer's many digits is read as a BigInt (file-json.ts): a DBL takes its nearest double.
   if (esNumerico(type)) return NUMBER_OF_TEXT.has(value as string) ? NUMBER_OF_TEXT.get(value as string) : typeof value === "bigint" ? Number(value) : value;
+  if (type === VARIANT && isVariantValue(value)) return withVariantData(value, valueFromFile);
   if (esArray(type) && Array.isArray(value)) return value.map((element: unknown) => valueFromFile(element, withoutOneDimension(type)));
   if (esCluster(type) && value && typeof value === "object") return clusterFromFile(value as unknown[] | Record<string, unknown>, type);
   return value;
@@ -79,6 +105,7 @@ export function valueFromFile(value: unknown, type: DataType | undefined): unkno
 export function valueToFile(value: unknown, type: DataType | undefined): unknown {
   if (value === undefined || value === null) return value;
   if (isWideInteger(representacion(type))) return toWideInteger(value as Value, representacion(type) as WideInteger);
+  if (type === VARIANT && isVariantValue(value)) return withVariantData(value, valueToFile);
   if (esArray(type) && Array.isArray(value)) return value.map((element: unknown) => valueToFile(element, withoutOneDimension(type)));
   return value;
 }
