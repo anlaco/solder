@@ -9061,7 +9061,8 @@ In ms, one thread, on a copy of Solder's heap with atomic counts, V8:
 1. **Before anything else, what the bench could not say:** the prototype in shared memory with several threads that make, branch and drop variants at once, on V8
    and on wasmtime. *Stops if* two threads working on variants of their own take longer than one doing the work of both: the heap's single lock would
    have to change first, in a decision of its own. ***Done on 2026-12-23, and it stopped: see "Step 1" below.***
-2. The tree and its counts in the runtime library, with the common examination as tests.
+2. The tree and its counts in the runtime library, with the common examination as tests. ***Done on 2026-12-24:** `attribute_tree.rs`, `variant_value.rs`,
+   `variant_codec.rs`, `counted.rs` and `core/compiler/counts.ts`. Nothing uses them yet: the nodes still work on the flat block until steps 3 and 4.*
 3. Ownership in the compiler (4 and 5), with **a count of the bodies alive** read by the tests: random diagrams with variants
    (`random-diagrams.mjs`) must end with as many as their cells hold.
 4. The functions already built move to it; their tests do not change. The same diagrams as LabVIEW's are timed again.

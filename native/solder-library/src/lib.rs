@@ -30,9 +30,13 @@ pub mod queue_exports;
 pub mod scan;
 pub mod spreadsheet;
 pub mod text;
+pub mod attribute_tree;
+pub mod counted;
 pub mod variant_block;
+pub mod variant_codec;
 pub mod variant_convert;
 pub mod variant_type;
+pub mod variant_value;
 #[cfg(target_arch = "wasm32")]
 pub mod variant_exports;
 

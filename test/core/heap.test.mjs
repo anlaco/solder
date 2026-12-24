@@ -169,6 +169,26 @@ test("an array whose bytes do not fit in 32 bits is not given a small block", ()
   assert.equal(new DataView(memory.buffer).getInt32(CELL, true), 0, "the cell is as it was");
 });
 
+/** Keeps and lets go of one block again and again, then lets go of the one it was given: how many times it was the last. */
+function keepAndLetGo(heap, memory, thread, { address, times }) {
+  let last = 0;
+  for (let turn = 0; turn < times; turn++) {
+    heap.retain(address);
+    last += heap.release(address);
+  }
+  return last + heap.release(address);
+}
+
+test("of the threads that share a counted block, exactly one is the last to let it go", async () => {
+  const [THREADS, TIMES, ADDRESS] = [4, 200_000, 1024];
+  const memory = emptyHeap();
+  const heap = prepareHeap(memory, THREADS);
+  new DataView(memory.buffer).setInt32(ADDRESS, THREADS, true);
+  const last = await onThreads(memory, Array(THREADS).fill(keepAndLetGo), { address: ADDRESS, times: TIMES });
+  assert.equal(last.reduce((sum, times) => sum + times, 0), 1);
+  assert.equal(heap.count_of(ADDRESS), 0);
+});
+
 /** `loops` loops at once that turn `turns` numbers into text and give the sum of its lengths. */
 function textLoops(loops, turns) {
   const ovi = buildOVI(CAT, (b) => {

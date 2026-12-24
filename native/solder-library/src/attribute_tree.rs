@@ -1,0 +1,299 @@
+//! The attributes of a variant (DT-147, amendment of 2026-12-23 §2): a B+ tree in the order of the bytes of their names. No node
+//! is changed while anybody else keeps it: a change copies the nodes from the root to one leaf and shares all the others with
+//! the tree it came from.
+
+use alloc::boxed::Box;
+use alloc::vec::Vec;
+
+use crate::counted::Counted;
+use crate::variant_value::Variant;
+
+/// The most slots of a node: of 12 bytes each on wasm32, a full node fits a block of 512 bytes with room to spare.
+pub const MOST_SLOTS: usize = 32;
+/// A node left with fewer than these is joined with its neighbour.
+const FEWEST_SLOTS: usize = MOST_SLOTS / 4;
+/// A tree built at once has its nodes this full, so that the next attributes do not split every one.
+const SLOTS_WHEN_BUILT: usize = MOST_SLOTS * 3 / 4;
+
+/// One attribute, never changed once made.
+pub struct Attribute {
+    pub name: Box<[u8]>,
+    pub value: Variant,
+}
+
+/// In a leaf, an attribute; in a branch, the first attribute under `child`.
+#[derive(Clone)]
+pub struct Slot {
+    /// The first 4 bytes of the name, the first the highest: most comparisons end here, with no pointer followed.
+    prefix: u32,
+    pub attribute: Counted<Attribute>,
+    child: Option<Counted<Node>>,
+}
+
+pub struct Node {
+    slots: Vec<Slot>,
+}
+
+impl Clone for Node {
+    /// With room for one more: a copy is made to be changed.
+    fn clone(&self) -> Self {
+        let mut slots = Vec::with_capacity(self.slots.len() + 1);
+        slots.extend_from_slice(&self.slots);
+        Node { slots }
+    }
+}
+
+fn prefix_of(name: &[u8]) -> u32 {
+    let mut bytes = [0; 4];
+    let length = name.len().min(4);
+    bytes[..length].copy_from_slice(&name[..length]);
+    u32::from_be_bytes(bytes)
+}
+
+impl Slot {
+    pub fn of(name: &[u8], value: Variant) -> Self {
+        Slot { prefix: prefix_of(name), attribute: Counted::new(Attribute { name: name.into(), value }), child: None }
+    }
+
+    fn over(node: Counted<Node>) -> Self {
+        let first = &node.slots[0];
+        Slot { prefix: first.prefix, attribute: first.attribute.clone(), child: Some(node) }
+    }
+
+    /// The first attribute of the child again, so that a value it had and was replaced is not kept alive from here.
+    fn follow_child(&mut self) {
+        let Some(child) = &self.child else { return };
+        let first = &child.slots[0];
+        if !self.attribute.is(&first.attribute) {
+            (self.prefix, self.attribute) = (first.prefix, first.attribute.clone());
+        }
+    }
+}
+
+impl Node {
+    fn is_leaf(&self) -> bool {
+        self.slots[0].child.is_none()
+    }
+
+    /// Where the attribute `name` is, or where it would go.
+    fn place_of(&self, prefix: u32, name: &[u8]) -> Result<usize, usize> {
+        self.slots.binary_search_by(|slot| slot.prefix.cmp(&prefix).then_with(|| (*slot.attribute.name).cmp(name)))
+    }
+
+    /// The place of the child where `name` is or would go.
+    fn place_below(&self, prefix: u32, name: &[u8]) -> usize {
+        self.place_of(prefix, name).unwrap_or_else(|place| place.saturating_sub(1))
+    }
+
+    /// Its right half, taken off, when it has a slot too many.
+    fn split_if_too_full(&mut self) -> Option<Counted<Node>> {
+        (self.slots.len() > MOST_SLOTS).then(|| {
+            let right = self.slots.split_off(self.slots.len() / 2);
+            self.slots.shrink_to_fit();
+            Counted::new(Node { slots: right })
+        })
+    }
+
+    /// Puts `new` under this node; whether it replaced one, and the right half when the node was split.
+    fn put(&mut self, new: Slot) -> (bool, Option<Counted<Node>>) {
+        let name = &new.attribute.name;
+        if self.is_leaf() {
+            return match self.place_of(new.prefix, name) {
+                Ok(place) => {
+                    self.slots[place] = new;
+                    (true, None)
+                }
+                Err(place) => {
+                    self.slots.insert(place, new);
+                    (false, self.split_if_too_full())
+                }
+            };
+        }
+        let place = self.place_below(new.prefix, name);
+        let Some(child) = &mut self.slots[place].child else { return (false, None) };
+        let (is_replaced, right) = child.to_change().put(new);
+        self.slots[place].follow_child();
+        if let Some(right) = right {
+            self.slots.insert(place + 1, Slot::over(right));
+        }
+        (is_replaced, self.split_if_too_full())
+    }
+
+    /// Takes the attribute `name`, which is there, from under this node.
+    fn take(&mut self, prefix: u32, name: &[u8]) {
+        if self.is_leaf() {
+            if let Ok(place) = self.place_of(prefix, name) {
+                self.slots.remove(place);
+            }
+            return;
+        }
+        let place = self.place_below(prefix, name);
+        let Some(child) = &mut self.slots[place].child else { return };
+        let child = child.to_change();
+        child.take(prefix, name);
+        match child.slots.len() {
+            0 => drop(self.slots.remove(place)),
+            left if left < FEWEST_SLOTS && self.slots.len() > 1 => self.join_with_neighbour(place),
+            _ => self.slots[place].follow_child(),
+        }
+    }
+
+    /// Joins the child at `place` with the one before it, or the first with the second; split again when they are too many.
+    fn join_with_neighbour(&mut self, place: usize) {
+        let left = place.saturating_sub(1);
+        let right = self.slots.remove(left + 1);
+        let (Some(into), Some(from)) = (&mut self.slots[left].child, &right.child) else { return };
+        let into = into.to_change();
+        into.slots.extend_from_slice(&from.slots);
+        let split = into.split_if_too_full();
+        self.slots[left].follow_child();
+        if let Some(split) = split {
+            self.slots.insert(left + 1, Slot::over(split));
+        }
+    }
+}
+
+/// The attributes, none or more.
+#[derive(Clone, Default)]
+pub struct Attributes {
+    count: u32,
+    root: Option<Counted<Node>>,
+}
+
+impl Attributes {
+    /// The attributes of `slots`, which come in the order of their names.
+    pub fn of_ordered(mut slots: Vec<Slot>) -> Self {
+        let count = slots.len() as u32;
+        while slots.len() > MOST_SLOTS {
+            let nodes = slots.len().div_ceil(SLOTS_WHEN_BUILT);
+            let mut left = slots.len();
+            let mut feed = slots.into_iter();
+            slots = (0..nodes)
+                .map(|made| {
+                    let size = left.div_ceil(nodes - made);
+                    left -= size;
+                    Slot::over(Counted::new(Node { slots: feed.by_ref().take(size).collect() }))
+                })
+                .collect();
+        }
+        Attributes { count, root: (count > 0).then(|| Counted::new(Node { slots })) }
+    }
+
+    pub fn len(&self) -> usize {
+        self.count as usize
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.count == 0
+    }
+
+    pub fn get(&self, name: &[u8]) -> Option<&Variant> {
+        let prefix = prefix_of(name);
+        let mut node: &Node = self.root.as_ref()?;
+        while !node.is_leaf() {
+            node = node.slots[node.place_below(prefix, name)].child.as_ref()?;
+        }
+        node.place_of(prefix, name).ok().map(|place| &node.slots[place].attribute.value)
+    }
+
+    /// Gives the attribute `name` the variant `value`; whether it replaced one.
+    pub fn set(&mut self, name: &[u8], value: Variant) -> bool {
+        let new = Slot::of(name, value);
+        let Some(root) = &mut self.root else {
+            *self = Attributes::of_ordered(Vec::from([new]));
+            return false;
+        };
+        let (is_replaced, right) = root.to_change().put(new);
+        if let Some(right) = right {
+            let left = root.clone();
+            *root = Counted::new(Node { slots: Vec::from([Slot::over(left), Slot::over(right)]) });
+        }
+        self.count += u32::from(!is_replaced);
+        is_replaced
+    }
+
+    /// Takes the attribute `name` away; whether there was one.
+    pub fn delete(&mut self, name: &[u8]) -> bool {
+        // Looked for first: nothing is copied for one that is not there.
+        if self.get(name).is_none() {
+            return false;
+        }
+        if self.count == 1 {
+            *self = Attributes::default();
+            return true;
+        }
+        self.count -= 1;
+        let Some(root) = &mut self.root else { return false };
+        root.to_change().take(prefix_of(name), name);
+        while let [Slot { child: Some(only), .. }] = &root.slots[..] {
+            let only = only.clone();
+            *root = only;
+        }
+        true
+    }
+
+    pub fn walk(&self) -> Walk<'_> {
+        Walk { open: self.root.iter().map(|node| (&**node, 0)).collect() }
+    }
+
+    /// Are the two the same tree, not only equal ones?
+    pub fn is(&self, other: &Self) -> bool {
+        match (&self.root, &other.root) {
+            (Some(one), Some(two)) => one.is(two),
+            (one, two) => one.is_none() && two.is_none(),
+        }
+    }
+}
+
+/// The attributes in the order of their names. It keeps its own list of open nodes and does not call itself.
+pub struct Walk<'a> {
+    open: Vec<(&'a Node, usize)>,
+}
+
+impl<'a> Iterator for Walk<'a> {
+    type Item = &'a Counted<Attribute>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            let (node, place) = self.open.last_mut()?;
+            let Some(slot) = node.slots.get(*place) else {
+                self.open.pop();
+                continue;
+            };
+            *place += 1;
+            match &slot.child {
+                Some(child) => self.open.push((child, 0)),
+                None => return Some(&slot.attribute),
+            }
+        }
+    }
+}
+
+impl Walk<'_> {
+    /// Steps over the nodes that both walks share and neither has begun.
+    pub fn skip_shared(&mut self, other: &mut Self) {
+        while let (Some(&(one, 0)), Some(&(two, 0))) = (self.open.last(), other.open.last()) {
+            if !core::ptr::eq(one, two) {
+                return;
+            }
+            self.open.pop();
+            other.open.pop();
+        }
+    }
+}
+
+impl Drop for Attributes {
+    /// Lets the tree go without calling itself for the variants inside variants, however deep they go: each node and each
+    /// attribute that this was the last to keep gives what it kept to a list.
+    fn drop(&mut self) {
+        let Some(root) = self.root.take().and_then(Counted::into_last) else { return };
+        let mut waiting = Vec::from([root]);
+        while let Some(node) = waiting.pop() {
+            for slot in node.slots {
+                waiting.extend(slot.child.and_then(Counted::into_last));
+                let Some(attribute) = slot.attribute.into_last() else { continue };
+                waiting.extend(attribute.value.into_last_attributes().and_then(|mut inner| inner.root.take()).and_then(Counted::into_last));
+            }
+        }
+    }
+}

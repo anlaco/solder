@@ -17,6 +17,7 @@
 // The functions here are emitted in every module, before the OVI's.
 
 import { textToBytes } from "../model/string-bytes.ts";
+import { COUNT_FUNCTIONS } from "./counts.ts";
 import { HEAP_END, HEAP_LOCK, heapFunctions } from "./heap.ts";
 import { LIBRARY_BASE } from "./library-join.ts";
 import { LIBRARY_END } from "./library/runtime-library.ts";
@@ -235,7 +236,7 @@ export function funcionesMemoria(llamar: (name: string) => number, threadTable: 
       get(5), k(8), ins("i32.add"),
     ],
   };
-  return [...heapFunctions({ call: (name) => ins("call", llamar(name)), threadTable }), redimensionar, longitud, datos, copiar, datos8, nuevoArray, lock, unlock, readLock, readUnlock, writeLock, writeUnlock];
+  return [...heapFunctions({ call: (name) => ins("call", llamar(name)), threadTable }), redimensionar, longitud, datos, copiar, datos8, nuevoArray, lock, unlock, readLock, readUnlock, writeLock, writeUnlock, ...COUNT_FUNCTIONS];
 }
 
 /** The names of the memory functions, in the order they go in the module. */
