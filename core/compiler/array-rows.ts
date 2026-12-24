@@ -2,7 +2,7 @@
 // coming in, and the rows gathered going out packed into a 2D array. compile-ovi.ts calls them for its tunnels.
 
 import { ins } from "./instructions.ts";
-import { NULL_HANDLE, arrayElement, copyRow, reserveArray } from "./memory-ops.ts";
+import { NULL_HANDLE, arrayElement, copyRow, isHandle, reserveArray } from "./memory-ops.ts";
 import { callMemory } from "./runtime-functions.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
 import type { Temporal } from "./compiler-shapes.ts";
@@ -50,7 +50,7 @@ export function gatherRowsInto2dArray(t: ArrayType, rowsCell: number, cell: numb
   const element = arrayElement(t.array);
   const g = (local: number) => ins("local.get", local);
   const [rows, columns, rowCells, row, rowHandle, length, target, source] = Array.from({ length: 8 }, () => temporal("i32"));
-  const defaultSource = element.ref && t.array === "string" ? NULL_HANDLE : null;
+  const defaultSource = isHandle(t.array) ? NULL_HANDLE : null;
   if (element.ref && defaultSource === null) throw new Error("A loop that gathers rows of clusters into a 2D array: not yet (DT-044).");
   const eachRow = (body: Instruction[]) => [
     ins("i32.const", 0), ins("local.set", row), ins("block"), ins("loop"), g(row), g(rows), ins("i32.ge_s"), ins("br_if", 1),

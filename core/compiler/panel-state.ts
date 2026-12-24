@@ -13,7 +13,7 @@ import { appendFlatInto } from "./flat-values.ts";
 import { PANEL_OBJECT, PANEL_PROPERTIES, PANEL_STATE, REPORTED_PROPERTIES } from "./panel-layout.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
 import { callMemory } from "./runtime-functions.ts";
-import { esArray, esCluster } from "../model/types.ts";
+import { isByReference } from "./value-layout.ts";
 import { wasmTypeOf } from "./wasm-types.ts";
 import type { NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
@@ -41,7 +41,7 @@ export interface PanelObjectState {
 /** How a record holds a Value of `type`: a cluster's or an array's is not reached by a Property Node yet. */
 function valueStorageOf(type: DataType | undefined): number {
   if (type === "string") return VALUE_STORAGE.string;
-  if (type === undefined || esCluster(type) || esArray(type)) return VALUE_STORAGE.other;
+  if (type === undefined || isByReference(type)) return VALUE_STORAGE.other;
   return VALUE_STORAGE[wasmTypeOf(type) ?? "other"];
 }
 

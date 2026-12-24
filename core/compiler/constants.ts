@@ -4,7 +4,7 @@
 // every cluster. compile-ovi.ts reserves it once it knows the largest cluster of the OVI, and says where it is with
 // `setZeroClusterAddress`; until then it is address 0.
 
-import { ERROR, esArray, esCluster } from "../model/types.ts";
+import { VARIANT, ERROR, esArray, esCluster } from "../model/types.ts";
 import { wideIntegerBits } from "../model/wide-integers.ts";
 import { ins, opcode } from "./instructions.ts";
 import { isByReference } from "./memory-ops.ts";
@@ -59,6 +59,8 @@ export function readClusterFields(node: NodeEmission, fields: LaidOutField[]): I
 export function scalarBytes(type: DataType, value: Value | undefined): Uint8Array {
   const wasmType = wasmTypeOf(type);
   const bytes = new Uint8Array(wasmType === "f64" || wasmType === "i64" ? 8 : 4);
+  // A variant in a constant holds nothing: its cell is 0.
+  if (type === VARIANT) return bytes;
   const view = new DataView(bytes.buffer);
   if (wasmType === "f64") view.setFloat64(0, Number(value ?? 0), true);
   else if (wasmType === "f32") view.setFloat32(0, Number(value ?? 0), true);

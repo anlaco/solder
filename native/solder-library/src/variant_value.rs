@@ -48,7 +48,9 @@ struct Body {
     attributes: Attributes,
 }
 
-/// A variant; with no body, one that holds nothing and has no attributes.
+/// A variant; with no body, one that holds nothing and has no attributes. It lies in a cell of the Run's memory as it is: the
+/// address of its body, or 0.
+#[repr(transparent)]
 #[derive(Clone, Default)]
 pub struct Variant {
     body: Option<Counted<Body>>,
@@ -64,6 +66,15 @@ impl Variant {
             return Variant::default();
         }
         Variant { body: Some(Counted::new(Body { data: Data::new(type_bytes, flat), attributes })) }
+    }
+
+    /// What it holds, with no attributes: the same variant when it has none.
+    pub fn without_attributes(&self) -> Self {
+        match &self.body {
+            Some(body) if !body.attributes.is_empty() && !self.type_bytes().is_empty() => Variant { body: Some(Counted::new(Body { data: body.data.clone(), attributes: Attributes::default() })) },
+            Some(body) if !body.attributes.is_empty() => Variant::default(),
+            _ => self.clone(),
+        }
     }
 
     /// The bytes of its type, none when it holds nothing.
@@ -100,9 +111,9 @@ impl Variant {
 
     /// Takes every attribute away; whether the variant held anything, which is what LabVIEW answers, not whether it had any.
     pub fn delete_attributes(&mut self) -> bool {
-        let Some(body) = &mut self.body else { return false };
+        let Some(body) = &self.body else { return false };
         if !body.attributes.is_empty() {
-            *self = Variant::new(self.type_bytes(), self.data());
+            *self = self.without_attributes();
         }
         true
     }

@@ -17,6 +17,8 @@ mod module {
         pub fn redimensionar(cell: u32, bytes: u32) -> u32;
         /// Makes the block of `cell` an array of `count` elements of `size` bytes and gives where they start.
         pub fn nuevo_array(cell: u32, count: u32, size: u32, by_reference: u32) -> u32;
+        /// Ends the Run saying that it is out of memory (DT-148 §8).
+        pub fn memory_full() -> !;
     }
 }
 
@@ -92,6 +94,24 @@ pub unsafe fn write_block(cell: u32, bytes: &[u8]) {
         *(block as *mut u32) = bytes.len() as u32;
         core::ptr::copy_nonoverlapping(bytes.as_ptr(), (block + STRING_HEADER_BYTES) as *mut u8, bytes.len());
     }
+}
+
+/// Puts `bytes` after the first `written` of the string block of `cell`, which grows for them; its count is left to the caller, who
+/// may still write more.
+///
+/// # Safety
+/// `cell` is a cell of the Run's memory whose block, if any, holds those first bytes.
+#[cfg(target_arch = "wasm32")]
+pub unsafe fn extend_block(cell: u32, written: u32, bytes: &[u8]) {
+    let start = STRING_HEADER_BYTES + written as usize;
+    let block = unsafe { module::redimensionar(cell, (start + bytes.len()) as u32) } as usize;
+    unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), (block + start) as *mut u8, bytes.len()) };
+}
+
+/// Ends the Run: what it asks for fits in no memory.
+#[cfg(target_arch = "wasm32")]
+pub fn memory_full() -> ! {
+    unsafe { module::memory_full() }
 }
 
 /// Writes `strings` as a 1D array of strings into `cell`, each its own block.

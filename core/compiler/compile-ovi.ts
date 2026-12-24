@@ -9,7 +9,7 @@ import { LARGOS } from "./node-kinds.ts";
 import { ARRAY_HEADER_BYTES, arrayElement, elementByValue, SECOND_SIZE_OFFSET } from "./memory-ops.ts";
 import { scalarBytes, setZeroClusterAddress } from "./constants.ts";
 import { subOVIInstance } from "./subovi-calls.ts";
-import { dimensionsOf, esCluster, flattenArrayValue, inMemory } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esCluster, flattenArrayValue, inMemory } from "../model/types.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { wideIntegerBits } from "../model/wide-integers.ts";
 import { clusterLayout } from "./wasm-types.ts";
@@ -56,8 +56,10 @@ const graphToCompile = (withDecorations: Graph, cat: Catalog): Graph => withFeed
  * (DT-122), never through a Number.
  */
 function scalarElementBytes(type: DataType, size: number, value: Value): Uint8Array {
-  const scalar = elementByValue(type);
   const bytes = new Uint8Array(size);
+  // A variant in a constant holds nothing: its cell is 0.
+  if (type === VARIANT) return bytes;
+  const scalar = elementByValue(type);
   const view = new DataView(bytes.buffer);
   const number = type === "boolean" ? (value ? 1 : 0) : Number(value ?? 0);
   const writers: Record<number, () => void> = {

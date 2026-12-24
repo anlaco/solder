@@ -179,9 +179,9 @@ export const FILE_REFNUM = "file-refnum";
 
 /**
  * A type as the compiler lays it out in memory: a VISA resource name becomes its cluster, a path one
- * handle like a string's, whose block holds its kind and components (DT-067 §1), a variant the same with its type, its
- * data and its attributes (DT-147 §2), and a file refnum or a control
- * reference its U32, inside arrays and clusters too; every other type is itself.
+ * handle like a string's, whose block holds its kind and components (DT-067 §1), and a file refnum or a control
+ * reference its U32, inside arrays and clusters too; every other type is itself, a variant among them: a cell with the
+ * address of a counted body (DT-147, amendment of 2026-12-23).
  */
 export function inMemory(t: DataType): DataType;
 /** A terminal whose type is not known yet (an unwired chart's) stays unknown. */
@@ -190,7 +190,7 @@ export function inMemory(t: DataType | undefined): DataType | undefined {
   if (t === undefined) return undefined;
   if (t === VISA_RESOURCE) return VISA_RESOURCE_LAYOUT;
   if (isDaqName(t)) return daqNameInMemory(t);
-  if (t === PATH || t === VARIANT) return "string";
+  if (t === PATH) return "string";
   if (t === FILE_REFNUM || esRefnum(t)) return "u32";
   // An element's layout is never an array: only an array's is.
   if (esArray(t)) return { ...t, array: inMemory(t.array) as ElementType };

@@ -6,7 +6,7 @@
 // Every element of an array of strings, arrays or clusters takes at least one byte (LabVIEW has no empty cluster and no
 // array of arrays), so an array that claims more elements than bytes left is refused before its elements are walked.
 
-import { dimensionsOf, esArray } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray } from "../model/types.ts";
 import { ins } from "./instructions.ts";
 import { arrayElement, isByReference } from "./memory-ops.ts";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.ts";
@@ -42,7 +42,7 @@ export function checkFlatValue(type: DataType, at: number, end: number, ok: numb
 }
 
 function checkAt(type: DataType, cursor: Cursor): Instruction[] {
-  if (type === "string") return checkString(cursor);
+  if (type === "string" || type === VARIANT) return checkString(cursor);
   if (esArray(type)) return checkArray(type, cursor);
   return clusterLayout(type).campos.flatMap((field) => checkField(field, cursor));
 }

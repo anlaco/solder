@@ -9,7 +9,7 @@
 // will hand the flat bytes themselves, which only the module's checks meet.
 
 import { EMPTY_PATH, encodePath } from "../model/paths.ts";
-import { dimensionsOf, esArray } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray } from "../model/types.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { isIntegerText } from "../model/wide-integers.ts";
 import { clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
@@ -48,13 +48,14 @@ const eachLeaf = (value, change) => (Array.isArray(value) ? value.map((item) => 
 
 /**
  * Whether `value` has the shape of type `type` in memory: no value at all is the type's default; a number, a BigInt
- * or a Boolean for a scalar (an I64's decimal text too, DT-122); a text or a block's bytes for a string; nested lists,
+ * or a Boolean for a scalar (an I64's decimal text too, DT-122); a text or a block's bytes for a string; its bytes for a variant; nested lists,
  * one level per dimension, for an array; a list or a record by name for a cluster.
  */
 export function fitsType(type, value) {
   if (value === undefined || value === null) return true;
   if (!isByReference(type)) return ["number", "bigint", "boolean"].includes(typeof value) || (wasmTypeOf(type) === "i64" && isIntegerText(value));
   if (type === "string") return typeof value === "string" || value instanceof Uint8Array;
+  if (type === VARIANT) return value instanceof Uint8Array;
   if (esArray(type)) return fitsArray(type, dimensionsOf(type), value);
   if (typeof value !== "object") return false;
   return clusterLayout(type).campos.every((field, index) => fitsType(field.tipo, elementValueIn(value, index, field.nombre)));

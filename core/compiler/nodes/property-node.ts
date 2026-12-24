@@ -7,7 +7,8 @@
 // cluster (Position, Bounds) goes by address: a write row's record holds the cluster wired in, a read row's the node's
 // own buffer. What each row is goes in a table, one array constant of the node.
 
-import { ERROR, VISA_RESOURCE_LAYOUT, esArray, esCluster } from "../../model/types.ts";
+import { ERROR, VISA_RESOURCE_LAYOUT, esCluster } from "../../model/types.ts";
+import { isByReference } from "../value-layout.ts";
 import { i32Const, ins } from "../instructions.ts";
 import { PANEL_PROPERTIES } from "../panel-state.ts";
 import { callRuntimeLibrary } from "../runtime-functions.ts";
@@ -83,7 +84,7 @@ function propertyNumber(node: NodeEmission, className: string | undefined, prope
   const built = className !== undefined && node.cat.properties?.find(className, property)?.done;
   const numbers = className === VISA_CLASS ? INSTR_PROPERTIES : PANEL_PROPERTIES;
   const number = Object.hasOwn(numbers, property) ? numbers[property] : undefined;
-  const unreachableValue = className !== VISA_CLASS && isValueProperty(number) && (esCluster(type) || esArray(type));
+  const unreachableValue = className !== VISA_CLASS && isValueProperty(number) && isByReference(type) && type !== "string";
   if (!built || number === undefined || unreachableValue) throw new Error(`The property "${property}" of the Property Node cannot run yet.`);
   return number;
 }

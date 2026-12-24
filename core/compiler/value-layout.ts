@@ -2,7 +2,7 @@
 // instructions that move it (wasm-types.ts, memory-ops.ts): whoever reads the bytes, a host or the screen of a built
 // application, needs this and nothing of the compiler.
 
-import { NUMERICOS, esArray, esCluster, esNumerico, representacion } from "../model/types.ts";
+import { NUMERICOS, VARIANT, esArray, esCluster, esNumerico, representacion } from "../model/types.ts";
 import type { DataType, NumericType } from "../model/types.ts";
 import type { Opcode, ValueType } from "./wasm-encoder.ts";
 
@@ -22,9 +22,9 @@ export interface ClusterLayout {
 /** The WebAssembly value type a Solder type travels as, or null for one that has none. */
 export function wasmTypeOf(type: DataType | undefined): ValueType | null {
   if (type === "boolean") return "i32";
-  // A string travels as its handle, the address of its cell in the data space; a cluster or an array, as the address
-  // of its block (DT-042).
-  if (type === "string" || esCluster(type) || esArray(type)) return "i32";
+  // A string or a variant travels as its handle, the address of its cell in the data space; a cluster or an array, as the
+  // address of its block (DT-042).
+  if (isByReference(type)) return "i32";
   if (!esNumerico(type)) return null;
   const representation = representacion(type);
   if (representation === "number") return "f64";
@@ -53,8 +53,11 @@ export function clusterLayout(type: DataType | undefined): ClusterLayout {
   return { tam: alignUp(offset, CLUSTER_ALIGNMENT), campos };
 }
 
-/** Does a value of this type live by reference, in a cell or a block: a string, a cluster or an array? */
-export const isByReference = (t: DataType | undefined): boolean => t === "string" || esCluster(t) || esArray(t);
+/** Is a value of this type a cell that holds the address of a block: a string, a variant or an array? */
+export const isHandle = (t: DataType | undefined): boolean => t === "string" || t === VARIANT || esArray(t);
+
+/** Does a value of this type live by reference, in a cell or a block: a handle or a cluster? */
+export const isByReference = (t: DataType | undefined): boolean => isHandle(t) || esCluster(t);
 
 /** An array element held by value: its size, and how it is loaded and stored. */
 export interface ElementByValue {
@@ -74,11 +77,11 @@ export type ArrayElement = ElementByValue | ElementByReference;
 
 /**
  * How an array's element is stored (DT-042): its size (`tam`) and how it is loaded (`carga`) and stored (`guarda`).
- * An element that is a string, a cluster or an array goes by reference (`ref`): its address inside the array is its
+ * An element that is a string, a variant, a cluster or an array goes by reference (`ref`): its address inside the array is its
  * handle. The keys are read by the host, so they stay.
  */
 export function arrayElement(t: DataType): ArrayElement {
-  if (t === "string" || esCluster(t) || esArray(t)) return { tam: esCluster(t) ? clusterLayout(t).tam : 4, ref: true };
+  if (isByReference(t)) return { tam: esCluster(t) ? clusterLayout(t).tam : 4, ref: true };
   if (t === "boolean") return { tam: 1, carga: "i32.load8_u", guarda: "i32.store8" };
   const n = NUMERICOS[representacion(t) as NumericType];
   if (!n.entero) return n.bits === 32 ? { tam: 4, carga: "f32.load", guarda: "f32.store" } : { tam: 8, carga: "f64.load", guarda: "f64.store" };

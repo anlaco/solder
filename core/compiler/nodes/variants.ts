@@ -1,12 +1,12 @@
-// A variant (DT-147): a value with its type and its attributes, one string block in memory. To Variant and the coercion
-// dot flatten the value (flat-values.ts) next to the bytes of its type (core/model/variant-type.ts); the functions are the
-// runtime library's (native/solder-library/src/variant_exports.rs), which knows every type while the program runs.
+// A variant (DT-147): a value with its type and its attributes, in memory a cell with the address of a body that is counted and
+// shared. To Variant and the coercion dot flatten the value (flat-values.ts) next to the bytes of its type
+// (core/model/variant-type.ts); the functions are the runtime library's (native/solder-library/src/variant_exports.rs), which knows every type while the program runs.
 
 import { ERROR, VARIANT, esCluster, inMemory } from "../../model/types.ts";
 import { variantTypeBytes } from "../../model/variant-type.ts";
 import { flattenInto, isFlattenable, unflattenFrom } from "../flat-values.ts";
 import { i32Const, ins } from "../instructions.ts";
-import { isByReference } from "../memory-ops.ts";
+import { NULL_HANDLE, isByReference } from "../memory-ops.ts";
 import { callRuntimeLibrary } from "../runtime-functions.ts";
 import { clusterLayout } from "../wasm-types.ts";
 import type { DataType } from "../../model/types.ts";
@@ -39,6 +39,7 @@ export function valueOfFlat(type: DataType, flat: number, node: NodeEmission): I
 function variantToData(node: NodeEmission): Instruction[] {
   const type = node.logicalTOut(0);
   const [flat, errorOut] = [node.celda(), node.bufer(clusterLayout(ERROR).tam)];
+  if (type === VARIANT) return [...node.entrada(0), i32Const(flat), ...node.entrada(2), i32Const(errorOut), i32Const(node.chainIndex), callRuntimeLibrary("variant_to_variant"), i32Const(flat), i32Const(errorOut)];
   return [
     ...node.entrada(0), i32Const(node.cadena(variantTypeBytes(type))), i32Const(flat), ...node.entrada(2), i32Const(errorOut), i32Const(node.chainIndex),
     callRuntimeLibrary("variant_to_data"), ...valueOfFlat(type, flat, node), i32Const(errorOut),
@@ -79,7 +80,15 @@ function getAttribute(node: NodeEmission): Instruction[] {
 /** Leaves the variant of the local `variant`, whether it has the attribute and its value, or the default's. */
 function oneAttribute(node: NodeEmission, variant: number, errorOut: number): Instruction[] {
   const type = node.logicalTOut(2);
-  const [fallback, flat, found] = [node.celda(), node.celda(), node.temporal("i32")];
+  const found = node.temporal("i32");
+  if (type === VARIANT) {
+    const out = node.celda();
+    return [
+      ins("local.get", variant), ...node.entrada(1), ...node.entrada(2), i32Const(out), ...node.entrada(3), i32Const(errorOut),
+      callRuntimeLibrary("variant_get_variant_attribute"), ins("local.set", found), ins("local.get", variant), ins("local.get", found), i32Const(out),
+    ];
+  }
+  const [fallback, flat] = [node.celda(), node.celda()];
   return [
     ...flattenInto(inMemory(type), node.entrada(2), fallback, node.temporal),
     ins("local.get", variant), ...node.entrada(1), i32Const(node.cadena(variantTypeBytes(type))), i32Const(fallback), i32Const(flat), ...node.entrada(3), i32Const(errorOut), i32Const(node.chainIndex),
@@ -103,5 +112,5 @@ export const VARIANT_EMITTERS: Readonly<Record<string, NodeEmitter>> = Object.fr
   "set-variant-attribute": setAttribute,
   "get-variant-attribute": getAttribute,
   "delete-variant-attribute": deleteAttribute,
-  "variant-constant": (node) => [i32Const(node.cadena(new Uint8Array()))],
+  "variant-constant": () => [i32Const(NULL_HANDLE)],
 });

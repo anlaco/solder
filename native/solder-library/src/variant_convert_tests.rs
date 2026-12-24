@@ -14,7 +14,7 @@ fn converted(from: &Type, data: &[u8], to: &Type) -> Converted<Vec<u8>> {
     let mut type_bytes = Vec::new();
     crate::variant_type::push_type(from, &mut type_bytes);
     assert_eq!(parse(&type_bytes).as_ref(), Some(from), "a type is read back as written");
-    data_as(&Variant { type_bytes: &type_bytes, data, attributes: vec![] }, to)
+    data_as(&Variant::new(&type_bytes, data), to)
 }
 
 fn dbl(value: f64) -> Vec<u8> {

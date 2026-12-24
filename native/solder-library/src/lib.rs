@@ -32,7 +32,6 @@ pub mod spreadsheet;
 pub mod text;
 pub mod attribute_tree;
 pub mod counted;
-pub mod variant_block;
 pub mod variant_codec;
 pub mod variant_convert;
 pub mod variant_type;

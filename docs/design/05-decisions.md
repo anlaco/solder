@@ -76,7 +76,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [144](#dt-144) | The Call Library Function Node is computed inside the module; one import, `io.library_request`, carries an encoded call to one executor in Rust for both engines | Accepted (DT-134, amendment of 2026-12-21, 1–2) · built 2026-12-21 |
 | [145](#dt-145) | The Application Builder's basics: a folder with three processes in Rust (Run, screen, libraries) around the same WebAssembly module; the system's web engine draws the panel; the editor uses the same Rust host on wasmtime | Accepted 2026-12-21 · not built |
 | [146](#dt-146) | The Event Structure: a panel event is born inside the module, from operations that viewers report in order; a queue per structure, whose wait is a Dequeue's | Accepted · being implemented |
-| [147](#dt-147) | The variant: its type, its data and its attributes in one block; amended to a counted value with a tree of attributes | Base built 2026-12-23 · amendment accepted, waits for DT-148 |
+| [147](#dt-147) | The variant: its type, its data and its attributes in one block; amended to a counted value with a tree of attributes | Base built 2026-12-23 · the tree built 2026-12-24, but for queues and events (step 5) |
 | [148](#dt-148) | The Run's heap for several threads: each thread keeps free blocks of its own and exchanges them in batches with a shared store; the lock is taken once a batch | Built 2026-12-23 |
 
 ## The 34 Red decisions
@@ -9062,10 +9062,11 @@ In ms, one thread, on a copy of Solder's heap with atomic counts, V8:
    and on wasmtime. *Stops if* two threads working on variants of their own take longer than one doing the work of both: the heap's single lock would
    have to change first, in a decision of its own. ***Done on 2026-12-23, and it stopped: see "Step 1" below.***
 2. The tree and its counts in the runtime library, with the common examination as tests. ***Done on 2026-12-24:** `attribute_tree.rs`, `variant_value.rs`,
-   `variant_codec.rs`, `counted.rs` and `core/compiler/counts.ts`. Nothing uses them yet: the nodes still work on the flat block until steps 3 and 4.*
+   `variant_codec.rs`, `counted.rs` and `core/compiler/counts.ts`.*
 3. Ownership in the compiler (4 and 5), with **a count of the bodies alive** read by the tests: random diagrams with variants
    (`random-diagrams.mjs`) must end with as many as their cells hold.
 4. The functions already built move to it; their tests do not change. The same diagrams as LabVIEW's are timed again.
+   ***3 and 4 done on 2026-12-24, together: see "Steps 3 and 4" below.***
 5. Queues and events carry references, and release them on flush, overflow and destroy.
 
 **Target:** the diagrams of `2026-12-23-variant-attributes.md` within twice LabVIEW's times, and a variant with three attributes no slower than today.
@@ -9092,6 +9093,32 @@ up to 256 of the blocks of each size that it frees:
   blocks. In compiled diagrams it is what the runtime library's functions pay, number to text among them; arrays of numbers hardly do ([DT-148](#dt-148)).
 - **So the heap comes first**, in a decision of its own, and step 2 waits for it. The experiment is not its design: it finds the thread by its
   stack, and says nothing of blocks kept by a thread that has ended.
+
+#### Steps 3 and 4: ownership in the compiler (2026-12-24)
+
+- **The variant is a type of its own in memory** (`inMemory` left it as a string). `copyValueTo` copies one with the library's `variant_copy`, and so does everything
+  that keeps a value: registers, tunnels, arrays, clusters, subOVIs, locals, the panel, events. `flat-values.ts` writes and reads its bytes with
+  `variant_flatten` and `variant_unflatten`. The nodes read their input cells without counting.
+- **The count of what is alive** needed nothing in the module: `test/core/heap-census.mjs` walks the heap of a Run that is over and counts its blocks in use, of
+  any type. One that is given back twice shows as well.
+- **Asked for as a variant**, an attribute or what a variant holds is shared and not turned into bytes: a dictionary inside a dictionary is read
+  as fast as a number.
+- **Lost for now:** a probe does not show a variant (it showed its raw bytes), and the Value property of a variant control cannot run (it ran as a string).
+
+ms, V8 / wasmtime, the diagrams of `2026-12-23-variant-attributes.md`:
+
+| | 100 | 1000 | 4000 | 16000 |
+|---|---|---|---|---|
+| gather: LabVIEW | 0.15 | 1.9 | 13 | 88 |
+| before | 0.26 | 17 | 285 | 4600 |
+| **now** | 0.11 / 0.17 | 2.1 / 2.9 | 21 / 27 | 98 / 105 |
+| gather and read, now | 0.17 / 0.31 | 2.2 / 3.3 | 9.7 / 15 | 50 / 73 |
+
+A turn of a loop that puts three labels on a number takes 1.2 µs on V8 and 2.1 on wasmtime (1.6 and 3.0 before); ten labels, 4.2 and 7.6 (6.4 and 11.8). A queue of
+variants still turns them into bytes and back, and takes no longer than before.
+
+**Found, not the variant's:** a loop with two nodes or more whose error out is not wired takes 40 to 50 µs a turn, against about 1 with the errors wired or automatic error
+handling off: as any of them may stop to ask, the body becomes clumps of its own that are started at every turn.
 
 #### What it costs
 
@@ -9124,7 +9151,6 @@ WAMR; the times inside a compiled diagram; whether LabVIEW's own is a red-black 
 | Insert Into Array, Replace Array Subset | not compiled for any element that is not a scalar (M6) |
 | OldVal and NewVal of controls of different types | greyed (DT-146) |
 | Get's outputs with `name` wired | the ports still read `names` and `values`; LabVIEW's read `found` and `value`. For the editor |
-| Large sets of attributes | each Set copies the whole block, so gathering N attributes costs N²: on V8 0.26 ms for 100, 17 ms for 1000, 285 ms for 4000 and 4.6 s for 16000, where LabVIEW takes 0.15, 1.9, 13 and 88 ms (2026-12-23, `2026-12-23-variant-attributes.md`). To be redesigned |
 | Labels | a variant does not keep its data's label, which the events and Get Type Information give |
 | The editor | no palette cells, no drawing of the control, the indicator and the constant, no wire of its own |
 | Data Type Parsing; Flattened String To Variant and back | not begun |
@@ -9139,8 +9165,11 @@ WAMR; the times inside a compiled diagram; whether LabVIEW's own is a red-black 
 | Type and attributes cross the panel both ways | values written and read back, on one thread and on a pool | `variants.test.mjs` |
 | Set, Get and Delete give what LabVIEW gave | every measured row, with an error and a warning coming in | `test/core/variant-attributes.test.mjs` |
 | The order of the wires does not change the type | a Case tunnel and Build Array, number first and variant first | `variants.test.mjs` |
+| A variant is what a plain ordered map says after any changes, and none is left over | 60 000 random operations, 100 000 nested ones, 8 threads | `variant_value_tests.rs` |
+| Every place that keeps a variant counts it once, and lets go of the one it had | the blocks in use after few turns and after many, in 16 structures, on a pool and from Run to Run | `variant-ownership.test.mjs` |
+| Diagrams of variants give what copying them whole would | random diagrams against an evaluator, and the blocks in use after each Run | `variant-diagrams.test.mjs` |
 | A wire carries a value | three turns of a loop, indexed and through a shift register | `variants.test.mjs` |
-| Bytes cut short are not read past | short data, a short text, a count too large | `variant_convert_tests.rs` |
+| Bytes cut short, damaged or out of order are not read past nor believed | short data, a count too large, 50 000 damaged blocks | `variant_convert_tests.rs`, `variant_codec_tests.rs` |
 
 **Unverified:** an empty variant that has attributes, asked for as a variant (here error 1), or with all of them deleted (here found? TRUE); an
 attribute that is an empty variant, asked for with a default (here error 91); an array wired straight into an array of variants (here a

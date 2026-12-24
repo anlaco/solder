@@ -5,8 +5,9 @@
 
 use alloc::vec::Vec;
 
-use crate::variant_block::Variant;
+use crate::variant_codec;
 use crate::variant_type::{parse, push_count, push_text, Number, Reader, Type};
+use crate::variant_value::Variant;
 
 /// The types do not go together, or the bytes are not of the type they say.
 #[derive(PartialEq, Debug)]
@@ -32,24 +33,38 @@ enum Value {
     Float(f64),
 }
 
+/// The variant whose bytes `value` has next; bytes that are not one's are a variant that holds nothing.
+fn next_variant(value: &mut Reader) -> Converted<Variant> {
+    Ok(variant_codec::read(some(value.text())?).unwrap_or_default())
+}
+
+/// Appends the bytes of `variant` as a field or an element holds them.
+fn push_variant(variant: &Variant, into: &mut Vec<u8>) -> Converted<()> {
+    push_text(&some(variant_codec::write(variant))?, into);
+    Ok(())
+}
+
+/// What `variant` holds, as a variant: one that holds a variant gives it, attributes included, and any other gives its data
+/// with none: the attributes of the outer level are always lost (measured, 2026-12-23-variant-attributes-survival-and-equal.md §1).
+pub fn data_as_variant(variant: &Variant) -> Converted<Variant> {
+    match some(parse(variant.type_bytes()))? {
+        Type::Variant => next_variant(&mut Reader::new(variant.data())),
+        _ => Ok(variant.without_attributes()),
+    }
+}
+
 /// The flat form, as `wanted`, of what `variant` holds; a variant inside it is reached through every level.
 pub fn data_as(variant: &Variant, wanted: &Type) -> Converted<Vec<u8>> {
-    let held = some(parse(variant.type_bytes))?;
     let mut flat = Vec::new();
-    // Asked for as a variant, one that holds a variant gives it, attributes included, and any other gives its data with
-    // none: the attributes of the outer level are always lost (measured, 2026-12-23-variant-attributes-survival-and-equal.md §1).
-    if held == Type::Variant && *wanted == Type::Variant {
-        return Ok(variant.data.to_vec());
-    }
     if *wanted == Type::Variant {
-        push_text(&Variant { attributes: Vec::new(), ..*variant }.block(), &mut flat);
+        push_variant(&data_as_variant(variant)?, &mut flat)?;
         return Ok(flat);
     }
+    let held = some(parse(variant.type_bytes()))?;
     if held == Type::Variant {
-        let inner = some(Reader::new(variant.data).text())?;
-        return data_as(&Variant::read(inner), wanted);
+        return data_as(&next_variant(&mut Reader::new(variant.data()))?, wanted);
     }
-    convert(&held, &mut Reader::new(variant.data), wanted, Lay::Wide, Lay::Wide, &mut flat)?;
+    convert(&held, &mut Reader::new(variant.data()), wanted, Lay::Wide, Lay::Wide, &mut flat)?;
     Ok(flat)
 }
 
@@ -59,7 +74,7 @@ fn convert(from: &Type, value: &mut Reader, to: &Type, lay: Lay, new_lay: Lay, i
         (_, Type::Variant) => variant_of(from, value, lay, into),
         // What a variant inside a cluster or an array holds is converted in its turn.
         (Type::Variant, _) => {
-            let flat = data_as(&Variant::read(some(value.text())?), to)?;
+            let flat = data_as(&next_variant(value)?, to)?;
             if new_lay == Lay::Wide {
                 into.extend(flat);
                 return Ok(());
@@ -133,8 +148,7 @@ fn variant_of(from: &Type, value: &mut Reader, lay: Lay, into: &mut Vec<u8>) -> 
     convert(from, value, from, lay, Lay::Wide, &mut data)?;
     let mut type_bytes = Vec::new();
     crate::variant_type::push_type(from, &mut type_bytes);
-    push_text(&Variant { type_bytes: &type_bytes, data: &data, attributes: Vec::new() }.block(), into);
-    Ok(())
+    push_variant(&Variant::new(&type_bytes, &data), into)
 }
 
 /// A cluster becomes an array when its elements are all of one kind (measured: numbers of any type together, or all

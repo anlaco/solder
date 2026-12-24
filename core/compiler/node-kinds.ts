@@ -2,7 +2,7 @@
 // objects are controls, which types it can carry on a wire, and the coercion between a DAQ task and a string.
 
 import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.ts";
-import { dimensionsOf, esArray, esCluster, esNumerico } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray, esCluster, esNumerico } from "../model/types.ts";
 import { ins } from "./instructions.ts";
 import { MAX_COMPILED_DIMENSIONS } from "./memory-ops.ts";
 import { clusterLayout } from "./wasm-types.ts";
@@ -30,7 +30,7 @@ export const RESOURCE_NAME_PANEL_OBJECTS = new Set(["visa-control", "visa-indica
  * booleanos, cadenas, clusters de ellos y arrays de una o dos dimensiones de ellos.
  */
 export const escalar = (t: DataType | undefined): boolean =>
-  t === "boolean" || t === "string" || esNumerico(t) || (esCluster(t) && t.cluster.every((f) => escalar(f.type))) || (esArray(t) && dimensionsOf(t) <= MAX_COMPILED_DIMENSIONS && escalar(t.array));
+  t === "boolean" || t === "string" || t === VARIANT || esNumerico(t) || (esCluster(t) && t.cluster.every((f) => escalar(f.type))) || (esArray(t) && dimensionsOf(t) <= MAX_COMPILED_DIMENSIONS && escalar(t.array));
 
 /** Where a task's name lies in its memory (DT-087 §7). */
 export function daqTaskNameOffset(): number {

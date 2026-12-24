@@ -2,10 +2,10 @@
 // itself, each input written into its slot and each output read back.
 
 import { connectorPorts } from "../model/graph.ts";
-import { esArray, esCluster, inMemory } from "../model/types.ts";
+import { VARIANT, esArray, esCluster, inMemory } from "../model/types.ts";
 import { constantOf } from "./constants.ts";
 import { ins, opcode } from "./instructions.ts";
-import { copyValueTo, isByReference } from "./memory-ops.ts";
+import { NULL_HANDLE, copyValueTo, isByReference, isHandle } from "./memory-ops.ts";
 import { FIRST_COMPILED_FUNCTION, callScheduler } from "./runtime-functions.ts";
 import { clusterLayout, valueTypeOf } from "./wasm-types.ts";
 import type { Catalog, LoadedOvi, Port } from "../model/catalog-shapes.ts";
@@ -80,10 +80,10 @@ export function subOVIInstance(callee: LoadedOvi, node: DiagramNode, module: Mod
 /** The name of an OVI as an error source gives it: its file name, without the folders of its key. */
 const oviNameOf = (key: string): string => key.split(/[\\/]/).pop() ?? key;
 
-/** A slot of the data space for a value of type `t`: 8 bytes for a scalar, a cell for a string or an array, a buffer for a cluster. */
+/** A slot of the data space for a value of type `t`: 8 bytes for a scalar, a cell for a string, a variant or an array, a buffer for a cluster. */
 function slotFor(t: DataType | undefined, module: ModuleState): number {
   if (esCluster(t)) return module.bufer(clusterLayout(t).tam);
-  if (t === "string" || esArray(t)) return module.bufer(4, 4);
+  if (isHandle(t)) return module.bufer(4, 4);
   return module.bufer(8);
 }
 
@@ -108,6 +108,8 @@ export function subOVIControl(node: NodeEmission, slot: SubOVISlot | undefined):
 /** The instructions that leave the value `value` of type `t`, as a constant of the module. */
 export function defaultValueCode(node: NodeEmission, t: DataType, value: Value | undefined): Instruction[] {
   if (t === "string") return [ins("i32.const", node.cadena(String(value ?? "")))];
+  // A variant control starts with the one that holds nothing (DT-147 §4).
+  if (t === VARIANT) return [ins("i32.const", NULL_HANDLE)];
   if (esArray(t)) return [ins("i32.const", node.arrayConstante(t, value ?? []))];
   if (esCluster(t)) {
     const buffer = node.bufer(clusterLayout(t).tam);

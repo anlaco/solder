@@ -1,6 +1,9 @@
 use super::*;
 use crate::counted::alive;
-use crate::variant_block::Variant as FlatVariant;
+use flat_variant::Variant as FlatVariant;
+
+#[path = "variant_flat_model.rs"]
+mod flat_variant;
 
 const I32: &[u8] = &[3];
 

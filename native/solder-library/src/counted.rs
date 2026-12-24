@@ -46,7 +46,8 @@ mod counts {
     }
 }
 
-/// A counted value: cloning it counts one more and copies nothing.
+/// A counted value: cloning it counts one more and copies nothing. It is the address of its block and nothing else.
+#[repr(transparent)]
 pub struct Counted<T> {
     shared: NonNull<Shared<T>>,
 }
