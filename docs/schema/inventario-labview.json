@@ -12994,10 +12994,33 @@
     {
       "id": "palette.controls.modern.variant-and-class",
       "etiqueta": "Variant & Class",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Controls Modern Variant and Class places a Variant indicator, as LabVIEW does",
+      "captura": "variant/look/q1-modern.png"
+    },
+    {
+      "id": "palette.controls.modern.variant-and-class.thumbtack",
+      "etiqueta": "Thumbtack",
       "estado": "todo",
-      "labview": "Variant and LabVIEW class controls.",
-      "necesita": "panel-frontal",
-      "captura": "paletas/controls.png"
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "variant/look/q1-modern.png"
+    },
+    {
+      "id": "palette.controls.modern.variant-and-class.variant",
+      "etiqueta": "Variant",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Controls Modern Variant and Class places a Variant indicator, as LabVIEW does",
+      "captura": "variant/look/q1-modern.png",
+      "bloque": "variant-indicator"
+    },
+    {
+      "id": "palette.controls.modern.variant-and-class.labview-object",
+      "etiqueta": "LabVIEW Object",
+      "estado": "todo",
+      "labview": "An object of LabVIEW's root class, which any class goes into.",
+      "necesita": "clases-de-labview",
+      "captura": "variant/look/q1-modern.png"
     },
     {
       "id": "palette.controls.modern.decorations",
@@ -34799,6 +34822,283 @@
       "labview": "The object's properties dialog.",
       "necesita": "propiedades",
       "captura": "file-io/path/menu-ctl-modern-x2.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control",
+      "etiqueta": "Variant",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::the Variant control has its measured menu on the panel",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts of the object are shown.",
+      "necesita": "etiquetas",
+      "captura": "variant/look/menu-ind-visible.png"
+    },
+    {
+      "id": "context.variant-control.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the label.",
+      "necesita": "etiquetas",
+      "captura": "variant/look/menu-ind-visible.png"
+    },
+    {
+      "id": "context.variant-control.visible-items.caption",
+      "etiqueta": "Caption",
+      "estado": "todo",
+      "labview": "Shows or hides the caption.",
+      "necesita": "etiquetas",
+      "captura": "variant/look/menu-ind-visible.png"
+    },
+    {
+      "id": "context.variant-control.visible-items.scrollbar",
+      "etiqueta": "Scrollbar",
+      "estado": "todo",
+      "labview": "Shows or hides the scroll bars of the text.",
+      "necesita": "etiquetas",
+      "captura": "variant/look/menu-ind-visible.png"
+    },
+    {
+      "id": "context.variant-control.find-terminal",
+      "etiqueta": "Find Terminal",
+      "estado": "todo",
+      "labview": "Points out the control's terminal on the diagram.",
+      "necesita": "resaltar-terminal",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "captura": "variant/look/menu-ctl.png",
+      "prueba": "test/editor/variant-panel.test.mjs::Change to Control turns the indicator into a control and back, with its wire"
+    },
+    {
+      "id": "context.variant-control.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the control into an array of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "variant/look/menu-ctl.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "variant/look/menu-ctl.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "captura": "variant/look/menu-ctl.png",
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
+    },
+    {
+      "id": "context.variant-control.create.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
+    },
+    {
+      "id": "context.variant-control.create.reference",
+      "etiqueta": "Reference",
+      "estado": "todo",
+      "labview": "A reference to the control.",
+      "necesita": "menus-contextuales"
+    },
+    {
+      "id": "context.variant-control.create.property-node",
+      "etiqueta": "Property Node",
+      "estado": "todo",
+      "labview": "A Property Node of the control.",
+      "necesita": "nodos-de-propiedades"
+    },
+    {
+      "id": "context.variant-control.create.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "todo",
+      "labview": "An Invoke Node of the control.",
+      "necesita": "nodos-de-propiedades"
+    },
+    {
+      "id": "context.variant-control.create.cluster-from-selection",
+      "etiqueta": "Cluster from Selection",
+      "estado": "todo",
+      "labview": "Groups the selection in a cluster.",
+      "necesita": "tipo-cluster"
+    },
+    {
+      "id": "context.variant-control.replace",
+      "etiqueta": "Replace",
+      "estado": "built",
+      "prueba": "test/editor/panel-replace.test.mjs::replacing_keeps_the_node_and_its_wire,_the_label,_the_representation_and_the_value;_a_Text_Ring_shows_<n>_when_no_item_has_it"
+    },
+    {
+      "id": "context.variant-control.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Data Operations of a variant makes its current value its default, and the file keeps it",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.reinitialize-to-default-value",
+      "etiqueta": "Reinitialize to Default Value",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Data Operations of a variant makes its current value its default, and the file keeps it",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.make-current-value-default",
+      "etiqueta": "Make Current Value Default",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Data Operations of a variant makes its current value its default, and the file keeps it",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.cut-data",
+      "etiqueta": "Cut Data",
+      "estado": "todo",
+      "labview": "Cuts the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "variant/look/menu-ctl-dataops.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.data-operations.copy-data",
+      "etiqueta": "Copy Data",
+      "estado": "todo",
+      "labview": "Copies the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.paste-data",
+      "etiqueta": "Paste Data",
+      "estado": "todo",
+      "labview": "Pastes a value from the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.data-operations.clear-data",
+      "etiqueta": "Clear Data",
+      "estado": "todo",
+      "labview": "Leaves the variant holding nothing.",
+      "necesita": "copiar-datos",
+      "captura": "variant/look/menu-ctl-dataops.png"
+    },
+    {
+      "id": "context.variant-control.advanced",
+      "etiqueta": "Advanced",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.key-navigation",
+      "etiqueta": "Key Navigation...",
+      "estado": "todo",
+      "labview": "Chooses how the keyboard reaches the control.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.synchronous-display",
+      "etiqueta": "Synchronous Display",
+      "estado": "todo",
+      "labview": "Makes the panel redraw the control each time its value changes.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.customize",
+      "etiqueta": "Customize...",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.run-time-shortcut-menu",
+      "etiqueta": "Run-Time Shortcut Menu",
+      "estado": "todo",
+      "labview": "Chooses the menu the control shows when the VI runs.",
+      "necesita": "menus-contextuales",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.advanced.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the control on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "variant/look/menu-ctl-adv.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.advanced.enabled-state",
+      "etiqueta": "Enabled State",
+      "estado": "todo",
+      "labview": "Enables or disables the control, or disables it and greys it.",
+      "necesita": "panel-frontal",
+      "captura": "variant/look/menu-ctl-adv.png"
+    },
+    {
+      "id": "context.variant-control.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "The control grows to fill the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "The control grows with the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.show-type",
+      "etiqueta": "Show Type",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Show Type and Show Data choose what the variant shows of itself",
+      "captura": "variant/look/menu-ctl.png",
+      "separado": true
+    },
+    {
+      "id": "context.variant-control.show-data",
+      "etiqueta": "Show Data",
+      "estado": "built",
+      "prueba": "test/editor/variant-panel.test.mjs::Show Type and Show Data choose what the variant shows of itself",
+      "captura": "variant/look/menu-ctl.png"
+    },
+    {
+      "id": "context.variant-control.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "The object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "variant/look/menu-ctl.png",
       "separado": true
     },
     {

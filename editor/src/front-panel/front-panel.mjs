@@ -42,7 +42,7 @@ import { REPEATED_PASTE_STEP } from "../common/paste-memory.mjs";
 import { duplicated } from "./cluster-element-clipboard.mjs";
 import { EMPTY_PATH, hostPathRules, isNotAPath, pathFromText, pathToText } from "../../../core/model/paths.ts";
 import { abbreviatePath } from "../common/path-text.mjs";
-import { PATH, convertirValor, elementoPorDefecto, esEnum, formatear, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.ts";
+import { PATH, VARIANT, convertirValor, elementoPorDefecto, esEnum, formatear, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.ts";
 import { isWideInteger } from "../../../core/model/wide-integers.ts";
 import { GRAPH_MEASURES, LABEL_PLACEMENT, graphSvg } from "./graph-view.mjs";
 import { CLUSTER_MEASURES, interiorBox, isUserCluster, selectsLockedElement, shellBox, withShellBox } from "./cluster-panel.mjs";
@@ -52,6 +52,8 @@ import { clusterObject } from "./cluster-view.mjs";
 import { CLUSTER_MENU_ROOT } from "./cluster-menus.mjs";
 import * as HC from "./html-controls.mjs";
 import * as SM from "../block-diagram/string-menus.mjs";
+import * as VM from "./variant-menus.mjs";
+import { variantLines } from "./variant-text.mjs";
 import { shownText, typedValue } from "../../../core/model/backslash-codes.ts";
 import { controlHandlesHtml, isTall, resizeRule, sizedBox, stretchedControl } from "./control-resize.mjs";
 import { DISABLED, disabledOf, isVisible } from "./panel-properties.mjs";
@@ -85,6 +87,9 @@ export const CONTROLES = {
   // takes the terminal's label; the palette's own label is unverified.
   "refnum-control": { etiqueta: "Control Refnum", incrementador: false, refnum: true },
   "refnum-indicator": { etiqueta: "Control Refnum", incrementador: false, refnum: true },
+  // A variant (reports/2026-12-24-variant-look-panel.md Q2): LabVIEW calls both "Variant".
+  "variant-control": { etiqueta: "Variant", incrementador: false, isVariant: true },
+  "variant-indicator": { etiqueta: "Variant", incrementador: false, isVariant: true },
   // A cluster: the error ones (Error In and Error Out, told apart by `config.style`) and a user's (DT-095), which has `config.elements`.
   "cluster-control": { etiqueta: "Cluster", incrementador: false, cluster: true },
   "cluster-indicator": { etiqueta: "Cluster", incrementador: false, cluster: true },
@@ -111,10 +116,13 @@ export const MEDIDAS_ARRAY_PANEL = { indice: 41, altoIndice: 26, bajaCaja: 3, nu
  * LED is 21 × 25). The index box is 25 px tall and level with the shell; its incrementer rises 3 px above them.
  */
 export const PANEL_ARRAY_1D = { bevel: 4, indexHeight: 25, numericControl: [65, 26], numericIndicator: [53, 25], string: [100, 25], boolean: [30, 25] };
+/** An element that is a variant takes a Variant's own box: an array of them is not measured. */
+const VARIANT_ELEMENT = [150, 75];
 /** What one element of a one-dimensional panel array measures, by its type and whether the array is a control. */
 export function elementSize1D(elementType, isControl) {
   if (elementType === "string") return PANEL_ARRAY_1D.string;
   if (elementType === "boolean") return PANEL_ARRAY_1D.boolean;
+  if (elementType === VARIANT) return VARIANT_ELEMENT;
   return isControl ? PANEL_ARRAY_1D.numericControl : PANEL_ARRAY_1D.numericIndicator;
 }
 /**
@@ -136,7 +144,7 @@ export const esArrayPanelVacio = (n) => !!CONTROLES[n?.tipo]?.array && isUndefin
 /** How many columns an array shows (its elements, for a 1D one). */
 export const visiblesPanel = (config) => visibleGrid(config).columns;
 /** What each cell of a two-dimensional array measures, by its type. */
-export const medidaElemento = (t) => (t === "string" ? MEDIDAS_ARRAY_PANEL.cadena : t === "boolean" ? MEDIDAS_ARRAY_PANEL.booleano : MEDIDAS_ARRAY_PANEL.numerico);
+export const medidaElemento = (t) => (t === "string" ? MEDIDAS_ARRAY_PANEL.cadena : t === "boolean" ? MEDIDAS_ARRAY_PANEL.booleano : t === VARIANT ? VARIANT_ELEMENT : MEDIDAS_ARRAY_PANEL.numerico);
 /** The distance between the cells of a 2D array: across and down. */
 export function pasoCeldas2D(t) {
   const [ancho, alto] = medidaElemento(t);
@@ -183,6 +191,11 @@ export const MEDIDAS_CADENA_PANEL = { ancho: 100, alto: 24 };
  */
 /** The box of a control refnum, measured in LabVIEW 2026 Q3 (reports/2026-11-03-control-references.md Q2): 36 × 48. */
 export const MEDIDAS_REFNUM_PANEL = { ancho: 36, alto: 48 };
+
+/** The box of a Variant control and indicator, measured in LabVIEW 2026 Q3 (reports/2026-12-24-variant-look-panel.md Q2): 150 × 75. */
+export const VARIANT_PANEL_BOX = { width: 150, height: 75 };
+/** The smallest box with scroll bars: at 16 × 22 LabVIEW draws none and at 44 px tall it does (measured, Q5); where it stops is not measured. */
+const SMALLEST_VARIANT_WITH_BARS = { width: 44, height: 40 };
 
 export const MEDIDAS_VISA_PANEL = { ancho: 104, alto: 26, bisel: 4, iconoAncho: 9, hueco: 1, campoAlto: 17, botonAncho: 17 };
 
@@ -268,6 +281,7 @@ export function cajaObjeto(tipo, x, y, config) {
   const b = estiloDe(tipo, config);
   if (b) return { x, y, ancho: b.ancho, alto: b.alto, casilla: 0, separacion: SEPARACION_BOOLEANO };
   if (CONTROLES[tipo]?.path) return { x, y, ancho: MEDIDAS_PATH_PANEL.ancho, alto: MEDIDAS_PATH_PANEL.alto, casilla: 0, separacion: PATH_LABEL_GAP };
+  if (CONTROLES[tipo]?.isVariant) return { x, y, ancho: VARIANT_PANEL_BOX.width, alto: VARIANT_PANEL_BOX.height, casilla: 0 };
   if (CONTROLES[tipo]?.refnum) return { x, y, ancho: MEDIDAS_REFNUM_PANEL.ancho, alto: MEDIDAS_REFNUM_PANEL.alto, casilla: 0 };
   if (CONTROLES[tipo]?.daq) return { x, y, ancho: tipo === "daq-name-control" ? MEDIDAS_DAQ_NAME_PANEL.anchoControl : MEDIDAS_DAQ_NAME_PANEL.anchoIndicador, alto: MEDIDAS_DAQ_NAME_PANEL.alto, casilla: 0 };
   if (CONTROLES[tipo]?.visa) return { x, y, ancho: MEDIDAS_VISA_PANEL.ancho, alto: MEDIDAS_VISA_PANEL.alto, casilla: 0 };
@@ -401,11 +415,22 @@ const textoValor = (n, ctx, valores) => {
 /** El valor de un booleano: el que le dejó el último Run, si es un indicador, o el suyo por defecto. */
 const encendido = (n, valores) => !!(valores?.[n.id] ?? valorActual(n));
 
+/** The lines a variant shows, with what `config` says it shows of itself (Show Type, Show Data). */
+const shownVariantLines = (variant, config, ctx) => variantLines(variant, { ...VM.shownParts(config), separator: ctx.separador, rules: ctx.pathRules ?? hostPathRules() });
+
+/** A Variant control or indicator. With neither its type nor its data shown it has no scroll bars (measured, Q4). */
+function variantObject(n, ctx, frame, valores) {
+  const { showType, showData } = VM.shownParts(n.config);
+  const fits = frame.box.ancho >= SMALLEST_VARIANT_WITH_BARS.width && frame.box.alto >= SMALLEST_VARIANT_WITH_BARS.height;
+  return HC.variantHtml(frame, { lines: shownVariantLines(valores?.[n.id] ?? valorActual(n), n.config, ctx), scrolls: fits && (showType || showData) });
+}
+
 /** The text of an element of an array of the panel: what is being typed into it, or its value. */
 function elementText(lista, address, dimensions, type, ctx, editing) {
   if (editing) return editing.todo ? `<span class="texto-elegido">${esc(editing.texto)}</span>` : `<span>${esc(editing.texto)}</span><span class="caret"></span>`;
   const value = readCell(lista, dimensions, address);
   // A path element is an object: it is shown as the path it is, by the host's rules, as a File Path Indicator shows it.
+  if (type === VARIANT) return HC.variantTextHtml(shownVariantLines(value, undefined, ctx));
   if (type === PATH) return `<span>${esc(pathToText(value ?? EMPTY_PATH, ctx.pathRules ?? hostPathRules()))}</span>`;
   return `<span>${esc(type === "string" ? String(value ?? "") : type === "boolean" ? (value ? "T" : "F") : formatear(value ?? elementoPorDefecto(type), type, ctx.separador))}</span>`;
 }
@@ -559,6 +584,7 @@ function drawObject(n, ctx, selected, p, resolvedTypes, asElement) {
     return HC.errorClusterHtml(frame, { status: !!value.status, fieldHtml: (field) => typedOrText(editing?.campo === field ? editing : null, value[field]) });
   }
   if (control?.refnum) return HC.refnumHtml(frame);
+  if (control?.isVariant) return variantObject(n, ctx, frame, p.valores);
   if (control?.booleano) return HC.booleanHtml(frame, { style: n.config?.style ?? "push-button", on: encendido(n, p.valores) });
   const valueHtml = typedOrText(editing, textoValor(n, ctx, p.valores));
   if (control?.path) return HC.pathHtml(frame, { valueHtml: typedOrText(editing, shownPathText(pathValueText(n, ctx, p.valores), ctx)), notAPath: isNotAPath(pathValueOf(n, p.valores)) });
@@ -960,6 +986,8 @@ export function menuDe(n, onElement = false) {
   if (isDaqNamePanelObject(n)) return daqNamePanelMenuRoot(n);
   // A File Path Control and Indicator share a menu; the indicator's Change to Control is a variant (diagram-editing.mjs).
   if (n.tipo === "path-control" || n.tipo === "path-indicator") return "context.path-control";
+  // A Variant control and indicator share a menu (variant-menus.mjs).
+  if (VM.panelMenuRoot(n)) return VM.panelMenuRoot(n);
   // A numeric control, measured with its Create ▸ (property-node-panel/pc2.png); the indicator's was not read.
   if (n.tipo === "control") return "context.numeric-panel-control";
   if (n.tipo === "bool-control") return "context.boolean-control";
@@ -1051,6 +1079,8 @@ export function editarElemento(p, ctx, id, k, todo) {
   const n = p.g.nodos.find((m) => m.id === id);
   if (!n || isUndefinedArray(n.config?.type)) return p;
   const t = tipoElemento(n);
+  // Nothing is typed into a variant (measured on a Variant control).
+  if (t === VARIANT) return p;
   const dimensions = dimensionsOfNode(n.config);
   const v = readCell(valoresDeArray(n, p.valores), dimensions, k);
   // Un booleano se alterna con el clic, como un interruptor.

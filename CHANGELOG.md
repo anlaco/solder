@@ -16,6 +16,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   With **Panel Close?** the program decides whether its window closes: a case that gives TRUE to Discard? keeps it open.
   The other events (menus, dragging, resizing) are greyed. Value (Signaling) now raises its event.
 - A new example, `examples/burst-bench`: a producer/consumer with events, a queue and Panel Close?, the same in Solder and in LabVIEW.
+- **Variants** (DT-147): a wire that carries a value of any type, with its attributes. To Variant, Variant To Data and Set, Get and Delete
+  Variant Attribute, the constant, and the control and the indicator, which show the data, the attributes and, with Show Type, the type.
+  Select, Equal? and Not Equal? take them, and a case that handles controls of different types gives OldVal and NewVal as variants.
 - While an OVI runs, typing in a control the value it already had counts as a change, and clicking a latched Boolean that the diagram has
   not read yet takes it back to FALSE, both as in LabVIEW.
 - The `.ovi` and `.octl` go to version 15, for the Event Structure: older files open as they were, and an older Solder does not

@@ -52,7 +52,7 @@ import { SOURCE_STUB, effectiveBends } from "./wire-reroute.mjs";
 import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
 import { isErrorFrameValue, isNoError } from "../../../core/model/error-case.ts";
 import { shownText } from "../../../core/model/backslash-codes.ts";
-import { COLORES, CONSTANT_DIGITS, PATH, VISA_RESOURCE, aspecto, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.ts";
+import { COLORES, CONSTANT_DIGITS, PATH, VARIANT, VISA_RESOURCE, aspecto, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.ts";
 import { GRAPH_KINDS, labelShown } from "../front-panel/graph-state.mjs";
 import { elementMenuRoot } from "../common/array-typing.mjs";
 import { MAX_EDITOR_DIMENSIONS, cellAddress, dimensionsOfNode, firstShown, isDefined, readCell, visibleGrid } from "../common/array-grid.mjs";
@@ -1481,7 +1481,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
       : isUndefinedArray(tipo)
       ? (n.vista?.compacto ? G.terminalArrayCompacto(control, COLOR_UNDEFINED_ARRAY, "") : G.terminalArrayIndefinido(control))
       : esArray(tipo)
-      ? (n.vista?.compacto ? G.terminalArrayCompacto(control, aspecto(tipo).color, COMPACT_ARRAY_TAGS[hoja] ?? nombre(hoja)) : G.terminalPanelIcono(control, aspecto(tipo).color, nombre(hoja), G.dibujoArray(control)))
+      ? (n.vista?.compacto ? G.terminalArrayCompacto(control, aspecto(tipo).color, COMPACT_ARRAY_TAGS[hoja] ?? nombre(hoja)) : G.terminalPanelIcono(control, aspecto(tipo).color, ICON_ARRAY_TAGS[hoja] ?? nombre(hoja), G.dibujoArray(control)))
       : esError(tipo)
       ? (n.vista?.compacto ? G.terminalPanelCompacto(control, COLORES.error, "") : G.terminalPanelIcono(control, COLORES.error, "", G.dibujoError(control), "cluster"))
       : esCluster(tipo)
@@ -1993,7 +1993,9 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
 export const PANEL_ARRAY_TERMINAL_MENU = "context.panel-array-terminal";
 
 /** The type tag of a compact array terminal whose element is not numeric: the scalar terminals' tags, unverified for arrays. */
-const COMPACT_ARRAY_TAGS = { string: "abc", boolean: "TF" };
+const COMPACT_ARRAY_TAGS = { string: "abc", boolean: "TF", [VARIANT]: "var" };
+/** What the icon view of an array's terminal says when the type's name does not fit its tab: ours, LabVIEW's is not measured. */
+const ICON_ARRAY_TAGS = { [VARIANT]: "var" };
 
 /** The frame of an empty array's terminal is black (terminalArrayIndefinido); its compact view keeps it: unverified. */
 const COLOR_UNDEFINED_ARRAY = "#000000";

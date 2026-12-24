@@ -497,6 +497,8 @@
           "description": "A string object's display style (DT-110): \"codes\" for '\\' Codes Display; absent for Normal Display, LabVIEW's default. Presentation: it never changes the value.",
           "enum": ["codes"]
         },
+        "show-type": { "description": "A variant's Show Type (DT-147): whether the type of its data is shown; absent, it is not, LabVIEW's default. Presentation.", "type": "boolean" },
+        "show-data": { "description": "A variant's Show Data (DT-147): false hides its data and its attributes; absent, they are shown, LabVIEW's default. Presentation.", "type": "boolean" },
         "mechanical-action": {
           "description": "Cómo cambia el valor de un control booleano al pulsarlo. SEMÁNTICO: define cuándo cambia el valor. Si falta, la de fábrica de su `style`.",
           "enum": ["switch-when-pressed", "switch-when-released", "switch-until-released", "latch-when-pressed", "latch-when-released", "latch-until-released"]

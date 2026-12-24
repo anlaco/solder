@@ -15,11 +15,11 @@
 // The elements carry ARIA roles (button, switch, radio) instead of native buttons and inputs, which would take the
 // keyboard focus away from the editor; typing is drawn by the editor as in Old School.
 
-import { PATH } from "../../../core/model/types.ts";
+import { PATH, VARIANT } from "../../../core/model/types.ts";
 import { browseFolderGlyph, pathCellGlyph, refnumPageGlyph, visaIoGlyph } from "../common/glyphs.mjs";
 
 /** Every kind of object an HTML panel draws: each one has rules in plain.css (DT-058 §3, a test checks it). */
-export const PLAIN_KINDS = ["numeric", "enum", "ring", "string", "visa", "path", "boolean", "error-cluster", "cluster", "array", "waveform-chart", "waveform-graph", "xy-graph"];
+export const PLAIN_KINDS = ["numeric", "enum", "ring", "string", "visa", "path", "variant", "boolean", "error-cluster", "cluster", "array", "waveform-chart", "waveform-graph", "xy-graph"];
 
 /** The parts that are only ornament in Plain: hidden by plain.css, shown by the style that draws them (a test checks it). */
 export const ORNAMENT_CLASSES = ["sd-art", "sd-visa-glyph", "sd-path-glyph", "sd-radix", "sd-code-arrows", "sd-scrollbar", "sd-frame", "sd-plot-frame", "sd-swatch-frame"];
@@ -122,6 +122,18 @@ export function pathHtml(frame, { valueHtml, notAPath = false }) {
   return objectFrame({ ...frame, kind: "path" }, cell + field(frame.id, valueHtml) + browse);
 }
 
+/** The lines of a variant's text (variant-text.mjs), each as far in as it goes. */
+export const variantTextHtml = (lines) => lines.map(({ text, indent }) => `<span class="sd-line"${indent ? ` style="text-indent:${px(indent)}"` : ""}>${escapeHtml(text)}</span>`).join("");
+
+/**
+ * A Variant control or indicator (DT-147): its text in a field that scrolls. Nothing is typed into it, so a press on the
+ * field is one on the object. `scrolls`: whether it has its scroll bars, which are the field's own.
+ */
+export function variantHtml(frame, { lines, scrolls }) {
+  const classes = [...(frame.classes ?? []), ...(scrolls ? ["sd-scrolls"] : [])];
+  return objectFrame({ ...frame, kind: "variant", classes }, `<span class="sd-field"><span class="sd-value">${variantTextHtml(lines)}</span></span>`);
+}
+
 /** The inside of a Boolean, by its style (`data-style` keeps the exact one, so a style can tell a rocker from a push button). */
 function booleanInner(style, on) {
   if (LED_STYLES.has(style)) return `<span class="sd-led" role="img" aria-label="${on ? "On" : "Off"}"><span class="sd-led-lens"></span></span>`;
@@ -169,8 +181,8 @@ export function arrayElementHtml({ address, place, defined, editing, elementType
       ? `<span class="sd-element-boolean" role="switch" aria-checked="${!!on}">${valueHtml}</span>`
       : elementType === PATH
         ? `<span class="sd-path-cell"><span class="sd-path-glyph" aria-hidden="true">${pathCellGlyph(false)}</span></span><span class="sd-field sd-element-string"><span class="sd-value">${valueHtml}</span></span>`
-        : `<span class="sd-field${elementType === "string" ? " sd-element-string" : ""}"><span class="sd-value">${valueHtml}</span></span>`;
-  const step = isControl && elementType !== "string" && elementType !== "boolean" ? DECORATIVE_INCREMENTER : "";
+        : `<span class="sd-field${elementType === "string" ? " sd-element-string" : elementType === VARIANT ? " sd-element-variant" : ""}"><span class="sd-value">${valueHtml}</span></span>`;
+  const step = isControl && elementType !== "string" && elementType !== "boolean" && elementType !== VARIANT ? DECORATIVE_INCREMENTER : "";
   return `<span class="${classes.join(" ")}" data-k="${address}" style="left:${px(place.x)};top:${px(place.y)};width:${px(place.width)};height:${px(place.height)}">${step}${inside}</span>`;
 }
 

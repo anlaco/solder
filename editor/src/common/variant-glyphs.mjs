@@ -73,5 +73,11 @@ export function variantGlyphs({ svg, linea, caja, poligono, ink, paper, nodeFill
       "0 0 38 38",
     );
   }
-  return { functions, constant, folder, typeFolder, strings, terminal };
+  // Controls ▸ Modern ▸ Variant & Class: a panel box with a variant in it, and a class's object, a cube.
+  const panelBox = caja(6.5, 13.5, 41.5, 35.5, "#b3b3b3", 1.2, "#595959");
+  const controls = {
+    variant: svg(panelBox + hexagon(24, 24.5, 7), "0 0 48 48"),
+    "labview-object": svg(poligono([[24, 11], [35, 17], [35, 30], [24, 36], [13, 30], [13, 17]], "#dcdcdc", ink, 1.4) + linea(13, 17, 24, 23, 1.4) + linea(35, 17, 24, 23, 1.4) + linea(24, 23, 24, 36, 1.4), "0 0 48 48"),
+  };
+  return { functions, constant, folder, typeFolder, strings, terminal, controls };
 }

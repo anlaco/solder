@@ -384,7 +384,7 @@ before the rest of this order:**
    **Stage A is done. Left:** when contract 8 is released, its folder in `test/fixtures/applications`; next in the phase, Variant.*
    *2026-12-23: **Variant begun**, measured in LabVIEW for Linux (six reports) and decided in [DT-147](05-decisions.md#dt-147). Its base is in the
    core: the type, To Variant, Variant To Data, the constant, the panel's values and the three attribute functions. The attributes are a tree that is shared (2026-12-24). Select, Equal? and the
-   events of controls of different types take them (2026-12-24). The Block Diagram draws them (2026-12-24). **Next: the Front Panel** (DT-147, "What is left") and an example like Burst Bench with variants.*
+   events of controls of different types take them (2026-12-24). The Block Diagram draws them (2026-12-24). So does the Front Panel (2026-12-24). **Next:** an example like Burst Bench with variants.*
    **After the App Builder's first version, not to be forgotten** (the developer, 2026-12-22): **the editor runs its OVIs on
    the Rust host with wasmtime** ([DT-145](05-decisions.md#dt-145) §8, its step 7). Needs first: the debugger's imports
    answered in Rust (stops, steps, Highlight Execution, probes: the first half of item 6), and an OVI's state kept between

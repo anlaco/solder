@@ -46,6 +46,23 @@ export function panelTarget(el) {
   return { tipo: "fondo" };
 }
 
+/** The field of a variant that `element` is in and that has its scroll bars, or null. */
+const scrollingField = (element) => element?.closest?.(".sd-variant.sd-scrolls > .sd-field") ?? null;
+
+/** Whether the mouse of `event` is on a scroll bar of a variant: the bar is the browser's own, and a press on it only scrolls. */
+export function isOnScrollBar(event) {
+  const field = scrollingField(event.target);
+  if (!field) return false;
+  const { left, top } = field.getBoundingClientRect();
+  return event.clientX - left - field.clientLeft >= field.clientWidth || event.clientY - top - field.clientTop >= field.clientHeight;
+}
+
+/** Whether the wheel scrolls the text of the variant under it: it has more than it shows. Not measured in LabVIEW. */
+export function wheelScrollsText(event) {
+  const field = scrollingField(event.target);
+  return !!field && field.scrollHeight > field.clientHeight;
+}
+
 /** The controls whose arrows step their value. */
 const STEPPED_CONTROLS = new Set(["control", "str-control", "visa-control", "daq-name-control", "path-control"]);
 

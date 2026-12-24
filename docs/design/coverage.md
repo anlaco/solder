@@ -33,9 +33,9 @@
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
 | Functions palette | 233 / 580 (40 %) | `████░░░░░░` |
-| Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
+| Controls palette | 35 / 94 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 248 / 761 (33 %) | `███░░░░░░░` |
-| Right-click menus | 829 / 2918 (28 %) | `███░░░░░░░` |
+| Right-click menus | 837 / 2949 (28 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -319,7 +319,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Modern ▸ Ring & Enum | 3 / 5 (60 %) | `██████░░░░` |
 | Modern ▸ Layout | not captured yet | |
 | Modern ▸ I/O | 8 / 19 (42 %) | `████░░░░░░` |
-| Modern ▸ Variant & Class | not captured yet | |
+| Modern ▸ Variant & Class | 1 / 2 (50 %) | `█████░░░░░` |
 | Modern ▸ Decorations | not captured yet | |
 | Modern ▸ Refnum | not captured yet | |
 | Fuse Design System | not captured yet | |
@@ -361,5 +361,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 829 / 2918 (28 %) | `███░░░░░░░` |
+| Every right-click menu captured | 837 / 2949 (28 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

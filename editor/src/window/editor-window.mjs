@@ -2219,6 +2219,7 @@ addEventListener("mousedown", (ev) => {
   if (reorderOfWindow()) return pressWhileReordering(ev);
   const regionIndexPanel = ev.target.closest?.(".indice-regiones");
   if (regionIndexPanel) return pressRegionIndex(ev);
+  if (!dia.menu && !pan.menu && PO.isOnScrollBar(ev)) return;
   if (ejecutando && !pan.menu) return pulsarEnRun(ev);
   if (dia.menu) {
     if (ev.target.closest(".menu-contextual")) return;
@@ -2595,8 +2596,10 @@ addEventListener(
     const list = ev.target.closest?.(".menu-contextual.desplazable");
     if (!list) {
       if (ev.ctrlKey || !ev.target.closest?.(".lienzo, .barra-desplazamiento")) return;
-      ev.preventDefault();
+      const scrollsText = PO.wheelScrollsText(ev);
+      if (!scrollsText) ev.preventDefault();
       tellOfMouse(ev, (place, point) => operatorEvents.wheel(place, point, ev));
+      if (scrollsText) return;
       return scrollBy("y", Scroll.wheelScroll(ev));
     }
     ev.preventDefault();

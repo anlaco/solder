@@ -148,3 +148,13 @@ test("a variant control's terminal and an indicator's are drawn in its colour, a
     assert.notEqual(drawings[0], drawings[1], "the arrow and the frame say which is which");
   }
 });
+
+test("the terminal of an array of variants says so in a tag that fits", () => {
+  for (const compact of [false, true]) {
+    const { g } = Gr.crearEnPanel(Gr.nuevo(), CAT, "arr-indicator", 40, 40, "Values", { type: { array: "variant" } });
+    const drawn = { ...g, nodos: g.nodos.map((n) => ({ ...n, vista: { compacto: compact } })) };
+    const html = D.contenido({ ...ED.inicial(), g: drawn }, CTX, Gr.tipos(drawn, CAT));
+    assert.match(html, />var</);
+    assert.doesNotMatch(html, />variant</);
+  }
+});

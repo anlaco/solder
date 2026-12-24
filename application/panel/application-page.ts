@@ -7,7 +7,7 @@ import { PROTOCOL_VERSION, TO_RUN, messageBytes } from "../../core/runtime/panel
 import { askAboutFile } from "../../core/runtime/user-questions.ts";
 import { createCloseQuestion } from "../../editor/src/front-panel/close-question.mjs";
 import { createPanelLock } from "../../editor/src/front-panel/panel-lock.mjs";
-import { panelTarget } from "../../editor/src/front-panel/panel-operation.mjs";
+import { isOnScrollBar, panelTarget } from "../../editor/src/front-panel/panel-operation.mjs";
 import { defaultAnswer, errorDialogHtml } from "../../editor/src/run-error-dialog/error-dialog-view.ts";
 import { morphInnerHtml, morphOuterHtml } from "../../editor/src/window/dom-morph.mjs";
 import { createApplicationPanel } from "./application-panel.ts";
@@ -91,7 +91,7 @@ function tellOfMouse(kind: Parameters<typeof panel.mouse>[0], event: MouseEvent,
 
 addEventListener("mousedown", (event) => {
   if (event.button !== 0) return tellOfMouse("press", event);
-  if (!operable()) return;
+  if (!operable() || isOnScrollBar(event)) return;
   const target = panelTarget(event.target as Element);
   if (target) event.preventDefault();
   const point = pointOf(event);

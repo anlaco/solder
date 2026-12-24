@@ -2853,6 +2853,7 @@ for (const [block, icon] of Object.entries(QUEUE_GLYPHS.functions)) {
 // The variant functions (DT-147), the constant and the terminals, drawn in variant-glyphs.mjs.
 const VARIANT_GLYPHS = variantGlyphs({ svg, linea, caja, poligono, ink: INK, paper: PAPER, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER, arrow: TERMINAL_DIRECTION_ARROW, variant: COLORES.variant });
 export const terminalVariant = VARIANT_GLYPHS.terminal;
+Object.assign(CONTROLES, VARIANT_GLYPHS.controls);
 Object.assign(FUNCIONES, VARIANT_GLYPHS.functions, { "variant-constant": VARIANT_GLYPHS.constant, "flattened-string-to-variant": VARIANT_GLYPHS.strings(true), "variant-to-flattened-string": VARIANT_GLYPHS.strings(false) });
 CAJAS["variant-constant"] = [16, 12, 32, 36];
 for (const block of Object.keys(VARIANT_GLYPHS.functions)) {

@@ -100,6 +100,18 @@
 .sd-panel .sd-tall:is(.sd-string, .sd-visa) .sd-field { align-items: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sd-panel .sd-tall:is(.sd-string, .sd-visa) .sd-value { white-space: inherit; }
 
+/* ——— Variant (DT-147) ——— */
+
+/* Its text wraps at the field's edge, a long word anywhere, and what does not fit is reached with the scroll bars, which are
+   there even with nothing to scroll (measured, labview-captures/reports/2026-12-24-variant-look-panel.md Q2, Q5). */
+.sd-panel .sd-variant { display: flex; }
+.sd-panel .sd-variant > .sd-field { flex: 1; align-items: flex-start; padding: 0 2px; cursor: default; }
+.sd-panel .sd-variant.sd-scrolls > .sd-field { overflow: scroll; scrollbar-width: thin; scrollbar-color: var(--sd-muted) transparent; }
+.sd-panel .sd-variant .sd-value { overflow: visible; }
+.sd-panel :is(.sd-variant, .sd-element-variant) .sd-value { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 16px; }
+.sd-panel .sd-line { display: block; min-height: 16px; }
+.sd-panel .sd-array .sd-element .sd-element-variant { align-items: flex-start; }
+
 /* ——— Control refnum ——— */
 
 /* The refnum is its page: it shows no value in any style (DT-072 §2). */
