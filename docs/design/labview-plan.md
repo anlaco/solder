@@ -187,7 +187,9 @@ Run refreshed them). Tried by hand in the editor (reports/2026-12-24-try-0.20.md
 
 *2026-12-24, late: **0.21.0-beta**, the Formula Node (DT-152), tried by hand in the editor (reports/2026-12-24-formula-node-trial.md). Next: the special functions, then Array. **Left**, with the
 list above: Line Numbers, Remove and Rewire and Properties of the Formula Node; terminals closer than their height cover each other when the node is made small, and come back when it grows (LabVIEW not
-measured); a wire to a terminal moved to the top, the bottom or the other side runs under the node, as in LabVIEW.*
+measured); a wire to a terminal moved to the top, the bottom or the other side runs under the node, as in LabVIEW. Seen in the packaged AppImage (reports/2026-12-24-package-0.21.0.md): the
+first press outside a formula's text only ends the edit, as with a constant, so a wire pulled right after typing has to be pulled again (LabVIEW not measured for this node); in the Project Explorer a
+submenu opens over the row that is pointed at, and one click on Add went through to File...; the editor's Node process holds about 800 MB after a few Runs, cause not looked for.*
 
 *2026-12-11: issue #5 fixed before the next step, as DT-105 orders: the reader refuses a repeated name with a
 message that names it (flat namespace over nodes, structures, tunnels, shift registers and panel items;
