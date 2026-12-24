@@ -71,10 +71,23 @@ const DRAWINGS = {
 
 export const SPECIAL_BLOCKS = Object.keys(DRAWINGS);
 
+/** The palette entries that place no block of their own: the polymorphic OVIs of ovi.lib, by what they do first, and the functions of complex numbers, greyed. */
+const PALETTE_DRAWINGS = {
+  "incomplete-gamma": DRAWINGS["gamma-function"],
+  "incomplete-beta": DRAWINGS["beta-function"],
+  "elliptic-integral-1": DRAWINGS["complete-elliptic-integral-k"],
+  "elliptic-integral-2": DRAWINGS["complete-elliptic-integral-e"],
+  "zeta-function": { formula: "ζ(x)", name: "Riemann" },
+  "hankel-function-hv": { formula: "Hᵥ(x)", name: "Hankel" },
+  "spherical-hankel-function-hn": { formula: "hₙ(x)", name: "spher." },
+  "kelvin-functions-be": { formula: "ber bei", name: "Kelvin" },
+  "kelvin-functions-ke": { formula: "ker kei", name: "Kelvin" },
+};
+
 const sizeFor = (text, largest) => Math.min(largest, TEXT_WIDTH / (LETTER_WIDTH * [...text].length));
 
 /**
- * The nodes' icons, by block.
+ * The icons, by block or by the last part of a palette entry's id.
  * @param {object} draw the primitives of glyphs.mjs: svg, caja, texto, and the colour ink.
  */
 export function specialFunctionGlyphs({ svg, caja, texto, ink }) {
@@ -84,5 +97,5 @@ export function specialFunctionGlyphs({ svg, caja, texto, ink }) {
     line
       ? `<path d="${line}" fill="none" stroke="${FORMULA_COLOR}" stroke-width="1.2"/>`
       : texto(middle, 16.6, formula, sizeFor(formula, FORMULA_SIZE), FORMULA_COLOR, 600) + texto(middle, 25.8, name, sizeFor(name, NAME_SIZE), NAME_COLOR, 600);
-  return Object.fromEntries(Object.entries(DRAWINGS).map(([block, drawing]) => [block, svg(frame + body(drawing), `0 0 ${SIDE} ${SIDE}`)]));
+  return Object.fromEntries(Object.entries({ ...DRAWINGS, ...PALETTE_DRAWINGS }).map(([block, drawing]) => [block, svg(frame + body(drawing), `0 0 ${SIDE} ${SIDE}`)]));
 }

@@ -2,7 +2,7 @@
 // (labview-captures/reports/2026-12-24-special-functions-look.md §1 to §3).
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { SPECIAL_FUNCTIONS } from "../../core/compiler/nodes/special-math.ts";
@@ -13,6 +13,9 @@ import { leer } from "../../core/model/ovi-format.ts";
 import { cellRect, connectorTerminals } from "../../core/model/connector.ts";
 import { automaticChoice, readPolymorphic, renamedByCell } from "../../core/model/polymorphic.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
+import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
+import * as PN from "../../editor/src/block-diagram/polymorphic-nodes.mjs";
+import { buildHierarchy } from "../../editor/src/window/hierarchy-client.mjs";
 import * as G from "../../editor/src/common/glyphs.mjs";
 import { esHueco } from "../../editor/src/common/labview-inventory.mjs";
 import { celdasSubpaleta } from "../../editor/src/window/window-view.mjs";
@@ -64,6 +67,21 @@ test("every function goes on the diagram with its terminals where LabVIEW has th
   assert.deepEqual(CAT.puertos({ tipo: "fresnel-integrals" }).out.map(({ label }) => label), ["C(x)", "S(x)"]);
 });
 
+test("every entry of the nine palettes has an icon, the greyed ones and the polymorphic ones too", () => {
+  for (const { id } of FOLDERS.flatMap(entriesOf)) assert.ok(G.FUNCIONES[id.split(".").at(-1)], id);
+});
+
+test("the diagram of every OVI of ovi.lib draws the icon of each of its nodes", () => {
+  const library = path.join(RAIZ, "ovi.lib");
+  const files = readdirSync(library, { recursive: true }).filter((file) => file.endsWith(".ovi"));
+  assert.ok(files.length >= 10);
+  for (const file of files) {
+    const g = leer(readFileSync(path.join(library, file), "utf8"), CAT);
+    const html = D.contenido({ ...ED.inicial(), g }, CTX, Gr.tipos(g, CAT));
+    assert.ok(!/<div class="glifo-nodo"[^>]*><\/div>/.test(html), `${file} has a node with no icon`);
+  }
+});
+
 const libraryText = (file) => readFileSync(path.join(RAIZ, "ovi.lib", "gmath", file), "utf8");
 const POLYMORPHIC = FOLDERS.flatMap(entriesOf).filter(({ bloque }) => bloque === "subvi");
 
@@ -97,4 +115,56 @@ test("the instances have LabVIEW's connector, and give the function's value", as
   const idOf = (label) => g.nodos.find((node) => node.label?.text === label).id;
   const shown = await ejecutar(compilar(g, CAT), { [idOf("x")]: 2, [idOf("y")]: 3, [idOf("a")]: 0.5 });
   assert.ok(Math.abs(shown[idOf("b(x, y, a)")] - 0.6875) < 1e-15);
+});
+
+// ——— Wiring the extra input of a polymorphic function ———
+
+const CALLER = "/app/main.ovi";
+const LIBRARY = "/lib";
+/** A diagram with the polymorphic function `file`, its catalog and the names of its inputs' ports by label. */
+function polymorphicScene(file) {
+  const names = [`${file}.sdp`, ...readPolymorphic(libraryText(`${file}.sdp`)).instances.map((instance) => instance.path)];
+  const texts = Object.fromEntries(names.map((name) => [`${LIBRARY}/gmath/${name}`, libraryText(name)]));
+  const load = (rootGraph) => buildHierarchy({ rootKey: CALLER, rootGraph, texts, baseCatalog: CAT, readOVI: leer, oviLibRoot: LIBRARY }).catalog;
+  const { config } = POLYMORPHIC.find((entry) => entry.config.vi.endsWith(`/${file}.sdp`));
+  const created = Gr.crearNodo(Gr.nuevo(), CAT, "subvi", 200, 100);
+  const g = Gr.fijarConfig(created.g, created.id, config);
+  const cat = load(g);
+  return { d: { ...ED.inicial(), g }, id: created.id, ctx: { ...CTX, cat, medir: (text) => text.length * 6, panelSize: { ancho: 600, alto: 400 } } };
+}
+const settled = (before, after, ctx) => ({ ...after, g: PN.settlePolymorphicNodes(before.g, after.g, ctx.cat, ED.terminalPlacer(ctx, before.g)) });
+const selectorOf = ({ g }, id, cat) => { const node = g.nodos.find((candidate) => candidate.id === id); return PN.selectorText(node, cat.polymorphicOf(node).polymorphic); };
+
+test("on Automatic a wire into the input only the second instance has picks it, whether or not the others are wired", () => {
+  for (const [file, extra, selector] of [["(Incomplete) Gamma Function", "a", "Incomplete Gamma"], ["(Incomplete) Beta Function", "a", "Incomplete Beta"], ["Elliptic Integral of the 1st kind", "a", "Incomplete F(k,a)"], ["Elliptic Integral of the 2nd kind", "a", "Incomplete E(k,a)"]]) {
+    const { d, id, ctx } = polymorphicScene(file);
+    const source = Gr.crearNodo(d.g, ctx.cat, "const", 100, 100);
+    const start = { ...d, g: source.g };
+    const terminal = D.terminales(start.g.nodos.find((node) => node.id === id), ctx).find(({ etiqueta }) => etiqueta === extra);
+    assert.ok(terminal, `${file} shows where ${extra} goes`);
+    const pulled = ED.pulsar(start, ctx, { tipo: "terminal", nodo: source.id, puerto: "result", dir: "out" }, { x: 130, y: 108 });
+    const target = { tipo: "terminal", nodo: id, puerto: terminal.puerto, dir: "in" };
+    const wired = settled(start, ED.soltar(ED.moverA(pulled, ctx, terminal), ctx, target, terminal), ctx);
+    assert.equal(selectorOf(wired, id, ctx.cat), selector);
+    assert.deepEqual(wired.g.cables.map((wire) => wire.a), [{ nodo: id, puerto: terminal.puerto }]);
+    assert.ok(Gr.ejecutable(wired.g, ctx.cat, Gr.tipos(wired.g, ctx.cat)), "and the OVI can run");
+  }
+});
+
+test("with the first instance picked by hand there is no terminal for the input it lacks", () => {
+  const { d, id, ctx } = polymorphicScene("(Incomplete) Gamma Function");
+  const fixed = Gr.fijarConfig(d.g, id, { instance: 0 });
+  assert.deepEqual(D.terminales(fixed.nodos.find((node) => node.id === id), ctx).map(({ etiqueta }) => etiqueta), ["x", "g(x)"]);
+});
+
+test("deleting the wire of the extra input goes back to the first instance, and Create on it makes a DBL that picks the second", () => {
+  const { d, id, ctx } = polymorphicScene("(Incomplete) Gamma Function");
+  const { puerto } = D.terminales(d.g.nodos[0], ctx).find(({ etiqueta }) => etiqueta === "a");
+  const created = settled(d, ED.orden({ ...d, menu: { raiz: PN.MENU_ROOT, nodo: id, puerto, x: 5, y: 5 } }, `${PN.MENU_ROOT}.create.constant`, ctx), ctx);
+  assert.equal(created.g.cables.length, 1);
+  assert.equal(selectorOf(created, id, ctx.cat), "Incomplete Gamma");
+  const without = settled(created, { ...created, g: { ...created.g, cables: [] } }, ctx);
+  assert.equal(selectorOf(without, id, ctx.cat), "Gamma");
+  const all = settled(d, ED.orden({ ...d, menu: { raiz: PN.MENU_ROOT, nodo: id, puerto: null, x: 5, y: 5 } }, `${PN.MENU_ROOT}.create.all-controls-and-indicators`, ctx), ctx);
+  assert.deepEqual([all.g.cables.length, selectorOf(all, id, ctx.cat)], [2, "Gamma"], "all is what the instance has");
 });

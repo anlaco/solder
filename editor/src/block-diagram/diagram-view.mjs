@@ -83,12 +83,13 @@ const f2 = (n) => Number(n.toFixed(2));
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
- * Qué glifo lleva cada bloque: el del elemento de la paleta que lo pone. Sale
- * del campo `bloque` del inventario.
+ * The glyph of each block: that of the palette entry that places it, from the inventory's `bloque`; a block no palette places, as those inside the
+ * OVIs of ovi.lib, has the glyph of its own name. A subOVI's icon is its OVI's, never an entry's.
  */
 export function glifosPorBloque(inv) {
   const m = new Map();
-  for (const e of inv.entradas) if (e.bloque && G.FUNCIONES[ultimo(e.id)] && !m.has(e.bloque)) m.set(e.bloque, ultimo(e.id));
+  for (const e of inv.entradas) if (e.bloque && e.bloque !== "subvi" && G.FUNCIONES[ultimo(e.id)] && !m.has(e.bloque)) m.set(e.bloque, ultimo(e.id));
+  for (const name of Object.keys(G.FUNCIONES)) if (!m.has(name)) m.set(name, name);
   return m;
 }
 

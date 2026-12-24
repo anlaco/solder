@@ -18,10 +18,13 @@ export const subOVIConfig = (storedPath) => ({ vi: storedPath });
 export const placedConfig = (storedPath, textOfFile) =>
   isPolymorphicPath(storedPath) ? polymorphicNodeConfig(storedPath, readPolymorphic(textOfFile)) : subOVIConfig(storedPath);
 
-/** The ports of a subOVI node with the place of each on the 32 × 32 icon, from its connector cell. */
+/**
+ * The ports of a subOVI node with the place of each on the 32 × 32 icon, from its connector cell; on a polymorphic node on Automatic, also the inputs
+ * another instance offers, which a wire picks it by.
+ */
 export const portsWithAnchors = (node, cat) => {
   const { in: inputs, out: outputs } = cat.puertos(node);
-  return [...inputs, ...outputs].map((port) => ({ ...port, anchor: cellAnchor(port.cell, port.pattern) }));
+  return [...inputs, ...(cat.offeredInputs?.(node) ?? []), ...outputs].map((port) => ({ ...port, anchor: cellAnchor(port.cell, port.pattern) }));
 };
 
 /**

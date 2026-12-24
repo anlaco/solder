@@ -216,12 +216,22 @@ export function conSubOVIs(cat: Catalog, findSubOVI: (relativePath: string | und
     if (!callee) return { in: [], out: [] };
     return polymorphicOf(nodo) ? renamedByCell(connectorPorts(callee)) : connectorPorts(callee);
   };
+  const offeredInputs = (nodo: DiagramNode): Port[] => {
+    const callee = polymorphicOf(nodo);
+    if (!callee || !isAutomatic(nodo, callee.polymorphic)) return [];
+    const taken = new Set([...puertos(nodo).in, ...puertos(nodo).out].map((port) => port.name));
+    const offered = new Map<string, Port>();
+    for (const instance of callee.instances) {
+      for (const port of instance ? renamedByCell(connectorPorts(instance)).in : []) if (!taken.has(port.name) && !offered.has(port.name)) offered.set(port.name, port);
+    }
+    return [...offered.values()];
+  };
   const puerto = (nodo: DiagramNode, nombrePuerto: string, dir: Direction): Port => {
-    const p = puertos(nodo)[dir].find((q) => q.name === nombrePuerto);
+    const p = puertos(nodo)[dir].find((q) => q.name === nombrePuerto) ?? (dir === "in" ? offeredInputs(nodo).find((q) => q.name === nombrePuerto) : undefined);
     if (!p) throw new Error(`"${nodo.tipo}" has no ${dir === "in" ? "input" : "output"} port "${nombrePuerto}"`);
     return p;
   };
-  return { ...cat, puertos, puerto, findSubOVI, findGlobal, calleeOf, polymorphicOf };
+  return { ...cat, puertos, puerto, findSubOVI, findGlobal, calleeOf, polymorphicOf, offeredInputs };
 }
 
 const connectorPortsCache = new WeakMap<Graph, Ports>();

@@ -191,10 +191,8 @@ measured); a wire to a terminal moved to the top, the bottom or the other side r
 first press outside a formula's text only ends the edit, as with a constant, so a wire pulled right after typing has to be pulled again (LabVIEW not measured for this node); in the Project Explorer a
 submenu opens over the row that is pointed at, and one click on Add went through to File...; the editor's Node process holds about 800 MB after a few Runs, cause not looked for.*
 
-*2026-12-25: **0.22.0-beta published**, the special functions (DT-153), its AppImage tried by hand (reports/2026-12-25-package-0.22.0.md). **To fix first, in 0.22.1:** (1) the extra input of the four polymorphic
-functions cannot be wired while the selector is on the first instance, so Automatic never changes by wiring, as LabVIEW does by a script (how a hand does it there is to be measured); (2) the block
-diagram of their instances does not draw its node, since a glyph is looked for through the palette and those eight have no entry; (3) their palette entries have the generic OVI icon; (4) the five greyed functions have no
-icon. Older or not known: What is new in Getting Started tells of an old release; "Don't Add" does not fit its button; labels of indicators made by Create overlap; a built application carries no
+*2026-12-25: **0.22.0-beta published**, the special functions (DT-153), its AppImage tried by hand (reports/2026-12-25-package-0.22.0.md). What it found is fixed in **0.22.1**, the same day (the extra input of the four
+polymorphic functions, measured by hand first; their icons and their instances' diagrams; the icons of the five greyed). Left: labels of indicators made by Create overlap; a built application carries no
 copy of the licences of what is vendored. Next: Array.*
 
 *2026-12-11: issue #5 fixed before the next step, as DT-105 orders: the reader refuses a repeated name with a

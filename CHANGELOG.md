@@ -9,6 +9,14 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.22.1-beta — 2026-12-25
+
+- **Fixed:** the extra input of (Incomplete) Gamma, (Incomplete) Beta and the two Elliptic Integrals can be wired as they are placed: the wire changes the function to the incomplete one, and deleting it goes
+  back, as in LabVIEW. The same for any polymorphic OVI whose instances have different inputs.
+- **Fixed:** the block diagram of the OVIs those four call did not draw its node.
+- **Fixed:** those four had a generic icon in the palette, and the five greyed functions none.
+- **Fixed:** What is new in Getting Started told of an old release, and Don't Add did not fit its button in Create Project.
+
 ## 0.22.0-beta — 2026-12-24
 
 - **The special functions** (DT-153), in Functions ▸ Mathematics ▸ Elementary & Special Functions: 46 functions of LabVIEW's nine palettes, from Bessel, gamma, beta and the error functions to the

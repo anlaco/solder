@@ -199,7 +199,9 @@ export function createForTerminal(g, ctx, { nodo, puerto, kind, panelSize, stack
   const node = nodeOf(g, nodo);
   const terminal = { ...terminales(node, ctx, undefined, g).find((t) => t.puerto === puerto), nodo };
   // A Formula Node's input has no type until something is wired to it: what Create makes for it is a DBL (measured, DT-152).
-  const type = terminalType(g, ctx.cat, terminal) ?? (isFormulaNode(node) ? "number" : undefined);
+  // An input that another instance of a polymorphic OVI offers has that instance's type: the wire of what is made picks it (measured, reports/2026-12-25-polymorphic-wiring.md Q6).
+  const offered = terminal.dir === "in" ? ctx.cat.offeredInputs?.(node).find((port) => port.name === puerto) : undefined;
+  const type = terminalType(g, ctx.cat, terminal) ?? offered?.type ?? (isFormulaNode(node) ? "number" : undefined);
   if (type === undefined) return { g, motivo: "The type of this terminal is not known yet: wire it first." };
   const source = sourceOfInput(ctx, node, terminal);
   const block = blockForTerminal(type, kind, source);
@@ -248,7 +250,9 @@ const isWired = (g, terminal) => g.cables.some((c) => (terminal.dir === "in" ? c
  */
 export function createForNode(g, ctx, { nodo, kinds, panelSize }) {
   const node = nodeOf(g, nodo);
-  const wanted = terminales(node, ctx, undefined, g).filter((t) => kinds.has(t.dir) && !isWired(g, { ...t, nodo }));
+  // Not the inputs only another instance of a polymorphic OVI has: asking for all would change the instance (unverified in LabVIEW).
+  const offered = new Set((ctx.cat.offeredInputs?.(node) ?? []).map((port) => port.name));
+  const wanted = terminales(node, ctx, undefined, g).filter((t) => kinds.has(t.dir) && !offered.has(t.puerto) && !isWired(g, { ...t, nodo }));
   const ids = [];
   let firstReason;
   for (const terminal of [...wanted].reverse()) {

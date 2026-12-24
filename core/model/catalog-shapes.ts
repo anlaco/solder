@@ -321,6 +321,8 @@ export interface Catalog {
   findGlobal?: (relativePath: string | undefined) => FoundOvi;
   calleeOf?: (nodo: DiagramNode) => LoadedOvi | null;
   polymorphicOf?: (nodo: DiagramNode) => LoadedPolymorphic | null;
+  /** The inputs a polymorphic node on Automatic lacks now and another instance has: a wire into one picks that instance. */
+  offeredInputs?: (nodo: DiagramNode) => Port[];
 }
 
 // ——— Resolved types ———

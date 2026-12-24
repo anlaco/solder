@@ -9463,4 +9463,8 @@ tunnel's; a wire in course ends anywhere on the box); terminals that do not fit 
 | The palettes, the terminals and the polymorphic ones are LabVIEW's | `test/editor/special-functions.test.mjs` | Verified |
 
 **Not done:** the Zeta, Hankel (two) and Kelvin (two) functions, whose value is a complex number, a type Solder has not: greyed. An application built with Solder carries no copy of the licences yet.
-**Differs:** in LabVIEW, a polymorphic function stays Incomplete when its extra wire is deleted, and its icon changes with the instance.
+**Differs:** in LabVIEW the icon of a polymorphic function changes with the instance.
+
+*2026-12-25 (0.22.1): on Automatic a polymorphic node shows the inputs that only another of its instances has, and a wire into one picks that instance; deleting it goes back
+(`offeredInputs` in `core/model/graph.ts`). Measured by hand in LabVIEW (`labview-captures/reports/2026-12-25-polymorphic-wiring.md`), which corrects the first report: it does go back. With an instance
+picked by hand there is no such terminal, where LabVIEW lets a wire end and breaks it.*
