@@ -181,7 +181,9 @@ Run refreshed them). Tried by hand in the editor (reports/2026-12-24-try-0.20.md
 2. *A terminal's tip stays over its right-click menu; an indicator made on Reverse 1D Array has no label.*
 3. *Disable structures: Duplicate, Rearrange and Remove Empty Subdiagrams; a subOVI missing in a disabled frame still breaks the OVI (LabVIEW not measured); the symbols on Windows, from NI's help only.*
 4. *An unwired Bundle's elements have no name; whether LabVIEW names them after what is wired is to be measured.*
-5. *Point 5 above; the Rust toolchain stays on 1.100.1 (1.101.0 is out since 2026-12-22): with it, the Windows programs have to be built again in the VM.*
+5. *Seen in the packaged AppImage (reports/2026-12-24-package-0.20.0.md): a new indicator cuts `0,841471`; the broken Run arrow of the Front Panel opens the Error List in the Block Diagram,
+   which stays behind (`openErrorList` does not bring it forward); the greyed categories of Mathematics say an internal name, "ejecutar-vi"; "Don't Add" wraps in Open Items.*
+6. *Point 5 above; the Rust toolchain stays on 1.100.1 (1.101.0 is out since 2026-12-22): with it, the Windows programs have to be built again in the VM.*
 
 *2026-12-11: issue #5 fixed before the next step, as DT-105 orders: the reader refuses a repeated name with a
 message that names it (flat namespace over nodes, structures, tunnels, shift registers and panel items;
