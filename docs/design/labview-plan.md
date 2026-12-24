@@ -389,6 +389,12 @@ before the rest of this order:**
    foreign library host of DT-134 (the isolation; until then a faulting library ends every Run, as today). *The host was
    brought forward to step 4 on 2026-12-21 (DT-145 §3).*
 7. Stacked shift registers and the rest of phase 1 go in as each release's something new (DT-129).
+8. **A loop with unwired error outs is slow** (found on 2026-12-24; the developer: a task of its own, not mixed with Variant). Two nodes or more
+   in a loop whose `error out` is not wired cost ≈ 60 µs a turn on V8 and ≈ 200 on wasmtime, against 1.4 and 2.7 with the errors wired in a
+   chain, or automatic error handling off. The results are right. As each of them may stop to ask (Continue or Stop), the compiler takes them for
+   nodes that wait (`esLargo`, compile-ovi.ts) and makes the loop's body a subplan, whose clumps are started and joined at every turn. **Idea:** the body runs
+   straight on and parks only when there is an error. **Measured first in LabVIEW:** with the error dialog open, do the other branches of the same
+   loop go on or wait? Done when such a loop takes no more than twice what it takes with its errors wired.
 
 **Cosmetic list for the next MINOR** (the rule of 2026-11-20 in §0: a purely cosmetic fault is fixed before each MINOR;
 one that may come from the architecture is diagnosed first, since later work builds on it):
