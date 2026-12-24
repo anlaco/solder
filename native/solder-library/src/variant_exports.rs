@@ -8,6 +8,7 @@ use crate::error_out::{has_error, pass_on, pass_warning, source_of, write};
 use crate::memory::{block_bytes, extend_block, memory_full, new_array, write_block, write_string_array};
 use crate::variant_codec;
 use crate::variant_convert::{data_as, data_as_variant, default_of};
+use crate::variant_equal::are_equal;
 use crate::variant_type::{parse, push_text};
 use crate::variant_value::Variant;
 
@@ -71,6 +72,12 @@ pub extern "C" fn variant_unflatten(at: u32, to: u32) -> u32 {
     let block = unsafe { core::slice::from_raw_parts((at + COUNT_BYTES) as usize as *const u8, count as usize) };
     unsafe { keep(to, variant_codec::read(block).unwrap_or_default()) };
     at + COUNT_BYTES + count
+}
+
+/// Equal? of two variants: 1 when they are.
+#[unsafe(no_mangle)]
+pub extern "C" fn variant_equal(one: u32, two: u32) -> i32 {
+    i32::from(unsafe { are_equal(variant_in(one), variant_in(two)) })
 }
 
 /// To Variant: the variant of the flat value `data`, whose type's bytes are `type_cell`'s.

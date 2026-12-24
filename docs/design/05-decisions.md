@@ -9147,7 +9147,8 @@ WAMR; the times inside a compiled diagram; whether LabVIEW's own is a red-black 
 
 | Piece | State |
 |---|---|
-| Select, and Equal? and the other comparisons | the wire is broken; a comparison of bytes would be wrong (point 6: names, -0) |
+| Less?, Greater? and the other two that order | LabVIEW runs them and its rule is not derived (§6): the node says it is not measured |
+| Equal? of two arrays of variants | LabVIEW gives an array of Booleans, element by element; no comparison takes arrays yet (M5) |
 | Insert Into Array, Replace Array Subset | not compiled for any element that is not a scalar (M6) |
 | OldVal and NewVal of controls of different types | greyed (DT-146) |
 | Get's outputs with `name` wired | the ports still read `names` and `values`; LabVIEW's read `found` and `value`. For the editor |
@@ -9166,6 +9167,7 @@ WAMR; the times inside a compiled diagram; whether LabVIEW's own is a red-black 
 | Set, Get and Delete give what LabVIEW gave | every measured row, with an error and a warning coming in | `test/core/variant-attributes.test.mjs` |
 | The order of the wires does not change the type | a Case tunnel and Build Array, number first and variant first | `variants.test.mjs` |
 | A variant is what a plain ordered map says after any changes, and none is left over | 60 000 random operations, 100 000 nested ones, 8 threads | `variant_value_tests.rs` |
+| Equal? and Not Equal? answer as LabVIEW, and Select takes a variant with any type | the 35 rows measured or that follow from them, in both orders; the wires that break | `variant-comparison.test.mjs` |
 | Every place that keeps a variant counts it once, and lets go of the one it had | the blocks in use after few turns and after many, in 16 structures, on a pool and from Run to Run | `variant-ownership.test.mjs` |
 | Diagrams of variants give what copying them whole would | random diagrams against an evaluator, and the blocks in use after each Run | `variant-diagrams.test.mjs` |
 | A wire carries a value | three turns of a loop, indexed and through a shift register | `variants.test.mjs` |

@@ -44,6 +44,8 @@ export interface ScalarPattern {
   escalar: string;
   defecto?: DataType;
   anyType?: boolean;
+  /** Whether it takes a variant (DT-147 §5): "mixed" with another type, which is then coerced (Select), or "alone" (a comparison). */
+  variants?: "mixed" | "alone";
 }
 /** A string or a number (the character functions). */
 export interface TextPattern {

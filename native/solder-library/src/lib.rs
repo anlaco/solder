@@ -34,6 +34,7 @@ pub mod attribute_tree;
 pub mod counted;
 pub mod variant_codec;
 pub mod variant_convert;
+pub mod variant_equal;
 pub mod variant_type;
 pub mod variant_value;
 #[cfg(target_arch = "wasm32")]

@@ -77,6 +77,14 @@ impl Variant {
         }
     }
 
+    /// Are the two the same value, not only equal ones?
+    pub fn is(&self, other: &Self) -> bool {
+        match (&self.body, &other.body) {
+            (Some(one), Some(two)) => one.is(two),
+            (one, two) => one.is_none() && two.is_none(),
+        }
+    }
+
     /// The bytes of its type, none when it holds nothing.
     pub fn type_bytes(&self) -> &[u8] {
         self.body.as_ref().map_or(&[], |body| body.data.parts().0)

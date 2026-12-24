@@ -1134,8 +1134,11 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     // de Case y Select aceptan clusters y cadenas; I32 con DBL da DBL; cadena con número rompe el cable.
     // A path is compared too (DT-067), never mixed with a string: the second wire breaks.
     // A Case tunnel takes any type (`anyType`): a VISA resource name or a DAQ task passes through it as in LabVIEW.
-    if (!declarado.anyType && llega !== "boolean" && llega !== "string" && llega !== PATH && !esNumerico(llega) && !esCluster(llega)) return;
-    vars[declarado.escalar] = joined(vars[declarado.escalar], llega);
+    const isTaken = declarado.anyType || (llega === VARIANT ? declarado.variants !== undefined : llega === "boolean" || llega === "string" || llega === PATH || esNumerico(llega) || esCluster(llega));
+    if (!isTaken) return;
+    const bound = vars[declarado.escalar];
+    // Compared with a plain value a variant breaks its wire, whichever was wired first (measured): the plain type stays.
+    vars[declarado.escalar] = declarado.variants === "alone" && (bound === VARIANT || llega === VARIANT) ? (bound === undefined || bound === VARIANT ? llega : bound) : joined(bound, llega);
   } else if ("texto" in declarado) {
     if (llega !== "string" && !esNumerico(llega)) return;
     if (vars[declarado.texto] === undefined) vars[declarado.texto] = llega;

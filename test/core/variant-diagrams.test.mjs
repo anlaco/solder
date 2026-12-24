@@ -100,6 +100,11 @@ const KINDS = {
       return `${id}.y`;
     },
   },
+  selected: {
+    inputs: 2,
+    value: ([whenTrue, whenFalse], { turn }) => (turn % 4 === 0 ? whenTrue : whenFalse),
+    build: (b, id, [whenTrue, whenFalse]) => (place(b, id, "select", { t: whenTrue, s: "is fourth.result", f: whenFalse }), `${id}.result`),
+  },
   before: {
     inputs: 1,
     value: (_, { before }) => before ?? NOTHING,
