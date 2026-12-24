@@ -1424,7 +1424,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     else {
       const conv = conversion(desde, hacia);
       if (!conv) roto = polymorphicWireReason(g, cat, c, salidas, hacia) ?? `Incompatible types: the terminal expects ${nombre(hacia)} and the wire carries ${nombre(desde)}.`;
-      coercion = conv === "coercion";
+      coercion = conv === "coercion" && !puertoDestino(c)?.["without-dot"];
     }
     cables.set(c.id, { tipo: desde, coercion, roto });
   }

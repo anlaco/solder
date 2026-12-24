@@ -288,6 +288,8 @@ export interface WireLook {
   error?: boolean;
   cluster?: boolean;
   dashed?: boolean;
+  /** Its inner rows alternate its colour and white, pixel by pixel (a variant's). */
+  checkered?: boolean;
 }
 
 /**
@@ -307,8 +309,12 @@ export function aspecto(t: DataType): WireLook {
   const dimension = dimensionsOf(t);
   const base = esArray(t) ? aspecto(t.array).color : colorEscalar(t);
   // A path, alone or in an array, is dashed three on and one off in its colour (measured, reports/2026-10-26-path-type.md §2).
-  return { color: base, dimension, ...(isPathOrArrayOfPaths(t) ? { dashed: true } : {}) };
+  // A variant, alone or in an array: checkered inside (measured, reports/2026-12-24-variant-look-diagram.md Q4).
+  return { color: base, dimension, ...(isPathOrArrayOfPaths(t) ? { dashed: true } : {}), ...(isVariantOrArrayOfVariants(t) ? { checkered: true } : {}) };
 }
+
+/** Is this type a variant, or an array whose elements are variants? */
+const isVariantOrArrayOfVariants = (t: DataType): boolean => (esArray(t) ? isVariantOrArrayOfVariants(t.array) : t === VARIANT);
 
 /** Is this type a path, or an array whose elements are paths? */
 function isPathOrArrayOfPaths(t: DataType): boolean {
@@ -336,6 +342,8 @@ export const COLORES = {
   visa: "#7f007f",
   /** The wire, terminals and constants of a path: teal #007f7f, measured in LabVIEW 2026 Q3 (reports/2026-10-26-path-type.md §2). */
   path: "#007f7f",
+  /** The wire, terminals and constant of a variant: #7f007f, measured in LabVIEW 2026 Q3 (reports/2026-12-24-variant-look-diagram.md Q4-Q6). */
+  variant: "#7f007f",
   /** The wire, terminals and constant of a cluster that holds only numbers, or nothing: brown #993300, measured in LabVIEW 2026 Q3 (reports/2026-11-16-cluster-diagram.md Q1, Q6). */
   cluster: "#993300",
   /** The same, for a cluster of mixed kinds: magenta #ff00ff (reports/2026-11-16-cluster-panel.md §5). */
@@ -351,6 +359,7 @@ function colorEscalar(t: DataType): string {
   if (t === "string") return COLORES.cadena;
   if (t === VISA_RESOURCE || isDaqName(t)) return COLORES.visa;
   if (t === PATH) return COLORES.path;
+  if (t === VARIANT) return COLORES.variant;
   // A file refnum is the path's teal, solid where the path is dashed (measured, reports/2026-10-28-file-nodes-look.md §2-3).
   if (t === FILE_REFNUM) return COLORES.path;
   // A control reference's wire is the same teal, 1 px and solid (measured, reports/2026-11-03-control-references.md Q2).

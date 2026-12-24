@@ -33,6 +33,7 @@ import * as GV from "./global-variable-geometry.mjs";
 import { globalVariableBody } from "./global-variable-view.mjs";
 import * as FileNodes from "./file-nodes.mjs";
 import * as QueueNodes from "./queue-nodes.mjs";
+import * as VariantNodes from "./variant-nodes.mjs";
 import * as ExpressNodes from "./express-nodes.mjs";
 import * as SpreadsheetNodes from "./spreadsheet-nodes.mjs";
 import * as PolymorphicNodes from "./polymorphic-nodes.mjs";
@@ -143,6 +144,8 @@ export const CONSTANTES = {
   "path-constant": { editable: true, path: true, growsRight: true, texto: (n, ctx) => pathToText(n.config?.value ?? EMPTY_PATH, ctx.pathRules) },
   "empty-path-constant": { path: true, fixed: "empty", texto: () => "" },
   "not-a-path-constant": { path: true, fixed: "not-a-path", texto: () => "" },
+  // A variant that holds nothing: an empty box (reports/2026-12-24-variant-look-diagram.md Q5).
+  "variant-constant": { variant: true, texto: () => "" },
   ...Object.fromEntries(Object.entries(G.SIGNOS_CADENA).map(([id, signo]) => [id, { cadena: true, texto: () => signo }])),
   // La constante de error (labview-captures/errores/202.png): tres celdas, status, code y source;
   // un clic en la del status la alterna, y un doble clic en las otras escribe en ellas.
@@ -638,6 +641,7 @@ export function caja(n, ctx, edicion, g) {
   if (VSR.isOviServerReference(n)) return { x: n.x, y: n.y, ...VSR.size(n, ctx.medir) };
   if (FileNodes.isFileNode(n)) return { x: n.x, y: n.y, ...FileNodes.fileNodeSize() };
   if (QueueNodes.isQueueNode(n)) return { x: n.x, y: n.y, ...QueueNodes.queueNodeSize() };
+  if (VariantNodes.isVariantNode(n)) return { x: n.x, y: n.y, ...VariantNodes.variantNodeSize(n) };
   if (SpreadsheetNodes.isSpreadsheetNode(n)) return { x: n.x, y: n.y, ...SpreadsheetNodes.spreadsheetNodeSize() };
   if (esExpresion(n)) {
     const M = MEDIDAS_EXPRESION;
@@ -665,6 +669,7 @@ export function caja(n, ctx, edicion, g) {
   if (c?.visa) return { x: n.x, y: n.y, ...visaConstantSize(textoConstante(n, ctx, edicion)) };
   // The same for a path: Size To Text, growing to the right.
   if (c?.path) return { x: n.x, y: n.y, ...pathConstantSize(c.fixed, textoConstante(n, ctx, edicion), ctx) };
+  if (c?.variant) return { x: n.x, y: n.y, ...VariantNodes.VARIANT_CONSTANT_SIZE };
   if (c?.cadena) {
     const M = MEDIDAS_CADENA;
     const size = (text) => {
@@ -762,6 +767,7 @@ export function terminales(n, ctx, edicion, g) {
   if (VSR.isOviServerReference(n)) return VSR.terminals(n, k);
   if (FileNodes.isFileNode(n)) return FileNodes.fileNodeTerminals(n, k, ctx.cat);
   if (QueueNodes.isQueueNode(n)) return QueueNodes.queueNodeTerminals(n, k, ctx.cat);
+  if (VariantNodes.isVariantNode(n)) return VariantNodes.variantNodeTerminals(n, k, ctx.cat, g);
   if (SpreadsheetNodes.isSpreadsheetNode(n)) return SpreadsheetNodes.spreadsheetNodeTerminals(n, k, ctx.cat);
   const { in: ins, out: outs } = ctx.cat.puertos(n);
   const anchoZona = terminalZoneWidth(n, k, ctx, ins, outs);
@@ -963,13 +969,22 @@ const PATH_WIRE_ROWS = {
 const dashedRows = (points, color, rows) => rows.map(([shift, dashOffset]) => `<polyline points="${puntos(points)}" transform="translate(${shift} ${shift})" stroke="${color}" stroke-width="1" stroke-dasharray="${PATH_WIRE_DASHES}" stroke-dashoffset="${dashOffset}" shape-rendering="crispEdges"/>`).join("");
 
 /**
+ * The wire of an array of variants: 4 px, its outer rows in the type's colour and the two inner ones a checkerboard of it and white
+ * (measured, reports/2026-12-24-variant-look-diagram.md Q4). More than one dimension is not measured and is drawn the same.
+ */
+const checkeredArrayRows = (points, color) =>
+  `<polyline points="${puntos(points)}" stroke="${color}" stroke-width="4" shape-rendering="crispEdges"/>` +
+  [[-0.5, 0], [0.5, 1]].map(([shift, dashOffset]) => `<polyline points="${puntos(points)}" transform="translate(${shift} ${shift})" stroke="#fff" stroke-width="1" stroke-dasharray="1 1" stroke-dashoffset="${dashOffset}" shape-rendering="crispEdges"/>`).join("");
+
+/**
  * How many pixel rows or columns a wire of this look covers, which decides where its stroke is centred on the grid
  * (wire-pixels.mjs): a scalar 1; a 1D array, an undefined array, a squiggle and a scalar path 2; a cluster, an error
- * wire, a 2D array and an array of paths 3 (each measured where its drawing below cites it).
+ * wire, a 2D array, an array of paths and a variant 3; an array of variants 4 (each measured where its drawing below cites it).
  */
 export function wireWidth(type) {
   if (isUndefinedArray(type)) return 2;
-  const { dimension, error, squiggle, dashed, cluster } = aspecto(type);
+  const { dimension, error, squiggle, dashed, cluster, checkered } = aspecto(type);
+  if (checkered) return dimension === 0 ? 3 : 4;
   if (squiggle) return 2;
   if (dashed) return PATH_WIRE_ROWS[dimension] ? dimension + 2 : 3;
   if (cluster || error) return 3;
@@ -987,11 +1002,12 @@ function trazo(route, tipo) {
   // An array with no element yet: 2 px like any 1D wire, each pixel row dashed 2 on and 2 off in black, the second
   // row one pixel ahead of the first (measured at 1:1 on labview-captures/array-typing/const-wire.png).
   if (isUndefinedArray(tipo)) return UNDEFINED_ARRAY_ROWS.map(([shift, dashOffset]) => `<polyline points="${points}" transform="translate(${shift} ${shift})" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="${dashOffset}" ${crisp}/>`).join("");
-  const { color, dimension, error, squiggle, dashed, cluster } = aspecto(tipo);
+  const { color, dimension, error, squiggle, dashed, cluster, checkered } = aspecto(tipo);
   if (squiggle) return squiggleRows(r, color);
   if (dashed && PATH_WIRE_ROWS[dimension]) return dashedRows(r, color, PATH_WIRE_ROWS[dimension]);
-  // A user's cluster: 3 px, the outer rows in its colour and the middle row alternating colour and white every pixel (measured, DT-095).
-  if (cluster) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" stroke-dasharray="1 1" ${crisp}/>`;
+  if (checkered && dimension > 0) return checkeredArrayRows(r, color);
+  // A user's cluster and a variant: 3 px, the outer rows in its colour and the middle row alternating colour and white every pixel (measured, DT-095, DT-147).
+  if (cluster || checkered) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" stroke-dasharray="1 1" ${crisp}/>`;
   // Un cable de error mide 3 px: borde oliva y, en el centro, trazos de 2 px amarillos y negros (YYKK).
   if (error) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#ffff00" stroke-width="1" stroke-dasharray="2 2" ${crisp}/><polyline points="${points}" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="-2" ${crisp}/>`;
   // A scalar: exactly 1 px, and a 1D array 2 px solid in the type's colour (measured at 1:1, reports/2026-12-10-wire-look.md;
@@ -1393,6 +1409,9 @@ function pathConstant(n, ctx, edicion) {
     `<span class="path-glifo">${G.pathCellGlyph()}</span>${text || ed ? `<span class="path-texto">${value}</span>` : ""}</div>`;
 }
 
+/** Is this the terminal of a variant control or indicator? */
+const isVariantTerminal = (n) => n.tipo === "variant-control" || n.tipo === "variant-indicator";
+
 /** Is this the terminal of a VISA resource name control or indicator? */
 const isVisaTerminal = (n) => n.tipo === "visa-control" || n.tipo === "visa-indicator";
 
@@ -1431,6 +1450,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = visaConstant(n, ctx, d.edicion);
   } else if (c?.path) {
     cuerpo = pathConstant(n, ctx, d.edicion);
+  } else if (c?.variant) {
+    cuerpo = `<div class="constante" style="box-sizing:border-box;border:1px solid ${COLORES.variant}"></div>`;
   } else if (c) {
     const b = ctx.cat.bloque(n.tipo);
     const tipo = resueltos?.salidas.get(`${n.id}.result`) ?? n.config?.type ?? b.config?.default?.type ?? b.out[0].type;
@@ -1449,6 +1470,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
       ? G.terminalRefnum(control)
       : isPathTerminal(n)
       ? G.terminalPath(control, !!n.vista?.compacto)
+      : isVariantTerminal(n)
+      ? G.terminalVariant(control, !!n.vista?.compacto)
       : isVisaTerminal(n)
       ? G.terminalVisa(control, !!n.vista?.compacto)
       : isDaqNameTerminal(n)
@@ -1922,6 +1945,9 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   // The menus of a path, measured (reports/2026-10-26-path-type.md §2). The Not A Path Constant's was not read: it has the Empty one's rows.
   if (isPathTerminal(n)) return "context.path-control-terminal";
   if (CONSTANTES[n.tipo]?.path) return `context.${n.tipo}`;
+  // The menu of a variant's terminals was not read; the constant's was (reports/2026-12-24-variant-look-diagram.md Q7).
+  if (isVariantTerminal(n)) return null;
+  if (CONSTANTES[n.tipo]?.variant) return "context.variant-constant";
   if (n.tipo === "control") return "context.numeric-control";
   if (n.tipo === "bool-control") return "context.boolean-control-terminal";
   // El menú de la constante booleana no está capturado.

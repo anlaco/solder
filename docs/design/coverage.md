@@ -32,10 +32,10 @@
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 227 / 572 (40 %) | `████░░░░░░` |
+| Functions palette | 233 / 580 (40 %) | `████░░░░░░` |
 | Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 248 / 761 (33 %) | `███░░░░░░░` |
-| Right-click menus | 829 / 2903 (29 %) | `███░░░░░░░` |
+| Right-click menus | 829 / 2918 (28 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -278,7 +278,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 |------------|---------|---|
 | Programming ▸ Structures | 8 / 16 (50 %) | `█████░░░░░` |
 | Programming ▸ Array | 17 / 34 (50 %) | `█████░░░░░` |
-| Programming ▸ Cluster, Class, & Variant | 5 / 19 (26 %) | `███░░░░░░░` |
+| Programming ▸ Cluster, Class, & Variant | 11 / 27 (41 %) | `████░░░░░░` |
 | Programming ▸ Numeric | 71 / 92 (77 %) | `████████░░` |
 | Programming ▸ Boolean | 16 / 16 (100 %) | `██████████` |
 | Programming ▸ String | 35 / 66 (53 %) | `█████░░░░░` |
@@ -361,5 +361,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 829 / 2903 (29 %) | `███░░░░░░░` |
+| Every right-click menu captured | 829 / 2918 (28 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

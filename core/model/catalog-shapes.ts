@@ -178,6 +178,8 @@ export interface PortDeclaration {
   "label-if-config"?: Record<string, string>;
   /** The input that, when it is wired, makes this one required (DT-147). */
   "required-with"?: string;
+  /** What is converted as it comes in shows no coercion dot, as measured in LabVIEW (DT-147). */
+  "without-dot"?: true;
 }
 
 /** A node's port, as the catalog answers it: the declaration with its direction, and what a node's kind adds to it. */

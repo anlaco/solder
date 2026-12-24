@@ -69,7 +69,9 @@ test("Unbundle By Name is placed from the palette with its terminals", () => {
   const entry = INV.entrada(MENU_ID);
   assert.equal(entry.estado, "built");
   assert.equal(entry.bloque, "unbundle-by-name");
-  const built = INV.entradas.filter((e) => e.id.startsWith(`${MENU_ID.slice(0, MENU_ID.lastIndexOf("."))}.`) && !esHueco(e)).map((e) => e.bloque);
+  // The Variant folder and what is in it have tests of their own (variant-nodes.test.mjs).
+  const FOLDER = MENU_ID.slice(0, MENU_ID.lastIndexOf("."));
+  const built = INV.entradas.filter((e) => e.id.startsWith(`${FOLDER}.`) && !e.id.startsWith(`${FOLDER}.variant`) && !esHueco(e)).map((e) => e.bloque);
   assert.deepEqual(built.sort(), ["bundle", "bundle-by-name", "cluster-constant", "unbundle", "unbundle-by-name"], "the other entries of the folder stay holes");
   const { d, unbundle } = freshDiagram();
   // Fresh and unwired: 30 by 17, centred on the click (stage 1, d1.png), only the input terminal.
