@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 15
+      "maximum": 16
     },
 
     "kind": {
@@ -98,9 +98,9 @@
         "diagram": { "$ref": "#/$defs/placements" },
         "panel": { "$ref": "#/$defs/placements" },
         "wires": {
-          "description": "Por dónde va cada wire en el diagrama. Se indexa por su destino (`to`), que es único porque una entrada recibe un solo wire.",
+          "description": "The way of each wire on the diagram, by its destination (`to`), since an input takes one wire. Every frame of a Case or an Event Structure has its own wire into an output tunnel, so those say the frame too, counted from 0: `case_1.out@1` (since version 16).",
           "type": "object",
-          "propertyNames": { "anyOf": [{ "$ref": "#/$defs/endpoint" }, { "const": "comment" }] },
+          "propertyNames": { "anyOf": [{ "$ref": "#/$defs/endpoint" }, { "pattern": "^[A-Za-z_][A-Za-z0-9_-]*\\.[A-Za-z0-9_][A-Za-z0-9_-]*@[0-9]+$" }, { "const": "comment" }] },
           "properties": { "comment": { "$ref": "#/$defs/comment" } },
           "additionalProperties": {
             "type": "object",
@@ -234,9 +234,9 @@
     },
 
     "endpoint": {
-      "description": "A reference to one port, as name.port; a conditional output tunnel's condition is structure.tunnel.condition (DT-119).",
+      "description": "A reference to one port, as name.port; a conditional output tunnel's condition is structure.tunnel.condition (DT-119), and a stacked shift register's element n is register.left.n or structure.register.n, from 2 on (DT-149).",
       "type": "string",
-      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*\\.[A-Za-z0-9_][A-Za-z0-9_-]*(\\.condition)?$"
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*\\.[A-Za-z0-9_][A-Za-z0-9_-]*(\\.(condition|[2-9]|[1-9][0-9]+))?$"
     },
 
     "connectorTerminal": {
@@ -815,6 +815,20 @@
       ]
     },
 
+    "symbolCondition": {
+      "description": "A question about a symbol of what the diagram is compiled for (DT-150), and how it joins the ones before it: `and` when left out.",
+      "type": "object",
+      "required": ["symbol", "operator", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
+        "symbol": { "type": "string", "minLength": 1 },
+        "operator": { "enum": ["==", "!="] },
+        "value": { "type": "string", "minLength": 1 },
+        "join": { "enum": ["and", "or"] }
+      }
+    },
+
     "handledEvent": {
       "description": "An event a case of an Event Structure handles (DT-146), by its name in Solder. `source` is a control by its node name, or what is not a control; `timeout` has none. `lock`: the panel is locked from the event until its case ends. `limit`: how many of it may wait at once, the newest kept; any number without it.",
       "type": "object",
@@ -841,7 +855,7 @@
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "name": { "$ref": "#/$defs/name" },
-        "kind": { "type": "string", "enum": ["while-loop", "for-loop", "case-structure", "event-structure", "flat-sequence", "stacked-sequence"] },
+        "kind": { "type": "string", "enum": ["while-loop", "for-loop", "case-structure", "event-structure", "flat-sequence", "stacked-sequence", "diagram-disable-structure", "conditional-disable-structure"] },
 
         "conditional": {
           "description": "for-loop: it has a conditional terminal, wired as `structure.condition`, which stops it before N (DT-118, version 13). Left out when it has none.",
@@ -870,6 +884,7 @@
             "properties": {
               "comment": { "$ref": "#/$defs/comment" },
               "name": { "$ref": "#/$defs/structureMemberName" },
+              "elements": { "description": "How many elements its left terminal has, stacked (DT-149, since version 16): element n, `register.left.n` inside and `structure.register.n` outside, holds the value of n turns ago. Left out with one, whose references have no number.", "type": "integer", "minimum": 2 },
               "type": { "description": "Opcional: se deduce de los cables.", "$ref": "#/$defs/dataType" }
             }
           }
@@ -927,6 +942,11 @@
                 "description": "event-structure: the events this case handles (DT-146, version 15). A case with none is written with an empty list, and breaks the OVI.",
                 "type": "array", "items": { "$ref": "#/$defs/handledEvent" }
               },
+              "enabled": { "description": "diagram-disable-structure: this is the frame that runs (DT-150, version 16). With none, the OVI is broken.", "type": "boolean", "const": true },
+              "conditions": {
+                "description": "conditional-disable-structure: what this frame asks for (DT-150, version 16), joined in order. One with neither conditions nor `default` breaks the OVI.",
+                "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/symbolCondition" }
+              },
               "label": { "type": "string" },
               "body": { "$ref": "#/$defs/scope" }
             }
@@ -948,6 +968,27 @@
         {
           "if": { "required": ["conditional"] },
           "then": { "properties": { "kind": { "const": "for-loop" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "enum": ["diagram-disable-structure", "conditional-disable-structure"] } }, "required": ["kind"] },
+          "then": {
+            "required": ["frames"],
+            "properties": { "frames": { "items": { "not": { "required": ["match"] } } } },
+            "not": { "anyOf": [
+              { "required": ["condition-mode"] },
+              { "required": ["shift-registers"] },
+              { "required": ["body"] }
+            ] }
+          }
+        },
+        {
+          "if": { "not": { "properties": { "kind": { "const": "diagram-disable-structure" } } } },
+          "then": { "properties": { "frames": { "items": { "not": { "required": ["enabled"] } } } } },
+          "else": { "properties": { "frames": { "items": { "not": { "required": ["default"] } }, "contains": { "required": ["enabled"] }, "minContains": 0, "maxContains": 1 } } }
+        },
+        {
+          "if": { "not": { "properties": { "kind": { "const": "conditional-disable-structure" } } } },
+          "then": { "properties": { "frames": { "items": { "not": { "required": ["conditions"] } } } } }
         },
         {
           "if": { "properties": { "kind": { "const": "event-structure" } }, "required": ["kind"] },

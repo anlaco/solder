@@ -474,7 +474,8 @@ async function cargarTexto(text) {
     follower.know(result.typeDefinitions);
     setHierarchyKeys(calledKeys(result));
     // The OVI opens with its instances following their definitions, silently: it is not modified (measured: Q5).
-    cargar(followTypeDefinitions(Gr.adaptPolymorphicNodes(result.graph, cat), { apply: true }));
+    // Its Bundles and Unbundles follow what is wired to them from the start too: a file written by hand may say otherwise, and the first Run or edit marked it modified.
+    cargar(followWiredClusters(followTypeDefinitions(Gr.adaptPolymorphicNodes(result.graph, cat), { apply: true }), cat));
   } catch (e) {
     window.solder.error(e.message);
     window.solder.cerrar();

@@ -476,7 +476,8 @@ different signatures, and the second one overrode the first.)*
 > **Rule 8.** The graph of each scope **MUST** be acyclic.
 
 > **Rule 9.** Cycle detection **MUST** return **the specific cycle** —the list of
-> nodes involved— as data, not as a fatal error.
+> nodes involved— as data, not as a fatal error. A node that only comes after a cycle is not in it, and its wires stay
+> whole (issue #17; `core/model/cycles.ts`, `test/core/broken-wires.test.mjs`).
 
 *(In Red, detection lived inside the topological sorter and aborted with
 `cause-error`. That way the cycle cannot be painted red in the editor, which is

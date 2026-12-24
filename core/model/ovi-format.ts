@@ -20,6 +20,8 @@
 import { CONDITION_PORT, isConditionalTunnel } from "./loop-tunnels.ts";
 import { EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, handledEvents } from "./event-structure.ts";
 import { ambitoDe, crearEstructura, crearNodo, esSuelto, hasExclusiveFrames, marcoDe, nuevo, setConditionalTerminal } from "./graph.ts";
+import { CONDITIONAL_DISABLE, DIAGRAM_DISABLE } from "./disable-structure.ts";
+import { elementOfPort, initialPort, registerElements, valuePort, withRegisterElements } from "./shift-register.ts";
 import { DEFAULT_PATTERN } from "./connector-patterns.ts";
 import { FREE_LABEL, isFreeLabel } from "./free-label.ts";
 import { isContextRegion } from "./context-region.ts";
@@ -33,7 +35,7 @@ import { validateOrThrow } from "./schema-errors.ts";
 import validateOvi from "./schema/ovi.ts";
 import type { Catalog, Port } from "./catalog-shapes.ts";
 import type { RegionRecord } from "./context-region-file.ts";
-import type { ClusterElement, ConnectorDescription, ConnectorEntry, DiagramNode, Direction, Frame, FrameValue, Graph, HandledEvent, NodeConfig, NodeId, OviHeader, PanelPlace, Point, Size, TerminalEnd, TypedefLink, Value, Wire, WireEnd } from "./graph-shapes.ts";
+import type { ClusterElement, ConnectorDescription, ConnectorEntry, DiagramNode, Direction, Frame, FrameValue, Graph, HandledEvent, NodeConfig, NodeId, OviHeader, PanelPlace, Point, Size, SymbolCondition, TerminalEnd, TypedefLink, Value, Wire, WireEnd } from "./graph-shapes.ts";
 import type { DataType } from "./types.ts";
 
 /** An object of the file, as it reads before the code that knows what it is looks at it. */
@@ -73,6 +75,10 @@ interface FileTunnel {
 
 /** A frame of a Case or a sequence in the file. */
 interface FileFrame {
+  /** The enabled frame of a Diagram Disable Structure. */
+  enabled?: true;
+  /** What a frame of a Conditional Disable Structure asks for. */
+  conditions?: SymbolCondition[];
   match?: FrameValue[];
   default?: boolean;
   events?: HandledEvent[];
@@ -87,7 +93,7 @@ interface FileStructure {
   "condition-mode"?: string;
   "case-insensitive"?: boolean;
   tunnels?: FileTunnel[];
-  "shift-registers"?: { name: string }[];
+  "shift-registers"?: { name: string; elements?: number }[];
   body?: FileScope;
   frames?: FileFrame[];
 }
@@ -184,7 +190,7 @@ export interface OviFile {
 const freeLabelToFile = (n: DiagramNode, place: { x?: number; y?: number }, inside?: string, frame?: number, region?: string): FileObject => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto, region });
 const freeLabelSize = (label: FileFreeLabel): Size | undefined => (label.width === undefined ? undefined : (limpio({ ancho: label.width, alto: label.height }) as unknown as Size));
 
-export const VERSION = 15;
+export const VERSION = 16;
 
 /** Solder's own numbering of 4-2-2-4's cells in version 1: 0–3 the left column down, 4–7 the middle, 8–11 the right column down. */
 const VERSION_1_PATTERN = "4-2-2-4";
@@ -276,12 +282,55 @@ const withContextRegionsVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 14
 /** Version 14 → 15 (DT-146): the Event Structure is new, so a version 14 file has none and changes nothing. */
 const withEventStructuresVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 15 });
 
+const isDisableKind = (kind: string): boolean => kind === DIAGRAM_DISABLE || kind === CONDITIONAL_DISABLE;
+/** The structures that run one of their frames, whose output tunnels have a wire from each. */
+const isExclusiveKind = (kind: string): boolean => kind === "case-structure" || kind === EVENT_STRUCTURE || isDisableKind(kind);
+
+/** The name of a structure's output tunnel as its frames wire it, `structure.tunnel`, for each wire into it from frame `frame`. */
+function eachFrameTunnelWire(scope: FileScope, visit: (tunnel: string, frame: number) => void): void {
+  for (const structure of scope.structures ?? []) {
+    const tunnels = new Set((structure.tunnels ?? []).filter((tunnel) => tunnel.dir === "out").map((tunnel) => `${structure.name}.${tunnel.name}`));
+    const isExclusive = isExclusiveKind(structure.kind);
+    (structure.frames ?? []).forEach(({ body = {} }, frame) => {
+      if (isExclusive) for (const { to } of body.wires ?? []) if (typeof to === "string" && tunnels.has(to)) visit(to, frame);
+      eachFrameTunnelWire(body, visit);
+    });
+    if (structure.body) eachFrameTunnelWire(structure.body, visit);
+  }
+}
+
+/**
+ * Version 15 → 16 (DT-149, issue #18): the bends of a wire into a Case's output tunnel are kept by the tunnel and the
+ * frame (`case_1.out@0`), since each frame has its own wire into it. Before, all of them had the one set that was kept,
+ * and so they do now, each under its own key. A left shift register's `elements` and the Disable structures (DT-150) are new, and optional.
+ */
+function withBendsByFrame(vi: OviFile): OviFile {
+  const wires = vi.layout?.wires;
+  if (!wires || !vi["block-diagram"]) return { ...vi, solder: 16 };
+  const byFrame = { ...wires };
+  eachFrameTunnelWire(vi["block-diagram"], (tunnel, frame) => {
+    if (!wires[tunnel]) return;
+    byFrame[wireKeyOfFrame(tunnel, frame)] = wires[tunnel];
+    delete byFrame[tunnel];
+  });
+  return { ...vi, solder: 16, layout: { ...vi.layout, wires: byFrame } };
+}
+
+/** The key in `layout.wires` of the wire that enters an output tunnel from one of the frames of a Case. */
+const wireKeyOfFrame = (tunnel: string, frame: number): string => `${tunnel}@${frame}`;
+
+/** The key of any wire: its destination `to`, and also the frame it comes from when `target` is a Case's output tunnel. */
+const layoutKeyOfWire = (to: string, target: DiagramNode | undefined, frame: number | undefined): string => (target?.tipo === "case-tunnel-out" ? wireKeyOfFrame(to, frame ?? 0) : to);
+
+/** What names a stacked element after the first in a reference, by the turns ago its value is from: `register.left.2`. */
+const elementSuffix = (element: number): string => (element === 0 ? "" : `.${element + 1}`);
+
 /**
  * The format is frozen from 0.4.0-beta on (DT-055, spec/02 §4.1): a change to it raises VERSION and adds here the
  * function that turns a file of the version before into one of the new version, so every file a released Solder
  * saved still opens. `MIGRATIONS[n - 1]` migrates version n to n + 1.
  */
-export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion, withEventStructuresVersion];
+export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion, withEventStructuresVersion, withBendsByFrame];
 
 /** A file of an older version brought up to `version`, one migration after another. */
 export function migrar(vi: OviFile, migrations = MIGRATIONS, version = VERSION): OviFile {
@@ -421,7 +470,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
       const tunnels = hijos
         .filter((k) => ["tunnel-in", "tunnel-out", "case-tunnel-out"].includes(k.tipo))
         .map((k) => limpio({ name: k.name, dir: k.tipo === "tunnel-in" ? "in" : "out", indexed: k.config?.indexado || undefined, concatenating: k.config?.concatenating || undefined, conditional: k.config?.conditional || undefined, "use-default": k.config?.["use-default"] || undefined }));
-      const registros = hijos.filter((k) => k.tipo === "shift-register-left").map((k) => ({ name: k.name }));
+      const registros = hijos.filter((k) => k.tipo === "shift-register-left").map((k) => limpio({ name: k.name, elements: registerElements(k) > 1 ? registerElements(k) : undefined }));
       const modo = hijos.find((k) => k.tipo === "loop-condition")?.config?.mode;
       // A For Loop's conditional terminal is optional, so the file says when it has one (DT-118).
       const conditional = n.tipo === "for-loop" && hijos.some((k) => k.tipo === "loop-condition");
@@ -437,7 +486,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
           tunnels: tunnels.length ? tunnels : undefined,
           "shift-registers": registros.length ? registros : undefined,
           body: caso || secuencia ? undefined : ambito(n.id),
-          frames: caso || secuencia ? (n.config!.marcos as Frame[]).map((m, k) => limpio({ match: m.valores?.length ? m.valores : undefined, default: m.default || undefined, events: n.tipo === EVENT_STRUCTURE ? handledEvents(m).map(eventToFile) : undefined, body: ambito(n.id, k) })) : undefined,
+          frames: caso || secuencia ? (n.config!.marcos as Frame[]).map((m, k) => limpio({ match: m.valores?.length ? m.valores : undefined, enabled: m.enabled || undefined, conditions: m.conditions?.length ? m.conditions : undefined, default: m.default || undefined, events: n.tipo === EVENT_STRUCTURE ? handledEvents(m).map(eventToFile) : undefined, body: ambito(n.id, k) })) : undefined,
         }) as unknown as FileStructure,
       );
       const activo = (caso || n.tipo === "stacked-sequence") && n.config?.activo ? n.config.activo : undefined;
@@ -481,7 +530,10 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
     // A conditional output tunnel's condition is a third part of its name (DT-119).
     if (puerto === CONDITION_PORT && n.tipo === "tunnel-out") return `${s.name}.${n.name}.${CONDITION_PORT}`;
     if (n.tipo === "tunnel-in" || n.tipo === "tunnel-out" || n.tipo === "case-tunnel-out") return `${s.name}.${n.name}`;
-    if (n.tipo === "shift-register-left") return puerto === "init" ? `${s.name}.${n.name}` : `${n.name}.left`;
+    if (n.tipo === "shift-register-left") {
+      const isInitial = puerto === initialPort(elementOfPort(puerto));
+      return `${isInitial ? `${s.name}.${n.name}` : `${n.name}.left`}${elementSuffix(elementOfPort(puerto))}`;
+    }
     if (n.tipo === "shift-register-right") {
       const izq = porId.get(n.config!.par!)!.name;
       return puerto === "result" ? `${s.name}.${izq}` : `${izq}.right`;
@@ -496,7 +548,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
     const [anchor, dir]: [WireEnd, Direction] = esSuelto(c.de) ? [c.a, "in"] : [c.de, "out"];
     const marco = marcoDe(g, cat, anchor.nodo, anchor.puerto, dir) ?? (esSuelto(c.a) || esSuelto(c.de) ? undefined : marcoDe(g, cat, c.a.nodo, c.a.puerto, "in"));
     ambito(ambitoDe(g, cat, anchor.nodo, anchor.puerto, dir), marco).wires!.push({ from, to });
-    if (typeof to === "string" && c.codos) recorridos[to] = { bends: c.codos };
+    if (typeof to === "string" && c.codos) recorridos[layoutKeyOfWire(to, porId.get(c.a.nodo!), marco)] = { bends: c.codos };
   }
   // Un ámbito sin nada no lleva listas vacías.
   for (const a of ambitos.values()) {
@@ -672,11 +724,11 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
       g = r.g;
       cambiar(r.id, (n) => limpio({ ...n, name: e.name, dentro, marco, label: d.label ? { text: d.label.text } : undefined, etiqueta: d["label-offset"] }) as unknown as DiagramNode);
       if (e.conditional && e.kind === "for-loop") g = setConditionalTerminal(g, cat, r.id, true);
-      const caso = e.kind === "case-structure" || e.kind === EVENT_STRUCTURE;
+      const caso = isExclusiveKind(e.kind);
       const conMarcos = caso || e.kind === "flat-sequence" || e.kind === "stacked-sequence";
       if (conMarcos) {
         const anchos = e.kind === "flat-sequence" ? d["frame-widths"] : undefined;
-        const marcos = (e.frames ?? []).map((f, k): Frame => (e.kind === EVENT_STRUCTURE ? { eventos: (f.events ?? []).map((event) => ({ ...event })) } : caso ? limpio({ valores: f.match ?? [], default: f.default || undefined }) : anchos?.length === e.frames!.length ? { ancho: anchos[k] } : {}));
+        const marcos = (e.frames ?? []).map((f, k): Frame => (e.kind === EVENT_STRUCTURE ? { eventos: (f.events ?? []).map((event) => ({ ...event })) } : isDisableKind(e.kind) ? limpio({ enabled: f.enabled, conditions: f.conditions, default: f.default }) : caso ? limpio({ valores: f.match ?? [], default: f.default || undefined }) : anchos?.length === e.frames!.length ? { ancho: anchos[k] } : {}));
         const activo = e.kind === "flat-sequence" ? {} : { activo: d["active-frame"] ?? 0 };
         const caseInsensitive = caso && e["case-insensitive"] ? { caseInsensitive: true } : {};
         cambiar(r.id, (n) => ({ ...n, config: { ...n.config, marcos, ...activo, ...caseInsensitive } }));
@@ -707,7 +759,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
       for (const sr of e["shift-registers"] ?? []) {
         const izq = enBorde("shift-register-left", sr.name);
         const der = enBorde("shift-register-right", `${sr.name}-right`, `${sr.name}.right`);
-        cambiar(izq.id, (n) => ({ ...n, config: { ...n.config, par: der.id } }));
+        cambiar(izq.id, (n) => withRegisterElements({ ...n, config: { ...n.config, par: der.id } }, sr.elements ?? 1));
         cambiar(der.id, (n) => ({ ...n, config: { ...n.config, par: izq.id } }));
         registros.set(sr.name, { izq: izq.id, der: der.id });
         info.miembros.set(sr.name, { izq: izq.id, der: der.id });
@@ -741,13 +793,13 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
     if (ref && typeof ref === "object" && Array.isArray(ref.loose)) return { suelto: ref.loose };
     // Not loose: a reference, `name.port`.
     ref = ref as string;
-    const [nombre, puerto, tunnelPort] = ref.split(".");
+    const [nombre, puerto, third] = ref.split(".");
     const e = estructuras.get(nombre);
     if (e) {
       const m = e.miembros.get(puerto);
       if (m === undefined) throw new ErrorOvi(`"${ref}": the structure ${nombre} has no "${puerto}"`);
-      if (tunnelPort !== undefined) return conditionEnd(ref, m as NodeId);
-      if (typeof m === "object") return dir === "in" ? { nodo: m.izq, puerto: "init" } : { nodo: m.der, puerto: "result" };
+      if (typeof m === "object") return dir === "in" ? { nodo: m.izq, puerto: initialPort(elementNamed(ref, m, third)) } : { nodo: m.der, puerto: "result" };
+      if (third !== undefined) return conditionEnd(ref, m);
       const n = porId.get(m)!;
       const p = ({ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "count", "case-selector": "selector", [EVENT_TIMEOUT_TERMINAL]: "timeout" } as Record<string, string>)[n.tipo];
       if (p) return { nodo: m, puerto: p };
@@ -756,7 +808,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
       return { nodo: m, puerto: dir === "in" ? "x" : "y" };
     }
     const sr = registros.get(nombre);
-    if (sr && (puerto === "left" || puerto === "right")) return puerto === "left" ? { nodo: sr.izq, puerto: "value" } : { nodo: sr.der, puerto: "value" };
+    if (sr && (puerto === "left" || puerto === "right")) return puerto === "left" ? { nodo: sr.izq, puerto: valuePort(elementNamed(ref, sr, third)) } : { nodo: sr.der, puerto: "value" };
     const n = porNombre.get(nombre);
     if (!n) throw new ErrorOvi(`the wire goes to "${nombre}", which is not in the diagram`);
     try {
@@ -771,6 +823,12 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
     }
     return { nodo: n.id, puerto };
   };
+  /** The stacked element of a shift register that the third part of a reference names, `register.left.2`; the first with none. */
+  const elementNamed = (ref: string, register: ShiftRegister, third: string | undefined): number => {
+    const element = third === undefined ? 0 : Number(third) - 1;
+    if (!Number.isInteger(element) || element >= registerElements(porId.get(register.izq)!)) throw new ErrorOvi(`"${ref}": the shift register has no such element`);
+    return element;
+  };
   /** `structure.tunnel.condition`: the conditional terminal of an output tunnel (DT-119). */
   const conditionEnd = (ref: string, memberId: NodeId): TerminalEnd => {
     const tunnel = porId.get(memberId);
@@ -780,7 +838,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
   const cables = cablesPendientes.map((w, i) => {
     const c: Wire = { id: `c${g.siguiente + i}`, de: extremo(w.from, "out", w.marco), a: extremo(w.to, "in", w.marco) };
     // A `junction` saved before DT-068 is not read: the dot is where the branches part.
-    const codos = typeof w.to === "string" ? lay.wires?.[w.to]?.bends : undefined;
+    const codos = typeof w.to === "string" ? lay.wires?.[layoutKeyOfWire(w.to, porId.get(c.a.nodo!), w.marco)]?.bends : undefined;
     if (codos) c.codos = codos;
     return c;
   });

@@ -78,6 +78,9 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [146](#dt-146) | The Event Structure: a panel event is born inside the module, from operations that viewers report in order; a queue per structure, whose wait is a Dequeue's | Accepted · being implemented |
 | [147](#dt-147) | The variant: its type, its data and its attributes in one block; amended to a counted value with a tree of attributes | Base built 2026-12-23 · the tree built 2026-12-24, but for queues and events (step 5) |
 | [148](#dt-148) | The Run's heap for several threads: each thread keeps free blocks of its own and exchanges them in batches with a shared store; the lock is taken once a batch | Built 2026-12-23 |
+| [149](#dt-149) | Stacked shift registers, one node with a pair of ports per element; version 16 of the format, with the bends of a Case tunnel by frame (issue #18) | Built 2026-12-24 |
+| [150](#dt-150) | Diagram Disable and Conditional Disable: only the active frame is compiled, chosen on the graph before the types that run and the compiler | Built 2026-12-24 |
+| [151](#dt-151) | Mathematics ▸ Elementary: 38 functions in the runtime library, the nearest double where LabVIEW misses it | Built 2026-12-24 |
 
 ## The 34 Red decisions
 
@@ -9312,3 +9315,84 @@ at every Run, the 32 bits) and each was seen by at least one test.
 | No memory left is an error with its cause | a Run with a maximum of 32 MB, on one thread and on a pool | Verified |
 
 **Unverified:** WAMR; more than 8 threads; a program running for days with it.
+
+## DT-149
+
+**Stacked shift registers, and version 16 of the file format**
+
+- **Status:** Built on 2026-12-24, in the session in which the developer asked for the whole of 0.20.0. It follows LabVIEW as measured
+  (`labview-captures/reports/2026-12-24-stacked-shift-registers.md`). The key of point 4 is the one issue #18 asked for.
+
+1. **One node, a pair of ports per element.** The left terminal stays one node of the graph, with `config.stack` elements and the ports `init`, `init-1`… and `value`,
+   `value-1`… (`core/model/shift-register.ts`). *Rejected:* a node per element, which every place that knows a pair (deleting, sliding, the file, the compiler) would
+   have to keep together.
+2. **By value, a local per element; by reference, a place per element and one more.** The end of a turn copies the new value into the free place, and the
+   oldest element's place is the next free one. Nothing else is copied, however many elements there are. With one element it is what there was before.
+3. **The edits keep each wire with its element** (`shift-register-elements.ts`): inserting or removing one renumbers the ports of those below it.
+4. **Format 16.** `"elements": 3` on the register, and `register.left.2`, `structure.register.2` for the elements from the second on, numbered by the turns ago their
+   value is from. A wire into a Case's output tunnel keeps its bends under `case_1.out@frame`: before, the frames shared one key and only one set was kept (issue #18).
+   The migration gives each frame the set it was drawn with.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each element gives the value of one more turn ago | `stacked-shift-registers.test.mjs`; random diagrams through 2 and 3 elements | Verified |
+| A string or an array in the stack is not written over | the strings test, where each turn reads the oldest element | Verified |
+| Some initialized and others not breaks the OVI | `stacked-registers.test.mjs` | Verified |
+| Every frame's bends are saved | `structures.test.mjs`, `format-versions.test.mjs` | Verified |
+
+**Not measured in LabVIEW:** the values after closing and opening the VI, shrinking the stack by its top edge.
+
+## DT-150
+
+**The Diagram Disable and the Conditional Disable Structures: what is not active is left out of the graph before the compiler sees it**
+
+- **Status:** Built on 2026-12-24, in the session in which the developer asked for the whole of 0.20.0. It follows LabVIEW as measured
+  (`labview-captures/reports/2026-12-24-disable-structures.md`).
+
+1. **One transformation of the graph** (`withActiveFrames`, `core/model/disable-structure.ts`), before `ejecutable`, the Error List and the compiler: the frames that are not
+   active go with their wires, and the structure becomes a sequence of its one frame. LabVIEW holds the structure's outputs until the frame has finished and starts it when
+   every input is there (2001 ms both ways), which is what a sequence does. *Rejected:* a Case with a constant selector (the code of the other frames would be compiled, with
+   its faults), and splicing the frame into the diagram (outputs would come out early).
+2. **The editor resolves the whole diagram**, since a disabled frame is drawn and edited like any other: its broken wires show, and count for nothing. An output tunnel
+   takes its type from the active frame first.
+3. **A panel object whose terminal is disabled stays on the panel** with its value: its terminal is kept, marked `leftOut`, and nothing is emitted that reads or writes it.
+4. **What is active** is `enabled` in a Diagram Disable. In a Conditional Disable it is the first frame whose conditions hold, or the Default, which it must have. The
+   symbols belong to the catalog (`Catalog.symbols`, `conditional-symbols.ts`), so everything that looks at a diagram sees the same ones: the system it runs on, and
+   `RUN_TIME_ENGINE` True only in a built application.
+5. **An `.ovi` says all its frames** (format 16): `"enabled": true` on one, or `"conditions"` and `"default"`.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Only the active frame runs, and gives its tunnels their type and value | `disable-structures.test.mjs` (core); random diagrams in the enabled frame | Verified |
+| A fault in another frame breaks nothing | the same, with a broken wire and an unwired Add in each frame | Verified |
+| Outputs wait for the whole frame | a Wait of 2000 ms on the virtual host | Verified |
+| Conditions give what LabVIEW answered on Linux | its eight answers | Verified |
+| The menus, the dialog, the dimmed code | `disable-structures.test.mjs` (editor) | Verified |
+
+**Not verified in LabVIEW:** the symbols' values on Windows and macOS (from NI's help); a subOVI that is missing in a disabled frame (here it still breaks the OVI).
+**Not done:** Duplicate, Rearrange and Remove Empty Subdiagrams, a project's own symbols.
+
+## DT-151
+
+**Mathematics ▸ Elementary: the trigonometric, exponential and hyperbolic functions, computed by the runtime library**
+
+- **Status:** Built on 2026-12-24, in the session in which the developer asked for the whole of 0.20.0. It applies [DT-123](#dt-123) to 38 functions of LabVIEW's palettes, as
+  measured (`labview-captures/reports/2026-12-24-elementary-math.md`).
+
+1. **One table, `core/compiler/nodes/elementary-math.ts`**, from block to library function. All are computed in DBL inside the module; an SGL is rounded back at the end and an
+   integer gives a DBL, as in LabVIEW. The two-input ones have `y` on top.
+2. **The Expression Node's functions are the same ones** (`math_exports.rs`); what they lack is in `elementary_exports.rs`: the reciprocals' inverses, the hyperbolic reciprocals,
+   powers, roots and Logarithm Base X. `atan2` is CORE-MATH's, from the upstream commit of the others.
+3. **Where a function has no value, LabVIEW's answer:** Power Of X gives NaN for an infinity to the 0 and for ±1 to an infinity; the hyperbolic cosecant and cotangent and the
+   inverse of the first give NaN at 0, though Cosecant gives an infinity.
+4. **Where LabVIEW misses the exact value, Solder does not follow it**, as DT-123 decided for the Expression Node. LabVIEW for Linux gives asinh(1e-10) = 1.000000082690371e-10 (the
+   eighth digit is wrong) and, with the same formula, 0 for asinh(-0). Solder gives the nearest double. The differences found, with the exact value of each, are listed in the test.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each function gives LabVIEW's value at 11 arguments, or the exact one | `elementary-functions.test.mjs` (core) | Verified |
+| `atan2` is the nearest double | 40 pairs against 400-bit integers | Verified |
+| The palettes, the terminals and the size are LabVIEW's | `elementary-functions.test.mjs` (editor) | Verified |
+
+**Known:** a reciprocal (secant, csch…) is rounded twice, so it can miss the last digit: csch(2) does. **Not done:** complex numbers, which Solder has not; whole arrays, as in the other
+numeric functions; the nine palettes of special functions, greyed.

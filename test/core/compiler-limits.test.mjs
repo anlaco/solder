@@ -19,7 +19,7 @@ const LONG_FILES = { "node-table.ts": 541, "pool-scheduler.ts": 516, "stackless.
 
 /** Functions over the limit, by `file::name`, with their lines when last measured. */
 const LONG_FUNCTIONS = {
-  "case-structure.ts::emitirCase": 152,
+  "case-structure.ts::emitirCase": 118,
   "compile-ovi.ts::compileOVI": 172,
   "compiler.ts::assemble": 68,
   "expression-parser.ts::analizar": 102,

@@ -268,6 +268,14 @@ not exist. LabVIEW requires the same.)*
 > LabVIEW 2026 Q3); in a **Stacked Sequence**, when the last one finishes (NI
 > help).
 
+### 5.3c Diagram Disable and Conditional Disable
+
+> **Rule 19b bis — Disable structures (DT-150).** Only one frame is compiled: the enabled one of a Diagram Disable; in a Conditional Disable, the first whose conditions
+> hold, or its Default, which it **MUST** have. The others neither run nor break the OVI, whatever they hold. The structure is a node: its frame starts when all its
+> inputs are there, and its outputs are given when the frame ends. An output tunnel that the active frame does not wire gives the default of its type while Use Default If
+> Unwired is ticked, as it is when made. A control or an indicator in another frame keeps its value on the panel. With no enabled frame, or a frame with no condition, the OVI is
+> broken. Measured in LabVIEW 2026 Q3 for Linux (`labview-captures/reports/2026-12-24-disable-structures.md`); tested in `test/core/disable-structures.test.mjs`.
+
 ### 5.4 Shift registers and tunnels
 
 | Element | When it is read | When it is written |
@@ -282,6 +290,12 @@ not exist. LabVIEW requires the same.)*
 > each execution of its loop with the value it held when the loop last ended (the type's default the first
 > time), and keeps it while the OVI stays loaded: this is LabVIEW's functional global variable (NI, *Reentrancy*;
 > measured with a subOVI in `labview-captures/subvi/functional-global-*`). Tested in `test/core/subovis.test.mjs`.
+
+> **Rule 19c bis — Stacked shift register (DT-149).** The left terminal may have several elements: the top one gives the
+> value of one turn ago, the next of two, and so on. Each has its own initial value; after a loop that ran no turn the
+> register gives the top one's. **All of them or none** are initialized: a mix breaks the OVI. With none, every element
+> keeps its value between executions of the loop. Measured in LabVIEW 2026 Q3
+> (`labview-captures/reports/2026-12-24-stacked-shift-registers.md`), tested in `test/core/stacked-shift-registers.test.mjs`.
 
 ### 5.5 SubOVIs (DT-045, 2026-10-03)
 

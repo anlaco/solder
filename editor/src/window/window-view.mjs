@@ -10,6 +10,7 @@
 
 import * as G from "../common/glyphs.mjs";
 import { reorderToolbarHtml } from "../front-panel/cluster-reorder-view.mjs";
+import { textWidth } from "../common/liberation-sans-width.mjs";
 import { hidesToolbarItem } from "./global-window.mjs";
 import { esHueco, nombreVeredicto, ultimo } from "../common/labview-inventory.mjs";
 import { PALETTE_FOOT_ENTRIES, PALETTE_TITLE_ENTRIES, paletteElements } from "../common/palette-elements.mjs";
@@ -108,6 +109,12 @@ const REJILLAS = {
   "palette.functions.programming.numeric.data-manipulation": { columnas: 4, celdas: {} },
   "palette.functions.programming.boolean": { columnas: 5, celdas: { "and-array-elements": [2, 0] } },
   "palette.functions.programming.comparison": { columnas: 3, celdas: {} },
+  // Mathematics and its elementary functions (reports/2026-12-24-elementary-math.md §1).
+  "palette.functions.mathematics": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions": { columnas: 6, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.exponential-functions": { columnas: 6, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions": { columnas: 6, celdas: {} },
   "palette.functions.programming.timing": { columnas: 4, celdas: {} },
   "palette.functions.programming.structures": { columnas: 4, celdas: {} },
   // String, de labview-captures/string/string-subpaleta.png: 5 columnas y 28 elementos.
@@ -532,13 +539,19 @@ export function celdasSubpaleta(inv, id) {
   return { columnas, sitios };
 }
 
+/** Where a subpalette's title starts (styles.css `.subpaleta .paleta-nombre`) and what is left after it, in px. The size is over the
+ * text's 11.3 px, since the system's font may be wider than the one measured with. */
+const TITLE_PLACE = { left: 43, right: 10, fontSize: 13 };
+
 /** El tamaño exterior de una subpaleta, con sus bordes. */
 export function tamanoSubpaleta(inv, id) {
   const S = MEDIDAS_SUBPALETA;
   const { columnas, sitios } = celdasSubpaleta(inv, id);
   const filas = Math.max(1, ...sitios.map((s) => s.fila + 1));
+  // LabVIEW widens a palette whose title does not fit over its columns (Elementary & Special Functions, elementary-math/02-elementary.png).
+  const titleWidth = TITLE_PLACE.left + textWidth(inv.entrada(id)?.etiqueta ?? "", TITLE_PLACE.fontSize) + TITLE_PLACE.right;
   return {
-    ancho: S.borde + S.margenIzquierdo + (columnas - 1) * S.paso + S.lado + S.margenDerecho,
+    ancho: Math.max(titleWidth, S.borde + S.margenIzquierdo + (columnas - 1) * S.paso + S.lado + S.margenDerecho),
     alto: S.borde + S.altoTitulo + S.altoSeparador + S.sobreRejilla + (filas - 1) * S.paso + S.lado + S.bajoRejilla,
   };
 }

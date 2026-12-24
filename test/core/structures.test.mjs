@@ -715,8 +715,8 @@ test("the empty string has its own frame", async () => {
 test("a string case without Default, with a duplicate value or with a frame without value is broken", () => {
   const motivos = (frames) => compilar(stringCase(frames).g, CAT).errores?.map((e) => e.motivo).join() ?? "";
   assert.match(motivos([{ valores: ["abc"] }, { valores: ["x"] }]), /Default/);
-  assert.match(motivos([{ valores: ["zzz"] }, { valores: ["zzz"] }, { default: true }]), /two frames/);
-  assert.match(motivos([{ valores: ["abc"] }, {}, { default: true }]), /no selector value/);
+  assert.match(motivos([{ valores: ["zzz"] }, { valores: ["zzz"] }, { default: true }]), /two cases/);
+  assert.match(motivos([{ valores: ["abc"] }, {}, { default: true }]), /A case has no selector value/);
 });
 
 test("Case Insensitive Match is saved in the .qvi and read back", () => {
@@ -768,4 +768,20 @@ test("an enum case with an item without a frame and no Default is broken", () =>
 test("a frame whose item was deleted breaks the Case with LabVIEW's reason", () => {
   const errors = compilar(enumCase([{ valores: ["Init"], default: true }, { valores: ["Heat"] }, { valores: ["Cool"] }], 0).g, CAT).errores;
   assert.ok(errors.some((e) => e.motivo === "Case Structure: Selector values have wrong type"));
+});
+
+// Issue #18: each frame of a Case has its own wire into an output tunnel, and each keeps its own bends in the file.
+test("the bends of the wires from two frames into one Case tunnel are both saved", () => {
+  const v = construir((b) => {
+    b.bucle("caso", "case-structure");
+    b.tunel("out", "caso", "out");
+    for (const frame of [0, 1]) {
+      b.nodo(`k${frame}`, "const", { value: frame }, "caso", frame);
+      b.cable(`k${frame}.result`, `out.x-${frame}`);
+    }
+  });
+  const bendsOfFrame = { "x-0": [30, 40, 60], "x-1": [35, 90, 70] };
+  const bent = { ...v.g, cables: v.g.cables.map((wire) => ({ ...wire, codos: bendsOfFrame[wire.a.puerto] })) };
+  const reopened = leer(aTexto(bent, CAT), CAT);
+  assert.deepEqual(Object.fromEntries(reopened.cables.map((wire) => [wire.a.puerto, wire.codos])), bendsOfFrame);
 });

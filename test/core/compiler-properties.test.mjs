@@ -126,6 +126,21 @@ test("a random diagram fed back through a Feedback Node gives, after N turns, th
   assert.ok(onlySeed !== null || checked >= seeds.length, `only ${checked} loops had types that resolve`);
 });
 
+const STACKED_ELEMENTS = [2, 3];
+
+test("a random diagram fed back through a stacked shift register gives, after N turns, the evaluator applied through its oldest element", async () => {
+  let checked = 0;
+  for (const seed of seeds) {
+    const random = randomSource(seed);
+    const diagram = randomDiagram(random, CAT);
+    const panel = randomPanel(diagram, random);
+    const context = `seed ${seed} (${describe(diagram)}), through a stacked shift register`;
+    const memory = { stackedElements: random.pick(STACKED_ELEMENTS) };
+    for (const waits of [false, true]) if (await checkTurns(diagram, random.pick(TURNS), waits, panel, context, memory)) checked++;
+  }
+  assert.ok(onlySeed !== null || checked >= seeds.length, `only ${checked} loops had types that resolve`);
+});
+
 // A debugged clump runs a version of its code of its own, its locals in memory (stackless-debugging.ts), and turning
 // debugging on or off changes from one version to the other in the middle of the clump.
 test("a random diagram shows the same while it is debugged, its nodes stopping, and debugging goes on and off", async () => {

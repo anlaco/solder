@@ -69,8 +69,20 @@ export interface Frame {
   /** The events a case of an Event Structure handles (DT-146). */
   eventos?: HandledEvent[];
   ancho?: number;
+  /** The enabled frame of a Diagram Disable Structure (DT-150). */
+  enabled?: boolean;
+  /** What a frame of a Conditional Disable Structure asks for (DT-150). */
+  conditions?: SymbolCondition[];
   /** While frames are being edited, the index the frame had before (fijarMarcos). */
   de?: number;
+}
+
+/** One question about a symbol (conditional-symbols.ts), and how it joins the ones before it: `and` when left out. */
+export interface SymbolCondition {
+  symbol: string;
+  operator: "==" | "!=";
+  value: string;
+  join?: "and" | "or";
 }
 
 /** Where an event comes from: a control by its node name, or what is not a control. */
@@ -127,6 +139,12 @@ export interface NodeConfig {
   activo?: number;
   /** A shift register's other half; a Feedback Node's. */
   par?: NodeId;
+  /** A panel object's terminal in a frame of a Disable structure that is not the active one: only the compiler's graph has it (DT-150). */
+  leftOut?: boolean;
+  /** The type an output tunnel gives when the active frame of its Disable structure does not wire it: only in that graph too. */
+  defaultType?: DataType;
+  /** How many stacked elements a left shift register has, when more than one (DT-149). */
+  stack?: number;
   /** The rows of Unbundle By Name or Bundle By Name, an element's name each, null for a row not named yet; a ring's items. */
   items?: unknown[];
   /** A user cluster's elements (DT-095). */

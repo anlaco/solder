@@ -9,6 +9,26 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.20.0-beta — 2026-12-24
+
+The first step of the language's core after the App Builder: stacked shift registers, the Disable structures and the elementary functions of mathematics.
+
+- **Stacked shift registers** (DT-149): the left terminal of a shift register takes several elements, for the values of two, three or more turns ago. Drag
+  either edge of it, or use Add Element and Remove Element in its menu. All its elements have an initial value or none has: a mix breaks the OVI and the
+  Error List says so.
+- **Diagram Disable and Conditional Disable** (DT-150), in Functions ▸ Programming ▸ Structures. The first keeps code on the diagram without running it: only its enabled
+  subdiagram is compiled, and an unfinished one in the others breaks nothing. The second chooses by what the OVI is compiled for (`OS==Linux`, `RUN_TIME_ENGINE==True` in a built
+  application…), with the Configure Condition dialog.
+- **Mathematics ▸ Elementary & Special Functions** (DT-151): the 38 functions of Trigonometric, Exponential and Hyperbolic, from Sine to Inverse Hyperbolic Cotangent, with Sine & Cosine,
+  Sinc, the two-input arctangent, Power Of X, Y-th Root of X and Logarithm Base X. Each gives the value LabVIEW gives, or the exact one where LabVIEW loses digits.
+- **Fixed:** what is wrong with the cases of a Case Structure (a value in two of them, one with no value, no Default) breaks the Run arrow while editing, not only at Run, and the
+  Error List no longer calls the structure by its name in the file.
+- **Fixed:** the examples Burst Bench and Settings Bench were marked modified by a Run with no edit, and saving them then changed them.
+- **Fixed:** a menu taller than its window looked cut, as File in the Project Explorer: an arrow now says that it goes on. The wheel scrolls it, as before.
+- **Fixed:** a cycle was reported with the nodes that come after it, and their wires were broken too. Only the cycle is marked now (issue #17).
+- **Fixed:** the bends of the wires that go from different frames into one tunnel of a Case or an Event Structure overwrote each other in the file (issue #18).
+- The `.ovi` and `.octl` go to version 16: older files open as they were, and an older Solder does not open one saved by this version.
+
 ## 0.19.1-beta — 2026-12-24
 
 Fixes of wrong results in huge arrays and in the Case Structure, and of faults that a file written by hand could hide.

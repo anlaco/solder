@@ -328,6 +328,8 @@ test("a menu taller than the explorer scrolls with the wheel, so File ▸ Exit c
   const scrollMax = Number(/data-menu="window\.project-explorer\.menu\.file" data-scroll-max="(\d+)"/.exec(html)?.[1]);
   assert.ok(scrollMax > 0, "the File menu does not fit and scrolls");
   const exitTop = (state) => Number(new RegExp(`data-id="${exitRow.replaceAll(".", "\\.")}" style="top:([\\d.]+)px`).exec(draw(state))[1]);
+  assert.match(html, /menu-scroll-arrow down/, "an arrow says that it goes on below");
+  assert.doesNotMatch(html, /menu-scroll-arrow up/);
   const menuHeight = Number(/class="menu-contextual desplazable"[^>]*height:([\d.]+)px/.exec(html)[1]);
   assert.ok(exitTop(opened) > menuHeight, "unscrolled, Exit is below what shows");
   const scrolled = State.scrollMenu(opened, file, 10_000, scrollMax);

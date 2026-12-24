@@ -41,6 +41,11 @@ import { selectorLines } from "../../../core/model/polymorphic-menu.ts";
 import * as PN from "./property-nodes.mjs";
 import * as CR from "./control-references.mjs";
 import * as VSR from "./ovi-server-references.mjs";
+import { isDisableStructure } from "../../../core/model/disable-structure.ts";
+import * as DM from "./disable-structure-menus.mjs";
+import * as DV from "./disable-structure-view.mjs";
+import * as SR from "./stacked-registers.mjs";
+import { registerElements } from "../../../core/model/shift-register.ts";
 import * as TM from "./tunnel-modes.mjs";
 import { isConditionalTunnel, tunnelModeOf } from "../../../core/model/loop-tunnels.ts";
 import * as Gr from "../../../core/model/graph.ts";
@@ -372,7 +377,7 @@ export const TAM_BORDE = {
 /** How thick the border of a structure is, but for the sequences'. */
 export const grosorBorde = (structure) => (EV.isEventStructure(structure) ? EV.FRAME_WIDTH : MEDIDAS_ESTRUCTURA.borde);
 /** The size of a border node: a tunnel with the conditional terminal is taller than the table says (DT-119). */
-export const tamBorde = (n) => TM.conditionalTunnelSize(n) ?? TAM_BORDE[n.tipo];
+export const tamBorde = (n) => TM.conditionalTunnelSize(n) ?? SR.registerSize(n) ?? TAM_BORDE[n.tipo];
 export const esEstructura = (n, ctx) => !!ctx.cat.bloque(n.tipo).estructura;
 export const esBorde = (n) => n.tipo in TAM_BORDE;
 
@@ -405,6 +410,7 @@ function errorFrameInView(caseNode, d, resolved) {
 export function selectorKind(graph, caseNode, resolved) {
   // An Event Structure has no selector: its cases are named by their events (DT-146).
   if (EV.isEventStructure(caseNode)) return { caseTexts: EV.caseTexts(graph, caseNode) };
+  if (isDisableStructure(caseNode)) return { caseTexts: DV.frameTexts(caseNode) };
   const selector = graph.nodos.find((n) => n.dentro === caseNode.id && n.tipo === "case-selector");
   const wire = selector && graph.cables.find((c) => c.a.nodo === selector.id);
   const type = wire && resolved?.cables.get(wire.id)?.tipo;
@@ -465,7 +471,7 @@ export const esFlat = (n) => n.tipo === "flat-sequence";
 export const esApilada = (n) => n.tipo === "stacked-sequence";
 export const esSecuencia = (n) => esFlat(n) || esApilada(n);
 /** ¿Enseña un solo marco, con su selector de marcos? */
-export const conSelector = (n) => esCase(n) || esApilada(n) || EV.isEventStructure(n);
+export const conSelector = (n) => esCase(n) || esApilada(n) || EV.isEventStructure(n) || isDisableStructure(n);
 
 /**
  * El ancho de cada marco. En la Stacked, todos el de la estructura menos el
@@ -499,6 +505,7 @@ export function marcoEnX(n, x) {
  */
 export function textosMarcos(n, kind) {
   const ms = marcosDe(n);
+  if (isDisableStructure(n)) return DV.frameTexts(n);
   if (EV.isEventStructure(n)) return kind?.caseTexts ?? ms.map((_, k) => `[${k}]`);
   return esApilada(n) ? ms.map((_, k) => `${k} [0..${ms.length - 1}]`) : ms.map((m) => etiquetaMarco(m, kind));
 }
@@ -1069,7 +1076,9 @@ function junctionDots(routesBySource) {
 export function contenido(d0, ctx, resueltos) {
   // Lo de los marcos escondidos de un Case no se ve; `d` es lo que se pinta y `d0`, lo que hay.
   const g = visibles(d0.g);
-  const d = g === d0.g ? d0 : { ...d0, g, completo: d0.g };
+  // What is in a frame of a Disable structure that does not run is dimmed (DT-150).
+  const dimmed = DV.dimmedNodes(d0.g, ctx.cat.symbols);
+  const d = { ...d0, g, dimmed, ...(g !== d0.g && { completo: d0.g }) };
   const { seleccion = [], accion, edicion, sobre } = d;
   const elegidos = new Set(seleccion);
   const ext = extremos(g, ctx, edicion);
@@ -1086,7 +1095,7 @@ export function contenido(d0, ctx, resueltos) {
     const r = ruta(a, b, wireBends(c, a, b, sinkBoxFor));
     const entero = elegidos.has(c.id);
     const tip = info.roto ? ` data-tip="${esc(info.roto)}"` : "";
-    cables += `<g class="cable${entero ? " seleccionado" : ""}${info.roto ? " roto" : ""}${d.debug?.litWires.has(c.id) ? " dep-encendido" : ""}" data-cable="${esc(c.id)}"${tip}>`;
+    cables += `<g class="cable${entero ? " seleccionado" : ""}${info.roto ? " roto" : ""}${d.debug?.litWires.has(c.id) ? " dep-encendido" : ""}${DV.isWireDimmed(c, dimmed) ? " disabled-code" : ""}" data-cable="${esc(c.id)}"${tip}>`;
     const broken = info.roto && brokenWireMarks(r, { sourceColor: endColor(c.de, resueltos.salidas), sinkColor: endColor(c.a, resueltos.entradas) });
     cables += broken ? broken.dashes : trazo(r, info.tipo);
     // The selection sits on the wire as it is drawn on the pixel grid; the hit zone stays on the raw route.
@@ -1550,6 +1559,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
   if (isFreeLabel(n)) asas = FL.handlesHtml(n, k, { shown: structureShowsStretchHandles(n, d, elegido), inset: 1 });
   // A Cluster Constant shows its eight handles only while it is selected (cluster-constant-view.mjs).
   if (isClusterConstant(n) && elegido) asas = clusterConstantHandles(n, k);
+  // A shift register's left terminal is stretched by both edges to add or remove elements (DT-149).
+  if (SR.isLeftRegister(n)) asas = SR.registerHandles(n).map(({ side, x, y }) => `<div class="${handleClass} register-handle" data-nodo="${esc(n.id)}" data-asa="${side}" style="left:${px(x)};top:${px(y)}"></div>`).join("");
   // Initialize Array is stretched downwards to add a dimension size (array-2d/initializearray-contexthelp.png).
   if (n.tipo === "initialize-array") asas = `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="abajo" style="left:${px(k.ancho / 2 - 3)};top:${px(k.alto - 3)}"></div>`;
   // Format Into String and Scan From String are stretched downwards to add rows (format-scan/16-node-stretched.png).
@@ -1596,7 +1607,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
 }
 
 /** While Highlight Execution dims the diagram, the nodes that already ran in this iteration keep their colors (debugging/debug-view.mjs). */
-const litByDebugger = (d, id) => (d.debug?.litNodes.has(id) ? " dep-encendido" : "");
+const litByDebugger = (d, id) => (d.debug?.litNodes.has(id) ? " dep-encendido" : "") + (d.dimmed?.has(id) ? " disabled-code" : "");
 
 /** A Context Region: its look is context-region-view.mjs; here, what only the diagram knows: its hover, its selection and its typing. */
 function contextRegion(region, d, selected) {
@@ -1613,7 +1624,8 @@ function estructura(n, ctx, elegido, d, resueltos) {
   const k = caja(n, ctx);
   const M = MEDIDAS_ESTRUCTURA;
   const evento = EV.isEventStructure(n);
-  const caso = esCase(n) || evento;
+  const disable = isDisableStructure(n);
+  const caso = esCase(n) || evento || disable;
   const borde = grosorBorde(n);
   const sec = esSecuencia(n);
   const esFor = n.tipo === "for-loop";
@@ -1634,7 +1646,7 @@ function estructura(n, ctx, elegido, d, resueltos) {
     // Seleccionada, el interior de cada marco se tiñe (secuencia-seleccion.png).
     if (elegido) tinte = xs.map((x, i) => `<div class="tinte-estructura" style="left:${px(x + 1)};top:${px(S.banda + 1)};width:${px(as[i] - 2)};height:${px(k.alto - 2 * S.banda - 2)}"></div>`).join("");
   } else {
-    marco = evento ? EV.eventFrame(k.ancho, k.alto) : caso ? G.marcoCase(k.ancho, k.alto, errorFrameInView(n, d, resueltos)) : esFor ? G.marcoFor(k.ancho, k.alto) : G.marcoWhile(k.ancho, k.alto);
+    marco = evento ? EV.eventFrame(k.ancho, k.alto) : disable ? DV.disableFrame(k.ancho, k.alto, n, ctx.cat.symbols) : caso ? G.marcoCase(k.ancho, k.alto, errorFrameInView(n, d, resueltos)) : esFor ? G.marcoFor(k.ancho, k.alto) : G.marcoWhile(k.ancho, k.alto);
     bandas = banda("b-n", 0, 0, k.ancho, borde) + banda("b-s", 0, k.alto - borde, k.ancho, borde) + banda("b-w", 0, 0, borde, k.alto) + banda("b-e", k.ancho - borde, 0, borde, k.alto);
     const [ancho, alto] = esFor ? [k.ancho - 4, k.alto - 4] : [k.ancho, k.alto];
     const dentro = esFor ? 1 : M.borde;
@@ -1791,7 +1803,7 @@ function listaMarcos(d, ctx, resueltos) {
   const n = d.g.nodos.find((k) => k.id === d.lista.nodo);
   if (!n) return "";
   const M = MEDIDAS_MENU;
-  const textos = textosMarcos(n, selectorKind(d.completo ?? d.g, n, resueltos));
+  const textos = isDisableStructure(n) ? DV.listedFrameTexts(n, ctx.cat.symbols) : textosMarcos(n, selectorKind(d.completo ?? d.g, n, resueltos));
   const ancho = listWidth(textos, ctx);
   const filas = textos
     .map((t, k) => `<div class="item-menu item-marco${k === activoDe(n) ? " marcado" : ""}" data-nodo="${esc(n.id)}" data-marco="${k}" style="top:${px(M.arriba + k * M.fila)};height:${px(M.fila)}"><span class="texto-menu" style="left:${px(M.texto)}">${esc(t)}</span></div>`)
@@ -1821,7 +1833,7 @@ function glifoBorde(n, resueltos, g) {
     }
     case "shift-register-left": {
       const t = resueltos?.salidas.get(`${n.id}.value`);
-      return G.registro("left", t ? color(t) : "#000");
+      return G.registro("left", t ? color(t) : "#000", registerElements(n));
     }
     case "shift-register-right": {
       const t = resueltos?.salidas.get(`${n.id}.result`);
@@ -2019,6 +2031,7 @@ const MENU_ESTRUCTURA = {
   "event-timeout": "context.event-timeout",
   "event-data-node": "context.event-data-node",
   "case-tunnel-out": "context.case-tunnel-output",
+  ...DM.MENU_ROOTS,
 };
 
 /** El menú de las funciones de Comparison: la familia de Equal? tiene Comparison Mode; las de comparar con 0, no. */
@@ -2078,6 +2091,13 @@ export function menuScroll(height, limit, wanted = 0) {
   if (!(height > limit)) return { offset: 0 };
   const max = Math.ceil(height - limit);
   return { offset: Math.min(max, Math.max(0, wanted)), max, visible: limit };
+}
+
+/** The arrows over the edges of a menu that goes on beyond them, as the system's menus have: with none, its last rows looked lost. */
+function scrollArrows({ offset, max }) {
+  if (max === undefined) return "";
+  const arrow = (side, points) => `<div class="menu-scroll-arrow ${side}"><svg viewBox="0 0 8 5" width="8" height="5" aria-hidden="true"><polygon points="${points}" fill="currentColor"/></svg></div>`;
+  return (offset > 0 ? arrow("up", "0,5 8,5 4,0") : "") + (offset < max ? arrow("down", "0,0 8,0 4,5") : "");
 }
 
 /**
@@ -2201,7 +2221,7 @@ export function menuContextual(inv, menu, marcados = new Set(), medir = anchoMen
     }
     const height = scroll.visible ?? top + M.arriba;
     const scrolling = scroll.visible === undefined ? "" : ` data-scroll-max="${scroll.max}" data-scroll="${scroll.offset}"`;
-    return `<div class="menu-contextual${scrolling ? " desplazable" : ""}" data-menu="${esc(padre)}"${scrolling} style="left:${px(x)};top:${px(y)};width:${px(ancho)};height:${px(height)}">${filas}</div>${sub}`;
+    return `<div class="menu-contextual${scrolling ? " desplazable" : ""}" data-menu="${esc(padre)}"${scrolling} style="left:${px(x)};top:${px(y)};width:${px(ancho)};height:${px(height)}">${filas}${scrollArrows(scroll)}</div>${sub}`;
   };
   const place = placeMenu({ x: menu.x, y: menu.y }, tamanoDe(menu.raiz), limites);
   return lista(menu.raiz, place.x, place.y);

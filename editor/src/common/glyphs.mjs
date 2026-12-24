@@ -8,6 +8,7 @@ import { FILE_NODE_SIZE } from "../block-diagram/file-nodes.mjs";
 import { QUEUE_NODE_SIZE } from "../block-diagram/queue-nodes.mjs";
 import { queueGlyphs } from "./queue-glyphs.mjs";
 import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nodes.mjs";
+import { ELEMENTARY_BLOCKS, ELEMENTARY_NODE_SIZE, elementaryGlyphs } from "./elementary-glyphs.mjs";
 import { variantGlyphs } from "./variant-glyphs.mjs";
 import { COLORES } from "../../../core/model/types.ts";
 import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.ts";
@@ -1776,14 +1777,14 @@ export const terminalSelector = (color) =>
  * apunta hacia abajo y a la derecha hacia arriba. Negro sin cablear, del color
  * del tipo si lo tiene.
  */
-export const registro = (lado, color = "#000") =>
-  fijo(
-    16,
-    12,
-    `<rect x="1" y="1" width="14" height="10" fill="${TERMINAL_FILL}" stroke="${color}" stroke-width="2"/>` +
-      (lado === "left" ? `<polygon points="2.5,4 13.5,4 8,9.5" fill="${color}"/>` : `<polygon points="2.5,8 13.5,8 8,2.5" fill="${color}"/>`),
-    "registro",
-  );
+export const registro = (lado, color = "#000", elements = 1) =>
+  fijo(16, REGISTER_ELEMENT_HEIGHT * elements, Array.from({ length: elements }, (_, element) => registerElement(lado, color, REGISTER_ELEMENT_HEIGHT * element)).join(""), "registro");
+
+/** A stacked left terminal is as many of these, one under the other, with nothing between them (DT-149). */
+const REGISTER_ELEMENT_HEIGHT = 12;
+const registerElement = (side, color, top) =>
+  `<g transform="translate(0 ${top})"><rect x="1" y="1" width="14" height="10" fill="${TERMINAL_FILL}" stroke="${color}" stroke-width="2"/>` +
+  (side === "left" ? `<polygon points="2.5,4 13.5,4 8,9.5" fill="${color}"/>` : `<polygon points="2.5,8 13.5,8 8,2.5" fill="${color}"/>`) + "</g>";
 
 // ——— Flat y Stacked Sequence (M4) ———
 //
@@ -1956,8 +1957,10 @@ Object.assign(FUNCIONES, {
       lleno(5, 5, 43, 43, "#555") + lleno(10, 12, 38, 38, PAPER) + texto48(24, 25, "y=f(x)", 8.5, INK, 400) +
         lleno(5, 15, 12, 23, PAPER) + texto48(8.5, 19.2, "x", 7, INK, 400) + lleno(36, 25, 43, 33, PAPER) + texto48(39.5, 29.2, "y", 7, INK, 400),
     ),
-  "diagram-disable-structure": svg48(hoja(PAPER)),
-  "conditional-disable-structure": svg48(hoja(NODE_FILL)),
+  "diagram-disable-structure":
+    svg48(caja(6, 9, 42, 41, PAPER, 1.4, "#888") + pestana(16, 6) + linea(13, 34, 31, 18, 2.2, "#b0b0b0") + linea(13, 18, 31, 34, 2.2, "#b0b0b0")),
+  "conditional-disable-structure":
+    svg48(caja(6, 9, 42, 41, PAPER, 3, "#888") + pestana(16, 6) + texto48(24, 28, "#if", 13, "#707070", 500)),
   "type-specialization-structure":
     svg48(
       caja(5.5, 12.5, 42.5, 42.5, PAPER, 1.4, "#888") + pestana(18, 9.5) +
@@ -2862,6 +2865,14 @@ for (const block of Object.keys(VARIANT_GLYPHS.functions)) {
   TAMANOS[block] = [ancho, alto];
 }
 
+// The elementary functions (DT-151) and the folders of Mathematics, drawn in elementary-glyphs.mjs.
+const ELEMENTARY_GLYPHS = elementaryGlyphs({ svg, caja, texto, ink: INK, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER });
+Object.assign(FUNCIONES, ELEMENTARY_GLYPHS.functions);
+for (const block of ELEMENTARY_BLOCKS) {
+  CAJAS[block] = [0, 0, ELEMENTARY_NODE_SIZE * 1.5, ELEMENTARY_NODE_SIZE * 1.5];
+  TAMANOS[block] = [ELEMENTARY_NODE_SIZE, ELEMENTARY_NODE_SIZE];
+}
+
 // The three constants in the palette: the box of a path in its colour with the two-box glyph; the empty and Not A Path ones
 // on the pale yellow of their diagram constants.
 const pathConstantIcon = (fill, inner) => svg48(caja(10, 14, 38, 34, fill, 3, PATH_COLOR) + inner);
@@ -2879,7 +2890,7 @@ Object.assign(SUBPALETAS, {
   "tdms-advanced-synchronous-i-o": fileFolder("SYNC"), "tdms-advanced-asynchronous-i-o": fileFolder("ASYNC"), "storage-dataplugin": fileFolder("DATA"),
   "advanced-storage": fileFolder("DATA+"), zip: fileFolder("ZIP"), xml: fileFolder("XML"), "labview-schema": fileFolder("SCHEMA"), "waveform-file-i-o": fileFolder("WFM"),
   "advanced-file-functions": fileFolder("ADV"), datalog: fileFolder("LOG"), "packed-library": fileFolder("PKG"),
-  "queue-operations": QUEUE_GLYPHS.folder, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder,
+  "queue-operations": QUEUE_GLYPHS.folder, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder, ...ELEMENTARY_GLYPHS.folders,
 });
 
 // ——— The control refnum (DT-072 §2), drawn anew after reports/2026-11-03-control-references.md Q2 ———

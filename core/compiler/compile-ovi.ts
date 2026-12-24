@@ -3,8 +3,11 @@
 // tunnels and shift registers, the panel (panel-io.ts) and the subOVI calls (subovi-calls.ts).
 
 import { CONDITION_PORT, isConditionalTunnel } from "../model/loop-tunnels.ts";
+import { PARTLY_INITIALIZED_REASON, partlyInitializedRegisters } from "../model/shift-register-elements.ts";
+import { caseStructureProblems } from "../model/case-structure-problems.ts";
+import { disableStructureProblems, isDisableStructure } from "../model/disable-structure.ts";
 import { EVENT_STRUCTURE, eventStructureProblems } from "../model/event-structure.ts";
-import { ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
+import { activeDiagram, ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
 import { LARGOS } from "./node-kinds.ts";
 import { ARRAY_HEADER_BYTES, arrayElement, elementByValue, SECOND_SIZE_OFFSET } from "./memory-ops.ts";
 import { scalarBytes, setZeroClusterAddress } from "./constants.ts";
@@ -42,14 +45,20 @@ function laidOutInMemory(resolved: ResolvedTypes): ResolvedTypes {
   return { ...resolved, entradas: mapTypes(resolved.entradas), salidas: mapTypes(resolved.salidas) };
 }
 
+/** What breaks the Disable structures of `g` (DT-150), which the graph to compile no longer has. */
+const disableStructureErrors = (g: Graph): CompileError[] => disableStructureProblems(g).map(({ node, text }) => ({ nodo: node, motivo: text }));
+
 /** What breaks the Event Structures of `g` (DT-146), as the compiler's errors. */
 const eventStructureErrors = (g: Graph): CompileError[] => eventStructureProblems(g).map(({ node, text }) => ({ nodo: node, motivo: text }));
 
 /**
  * The graph that is compiled: without free labels and other decorations (DT-085), which are presentation, with no
- * ports and nothing to emit; and with each Feedback Node as its two halves (DT-109).
+ * ports and nothing to emit; with only the active frame of each Disable structure (DT-150); and with each Feedback Node as its two halves (DT-109).
  */
-const graphToCompile = (withDecorations: Graph, cat: Catalog): Graph => withFeedbackHalves({ ...withDecorations, nodos: withDecorations.nodos.filter((node) => !cat.bloque(node.tipo).decoracion) });
+function graphToCompile(withDecorations: Graph, cat: Catalog): Graph {
+  const diagram = { ...withDecorations, nodos: withDecorations.nodos.filter((node) => !cat.bloque(node.tipo).decoracion) };
+  return withFeedbackHalves(diagram.nodos.some(isDisableStructure) ? activeDiagram(diagram, cat, tipos(diagram, cat)).g : diagram);
+}
 
 /**
  * The bytes of a scalar element of an array constant, `size` bytes wide. A 64-bit integer goes in digit by digit
@@ -84,7 +93,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   // panel, look at the types as the graph has them.
   const logicalTypes = tipos(g, cat);
   const resueltos = laidOutInMemory(logicalTypes);
-  const variableErrors = [...localVariableErrors(g, cat, module.callChain[chainIndex]?.name ?? undefined), ...globalVariableErrors(g, cat), ...eventStructureErrors(g)];
+  const variableErrors = [...disableStructureErrors(withDecorations), ...localVariableErrors(g, cat, module.callChain[chainIndex]?.name ?? undefined), ...globalVariableErrors(g, cat), ...eventStructureErrors(g)];
   if (variableErrors.length) return { errores: variableErrors };
   if (!ejecutable(g, cat, resueltos)) return { errores: whyNotRunnable(g, cat, resueltos) };
   // The subOVIs first, each into its own instance, before this OVI claims the zero zone (DT-045).
@@ -273,6 +282,8 @@ function whyNotRunnable(g: Graph, cat: Catalog, resueltos: ResolvedTypes): Compi
       if (requerido(g, n, p) && !llegan.has(`${n.id}.${p.name}`)) errores.push({ nodo: n.id, motivo: borderTerminalProblem(g, n, p) ?? `"${n.label?.text ?? n.name}" is missing a wire on its input "${p.label ?? p.name}".` });
     }
   }
+  errores.push(...caseStructureProblems(g, resueltos).map(({ node, text }) => ({ nodo: node, motivo: text })));
+  for (const register of partlyInitializedRegisters(g)) errores.push({ nodo: register.id, motivo: PARTLY_INITIALIZED_REASON });
   // DT-060: an array with no element has no type to emit, nor has whatever receives it.
   for (const n of undefinedArrayNodes(g)) errores.push({ nodo: n.id, motivo: `"${n.label?.text ?? n.name}" is an array with no element: its type is undefined.` });
   for (const id of nodesWithUndefinedInput(g, resueltos)) {

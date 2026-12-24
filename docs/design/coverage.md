@@ -24,7 +24,7 @@
 | Area | Covered | |
 |------|---------|---|
 | Language and types | 14 / 25 (56 %) | `██████░░░░` |
-| Structures | 15 / 22 (68 %) | `███████░░░` |
+| Structures | 17 / 22 (77 %) | `████████░░` |
 | Execution | 8 / 15 (53 %) | `█████░░░░░` |
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
@@ -32,10 +32,10 @@
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 233 / 580 (40 %) | `████░░░░░░` |
+| Functions palette | 273 / 638 (43 %) | `████░░░░░░` |
 | Controls palette | 35 / 94 (37 %) | `████░░░░░░` |
-| Windows and dialogs | 248 / 761 (33 %) | `███░░░░░░░` |
-| Right-click menus | 837 / 2949 (28 %) | `███░░░░░░░` |
+| Windows and dialogs | 251 / 765 (33 %) | `███░░░░░░░` |
+| Right-click menus | 855 / 2993 (29 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -75,7 +75,7 @@
 - [x] For Loop with a conditional terminal
 - [ ] Parallel For Loop iterations
 - [x] Shift registers
-- [ ] Stacked shift registers (several elements)
+- [x] Stacked shift registers (several elements)
 - [x] Tunnels, Last Value
 - [x] Auto-indexing tunnels
 - [x] Concatenating tunnels and conditional tunnels
@@ -86,7 +86,7 @@
 - [ ] Formula Node
 - [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, Panel Close?, the panel's lock and the limit of instances; not yet the other events, dynamic registration nor user events
 - [ ] Timed Loop and Timed Sequence
-- [ ] Diagram Disable and Conditional Disable
+- [x] Diagram Disable and Conditional Disable
 - [ ] In Place Element Structure
 - [x] Feedback Node
 - [x] Local variables
@@ -276,7 +276,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Subpalette | Covered | |
 |------------|---------|---|
-| Programming ▸ Structures | 8 / 16 (50 %) | `█████░░░░░` |
+| Programming ▸ Structures | 10 / 16 (63 %) | `██████░░░░` |
 | Programming ▸ Array | 17 / 34 (50 %) | `█████░░░░░` |
 | Programming ▸ Cluster, Class, & Variant | 11 / 27 (41 %) | `████░░░░░░` |
 | Programming ▸ Numeric | 71 / 92 (77 %) | `████████░░` |
@@ -297,7 +297,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Instrument I/O ▸ VISA | 10 / 73 (14 %) | `█░░░░░░░░░` |
 | Instrument I/O ▸ GPIB | not captured yet | |
 | Instrument I/O ▸ Serial | 5 / 8 (63 %) | `██████░░░░` |
-| Mathematics | not captured yet | |
+| Mathematics | 38 / 58 (66 %) | `███████░░░` |
 | Signal Processing | not captured yet | |
 | Data Communication | not captured yet | |
 | Connectivity | 1 / 12 (8 %) | `█░░░░░░░░░` |
@@ -342,6 +342,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Block Diagram | 51 / 148 (34 %) | `███░░░░░░░` |
 | Debug Window | 10 / 18 (56 %) | `██████░░░░` |
 | Error list | 7 / 8 (88 %) | `█████████░` |
+| Configure Condition | 3 / 4 (75 %) | `████████░░` |
 | OVI Properties | 6 / 26 (23 %) | `██░░░░░░░░` |
 | Chart History Length | 2 / 3 (67 %) | `███████░░░` |
 | Configure Express OVI | 9 / 11 (82 %) | `████████░░` |
@@ -361,5 +362,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 837 / 2949 (28 %) | `███░░░░░░░` |
+| Every right-click menu captured | 855 / 2993 (29 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

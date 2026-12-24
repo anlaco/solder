@@ -13,6 +13,7 @@
 // the editor puts them, not at the node's row), what happens to a wire on the enable terminal (it goes with the node).
 // Pure functions of a graph, like the other editing modules; `repair` is the editor's repair of a changed graph (tunnels, borders).
 
+import { registerElements } from "../../../core/model/shift-register.ts";
 import { enclosingLoops } from "../../../core/model/feedback-node.ts";
 import * as Gr from "../../../core/model/graph.ts";
 import { loopsAround } from "./feedback-node-edits.mjs";
@@ -54,11 +55,11 @@ function rewiredToNode(cables, pair, nodeId) {
 
 /**
  * The graph with the shift register pair of `registerId` replaced by a Feedback Node (Q4), or the same graph when `registerId` is
- * not a shift register. Only a pair of one element exists in Solder (stacked elements are not built; LabVIEW greys the row for them).
+ * not a shift register. A pair of stacked elements stays as it is: LabVIEW greys the row for them.
  */
 export function replacedWithFeedbackNode(g, ctx, registerId, repair) {
   const pair = shiftRegisterPair(g, registerId);
-  if (!pair) return g;
+  if (!pair || registerElements(pair.left) > 1) return g;
   const created = Gr.crearNodo(g, ctx.cat, FEEDBACK_NODE, Math.round((pair.left.x + pair.right.x) / 2 - NODE_LEFT_OF_MIDPOINT), pair.left.y);
   // The node is in the register's loop, so the loop its initializer was wired outside of is one loop out.
   const initializerWired = g.cables.some((wire) => wire.a.nodo === pair.left.id && wire.a.puerto === "init");

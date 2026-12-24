@@ -23,6 +23,7 @@ import { simpleErrorHandler } from "./nodes/error-dialogs.ts";
 import { arithmetic, compare, compareInstruction, compareWithZero, compoundArithmetic, inRangeAndCoerce, logical, maxAndMin, negate, rounding } from "./nodes/arithmetic.ts";
 import { addToArrayElement, arraySizes, asArray, buildArray2d, callArrayFunction, indexArray2d, initializeArrayNd, loadKindOf, reduceArray, refuseElementsByReference } from "./nodes/arrays.ts";
 import { readControl } from "./panel-io.ts";
+import { ELEMENTARY_FUNCTIONS } from "./nodes/elementary-math.ts";
 import { quotientAndRemainder, scaleByPowerOf2 } from "./nodes/integer-arithmetic.ts";
 import { joinNumbers, logicalShift, mantissaAndExponent, rotate, rotateWithCarry, splitNumber, swapBytes, swapWords } from "./nodes/data-manipulation.ts";
 import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.ts";
@@ -471,6 +472,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   },
   "quotient-remainder": quotientAndRemainder,
   "scale-by-power-of-2": scaleByPowerOf2,
+  ...ELEMENTARY_FUNCTIONS,
   "random-number-range": (e) => {
     const t = e.tOut(0);
     const [lo, hi] = [e.temporal("f64"), e.temporal("f64")];

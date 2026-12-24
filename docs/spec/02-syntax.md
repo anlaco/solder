@@ -118,9 +118,10 @@ entities: they are the two faces of one. That is why `layout` needs to separate 
 
 ### 4.1 `solder` *(required)*
 
-Format version. Its value is `11` (version 1 until DT-075, 2 until DT-078, 3 until DT-085, 4 until DT-091, 5 until DT-095,
+Format version. Its value is `16` (version 1 until DT-075, 2 until DT-078, 3 until DT-085, 4 until DT-091, 5 until DT-095,
 6 until DT-096, 7 until DT-100 §6, which allowed a `comment` on any object: §10; 8 until DT-104 stage b, 9 until DT-107,
-10 until DT-110, which lets a string object say `"display": "codes"` for '\' Codes Display).
+10 until DT-110, which lets a string object say `"display": "codes"` for '\' Codes Display; 11 to 15 are told in
+`core/model/ovi-format.ts`, beside each migration; 16 since DT-149).
 A reader **MUST** reject a value greater than the one it knows, instead of trying to read it halfway.
 
 **The format is frozen from `0.4.0-beta` on** (DT-055). Any later change to it
@@ -279,7 +280,8 @@ correct program that the editor will arrange as best it can.
   separately. In the diagram, additionally, `show-terminals` (Visible Items ▸
   Terminals) and `view-as-icon: false` (the terminal of a control, compact).
 - `wires`: by destination (`name.port`, unique because an input receives a single
-  wire), their bends in `bends`: a list that alternates x and y and starts and ends with x.
+  wire; each frame of a Case has its own wire into an output tunnel, so there the frame goes too, counted from 0:
+  `case_1.out@1`, since version 16, issue #18), their bends in `bends`: a list that alternates x and y and starts and ends with x.
 - `windows` (DT-078): for `front-panel` and `block-diagram`, the outer bounds of the window when the OVI was last
   saved (`x`, `y`, `width`, `height`, screen pixels) and, when it was scrolled, its `origin`, the point of the canvas at
   the top left of its visible area. Moving or scrolling a window does not make the OVI modified.
@@ -322,6 +324,7 @@ of the earlier format:
 | `while_1.sr_acc` as a destination | **outside** | Initial value of the shift register |
 | `sr_acc.left` | inside the body | Value of the shift register in the previous iteration |
 | `sr_acc.right` | inside the body | Value passed to the next iteration |
+| `while_1.sr_acc.2`, `sr_acc.left.2` | outside and inside | The same two for the second stacked element: element *n* holds the value of *n* turns ago (`"elements"` in the register, DT-149) |
 | `while_1.sr_acc` | **outside** the structure | Final value after the loop ends |
 | `for_1.factor` | on both sides | A *tunnel*: whoever uses it depends on where the other end is |
 
@@ -364,6 +367,9 @@ as the default frame:
   { "default": true, "label": "Default", "body": {...} }
 ]
 ```
+
+The frames of a `diagram-disable-structure` say `"enabled": true` on the one that runs, and those of a `conditional-disable-structure` their `"conditions"`
+(`{ "symbol": "OS", "operator": "==", "value": "Linux" }`, joined by `"join": "or"` when it is not AND) and the `"default"` one (DT-150, since version 16).
 
 A frame declares `match` or `default`. One with neither is a frame whose selector is still empty, as Add Case leaves it
 in a string case: the file is valid, since unfinished work is saved like any other, and the OVI does not run.

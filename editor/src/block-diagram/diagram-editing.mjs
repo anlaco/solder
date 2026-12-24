@@ -72,6 +72,9 @@ import * as EV from "./event-structure-view.mjs";
 import * as EVM from "./event-structure-menus.mjs";
 import { withDataNode, withRowCount } from "../../../core/model/event-structure-edits.ts";
 import * as LV from "./local-variable-geometry.mjs";
+import { isDisableStructure } from "../../../core/model/disable-structure.ts";
+import * as DM from "./disable-structure-menus.mjs";
+import * as SR from "./stacked-registers.mjs";
 import * as TM from "./tunnel-modes.mjs";
 import * as FM from "./feedback-node-menus.mjs";
 import * as LVM from "./local-variable-menus.mjs";
@@ -1235,6 +1238,7 @@ export function moverA(d, ctx, p) {
       if (arr?.tipo === "arr-const") return { ...d, g: Gr.fijarConfig(accion.g0, accion.nodo, stretchedArrayConstant(arr, ctx, accion, p)) };
       if (CC.isClusterConstant(arr)) return { ...d, g: CC.resized(accion.g0, ctx, accion.nodo, accion.lado, Math.round(p.x - accion.x0), Math.round(p.y - accion.y0)) };
       if (arr?.tipo === "initialize-array") return { ...d, g: stretchedInitializeArray(accion, p, ctx) };
+      if (SR.isLeftRegister(arr)) return { ...d, g: fijarBordes(SR.stretched(accion.g0, accion.nodo, accion.lado, p.y - accion.y0), ctx.cat) };
       if (isFreeLabel(arr)) {
         const stretched = FL.resized(arr, "diagrama", caja(arr, ctx), accion.lado, p.x - accion.x0, p.y - accion.y0);
         return { ...d, g: { ...accion.g0, nodos: accion.g0.nodos.map((n) => (n.id === arr.id ? stretched : n)) } };
@@ -1701,9 +1705,11 @@ export function orden(d, id, ctx, inv) {
   if (bundleResult) return bundleResult;
   // The Feedback Node's own rows (feedback-node-menus.mjs).
   const repair = (g) => alojar(g, ctx, []);
-  const feedbackResult = FM.menuCommand(d, id, ctx, repair) ?? FM.shiftRegisterCommand(d, id, ctx, repair);
+  const feedbackResult = FM.menuCommand(d, id, ctx, repair) ?? FM.shiftRegisterCommand(d, id, ctx, repair) ?? SR.menuCommand(d, id, terminalPlacer(ctx, d.g));
   if (feedbackResult) return feedbackResult;
   // An Event Structure's and its data node's own rows (event-structure-menus.mjs).
+  const disableResult = DM.menuCommand(d, id, ctx, (g) => reparar(g, ctx));
+  if (disableResult) return disableResult;
   const eventResult = EVM.menuCommand(d, id, ctx);
   if (eventResult) return eventResult;
   // The Local Variable's own rows (local-variable-menus.mjs) and Create ▸ Local Variable on a control's terminal.
@@ -2020,11 +2026,13 @@ function nodeVariants(d, ctx) {
   // Remove Parameter on the only row of Scan From String does nothing: there is always one.
   if (n?.tipo === "scan-from-string" && (n.config?.inputs ?? 1) <= 1) return { desactivados: new Set([`${r}.remove-parameter`]) };
   if (EV.isEventStructure(n) || EV.isEventDataNode(n)) return EVM.menuVariants(d);
+  if (isDisableStructure(n)) return DM.menuVariants(d);
   if (UN.isByName(n)) return unbundleVariants(d, ctx, n);
   if (n && BN.isBundleNode(n) && ctx) return BM.menuVariants(d, ctx, n);
   if (PN.isPropertyNode(n) && ctx) return PNM.nodeVariants(d, ctx);
   if (VSR.isOviServerReference(n)) return VSR.menuVariants(n);
   if (n && FM.isFeedbackMenu(r)) return FM.menuVariants(d, ctx);
+  if (n && r === "context.shift-register") return SR.menuVariants(d);
   if (n && LVM.isLocalVariableMenu(r) && ctx) return LVM.menuVariants(d, ctx);
   if (n && GVM.isGlobalVariableMenu(r) && ctx) return GVM.menuVariants(d, ctx);
   if (n && (r === PolymorphicNodes.MENU_ROOT || r === PolymorphicNodes.RING_MENU_ROOT) && ctx) return PolymorphicNodes.menuVariants(n, ctx.cat, r === PolymorphicNodes.MENU_ROOT ? PolymorphicNodes.SELECT_TYPE_ROW : r);
@@ -2256,7 +2264,7 @@ function ownMarks(d, ctx) {
     m.add(`${r}.visible-items.iteration-terminal`);
   }
   if (n.tipo === "for-loop" && Gr.conditionalTerminalOf(d.g, n.id)) m.add(`${r}.visible-items.conditional-terminal`);
-  if (esCase(n) || esSecuencia(n)) m.add(`${r}.auto-grow`);
+  if (esCase(n) || esSecuencia(n) || isDisableStructure(n)) m.add(`${r}.auto-grow`);
   if (esCase(n) && n.config?.caseInsensitive) m.add(`${r}.case-insensitive-match`);
   if (n.tipo === "case-tunnel-out" && n.config?.["use-default"]) m.add(`${r}.use-default-if-unwired`);
   // The name the row shows is checked in Select Item (stage 2, Q4); the index of a name is its place in the cluster.

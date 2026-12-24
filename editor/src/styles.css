@@ -368,6 +368,9 @@ svg { display: block; overflow: visible; }
 /* Right-click menu, from numeric-menu-funcion.png: the Windows one. Border and separators measured at 1:1 (cluster/w13.png, w14.png). */
 /* A menu taller than the window is clipped and scrolled with the wheel (diagram-view.mjs `menuScroll`). */
 .menu-contextual.desplazable { overflow: hidden; }
+.menu-scroll-arrow { position: absolute; left: 0; right: 0; height: 12px; display: flex; align-items: center; justify-content: center; background: var(--menu-background); color: var(--menu-text, currentColor); pointer-events: none; z-index: 1; }
+.menu-scroll-arrow.up { top: 0; }
+.menu-scroll-arrow.down { bottom: 0; }
 .menu-contextual {
   position: absolute; z-index: 25; background: var(--menu-background);
   border: 1px solid var(--menu-border); box-shadow: 2px 2px 3px var(--menu-shadow);
@@ -819,6 +822,8 @@ body.run-error-dialog .dialogo-error { width: 332px; max-width: none; max-height
 .lienzo.resaltando .nodo:not(.dep-encendido),
 .lienzo.resaltando svg.cables .cable:not(.dep-encendido),
 .lienzo.resaltando svg.cables .union { opacity: 0.4; }
+/* What is in a frame of a Disable structure that does not run: 40 % of its color over the white (DT-150, measured). */
+.lienzo .disabled-code { opacity: 0.4; }
 .dep-capa { pointer-events: none; }
 .dep-banda { fill: none; stroke-linecap: butt; stroke-linejoin: miter; animation-name: dep-crece; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes dep-crece { from { stroke-dashoffset: var(--dep-length); } to { stroke-dashoffset: 0; } }

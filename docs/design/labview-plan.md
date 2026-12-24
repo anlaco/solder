@@ -173,6 +173,16 @@ decision first) and #19. The AppImage tried by hand (reports/2026-12-24-package-
 4. *In the Project Explorer at its default size, File ▸ Exit was out of reach under Xvfb, with no window manager; the wheel was said to scroll that menu since 0.14.*
 5. *Not measured in LabVIEW: Add Case After a frame `0..`; a frame with no value in a numeric or enum Case; whether a built application's window closes at its Stop.*
 
+*2026-12-24, night: **0.20.0-beta**, the first step of phase 1 taken up again: stacked shift registers (DT-149), Diagram Disable and Conditional Disable (DT-150), Mathematics ▸ Elementary
+(DT-151), issues #17 and #18, and of the list above points 1 to 4 (the third: the two examples held names that a Bundle with nothing wired on top cannot have, and the first
+Run refreshed them). Tried by hand in the editor (reports/2026-12-24-try-0.20.md). Next: the Formula Node (0.21.0). **Left:***
+
+1. *Create ▸ on a shift register and on a loop's tunnel; the numeric functions on whole arrays (Absolute Value on an array breaks its wire, and so do the new ones).*
+2. *A terminal's tip stays over its right-click menu; an indicator made on Reverse 1D Array has no label.*
+3. *Disable structures: Duplicate, Rearrange and Remove Empty Subdiagrams; a subOVI missing in a disabled frame still breaks the OVI (LabVIEW not measured); the symbols on Windows, from NI's help only.*
+4. *An unwired Bundle's elements have no name; whether LabVIEW names them after what is wired is to be measured.*
+5. *Point 5 above; the Rust toolchain stays on 1.100.1 (1.101.0 is out since 2026-12-22): with it, the Windows programs have to be built again in the VM.*
+
 *2026-12-11: issue #5 fixed before the next step, as DT-105 orders: the reader refuses a repeated name with a
 message that names it (flat namespace over nodes, structures, tunnels, shift registers and panel items;
 `test/core/reader-names.test.mjs`), and `cli/solder.mjs` prints each compiler error with its wire's two ends or
@@ -338,10 +348,12 @@ Find and Replace).
 **START HERE. Back to phase 1, in its order and with nothing in between (decided by the developer on 2026-12-24, [DT-136](05-decisions.md#dt-136)'s
 amendment of that day).** Phase 1 had stood still since 2026-12-03, just before the stacked shift registers: DT-136's steps 1 to 5 are done (the Event
 Structure's stage A and the basic variant included), but its promise that phase 1 would go in with each release was not kept. Only a fault reported in an issue
-goes before the next step here (open: #17 and #18; #18 changes the file format and needs a decision first). Next, each measured in LabVIEW before it is written:
+goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). Next, each measured in LabVIEW before it is written:
 
-- [ ] **0.20.0:** stacked shift registers; Diagram Disable and Conditional Disable; Mathematics ▸ Elementary (trigonometric, exponential and logarithmic,
+- [x] **0.20.0:** stacked shift registers; Diagram Disable and Conditional Disable; Mathematics ▸ Elementary (trigonometric, exponential and logarithmic,
   hyperbolic): on 2026-12-24 Solder had none of them, not even Sine. With it, the retouches of "Left, for the next version" in §2 (the Run arrow first).
+  *Done on 2026-12-24, each measured first: [DT-149](05-decisions.md#dt-149) (with issues #17 and #18, and version 16 of the format),
+  [DT-150](05-decisions.md#dt-150) and [DT-151](05-decisions.md#dt-151). What each leaves is in its DT.*
 - [ ] **0.21.0:** the Formula Node, a language of its own.
 - [ ] **Then, in the order of phase 1 below:** the special functions; Array (17 of 34 on that day); String (35 of 66); Comparison (21 of 29); the time stamp and
   Timing (4 of 15); errors (General Error Handler, Find First Error, Error Ring); Core 1 lesson by lesson, which closes the phase. After it, what is left of phase 2.

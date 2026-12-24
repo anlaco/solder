@@ -134,7 +134,7 @@ test("an OVI follows its type definitions when it opens, silently, and the insta
   assert.deepEqual(review.follower.problems(withoutTypeDefinition(review.g, id), CAT).map((row) => row.text), []);
 
   const page = source(PAGE);
-  assert.match(page, /cargar\(followTypeDefinitions\(Gr\.adaptPolymorphicNodes\(result\.graph, cat\), \{ apply: true \}\)\);/, "the load follows, and cargar reports the text as the OVI's saved one: not modified");
+  assert.match(page, /cargar\(followWiredClusters\(followTypeDefinitions\(Gr\.adaptPolymorphicNodes\(result\.graph, cat\), \{ apply: true \}\), cat\)\);/, "the load follows, and cargar reports the text as the OVI's saved one: not modified");
   const rebuild = page.slice(page.indexOf("function rebuildHierarchy"), page.indexOf("\n}", page.indexOf("function rebuildHierarchy")));
   assert.ok(!rebuild.includes("followTypeDefinitions"), "an edit never follows: a renamed element would be taken for a new one");
   assert.match(page, /hierarchyProblems\(\)\.length > 0/, "Run is broken by an instance left behind");

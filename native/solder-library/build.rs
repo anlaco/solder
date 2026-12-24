@@ -4,8 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-const FUNCTIONS: [&str; 19] = [
-    "acos", "acosh", "asin", "asinh", "atan", "atanh", "cos", "cosh", "exp", "expm1", "log", "log1p", "log10", "log2",
+const FUNCTIONS: [&str; 20] = [
+    "acos", "acosh", "asin", "asinh", "atan", "atan2", "atanh", "cos", "cosh", "exp", "expm1", "log", "log1p", "log10", "log2",
     "sin", "sinh", "tan", "tanh", "pow",
 ];
 

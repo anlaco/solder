@@ -1,5 +1,5 @@
 {
-  "solder": 15,
+  "solder": 16,
   "front-panel": [
     {
       "name": "control_1",
@@ -70,18 +70,7 @@
         "name": "bundle_1",
         "type": "bundle",
         "config": {
-          "type": {
-            "cluster": [
-              {
-                "name": "command",
-                "type": "string"
-              },
-              {
-                "name": "value",
-                "type": "number"
-              }
-            ]
-          }
+          "rows": 2
         }
       },
       {
@@ -221,18 +210,7 @@
                         "name": "bundle_2",
                         "type": "bundle",
                         "config": {
-                          "type": {
-                            "cluster": [
-                              {
-                                "name": "command",
-                                "type": "string"
-                              },
-                              {
-                                "name": "value",
-                                "type": "number"
-                              }
-                            ]
-                          }
+                          "rows": 2
                         }
                       },
                       {
@@ -311,18 +289,7 @@
                         "name": "bundle_3",
                         "type": "bundle",
                         "config": {
-                          "type": {
-                            "cluster": [
-                              {
-                                "name": "command",
-                                "type": "string"
-                              },
-                              {
-                                "name": "value",
-                                "type": "number"
-                              }
-                            ]
-                          }
+                          "rows": 2
                         }
                       },
                       {
@@ -375,18 +342,7 @@
                         "name": "bundle_4",
                         "type": "bundle",
                         "config": {
-                          "type": {
-                            "cluster": [
-                              {
-                                "name": "command",
-                                "type": "string"
-                              },
-                              {
-                                "name": "value",
-                                "type": "number"
-                              }
-                            ]
-                          }
+                          "rows": 2
                         }
                       },
                       {
@@ -446,18 +402,7 @@
                         "name": "bundle_5",
                         "type": "bundle",
                         "config": {
-                          "type": {
-                            "cluster": [
-                              {
-                                "name": "command",
-                                "type": "string"
-                              },
-                              {
-                                "name": "value",
-                                "type": "number"
-                              }
-                            ]
-                          }
+                          "rows": 2
                         }
                       },
                       {
@@ -526,18 +471,7 @@
                         "name": "bundle_6",
                         "type": "bundle",
                         "config": {
-                          "type": {
-                            "cluster": [
-                              {
-                                "name": "command",
-                                "type": "string"
-                              },
-                              {
-                                "name": "value",
-                                "type": "number"
-                              }
-                            ]
-                          }
+                          "rows": 2
                         }
                       },
                       {
@@ -648,11 +582,11 @@
                 "type": {
                   "cluster": [
                     {
-                      "name": "command",
+                      "name": "",
                       "type": "string"
                     },
                     {
-                      "name": "value",
+                      "name": "",
                       "type": "number"
                     }
                   ]
@@ -1748,3 +1682,4 @@
     }
   }
 }
+

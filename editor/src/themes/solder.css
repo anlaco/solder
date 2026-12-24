@@ -197,6 +197,8 @@
   --free-label-border: #2b2f36;
   --free-label-text: #2b2f36;
   --free-label-typing-fill: #fff;
+  --disable-frame-line: #999999;
+  --disable-frame-active-line: #7f7f7f;
   --structure-handle: #ff7a1a;
   --structure-placement-border: #2b2f36;
   --while-frame: #2b2f36;

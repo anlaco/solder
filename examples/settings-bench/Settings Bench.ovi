@@ -1,5 +1,5 @@
 {
-  "solder": 15,
+  "solder": 16,
   "front-panel": [
     {
       "name": "control_1",
@@ -36,16 +36,6 @@
       "mechanical-action": "latch-when-released"
     },
     {
-      "name": "variant-indicator_1",
-      "role": "indicator",
-      "type": "variant"
-    },
-    {
-      "name": "variant-indicator_2",
-      "role": "indicator",
-      "type": "variant"
-    },
-    {
       "name": "indicator_1",
       "role": "indicator",
       "type": "i32",
@@ -56,6 +46,16 @@
       "role": "indicator",
       "type": "string",
       "default": ""
+    },
+    {
+      "name": "variant-indicator_1",
+      "role": "indicator",
+      "type": "variant"
+    },
+    {
+      "name": "variant-indicator_2",
+      "role": "indicator",
+      "type": "variant"
     }
   ],
   "block-diagram": {
@@ -75,18 +75,7 @@
         "name": "bundle_1",
         "type": "bundle",
         "config": {
-          "type": {
-            "cluster": [
-              {
-                "name": "command",
-                "type": "string"
-              },
-              {
-                "name": "data",
-                "type": "variant"
-              }
-            ]
-          }
+          "rows": 2
         }
       },
       {
@@ -253,18 +242,7 @@
                         "name": "bundle_2",
                         "type": "bundle",
                         "config": {
-                          "type": {
-                            "cluster": [
-                              {
-                                "name": "command",
-                                "type": "string"
-                              },
-                              {
-                                "name": "data",
-                                "type": "variant"
-                              }
-                            ]
-                          }
+                          "rows": 2
                         }
                       },
                       {
@@ -366,18 +344,7 @@
                         "name": "bundle_3",
                         "type": "bundle",
                         "config": {
-                          "type": {
-                            "cluster": [
-                              {
-                                "name": "command",
-                                "type": "string"
-                              },
-                              {
-                                "name": "data",
-                                "type": "variant"
-                              }
-                            ]
-                          }
+                          "rows": 2
                         }
                       },
                       {
@@ -478,18 +445,7 @@
                         "name": "bundle_4",
                         "type": "bundle",
                         "config": {
-                          "type": {
-                            "cluster": [
-                              {
-                                "name": "command",
-                                "type": "string"
-                              },
-                              {
-                                "name": "data",
-                                "type": "variant"
-                              }
-                            ]
-                          }
+                          "rows": 2
                         }
                       },
                       {
@@ -567,11 +523,11 @@
                 "type": {
                   "cluster": [
                     {
-                      "name": "command",
+                      "name": "",
                       "type": "string"
                     },
                     {
-                      "name": "data",
+                      "name": "",
                       "type": "variant"
                     }
                   ]
@@ -1587,22 +1543,6 @@
           "text": "Stop"
         }
       },
-      "variant-indicator_1": {
-        "x": 190,
-        "y": 40,
-        "label": {
-          "text": "Last change"
-        }
-      },
-      "variant-indicator_2": {
-        "x": 190,
-        "y": 150,
-        "w": 330,
-        "h": 110,
-        "label": {
-          "text": "Result"
-        }
-      },
       "indicator_1": {
         "x": 370,
         "y": 40,
@@ -1618,7 +1558,24 @@
         "label": {
           "text": "Log"
         }
+      },
+      "variant-indicator_1": {
+        "x": 190,
+        "y": 40,
+        "label": {
+          "text": "Last change"
+        }
+      },
+      "variant-indicator_2": {
+        "x": 190,
+        "y": 150,
+        "w": 330,
+        "h": 110,
+        "label": {
+          "text": "Result"
+        }
       }
     }
   }
 }
+

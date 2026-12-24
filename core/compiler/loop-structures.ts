@@ -3,9 +3,10 @@
 // calls another's functions through it, when they are called.
 
 import { callMemory, callScheduler } from "./runtime-functions.ts";
-import { arrayElement, copyValue, copyValueTo, dimensionSize, isByReference, loadElement } from "./memory-ops.ts";
+import { arrayElement, copyValueTo, dimensionSize, isByReference, loadElement } from "./memory-ops.ts";
 import { constantOf } from "./constants.ts";
 import { loopRowOfIteration } from "./array-rows.ts";
+import { registerElements, valuePort } from "../model/shift-register.ts";
 import { esArray, esCluster } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { createOutputTunnels } from "./loop-output-tunnels.ts";
@@ -15,6 +16,7 @@ import type { NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { FunctionBody, Temporal } from "./compiler-shapes.ts";
 import type { IndexedTunnel } from "./array-rows.ts";
+import type { NodeContext } from "./node-emission.ts";
 import type { OviCompilation } from "./ovi-compilation.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
@@ -27,15 +29,25 @@ export interface LoopStructures {
 interface ShiftRegister {
   izq: NodeId;
   der: NodeId;
-  ahora: number;
+  /** The locals of its elements' values, the first one's (one turn ago) first: a value by reference is its address. */
+  ahora: number[];
   nuevo: number;
   vt: ValueType;
-  /** Its two places, for a value kept by reference. */
-  places: [number, number] | null;
+  /** For a value kept by reference, the local with the address of the place that holds none of its elements now. */
+  freePlace: number | null;
   t: DataType;
-  /** Where an uninitialized one keeps its value between runs of the loop. */
+  /** Where the elements with no initial value keep theirs between runs of the loop; null when there is none. */
   guardado: number | null;
 }
+
+/** Room for any element's value between runs of the loop: a 64-bit number, or an address. */
+const SAVED_ELEMENT_BYTES = 8;
+
+/** Where element `index` of an uninitialized register is kept; the free place's address goes after the last. */
+const savedPlace = (saved: number | null, index: number): number => {
+  if (saved === null) throw new Error("An element with no initial value has nowhere to be kept.");
+  return saved + SAVED_ELEMENT_BYTES * index;
+};
 
 export function createLoopStructures(ovi: OviCompilation): LoopStructures {
   const { g, nodeOf, llegaA, representante, nuevaCelda, valor, bufer, ids } = ovi;
@@ -51,39 +63,60 @@ export function createLoopStructures(ovi: OviCompilation): LoopStructures {
   /** A place of the data space for a value of type `t` kept by reference: a cell for a string or an array, a block for a cluster. */
   const placeFor = (t: DataType): number => (esCluster(t) ? bufer(clusterLayout(t).tam) : nuevaCelda());
 
-  /** The instructions that leave the address of the place a by-reference register does not hold its value in now. */
-  const otherPlace = (register: ShiftRegister & { places: [number, number] }): Instruction[] => [ins("i32.const", register.places[0] + register.places[1]), ins("local.get", register.ahora), ins("i32.sub")];
-
   /**
-   * A shift register, before the first turn: the local `ahora` holds its value (or its address, by reference) and
-   * `nuevo` what the turn leaves for the next one.
+   * A shift register, before the first turn: each local of `ahora` holds an element's value (or its address, by
+   * reference) and `nuevo` what the turn leaves for the next one.
    *
-   * A string, an array or a cluster is kept in two places of the register's own, used in turn: a turn reads one and
-   * its end copies the new value into the other. So the producer may rewrite its buffer in the next turn, and what a
-   * wire took from the left terminal (another register's new value, an output tunnel) is still there when the turn ends.
+   * A string, an array or a cluster is kept in places of the register's own, one for each element and one more, free:
+   * the end of a turn copies the new value into the free one, and the oldest element's place is the next free one. So
+   * the producer may rewrite its buffer in the next turn, and what a wire took from the left terminal (another
+   * register's new value, an output tunnel) is still there when the turn ends.
    *
    * Uninitialized, it starts with what it held when the loop last ended, kept in the data space: a functional global
-   * variable relies on it (DT-045). By reference, what is kept is which of its two places holds the value.
+   * variable relies on it (DT-045). By reference, what is kept is which place holds each value.
    */
   function shiftRegister(id: NodeId, k: FunctionBody, L: Temporal): ShiftRegister {
-    const c = k.cuerpo;
+    const node = nodeOf(id);
     const x = contexto(id, k);
     const t = x.tOut(0);
     const vt = valueTypeOf(t);
-    const [ahora, nuevo] = [L(vt), L(vt)];
-    const places: [number, number] | null = isByReference(t) ? [placeFor(t), placeFor(t)] : null;
-    const inicializado = x.cableada(0);
-    const guardado = inicializado ? null : bufer(8);
-    if (inicializado && places) c.push(...copyValue(t, x.entrada(0), places[0], x.nuevoLocal), ins("i32.const", places[0]), ins("local.set", ahora));
-    else if (inicializado) c.push(...x.entrada(0), ins("local.set", ahora));
-    // Before the first entry nothing is kept (a zero): the value is the default one, in the first place.
-    else if (places) c.push(ins("i32.const", guardado ?? 0), ins("i32.load"), ins("local.tee", ahora), ins("i32.const", places[0]), ins("local.get", ahora), ins("select"), ins("local.set", ahora));
-    else c.push(ins("i32.const", guardado ?? 0), ins(opcode(`${vt}.load`)), ins("local.set", ahora));
-    valor.set(`${id}.value`, { local: ahora, clump: k });
-    const other = nodeOf(id).config?.par;
+    const other = node.config?.par;
     if (other === undefined) throw new Error(`The shift register ${id} has no right terminal.`);
-    return { izq: id, der: other, ahora, nuevo, vt, places, t, guardado };
+    const ahora = Array.from({ length: registerElements(node) }, () => L(vt));
+    const isUninitialized = ahora.some((_, element) => !x.cableada(element));
+    const register: ShiftRegister = { izq: id, der: other, ahora, nuevo: L(vt), vt, freePlace: isByReference(t) ? L("i32") : null, t, guardado: isUninitialized ? bufer(SAVED_ELEMENT_BYTES * (ahora.length + 1)) : null };
+    k.cuerpo.push(...(register.freePlace === null ? initialValues(register, x) : initialPlaces(register, register.freePlace, x)));
+    ahora.forEach((local, element) => valor.set(`${id}.${valuePort(element)}`, { local, clump: k }));
+    return register;
   }
+
+  /** The elements' first values, on the stack's side: the wired one, or the one kept. */
+  const initialValues = ({ ahora, vt, guardado }: ShiftRegister, x: NodeContext): Instruction[] =>
+    ahora.flatMap((local, element) => [...(x.cableada(element) ? x.entrada(element) : [ins("i32.const", savedPlace(guardado, element)), ins(opcode(`${vt}.load`))]), ins("local.set", local)]);
+
+  /** The elements' places and the free one: those kept, or on the first entry (a zero) one each; then the wired values are copied in. */
+  function initialPlaces({ ahora, t, guardado }: ShiftRegister, freePlace: number, x: NodeContext): Instruction[] {
+    const places = [...ahora, freePlace].map((local, index) => ({ local, index, address: placeFor(t) }));
+    const chosen = places.flatMap(({ local, index, address }) =>
+      guardado === null
+        ? [ins("i32.const", address), ins("local.set", local)]
+        : [ins("i32.const", savedPlace(guardado, index)), ins("i32.load"), ins("local.tee", local), ins("i32.const", address), ins("local.get", local), ins("select"), ins("local.set", local)]);
+    const wired = ahora.flatMap((local, element) => (x.cableada(element) ? copyValueTo(t, x.entrada(element), [ins("local.get", local)], x.nuevoLocal) : []));
+    return [...chosen, ...wired];
+  }
+
+  /** At the end of a turn, each element takes the one above's value and the first the new one, already in the free place by reference. */
+  function shiftElements({ ahora, nuevo, vt, freePlace }: ShiftRegister, L: Temporal): Instruction[] {
+    const oldest = ahora.at(-1)!;
+    const down = ahora.slice(1).map((local, index) => [ins("local.get", ahora[index]), ins("local.set", local)]).reverse().flat();
+    if (freePlace === null) return [...down, ins("local.get", nuevo), ins("local.set", ahora[0])];
+    const released = L(vt);
+    return [ins("local.get", oldest), ins("local.set", released), ...down, ins("local.get", freePlace), ins("local.set", ahora[0]), ins("local.get", released), ins("local.set", freePlace)];
+  }
+
+  /** What an uninitialized register keeps for the next run of the loop: its values, or by reference where each one is. */
+  const keptForNextRun = ({ ahora, freePlace, guardado, vt }: ShiftRegister): Instruction[] =>
+    guardado === null ? [] : [...ahora, ...(freePlace === null ? [] : [freePlace])].flatMap((local, index) => [ins("i32.const", savedPlace(guardado, index)), ins("local.get", local), ins(opcode(`${vt}.store`))]);
 
   /**
    * Un While o un For, en línea en la función de su clump (DT-041): los túneles
@@ -154,7 +187,7 @@ export function createLoopStructures(ovi: OviCompilation): LoopStructures {
     }
     // Each iteration the values enter again by the border, as Highlight Execution shows them.
     for (const id of de("tunnel-in")) c.push(...borderHook(id, "y", carriedLocal(`${id}.y`), k));
-    for (const r of registros) c.push(...borderHook(r.izq, "value", r.ahora, k));
+    for (const r of registros) r.ahora.forEach((local, element) => c.push(...borderHook(r.izq, valuePort(element), local, k)));
     for (const id of de("loop-iteration")) c.push(...borderHook(id, "i", i, k));
     emitirCuerpo(deAqui.filter((id) => !BORDE.has(nodeOf(id).tipo)), sid, k);
     for (const t of salidas) c.push(...outputTunnels.store(t, k, L));
@@ -165,9 +198,9 @@ export function createLoopStructures(ovi: OviCompilation): LoopStructures {
       c.push(ins("local.set", parada));
     }
     // Every register takes its new value at once: the new value of one may be the old value of another, so those kept
-    // by reference are all copied into their other place before any of them changes place.
-    for (const r of registros) if (hasPlaces(r)) c.push(...copyValueTo(r.t, [ins("local.get", r.nuevo)], otherPlace(r), L));
-    for (const r of registros) c.push(...(hasPlaces(r) ? otherPlace(r) : [ins("local.get", r.nuevo)]), ins("local.set", r.ahora));
+    // by reference are all copied into their free place before any of them changes place.
+    for (const r of registros) if (r.freePlace !== null) c.push(...copyValueTo(r.t, [ins("local.get", r.nuevo)], [ins("local.get", r.freePlace)], L));
+    for (const r of registros) c.push(...shiftElements(r, L));
     c.push(...frameHook(sid, "iteration"));
     // i + 1, sin pasar de 2^31 − 1: LabVIEW lo deja ahí.
     c.push(ins("local.get", i), ins("local.get", i), ins("i32.const", 0x7fffffff), ins("i32.ne"), ins("i32.add"), ins("local.set", i));
@@ -183,10 +216,10 @@ export function createLoopStructures(ovi: OviCompilation): LoopStructures {
       dejar(k, t.id, "y", t.l, wasmTypeOf(contexto(t.id, k).tOut(0)));
       c.push(...borderHook(t.id, "y", t.l, k));
     }
-    for (const r of registros) if (r.guardado !== null) c.push(ins("i32.const", r.guardado), ins("local.get", r.ahora), ins(opcode(`${r.vt}.store`)));
     for (const r of registros) {
-      dejar(k, r.der, "result", r.ahora, r.vt);
-      c.push(...borderHook(r.der, "result", r.ahora, k));
+      c.push(...keptForNextRun(r));
+      dejar(k, r.der, "result", r.ahora[0], r.vt);
+      c.push(...borderHook(r.der, "result", r.ahora[0], k));
     }
   }
 
@@ -205,9 +238,6 @@ export function createLoopStructures(ovi: OviCompilation): LoopStructures {
  * and, with a conditional terminal, its condition does not stop it either. The condition is read at the end of each
  * iteration, so the one that stops still runs (reports/2026-12-03-for-loop-conditional-run.md Q1, Q3).
  */
-/** A shift register kept by reference, in its two places. */
-const hasPlaces = (register: ShiftRegister): register is ShiftRegister & { places: [number, number] } => register.places !== null;
-
 function loopsAgain(count: number | null, iteration: number, stop: number, hasCondition: boolean): Instruction[] {
   const notStopped = [ins("local.get", stop), ins("i32.eqz")];
   if (count === null) return notStopped;

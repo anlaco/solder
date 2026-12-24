@@ -3,10 +3,10 @@
 // values are not unique" (measured on strings, reports/2026-10-10-string-case.md Q6), and so do a value inside another frame's
 // range and two ranges that share an end; within one frame they do not (reports/2026-12-24-case-wide-selectors.md Q4).
 
-import { isNoError } from "../model/error-case.ts";
-import { textToBytes } from "../model/string-bytes.ts";
-import type { Frame, FrameRange, FrameValue } from "../model/graph-shapes.ts";
-import type { EnumType } from "../model/types.ts";
+import { isNoError } from "./error-case.ts";
+import { textToBytes } from "./string-bytes.ts";
+import type { Frame, FrameRange, FrameValue } from "./graph-shapes.ts";
+import type { EnumType } from "./types.ts";
 
 /** What says how the values of a Case are compared. */
 interface Selector {
@@ -91,7 +91,7 @@ function valuesInTwoFrames(frames: Frame[], selector: Selector): [FrameValue, Fr
 export function repeatedValues(frames: Frame[], selector: Selector): string[] {
   const written = frames.flatMap((frame) => frame.valores ?? []).map(frameValueText);
   const twice = written.filter((value, index) => written.indexOf(value) !== index);
-  if (twice.length) return twice.map((value) => `the value ${value} is in two frames.`);
+  if (twice.length) return twice.map((value) => `The value ${value} is in two cases`);
   const shared = valuesInTwoFrames(frames, selector);
-  return shared ? [`a value is in two frames: ${shared.map(frameValueText).join(" and ")}.`] : [];
+  return shared ? [`A value is in two cases: ${shared.map(frameValueText).join(" and ")}`] : [];
 }

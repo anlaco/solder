@@ -211,12 +211,22 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
     return instance;
   }
 
+  /**
+   * Whether the Run leaves a panel object as it is. An indicator with no wire is not written, as in LabVIEW, and its type may be unknown (a chart's).
+   * A control in a frame of a Disable structure that is not active is not read (DT-150), though the panel still has it.
+   */
+  function keepsItsValue(id: NodeId, { n, tOut, logicalTOut }: NodeContext): boolean {
+    if (INDICATOR_BLOCKS.has(n.tipo)) return !llegaA.has(`${id}.value`);
+    if (!n.config?.leftOut) return false;
+    if (!asSubOVI && PANEL_CONTROLS.includes(n.tipo) && escalar(tOut(0))) ovi.registerControl(id, tOut(0), logicalTOut(0));
+    return true;
+  }
+
   function emitirNodo(id: NodeId, k: FunctionBody): void {
     const context = contexto(id, k);
     const { n, entradas, salidas, tIn, tOut, logicalTOut, nombre } = context;
     const isIndicator = INDICATOR_BLOCKS.has(n.tipo);
-    // An indicator with no wire is not written: it keeps its value, as in LabVIEW, and its type may be unknown (a chart's).
-    if (isIndicator && !llegaA.has(`${id}.value`)) return;
+    if (keepsItsValue(id, context)) return;
     const tiposNodo = [...entradas.map((_, i) => tIn(i)), ...salidas.map((_, j) => tOut(j))];
     if (tiposNodo.some((t) => !escalar(t))) {
       errores.push({ nodo: id, motivo: `"${nombre}" carries a type the compiler cannot emit yet.` });

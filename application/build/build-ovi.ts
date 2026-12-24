@@ -1,6 +1,7 @@
 // Builds the application of an OVI from its file (DT-145 §9). The command line's `solder build` and the editor's build
 // process (editor/electron/build-process.ts) both come here, so that they build the same.
 
+import { symbolsFor } from "../../core/model/conditional-symbols.ts";
 import path from "node:path";
 
 import { ApplicationLibraries } from "./application-libraries.ts";
@@ -39,7 +40,8 @@ export interface BuiltApplication {
 export function buildOvi({ ovi, files, addonLibraryFolders, name, onStage = () => {}, ...build }: OviBuild): BuiltApplication {
   const libraries = new ApplicationLibraries(addonLibraryFolders);
   onStage("loading");
-  const { graph, catalog } = loadOviFiles(ovi, { ...files, prepare: (read, file) => libraries.prepare(read, file) });
+  // An application is built for the system it is built on (DT-145), and its Conditional Disable Structures know that it is one (DT-150).
+  const { graph, catalog } = loadOviFiles(ovi, { ...files, catalog: { ...files.catalog, symbols: symbolsFor(process.platform, true) }, prepare: (read, file) => libraries.prepare(read, file) });
   onStage("building");
   const errors = buildApplication({ source: { graph, catalog, oviName: path.basename(ovi), title: name }, name, libraries, ...build });
   if (errors.length) throw new OviProblems(compileErrorLines(errors, graph, ovi));

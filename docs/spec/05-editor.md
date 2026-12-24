@@ -435,13 +435,20 @@ Front Panel and Block Diagram are two views of the **same** OVI, not two documen
 >   True done; Tunnel Mode shows Last Value (the only mode) checked; the rest,
 >   greyed out. Deleting a loop deletes what is its own; deleting a shift register, its partner.
 >
+> - **Stacked shift registers** (DT-149): each element is a box of 16 × 12 with its own arrow, touching the next, and the
+>   right terminal stays beside the top one. Add Element puts one below the one clicked (on the right terminal, at the
+>   bottom); Remove Element takes the one clicked (on the right terminal, the bottom one) and leaves its wires broken; the
+>   handles on both edges add elements, those added on top being the most recent, and remove them down to the wired ones.
+>   Code: `stacked-registers.mjs`; tests: `stacked-registers.test.mjs`. Remove All
+>   takes the whole register off and leaves its wires broken. Unverified: shrinking by the top.
+>
 > *Unverified or not done:* whether stretching a loop over nodes encloses them (in the
 > capture the node stayed outside, but it is not conclusive); that LabVIEW **pushes aside** a
 > loop that overlaps another when stretching it (the For shifted 20 px); that when
 > dropping a loop around a node wired on both sides LabVIEW created
 > **a shift register** and not tunnels (not reproduced: tunnels are placed); tunnels
 > on the opposite side; Indexing, Concatenating and Conditional modes (they wait for
-> arrays); stacked shift registers; the For's condition terminal; Auto
+> arrays); the For's condition terminal; Auto
 > Grow; Remove, Replace, Remove and Rewire and Visible Items.
 
 > **Rule 40f — Case Structure on the diagram.** Captured in LabVIEW 2026 Q3

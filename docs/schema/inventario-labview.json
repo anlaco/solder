@@ -347,9 +347,6 @@
       "desc": "the sequence locals of the Stacked Sequence: Add Sequence Local, writing it in one frame and reading it in the later ones",
       "ref": "design/labview-plan.md, M4"
     },
-    "registros-apilados": {
-      "desc": "multi-element shift registers, which keep several previous iterations at once"
-    },
     "canales": {
       "desc": "channel wires and the Channel Writer and Channel Reader nodes"
     },
@@ -6521,17 +6518,17 @@
     {
       "id": "palette.functions.programming.structures.diagram-disable-structure",
       "etiqueta": "Diagram Disable Structure",
-      "estado": "todo",
-      "labview": "Disables a piece of code: only the enabled subdiagram runs.",
-      "necesita": "estructuras-de-control",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the two structures are placed from the palette with LabVIEW's frames",
+      "bloque": "diagram-disable-structure",
       "captura": "structures/paleta.png"
     },
     {
       "id": "palette.functions.programming.structures.conditional-disable-structure",
       "etiqueta": "Conditional Disable Structure",
-      "estado": "todo",
-      "labview": "Chooses which subdiagram runs according to a compile-time condition.",
-      "necesita": "estructuras-de-control",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the two structures are placed from the palette with LabVIEW's frames",
+      "bloque": "conditional-disable-structure",
       "captura": "structures/paleta.png"
     },
     {
@@ -11741,10 +11738,501 @@
     {
       "id": "palette.functions.mathematics",
       "etiqueta": "Mathematics",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::the palettes are LabVIEW's, in its order",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.numeric",
+      "etiqueta": "Numeric",
       "estado": "todo",
-      "labview": "Mathematics: linear algebra, curve fitting, statistics, integration and more.",
+      "labview": "The functions of Programming, Numeric.",
       "necesita": "bloques",
-      "captura": "paletas/functions-programming.png"
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions",
+      "etiqueta": "Elementary & Special Functions",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::the palettes are LabVIEW's, in its order",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions",
+      "etiqueta": "Trigonometric Functions",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::the palettes are LabVIEW's, in its order",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.sine",
+      "etiqueta": "Sine",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "sine",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.cosine",
+      "etiqueta": "Cosine",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "cosine",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.tangent",
+      "etiqueta": "Tangent",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "tangent",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.secant",
+      "etiqueta": "Secant",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "secant",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.cosecant",
+      "etiqueta": "Cosecant",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "cosecant",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.cotangent",
+      "etiqueta": "Cotangent",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "cotangent",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.inverse-sine",
+      "etiqueta": "Inverse Sine",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-sine",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.inverse-cosine",
+      "etiqueta": "Inverse Cosine",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-cosine",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.inverse-tangent",
+      "etiqueta": "Inverse Tangent",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-tangent",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.inverse-secant",
+      "etiqueta": "Inverse Secant",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-secant",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.inverse-cosecant",
+      "etiqueta": "Inverse Cosecant",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-cosecant",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.inverse-cotangent",
+      "etiqueta": "Inverse Cotangent",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-cotangent",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.sine-and-cosine",
+      "etiqueta": "Sine & Cosine",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "sine-and-cosine",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.sinc",
+      "etiqueta": "Sinc",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "sinc",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions.inverse-tangent-2-input",
+      "etiqueta": "Inverse Tangent (2 Input)",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-tangent-2-input",
+      "captura": "elementary-math/03-trig-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions",
+      "etiqueta": "Exponential Functions",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::the palettes are LabVIEW's, in its order",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.exponential",
+      "etiqueta": "Exponential",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "exponential",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.exponential-arg-1",
+      "etiqueta": "Exponential (Arg) -1",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "exponential-arg-1",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.power-of-10",
+      "etiqueta": "Power Of 10",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "power-of-10",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.power-of-2",
+      "etiqueta": "Power Of 2",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "power-of-2",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.power-of-x",
+      "etiqueta": "Power Of X",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "power-of-x",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.y-th-root-of-x",
+      "etiqueta": "Y-th Root of X",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "y-th-root-of-x",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.natural-logarithm",
+      "etiqueta": "Natural Logarithm",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "natural-logarithm",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.natural-logarithm-arg-1",
+      "etiqueta": "Natural Logarithm (Arg +1)",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "natural-logarithm-arg-1",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.logarithm-base-10",
+      "etiqueta": "Logarithm Base 10",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "logarithm-base-10",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.logarithm-base-2",
+      "etiqueta": "Logarithm Base 2",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "logarithm-base-2",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-functions.logarithm-base-x",
+      "etiqueta": "Logarithm Base X",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "logarithm-base-x",
+      "captura": "elementary-math/04-exp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions",
+      "etiqueta": "Hyperbolic Functions",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::the palettes are LabVIEW's, in its order",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.hyperbolic-sine",
+      "etiqueta": "Hyperbolic Sine",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "hyperbolic-sine",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.hyperbolic-cosine",
+      "etiqueta": "Hyperbolic Cosine",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "hyperbolic-cosine",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.hyperbolic-tangent",
+      "etiqueta": "Hyperbolic Tangent",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "hyperbolic-tangent",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.hyperbolic-secant",
+      "etiqueta": "Hyperbolic Secant",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "hyperbolic-secant",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.hyperbolic-cosecant",
+      "etiqueta": "Hyperbolic Cosecant",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "hyperbolic-cosecant",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.hyperbolic-cotangent",
+      "etiqueta": "Hyperbolic Cotangent",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "hyperbolic-cotangent",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.inverse-hyperbolic-sine",
+      "etiqueta": "Inverse Hyperbolic Sine",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-hyperbolic-sine",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.inverse-hyperbolic-cosine",
+      "etiqueta": "Inverse Hyperbolic Cosine",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-hyperbolic-cosine",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.inverse-hyperbolic-tangent",
+      "etiqueta": "Inverse Hyperbolic Tangent",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-hyperbolic-tangent",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.inverse-hyperbolic-secant",
+      "etiqueta": "Inverse Hyperbolic Secant",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-hyperbolic-secant",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.inverse-hyperbolic-cosecant",
+      "etiqueta": "Inverse Hyperbolic Cosecant",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-hyperbolic-cosecant",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions.inverse-hyperbolic-cotangent",
+      "etiqueta": "Inverse Hyperbolic Cotangent",
+      "estado": "built",
+      "prueba": "test/editor/elementary-functions.test.mjs::every function goes on the diagram with LabVIEW's terminals, 32 by 32",
+      "bloque": "inverse-hyperbolic-cotangent",
+      "captura": "elementary-math/05-hyp-3x.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gating-functions",
+      "etiqueta": "Gating Functions",
+      "estado": "todo",
+      "labview": "Window and gate functions.",
+      "necesita": "bloques",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.discrete-math",
+      "etiqueta": "Discrete Math",
+      "estado": "todo",
+      "labview": "Factorials, combinations, primes and divisors.",
+      "necesita": "bloques",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.bessel-functions",
+      "etiqueta": "Bessel Functions",
+      "estado": "todo",
+      "labview": "The Bessel functions and their relatives.",
+      "necesita": "bloques",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.gamma-functions",
+      "etiqueta": "Gamma Functions",
+      "estado": "todo",
+      "labview": "The gamma function and its relatives.",
+      "necesita": "bloques",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.hypergeometric-functions",
+      "etiqueta": "Hypergeometric Functions",
+      "estado": "todo",
+      "labview": "The hypergeometric functions.",
+      "necesita": "bloques",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.elliptic-integrals",
+      "etiqueta": "Elliptic Integrals",
+      "estado": "todo",
+      "labview": "The elliptic integrals.",
+      "necesita": "bloques",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals",
+      "etiqueta": "Exponential Integrals",
+      "estado": "todo",
+      "labview": "The exponential integrals, the sine's and the cosine's.",
+      "necesita": "bloques",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.error-functions",
+      "etiqueta": "Error Functions",
+      "estado": "todo",
+      "labview": "The error function and its relatives.",
+      "necesita": "bloques",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.elementary-and-special-functions.elliptic-and-parabolic-functions",
+      "etiqueta": "Elliptic & Parabolic Functions",
+      "estado": "todo",
+      "labview": "The Jacobian elliptic functions and the parabolic cylinder's.",
+      "necesita": "bloques",
+      "captura": "elementary-math/02-elementary.png"
+    },
+    {
+      "id": "palette.functions.mathematics.linear-algebra",
+      "etiqueta": "Linear Algebra",
+      "estado": "todo",
+      "labview": "Matrices: products, inverses, decompositions.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.fitting",
+      "etiqueta": "Fitting",
+      "estado": "todo",
+      "labview": "Curves fitted to data.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.interpolation-and-extrapolation",
+      "etiqueta": "Interpolation & Extrapolation",
+      "estado": "todo",
+      "labview": "Values between and beyond the points of a table.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.integration-and-differentiation",
+      "etiqueta": "Integration & Differentiation",
+      "estado": "todo",
+      "labview": "Integrals and derivatives of data and of formulas.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.probability-and-statistics",
+      "etiqueta": "Probability & Statistics",
+      "estado": "todo",
+      "labview": "Means, distributions and tests.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.optimization",
+      "etiqueta": "Optimization",
+      "estado": "todo",
+      "labview": "Minima, with or without constraints.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.differential-equations",
+      "etiqueta": "Differential Equations",
+      "estado": "todo",
+      "labview": "Ordinary and partial differential equations.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.geometry",
+      "etiqueta": "Geometry",
+      "estado": "todo",
+      "labview": "Areas, angles and changes of coordinates.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.polynomial",
+      "etiqueta": "Polynomial",
+      "estado": "todo",
+      "labview": "Operations with polynomials and their roots.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
+    },
+    {
+      "id": "palette.functions.mathematics.scripts-and-formulas",
+      "etiqueta": "Scripts & Formulas",
+      "estado": "todo",
+      "labview": "Formulas and scripts written as text.",
+      "necesita": "bloques",
+      "captura": "elementary-math/01-mathematics.png"
     },
     {
       "id": "palette.functions.signal-processing",
@@ -22508,26 +22996,23 @@
     {
       "id": "context.shift-register.add-element",
       "etiqueta": "Add Element",
-      "estado": "todo",
-      "labview": "Adds another element to the shift register: it also keeps the iteration before the previous one.",
-      "necesita": "registros-apilados",
+      "estado": "built",
+      "prueba": "test/editor/stacked-registers.test.mjs::Add Element on a shift register puts one below the one clicked, and each wire stays with its element",
       "captura": "structures/menu-shift-register.png",
       "separado": true
     },
     {
       "id": "context.shift-register.remove-element",
       "etiqueta": "Remove Element",
-      "estado": "todo",
-      "labview": "Removes the shift register's last element. It appears disabled when there is only one.",
-      "necesita": "registros-apilados",
+      "estado": "built",
+      "prueba": "test/editor/stacked-registers.test.mjs::Remove Element leaves its wires broken, and the elements below become one turn newer",
       "captura": "structures/menu-shift-register.png"
     },
     {
       "id": "context.shift-register.remove-all",
       "etiqueta": "Remove All",
-      "estado": "todo",
-      "labview": "Removes all the shift register's extra elements.",
-      "necesita": "registros-apilados",
+      "estado": "built",
+      "prueba": "test/editor/stacked-registers.test.mjs::Remove All takes the whole register off and leaves its wires broken",
       "captura": "structures/menu-shift-register.png"
     },
     {
@@ -23338,6 +23823,405 @@
       "necesita": "propiedades",
       "captura": "structures/case-menu-tunel-salida.png",
       "separado": true
+    },
+    {
+      "id": "context.diagram-disable-structure",
+      "etiqueta": "Diagram Disable Structure",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the menu adds, enables, disables and deletes subdiagrams",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Shows or hides the structure's label and its subdiagrams' labels.",
+      "necesita": "etiquetas",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the structure's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Opens the examples that use the structure.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the structure's description and its tip.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "todo",
+      "labview": "Stops the run at the structure.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png",
+      "separado": true
+    },
+    {
+      "id": "context.diagram-disable-structure.structures-palette",
+      "etiqueta": "Structures Palette",
+      "estado": "todo",
+      "labview": "Opens the Structures palette as a submenu.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png",
+      "separado": true
+    },
+    {
+      "id": "context.diagram-disable-structure.auto-grow",
+      "etiqueta": "Auto Grow",
+      "estado": "todo",
+      "labview": "Makes the structure grow with what is put in it.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.exclude-from-diagram-cleanup",
+      "etiqueta": "Exclude from Diagram Cleanup",
+      "estado": "todo",
+      "labview": "Leaves the structure as it is when the diagram is cleaned up.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.remove-diagram-disable-structure",
+      "etiqueta": "Remove Diagram Disable Structure",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::removing the structure keeps what is shown, wired through",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.add-subdiagram-after",
+      "etiqueta": "Add Subdiagram After",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the menu adds, enables, disables and deletes subdiagrams",
+      "captura": "disable-structures/dd-menu-enabled.png",
+      "separado": true
+    },
+    {
+      "id": "context.diagram-disable-structure.add-subdiagram-before",
+      "etiqueta": "Add Subdiagram Before",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the menu adds, enables, disables and deletes subdiagrams",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.duplicate-subdiagram",
+      "etiqueta": "Duplicate Subdiagram",
+      "estado": "todo",
+      "labview": "Adds a copy of the subdiagram shown.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.delete-this-subdiagram",
+      "etiqueta": "Delete This Subdiagram",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the menu adds, enables, disables and deletes subdiagrams",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.remove-empty-subdiagrams",
+      "etiqueta": "Remove Empty Subdiagrams",
+      "estado": "todo",
+      "labview": "Deletes the subdiagrams with nothing inside.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.rearrange-subdiagrams",
+      "etiqueta": "Rearrange Subdiagrams...",
+      "estado": "todo",
+      "labview": "Changes the order of the subdiagrams.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png",
+      "separado": true
+    },
+    {
+      "id": "context.diagram-disable-structure.enable-this-subdiagram",
+      "etiqueta": "Enable This Subdiagram",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the menu adds, enables, disables and deletes subdiagrams",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.disable-this-subdiagram",
+      "etiqueta": "Disable This Subdiagram",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the menu adds, enables, disables and deletes subdiagrams",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.replace-with-conditional-disable-structure",
+      "etiqueta": "Replace with Conditional Disable Structure",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::replacing one Disable structure with the other keeps its frames",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.replace-with-type-specialization-structure",
+      "etiqueta": "Replace with Type Specialization Structure",
+      "estado": "todo",
+      "labview": "Swaps it for the structure that adapts the code to the wired type.",
+      "necesita": "vis-maleables",
+      "captura": "disable-structures/dd-menu-enabled.png"
+    },
+    {
+      "id": "context.diagram-disable-structure.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the structure and joins the wires that came in and went out.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/dd-menu-enabled.png",
+      "separado": true
+    },
+    {
+      "id": "context.diagram-disable-structure.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the structure's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "disable-structures/dd-menu-enabled.png",
+      "separado": true
+    },
+    {
+      "id": "context.conditional-disable-structure",
+      "etiqueta": "Conditional Disable Structure",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the Conditional Disable's menu moves the Default and opens Configure Condition",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Shows or hides the structure's label and its subdiagrams' labels.",
+      "necesita": "etiquetas",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the structure's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Opens the examples that use the structure.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the structure's description and its tip.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "todo",
+      "labview": "Stops the run at the structure.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.conditional-disable-structure.structures-palette",
+      "etiqueta": "Structures Palette",
+      "estado": "todo",
+      "labview": "Opens the Structures palette as a submenu.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.conditional-disable-structure.auto-grow",
+      "etiqueta": "Auto Grow",
+      "estado": "todo",
+      "labview": "Makes the structure grow with what is put in it.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.exclude-from-diagram-cleanup",
+      "etiqueta": "Exclude from Diagram Cleanup",
+      "estado": "todo",
+      "labview": "Leaves the structure as it is when the diagram is cleaned up.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.remove-conditional-disable-structure",
+      "etiqueta": "Remove Conditional Disable Structure",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::removing the structure keeps what is shown, wired through",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.add-subdiagram-after",
+      "etiqueta": "Add Subdiagram After...",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the Conditional Disable's menu moves the Default and opens Configure Condition",
+      "captura": "disable-structures/cd-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.conditional-disable-structure.add-subdiagram-before",
+      "etiqueta": "Add Subdiagram Before...",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the Conditional Disable's menu moves the Default and opens Configure Condition",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.duplicate-subdiagram",
+      "etiqueta": "Duplicate Subdiagram",
+      "estado": "todo",
+      "labview": "Adds a copy of the subdiagram shown.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.delete-this-subdiagram",
+      "etiqueta": "Delete This Subdiagram",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the menu adds, enables, disables and deletes subdiagrams",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.remove-empty-subdiagrams",
+      "etiqueta": "Remove Empty Subdiagrams",
+      "estado": "todo",
+      "labview": "Deletes the subdiagrams with nothing inside.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.show-case",
+      "etiqueta": "Show Case...",
+      "estado": "todo",
+      "labview": "Shows another subdiagram, chosen from a list.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.conditional-disable-structure.rearrange-subdiagrams",
+      "etiqueta": "Rearrange Subdiagrams...",
+      "estado": "todo",
+      "labview": "Changes the order of the subdiagrams.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.make-this-the-default-subdiagram",
+      "etiqueta": "Make This The Default Subdiagram",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the Conditional Disable's menu moves the Default and opens Configure Condition",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.remove-default",
+      "etiqueta": "Remove Default",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the Conditional Disable's menu moves the Default and opens Configure Condition",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.edit-condition-for-this-subdiagram",
+      "etiqueta": "Edit Condition For This Subdiagram...",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::the Conditional Disable's menu moves the Default and opens Configure Condition",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.replace-with-diagram-disable-structure",
+      "etiqueta": "Replace with Diagram Disable Structure",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::replacing one Disable structure with the other keeps its frames",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.replace-with-type-specialization-structure",
+      "etiqueta": "Replace with Type Specialization Structure",
+      "estado": "todo",
+      "labview": "Swaps it for the structure that adapts the code to the wired type.",
+      "necesita": "vis-maleables",
+      "captura": "disable-structures/cd-menu.png"
+    },
+    {
+      "id": "context.conditional-disable-structure.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the structure and joins the wires that came in and went out.",
+      "necesita": "menus-contextuales",
+      "captura": "disable-structures/cd-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.conditional-disable-structure.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the structure's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "disable-structures/cd-menu.png",
+      "separado": true
+    },
+    {
+      "id": "dialog.configure-condition",
+      "etiqueta": "Configure Condition",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::Configure Condition writes the conditions of the subdiagram, or of a new one",
+      "captura": "disable-structures/configure-condition.png"
+    },
+    {
+      "id": "dialog.configure-condition.ok",
+      "etiqueta": "OK",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::Configure Condition writes the conditions of the subdiagram, or of a new one",
+      "captura": "disable-structures/configure-condition.png"
+    },
+    {
+      "id": "dialog.configure-condition.cancel",
+      "etiqueta": "Cancel",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::Configure Condition writes the conditions of the subdiagram, or of a new one",
+      "captura": "disable-structures/configure-condition.png"
+    },
+    {
+      "id": "dialog.configure-condition.make-default",
+      "etiqueta": "Make Default?",
+      "estado": "built",
+      "prueba": "test/editor/disable-structures.test.mjs::Configure Condition writes the conditions of the subdiagram, or of a new one",
+      "captura": "disable-structures/configure-condition.png"
+    },
+    {
+      "id": "dialog.configure-condition.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the help of the Configure Condition dialog.",
+      "necesita": "ayuda-contextual",
+      "captura": "disable-structures/configure-condition.png"
     },
     {
       "id": "context.event-structure",

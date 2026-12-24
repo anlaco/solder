@@ -5,6 +5,7 @@
 // which `tipos()` resolves forward from what is wired. Each pattern is told apart by the key it has, so the union
 // narrows with `"num" in type`, as graph.ts's `ligar` and `sustituir` read them.
 
+import type { ConditionalSymbols } from "./conditional-symbols.ts";
 import type { BorderSide, Connection, DiagramNode, Direction, Graph, NodeId, Value, WireId } from "./graph-shapes.ts";
 import type { DataType } from "./types.ts";
 import type { PropertyCatalog } from "./property-node.ts";
@@ -313,6 +314,8 @@ export interface Catalog {
   puerto(nodo: DiagramNode, nombrePuerto: string, dir: Direction): Port;
   tiene(tipo: string): boolean;
   properties: PropertyCatalog | null;
+  /** What the diagram is compiled for, which the Conditional Disable Structure asks about (DT-150). */
+  symbols: ConditionalSymbols;
   /** Seen from an OVI of a hierarchy (graph.ts `conSubOVIs`): the OVI at a relative path, and the global. */
   findSubOVI?: (relativePath: string | undefined) => FoundOvi;
   findGlobal?: (relativePath: string | undefined) => FoundOvi;

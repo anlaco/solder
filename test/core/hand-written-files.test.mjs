@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.ts";
+import * as Gr from "../../core/model/graph.ts";
 import { fileJsonText, parseFileJson } from "../../core/model/file-json.ts";
 import { VERSION, escribir, leer } from "../../core/model/ovi-format.ts";
 import { readTypeDefinition } from "../../core/model/type-definition.ts";
@@ -86,7 +87,7 @@ function caseReasons(frames, type, { value, ...structure }) {
 }
 const onInteger = (...frames) => caseReasons([...frames, "default"], "i32", { value: 5 });
 const onString = (frames, structure) => caseReasons([...frames, "default"], "string", { value: "a", ...structure });
-const IN_TWO_FRAMES = /a value is in two frames/;
+const IN_TWO_FRAMES = /[Vv]alue (.* )?is in two cases/;
 
 test("an integer inside another frame's range is in two frames", () => {
   assert.match(onInteger([{ min: 0, max: 10 }], [5]).join(), IN_TWO_FRAMES);
@@ -120,7 +121,7 @@ test("a fraction is not a value of an integer selector", () => {
 });
 
 test("a frame with no value that is not the Default breaks the Case, whatever its selector", () => {
-  for (const [type, value] of [["i32", 0], ["string", "a"], [{ enum: ["Init", "Done"] }, 0]]) assert.match(caseReasons([null, "default"], type, { value }).join(), /a frame has no selector value/);
+  for (const [type, value] of [["i32", 0], ["string", "a"], [{ enum: ["Init", "Done"] }, 0]]) assert.match(caseReasons([null, "default"], type, { value }).join(), /A case has no selector value/);
 });
 
 // ——— Selectors wider than an I32, or with no sign (reports/2026-12-24-case-wide-selectors.md) ———
@@ -196,4 +197,22 @@ test("a constant out of its integer's range is read within it", async () => {
   const constant = { name: "k", type: "num-const", config: { type: "u8", default: -1 } };
   const compiled = compilar(leer(file({ nodes: [indicatorNode, constant], wires: [{ from: "k.result", to: "r.value" }] }, "number"), CAT), CAT);
   assert.deepEqual(Object.values(await ejecutar(compiled)), [0]);
+});
+
+// Left by 0.19.1: only the compiler saw a Case's faults, so the Run arrow stayed whole, and they named the Case by its name in the file.
+test("the Run arrow is broken by what is wrong with a Case's frames, and the Error List names it in words", async () => {
+  const { collect } = await import("../../editor/src/debugging/error-list.mjs");
+  for (const frames of [[{ valores: [0] }, {}, { default: true }], [{ valores: [0] }, { valores: [0], default: true }], [{ valores: [0] }]]) {
+    const placed = Gr.crearEstructura(Gr.nuevo(), CAT, "case-structure", 0, 0, 200, 150);
+    const selector = placed.g.nodos.find((node) => node.tipo === "case-selector");
+    const constant = Gr.crearNodo(Gr.fijarMarcos(placed.g, CAT, placed.id, frames), CAT, "const", 0, 0);
+    const typed = Gr.fijarConfig(constant.g, constant.id, { type: "i32", value: 0 });
+    const { g } = Gr.conectar(typed, CAT, { nodo: constant.id, puerto: "result", dir: "out" }, { nodo: selector.id, puerto: "selector", dir: "in" });
+    const resolved = Gr.tipos(g, CAT);
+    assert.equal(Gr.ejecutable(g, CAT, resolved), false);
+    const rows = collect({ graph: g, catalog: CAT, resolved, compileErrors: compilar(g, CAT).errores });
+    assert.equal(rows.length, 1, JSON.stringify(rows));
+    assert.match(rows[0].text, /^Case Structure: [A-Z]/);
+    assert.ok(!rows[0].text.includes("case-structure"));
+  }
 });

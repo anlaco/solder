@@ -130,3 +130,54 @@ test("a terminal flipped after it was wired keeps its wire broken, and the OVI s
   assert.equal(aTexto(read, CAT), text, "it opens as it was saved");
   assert.deepEqual(read.cables.find((c) => c.a.puerto === "a").de, { nodo: x, puerto: "value" });
 });
+
+/** Nodes of the given types and the wires between them, each `[from, output, to, input]` with the nodes by position. */
+function diagramOf(types, wires) {
+  let g = Gr.nuevo();
+  const ids = types.map((type) => {
+    const placed = Gr.crearNodo(g, CAT, type, 0, 0);
+    g = placed.g;
+    return placed.id;
+  });
+  const wireIds = wires.map(([from, output, to, input]) => {
+    const wired = Gr.conectar(g, CAT, { nodo: ids[from], puerto: output, dir: "out" }, { nodo: ids[to], puerto: input, dir: "in" });
+    g = wired.g;
+    return wired.id;
+  });
+  return { g, ids, wireIds };
+}
+
+const brokenOnes = (g, wireIds) => wireIds.map((id) => Boolean(Gr.tipos(g, CAT).cables.get(id).roto));
+
+// Issue #17: spec/03 Rule 9 asks for the specific cycle.
+test("a cycle is reported without the nodes that come after it, whose wires stay whole", () => {
+  const { g, ids, wireIds } = diagramOf(["increment", "add", "add", "increment"], [[2, "result", 3, "x"], [3, "result", 0, "x"], [1, "result", 2, "a"], [2, "result", 1, "a"]]);
+  assert.deepEqual(Gr.orden(g).ciclo, [ids[1], ids[2]]);
+  assert.deepEqual(brokenOnes(g, wireIds), [false, false, true, true]);
+  assert.deepEqual(Gr.orden(g).orden.slice(-2), [ids[3], ids[0]], "what the cycle feeds comes after it, in order");
+});
+
+test("a wire from one cycle to another belongs to neither", () => {
+  const { g, ids, wireIds } = diagramOf(["add", "add", "add", "add"], [[0, "result", 1, "a"], [1, "result", 0, "a"], [1, "result", 2, "b"], [2, "result", 3, "a"], [3, "result", 2, "a"]]);
+  assert.deepEqual(Gr.orden(g).ciclo, ids);
+  assert.deepEqual(brokenOnes(g, wireIds), [true, true, false, true, true]);
+});
+
+test("a cycle through a structure does not break the wires that come out of it", () => {
+  let { g, ids } = diagramOf(["add", "increment"], []);
+  const placed = Gr.crearEstructura(g, CAT, "while-loop", 0, 0, 200, 150);
+  const out = Gr.crearTunel(placed.g, CAT, placed.id, "out", 40);
+  const into = Gr.crearTunel(out.g, CAT, placed.id, "in", 80);
+  const wires = [
+    [{ nodo: out.id, puerto: "y" }, { nodo: ids[0], puerto: "a" }],
+    [{ nodo: ids[0], puerto: "result" }, { nodo: into.id, puerto: "x" }],
+    [{ nodo: ids[0], puerto: "result" }, { nodo: ids[1], puerto: "x" }],
+  ];
+  g = into.g;
+  const wireIds = wires.map(([de, a]) => {
+    const wired = Gr.conectar(g, CAT, { ...de, dir: "out" }, { ...a, dir: "in" });
+    g = wired.g;
+    return wired.id;
+  });
+  assert.deepEqual(brokenOnes(g, wireIds), [true, true, false]);
+});

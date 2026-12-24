@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { withRegisterElements } from "../core/model/shift-register.ts";
 import * as Gr from "../core/model/graph.ts";
 import { cargarCatalogo as cargarCatalogo_ } from "../core/model/graph.ts";
 import { cargarInventario } from "../editor/src/common/labview-inventory.mjs";
@@ -88,9 +89,10 @@ export function buildOVI(cat, steps) {
     tunnelMode(name, mode, conditional = false) {
       vi.g = setConditionalTunnel(setTunnelMode(vi.g, vi.id[name], mode), cat, vi.id[name], conditional);
     },
-    shiftRegister(name, loop) {
+    /** A shift register, its left terminal with `elements` stacked elements: "name.left" and "name.right". */
+    shiftRegister(name, loop, elements = 1) {
       const r = Gr.crearRegistro(vi.g, cat, vi.id[loop], 0);
-      vi.g = r.g;
+      vi.g = { ...r.g, nodos: r.g.nodos.map((node) => (node.id === r.izquierdo ? withRegisterElements(node, elements) : node)) };
       vi.id[`${name}.left`] = r.izquierdo;
       vi.id[`${name}.right`] = r.derecho;
     },
