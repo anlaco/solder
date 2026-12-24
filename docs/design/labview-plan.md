@@ -185,6 +185,10 @@ Run refreshed them). Tried by hand in the editor (reports/2026-12-24-try-0.20.md
    which stays behind (`openErrorList` does not bring it forward); the greyed categories of Mathematics say an internal name, "ejecutar-vi"; "Don't Add" wraps in Open Items.*
 6. *Point 5 above; the Rust toolchain stays on 1.100.1 (1.101.0 is out since 2026-12-22): with it, the Windows programs have to be built again in the VM.*
 
+*2026-12-24, late: **0.21.0-beta**, the Formula Node (DT-152), tried by hand in the editor (reports/2026-12-24-formula-node-trial.md). Next: the special functions, then Array. **Left**, with the
+list above: Line Numbers, Remove and Rewire and Properties of the Formula Node; terminals closer than their height cover each other when the node is made small, and come back when it grows (LabVIEW not
+measured); a wire to a terminal moved to the top, the bottom or the other side runs under the node, as in LabVIEW.*
+
 *2026-12-11: issue #5 fixed before the next step, as DT-105 orders: the reader refuses a repeated name with a
 message that names it (flat namespace over nodes, structures, tunnels, shift registers and panel items;
 `test/core/reader-names.test.mjs`), and `cli/solder.mjs` prints each compiler error with its wire's two ends or
@@ -356,10 +360,10 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   hyperbolic): on 2026-12-24 Solder had none of them, not even Sine. With it, the retouches of "Left, for the next version" in §2 (the Run arrow first).
   *Done on 2026-12-24, each measured first: [DT-149](05-decisions.md#dt-149) (with issues #17 and #18, and version 16 of the format),
   [DT-150](05-decisions.md#dt-150) and [DT-151](05-decisions.md#dt-151). What each leaves is in its DT.*
-- [ ] **0.21.0:** the Formula Node, a language of its own.
+- [x] **0.21.0:** the Formula Node, a language of its own. *Done on 2026-12-24 ([DT-152](05-decisions.md#dt-152)): 670 formulas measured in LabVIEW, version 17 of the format.*
 - [ ] **Then, in the order of phase 1 below:** the special functions; Array (17 of 34 on that day); String (35 of 66); Comparison (21 of 29); the time stamp and
   Timing (4 of 15); errors (General Error Handler, Find First Error, Error Ring); Core 1 lesson by lesson, which closes the phase. After it, what is left of phase 2.
-- **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10, read on 2026-12-25 and run again with an application built by 0.19.1.
+- **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10, read on 2026-12-25 and run again with an application built by the latest release.
 - **After phase 1, not before:** the editor on the Rust host, the debugger's imports in Rust, the loop with unwired error outs (step 8 below), the look of an
   application's window, an application built for another system.
 

@@ -77,6 +77,24 @@ export interface Frame {
   de?: number;
 }
 
+/** A terminal of a Formula Node: a variable of its text, and where it is on the node's border, any side of it (measured). */
+export interface FormulaTerminal {
+  name: string;
+  /** Its side; left out, the left one for an input and the right one for an output. */
+  side?: "left" | "right" | "top" | "bottom";
+  /** How far its middle is along the side, in px from the left or the top. */
+  at: number;
+}
+
+/** A Formula Node's text, and the variables that come in and go out, in the order they were added. */
+export interface FormulaConfig {
+  text: string;
+  inputs: FormulaTerminal[];
+  outputs: FormulaTerminal[];
+  /** Visible Items ▸ Scrollbar. */
+  scrollbar?: boolean;
+}
+
 /** One question about a symbol (conditional-symbols.ts), and how it joins the ones before it: `and` when left out. */
 export interface SymbolCondition {
   symbol: string;
@@ -143,6 +161,8 @@ export interface NodeConfig {
   leftOut?: boolean;
   /** The type an output tunnel gives when the active frame of its Disable structure does not wire it: only in that graph too. */
   defaultType?: DataType;
+  /** A Formula Node's text and terminals (DT-152). */
+  formula?: FormulaConfig;
   /** How many stacked elements a left shift register has, when more than one (DT-149). */
   stack?: number;
   /** The rows of Unbundle By Name or Bundle By Name, an element's name each, null for a row not named yet; a ring's items. */

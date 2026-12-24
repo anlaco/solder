@@ -6510,9 +6510,9 @@
     {
       "id": "palette.functions.programming.structures.formula-node",
       "etiqueta": "Formula Node",
-      "estado": "todo",
-      "labview": "Calculates formulas written as text, with their inputs and outputs.",
-      "necesita": "estructuras-de-control",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::the node is placed by its rectangle, 48 by 48 at least",
+      "bloque": "formula-node",
       "captura": "structures/paleta.png"
     },
     {
@@ -24222,6 +24222,452 @@
       "labview": "Opens the help of the Configure Condition dialog.",
       "necesita": "ayuda-contextual",
       "captura": "disable-structures/configure-condition.png"
+    },
+    {
+      "id": "context.formula-node",
+      "etiqueta": "Formula Node",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Add Input and Add Output put a terminal at the click, its name being typed",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Visible Items, Scrollbar shows the bars of the text",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows the node's label.",
+      "necesita": "etiquetas",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.visible-items.scrollbar",
+      "etiqueta": "Scrollbar",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Visible Items, Scrollbar shows the bars of the text",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.visible-items.line-numbers",
+      "etiqueta": "Line Numbers",
+      "estado": "todo",
+      "labview": "Shows the number of each line beside the text.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the node's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Opens the examples that use the node.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the node's description and its tip.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "todo",
+      "labview": "Stops the run at the node.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node.structures-palette",
+      "etiqueta": "Structures Palette",
+      "estado": "todo",
+      "labview": "Opens the Structures palette as a submenu.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node.add-input",
+      "etiqueta": "Add Input",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Add Input and Add Output put a terminal at the click, its name being typed",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.add-output",
+      "etiqueta": "Add Output",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Add Input and Add Output put a terminal at the click, its name being typed",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wires that came in and went out.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "formula-node/menu-border.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-text",
+      "etiqueta": "Formula Node text",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Visible Items, Scrollbar shows the bars of the text",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Visible Items, Scrollbar shows the bars of the text",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows the node's label.",
+      "necesita": "etiquetas",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.visible-items.scrollbar",
+      "etiqueta": "Scrollbar",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Visible Items, Scrollbar shows the bars of the text",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.visible-items.line-numbers",
+      "etiqueta": "Line Numbers",
+      "estado": "todo",
+      "labview": "Shows the number of each line beside the text.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the node's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Opens the examples that use the node.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the node's description and its tip.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "todo",
+      "labview": "Stops the run at the node.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-text.structures-palette",
+      "etiqueta": "Structures Palette",
+      "estado": "todo",
+      "labview": "Opens the Structures palette as a submenu.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-text.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wires that came in and went out.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-border.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-text.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-border.png"
+    },
+    {
+      "id": "context.formula-node-text.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "formula-node/menu-border.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-input",
+      "etiqueta": "Formula Node input",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::a terminal changes its direction where it is, and Remove renumbers the ones after it",
+      "captura": "formula-node/menu-input-terminal.png"
+    },
+    {
+      "id": "context.formula-node-input.change-to-output",
+      "etiqueta": "Change to Output",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::a terminal changes its direction where it is, and Remove renumbers the ones after it",
+      "captura": "formula-node/menu-input-terminal.png"
+    },
+    {
+      "id": "context.formula-node-input.remove",
+      "etiqueta": "Remove",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::a terminal changes its direction where it is, and Remove renumbers the ones after it",
+      "captura": "formula-node/menu-input-terminal.png"
+    },
+    {
+      "id": "context.formula-node-input.numeric-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette the wire's type comes from.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-input-terminal.png"
+    },
+    {
+      "id": "context.formula-node-input.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-create.png"
+    },
+    {
+      "id": "context.formula-node-input.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-create.png"
+    },
+    {
+      "id": "context.formula-node-input.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-create.png"
+    },
+    {
+      "id": "context.formula-node-input.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-create.png"
+    },
+    {
+      "id": "context.formula-node-input.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Creates a channel's writer wired to the terminal.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-input-create.png"
+    },
+    {
+      "id": "context.formula-node-input.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-input-create.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-input.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-input-create.png"
+    },
+    {
+      "id": "context.formula-node-input.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wires that came in and went out.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-input-terminal.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-input.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "formula-node/menu-input-terminal.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-output",
+      "etiqueta": "Formula Node output",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::a terminal changes its direction where it is, and Remove renumbers the ones after it",
+      "captura": "formula-node/menu-input-terminal.png"
+    },
+    {
+      "id": "context.formula-node-output.change-to-input",
+      "etiqueta": "Change to Input",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::a terminal changes its direction where it is, and Remove renumbers the ones after it",
+      "captura": "formula-node/menu-input-terminal.png"
+    },
+    {
+      "id": "context.formula-node-output.remove",
+      "etiqueta": "Remove",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::a terminal changes its direction where it is, and Remove renumbers the ones after it",
+      "captura": "formula-node/menu-input-terminal.png"
+    },
+    {
+      "id": "context.formula-node-output.numeric-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette the wire's type comes from.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-input-terminal.png"
+    },
+    {
+      "id": "context.formula-node-output.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-create.png"
+    },
+    {
+      "id": "context.formula-node-output.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-create.png"
+    },
+    {
+      "id": "context.formula-node-output.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-create.png"
+    },
+    {
+      "id": "context.formula-node-output.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-create.png"
+    },
+    {
+      "id": "context.formula-node-output.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Creates a channel's writer wired to the terminal.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-input-create.png"
+    },
+    {
+      "id": "context.formula-node-output.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-input-create.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-output.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/formula-node.test.mjs::Create on a terminal makes what it is wired to",
+      "captura": "formula-node/menu-input-create.png"
+    },
+    {
+      "id": "context.formula-node-output.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wires that came in and went out.",
+      "necesita": "menus-contextuales",
+      "captura": "formula-node/menu-input-terminal.png",
+      "separado": true
+    },
+    {
+      "id": "context.formula-node-output.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "formula-node/menu-input-terminal.png",
+      "separado": true
     },
     {
       "id": "context.event-structure",

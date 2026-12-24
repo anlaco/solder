@@ -21,6 +21,7 @@ import { CONDITION_PORT, isConditionalTunnel } from "./loop-tunnels.ts";
 import { EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, handledEvents } from "./event-structure.ts";
 import { ambitoDe, crearEstructura, crearNodo, esSuelto, hasExclusiveFrames, marcoDe, nuevo, setConditionalTerminal } from "./graph.ts";
 import { CONDITIONAL_DISABLE, DIAGRAM_DISABLE } from "./disable-structure.ts";
+import { isFormulaNode } from "./formula/formula-node.ts";
 import { elementOfPort, initialPort, registerElements, valuePort, withRegisterElements } from "./shift-register.ts";
 import { DEFAULT_PATTERN } from "./connector-patterns.ts";
 import { FREE_LABEL, isFreeLabel } from "./free-label.ts";
@@ -190,7 +191,7 @@ export interface OviFile {
 const freeLabelToFile = (n: DiagramNode, place: { x?: number; y?: number }, inside?: string, frame?: number, region?: string): FileObject => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto, region });
 const freeLabelSize = (label: FileFreeLabel): Size | undefined => (label.width === undefined ? undefined : (limpio({ ancho: label.width, alto: label.height }) as unknown as Size));
 
-export const VERSION = 16;
+export const VERSION = 17;
 
 /** Solder's own numbering of 4-2-2-4's cells in version 1: 0–3 the left column down, 4–7 the middle, 8–11 the right column down. */
 const VERSION_1_PATTERN = "4-2-2-4";
@@ -316,6 +317,9 @@ function withBendsByFrame(vi: OviFile): OviFile {
   return { ...vi, solder: 16, layout: { ...vi.layout, wires: byFrame } };
 }
 
+/** Version 16 → 17 (DT-152): the Formula Node is new, so a version 16 file has none and changes nothing. */
+const withFormulaNodesVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 17 });
+
 /** The key in `layout.wires` of the wire that enters an output tunnel from one of the frames of a Case. */
 const wireKeyOfFrame = (tunnel: string, frame: number): string => `${tunnel}@${frame}`;
 
@@ -330,7 +334,7 @@ const elementSuffix = (element: number): string => (element === 0 ? "" : `.${ele
  * function that turns a file of the version before into one of the new version, so every file a released Solder
  * saved still opens. `MIGRATIONS[n - 1]` migrates version n to n + 1.
  */
-export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion, withEventStructuresVersion, withBendsByFrame];
+export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion, withEventStructuresVersion, withBendsByFrame, withFormulaNodesVersion];
 
 /** A file of an older version brought up to `version`, one migration after another. */
 export function migrar(vi: OviFile, migrations = MIGRATIONS, version = VERSION): OviFile {
@@ -704,7 +708,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
           n.config = { ...n.config, ...read };
         }
         Object.assign(n, withDerivedCluster(cat, n));
-        if (d.w && d.h && nodo.type === "cluster-constant") n.tam = { ancho: d.w, alto: d.h };
+        if (d.w && d.h && (nodo.type === "cluster-constant" || isFormulaNode(n))) n.tam = { ancho: d.w, alto: d.h };
         const p = lay.panel?.[nodo.name];
         const texto = d.label?.text ?? p?.label?.text;
         if (texto !== undefined) n.label = { text: texto };

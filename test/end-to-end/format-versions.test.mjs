@@ -115,14 +115,20 @@ test("an .ovi of version 14 opens as version 15 with nothing else changed", () =
 // Issue #18: every frame's wire into a Case's output tunnel had the same key, so the bends of only one were kept, and
 // a file read had them on all. Version 16 keeps each by its frame, and an older file opens drawn as it was.
 test("an .ovi of version 15 opens as version 16 with a Case tunnel's bends under each frame that wires it", () => {
-  assert.equal(VERSION, 16);
   const wire = { from: "Case.x", to: "Case.out" };
   const inner = { name: "Inner", kind: "case-structure", tunnels: [{ name: "deep", dir: "out" }], frames: [{ default: true, body: { wires: [{ from: "Inner.x", to: "Inner.deep" }] } }] };
   const frames = [{ match: [true], body: { wires: [wire], structures: [inner] } }, { match: [2], body: {} }, { default: true, body: { wires: [wire] } }];
   const diagram = { structures: [{ name: "Case", kind: "case-structure", tunnels: [{ name: "out", dir: "out" }], frames }] };
   const [kept, deep, bends] = [{ bends: [1, 2, 3] }, { bends: [4] }, { bends: [7, 8, 9] }];
   const version15 = { solder: 15, "block-diagram": diagram, layout: { wires: { "add_1.a": kept, "Case.out": bends, "Inner.deep": deep } } };
-  assert.deepEqual(migrar(version15), { solder: 16, "block-diagram": diagram, layout: { wires: { "add_1.a": kept, "Inner.deep@0": deep, "Case.out@0": bends, "Case.out@2": bends } } });
+  assert.deepEqual(migrar(version15, MIGRATIONS, 16), { solder: 16, "block-diagram": diagram, layout: { wires: { "add_1.a": kept, "Inner.deep@0": deep, "Case.out@0": bends, "Case.out@2": bends } } });
+});
+
+// DT-152: version 17 has the Formula Node; no file before it has one.
+test("an .ovi of version 16 opens as version 17 with nothing else changed", () => {
+  assert.equal(VERSION, 17);
+  const version16 = { solder: 16, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
+  assert.deepEqual(migrar(version16), { ...version16, solder: 17 });
 });
 
 test("a .sdp of version 1 and a .sdproj of versions 1 and 2 open unchanged and are saved in the current one; a newer one is refused", async () => {

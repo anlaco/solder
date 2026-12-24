@@ -6,6 +6,7 @@ import { CONDITION_PORT, isConditionalTunnel } from "../model/loop-tunnels.ts";
 import { PARTLY_INITIALIZED_REASON, partlyInitializedRegisters } from "../model/shift-register-elements.ts";
 import { caseStructureProblems } from "../model/case-structure-problems.ts";
 import { disableStructureProblems, isDisableStructure } from "../model/disable-structure.ts";
+import { formulaFault, formulaHasLoops, isFormulaNode } from "../model/formula/formula-node.ts";
 import { EVENT_STRUCTURE, eventStructureProblems } from "../model/event-structure.ts";
 import { activeDiagram, ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
 import { LARGOS } from "./node-kinds.ts";
@@ -129,7 +130,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
     const m = deMarco(id);
     if (m) return g.nodos.some((k) => k.dentro === m[0] && k.marco === Number(m[1]) && esLargo(k.id));
     const n = nodeOf(id);
-    if (LARGOS.has(n.tipo) || n.tipo === "while-loop" || n.tipo === "for-loop" || n.tipo === EVENT_STRUCTURE) return true;
+    if (LARGOS.has(n.tipo) || n.tipo === "while-loop" || n.tipo === "for-loop" || n.tipo === EVENT_STRUCTURE || (isFormulaNode(n) && formulaHasLoops(n))) return true;
     if (n.tipo === "subvi") return (calls.get(n.id)?.plan ?? null) !== null;
     // Un «error out» sin cablear puede sacar el diálogo del manejo automático, que espera al usuario.
     if (g.vi?.["automatic-error-handling"] !== false && n.tipo !== "simple-error-handler" && cat.puertos(n).out.some((p) => p.name === "error-out") && !g.cables.some((c) => c.de.nodo === id && c.de.puerto === "error-out")) return true;
@@ -272,6 +273,13 @@ function borderTerminalProblem(g: Graph, node: DiagramNode, port: Port): string 
   return isForLoopCondition ? "For Loop: Conditional terminal is not wired" : undefined;
 }
 
+/** What is wrong with the texts of the Formula Nodes (DT-152): of each, its first fault and its line, marked where it is. */
+const formulaFaults = (g: Graph, resolved: ResolvedTypes): CompileError[] =>
+  g.nodos.filter(isFormulaNode).flatMap((node) => {
+    const fault = formulaFault(node, resolved);
+    return fault ? [{ nodo: node.id, motivo: fault.line ? `${fault.message} Line ${fault.line}: ${fault.lineText.trim()}` : fault.message }] : [];
+  });
+
 /** Why an OVI that `ejecutable` refuses cannot run: its broken wires, required inputs left unwired and untyped arrays. */
 function whyNotRunnable(g: Graph, cat: Catalog, resueltos: ResolvedTypes): CompileError[] {
   const errores: CompileError[] = [...resueltos.cables.entries()].flatMap(([id, c]) => (c.roto ? [{ cable: id, motivo: c.roto }] : []));
@@ -283,6 +291,7 @@ function whyNotRunnable(g: Graph, cat: Catalog, resueltos: ResolvedTypes): Compi
     }
   }
   errores.push(...caseStructureProblems(g, resueltos).map(({ node, text }) => ({ nodo: node, motivo: text })));
+  errores.push(...formulaFaults(g, resueltos));
   for (const register of partlyInitializedRegisters(g)) errores.push({ nodo: register.id, motivo: PARTLY_INITIALIZED_REASON });
   // DT-060: an array with no element has no type to emit, nor has whatever receives it.
   for (const n of undefinedArrayNodes(g)) errores.push({ nodo: n.id, motivo: `"${n.label?.text ?? n.name}" is an array with no element: its type is undefined.` });

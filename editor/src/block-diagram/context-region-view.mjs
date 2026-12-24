@@ -3,6 +3,7 @@
 // structures' frames. Like a structure it takes the mouse only on its title bar and its border bands, so a click inside
 // is a click on the background. Pure: the diagram view decides the layer and the selection.
 
+import { FORMULA_NODE } from "../../../core/model/formula/formula-node.ts";
 import { CONTEXT_REGION, SIZE_MODE, isContextRegion, sizeModeOf } from "../../../core/model/context-region.ts";
 import { esc, px } from "../common/free-labels.mjs";
 
@@ -20,7 +21,7 @@ const HANDLE_SIDES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 export const MENU_ROOT = "context.context-region";
 
 /** Does a block of the palette place a frame by dragging a rectangle? Structures and the Context Region do. */
-export const isPlacedByRectangle = (cat, block) => block === CONTEXT_REGION || !!cat.bloque(block).estructura;
+export const isPlacedByRectangle = (cat, block) => block === CONTEXT_REGION || block === FORMULA_NODE || !!cat.bloque(block).estructura;
 
 /** The text of a mode's badge, or none for the free mode that needs no badge. */
 function badgeText(region) {

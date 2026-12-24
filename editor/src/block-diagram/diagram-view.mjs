@@ -44,6 +44,8 @@ import * as VSR from "./ovi-server-references.mjs";
 import { isDisableStructure } from "../../../core/model/disable-structure.ts";
 import * as DM from "./disable-structure-menus.mjs";
 import * as DV from "./disable-structure-view.mjs";
+import * as FE from "./formula-node-editing.mjs";
+import * as FV from "./formula-node-view.mjs";
 import * as SR from "./stacked-registers.mjs";
 import { registerElements } from "../../../core/model/shift-register.ts";
 import * as TM from "./tunnel-modes.mjs";
@@ -625,6 +627,7 @@ export function cajaEtiqueta(n, ctx, edicion, g) {
 export function caja(n, ctx, edicion, g) {
   if (isFreeLabel(n)) return FL.box(n, "diagrama", ctx.medir, edicion);
   if (isClusterConstant(n)) return clusterBox(n);
+  if (FV.isFormulaNode(n)) return { x: n.x, y: n.y, ...FV.formulaSize(n) };
   // A Context Region is a frame as a structure is, but it is a decoration, not a scope (DT-131 §2).
   if (RV.isContextRegion(n) || esEstructura(n, ctx)) return { x: n.x, y: n.y, ancho: n.tam.ancho, alto: n.tam.alto };
   if (esBorde(n)) return { x: n.x, y: n.y, ancho: tamBorde(n)[0], alto: tamBorde(n)[1] };
@@ -757,6 +760,7 @@ function feedbackBodyState(n, g, ctx) {
 export function terminales(n, ctx, edicion, g) {
   const k = caja(n, ctx, edicion, g);
   if (isClusterConstant(n)) return [outputTerminal(n, "")];
+  if (FV.isFormulaNode(n)) return FV.formulaTerminals(n, k, ctx.medir);
   if (isSubOVI(n)) return terminalesSubOVI(n, k, ctx);
   if (FN.isFormatNode(n, ctx.cat)) return FN.formatNodeTerminals(n, k, ctx.cat);
   if (ExpressNodes.isExpressNode(n, ctx.cat)) return ExpressNodes.expressTerminals(n, k, ctx.cat);
@@ -1253,7 +1257,8 @@ function pistasTerminales(n, d, ctx, resueltos) {
   let h = "";
   for (const t of terminales(n, ctx, d.edicion, d.completo ?? d.g)) {
     const clave = `${n.id}.${t.puerto}`;
-    if (cableadas.has(clave) && d.sobre.puerto !== t.puerto) continue;
+    // A Formula Node's terminals look the same with a wire and without one (measured): only the one under the mouse shows its tip.
+    if ((cableadas.has(clave) || FV.isFormulaNode(n)) && d.sobre?.puerto !== t.puerto) continue;
     const tipo = (t.dir === "in" ? resueltos.entradas : resueltos.salidas).get(clave);
     const { color } = aspecto(tipo ?? "number");
     // A tip sticks out of the edge it is on: a subOVI also has terminals on its top and bottom edges.
@@ -1449,6 +1454,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="${FL.textClass(n, d.edicion)}">${FL.contentHtml(n, d.edicion)}</div>`;
   } else if (isClusterConstant(n)) {
     cuerpo = clusterConstantBody(n, k, { mixed: aspecto(n.config?.type).color === COLORES.clusterMixed, hovered: d.sobre?.nodo === n.id && !d.accion, drawElement: (element) => nodo(element, d, ctx, resueltos, (d.seleccion ?? []).includes(element.id)) });
+  } else if (FV.isFormulaNode(n)) {
+    cuerpo = FV.formulaNodeBody(n, { measure: ctx.medir, colorOf: (port) => aspecto((port.startsWith("input") ? resueltos?.entradas : resueltos?.salidas)?.get(`${n.id}.${port}`) ?? "number").color, typing: d.edicion?.nodo === n.id ? d.edicion : null });
   } else if (esBorde(n)) {
     cuerpo = `<div class="glifo-borde">${glifoBorde(n, resueltos, d.completo ?? d.g)}</div>`;
   } else if (c?.error) {
@@ -1557,6 +1564,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
   if (c?.array && !isUndefinedArray(n.config?.type)) asas = asasArray(n, k, ctx, d.edicion, handleClass);
   // A free label's 1 px border shifts what it holds: its handles are put back on the box's corners.
   if (isFreeLabel(n)) asas = FL.handlesHtml(n, k, { shown: structureShowsStretchHandles(n, d, elegido), inset: 1 });
+  if (FV.isFormulaNode(n)) asas = FV.formulaHandles(n, structureShowsStretchHandles(n, d, elegido) ? "asa" : "asa oculta");
   // A Cluster Constant shows its eight handles only while it is selected (cluster-constant-view.mjs).
   if (isClusterConstant(n) && elegido) asas = clusterConstantHandles(n, k);
   // A shift register's left terminal is stretched by both edges to add or remove elements (DT-149).
@@ -1935,6 +1943,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (n.tipo === "tunnel-in" && Gr.hasExclusiveFrames(g?.nodos.find((k) => k.id === n.dentro))) return "context.case-tunnel-input";
   if (isFreeLabel(n)) return FL.DIAGRAM_MENU_ROOT;
   if (RV.isContextRegion(n)) return RV.MENU_ROOT;
+  if (FV.isFormulaNode(n)) return FE.menuRoot({ port: puerto });
   if (n.tipo in MENU_ESTRUCTURA) return MENU_ESTRUCTURA[n.tipo];
   if (PolymorphicNodes.isPolymorphicNode(n)) return PolymorphicNodes.MENU_ROOT;
   if (isSubOVI(n)) return "context.subvi";

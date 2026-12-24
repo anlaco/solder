@@ -14,6 +14,7 @@
 import { caseStructureProblems } from "./case-structure-problems.ts";
 import { currentPlatform, symbolsFor } from "./conditional-symbols.ts";
 import { activeFrameOf, disableStructureProblems, isDisableStructure, withActiveFrames } from "./disable-structure.ts";
+import { formulaFault, formulaPorts, isFormulaNode } from "./formula/formula-node.ts";
 import { edgesInCycles, stronglyConnectedComponents } from "./cycles.ts";
 import { conditionPort } from "./loop-tunnels.ts";
 import { partlyInitializedRegisters } from "./shift-register-elements.ts";
@@ -86,6 +87,8 @@ export function cargarCatalogo(datos: CatalogData, propertiesData?: PropertiesDa
       if (b[dir] === "dynamic:global-variable") return globalVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
       // A shift register's left terminal: one port per stacked element (DT-149).
       if (b[dir] === "dynamic:register-elements") return leftRegisterPorts(nodo, dir);
+      // A Formula Node: a terminal for each variable that comes in or goes out (DT-152).
+      if (b[dir] === "dynamic:formula-terminals") return formulaPorts(nodo, dir).map((p) => ({ ...p, dir }));
       // Bundle and Unbundle: one row per element of the wired cluster's copied type (DT-098, cluster-node-ports.ts).
       if (b[dir] === "dynamic:bundle-rows") return bundlePorts(nodo, dir).map((p) => ({ ...p, dir }));
       if (b[dir] === "dynamic:unbundle-rows") return unbundlePorts(nodo, dir).map((p) => ({ ...p, dir }));
@@ -1549,6 +1552,7 @@ export function ejecutable(diagram: Graph, cat: Catalog, resolved: ResolvedTypes
   if ([...resueltos.cables.values()].some((c) => c.roto)) return false;
   if (undefinedArrayNodes(g).length || nodesWithUndefinedInput(g, resueltos).size) return false;
   if (eventStructureProblems(g).length || partlyInitializedRegisters(g).length || caseStructureProblems(g, resueltos).length) return false;
+  if (g.nodos.some((node) => isFormulaNode(node) && formulaFault(node, resueltos))) return false;
   const llegan = wiredTerminals(g);
   return g.nodos.every((n) => cat.bloque(n.tipo).panel || cat.puertos(n).in.every((p) => !requerido(g, n, p) || llegan.has(`${n.id}.${p.name}`)));
 }

@@ -346,6 +346,12 @@ svg { display: block; overflow: visible; }
 .expresion .expresion-lados .celda { fill: var(--node-fill); stroke: var(--expression-cell-border); stroke-width: 1; }
 .expresion .texto-expresion { position: relative; }
 .expresion.editando { cursor: text; }
+/* The Formula Node (DT-152): black, never wrapped, 16 px a line, cut at the edges of its box (measured). */
+.formula-frame { position: absolute; left: 0; top: 0; pointer-events: none; }
+.formula-text { position: absolute; margin: 0; padding: 2px 1px 0; border: none; outline: none; resize: none; overflow: hidden; background: transparent; color: var(--ink); font: inherit; font-size: var(--fuente); line-height: 16px; white-space: pre; cursor: text; user-select: text; }
+.formula-text.scrolls { overflow: scroll; }
+.formula-terminal { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; white-space: nowrap; background: var(--paper); border: 1px solid var(--tipo); color: var(--tipo); font-size: var(--fuente); }
+.formula-terminal.out { border-width: 2px; }
 /* Al editar, el texto sale seleccionado: blanco sobre negro. */
 .texto-elegido { background: var(--text-selected-background); color: var(--text-selected-text); padding: 0 0.5px; }
 .caret { width: 1px; height: 11px; background: var(--caret); animation: parpadeo 1s steps(1) infinite; }

@@ -9,6 +9,13 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.21.0-beta — 2026-12-24
+
+- **The Formula Node** (DT-152), in Functions ▸ Programming ▸ Structures: formulas and small programs written as text, in LabVIEW's language: `if`, `for`, `while`, `do`, `switch`, arrays,
+  `int32` to `float64` and its 39 functions. Its results were compared with LabVIEW's in 670 formulas. It is compiled to WebAssembly like the rest of the diagram, and Abort
+  stops a loop with no end. The Error List says the line of a fault and marks where it is.
+- The `.ovi` and `.octl` go to version 17, for the Formula Node: older files open as they were, and an older Solder does not open one saved by this version.
+
 ## 0.20.0-beta — 2026-12-24
 
 The first step of the language's core after the App Builder: stacked shift registers, the Disable structures and the elementary functions of mathematics.

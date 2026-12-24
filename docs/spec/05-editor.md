@@ -2058,3 +2058,11 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 > settled and the settling is part of the edit, so a gesture stays one step. Verified by the editor-state tests of the same file
 > (dropping an element into the constant adds a last row to both; deleting the first leaves each wire on its index, broken against the
 > Boolean) and by a check that `settleEdit` calls it. Unverified: what LabVIEW does with the wires of rows that vanish.
+
+## The Formula Node
+
+> **Rule 145 — The Formula Node (DT-152).** Placed as a structure is, by its rectangle or by a click, 48 × 48 at least. **The text:** one click inside puts the caret there; Enter starts a line, Tab writes
+> nothing, Escape neither ends nor undoes, Numpad Enter or a press outside ends, and the whole edit is one step of undo. **The terminals:** Add Input and Add Output put one where the border was clicked, its
+> name being typed; a double click types it again; a drag slides it along the border and to any side, still wired; Change to Output or Input leaves it in place and breaks its wire. A wire starts just outside
+> the box and ends anywhere on it. Create ▸ Control and Indicator label theirs "input variable" and "output variable". A fault of the text breaks the Run arrow, and the Error List gives its line with
+> a # where it is.

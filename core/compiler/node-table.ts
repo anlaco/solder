@@ -23,6 +23,7 @@ import { simpleErrorHandler } from "./nodes/error-dialogs.ts";
 import { arithmetic, compare, compareInstruction, compareWithZero, compoundArithmetic, inRangeAndCoerce, logical, maxAndMin, negate, rounding } from "./nodes/arithmetic.ts";
 import { addToArrayElement, arraySizes, asArray, buildArray2d, callArrayFunction, indexArray2d, initializeArrayNd, loadKindOf, reduceArray, refuseElementsByReference } from "./nodes/arrays.ts";
 import { readControl } from "./panel-io.ts";
+import { formulaNode } from "./nodes/formula-node.ts";
 import { ELEMENTARY_FUNCTIONS } from "./nodes/elementary-math.ts";
 import { quotientAndRemainder, scaleByPowerOf2 } from "./nodes/integer-arithmetic.ts";
 import { joinNumbers, logicalShift, mantissaAndExponent, rotate, rotateWithCarry, splitNumber, swapBytes, swapWords } from "./nodes/data-manipulation.ts";
@@ -520,7 +521,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
     const x = e.temporal(valueTypeOf(e.tIn(0)));
     return [...e.entrada(0), ins("local.tee", x), ins("local.get", x), ins(opcode(`${valueTypeOf(e.tIn(0))}.ne`))];
   },
-  "expression-node": expressionNode,
+  "expression-node": expressionNode, "formula-node": formulaNode,
   "split-number": splitNumber,
   "join-numbers": joinNumbers,
   "swap-bytes": swapBytes,

@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 16
+      "maximum": 17
     },
 
     "kind": {
@@ -565,6 +565,19 @@
             "comment": { "$ref": "#/$defs/comment" },
             "default": { "description": "For constant blocks: their value. An I64 or U64 is a JSON number with all its digits (DT-122)." },
             "typedef": { "$ref": "#/$defs/typeDefinitionLink" },
+            "formula": {
+              "description": "For formula-node (DT-152, version 17): its text and its terminals, variables of the text in the order they were added; `input-0` and `output-0` are their ports.",
+              "type": "object",
+              "required": ["text", "inputs", "outputs"],
+              "additionalProperties": false,
+              "properties": {
+                "comment": { "$ref": "#/$defs/comment" },
+                "text": { "type": "string" },
+                "inputs": { "type": "array", "items": { "$ref": "#/$defs/formulaTerminal" } },
+                "outputs": { "type": "array", "items": { "$ref": "#/$defs/formulaTerminal" } },
+                "scrollbar": { "description": "Visible Items ▸ Scrollbar. Left out when it is off.", "type": "boolean", "const": true }
+              }
+            },
             "elements": {
               "description": "For a Cluster Constant (DT-095): its elements in cluster order, as a user's cluster on the panel holds them.",
               "type": "array", "items": { "$ref": "#/$defs/clusterElement" }
@@ -813,6 +826,14 @@
           "properties": { "comment": { "$ref": "#/$defs/comment" }, "loose": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } }
         }
       ]
+    },
+
+    "formulaTerminal": {
+      "type": "object",
+      "description": "A variable of a Formula Node's text on the node's border: its side (an input's is the left one and an output's the right one when left out) and how far its middle is along it, in px.",
+      "required": ["name", "at"],
+      "additionalProperties": false,
+      "properties": { "comment": { "$ref": "#/$defs/comment" }, "name": { "type": "string" }, "side": { "enum": ["left", "right", "top", "bottom"] }, "at": { "type": "number", "minimum": 0 } }
     },
 
     "symbolCondition": {

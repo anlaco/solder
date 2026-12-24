@@ -24,7 +24,7 @@
 | Area | Covered | |
 |------|---------|---|
 | Language and types | 14 / 25 (56 %) | `██████░░░░` |
-| Structures | 17 / 22 (77 %) | `████████░░` |
+| Structures | 18 / 22 (82 %) | `████████░░` |
 | Execution | 8 / 15 (53 %) | `█████░░░░░` |
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
@@ -32,10 +32,10 @@
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 273 / 638 (43 %) | `████░░░░░░` |
+| Functions palette | 274 / 638 (43 %) | `████░░░░░░` |
 | Controls palette | 35 / 94 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 251 / 765 (33 %) | `███░░░░░░░` |
-| Right-click menus | 855 / 2993 (29 %) | `███░░░░░░░` |
+| Right-click menus | 877 / 3041 (29 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -83,7 +83,7 @@
 - [x] Flat Sequence
 - [x] Stacked Sequence, with sequence locals
 - [x] Expression Node
-- [ ] Formula Node
+- [x] Formula Node
 - [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, Panel Close?, the panel's lock and the limit of instances; not yet the other events, dynamic registration nor user events
 - [ ] Timed Loop and Timed Sequence
 - [x] Diagram Disable and Conditional Disable
@@ -276,7 +276,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Subpalette | Covered | |
 |------------|---------|---|
-| Programming ▸ Structures | 10 / 16 (63 %) | `██████░░░░` |
+| Programming ▸ Structures | 11 / 16 (69 %) | `███████░░░` |
 | Programming ▸ Array | 17 / 34 (50 %) | `█████░░░░░` |
 | Programming ▸ Cluster, Class, & Variant | 11 / 27 (41 %) | `████░░░░░░` |
 | Programming ▸ Numeric | 71 / 92 (77 %) | `████████░░` |
@@ -362,5 +362,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 855 / 2993 (29 %) | `███░░░░░░░` |
+| Every right-click menu captured | 877 / 3041 (29 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

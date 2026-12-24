@@ -557,6 +557,7 @@ const isPoint = (t: unknown): boolean => esCluster(t) && t.cluster.length === 2 
  * for the graph and of points for the XY graph are unverified.
  */
 export function graphAccepts(kind: string, t: DataType): boolean {
+  if (kind === "formula-input") return esNumerico(t) || isNumericArray(t, 1) || isNumericArray(t, 2);
   if (kind === "waveform-chart") return esNumerico(t) || isNumericArray(t, 1) || isNumericArray(t, 2) || isNumericCluster(t);
   if (kind === "waveform-graph") return isNumericArray(t, 1) || isNumericArray(t, 2) || isTimedArray(t) || (esArray(t) && dimensionsOf(t) === 1 && isTimedArray(t.array));
   if (kind === "xy-graph") return isXYPlot(t) || (esArray(t) && dimensionsOf(t) === 1 && (isXYPlot(t.array) || isPoint(t.array)));

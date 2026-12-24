@@ -74,6 +74,9 @@ import { withDataNode, withRowCount } from "../../../core/model/event-structure-
 import * as LV from "./local-variable-geometry.mjs";
 import { isDisableStructure } from "../../../core/model/disable-structure.ts";
 import * as DM from "./disable-structure-menus.mjs";
+import { FORMULA_NODE, formulaPort } from "../../../core/model/formula/formula-node.ts";
+import * as FE from "./formula-node-editing.mjs";
+import * as FV from "./formula-node-view.mjs";
 import * as SR from "./stacked-registers.mjs";
 import * as TM from "./tunnel-modes.mjs";
 import * as FM from "./feedback-node-menus.mjs";
@@ -538,6 +541,13 @@ function unir(g, ctx, t1, t2, codos) {
   return { g: afinarTuneles(g, r.g, ctx, de, a), id: r.ids.at(-1) };
 }
 
+/** A Formula Node, placed as a structure is but holding only its text (DT-152). */
+function placeFormula(d, ctx, a, b) {
+  const box = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), ancho: Math.abs(b.x - a.x), alto: Math.abs(b.y - a.y) };
+  const { g, id } = FE.placedFormula(d.g, ctx.cat, box);
+  return { ...d, g: alojar(g, ctx, [id]), seleccion: [], accion: null, aviso: null };
+}
+
 /**
  * Colocar una estructura: el primer clic fija una esquina y el segundo (o soltar
  * tras arrastrar) la opuesta. Un clic sin mover deja el tamaño mínimo, centrado
@@ -545,6 +555,7 @@ function unir(g, ctx, t1, t2, codos) {
  */
 function ponerEstructura(d, ctx, a, b) {
   if (d.accion.bloque === CONTEXT_REGION) return ponerRegion(d, ctx, a, b);
+  if (d.accion.bloque === FORMULA_NODE) return placeFormula(d, ctx, a, b);
   const M = MEDIDAS_ESTRUCTURA;
   let [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
   let [ancho, alto] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
@@ -1121,7 +1132,8 @@ export function anadirMarcosParaCadaValor(g, ctx, id) {
  * the selection; `duplicate` (Ctrl), whether dragging copies the selection
  * instead of moving it.
  */
-export function pulsar(d, ctx, sobre, p, shift = false, duplicate = false) {
+export function pulsar(d, ctx, target, p, shift = false, duplicate = false) {
+  const sobre = FE.wiringTarget(d, target);
   if (d.menu) return { ...d, menu: null };
   // La lista de marcos de un Case se cierra al pulsar fuera de ella, y una de sus filas muestra ese marco.
   // La de ítems de una constante de enum o de ring elige el que se ve (DT-049).
@@ -1139,6 +1151,9 @@ export function pulsar(d, ctx, sobre, p, shift = false, duplicate = false) {
   // nada más: es lo que se ve en el vídeo.
   const typedTargetKind = d.edicion?.etiqueta && !d.edicion.libre ? "etiqueta" : "nodo";
   const enLoQueSeEscribe = d.edicion?.marco ? sobre.tipo === "marco" && sobre.zona === "texto" && sobre.nodo === d.edicion.nodo : sobre.id === d.edicion?.nodo && sobre.tipo === typedTargetKind;
+  // A Formula Node's text and names end at a press anywhere but on what is typed.
+  const isTypedTerminal = d.edicion?.formulaTerminal && sobre.id === d.edicion.nodo && sobre.formulaTerminal === formulaPort(d.edicion.formulaTerminal.dir, d.edicion.formulaTerminal.index);
+  if (d.edicion?.formulaText || (d.edicion?.formulaTerminal && !isTypedTerminal)) return confirmar(d, ctx);
   if (d.edicion && !enLoQueSeEscribe) return confirmar(d, ctx);
   if (d.edicion) return d;
   const { accion } = d;
@@ -1162,6 +1177,7 @@ export function pulsar(d, ctx, sobre, p, shift = false, duplicate = false) {
     const pair = partner ? [id, partner] : [id];
     return shift ? (ya ? d.seleccion.filter((s) => !pair.includes(s)) : [...new Set([...d.seleccion, ...pair])]) : ya ? d.seleccion : pair;
   };
+  if (sobre.tipo === "nodo" && sobre.formulaTerminal) return FE.pressTerminal(d0, sobre.id, sobre.formulaTerminal, p);
   if (sobre.tipo === "nodo" && CC.isElementId(sobre.id)) return CC.pressElement(d0, sobre.id, p);
   if (sobre.tipo === "nodo") {
     // Una constante de enum o de ring que no está seleccionada abre con un clic su lista de
@@ -1194,6 +1210,8 @@ export function moverA(d, ctx, p) {
   const { accion } = d;
   if (!accion) return d;
   switch (accion.tipo) {
+    case "formula-terminal":
+      return FE.dragTerminal(d, p);
     case "colocar":
       // Una estructura sigue al cursor con su rectángulo; «arrastrado» es que ya se ha alejado de la esquina.
       if (isPlacedByRectangle(ctx.cat, accion.bloque)) return { ...d, accion: { ...accion, x: p.x, y: p.y, arrastrado: accion.esquina ? lejos(accion.esquina, p) : true } };
@@ -1238,6 +1256,7 @@ export function moverA(d, ctx, p) {
       if (arr?.tipo === "arr-const") return { ...d, g: Gr.fijarConfig(accion.g0, accion.nodo, stretchedArrayConstant(arr, ctx, accion, p)) };
       if (CC.isClusterConstant(arr)) return { ...d, g: CC.resized(accion.g0, ctx, accion.nodo, accion.lado, Math.round(p.x - accion.x0), Math.round(p.y - accion.y0)) };
       if (arr?.tipo === "initialize-array") return { ...d, g: stretchedInitializeArray(accion, p, ctx) };
+      if (FV.isFormulaNode(arr)) return { ...d, g: { ...accion.g0, nodos: accion.g0.nodos.map((n) => (n.id === arr.id ? FV.resizedFormula(arr, accion.lado, p.x - accion.x0, p.y - accion.y0) : n)) } };
       if (SR.isLeftRegister(arr)) return { ...d, g: fijarBordes(SR.stretched(accion.g0, accion.nodo, accion.lado, p.y - accion.y0), ctx.cat) };
       if (isFreeLabel(arr)) {
         const stretched = FL.resized(arr, "diagrama", caja(arr, ctx), accion.lado, p.x - accion.x0, p.y - accion.y0);
@@ -1416,7 +1435,8 @@ export function preferTerminalUnderWire(targets) {
   return targets.find((target) => target?.tipo === "terminal") ?? top;
 }
 
-export function soltar(d, ctx, sobre, p) {
+export function soltar(d, ctx, target, p) {
+  const sobre = FE.wiringTarget(d, target);
   const { accion } = d;
   if (!accion) return d;
   switch (accion.tipo) {
@@ -1442,6 +1462,7 @@ export function soltar(d, ctx, sobre, p) {
       return isContextRegion(nodoPor(d.g, accion.nodo)) ? CRE.finishStretch(d, ctx, p) : { ...d, accion: null };
     case "tramo":
     case "etiqueta":
+    case "formula-terminal":
       return { ...d, accion: null };
     case "cablear":
       if (!accion.arrastrado) return d; // un clic en el terminal: el cable sigue al ratón
@@ -1596,6 +1617,7 @@ function commitTyping(d, ctx) {
   if (!e) return d;
   if (CC.isElementId(e.nodo)) return CC.commitElementEdit(d, ctx, e);
   if (e.region) return CRE.commitRegionLabel(d, e);
+  if (e.formulaText || e.formulaTerminal) return FE.commit(d, e);
   if (e.libre) return commitFreeLabel(d, e);
   if (e.etiqueta) return { ...d, g: LV.withLabelText(d.g, e.nodo, e.texto), edicion: null };
   if (e.marco) return { ...d, g: escribirMarco(d.g, ctx, e.nodo, e.texto), edicion: null };
@@ -1708,6 +1730,8 @@ export function orden(d, id, ctx, inv) {
   const feedbackResult = FM.menuCommand(d, id, ctx, repair) ?? FM.shiftRegisterCommand(d, id, ctx, repair) ?? SR.menuCommand(d, id, terminalPlacer(ctx, d.g));
   if (feedbackResult) return feedbackResult;
   // An Event Structure's and its data node's own rows (event-structure-menus.mjs).
+  const formulaResult = FE.menuCommand(d, id, terminalPlacer(ctx, d.g));
+  if (formulaResult) return formulaResult;
   const disableResult = DM.menuCommand(d, id, ctx, (g) => reparar(g, ctx));
   if (disableResult) return disableResult;
   const eventResult = EVM.menuCommand(d, id, ctx);
@@ -2273,6 +2297,7 @@ function ownMarks(d, ctx) {
     if (index >= 0) m.add(`${r}.select-item.${index}`);
   }
   if (n.tipo === "tunnel-out") for (const mark of TM.menuMarks(n)) m.add(mark);
+  for (const mark of FE.menuMarks(d)) m.add(mark);
   return m;
 }
 

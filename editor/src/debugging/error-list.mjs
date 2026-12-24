@@ -9,6 +9,7 @@
 
 import * as Gr from "../../../core/model/graph.ts";
 import { nodeDisplayName } from "./debug-plan.mjs";
+import { formulaFault, isFormulaNode } from "../../../core/model/formula/formula-node.ts";
 import { caseStructureProblems } from "../../../core/model/case-structure-problems.ts";
 import { disableStructureProblems } from "../../../core/model/disable-structure.ts";
 import { PARTLY_INITIALIZED_REASON, partlyInitializedRegisters } from "../../../core/model/shift-register-elements.ts";
@@ -96,6 +97,14 @@ const eventStructureRows = (graph) => eventStructureProblems(graph).map(({ node,
 /** The rows of the Cases whose frames do not answer for their selector's values. */
 const caseStructureRows = (graph, resolved) => caseStructureProblems(graph, resolved).map(({ node, text }, index) => ({ id: `case.${index}.${node}`, text, details: CASE_STRUCTURE_DETAILS, target: { node } }));
 const CASE_STRUCTURE_DETAILS = "Each value of the selector goes to one case: every case has a value of the selector's type that no other has, or is the Default, which takes the values left. Double-click the selector label to edit the values of the case shown, or right-click the border to make it the Default.";
+/** The rows of the Formula Nodes (DT-152): the first fault of each text, its line in the details with a # where it is, as LabVIEW shows it. */
+const formulaRows = (graph, resolved) =>
+  graph.nodos.filter(isFormulaNode).flatMap((node) => {
+    const fault = formulaFault(node, resolved);
+    if (!fault) return [];
+    const details = fault.line ? `Line ${fault.line}, with a # where the fault is: "${fault.lineText.trim()}"` : "Double-click a terminal to type its name, a variable of the formula.";
+    return [{ id: `formula.${node.id}`, text: `Formula Node: ${fault.message}`, details, target: { node: node.id } }];
+  });
 /** The rows of the Disable structures with nothing to run, or with an empty condition (DT-150). */
 const disableStructureRows = (graph) => disableStructureProblems(graph).map(({ node, text }) => ({ id: `disable.${node}`, text, details: DISABLE_STRUCTURE_DETAILS, target: { node } }));
 const DISABLE_STRUCTURE_DETAILS = "A Disable structure compiles one of its subdiagrams. Right-click its border to enable one, to edit the condition of the one shown, or to make it the Default.";
@@ -127,7 +136,7 @@ export function collect({ graph: diagram, catalog, resolved: resolvedDiagram, hi
   const listedNodes = new Set();
 
   for (const problem of hierarchyErrors) rows.push(hierarchyRow(problem, rows.length));
-  for (const row of [...disableStructureRows(diagram), ...eventStructureRows(graph), ...caseStructureRows(graph, resolved), ...localVariableRows(graph, catalog, oviName), ...globalVariableRows(graph, catalog, untitledGlobalName)]) {
+  for (const row of [...disableStructureRows(diagram), ...eventStructureRows(graph), ...caseStructureRows(graph, resolved), ...formulaRows(graph, resolved), ...localVariableRows(graph, catalog, oviName), ...globalVariableRows(graph, catalog, untitledGlobalName)]) {
     listedNodes.add(row.target.node);
     rows.push(row);
   }

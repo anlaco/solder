@@ -60,6 +60,8 @@ import { CLOSE_OPERATION, createCloseQuestion } from "../front-panel/close-quest
 import { createOperatorEvents, pointerPlace } from "../front-panel/operator-events.mjs";
 import * as GM from "../front-panel/graph-menus.mjs";
 import * as GS from "../front-panel/graph-state.mjs";
+import * as FE from "../block-diagram/formula-node-editing.mjs";
+import * as FT from "./formula-typing.mjs";
 import { morphInnerHtml, morphOuterHtml } from "./dom-morph.mjs";
 import { createFramePainter } from "./frame-painter.mjs";
 import { applyPanelChange } from "./panel-changes.mjs";
@@ -1958,6 +1960,7 @@ function pintar({ chromeChanged = true } = {}) {
   if (regionIndexShown()) [extra.indice, extra.anchoIndice] = [RegionIndex.indexHtml(dia.g, regionIndex, dia.seleccion), regionIndex.width];
   morphInnerHtml(document.body, V.ventana(inv, nombre, estado, extra));
   drawScrollbars();
+  if (conDiagrama) settleFormulaTexts();
   const ventana = document.querySelector(".ventana");
   ventana.classList.toggle("cableando", dia.accion?.tipo === "cablear");
   // Mientras se arrastra un control desde la paleta, el lienzo lleva un borde punteado.
@@ -2125,10 +2128,35 @@ function objetivo(el) {
   if (t) return { tipo: "terminal", nodo: t.dataset.nodo, puerto: t.dataset.puerto, dir: t.dataset.dir };
   const n = el.closest(".nodo");
   // Un nodo con celdas (la constante de error) dice sobre cuál se pulsó.
-  if (n && !n.closest(".fantasma")) return { tipo: "nodo", id: n.dataset.nodo, ...(el.closest(".celda-error") ? { campo: el.closest(".celda-error").dataset.campo } : {}), ...(el.closest(".fila-nombre") ? { fila: Number(el.closest(".fila-nombre").dataset.fila) } : {}), ...(el.closest(".fila-propiedad") ? { filaPropiedad: Number(el.closest(".fila-propiedad").dataset.filaPropiedad) } : {}), ...(el.closest(".anillo-instancia") ? { anillo: true, anilloEn: topLeftOf(el.closest(".anillo-instancia")) } : {}), ...(el.closest(".celda-array, .celda-grid") ? { campo: addressFromText(el.closest(".celda-array, .celda-grid").dataset.campo) } : {}) };
+  if (n && !n.closest(".fantasma")) return { tipo: "nodo", id: n.dataset.nodo, ...(el.closest("[data-formula-terminal]") ? { formulaTerminal: el.closest("[data-formula-terminal]").dataset.formulaTerminal } : {}), ...(FT.formulaTextOf(el) ? { formulaText: true } : {}), ...(el.closest(".celda-error") ? { campo: el.closest(".celda-error").dataset.campo } : {}), ...(el.closest(".fila-nombre") ? { fila: Number(el.closest(".fila-nombre").dataset.fila) } : {}), ...(el.closest(".fila-propiedad") ? { filaPropiedad: Number(el.closest(".fila-propiedad").dataset.filaPropiedad) } : {}), ...(el.closest(".anillo-instancia") ? { anillo: true, anilloEn: topLeftOf(el.closest(".anillo-instancia")) } : {}), ...(el.closest(".celda-array, .celda-grid") ? { campo: addressFromText(el.closest(".celda-array, .celda-grid").dataset.campo) } : {}) };
   const c = el.closest(".tramo-zona");
   if (c) return { tipo: "tramo", cable: c.dataset.cable, k: Number(c.dataset.tramo) };
   return { tipo: "fondo" };
+}
+
+/** The text of the Formula Node `id` is being typed (DT-152); what was typed before elsewhere ends. */
+function typeInFormula(id) {
+  if (dia.edicion?.formulaText && dia.edicion.nodo === id) return;
+  cambiarDiagrama(FE.startText(ED.confirmar(dia, ctx), id));
+}
+
+// What is typed is kept beside the diagram, which is not painted for it: the element shows it already.
+addEventListener("input", (ev) => {
+  if (FT.formulaTextOf(ev.target) && dia.edicion?.formulaText) dia = { ...dia, edicion: { ...dia.edicion, texto: ev.target.value } };
+});
+addEventListener("focusout", (ev) => {
+  if (FT.formulaTextOf(ev.target) && dia.edicion?.formulaText) cambiarDiagrama(ED.confirmar(dia, ctx));
+});
+
+/** After a paint, each Formula Node's text shows the diagram's (after an undo, say), but the one being typed, which keeps the keyboard. */
+function settleFormulaTexts() {
+  for (const textarea of document.querySelectorAll("textarea[data-formula-text]")) {
+    const isTyped = dia.edicion?.formulaText && dia.edicion.nodo === FT.formulaNodeOfText(textarea);
+    textarea.readOnly = ejecutando;
+    if (isTyped) continue;
+    if (document.activeElement === textarea) textarea.blur();
+    if (textarea.value !== textarea.defaultValue) textarea.value = textarea.defaultValue;
+  }
 }
 
 /** What `objetivoPanel` calls the parts of a panel object, where its right-click menu opens. */
@@ -2264,6 +2292,9 @@ addEventListener("mousedown", (ev) => {
     return cambiarPanel(CP.selectCell(pan, CP.clickedCell(panelConector, ev, patternOf(grafo()))));
   }
   if (conPanel) return pulsarPanel(ev);
+  // A press in a Formula Node's text is the text's: the browser puts its caret there.
+  const formulaText = FT.formulaTextOf(ev.target);
+  if (formulaText && !dia.accion && !dia.lista) return typeInFormula(FT.formulaNodeOfText(formulaText));
   const sobreDiagrama = objetivoEn(ev.clientX, ev.clientY);
   if (!sobreDiagrama) {
     // Fuera del lienzo: Enter Text, o cualquier otro sitio, confirma lo que se escribe.
@@ -2275,6 +2306,7 @@ addEventListener("mousedown", (ev) => {
   // El doble clic en una constante la edita. Se mira el número de pulsación y
   // no el evento dblclick, que se pierde si el primer clic repinta.
   if (ev.detail >= 2 && sobreDiagrama.tipo === "etiqueta") return cambiarDiagrama(ED.editarEtiqueta(dia, sobreDiagrama.id));
+  if (ev.detail >= 2 && sobreDiagrama.formulaTerminal) return cambiarDiagrama(FE.startName(dia, sobreDiagrama.id, sobreDiagrama.formulaTerminal));
   // Un doble clic en el texto del selector de marcos de un Case escribe en él.
   if (ev.detail >= 2 && sobreDiagrama.tipo === "marco" && sobreDiagrama.zona === "texto") return cambiarDiagrama(ED.editarMarco(dia, sobreDiagrama.nodo, ctx));
   // A double click on a subOVI opens its Front Panel.
@@ -2766,8 +2798,8 @@ addEventListener("contextmenu", (ev) => {
   // An element of a Cluster Constant is no node of the graph: its menu is its own and the right-click selects it alone.
   const n = id && (dia.g.nodos.find((k) => k.id === id) ?? ClusterConstant.elementNodeAt(dia.g, id));
   // A name row of an Unbundle By Name has the menu of its output terminal; a row of a Property Node, its row's menu.
-  const puerto = o?.tipo === "terminal" ? o.puerto : o?.fila !== undefined ? UN.portOfRow(o.fila) : o?.filaPropiedad !== undefined ? PN.portOfRow(o.filaPropiedad) : null;
-  const raiz = n && D.menuDe(n, puerto, dia.g, o?.campo !== undefined, cat);
+  const puerto = o?.tipo === "terminal" ? o.puerto : o?.fila !== undefined ? UN.portOfRow(o.fila) : o?.filaPropiedad !== undefined ? PN.portOfRow(o.filaPropiedad) : o?.formulaTerminal ?? null;
+  const raiz = o?.formulaText ? FE.menuRoot({ isText: true }) : n && D.menuDe(n, puerto, dia.g, o?.campo !== undefined, cat);
   if (raiz) {
     estado = { ...estado, paleta: null, abierta: null };
     const opened = ED.abrirMenu(ED.confirmar(dia, ctx), raiz, id, ev.clientX, ev.clientY, puerto, punto(ev));
@@ -2802,6 +2834,14 @@ addEventListener("keydown", (ev) => {
     ev.preventDefault();
     const typed = { reorder: CR.typeInField(reorderOfWindow(), ev.key) };
     return conPanel ? cambiarPanel({ ...pan, ...typed }) : cambiarDiagrama({ ...dia, ...typed });
+  }
+  if (FT.formulaTextOf(ev.target) && dia.edicion?.formulaText) {
+    const owner = FT.keyOwner(ev);
+    if (owner === "text") return;
+    if (owner !== "editor") ev.preventDefault();
+    if (owner === "nothing") return;
+    cambiarDiagrama(ED.confirmar(dia, ctx));
+    if (owner === "end") return;
   }
   // Numpad Enter and Ctrl+Enter end the editing of a label, owned or free, where Enter starts another line (measured,
   // DT-085, labview-captures/reports/2026-11-15-label-enter.md).

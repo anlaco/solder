@@ -227,7 +227,7 @@ test("la carpeta structures abre su subpaleta", () => {
   ];
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   const hechos = INV.hijos(id).filter((e) => !esHueco(e)).map((e) => e.id.slice(id.length + 1));
-  assert.deepEqual(hechos, ["for-loop", "while-loop", "case-structure", "event-structure", "flat-sequence-structure", "diagram-disable-structure", "conditional-disable-structure", "local-variable", "global-variable", "feedback-node"]);
+  assert.deepEqual(hechos, ["for-loop", "while-loop", "case-structure", "event-structure", "flat-sequence-structure", "formula-node", "diagram-disable-structure", "conditional-disable-structure", "local-variable", "global-variable", "feedback-node"]);
   assert.equal(INV.entrada(`${id}.feedback-node`).bloque, "feedback-node");
   assert.equal(INV.entrada(`${id}.while-loop`).bloque, "while-loop");
   assert.equal(INV.entrada(`${id}.for-loop`).bloque, "for-loop");

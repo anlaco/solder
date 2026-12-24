@@ -81,6 +81,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [149](#dt-149) | Stacked shift registers, one node with a pair of ports per element; version 16 of the format, with the bends of a Case tunnel by frame (issue #18) | Built 2026-12-24 |
 | [150](#dt-150) | Diagram Disable and Conditional Disable: only the active frame is compiled, chosen on the graph before the types that run and the compiler | Built 2026-12-24 |
 | [151](#dt-151) | Mathematics ▸ Elementary: 38 functions in the runtime library, the nearest double where LabVIEW misses it | Built 2026-12-24 |
+| [152](#dt-152) | The Formula Node: its language read and checked in the model, compiled to WebAssembly in the clump; LabVIEW's rules measured with 670 formulas | Built 2026-12-24 |
 
 ## The 34 Red decisions
 
@@ -9396,3 +9397,39 @@ at every Run, the 32 bits) and each was seen by at least one test.
 
 **Known:** a reciprocal (secant, csch…) is rounded twice, so it can miss the last digit: csch(2) does. **Not done:** complex numbers, which Solder has not; whole arrays, as in the other
 numeric functions; the nine palettes of special functions, greyed.
+
+## DT-152
+
+**The Formula Node: a language of its own, read and checked by the model and compiled into the diagram's own WebAssembly**
+
+- **Status:** Built on 2026-12-24, the step 0.21.0 of the plan. The language and the look follow LabVIEW as measured
+  (`labview-captures/reports/2026-12-24-formula-node-language.md`, `-look-editing.md`); what it leaves open is below.
+
+1. **Four parts, one door.** `core/model/formula/`: the words (`lexer.ts`), the tree (`parser.ts`), the names and types (`checker.ts`) and a typed program (`program.ts`).
+   `formula.ts` is what the rest asks: the ports and their types, the first fault with its line, the program. The Run arrow, the Error List and the compiler give the same answer
+   because they ask the same function. *Rejected:* widening the Expression Node's parser, which has one variable, no statements and no types; an interpreter in the module
+   ([DT-039](#dt-039)).
+2. **Numbers as LabVIEW has them.** Every expression is computed in DBL and keeps whether it is an integer one. When it is stored in an integer, an integer expression wraps and a
+   floating one is rounded to even and stops at the ends; an initial value always stops. `&&` and `||` compute both sides; `7/2` is 3.5; `1<<32` is 0.
+3. **Compiled in line** (`core/compiler/nodes/formula-node.ts`, `formula-values.ts`): a scalar is a WebAssembly local, `break` and `continue` are branches. A loop spends the diagram's
+   budget ([DT-041](#dt-041)), so it yields and Abort stops it: LabVIEW hangs on `while(1);`. A node with a loop runs in a clump of its own.
+4. **Whole numbers in 64 bits where nothing can tell the difference:** an index, an integer variable's new value and a comparison of integers, while what they are made of fits an f64
+   exactly. The sieve of 5 million went from 184 to 46 ms, and a moving average from 174 to 90.
+5. **Arrays.** One declared in the text keeps its elements between executions and between Runs while the OVI is loaded; one that goes out starts from zeros. One wired in and written is
+   copied first, since a wire carries a value. Out of its range an element reads 0 and is not written.
+6. **The file** (format 17): `config.formula` has the text and the two lists of terminals; a port is the terminal's place in its list, so renaming keeps the wire.
+7. **The text is a `<textarea>` of the page**, always there, so its caret, selection, clipboard and undo while typing are the browser's.
+
+**Where Solder does not follow LabVIEW:** `&`, `|` and `^` with a negative operand, which give −8.99e-95 there and the operation on the bits here; `x++`, whose value there is x + 1 − 1
+(0.10000000000000009 for 0.1); the last digit of some functions ([DT-151](#dt-151) §4); Abort.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| A formula gives what LabVIEW gives, or is refused | `formula-node-labview.test.mjs`: 670 formulas, type and value, to the last bit | Verified |
+| No fault that those formulas miss | `formula-node-properties.test.mjs`: random programs against an evaluator of the tests; 8000 on each change | Verified |
+| Abort stops a loop with no end, and what is beside it runs | `formula-node.test.mjs` | Verified on the virtual host |
+| Placing, terminals, menus, resizing, the file | `test/editor/formula-node.test.mjs` | Verified |
+
+**Not done:** Line Numbers, Remove and Rewire, Properties; arrays of three dimensions through a terminal. **Not measured:** whether `ceil`, `intrz` and `rem` give integers as `floor`,
+`int` and `mod` do (here they do); how an unwired terminal starts a wire (here just outside its box, as a
+tunnel's; a wire in course ends anywhere on the box); terminals that do not fit on a side of a small node.

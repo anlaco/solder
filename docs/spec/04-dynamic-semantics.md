@@ -276,6 +276,20 @@ not exist. LabVIEW requires the same.)*
 > Unwired is ticked, as it is when made. A control or an indicator in another frame keeps its value on the panel. With no enabled frame, or a frame with no condition, the OVI is
 > broken. Measured in LabVIEW 2026 Q3 for Linux (`labview-captures/reports/2026-12-24-disable-structures.md`); tested in `test/core/disable-structures.test.mjs`.
 
+### 5.3d Formula Node
+
+> **Rule 19b ter — The Formula Node's language (DT-152).** C's statements (`if`, `for`, `while`, `do`, `switch`, `break`, `continue`, blocks) and operators, plus `**`, with these differences,
+> all measured (`test/fixtures/formula-node/labview-language.json` holds the 670 formulas and their results):
+>
+> - Every expression is computed in DBL; `/` is never an integer division. Stored in an integer variable, an expression made of integers alone wraps and any other is rounded to
+>   even and stops at the ends; a declaration's initial value always stops.
+> - `&&` and `||` compute both sides. `^` is the exclusive or. Shifts are of 32 bits. `%` has the sign of the dividend.
+> - Indices, shifts and bit operators take integer expressions only. Out of its range an element reads 0 and is not written.
+> - Types: `float`, `float32`, `float64`, `int`, `int8`, `int16`, `int32`, `uInt8`, `uInt16`, `uInt32`. Sizes of arrays and `case` labels are literal. There are no initial values for arrays, no
+>   declaration in a `for`, no empty block, and the last statement needs its semicolon.
+> - An input is a variable with the type wired to it; an output has its variable's declared type, or DBL, and is 0 if nothing is assigned. Scalars and output arrays start again at
+>   each execution; the other arrays keep their elements while the OVI is loaded.
+
 ### 5.4 Shift registers and tunnels
 
 | Element | When it is read | When it is written |

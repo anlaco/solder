@@ -7,6 +7,7 @@
 // labview-captures/create-paste/ (REPORT.md §A). Pure functions over the graph:
 // the editor state (selection, text being typed) is set by diagram-editing.mjs.
 
+import { isFormulaNode } from "../../../core/model/formula/formula-node.ts";
 import { caja, esBorde, esEstructura, terminales, visibles } from "./diagram-view.mjs";
 import { isContextRegion } from "../../../core/model/context-region.ts";
 import { ALTO_LINEA } from "../common/labels.mjs";
@@ -181,6 +182,8 @@ function unwiredBox(size, nodeBox, kind) {
 /** Does Create ▸ `kind` on a terminal of `type` make a user's cluster, whose elements are the type's? (The error cluster has a style of its own.) */
 const isUserClusterPanelObject = (type, kind) => kind !== "constant" && esCluster(type) && !esError(type);
 
+const FORMULA_LABELS = { in: "input variable", out: "output variable" };
+
 /** Moves a diagram node (not its panel object) so that its box starts at (x, y). */
 const moveTo = (g, id, x, y) => ({ ...g, nodos: g.nodos.map((n) => (n.id === id ? { ...n, x, y } : n)) });
 
@@ -195,7 +198,8 @@ const defaultLabel = (block) => (isDaqName(block.config?.type) ? daqNameText(blo
 export function createForTerminal(g, ctx, { nodo, puerto, kind, panelSize, stackGap = 0 }) {
   const node = nodeOf(g, nodo);
   const terminal = { ...terminales(node, ctx, undefined, g).find((t) => t.puerto === puerto), nodo };
-  const type = terminalType(g, ctx.cat, terminal);
+  // A Formula Node's input has no type until something is wired to it: what Create makes for it is a DBL (measured, DT-152).
+  const type = terminalType(g, ctx.cat, terminal) ?? (isFormulaNode(node) ? "number" : undefined);
   if (type === undefined) return { g, motivo: "The type of this terminal is not known yet: wire it first." };
   const source = sourceOfInput(ctx, node, terminal);
   const block = blockForTerminal(type, kind, source);
@@ -208,7 +212,9 @@ export function createForTerminal(g, ctx, { nodo, puerto, kind, panelSize, stack
   // A Local Variable's gives the label of its item, made unique as any new label is ("Text 2", measured: look report Q5).
   // A Global Variable's gives its item's label too (unverified: taken from the local's).
   const itemLabel = isLocalVariable(node) ? localText(g, node) : isGlobalVariable(node) ? node.config?.item ?? undefined : undefined;
-  const label = special?.label ?? (itemLabel || terminal.etiqueta || defaultLabel(block));
+  // A Formula Node's terminal gives its kind and not its name (measured, reports/2026-12-24-formula-node-look-editing.md C).
+  const formulaLabel = isFormulaNode(node) ? FORMULA_LABELS[terminal.dir] : undefined;
+  const label = special?.label ?? formulaLabel ?? (itemLabel || terminal.etiqueta || defaultLabel(block));
   let created = createOnTerminal(g, ctx.cat, { terminal: { nodo, puerto, dir: terminal.dir }, type, kind, x: 0, y: 0, panelX: slot.x, panelY: slot.y, label, scope, configOverride: special?.configOverride, source });
   if (created.motivo) return created;
   const typed = isUserClusterPanelObject(type, kind) ? withElementsOfType(created.g, ctx.cat, created.id, type, kind) : { g: created.g };

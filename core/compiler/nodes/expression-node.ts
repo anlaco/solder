@@ -14,7 +14,7 @@ import type { Instruction, Opcode } from "../wasm-encoder.ts";
 const BINARY_INSTRUCTIONS: Record<string, Opcode> = { "+": "f64.add", "-": "f64.sub", "*": "f64.mul", "/": "f64.div" };
 
 /** The call of an Expression Node function: its instruction, a function of the module's own or the runtime library's. */
-function functionCall(builtIn: ExpressionFunction, name: string): Instruction {
+export function functionCall(builtIn: ExpressionFunction, name: string): Instruction {
   if (builtIn.wasm) return ins(builtIn.wasm);
   return builtIn.module ? callScheduler(builtIn.module) : callRuntimeLibrary(`fn_${name}`);
 }
