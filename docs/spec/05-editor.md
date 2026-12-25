@@ -2066,3 +2066,8 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 > name being typed; a double click types it again; a drag slides it along the border and to any side, still wired; Change to Output or Input leaves it in place and breaks its wire. A wire starts just outside
 > the box and ends anywhere on it. Create ▸ Control and Indicator label theirs "input variable" and "output variable". A fault of the text breaks the Run arrow, and the Error List gives its line with
 > a # where it is.
+
+## Array nodes that grow
+
+> **Rule 146 — Growing by rows (DT-154).** Reshape Array grows by sizes, Interleave 1D Arrays by inputs and Decimate 1D Array by outputs, 8 px each: by their handles, or with Add and Remove on a row's menu, which act under
+> the row clicked and on it. The wires go with their rows. Remove is greyed on the only row; Add Dimension on a second one says that Solder has two dimensions at most. Array To Cluster has Cluster Size...

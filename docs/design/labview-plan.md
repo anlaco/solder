@@ -368,7 +368,8 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   [DT-150](05-decisions.md#dt-150) and [DT-151](05-decisions.md#dt-151). What each leaves is in its DT.*
 - [x] **0.21.0:** the Formula Node, a language of its own. *Done on 2026-12-24 ([DT-152](05-decisions.md#dt-152)): 670 formulas measured in LabVIEW, version 17 of the format.*
 - [x] **0.22.0:** the special functions. *Done on 2026-12-24 ([DT-153](05-decisions.md#dt-153)): 46 of 51; the five complex ones wait for the type.*
-- [ ] **Then, in the order of phase 1 below:** Array (17 of 34 on that day); String (35 of 66); Comparison (21 of 29); the time stamp and
+- [x] **0.23.0:** the rest of Array. *Done on 2026-12-25 ([DT-154](05-decisions.md#dt-154)): 29 of 31; the two of matrices wait for the type.*
+- [ ] **Then, in the order of phase 1 below:** String (35 of 66); Comparison (21 of 29); the time stamp and
   Timing (4 of 15); errors (General Error Handler, Find First Error, Error Ring); Core 1 lesson by lesson, which closes the phase. After it, what is left of phase 2.
 - **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10, read on 2026-12-25 and run again with an application built by the latest release.
 - **After phase 1, not before:** the editor on the Rust host, the debugger's imports in Rust, the loop with unwired error outs (step 8 below), the look of an

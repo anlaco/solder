@@ -32,10 +32,10 @@
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 321 / 681 (47 %) | `█████░░░░░` |
+| Functions palette | 337 / 692 (49 %) | `█████░░░░░` |
 | Controls palette | 35 / 94 (37 %) | `████░░░░░░` |
-| Windows and dialogs | 251 / 765 (33 %) | `███░░░░░░░` |
-| Right-click menus | 877 / 3041 (29 %) | `███░░░░░░░` |
+| Windows and dialogs | 252 / 767 (33 %) | `███░░░░░░░` |
+| Right-click menus | 912 / 3112 (29 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -277,7 +277,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Subpalette | Covered | |
 |------------|---------|---|
 | Programming ▸ Structures | 11 / 16 (69 %) | `███████░░░` |
-| Programming ▸ Array | 17 / 34 (50 %) | `█████░░░░░` |
+| Programming ▸ Array | 33 / 45 (73 %) | `███████░░░` |
 | Programming ▸ Cluster, Class, & Variant | 11 / 27 (41 %) | `████░░░░░░` |
 | Programming ▸ Numeric | 71 / 92 (77 %) | `████████░░` |
 | Programming ▸ Boolean | 16 / 16 (100 %) | `██████████` |
@@ -343,6 +343,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Debug Window | 10 / 18 (56 %) | `██████░░░░` |
 | Error list | 7 / 8 (88 %) | `█████████░` |
 | Configure Condition | 3 / 4 (75 %) | `████████░░` |
+| Cluster Size | 1 / 2 (50 %) | `█████░░░░░` |
 | OVI Properties | 6 / 26 (23 %) | `██░░░░░░░░` |
 | Chart History Length | 2 / 3 (67 %) | `███████░░░` |
 | Configure Express OVI | 9 / 11 (82 %) | `████████░░` |
@@ -362,5 +363,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 877 / 3041 (29 %) | `███░░░░░░░` |
+| Every right-click menu captured | 912 / 3112 (29 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

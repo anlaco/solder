@@ -87,6 +87,8 @@ export interface IfWiredPattern {
 export interface VariablePattern {
   var: string;
   defecto?: DataType;
+  /** Numbers of several types go to their common one, as in Build Array; without it the first wired decides. */
+  joined?: true;
 }
 /** A queue refnum of the element its variable holds (DT-130). */
 export interface QueueOfPattern {
@@ -112,6 +114,31 @@ export interface FieldOfPattern {
 export interface ArrayPattern {
   array: PortType;
   dims?: number | "any" | "config";
+}
+/**
+ * An array taken whole, its dimensions with it, so an output of the same variable is of the same type (DT-154). `dims` are the numbers of
+ * dimensions it may have, any when left out; with `points`, its elements are numbers or clusters of two.
+ */
+export interface WholeArrayPattern {
+  wholeArray: string;
+  dims?: number[];
+  points?: true;
+  defecto: DataType;
+}
+/** The element of the array bound to the variable. */
+export interface ElementOfPattern {
+  elementOf: string;
+}
+/** Array To Cluster's output: as many of the element bound to the variable as the node's configuration says. */
+export interface RepeatedPattern {
+  repeated: string;
+}
+/** A cluster whose elements are all of one type, and the array of them (Cluster To Array). */
+export interface UniformClusterPattern {
+  uniformCluster: string;
+}
+export interface ElementsOfPattern {
+  elementsOf: string;
 }
 /** Array Size's output: an I32, or one per dimension. */
 export interface SizesOfPattern {
@@ -148,6 +175,11 @@ export type TypePattern =
   | RowsClusterPattern
   | FieldOfPattern
   | ArrayPattern
+  | WholeArrayPattern
+  | ElementOfPattern
+  | RepeatedPattern
+  | UniformClusterPattern
+  | ElementsOfPattern
   | SizesOfPattern
   | IndexedFromPattern
   | DelimitedInstancePattern;

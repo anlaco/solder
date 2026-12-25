@@ -14,6 +14,7 @@
 import * as CH from "../front-panel/chart-history-dialog.mjs";
 import * as CLD from "../block-diagram/call-library-dialog.mjs";
 import * as CD from "../block-diagram/configure-condition-dialog.mjs";
+import * as CS from "../block-diagram/cluster-size-dialog.mjs";
 import * as FD from "../block-diagram/feedback-node-dialog.mjs";
 import * as EE from "../block-diagram/edit-events-dialog.mjs";
 import * as EI from "../block-diagram/edit-items-dialog.mjs";
@@ -34,6 +35,7 @@ export const DIALOGS = [
   { field: "expressDialog", side: "diagram", mod: XD },
   { field: "callLibraryDialog", side: "diagram", mod: CLD },
   { field: "conditionDialog", side: "diagram", mod: CD },
+  { field: "clusterSizeDialog", side: "diagram", mod: CS },
   { field: "feedbackDialog", side: "diagram", mod: FD },
   { field: "selectItemDialog", side: "diagram", mod: SI },
   { field: "selectItemDialog", side: "panel", mod: SI },

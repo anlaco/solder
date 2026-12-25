@@ -38,6 +38,9 @@ readonly LABVIEW_MCP_DIR="${LABVIEW_MCP_DIR:-$(cd "$(dirname "$0")/../.." && pwd
 readonly SERVER_VI="$LABVIEW_MCP_DIR/src/labview_mcp/helper_vis/labview-mcp Server.vi"
 readonly SERVER_VI_PORT="${LABVIEW_MCP_SERVER_VI_PORT:-47125}"
 readonly SERVER_VI_START_SECONDS=120
+# LabVIEW uses under 1 GB. A VI that asks for a huge array took 12 GB on 2026-12-25 and left the whole computer without memory for three
+# hours, the runs beside it included: over this, only the box is short of it.
+readonly BOX_MEMORY=5g
 readonly SERVER_LOG="$HOME/.local/share/labview-box/server.log"
 
 # Every command enters the box with --no-workdir: otherwise distrobox first changes to the host's current folder,
@@ -144,6 +147,7 @@ start_server() {
     if server_vi_listens; then echo "The server VI already listens on $SERVER_VI_PORT"; return; fi
     [[ -f "$SERVER_VI" ]] || { echo "No server VI at $SERVER_VI (set LABVIEW_MCP_DIR)" >&2; exit 1; }
     start_virtual_display_once
+    podman update --memory "$BOX_MEMORY" --memory-swap "$BOX_MEMORY" "$BOX_NAME" >/dev/null
     DISPLAY=$XVFB_DISPLAY setsid "${ENTER_BOX[@]}" env DISPLAY=$XVFB_DISPLAY "$LABVIEW_EXECUTABLE" "$SERVER_VI" >"$SERVER_LOG" 2>&1 < /dev/null &
     for _ in $(seq "$SERVER_VI_START_SECONDS"); do
         if server_vi_listens; then echo "The server VI listens on $SERVER_VI_PORT (display $XVFB_DISPLAY)"; return; fi

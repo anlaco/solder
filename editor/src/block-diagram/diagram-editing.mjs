@@ -76,6 +76,7 @@ import { isDisableStructure } from "../../../core/model/disable-structure.ts";
 import * as DM from "./disable-structure-menus.mjs";
 import { FORMULA_NODE, formulaPort } from "../../../core/model/formula/formula-node.ts";
 import * as FE from "./formula-node-editing.mjs";
+import * as AN from "./array-nodes.mjs";
 import * as FV from "./formula-node-view.mjs";
 import * as SR from "./stacked-registers.mjs";
 import * as TM from "./tunnel-modes.mjs";
@@ -1255,6 +1256,7 @@ export function moverA(d, ctx, p) {
       const arr = accion.g0.nodos.find((k) => k.id === accion.nodo);
       if (arr?.tipo === "arr-const") return { ...d, g: Gr.fijarConfig(accion.g0, accion.nodo, stretchedArrayConstant(arr, ctx, accion, p)) };
       if (CC.isClusterConstant(arr)) return { ...d, g: CC.resized(accion.g0, ctx, accion.nodo, accion.lado, Math.round(p.x - accion.x0), Math.round(p.y - accion.y0)) };
+      if (AN.isGrowing(arr)) return { ...d, g: AN.stretchedNode(accion.g0, ctx.cat, accion.nodo, accion.lado, p.y - accion.y0) };
       if (arr?.tipo === "initialize-array") return { ...d, g: stretchedInitializeArray(accion, p, ctx) };
       if (FV.isFormulaNode(arr)) return { ...d, g: { ...accion.g0, nodos: accion.g0.nodos.map((n) => (n.id === arr.id ? FV.resizedFormula(arr, accion.lado, p.x - accion.x0, p.y - accion.y0) : n)) } };
       if (SR.isLeftRegister(arr)) return { ...d, g: fijarBordes(SR.stretched(accion.g0, accion.nodo, accion.lado, p.y - accion.y0), ctx.cat) };
@@ -1730,6 +1732,8 @@ export function orden(d, id, ctx, inv) {
   const feedbackResult = FM.menuCommand(d, id, ctx, repair) ?? FM.shiftRegisterCommand(d, id, ctx, repair) ?? SR.menuCommand(d, id, terminalPlacer(ctx, d.g));
   if (feedbackResult) return feedbackResult;
   // An Event Structure's and its data node's own rows (event-structure-menus.mjs).
+  const arrayResult = ctx && AN.menuCommand(d, id, ctx.cat);
+  if (arrayResult) return arrayResult;
   const formulaResult = FE.menuCommand(d, id, terminalPlacer(ctx, d.g));
   if (formulaResult) return formulaResult;
   const disableResult = DM.menuCommand(d, id, ctx, (g) => reparar(g, ctx));
@@ -2197,7 +2201,7 @@ const mergeVariants = (a, b) => ({
  * What changes in the rows of the open menu: the node's own variants, those of Create ▸ and those of a type definition
  * (DT-104). `ctx` is needed for the terminal's type, `inv` for the submenu of Replace ▸.
  */
-export const variantes = (d, ctx, inv) => [typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d)].reduce(mergeVariants, ownVariants(d, ctx, inv));
+export const variantes = (d, ctx, inv) => [typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d), ctx ? AN.menuVariants(d, ctx.cat) : {}].reduce(mergeVariants, ownVariants(d, ctx, inv));
 
 const ownVariants = (d, ctx, inv) =>
   isGraphMenu(d)

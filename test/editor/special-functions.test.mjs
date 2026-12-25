@@ -162,6 +162,8 @@ test("deleting the wire of the extra input goes back to the first instance, and 
   const { puerto } = D.terminales(d.g.nodos[0], ctx).find(({ etiqueta }) => etiqueta === "a");
   const created = settled(d, ED.orden({ ...d, menu: { raiz: PN.MENU_ROOT, nodo: id, puerto, x: 5, y: 5 } }, `${PN.MENU_ROOT}.create.constant`, ctx), ctx);
   assert.equal(created.g.cables.length, 1);
+  const [from, to] = [D.extremos(created.g, ctx).get(`${created.g.cables[0].de.nodo}.result`), D.extremos(created.g, ctx).get(`${id}.${puerto}`)];
+  assert.equal(new Set(D.ruta(from, to, D.wireBends(created.g.cables[0], from, to, D.sinkBoxOf(created.g, ctx))).map(([, y]) => y)).size, 1, "its wire is straight, near as it is");
   assert.equal(selectorOf(created, id, ctx.cat), "Incomplete Gamma");
   const without = settled(created, { ...created, g: { ...created.g, cables: [] } }, ctx);
   assert.equal(selectorOf(without, id, ctx.cat), "Gamma");

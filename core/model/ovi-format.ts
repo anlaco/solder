@@ -191,7 +191,7 @@ export interface OviFile {
 const freeLabelToFile = (n: DiagramNode, place: { x?: number; y?: number }, inside?: string, frame?: number, region?: string): FileObject => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto, region });
 const freeLabelSize = (label: FileFreeLabel): Size | undefined => (label.width === undefined ? undefined : (limpio({ ancho: label.width, alto: label.height }) as unknown as Size));
 
-export const VERSION = 17;
+export const VERSION = 18;
 
 /** Solder's own numbering of 4-2-2-4's cells in version 1: 0–3 the left column down, 4–7 the middle, 8–11 the right column down. */
 const VERSION_1_PATTERN = "4-2-2-4";
@@ -320,6 +320,9 @@ function withBendsByFrame(vi: OviFile): OviFile {
 /** Version 16 → 17 (DT-152): the Formula Node is new, so a version 16 file has none and changes nothing. */
 const withFormulaNodesVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 17 });
 
+/** Version 17 → 18 (DT-154): the rest of the Array palette, with `outputs` and `cluster-size` in a node's configuration, is new: a version 17 file has none. */
+const withArrayPaletteVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 18 });
+
 /** The key in `layout.wires` of the wire that enters an output tunnel from one of the frames of a Case. */
 const wireKeyOfFrame = (tunnel: string, frame: number): string => `${tunnel}@${frame}`;
 
@@ -334,7 +337,7 @@ const elementSuffix = (element: number): string => (element === 0 ? "" : `.${ele
  * function that turns a file of the version before into one of the new version, so every file a released Solder
  * saved still opens. `MIGRATIONS[n - 1]` migrates version n to n + 1.
  */
-export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion, withEventStructuresVersion, withBendsByFrame, withFormulaNodesVersion];
+export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion, withEventStructuresVersion, withBendsByFrame, withFormulaNodesVersion, withArrayPaletteVersion];
 
 /** A file of an older version brought up to `version`, one migration after another. */
 export function migrar(vi: OviFile, migrations = MIGRATIONS, version = VERSION): OviFile {

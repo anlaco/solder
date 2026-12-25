@@ -42,6 +42,8 @@ function isRouteValid(bends, source, sink) {
 
 /** The automatic route: one vertical after the source, or round the sink's node when it lies behind. */
 function automaticBends(source, sink, sinkBox) {
+  // Level with its input and left of it, however near: straight (reports/2026-12-25-polymorphic-wiring.md Q6).
+  if (sink.x > source.x && sink.y === source.y) return [];
   if (sink.x - source.x >= MINIMUM_FORWARD_GAP) return [source.x + SOURCE_STUB];
   const sourceIsAbove = source.y <= sinkBox.y + sinkBox.alto / 2;
   const level = sourceIsAbove ? sinkBox.y - LEVEL_CLEARANCE : sinkBox.y + sinkBox.alto + LEVEL_CLEARANCE;

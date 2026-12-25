@@ -465,8 +465,8 @@ test("cada función de array se pone en el diagrama con sus terminales", () => {
   const ARRAY = "palette.functions.programming.array";
   const todas = INV.hijos(ARRAY).filter((e) => !e.id.endsWith(".thumbtack") && !INV.tieneContenido(e.id));
   const hechas = todas.filter((e) => !esHueco(e) && e.bloque);
-  assert.equal(todas.length, 34);
-  assert.equal(hechas.length, 17, "las de una dimensión");
+  assert.equal(todas.length, 31, "the three folders apart");
+  assert.equal(hechas.length, 29, "all but the two of matrices");
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -495,7 +495,7 @@ test("cada función de array se pone en el diagrama con sus terminales", () => {
   assert.deepEqual(medida("array-subset"), [32, 35]);
   assert.deepEqual(medida("reverse-1d-array"), [32, 23]);
   assert.deepEqual(medida("rotate-1d-array"), [32, 18]);
-  assert.deepEqual(G.TAMANOS["sort-2d-array"], [44, 32]);
+  assert.deepEqual(G.TAMANOS["sort-2d-array"], [32, 32]);
 });
 
 // Every control or indicator the Controls palette offers is drawn in it, done or greyed: the Enum

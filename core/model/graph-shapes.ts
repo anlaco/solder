@@ -175,6 +175,10 @@ export interface NodeConfig {
   inputs?: number;
   /** How many dimensions an Index Array or an Initialize Array has (DT-044). */
   dims?: number;
+  /** Decimate 1D Array: how many arrays it gives. */
+  outputs?: number;
+  /** Array To Cluster: how many elements its cluster has. */
+  "cluster-size"?: number;
   /** An indexing tunnel (DT-041). */
   indexado?: boolean;
   /** A concatenating output tunnel (DT-119). */

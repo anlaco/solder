@@ -46,6 +46,7 @@ import * as DM from "./disable-structure-menus.mjs";
 import * as DV from "./disable-structure-view.mjs";
 import * as FE from "./formula-node-editing.mjs";
 import * as SF from "./special-function-nodes.mjs";
+import * as AN from "./array-nodes.mjs";
 import * as FV from "./formula-node-view.mjs";
 import * as SR from "./stacked-registers.mjs";
 import { registerElements } from "../../../core/model/shift-register.ts";
@@ -630,6 +631,7 @@ export function caja(n, ctx, edicion, g) {
   if (isFreeLabel(n)) return FL.box(n, "diagrama", ctx.medir, edicion);
   if (isClusterConstant(n)) return clusterBox(n);
   if (FV.isFormulaNode(n)) return { x: n.x, y: n.y, ...FV.formulaSize(n) };
+  if (AN.isGrowing(n)) return { x: n.x, y: n.y, ...AN.arrayNodeSize(n, ctx.cat) };
   // A Context Region is a frame as a structure is, but it is a decoration, not a scope (DT-131 §2).
   if (RV.isContextRegion(n) || esEstructura(n, ctx)) return { x: n.x, y: n.y, ancho: n.tam.ancho, alto: n.tam.alto };
   if (esBorde(n)) return { x: n.x, y: n.y, ancho: tamBorde(n)[0], alto: tamBorde(n)[1] };
@@ -764,6 +766,7 @@ export function terminales(n, ctx, edicion, g) {
   if (isClusterConstant(n)) return [outputTerminal(n, "")];
   if (FV.isFormulaNode(n)) return FV.formulaTerminals(n, k, ctx.medir);
   if (isSubOVI(n)) return terminalesSubOVI(n, k, ctx);
+  if (AN.isArrayNode(n)) return AN.arrayNodeTerminals(n, k, ctx.cat);
   if (SF.isSpecialFunction(n)) return SF.specialFunctionTerminals(n, k, ctx.cat);
   if (FN.isFormatNode(n, ctx.cat)) return FN.formatNodeTerminals(n, k, ctx.cat);
   if (ExpressNodes.isExpressNode(n, ctx.cat)) return ExpressNodes.expressTerminals(n, k, ctx.cat);
@@ -1545,6 +1548,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-formato">${VSR.body(n, k)}</div>${VSR.label(n)}`;
   } else if (esExpresion(n)) {
     cuerpo = expresion(n, k, ctx, resueltos, d.edicion);
+  } else if (AN.isGrowing(n)) {
+    cuerpo = `<div class="glifo-nodo" style="left:0;top:0;width:${px(k.ancho)};height:${px(k.alto)}">${G.growingArrayGlyph(n.tipo, k.alto)}</div>`;
   } else if (esCompuesto(n, ctx)) {
     cuerpo = compuesto(n, k, ctx);
   } else if (n.vista?.terminales && resueltos) {
@@ -1572,6 +1577,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
   if (isClusterConstant(n) && elegido) asas = clusterConstantHandles(n, k);
   // A shift register's left terminal is stretched by both edges to add or remove elements (DT-149).
   if (SR.isLeftRegister(n)) asas = SR.registerHandles(n).map(({ side, x, y }) => `<div class="${handleClass} register-handle" data-nodo="${esc(n.id)}" data-asa="${side}" style="left:${px(x)};top:${px(y)}"></div>`).join("");
+  if (AN.isGrowing(n)) asas = AN.growthHandles(n, k).map(({ side, x, y }) => `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="${side}" style="left:${px(x)};top:${px(y)}"></div>`).join("");
   // Initialize Array is stretched downwards to add a dimension size (array-2d/initializearray-contexthelp.png).
   if (n.tipo === "initialize-array") asas = `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="abajo" style="left:${px(k.ancho / 2 - 3)};top:${px(k.alto - 3)}"></div>`;
   // Format Into String and Scan From String are stretched downwards to add rows (format-scan/16-node-stretched.png).
@@ -1947,6 +1953,8 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (isFreeLabel(n)) return FL.DIAGRAM_MENU_ROOT;
   if (RV.isContextRegion(n)) return RV.MENU_ROOT;
   if (FV.isFormulaNode(n)) return FE.menuRoot({ port: puerto });
+  const arrayMenu = cat && AN.menuRoot(n, puerto, cat);
+  if (arrayMenu) return arrayMenu;
   if (n.tipo in MENU_ESTRUCTURA) return MENU_ESTRUCTURA[n.tipo];
   if (PolymorphicNodes.isPolymorphicNode(n)) return PolymorphicNodes.MENU_ROOT;
   if (isSubOVI(n)) return "context.subvi";

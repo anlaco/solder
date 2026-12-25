@@ -9,6 +9,14 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.23.0-beta — 2026-12-25
+
+- **The rest of the Array palette** (DT-154): Reshape, Transpose 2D, Sort 2D, Shuffle 1D and 2D, Interpolate, Threshold, Interleave, Decimate, Array To Cluster, Cluster To Array, Remove Duplicates, and
+  the folders Unsorted and Sorted Array with Search Unsorted, Search Sorted and Insert Into Sorted Array. They were measured in LabVIEW, with empty arrays, NaN and indices out of range.
+- **Arrays of strings and of clusters** in Replace Array Subset, Insert Into Array, Delete From Array, Sort 1D Array, Rotate 1D Array and Split 1D Array, which gave an error, and of clusters in Search 1D Array.
+- **Fixed:** the wire of a constant made with Create on an input close to it was drawn as a loop.
+- The `.ovi` and `.octl` go to version 18: older files open as they were, and an older Solder does not open one saved by this version.
+
 ## 0.22.1-beta — 2026-12-25
 
 - **Fixed:** the extra input of (Incomplete) Gamma, (Incomplete) Beta and the two Elliptic Integrals can be wired as they are placed: the wire changes the function to the incomplete one, and deleting it goes

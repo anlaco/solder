@@ -2224,7 +2224,7 @@ for (const [id, w, h, r, t] of [
   ["array-max-and-min", 32, 32, "↑↓", 13],
   ["reshape-array", 32, 27, "[m×n]", 8],
   ["sort-1d-array", 32, 32, "[↗]", 12],
-  ["sort-2d-array", 44, 32, "[↗]²", 11],
+  ["sort-2d-array", 32, 32, "[↗]²", 11],
   ["shuffle-1d-array", 32, 32, "[~]", 12],
   ["shuffle-2d-array", 32, 32, "[~]²", 11],
   ["reverse-1d-array", 32, 23, "[⇄]", 12],
@@ -2243,7 +2243,17 @@ for (const [id, w, h, r, t] of [
   ["array-to-matrix", 32, 15, "[ ]→M", 8],
   ["matrix-to-array", 32, 15, "M→[ ]", 8],
   ["remove-duplicates-from-1d-array", 32, 32, "[≠]", 12],
+  ["search-unsorted-1d-array", 32, 32, "[?]", 12],
+  ["search-sorted-1d-array", 32, 32, "[↗?]", 10],
+  ["insert-into-sorted-array", 32, 32, "[↗+]", 10],
 ]) nodoCadena(id, w, h, r, t);
+
+/** The word of each array node that grows by rows, and its drawing at a height of so many px (DT-154). */
+const GROWING_ARRAY_WORDS = { "reshape-array": ["[m×n]", 8], "interleave-1d-arrays": ["[∷]", 11], "decimate-1d-array": ["[⋮]", 11] };
+export function growingArrayGlyph(block, height) {
+  const [word, size] = GROWING_ARRAY_WORDS[block];
+  return svg(caja(0.5, 0.5, 31.5, height - 0.5, NODE_FILL, 1, NODE_BORDER) + texto(16, height / 2, word, Math.min(size, height - 1), INK, 700), `0 0 32 ${height}`);
+}
 
 // Index Array and Initialize Array with two dimensions are 32 × 35 instead of 32 × 27 (labview-captures/array-2d/
 // indexarray-2d-node-icon.png, indexarray-2d-wired-array-only.png and initializearray-contexthelp.png: eight more px

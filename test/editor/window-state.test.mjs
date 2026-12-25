@@ -425,8 +425,8 @@ test("la carpeta array abre su subpaleta", () => {
   assert.deepEqual(visibles.slice(30).map((s) => [s.fila, s.columna, s.e.etiqueta]), [[6, 0, "Remove Duplicates From 1D Array"], [6, 2, "Unsorted"], [6, 3, "Sorted Array"], [6, 4, "Matrix"]]);
   const html = subpaletas(INV, abierta.paleta);
   for (const hecho of ["array-size", "sort-1d-array", "array-constant", "build-array"]) assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.${hecho}"`), `${hecho} está hecho`);
-  for (const hueco of ["reshape-array", "sort-2d-array"]) assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.${hueco}"`), `${hueco} es un hueco`);
-  for (const carpeta of ["matrix", "unsorted", "sorted-array"]) assert.match(html, new RegExp(`hueco[^>]*data-id="${id}\\.${carpeta}"`), `${carpeta} es un hueco`);
+  for (const hueco of ["array-to-matrix", "matrix-to-array"]) assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.${hueco}"`), `${hueco} es un hueco`);
+  for (const carpeta of ["matrix", "unsorted", "sorted-array"]) assert.doesNotMatch(html, new RegExp(`hueco[^>]*data-id="${id}\\.${carpeta}"`), `${carpeta} opens`);
 });
 
 // Functions ▸ Programming ▸ Cluster, Class, & Variant, from labview-captures/cluster/pal_s.png and names.png: 5 columns,

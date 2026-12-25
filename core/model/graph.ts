@@ -11,6 +11,8 @@
 //
 // A pure module with no mutation: every operation returns a new diagram.
 
+import { growingPorts } from "./growing-rows.ts";
+import type { GrowingRows } from "./growing-rows.ts";
 import { caseStructureProblems } from "./case-structure-problems.ts";
 import { currentPlatform, symbolsFor } from "./conditional-symbols.ts";
 import { activeFrameOf, disableStructureProblems, isDisableStructure, withActiveFrames } from "./disable-structure.ts";
@@ -142,6 +144,8 @@ export function cargarCatalogo(datos: CatalogData, propertiesData?: PropertiesDa
         const index = (k: number): Port => ({ name: k === 0 ? "index" : `index-${k}`, label: `index ${k}`, type: "i32", dir, ...(dims === 1 ? { default: 0 } : { optional: true }) });
         return [array, ...Array.from({ length: dims }, (_, k) => index(k))];
       }
+      // The array nodes that grow by rows: their fixed ports and one per row (DT-154).
+      if (b.growing && dir === (b.growing as GrowingRows).dir) return [...(b[dir] as PortDeclaration[]).map((p) => ({ ...p, dir })), ...growingPorts(b, nodo)];
       // Initialize Array: the element and one size per dimension, as many as the node is stretched to (DT-044).
       if (b[dir] === "dynamic:dimension-sizes") {
         const dims = (nodo.config?.dims ?? b.config!.dims.value) as number;
@@ -1027,6 +1031,23 @@ function wiresOfCycles(g: Graph, cycleNodes: NodeId[]): Set<WireId> {
   return new Set(edgesInCycles(candidates.map((c) => ({ id: c.id, de: c.de.nodo, a: c.a.nodo }))).map(({ id }) => id));
 }
 
+/** The element of an array type, or none. */
+const elementTypeOf = (type: DataType | undefined): ElementType | undefined => (esArray(type) ? type.array : undefined);
+
+/** Whether all the elements of a cluster are of one type, and there is one: what Cluster To Array takes (an I32 with a DBL does not go, measured). */
+function isUniformCluster(type: DataType | undefined): type is ClusterType {
+  if (!esCluster(type) || !type.cluster.length || type.cluster.some((field) => esArray(field.type))) return false;
+  return new Set(type.cluster.map((field) => JSON.stringify(field.type))).size === 1;
+}
+const elementsOfCluster = (type: DataType | undefined): DataType | undefined => (isUniformCluster(type) ? arrayOf(type.cluster[0].type as ElementType) : undefined);
+
+/** Whether an element is a number or a point, a cluster of two (Interpolate and Threshold 1D Array). */
+const isNumberOrPoint = (type: DataType): boolean => esNumerico(type) || (esCluster(type) && type.cluster.length === 2 && type.cluster.every((field) => esNumerico(field.type)));
+
+const DEFAULT_CLUSTER_SIZE = 9;
+/** The names of Array To Cluster's elements are their places (measured: the array's label and "[k]"). */
+const repeatedCluster = (element: ElementType, node: DiagramNode): ClusterType => ({ cluster: Array.from({ length: node.config?.["cluster-size"] ?? DEFAULT_CLUSTER_SIZE }, (_, index) => ({ name: `[${index}]`, type: element })) });
+
 /** Replaces the variables of a declared type. */
 function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | undefined {
   if (t && typeof t === "object") {
@@ -1066,6 +1087,10 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     if ("marksWired" in t) return t.is;
     if ("ifWired" in t) return sustituir(vars[t.ifWired] ? t.then : t.else, vars);
     if ("var" in t) return vars[t.var] ?? t.defecto;
+    if ("wholeArray" in t) return vars[t.wholeArray] ?? t.defecto;
+    if ("elementOf" in t) return elementTypeOf(vars[t.elementOf]);
+    if ("uniformCluster" in t) return vars[t.uniformCluster];
+    if ("elementsOf" in t) return elementsOfCluster(vars[t.elementsOf]);
     // A queue's refnum, of the element type its variable holds (DT-130).
     if ("queueOf" in t) return vars[t.queueOf] === undefined ? undefined : queueRefnum(vars[t.queueOf]!);
     if ("clusterOf" in t) return vars[t.clusterOf];
@@ -1141,6 +1166,10 @@ function tipoDeSalida(declarado: PortType | undefined, vars: TypeVariables, nodo
   if (declarado && typeof declarado === "object" && "delimitedInstance" in declarado) {
     const element = DELIMITED_INSTANCE_ELEMENTS[(nodo.config?.instance as string | undefined) ?? "double"];
     return declarado.dims === 1 ? { array: element } : arrayOf(element, declarado.dims);
+  }
+  if (declarado && typeof declarado === "object" && "repeated" in declarado) {
+    const element = elementTypeOf(vars[declarado.repeated]);
+    return element === undefined ? undefined : repeatedCluster(element, nodo);
   }
   // Initialize Array: as many dimensions as size inputs.
   if (declarado && typeof declarado === "object" && (declarado as Partial<ArrayPattern>).dims === "config") {
@@ -1225,6 +1254,12 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     if (fits && vars[declarado.spreadsheetArray] === undefined) vars[declarado.spreadsheetArray] = llega;
   } else if ("var" in declarado) {
     if (vars[declarado.var] === undefined) vars[declarado.var] = llega;
+    else if (declarado.joined) vars[declarado.var] = joined(vars[declarado.var], llega);
+  } else if ("wholeArray" in declarado) {
+    const isTaken = esArray(llega) && (declarado.dims ?? [dimensionsOf(llega)]).includes(dimensionsOf(llega)) && (!declarado.points || isNumberOrPoint(llega.array));
+    if (isTaken && vars[declarado.wholeArray] === undefined) vars[declarado.wholeArray] = llega;
+  } else if ("uniformCluster" in declarado) {
+    if (isUniformCluster(llega) && vars[declarado.uniformCluster] === undefined) vars[declarado.uniformCluster] = llega;
   } else if ("queueOf" in declarado) {
     if (isQueueRefnum(llega) && vars[declarado.queueOf] === undefined) vars[declarado.queueOf] = llega.of;
   } else if ("clusterOf" in declarado) {

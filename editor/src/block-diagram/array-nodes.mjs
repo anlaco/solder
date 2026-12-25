@@ -1,0 +1,131 @@
+// The nodes of Programming ▸ Array that came with DT-154, on the diagram: their size, where their terminals are and how those of variable rows grow. Measured
+// in LabVIEW 2026 Q3 for Linux (labview-captures/reports/2026-12-25-array-rest.md §A).
+
+import { canAddRow, canRemoveRow, growingRows, rowCount, rowOfPort, withRowAdded, withRowCount, withRowRemoved } from "../../../core/model/growing-rows.ts";
+import * as CS from "./cluster-size-dialog.mjs";
+
+const WIDTH = 32;
+const HALF = WIDTH / 2;
+const QUARTER = WIDTH / 4;
+/** The height of a row of the nodes that grow, and of a cell of the panes of four rows. */
+export const ROW_HEIGHT = 8;
+const HANDLE_SIZE = 6;
+
+/** A column of terminals: how wide it is and how high each one, from `top` down; the last one takes what is left of the node. */
+const column = (width, ...heights) => ({ width, heights, top: 0 });
+const whole = (width = HALF) => column(width, null);
+/** The cells of a pane of four rows that a function uses, the rest empty: their rows. */
+const cells = (...rows) => ({ width: QUARTER, rows });
+
+/** The nodes of one size: the size and the columns of inputs and outputs. */
+const FIXED = {
+  "transpose-2d-array": { size: [32, 25], in: whole(), out: whole() },
+  "interpolate-1d-array": { size: [32, 32], in: column(HALF, 16, 16), out: whole() },
+  "threshold-1d-array": { size: [32, 32], in: column(HALF, 11, 10, 11), out: whole() },
+  "array-to-cluster": { size: [25, 11], in: whole(12), out: whole(13) },
+  "cluster-to-array": { size: [25, 11], in: whole(12), out: whole(13) },
+  "sort-2d-array": { size: [32, 32], in: cells(0, 1, 2), out: cells(0, 2) },
+  "shuffle-1d-array": { size: [32, 32], in: { ...column(HALF, 10), top: 11 }, out: { ...column(HALF, 10), top: 11 } },
+  "shuffle-2d-array": { size: [32, 32], in: { ...column(HALF, 10), top: 11 }, out: { ...column(HALF, 10), top: 11 } },
+  "remove-duplicates-from-1d-array": { size: [32, 32], in: cells(0), out: cells(0) },
+  "search-unsorted-1d-array": { size: [32, 32], in: cells(0, 1, 2), out: cells(1) },
+  "search-sorted-1d-array": { size: [32, 32], in: cells(0, 1), out: cells(0, 1) },
+  "insert-into-sorted-array": { size: [32, 32], in: cells(0, 1), out: cells(0) },
+};
+
+/** The nodes that grow: the height over the rows, and which side has them; the first row of Reshape Array is under its array. */
+const GROWING = {
+  "reshape-array": { over: 19, columns: (count) => ({ in: column(HALF, 18, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
+  "interleave-1d-arrays": { over: 1, columns: (count) => ({ in: column(HALF, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
+  "decimate-1d-array": { over: 1, columns: (count) => ({ in: whole(), out: column(HALF, ...Array(count).fill(ROW_HEIGHT)) }) },
+};
+
+export const isArrayNode = (node) => node.tipo in FIXED || node.tipo in GROWING;
+export const isGrowing = (node) => node?.tipo in GROWING;
+
+export function arrayNodeSize(node, cat) {
+  if (!isGrowing(node)) return { ancho: FIXED[node.tipo].size[0], alto: FIXED[node.tipo].size[1] };
+  return { ancho: WIDTH, alto: GROWING[node.tipo].over + ROW_HEIGHT * rowCount(cat, node) };
+}
+
+/** The top and the height of each terminal of a column, in a node `height` high. */
+function spans(side, height) {
+  if (side.rows) return side.rows.map((row) => [row * ROW_HEIGHT, ROW_HEIGHT]);
+  let top = side.top;
+  return side.heights.map((own) => {
+    const span = [top, own ?? height];
+    top += span[1];
+    return span;
+  });
+}
+
+/** The terminals as the editor wants them (see `terminales` in diagram-view.mjs). */
+export function arrayNodeTerminals(node, box, cat) {
+  const columns = isGrowing(node) ? GROWING[node.tipo].columns(rowCount(cat, node)) : FIXED[node.tipo];
+  const ports = cat.puertos(node);
+  return ["in", "out"].flatMap((dir) => {
+    const { width } = columns[dir];
+    const edge = dir === "in" ? box.x : box.x + box.ancho;
+    return spans(columns[dir], box.alto).map(([top, height], index) => {
+      const port = ports[dir][index];
+      const zone = { x: dir === "in" ? box.x : edge - width, y: box.y + top, ancho: width, alto: height };
+      const middle = zone.y + height / 2;
+      return { puerto: port.name, etiqueta: port.label, dir, x: edge, y: middle, zona: zone, zonas: [zone], centro: { x: zone.x + width / 2, y: middle } };
+    });
+  });
+}
+
+// ——— Growing ———
+
+/** The handles of a node that grows: Reshape Array's under it, where its sizes are, and the others' above too. */
+export function growthHandles(node, box) {
+  const middle = box.ancho / 2 - HANDLE_SIZE / 2;
+  const below = { side: "abajo", x: middle, y: box.alto - HANDLE_SIZE / 2 };
+  return node.tipo === "reshape-array" ? [below] : [{ side: "arriba", x: middle, y: -HANDLE_SIZE / 2 }, below];
+}
+
+/** The diagram with the node stretched by `side` over `dy` from how it was in `g`; stretched from above it keeps its bottom where it was. */
+export function stretchedNode(g, cat, id, side, dy) {
+  const node = g.nodos.find((candidate) => candidate.id === id);
+  const fromAbove = side === "arriba";
+  const steps = Math.round(dy / ROW_HEIGHT) * (fromAbove ? -1 : 1);
+  const grown = withRowCount(g, cat, id, rowCount(cat, node) + steps, fromAbove);
+  if (!fromAbove) return grown;
+  const added = rowCount(cat, grown.nodos.find((candidate) => candidate.id === id)) - rowCount(cat, node);
+  return { ...grown, nodos: grown.nodos.map((candidate) => (candidate.id === id ? { ...candidate, y: candidate.y - added * ROW_HEIGHT } : candidate)) };
+}
+
+// ——— Menus ———
+
+export const ROWS_MENU = { "reshape-array": "context.reshape-array-size", "interleave-1d-arrays": "context.interleave-1d-arrays-input", "decimate-1d-array": "context.decimate-1d-array-output" };
+export const ARRAY_TO_CLUSTER_MENU = "context.array-to-cluster";
+const [ADD_ROWS, REMOVE_ROWS] = [["add-dimension", "add-input", "add-output"], ["remove-dimension", "remove-input", "remove-output"]];
+const CLUSTER_SIZE_ROW = `${ARRAY_TO_CLUSTER_MENU}.cluster-size`;
+
+/** The menu of the node right-clicked on `port`, or none when it is that of any function. */
+export function menuRoot(node, port, cat) {
+  if (node.tipo === "array-to-cluster") return ARRAY_TO_CLUSTER_MENU;
+  return isGrowing(node) && rowOfPort(growingRows(cat, node), port) !== undefined ? ROWS_MENU[node.tipo] : null;
+}
+
+const endsIn = (id, names) => names.some((name) => id.endsWith(`.${name}`));
+const isRowsMenu = (d) => Object.values(ROWS_MENU).includes(d.menu?.raiz);
+
+/** What a row of these menus does, as the new state; null when it is not one of them. */
+export function menuCommand(d, id, cat) {
+  if (id === CLUSTER_SIZE_ROW) return { ...d, menu: null, clusterSizeDialog: CS.open(d.g.nodos.find((node) => node.id === d.menu.nodo)) };
+  if (!isRowsMenu(d)) return null;
+  const change = endsIn(id, ADD_ROWS) ? withRowAdded : endsIn(id, REMOVE_ROWS) ? withRowRemoved : null;
+  return change && { ...d, menu: null, g: change(d.g, cat, d.menu.nodo, d.menu.puerto) };
+}
+
+/** The rows that do nothing now: Remove on the only row, greyed, and Add Dimension on a shape of as many as Solder has, which says so. */
+export function menuVariants(d, cat) {
+  if (!isRowsMenu(d)) return {};
+  const node = d.g.nodos.find((candidate) => candidate.id === d.menu.nodo);
+  const ofMenu = (rows) => rows.map((row) => `${d.menu.raiz}.${row}`);
+  return {
+    desactivados: new Set(canRemoveRow(cat, node) ? [] : ofMenu(REMOVE_ROWS)),
+    redirigidos: new Map(canAddRow(cat, node) ? [] : ofMenu(ADD_ROWS).map((row) => [row, "context.array-dimensions-limit"])),
+  };
+}

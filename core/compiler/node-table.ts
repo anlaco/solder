@@ -1,6 +1,8 @@
 // The table from each node kind of the catalog to the function that emits it (DT-089). The emitters of whole families
 // live in nodes/; the short ones are still written here inline.
 
+import { ARRAY_LIBRARY_NODES, searchArray } from "./nodes/array-library.ts";
+import { ARRAY_PIECES } from "./nodes/array-pieces.ts";
 import { CONSTANTES_MATEMATICAS } from "../model/math-constants.ts";
 import { bundle, bundleByName, clusterConstant, unbundle, unbundleByName } from "./nodes/clusters.ts";
 import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.ts";
@@ -365,7 +367,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   },
   "search-1d-array": (e) => {
     const t = e.tIn(1);
-    if (esCluster(t) || esArray(t)) throw new Error("Search 1D Array on clusters: not yet (M6).");
+    if (esCluster(t)) return searchArray(e);
     const el = arrayElement(t);
     const [h, n, o, i, r] = Array.from({ length: 5 }, () => e.temporal("i32"));
     const v = e.temporal(valueTypeOf(t));
@@ -383,27 +385,8 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
       g(r),
     ];
   },
-  // A new array from another: the module's array functions over the elements' bytes (no strings or clusters yet).
-  "replace-array-subset": (e) => callArrayFunction(e, "a_reemplazar", "Replace Array Subset", [() => e.entrada(1), () => asArray(e, 2)]),
-  "insert-into-array": (e) => callArrayFunction(e, "a_insertar", "Insert Into Array", [() => (e.cableada(1) ? e.entrada(1) : [ins("i32.const", 0)]), () => asArray(e, 2), () => [ins("i32.const", e.cableada(1) ? 1 : 0)]]),
-  "delete-from-array": (e) => {
-    const t = arrayTypeOf(e.tOut(0)).array;
-    refuseElementsByReference(t, "Delete From Array");
-    const [c1, c2] = [e.celda(), e.celda()];
-    return [
-      ins("i32.const", c1), ins("i32.const", c2), ...e.entrada(0), ins("i32.const", arrayElement(t).tam),
-      ...(e.cableada(2) ? e.entrada(2) : [ins("i32.const", 0)]), ...(e.cableada(1) ? e.entrada(1) : [ins("i32.const", 1)]),
-      ins("i32.const", e.cableada(2) ? 1 : 0), ins("call", runtimeFunctionIndex("a_borrar")), ins("i32.const", c1), ins("i32.const", c2),
-    ];
-  },
-  "sort-1d-array": (e) => callArrayFunction(e, "a_ordenar", "Sort 1D Array", [() => [ins("i32.const", loadKindOf(arrayTypeOf(e.tOut(0)).array))]]),
-  "rotate-1d-array": (e) => callArrayFunction(e, "a_rotar", "Rotate 1D Array", [() => (e.cableada(0) ? e.entrada(0) : [ins("i32.const", 1)])], 1),
-  "split-1d-array": (e) => {
-    const t = arrayTypeOf(e.tOut(0)).array;
-    refuseElementsByReference(t, "Split 1D Array");
-    const [c1, c2] = [e.celda(), e.celda()];
-    return [ins("i32.const", c1), ins("i32.const", c2), ...e.entrada(0), ins("i32.const", arrayElement(t).tam), ...e.entrada(1), ins("call", runtimeFunctionIndex("a_partir")), ins("i32.const", c1), ins("i32.const", c2)];
-  },
+  ...ARRAY_PIECES,
+  ...ARRAY_LIBRARY_NODES,
   "increment-array-element": (e) => addToArrayElement(e, 1),
   "decrement-array-element": (e) => addToArrayElement(e, -1),
   "add-array-elements": (e) => reduceArray(e, "add", 0),

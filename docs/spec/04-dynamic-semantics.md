@@ -405,6 +405,17 @@ only work with fixed-size elements (numbers and booleans); with strings or clust
 >   out of range in Increment/Decrement (here, nothing).
 > - **Tunnels:** in a While, neither the input nor the output one is born indexed (Last Value); in a For, both are.
 
+> **Rule 21h bis — The rest of the array functions (DT-154).** Measured in LabVIEW 2026 Q3 for Linux. Their elements are of any type; an array is compared element by element, a cluster field by field, a string by its bytes.
+>
+> - **Reshape Array:** the elements in their order, rows first; the default value after the last; a size of 0 or less makes every size 0.
+> - **Sort 2D Array:** stable; an index out of range gives the array as it was and TRUE. **Shuffle 2D Array** moves every element, not whole rows.
+> - **Interpolate 1D Array:** before the first (and with NaN) the first value, after the last the last, NaN of an empty array. **Threshold 1D Array:** from `start index`, negative as 0; a first value not under the threshold is
+>   the answer; none that reaches it gives the last index; a start past the end, NaN.
+> - **Interleave 1D Arrays** goes up to the shortest; **Decimate 1D Array** leaves out a last turn that is not whole.
+> - **Array To Cluster:** `cluster-size` elements, 9 unless chosen, 1 to 256; default values for those missing. **Cluster To Array:** elements all of one type, or its wire breaks: an I32 and a DBL do not go together.
+> - **Remove Duplicates From 1D Array** keeps the first of each, and **Search Unsorted 1D Array** finds a NaN: here NaN is NaN and −0 is 0.
+> - **Search Sorted 1D Array** halves by Less?; of several alike it gives the first, but the last of all when they end the array.
+
 **Measured in LabVIEW 2026 Q3:** the indexed tunnel is drawn with a bracket.
 A one-dimensional array is a 2 px wire in the color of the element's type.
 

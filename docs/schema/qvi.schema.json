@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 17
+      "maximum": 18
     },
 
     "kind": {
@@ -632,9 +632,11 @@
               "type": "array", "items": { "$ref": "#/$defs/dataType" }
             },
             "dims": {
-              "description": "For index-array and initialize-array: how many dimensions, one index or size input each (DT-044).",
+              "description": "For index-array, initialize-array and reshape-array: how many dimensions, one index or size input each (DT-044, DT-154).",
               "type": "integer", "minimum": 1
             },
+            "outputs": { "description": "For decimate-1d-array: how many arrays it deals the elements among (DT-154).", "type": "integer", "minimum": 1 },
+            "cluster-size": { "description": "For array-to-cluster: how many elements its cluster has (Cluster Size..., DT-154).", "type": "integer", "minimum": 1, "maximum": 256 },
             "visibles": {
               "description": "For arr-const: how many elements the box shows (presentation; 1 by default). A constant with two dimensions stores [rows, columns] (DT-044).",
               "oneOf": [

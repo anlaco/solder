@@ -198,6 +198,10 @@
       "desc": "flattening data to binary, XML or JSON strings and rebuilding it, with variants",
       "ref": "design/labview-plan.md, M3 and M6"
     },
+    "matrices": {
+      "desc": "matrices, a type of its own with its wire, its panel control and its functions",
+      "ref": "design/labview-plan.md, M3 and M6"
+    },
     "tipos-numericos": {
       "desc": "adding the types Solder does not have yet: 80-bit extended precision (EXT), complex numbers (CSG, CDB, CXT) and fixed point (FXP), with their conversion",
       "ref": "design/05-decisions.md, DT-038 §5: left them out; reopened on 2026-10-01 as pending, with no decision on how"
@@ -294,10 +298,6 @@
     "tipo-set-map": {
       "desc": "the Set and Map types and their controls",
       "ref": "design/labview-plan.md M6"
-    },
-    "arrays-2d": {
-      "desc": "what is missing of two-dimensional arrays (the arrays themselves are done, DT-044): Reshape Array, Transpose 2D Array, Sort and Shuffle 2D and the Matrix functions, which do not compile yet",
-      "ref": "design/05-decisions.md DT-044"
     },
     "arrays-mas-de-2d": {
       "desc": "arrays of three or more dimensions: the compiler handles two, and Add Dimension is greyed out when they are reached",
@@ -6669,10 +6669,10 @@
     {
       "id": "palette.functions.programming.array.reshape-array",
       "etiqueta": "Reshape Array",
-      "estado": "todo",
-      "labview": "Changes the dimensions of an array: from one of n dimensions to one of m.",
-      "necesita": "arrays-2d",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "reshape-array"
     },
     {
       "id": "palette.functions.programming.array.sort-1d-array",
@@ -6685,26 +6685,26 @@
     {
       "id": "palette.functions.programming.array.sort-2d-array",
       "etiqueta": "Sort 2D Array",
-      "estado": "todo",
-      "labview": "Sorts the rows or columns of a 2D array by a column or row (a malleable VI).",
-      "necesita": "arrays-2d",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "sort-2d-array"
     },
     {
       "id": "palette.functions.programming.array.shuffle-1d-array",
       "etiqueta": "Shuffle 1D Array",
-      "estado": "todo",
-      "labview": "Shuffles the elements of a 1D array at random (a malleable VI).",
-      "necesita": "bloques",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "shuffle-1d-array"
     },
     {
       "id": "palette.functions.programming.array.shuffle-2d-array",
       "etiqueta": "Shuffle 2D Array",
-      "estado": "todo",
-      "labview": "Shuffles the elements of a 2D array at random (a malleable VI).",
-      "necesita": "arrays-2d",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "shuffle-2d-array"
     },
     {
       "id": "palette.functions.programming.array.reverse-1d-array",
@@ -6757,42 +6757,42 @@
     {
       "id": "palette.functions.programming.array.interpolate-1d-array",
       "etiqueta": "Interpolate 1D Array",
-      "estado": "todo",
-      "labview": "Calculates a y value by linear interpolation from an array of numbers or points and a fractional index or an x value.",
-      "necesita": "bloques",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "interpolate-1d-array"
     },
     {
       "id": "palette.functions.programming.array.threshold-1d-array",
       "etiqueta": "Threshold 1D Array",
-      "estado": "todo",
-      "labview": "Searches an array of points for the fractional index where a y threshold is crossed.",
-      "necesita": "bloques",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "threshold-1d-array"
     },
     {
       "id": "palette.functions.programming.array.interleave-1d-arrays",
       "etiqueta": "Interleave 1D Arrays",
-      "estado": "todo",
-      "labview": "Interleaves the elements of several arrays into a single one; it stretches like Build Array.",
-      "necesita": "bloques",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "interleave-1d-arrays"
     },
     {
       "id": "palette.functions.programming.array.decimate-1d-array",
       "etiqueta": "Decimate 1D Array",
-      "estado": "todo",
-      "labview": "Distributes the elements of an array among several outputs, one at a time; it stretches.",
-      "necesita": "bloques",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "decimate-1d-array"
     },
     {
       "id": "palette.functions.programming.array.transpose-2d-array",
       "etiqueta": "Transpose 2D Array",
-      "estado": "todo",
-      "labview": "Transposes a 2D array.",
-      "necesita": "arrays-2d",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "transpose-2d-array"
     },
     {
       "id": "palette.functions.programming.array.array-constant",
@@ -6805,25 +6805,25 @@
     {
       "id": "palette.functions.programming.array.array-to-cluster",
       "etiqueta": "Array To Cluster",
-      "estado": "todo",
-      "labview": "Converts a 1D array into a cluster of its elements; a double click opens the cluster size dialog.",
-      "necesita": "bloques",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "array-to-cluster"
     },
     {
       "id": "palette.functions.programming.array.cluster-to-array",
       "etiqueta": "Cluster To Array",
-      "estado": "todo",
-      "labview": "Converts a cluster of elements of the same type into a 1D array.",
-      "necesita": "bloques",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "cluster-to-array"
     },
     {
       "id": "palette.functions.programming.array.array-to-matrix",
       "etiqueta": "Array To Matrix.vi",
       "estado": "todo",
       "labview": "Converts an array into a matrix of elements of the same type (a malleable VI).",
-      "necesita": "arrays-2d",
+      "necesita": "matrices",
       "captura": "array/subpaleta-array-5-columnas.png"
     },
     {
@@ -6831,40 +6831,149 @@
       "etiqueta": "Matrix To Array.vi",
       "estado": "todo",
       "labview": "Converts a matrix into an array of elements of the same type (a malleable VI).",
-      "necesita": "arrays-2d",
+      "necesita": "matrices",
       "captura": "array/subpaleta-array-5-columnas.png"
     },
     {
       "id": "palette.functions.programming.array.remove-duplicates-from-1d-array",
       "etiqueta": "Remove Duplicates From 1D Array",
-      "estado": "todo",
-      "labview": "Removes repeated elements from a 1D array, keeping the order (a malleable VI).",
-      "necesita": "bloques",
-      "captura": "array/subpaleta-array-5-columnas.png"
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array/subpaleta-array-5-columnas.png",
+      "bloque": "remove-duplicates-from-1d-array"
     },
     {
       "id": "palette.functions.programming.array.unsorted",
       "etiqueta": "Unsorted",
-      "estado": "todo",
-      "labview": "Folder of functions to manipulate arrays without sorting them.",
-      "necesita": "bloques",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the folders Unsorted and Sorted Array, and Matrix greyed, are LabVIEW's",
       "captura": "array/subpaleta-array-5-columnas.png"
+    },
+    {
+      "id": "palette.functions.programming.array.unsorted.search-unsorted-1d-array",
+      "etiqueta": "Search Unsorted 1D Array",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array-rest/nodes-3x.png",
+      "bloque": "search-unsorted-1d-array"
+    },
+    {
+      "id": "palette.functions.programming.array.unsorted.sort-1d-array",
+      "etiqueta": "Sort 1D Array",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array-rest/nodes-3x.png",
+      "bloque": "sort-1d-array"
     },
     {
       "id": "palette.functions.programming.array.sorted-array",
       "etiqueta": "Sorted Array",
-      "estado": "todo",
-      "labview": "Folder of functions to manipulate sorted arrays without losing the order.",
-      "necesita": "bloques",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the folders Unsorted and Sorted Array, and Matrix greyed, are LabVIEW's",
       "captura": "array/subpaleta-array-5-columnas.png"
+    },
+    {
+      "id": "palette.functions.programming.array.sorted-array.search-sorted-1d-array",
+      "etiqueta": "Search Sorted 1D Array",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array-rest/nodes-3x.png",
+      "bloque": "search-sorted-1d-array"
+    },
+    {
+      "id": "palette.functions.programming.array.sorted-array.insert-into-sorted-array",
+      "etiqueta": "Insert Into Sorted Array",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "array-rest/nodes-3x.png",
+      "bloque": "insert-into-sorted-array"
     },
     {
       "id": "palette.functions.programming.array.matrix",
       "etiqueta": "Matrix",
-      "estado": "todo",
-      "labview": "Folder of matrix functions, on 2D numeric arrays.",
-      "necesita": "arrays-2d",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the folders Unsorted and Sorted Array, and Matrix greyed, are LabVIEW's",
       "captura": "array/subpaleta-array-5-columnas.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.matrix-size",
+      "etiqueta": "Matrix Size",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.build-matrix",
+      "etiqueta": "Build Matrix",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.resize-matrix",
+      "etiqueta": "Resize Matrix",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.transpose-matrix",
+      "etiqueta": "Transpose Matrix",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.get-matrix-diagonal",
+      "etiqueta": "Get Matrix Diagonal",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.get-matrix-elements",
+      "etiqueta": "Get Matrix Elements",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.get-submatrix",
+      "etiqueta": "Get Submatrix",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.set-matrix-diagonal",
+      "etiqueta": "Set Matrix Diagonal",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.set-matrix-elements",
+      "etiqueta": "Set Matrix Elements",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "palette.functions.programming.array.matrix.set-submatrix",
+      "etiqueta": "Set Submatrix",
+      "estado": "todo",
+      "labview": "Works on a matrix, a type of its own.",
+      "necesita": "matrices",
+      "captura": "array-rest/nodes-3x.png"
     },
     {
       "id": "palette.functions.programming.cluster-class-and-variant",
@@ -25099,6 +25208,669 @@
       "necesita": "propiedades",
       "captura": "formula-node/menu-input-terminal.png",
       "separado": true
+    },
+    {
+      "id": "context.reshape-array-size",
+      "etiqueta": "Reshape Array size",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/diagram-editing.test.mjs::el_menú_de_una_función_enseña_sus_terminales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the node's label.",
+      "necesita": "etiquetas",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the function's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Looks for examples that use the function.",
+      "necesita": "ejemplos",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.reshape-array-size.disable-breakpoint",
+      "etiqueta": "Disable Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.add-dimension",
+      "etiqueta": "Add Dimension",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.reshape-array-size.remove-dimension",
+      "etiqueta": "Remove Dimension",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.numeric-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette the function comes from.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::the_Create_submenu_of_the_nodes_has_LabVIEW's_rows_in_its_order",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Constant_from_the_node_menu_wires_a_constant_and_leaves_its_value_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Makes a Channel Writer wired to the terminal under the cursor.",
+      "necesita": "canales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.reshape-array-size.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.reshape-array-size.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the function with another, keeping the wires that fit.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.reshape-array-size.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wire that went in to the one that came out.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.reshape-array-size.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.interleave-1d-arrays-input",
+      "etiqueta": "Interleave 1D Arrays input",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/diagram-editing.test.mjs::el_menú_de_una_función_enseña_sus_terminales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the node's label.",
+      "necesita": "etiquetas",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the function's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Looks for examples that use the function.",
+      "necesita": "ejemplos",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.disable-breakpoint",
+      "etiqueta": "Disable Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.add-input",
+      "etiqueta": "Add Input",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.remove-input",
+      "etiqueta": "Remove Input",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.numeric-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette the function comes from.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::the_Create_submenu_of_the_nodes_has_LabVIEW's_rows_in_its_order",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Constant_from_the_node_menu_wires_a_constant_and_leaves_its_value_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Makes a Channel Writer wired to the terminal under the cursor.",
+      "necesita": "canales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the function with another, keeping the wires that fit.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wire that went in to the one that came out.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.interleave-1d-arrays-input.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.decimate-1d-array-output",
+      "etiqueta": "Decimate 1D Array output",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/diagram-editing.test.mjs::el_menú_de_una_función_enseña_sus_terminales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the node's label.",
+      "necesita": "etiquetas",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the function's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Looks for examples that use the function.",
+      "necesita": "ejemplos",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.decimate-1d-array-output.disable-breakpoint",
+      "etiqueta": "Disable Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.add-output",
+      "etiqueta": "Add Output",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.decimate-1d-array-output.remove-output",
+      "etiqueta": "Remove Output",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.numeric-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette the function comes from.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::the_Create_submenu_of_the_nodes_has_LabVIEW's_rows_in_its_order",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Constant_from_the_node_menu_wires_a_constant_and_leaves_its_value_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Makes a Channel Writer wired to the terminal under the cursor.",
+      "necesita": "canales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.decimate-1d-array-output.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.decimate-1d-array-output.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the function with another, keeping the wires that fit.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.decimate-1d-array-output.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wire that went in to the one that came out.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.decimate-1d-array-output.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.array-to-cluster",
+      "etiqueta": "Array To Cluster",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::the menus of the nodes that grow add and remove rows, and grey what they cannot do",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/diagram-editing.test.mjs::el_menú_de_una_función_enseña_sus_terminales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the node's label.",
+      "necesita": "etiquetas",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the function's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Looks for examples that use the function.",
+      "necesita": "ejemplos",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.array-to-cluster.disable-breakpoint",
+      "etiqueta": "Disable Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.array-palette",
+      "etiqueta": "Array Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette the function comes from.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.array-to-cluster.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::the_Create_submenu_of_the_nodes_has_LabVIEW's_rows_in_its_order",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Constant_from_the_node_menu_wires_a_constant_and_leaves_its_value_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Makes a Channel Writer wired to the terminal under the cursor.",
+      "necesita": "canales",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.array-to-cluster.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "array-rest/nodes-3x.png"
+    },
+    {
+      "id": "context.array-to-cluster.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the function with another, keeping the wires that fit.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.array-to-cluster.cluster-size",
+      "etiqueta": "Cluster Size...",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::Cluster Size... says how many elements the cluster has, from 1 to 256",
+      "captura": "array-rest/cluster-size-dialog.png"
+    },
+    {
+      "id": "context.array-to-cluster.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wire that went in to the one that came out.",
+      "necesita": "menus-contextuales",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "context.array-to-cluster.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "array-rest/nodes-3x.png",
+      "separado": true
+    },
+    {
+      "id": "dialog.cluster-size",
+      "etiqueta": "Cluster Size",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::Cluster Size... says how many elements the cluster has, from 1 to 256",
+      "captura": "array-rest/cluster-size-dialog.png"
+    },
+    {
+      "id": "dialog.cluster-size.ok",
+      "etiqueta": "OK",
+      "estado": "built",
+      "prueba": "test/editor/array-nodes.test.mjs::Cluster Size... says how many elements the cluster has, from 1 to 256",
+      "captura": "array-rest/cluster-size-dialog.png"
+    },
+    {
+      "id": "dialog.cluster-size.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the help of this dialog.",
+      "necesita": "ayuda-contextual",
+      "captura": "array-rest/cluster-size-dialog.png"
     },
     {
       "id": "context.event-structure",

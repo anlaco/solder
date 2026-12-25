@@ -140,6 +140,10 @@ const REJILLAS = {
   // Array, de labview-captures/array/subpaleta-array-5-columnas.png: 5 columnas y 34 elementos; en la
   // última fila, Remove Duplicates y, dejando una celda libre, las tres carpetas.
   "palette.functions.programming.array": { columnas: 5, celdas: { unsorted: [6, 2] } },
+  // Its folders, in two columns as LabVIEW for Linux draws them (reports/2026-12-25-array-rest.md §C).
+  "palette.functions.programming.array.unsorted": { columnas: 2, celdas: {} },
+  "palette.functions.programming.array.sorted-array": { columnas: 2, celdas: {} },
+  "palette.functions.programming.array.matrix": { columnas: 5, celdas: {} },
   // Dialog & User Interface, de labview-captures/errores/59-paleta-dialog-ui.png: 4 columnas y 23 elementos.
   "palette.functions.programming.dialog-and-user-interface": { columnas: 4, celdas: {} },
   // Cluster, Class, & Variant, from labview-captures/cluster/pal_s.png: 5 columns; rows 1 and 3 end with a free cell,

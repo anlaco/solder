@@ -49,6 +49,11 @@ pub extern "C" fn variant_copy(from: u32, to: u32) {
     unsafe { keep(to, variant_in(from).clone()) };
 }
 
+/// The cell keeps no variant any more: an empty one.
+pub fn variant_clear(cell: u32) {
+    unsafe { keep(cell, Variant::default()) };
+}
+
 /// Appends the variant's bytes, after their count, to the flat form in the string of `flat`, which has `written` bytes so far;
 /// how many it has then.
 #[unsafe(no_mangle)]

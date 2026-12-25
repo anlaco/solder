@@ -83,6 +83,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [151](#dt-151) | Mathematics ▸ Elementary: 38 functions in the runtime library, the nearest double where LabVIEW misses it | Built 2026-12-24 |
 | [152](#dt-152) | The Formula Node: its language read and checked in the model, compiled to WebAssembly in the clump; LabVIEW's rules measured with 670 formulas | Built 2026-12-24 |
 | [153](#dt-153) | The special functions: SciPy's xsf and two functions of Solder's own in the runtime library; LabVIEW's domain, exact values | Built 2026-12-24 |
+| [154](#dt-154) | The rest of the Array palette, over elements of any type: the runtime library copies and compares them by the bytes of their type | Built 2026-12-25 |
 
 ## The 34 Red decisions
 
@@ -9468,3 +9469,36 @@ tunnel's; a wire in course ends anywhere on the box); terminals that do not fit 
 *2026-12-25 (0.22.1): on Automatic a polymorphic node shows the inputs that only another of its instances has, and a wire into one picks that instance; deleting it goes back
 (`offeredInputs` in `core/model/graph.ts`). Measured by hand in LabVIEW (`labview-captures/reports/2026-12-25-polymorphic-wiring.md`), which corrects the first report: it does go back. With an instance
 picked by hand there is no such terminal, where LabVIEW lets a wire end and breaks it.*
+
+## DT-154
+
+**The rest of Programming ▸ Array, and every array function over elements of any type**
+
+- **Status:** Built on 2026-12-25, the step 0.23.0 of the plan: 15 new nodes, and Replace Array Subset, Insert Into, Delete From, Sort, Rotate, Split and Search 1D Array with strings and clusters, which did not
+  compile. Measured first (`labview-captures/reports/2026-12-25-array-rest.md`), several rules by random cases.
+
+1. **An element is described by the bytes of its type**, those a variant has ([DT-147](#dt-147)), written once in the module's static zone. From them the runtime library
+   (`native/solder-library/src/array/element.rs`) knows how to copy, clear and compare one, whatever is inside. *Rejected:* emitting each function for each type in WebAssembly, as the first ones were:
+   15 functions by every kind of element, each with its own chance of a wrong copy.
+2. **A function says which element goes where** (`order.rs`), and one routine moves them. A value is copied, never its address. Numbers and Booleans that are only moved keep the module's own functions, which
+   move whole blocks.
+3. **Two orders.** A sort needs one that orders everything: NaN after every number and equal to another. Search Sorted and Insert Into Sorted Array use Less?, as LabVIEW's halving does, so they give its results on
+   an array that is not sorted or has NaN.
+4. **Types** (`blocks.json`): an array taken whole, with its dimensions (`wholeArray`), its element (`elementOf`), a cluster of as many as the node says (`repeated`) and one whose elements are all alike
+   (`uniformCluster`, `elementsOf`).
+5. **Nodes that grow by rows** are one mechanism (`core/model/growing-rows.ts`, `growing` in the catalog), on either side of the node; Build Array and Compound Arithmetic keep theirs.
+6. **The format goes to version 18**, for `outputs` and `cluster-size` in a node's configuration.
+
+**Where Solder does not follow LabVIEW:** Sort 2D Array with NaN among the keys puts them last, as Sort 1D Array does, where LabVIEW leaves an order that depends on the places; Reshape Array to more than fits ends the
+Run saying that there is no memory, where LabVIEW took all the computer's (it was killed by the system while measuring).
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each new function gives what LabVIEW gives, by the table measured | `test/core/array-library.test.mjs` | Verified |
+| The functions that move elements do it alike with numbers, strings and clusters | the same, against a model in JavaScript | Verified |
+| An element is a copy, and going round takes no more memory | the same | Verified |
+| Every order of a shuffle is as likely | the same: 1200 shuffles of 3, within five standard deviations | Verified |
+| Sizes, terminals, stretching, menus, Cluster Size... | `test/editor/array-nodes.test.mjs` | Verified |
+
+**Not done:** three dimensions or more ([DT-044](#dt-044)), so Reshape Array stops at two; Array To Matrix, Matrix To Array and the Matrix folder, which need the type; the inputs `less function` and
+`equals function` of the malleable VIs, which take a class. **Not measured:** stretching by the mouse.

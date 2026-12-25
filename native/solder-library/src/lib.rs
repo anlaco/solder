@@ -22,6 +22,9 @@ pub mod library_layout;
 mod elementary_exports;
 pub mod special;
 pub mod special_exports;
+pub mod array;
+#[cfg(target_arch = "wasm32")]
+pub mod array_exports;
 pub mod math_exports;
 pub mod memory;
 pub mod paths;
