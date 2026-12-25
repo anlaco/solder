@@ -3,7 +3,7 @@
 //
 // Each emitter takes the node's emitting context (`node`, compile-ovi's `e`) and returns its instructions.
 
-import { PATH, VARIANT, esCluster } from "../../model/types.ts";
+import { PATH, VARIANT } from "../../model/types.ts";
 import { constantOf } from "../constants.ts";
 import { callByName, callRuntimeLibrary } from "../runtime-functions.ts";
 import { i32Const, ins, opcode } from "../instructions.ts";
@@ -36,7 +36,6 @@ export function compareInstruction(type: DataType, operation: string): Instructi
 
 /** A comparison of two inputs. */
 export function compare(node: NodeEmission, operation: string): Instruction[] {
-  if (esCluster(node.tIn(0)) || esCluster(node.tIn(1))) throw new Error("Comparing clusters cannot be compiled yet (M6).");
   // Two paths are equal with the host's rules (DT-067); how LabVIEW orders paths is not measured.
   if (node.logicalTIn(0) === PATH) {
     if (operation !== "eq" && operation !== "ne") throw new Error("Comparing paths by order is not measured in LabVIEW yet.");
@@ -78,9 +77,31 @@ function maxOrMin(type: DataType, operation: string, first: number, second: numb
   ];
 }
 
+/** Leaves whether the string whose handle is in the local `first` is less, by its bytes, than that of `second`. */
+const isLessText = (first: number, second: number): Instruction[] => [ins("local.get", first), ins("local.get", second), callRuntimeLibrary("cmp"), i32Const(0), ins("i32.lt_s")];
+
+/** The smaller or the larger string of two locals: the first of them when they are the same. */
+const extremeText = (operation: "min" | "max", first: number, second: number): Instruction[] =>
+  [ins("local.get", second), ins("local.get", first), ...(operation === "min" ? isLessText(second, first) : isLessText(first, second)), ins("select")];
+
+/** In Range and Coerce of strings: as with numbers, but with crossed limits, which are not put in order (measured: "b" from "c" to "a" gives "a"). */
+function textInRange(node: NodeEmission, [includeUpper, includeLower]: boolean[]): Instruction[] {
+  const [upper, value, lower, raised] = Array.from({ length: 4 }, () => node.temporal("i32"));
+  const isPast = (one: number, other: number, includes: boolean): Instruction[] => (includes ? isLessText(one, other) : [...isLessText(other, one), ins("i32.eqz")]);
+  return [
+    ...node.entrada(0), ins("local.set", upper), ...node.entrada(1), ins("local.set", value), ...node.entrada(2), ins("local.set", lower),
+    ...extremeText("max", value, lower), ins("local.set", raised), ...extremeText("min", raised, upper),
+    ...isPast(value, lower, includeLower), ins("i32.eqz"), ...isPast(upper, value, includeUpper), ins("i32.eqz"), ins("i32.and"),
+  ];
+}
+
 /** Max & Min: gives max(x, y) and min(x, y). */
 export function maxAndMin(node: NodeEmission): Instruction[] {
   const type = node.tOut(0);
+  if (type === "string") {
+    const [first, second] = [node.temporal("i32"), node.temporal("i32")];
+    return [...node.entrada(0), ins("local.set", first), ...node.entrada(1), ins("local.set", second), ...extremeText("max", first, second), ...extremeText("min", first, second)];
+  }
   const wasmType = valueTypeOf(type);
   const [first, second, scratch] = [node.temporal(wasmType), node.temporal(wasmType), node.temporal(wasmType)];
   return [
@@ -100,6 +121,7 @@ export function inRangeAndCoerce(node: NodeEmission): Instruction[] {
   const [upper, value, lower, low, high, raised] = Array.from({ length: 6 }, () => node.temporal(wasmType));
   const config = node.nodo.config ?? {};
   const [includeUpper, includeLower] = [config["include-upper-limit"] ?? false, config["include-lower-limit"] ?? true];
+  if (type === "string") return textInRange(node, [Boolean(includeUpper), Boolean(includeLower)]);
   return [
     ...node.entrada(0), ins("local.set", upper), ...node.entrada(1), ins("local.set", value), ...node.entrada(2), ins("local.set", lower),
     // coerced(x) = min(max(x, min(L, U)), max(L, U))

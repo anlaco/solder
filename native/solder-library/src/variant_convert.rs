@@ -13,7 +13,7 @@ use crate::variant_value::Variant;
 #[derive(PartialEq, Debug)]
 pub struct Mismatch;
 
-type Converted<T> = Result<T, Mismatch>;
+pub type Converted<T> = Result<T, Mismatch>;
 
 fn some<T>(value: Option<T>) -> Converted<T> {
     value.ok_or(Mismatch)
@@ -21,14 +21,14 @@ fn some<T>(value: Option<T>) -> Converted<T> {
 
 /// How a scalar lies: packed in an array, or at the width of its WebAssembly type.
 #[derive(Clone, Copy, PartialEq)]
-enum Lay {
+pub enum Lay {
     Packed,
     Wide,
 }
 
 /// A number apart from its type: an integer whole, or a float.
 #[derive(Clone, Copy)]
-enum Value {
+pub enum Value {
     Integer(i128),
     Float(f64),
 }
@@ -163,7 +163,7 @@ fn copy(layout: &Type, value: &mut Reader, lay: Lay, into: &mut Vec<u8>) -> Conv
 }
 
 /// Appends the flat form of the default of `wanted`: zeros, empty texts and arrays, a cluster of defaults.
-fn push_default(wanted: &Type, lay: Lay, into: &mut Vec<u8>) {
+pub fn push_default(wanted: &Type, lay: Lay, into: &mut Vec<u8>) {
     match wanted {
         Type::Number(_) | Type::Enum(_) => write_number(Value::Integer(0), number_of(wanted), lay, into),
         Type::Boolean => into.resize(into.len() + boolean_bytes(lay), 0),
@@ -182,11 +182,11 @@ pub fn default_of(wanted: &Type) -> Vec<u8> {
 }
 
 /// An enum is held as a U16.
-fn number_of(numeric: &Type) -> Number {
+pub fn number_of(numeric: &Type) -> Number {
     if let Type::Number(number) = numeric { *number } else { Number::U16 }
 }
 
-fn boolean_bytes(lay: Lay) -> usize {
+pub fn boolean_bytes(lay: Lay) -> usize {
     if lay == Lay::Packed { 1 } else { 4 }
 }
 
@@ -194,7 +194,7 @@ fn number_bytes(number: Number, lay: Lay) -> usize {
     if lay == Lay::Packed { number.packed_bytes() } else { number.wide_bytes() }
 }
 
-fn read_number(number: Number, value: &mut Reader, lay: Lay) -> Converted<Value> {
+pub fn read_number(number: Number, value: &mut Reader, lay: Lay) -> Converted<Value> {
     let bytes = some(value.take(number_bytes(number, lay)))?;
     let mut word = [0; 8];
     word[..bytes.len()].copy_from_slice(bytes);
@@ -206,7 +206,7 @@ fn read_number(number: Number, value: &mut Reader, lay: Lay) -> Converted<Value>
     })
 }
 
-fn write_number(value: Value, number: Number, lay: Lay, into: &mut Vec<u8>) {
+pub fn write_number(value: Value, number: Number, lay: Lay, into: &mut Vec<u8>) {
     let bits = match (number, value) {
         (Number::Dbl, Value::Float(float)) => float.to_bits(),
         (Number::Dbl, Value::Integer(integer)) => (integer as f64).to_bits(),
@@ -219,7 +219,7 @@ fn write_number(value: Value, number: Number, lay: Lay, into: &mut Vec<u8>) {
 }
 
 /// The least and the greatest an integer type holds.
-fn range(number: Number) -> (i128, i128) {
+pub fn range(number: Number) -> (i128, i128) {
     let bits = 8 * number.packed_bytes() as u32;
     let is_signed = matches!(number, Number::I8 | Number::I16 | Number::I32 | Number::I64);
     if is_signed { (-(1 << (bits - 1)), (1 << (bits - 1)) - 1) } else { (0, (1 << bits) - 1) }

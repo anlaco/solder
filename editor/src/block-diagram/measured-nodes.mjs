@@ -1,8 +1,9 @@
-// The nodes of Programming ▸ Array that came with DT-154, on the diagram: their size, where their terminals are and how those of variable rows grow. Measured
-// in LabVIEW 2026 Q3 for Linux (labview-captures/reports/2026-12-25-array-rest.md §A).
+// The nodes whose size and terminals were measured one by one, on the diagram: those of Programming ▸ Array that came with DT-154 (labview-captures/reports/2026-12-25-array-rest.md
+// §A) and those of String and Comparison (string-node-places.mjs), and how those of variable rows grow. LabVIEW 2026 Q3 for Linux.
 
 import { canAddRow, canRemoveRow, growingRows, rowCount, rowOfPort, withRowAdded, withRowCount, withRowRemoved } from "../../../core/model/growing-rows.ts";
 import * as CS from "./cluster-size-dialog.mjs";
+import { STRING_NODES } from "./string-node-places.mjs";
 
 const WIDTH = 32;
 const HALF = WIDTH / 2;
@@ -38,12 +39,15 @@ const GROWING = {
   "reshape-array": { over: 19, columns: (count) => ({ in: column(HALF, 18, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
   "interleave-1d-arrays": { over: 1, columns: (count) => ({ in: column(HALF, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
   "decimate-1d-array": { over: 1, columns: (count) => ({ in: whole(), out: column(HALF, ...Array(count).fill(ROW_HEIGHT)) }) },
+  "match-regular-expression": { over: STRING_NODES["match-regular-expression"].size[1] },
 };
+/** The terminal of a submatch: its left side and its width; the first is under error out. */
+const SUBMATCH = { x: 23, width: 9, top: 40 };
 
-export const isArrayNode = (node) => node.tipo in FIXED || node.tipo in GROWING;
+export const hasMeasuredTerminals = (node) => node.tipo in FIXED || node.tipo in GROWING || node.tipo in STRING_NODES;
 export const isGrowing = (node) => node?.tipo in GROWING;
 
-export function arrayNodeSize(node, cat) {
+export function growingNodeSize(node, cat) {
   if (!isGrowing(node)) return { ancho: FIXED[node.tipo].size[0], alto: FIXED[node.tipo].size[1] };
   return { ancho: WIDTH, alto: GROWING[node.tipo].over + ROW_HEIGHT * rowCount(cat, node) };
 }
@@ -59,25 +63,48 @@ function spans(side, height) {
   });
 }
 
+/** Where LabVIEW has the terminals of one side, [x, y, width, height] from the node's corner. */
+export function terminalPlaces(node, dir, box, cat) {
+  if (node.tipo in STRING_NODES) {
+    const fixed = STRING_NODES[node.tipo][dir];
+    const isSubmatches = dir === "out" && isGrowing(node);
+    return isSubmatches ? [...fixed, ...Array.from({ length: rowCount(cat, node) }, (_, row) => [SUBMATCH.x, SUBMATCH.top + row * ROW_HEIGHT, SUBMATCH.width, ROW_HEIGHT])] : fixed;
+  }
+  const columns = isGrowing(node) ? GROWING[node.tipo].columns(rowCount(cat, node)) : FIXED[node.tipo];
+  const { width } = columns[dir];
+  return spans(columns[dir], box.alto).map(([top, height]) => [dir === "in" ? 0 : box.ancho - width, top, width, height]);
+}
+
+/** Where the wire of a terminal ends: at the side of the node it touches, the top or the bottom one only when it touches no other. */
+function wireEnd(dir, [x, y, width, height], box) {
+  const touchesSide = dir === "in" ? x === 0 : x + width >= box.ancho;
+  if (touchesSide) return { x: dir === "in" ? 0 : box.ancho, y: y + height / 2 };
+  return y > 0 ? { x: x + width / 2, y: box.alto, side: "bottom" } : { x: x + width / 2, y: 0, side: "top" };
+}
+
 /** How much of the node's width the terminals of a side take, as in every other node (diagram-view.mjs `terminalZoneWidth`): what is left in the middle is what is grabbed to move it. */
 const PRESSED_WIDTH = 0.36;
+const PRESSED_HEIGHT = 8;
+
+/** The part of a terminal that starts a wire: the one next to the edge its wire ends at. */
+function pressZone([x, y, width, height], side, box) {
+  if (side) return { x: box.x + x, y: side === "top" ? box.y : box.y + box.alto - PRESSED_HEIGHT, ancho: width, alto: PRESSED_HEIGHT };
+  const ancho = Math.min(width, box.ancho * PRESSED_WIDTH);
+  return { x: x === 0 ? box.x : box.x + box.ancho - ancho, y: box.y + y, ancho, alto: height };
+}
 
 /** The terminals as the editor wants them (see `terminales` in diagram-view.mjs). */
-export function arrayNodeTerminals(node, box, cat) {
-  const columns = isGrowing(node) ? GROWING[node.tipo].columns(rowCount(cat, node)) : FIXED[node.tipo];
+export function measuredTerminals(node, box, cat) {
   const ports = cat.puertos(node);
-  return ["in", "out"].flatMap((dir) => {
-    const { width } = columns[dir];
-    const edge = dir === "in" ? box.x : box.x + box.ancho;
-    return spans(columns[dir], box.alto).map(([top, height], index) => {
-      const port = ports[dir][index];
-      const zone = { x: dir === "in" ? box.x : edge - width, y: box.y + top, ancho: width, alto: height };
-      const middle = zone.y + height / 2;
-      const reach = Math.min(width, box.ancho * PRESSED_WIDTH);
-      const pressed = { ...zone, x: dir === "in" ? box.x : edge - reach, ancho: reach };
-      return { puerto: port.name, etiqueta: port.label, dir, x: edge, y: middle, zona: pressed, zonas: [pressed], centro: { x: zone.x + width / 2, y: middle } };
-    });
-  });
+  return ["in", "out"].flatMap((dir) =>
+    terminalPlaces(node, dir, box, cat).map((zone, index) => {
+      const { name, label } = ports[dir][index];
+      const [x, y, ancho, alto] = zone;
+      const { side, ...end } = wireEnd(dir, zone, box);
+      const pressed = pressZone(zone, side, box);
+      return { puerto: name, etiqueta: label, dir, ...(side ? { lado: side } : {}), x: box.x + end.x, y: box.y + end.y, zona: pressed, zonas: [pressed], centro: { x: box.x + x + ancho / 2, y: box.y + y + alto / 2 } };
+    }),
+  );
 }
 
 // ——— Growing ———
@@ -110,7 +137,7 @@ const CLUSTER_SIZE_ROW = `${ARRAY_TO_CLUSTER_MENU}.cluster-size`;
 /** The menu of the node right-clicked on `port`, or none when it is that of any function. */
 export function menuRoot(node, port, cat) {
   if (node.tipo === "array-to-cluster") return ARRAY_TO_CLUSTER_MENU;
-  return isGrowing(node) && rowOfPort(growingRows(cat, node), port) !== undefined ? ROWS_MENU[node.tipo] : null;
+  return node.tipo in ROWS_MENU && rowOfPort(growingRows(cat, node), port) !== undefined ? ROWS_MENU[node.tipo] : null;
 }
 
 const endsIn = (id, names) => names.some((name) => id.endsWith(`.${name}`));

@@ -69,6 +69,8 @@ export interface NodeEmission {
   arrayConstante(type: ArrayType, values: Value): number;
   /** This OVI's index in the module's call chain (spec/04 Rule 21k). */
   chainIndex: number;
+  /** A word that is 0 at the start of every Run, even of an OVI kept in memory: what a node remembers from one call to the next in a Run is known by it. */
+  firstCallFlag(): number;
   /** Links a Property Node to the panel object named `linkName` and gives the address of its state (DT-143). */
   linkPanelObject(linkName: string, access: PanelValueAccess): number;
   /** What a Property Node needs to read and write a panel object's Value inside the module (DT-126 §6). */

@@ -4,7 +4,7 @@
 
 import { panelObjectType } from "../model/graph.ts";
 import { PANEL_CONTROLS, RESOURCE_NAME_PANEL_OBJECTS } from "./node-kinds.ts";
-import { panelDataOf, taskPanelData, variantPanelData } from "./panel-data.ts";
+import { panelDataOf, taskPanelData, takenApartData } from "./panel-data.ts";
 import { mechanicalAction } from "./panel-io.ts";
 import { PATH, esCluster, inMemory } from "../model/types.ts";
 import { clusterLayout } from "./wasm-types.ts";
@@ -42,8 +42,8 @@ export interface PanelObjectEntry extends PanelData {
   slot?: number;
   resourceName?: true;
   path?: true;
-  /** Its type in the diagram, when it holds a variant (DT-147 §4). */
-  variantsOf?: DataType;
+  /** Its type in the diagram, when it holds a variant (DT-147 §4) or a path in a cluster. */
+  takenApartAs?: DataType;
   task?: true;
   readByLocal?: true;
   /** Its Value Change is handled by an Event Structure (DT-146): the table of who does. */
@@ -98,7 +98,7 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     let entry = indicadores.find((indicator) => indicator.nodo === id);
     if (!entry) {
       const n = nodeOf(id);
-      entry = { nodo: id, name: n.name, tipo: type, record, ...(historyLength && { historyLength, slot }), ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...variantPanelData(logicalType), ...taskPanelData(logicalType) };
+      entry = { nodo: id, name: n.name, tipo: type, record, ...(historyLength && { historyLength, slot }), ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...takenApartData(logicalType), ...taskPanelData(logicalType) };
       indicadores.push(entry);
     }
     if (readByLocal) entry.readByLocal = true;
@@ -113,7 +113,7 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     let entry = controles.find((control) => control.nodo === id);
     if (!entry) {
       const n = nodeOf(id);
-      entry = { nodo: id, name: n.name, tipo: type, mecanica: mechanicalAction(cat, n), record, ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...variantPanelData(logicalType), ...taskPanelData(logicalType) };
+      entry = { nodo: id, name: n.name, tipo: type, mecanica: mechanicalAction(cat, n), record, ...panelDataOf(type, logicalType), ...(RESOURCE_NAME_PANEL_OBJECTS.has(n.tipo) && { resourceName: true }), ...(logicalType === PATH && { path: true }), ...takenApartData(logicalType), ...taskPanelData(logicalType) };
       const handled = ovi.valueChangeOf(id);
       if (handled) entry.handlers = handled.handlers;
       controles.push(entry);

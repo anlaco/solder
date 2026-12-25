@@ -23,6 +23,8 @@ export interface NumPattern {
   defecto?: DataType;
   /** Not A Number/Path/Refnum? takes a path, a file refnum or a refnum too (DT-067, DT-072). */
   orPath?: boolean;
+  /** Max & Min and In Range and Coerce take strings too (DT-155). */
+  orString?: boolean;
 }
 /** Half the bits of a variable's number, unsigned (Split Number). */
 export interface HalfPattern {
@@ -89,6 +91,8 @@ export interface VariablePattern {
   defecto?: DataType;
   /** Numbers of several types go to their common one, as in Build Array; without it the first wired decides. */
   joined?: true;
+  /** What the flattening functions take (DT-157): values that have bytes, or a cluster or an array of what JSON has. */
+  only?: "flat" | "json";
 }
 /** A queue refnum of the element its variable holds (DT-130). */
 export interface QueueOfPattern {
@@ -309,6 +313,8 @@ export interface Block {
   /** Where the node's type comes from: its configuration, or the panel object it links. */
   "type-from"?: "config" | "link";
   "modos-bit-a-bit"?: string[];
+  /** A function of one element that also takes whole arrays, element by element (DT-155). */
+  elementwise?: true;
   [key: string]: unknown;
 }
 

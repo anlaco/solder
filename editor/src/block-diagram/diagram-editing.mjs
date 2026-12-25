@@ -76,7 +76,7 @@ import { isDisableStructure } from "../../../core/model/disable-structure.ts";
 import * as DM from "./disable-structure-menus.mjs";
 import { FORMULA_NODE, formulaPort } from "../../../core/model/formula/formula-node.ts";
 import * as FE from "./formula-node-editing.mjs";
-import * as AN from "./array-nodes.mjs";
+import * as MN from "./measured-nodes.mjs";
 import * as FV from "./formula-node-view.mjs";
 import * as SR from "./stacked-registers.mjs";
 import * as TM from "./tunnel-modes.mjs";
@@ -1256,7 +1256,7 @@ export function moverA(d, ctx, p) {
       const arr = accion.g0.nodos.find((k) => k.id === accion.nodo);
       if (arr?.tipo === "arr-const") return { ...d, g: Gr.fijarConfig(accion.g0, accion.nodo, stretchedArrayConstant(arr, ctx, accion, p)) };
       if (CC.isClusterConstant(arr)) return { ...d, g: CC.resized(accion.g0, ctx, accion.nodo, accion.lado, Math.round(p.x - accion.x0), Math.round(p.y - accion.y0)) };
-      if (AN.isGrowing(arr)) return { ...d, g: AN.stretchedNode(accion.g0, ctx.cat, accion.nodo, accion.lado, p.y - accion.y0) };
+      if (MN.isGrowing(arr)) return { ...d, g: MN.stretchedNode(accion.g0, ctx.cat, accion.nodo, accion.lado, p.y - accion.y0) };
       if (arr?.tipo === "initialize-array") return { ...d, g: stretchedInitializeArray(accion, p, ctx) };
       if (FV.isFormulaNode(arr)) return { ...d, g: { ...accion.g0, nodos: accion.g0.nodos.map((n) => (n.id === arr.id ? FV.resizedFormula(arr, accion.lado, p.x - accion.x0, p.y - accion.y0) : n)) } };
       if (SR.isLeftRegister(arr)) return { ...d, g: fijarBordes(SR.stretched(accion.g0, accion.nodo, accion.lado, p.y - accion.y0), ctx.cat) };
@@ -1732,7 +1732,7 @@ export function orden(d, id, ctx, inv) {
   const feedbackResult = FM.menuCommand(d, id, ctx, repair) ?? FM.shiftRegisterCommand(d, id, ctx, repair) ?? SR.menuCommand(d, id, terminalPlacer(ctx, d.g));
   if (feedbackResult) return feedbackResult;
   // An Event Structure's and its data node's own rows (event-structure-menus.mjs).
-  const arrayResult = ctx && AN.menuCommand(d, id, ctx.cat);
+  const arrayResult = ctx && MN.menuCommand(d, id, ctx.cat);
   if (arrayResult) return arrayResult;
   const formulaResult = FE.menuCommand(d, id, terminalPlacer(ctx, d.g));
   if (formulaResult) return formulaResult;
@@ -1790,7 +1790,7 @@ export function orden(d, id, ctx, inv) {
   if (id.includes(".change-mode.")) return cerrar(Gr.fijarConfig(d.g, nodo, { mode: ultimo }));
   if (id.includes(".representation.") && POR_ABREVIATURA[ultimo]) {
     // On the element of an array the representation is the whole array's (array-typing stage 2, Q5b).
-    const retype = isArrayNode(nodoPor(d.g, nodo)) ? setArrayRepresentation : isRing(nodoPor(d.g, nodo)) ? withRingRepresentation : Gr.fijarRepresentacion;
+    const retype = hasMeasuredTerminals(nodoPor(d.g, nodo)) ? setArrayRepresentation : isRing(nodoPor(d.g, nodo)) ? withRingRepresentation : Gr.fijarRepresentacion;
     return cerrar(retype(d.g, nodo, POR_ABREVIATURA[ultimo]));
   }
   // LabVIEW flips the whole panel array from its own menu or from the one of its element.
@@ -1802,6 +1802,8 @@ export function orden(d, id, ctx, inv) {
   if (id.endsWith(".data-operations.make-current-value-default")) return cerrar(CV.makeCurrentValuesDefault(d.g, [nodo]));
   if (id.endsWith(".data-operations.reinitialize-to-default-value")) return cerrar(CV.reinitializeToDefault(d.g, [nodo]));
   // In Range and Coerce: cada extremo se incluye o no; de fábrica, el inferior sí y el superior no.
+  const comparisonMode = /\.comparison-mode\.compare-(elements|aggregates)$/.exec(id)?.[1];
+  if (comparisonMode) return { ...d, menu: null, g: Gr.fijarConfig(d.g, d.menu.nodo, { "compare-aggregates": comparisonMode === "aggregates" ? true : undefined }) };
   const extremo = /\.include-(upper|lower)-limit$/.exec(id)?.[1];
   if (extremo) {
     const clave = `include-${extremo}-limit`;
@@ -1912,7 +1914,7 @@ const PANEL_ARRAY_KINDS = ["arr-control", "arr-indicator"];
 /** The panel objects whose terminal Change to Control and Change to Indicator flip: the arrays and the DAQ names (DT-076 §5). */
 const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "variant-indicator"];
 const NUMERIC_ELEMENT_ROOT = "context.panel-array-element";
-const isArrayNode = (node) => node?.tipo === "arr-const" || PANEL_ARRAY_KINDS.includes(node?.tipo);
+const hasMeasuredTerminals = (node) => node?.tipo === "arr-const" || PANEL_ARRAY_KINDS.includes(node?.tipo);
 
 /**
  * The rows of the menu of the ELEMENT of an array that depend on it being an indicator: it says Change to Control, and
@@ -2201,7 +2203,7 @@ const mergeVariants = (a, b) => ({
  * What changes in the rows of the open menu: the node's own variants, those of Create ▸ and those of a type definition
  * (DT-104). `ctx` is needed for the terminal's type, `inv` for the submenu of Replace ▸.
  */
-export const variantes = (d, ctx, inv) => [typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d), ctx ? AN.menuVariants(d, ctx.cat) : {}].reduce(mergeVariants, ownVariants(d, ctx, inv));
+export const variantes = (d, ctx, inv) => [typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d), ctx ? MN.menuVariants(d, ctx.cat) : {}].reduce(mergeVariants, ownVariants(d, ctx, inv));
 
 const ownVariants = (d, ctx, inv) =>
   isGraphMenu(d)
@@ -2236,6 +2238,9 @@ function pathMenuMarks(root, node) {
 
 /** The rows of the open menu that carry a tick: the node's own, and Auto-Update from Type Def. on an instance (DT-104). */
 export const marcados = (d, ctx) => new Set([...ownMarks(d, ctx), ...typeDefinitionMarks(d)]);
+
+/** The menus with Comparison Mode ▸ (DT-155). */
+const COMPARISON_MODE_MENUS = new Set(["context.comparison-function", "context.max-and-min", "context.in-range-and-coerce"]);
 
 /** Which rows carry a tick: Terminals if the node shows them, the current mode, Invert if inverted, a number's representation. */
 function ownMarks(d, ctx) {
@@ -2280,6 +2285,7 @@ function ownMarks(d, ctx) {
   if (r === `${NUMERIC_ELEMENT_ROOT}-string`) ["normal-display", "enable-wrapping"].forEach((row) => m.add(`${r}.${row}`));
   if ((n.config?.inverted ?? []).includes(d.menu.puerto ?? "result")) m.add(`${r}.invert`);
   if (FileNodes.MENU_ROOTS[n.tipo]) for (const key of FileNodes.tickedKeys(n)) m.add(`${r}.${key}`);
+  if (COMPARISON_MODE_MENUS.has(r)) m.add(`${r}.comparison-mode.compare-${n.config?.["compare-aggregates"] ? "aggregates" : "elements"}`);
   if (n.tipo === "in-range-and-coerce") {
     if (n.config?.["include-upper-limit"]) m.add(`${r}.include-upper-limit`);
     if (n.config?.["include-lower-limit"] ?? true) m.add(`${r}.include-lower-limit`);

@@ -143,7 +143,7 @@ function newModule(): ModuleState {
     // The OVIs an error source names (spec/04 Rule 21k): by chain index, the OVI's name and the cell
     // where each call to it writes the chain index of its caller; the top-level OVI has no cell.
     callChain: [],
-    firstCallFlags: [], // DT-109: the flags of the Feedback Nodes that initialize on the first call, cleared every Run
+    firstCallFlags: [], // the words that say whether a node was called in this Run (Feedback Nodes, DT-109; Is Value Changed), cleared every Run
     eventStructureCount: 0, eventCells: null, eventsLockPanel: false, operatorEvents: [], // DT-146
     globalItems: [], // DT-116: each item of a global the module uses, with the cell where the runtime writes its slot
   };
@@ -261,7 +261,7 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
     // The host contract's version, as a little-endian u32, which every host checks before running the module (DT-126 §4).
     seccionesPropias: [{ nombre: HOST_CONTRACT_SECTION, bytes: i32(HOST_CONTRACT_VERSION) }],
     // call_indirect reaches clump `id` at position `id`.
-    tabla: schedulerClumps.map((_, id) => firstClumpFunction + id),
+    tabla: schedulerClumps.map((_, id) => firstClumpFunction + id), libraryTable: library.table,
     memoria: { paginas: pagesFor(heapStart), maximo: MAXIMUM_PAGES, compartida: true, importada: SHARED_MEMORY_IMPORT },
     datos,
     datosPasivos: true,

@@ -99,6 +99,8 @@ export interface ModuleTree {
   seccionesPropias?: CustomSection[];
   /** The functions `call_indirect` reaches, by position. */
   tabla?: number[];
+  /** A second table, the runtime library's: the function at each of its addresses, none where a call never goes. */
+  libraryTable?: (number | undefined)[] | null;
 }
 
 const TIPOS_VALOR: Record<ValueType, number> = { i32: 0x7f, i64: 0x7e, f32: 0x7d, f64: 0x7c };
@@ -275,7 +277,7 @@ export function codificar(m: ModuleTree): Uint8Array {
   const memoria = m.memoria && !memoriaImportada ? limitesMemoria(m.memoria) : null;
   const FUNCREF = 0x70;
   // A module with a table has it even when empty: its call_indirect needs table 0 to exist.
-  const tabla = m.tabla ? [FUNCREF, NO_MAXIMUM, ...uleb(m.tabla.length)] : null;
+  const tables = [m.tabla, m.libraryTable].flatMap((table) => (table ? [[FUNCREF, NO_MAXIMUM, ...uleb(table.length)]] : []));
   // One active segment fills the table from position 0.
   const elementos = m.tabla?.length ? [ACTIVE_SEGMENT, 0x41, 0x00, 0x0b, ...vector(m.tabla.map((funcion) => uleb(funcion)))] : null;
   const datos = (m.datos ?? []).map((d): number[] =>
@@ -286,17 +288,23 @@ export function codificar(m: ModuleTree): Uint8Array {
     ...seccion(1, vector(tipos)),
     ...(importaciones.length ? seccion(2, vector(importaciones)) : []),
     ...seccion(3, vector(funciones)),
-    ...(tabla ? seccion(4, vector([tabla])) : []),
+    ...(tables.length ? seccion(4, vector(tables)) : []),
     ...(memoria ? seccion(5, vector([memoria])) : []),
     ...(globales.length ? seccion(6, vector(globales)) : []),
     ...(exportaciones.length ? seccion(7, vector(exportaciones)) : []),
-    ...(elementos ? seccion(9, vector([elementos])) : []),
+    ...(elementos ? seccion(9, vector([elementos, ...(m.libraryTable ?? []).flatMap(librarySegment)])) : []),
     // The data count, which memory.init needs before the code is read.
     ...(m.datosPasivos && datos.length ? seccion(12, uleb(datos.length)) : []),
     ...seccion(10, vector(codigo)),
     ...(datos.length ? seccion(11, vector(datos)) : []),
     ...(m.seccionesPropias ?? []).map(customSection).flat(),
   ]);
+}
+
+/** The segment that puts one function in the library's table, at its address. */
+function librarySegment(target: number | undefined, address: number): number[][] {
+  const [ACTIVE_IN_TABLE, SECOND_TABLE, I32_CONST, END, FUNCTIONS] = [0x02, 0x01, 0x41, 0x0b, 0x00];
+  return target === undefined ? [] : [[ACTIVE_IN_TABLE, ...uleb(SECOND_TABLE), I32_CONST, ...sleb(address), END, FUNCTIONS, ...vector([uleb(target)])]];
 }
 
 /** The module in WAT text, to read it. */
@@ -316,6 +324,7 @@ export function wat(m: ModuleTree): string {
   });
   if (m.tabla) lineas.push(`  (table ${m.tabla.length} funcref)`);
   if (m.tabla?.length) lineas.push(`  (elem (i32.const 0) func ${m.tabla.join(" ")})`);
+  if (m.libraryTable) lineas.push(`  (table ${m.libraryTable.length} funcref) (; the runtime library's ;)`);
   m.exportaciones.forEach((e) => lineas.push(`  (export "${e.nombre}" (func ${e.funcion}))`));
   (m.globalesExportadas ?? []).forEach((e) => lineas.push(`  (export "${e.nombre}" (global ${e.global}))`));
   // The text format has no custom sections; the custom-annotations proposal's syntax shows them.

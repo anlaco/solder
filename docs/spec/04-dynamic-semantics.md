@@ -607,6 +607,23 @@ Measured in LabVIEW 2026 Q3 by running each case (`labview-captures/format-scan/
 
 ### 6.6 Call Library Function Node (DT-080, 2026-11-06)
 
+> **Rule 21n — Functions of one value over arrays and clusters (DT-155).** An array gives an array, its size, dimension by dimension, that of the smallest input; a cluster gives a cluster, field by field, with the labels of the
+> first; an input that is neither is the same for all. In Compare Aggregates two arrays or two clusters are compared whole: the first different pair decides and then the sizes, and with a NaN there only Not Equal? is TRUE.
+
+> **Rule 21p — Text functions (DT-156).** Measured in LabVIEW 2026 Q3 for Linux, on bytes.
+>
+> - **Match Pattern:** `^` is an anchor only first and then at the offset, `$` only last; `. * + ? [ ]`, one quantifier an atom, greedy, giving back; `~` first in a class takes every other byte and `^` those that are not
+>   control characters; a range goes between two digits, two small letters or two capitals; `\` and one or two capital hexadecimal digits are that byte. No match gives the whole string before it and −1, and with no anchor
+>   none starts at the end. **Search and Replace Pattern** repeats it; an empty match replaces nothing and the text put is taken as it is.
+> - **Match Regular Expression:** PCRE2, in UTF-8 when both strings are; an empty expression gives nothing at all; an offset outside is error −4600, a wrong expression −4600 less PCRE2's number, too many steps −4701.
+> - **Scan String For Tokens:** the longest operator or delimiter; −1 is a text and −2 none left; offset past token is −1 at the end; a delimiter goes with the token before it.
+> - **Delimited strings:** an empty delimiter is a Tab; one end of line at the end is dropped unless it is the delimiter.
+> - **Lexical Class** and **Printable?** look at the first byte; an empty string is a control character.
+
+> **Rule 21q — Flattened data (DT-157).** Bytes: most significant first unless `byte order` says otherwise, a size as an I32 before each string and dimension, only the outermost of which can be left out; error 74 for data
+> too short and 116 for a size that cannot be. JSON: a cluster is an object by its labels; an item missing is −375006, one of another type −375005, one that does not fit −375012, a text that is not JSON −375003, and what was
+> read before the fault stays. XML: LabVIEW's schema; errors 1102 to 1108 give the type's default.
+
 > **Rule 21m — Calling a library.** Measured in LabVIEW 2026 Q3 (`labview-captures/reports/2026-11-06-clfn-run.md`).
 > The node calls its function with each parameter as C takes it: a Numeric by value, or by its address with Pointer
 > to Value; an Array by its data's address; a String as a C string with its ending zero, in a buffer of at least the

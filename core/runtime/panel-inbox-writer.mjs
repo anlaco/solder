@@ -37,7 +37,7 @@ export const emptyTaskNamed = (text) => ({ name: text ?? "", number: 0, record: 
 export function memoryValueOf(control, shown) {
   if (control.resourceName) return resourceNameValue(shown);
   if (control.task) return emptyTaskNamed(shown);
-  if (control.variantsOf) return heldValue(control.variantsOf, shown);
+  if (control.takenApartAs) return heldValue(control.takenApartAs, shown);
   if (control.path) return encodePath(shown ?? EMPTY_PATH);
   if (control.elemento?.path) return eachLeaf(shown ?? [], encodePath);
   return shown;

@@ -19,6 +19,8 @@ import { NODE_EMITTERS } from "./node-table.ts";
 import { automaticErrorDialog } from "./nodes/error-dialogs.ts";
 import { FEEDBACK_NODE } from "../model/feedback-node.ts";
 import { elementByValue } from "./memory-ops.ts";
+import { AGGREGATE_EMITTERS, comparesAggregates } from "./nodes/compare-aggregates.ts";
+import { isLifted, liftedFunction } from "./nodes/lifted-function.ts";
 import type { Port } from "../model/catalog-shapes.ts";
 import type { DiagramNode, NodeId } from "../model/graph-shapes.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
@@ -191,7 +193,12 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
 
   /** The emitting context a node emitter is given (compiler-shapes.ts NodeEmission). */
   function emissionOf({ n, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, nuevoLocal }: NodeContext): NodeEmission {
-    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, linkPanelObject, panelValue, registerControlReference };
+    const firstCallFlag = (): number => {
+      const flag = bufer(4, 4);
+      module.firstCallFlags.push(flag);
+      return flag;
+    };
+    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, firstCallFlag, linkPanelObject, panelValue, registerControlReference };
   }
 
   /** The emitter of node `n`: its own part's for a subOVI call, a Feedback Node, a variable or a subOVI's control; else the table's. */
@@ -247,8 +254,9 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
       const b = cat.bloque(n.tipo);
       const ie = entradas.findIndex((p) => p.name === "error-in");
       const oe = salidas.findIndex((p) => p.name === "error-out");
-      if (b["pasa-error"] && ie >= 0 && oe >= 0) k.cuerpo.push(...pasaError(e, salidas, ie, oe, emitir(e)));
-      else k.cuerpo.push(...emitir(e));
+      const emitted = comparesAggregates(e) ? AGGREGATE_EMITTERS[n.tipo] : isLifted(e) ? liftedFunction(emitir) : emitir;
+      if (b["pasa-error"] && ie >= 0 && oe >= 0) k.cuerpo.push(...pasaError(e, salidas, ie, oe, emitted(e)));
+      else k.cuerpo.push(...emitted(e));
     } catch (fallo) {
       errores.push({ nodo: id, motivo: (fallo as Error).message });
       return;

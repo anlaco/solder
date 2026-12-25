@@ -2031,18 +2031,26 @@ for (const [id, w, h, r, t] of [
   ["hexadecimal-string-to-number", 44, 32, "hex→#", 10],
   ["octal-string-to-number", 44, 32, "oct→#", 10],
   ["fract-exp-string-to-number", 44, 38, "f/e→#", 10],
-  // ...y los huecos, en gris.
-  ["normalize-end-of-line", 32, 32, "EOL", 9], ["match-pattern", 32, 32, "pat", 9], ["match-regular-expression", 32, 32, "re", 11],
+  // Those of DT-156 and DT-157, and what is still greyed.
+  ["normalize-end-of-line", 32, 17, "EOL", 9], ["match-pattern", 32, 32, "pat", 9], ["match-regular-expression", 32, 41, "re", 11],
   ["scan-from-string", 32, 32, "%→", 11], ["format-into-string", 32, 32, "→%", 11], ["build-text", 32, 32, "txt", 9],
   ["format-value", 32, 32, "%#", 11], ["scan-value", 32, 32, "%←", 11], ["spreadsheet-string-to-array", 32, 32, "s→[ ]", 8], ["array-to-spreadsheet-string", 32, 32, "[ ]→s", 8],
   ["search-split-string", 32, 32, "a|b", 10], ["pick-line", 32, 32, "ln", 11], ["match-first-string", 32, 32, "1st", 9], ["match-true-false-string", 32, 32, "T/F", 9],
   ["scan-string-for-tokens", 32, 32, "tok", 9], ["search-and-replace-pattern", 32, 32, "re→", 9], ["index-string-array", 32, 32, "[i]", 11], ["append-true-false-string", 32, 32, "?a:b", 8],
-  ["delimited-string-to-1d-string-array", 32, 32, "s→[ ]", 8], ["1d-string-array-to-delimited-string", 32, 32, "[ ]→s", 8], ["create-ni-guid", 32, 32, "GUID", 8],
+  ["delimited-string-to-1d-string-array", 32, 32, "s→[ ]", 8], ["1d-string-array-to-delimited-string", 32, 32, "[ ]→s", 8], ["create-ni-guid", 25, 12, "GUID", 7], ["string-to-byte-array", 25, 11, "s→U8", 7], ["byte-array-to-string", 25, 11, "U8→s", 7], ["flatten-to-string", 32, 32, "→s", 12], ["unflatten-from-string", 32, 32, "s→", 12],
   ["path-to-array-of-strings", 32, 32, "p→[ ]", 8], ["array-of-strings-to-path", 32, 32, "[ ]→p", 8], ["path-to-string", 32, 32, "p→s", 10], ["string-to-path", 32, 32, "s→p", 10],
   ["system-string-to-utf-8-string", 32, 32, "→UTF8", 8], ["utf-8-string-to-system-string", 32, 32, "UTF8→", 8],
   ["variant-to-flattened-string", 32, 32, "V→s", 10], ["flattened-string-to-variant", 32, 32, "s→V", 10], ["flatten-to-xml", 32, 32, "→XML", 8], ["unflatten-from-xml", 32, 32, "XML→", 8],
   ["flatten-to-json", 32, 32, "→JSON", 8], ["unflatten-from-json", 32, 32, "JSON→", 8], ["install-jsontext-add-on", 32, 32, "JSON", 8],
 ]) nodoCadena(id, w, h, r, t);
+
+/** The comparisons of DT-156, whose triangle takes the whole of the node at the size LabVIEW gives it. */
+for (const [id, size] of [["printable", [21, 21]], ["lexical-class", [21, 21]], ["empty-array", [21, 21]], ["is-value-changed", [24, 23]], ["is-path-and-not-empty", [21, 21]]]) {
+  const [left, top, right, bottom] = COMPARACION;
+  FUNCIONES[id] = FUNCIONES[id].replace(/viewBox="[^"]*"/, `viewBox="${left} ${top} ${right - left} ${bottom - top}" preserveAspectRatio="none"`);
+  CAJAS[id] = [0, 0, size[0] * 1.5, size[1] * 1.5];
+  TAMANOS[id] = size;
+}
 
 // Concatenate Strings is drawn as a column of cells (diagram-view.mjs: `compuesto`); its glyph is for the palette.
 FUNCIONES["concatenate-strings"] = svg(
@@ -2242,15 +2250,18 @@ for (const [id, w, h, r, t] of [
   ["cluster-to-array", 25, 11, "→[ ]", 9],
   ["array-to-matrix", 32, 15, "[ ]→M", 8],
   ["matrix-to-array", 32, 15, "M→[ ]", 8],
+  // The folder Matrix, greyed until Solder has the type.
+  ["matrix-size", 32, 32, "m,n", 10], ["build-matrix", 32, 32, "+M", 12], ["resize-matrix", 32, 32, "M⤡", 12], ["transpose-matrix", 32, 32, "Mᵀ", 13], ["get-matrix-diagonal", 32, 32, "M\\", 12],
+  ["get-matrix-elements", 32, 32, "Mij", 11], ["get-submatrix", 32, 32, "[M]", 11], ["set-matrix-diagonal", 32, 32, "→M\\", 10], ["set-matrix-elements", 32, 32, "→Mij", 9], ["set-submatrix", 32, 32, "→[M]", 9],
   ["remove-duplicates-from-1d-array", 32, 32, "[≠]", 12],
   ["search-unsorted-1d-array", 32, 32, "[?]", 12],
   ["search-sorted-1d-array", 32, 32, "[↗?]", 10],
   ["insert-into-sorted-array", 32, 32, "[↗+]", 10],
 ]) nodoCadena(id, w, h, r, t);
 
-/** The word of each array node that grows by rows, and its drawing at a height of so many px (DT-154). */
-const GROWING_ARRAY_WORDS = { "reshape-array": ["[m×n]", 8], "interleave-1d-arrays": ["[∷]", 11], "decimate-1d-array": ["[⋮]", 11] };
-export function growingArrayGlyph(block, height) {
+/** The word of each node that grows by rows, and its drawing at a height of so many px (DT-154). */
+const GROWING_ARRAY_WORDS = { "reshape-array": ["[m×n]", 8], "interleave-1d-arrays": ["[∷]", 11], "decimate-1d-array": ["[⋮]", 11], "match-regular-expression": ["re", 11] };
+export function growingNodeGlyph(block, height) {
   const [word, size] = GROWING_ARRAY_WORDS[block];
   return svg(caja(0.5, 0.5, 31.5, height - 0.5, NODE_FILL, 1, NODE_BORDER) + texto(16, height / 2, word, Math.min(size, height - 1), INK, 700), `0 0 32 ${height}`);
 }

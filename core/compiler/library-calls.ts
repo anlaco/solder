@@ -18,6 +18,8 @@ type Body = Pick<WasmFunction, "cuerpo">;
 export interface LibraryCalls {
   functions: WasmFunction[];
   data: DataSegment[];
+  /** The library's own table, when it needs one (library-join.ts). */
+  table: (number | undefined)[] | null;
   typeAt(index: number): WasmFunction | undefined;
 }
 
@@ -37,11 +39,11 @@ function calledNames(bodies: Body[]): string[] {
  */
 export function joinLibraryCalls(bodies: Body[], { firstIndex, globals, typeIndex }: { firstIndex: number; globals: ValueType[]; typeIndex: (params: ValueType[], results: ValueType[]) => number }): LibraryCalls {
   const names = calledNames(bodies);
-  if (!names.length) return { functions: [], data: [], typeAt: () => undefined };
+  if (!names.length) return { functions: [], data: [], table: null, typeAt: () => undefined };
   const stackPointerGlobal = globals.push("i32") - 1;
   const joined = joinLibrary(RUNTIME_LIBRARY, names, { firstIndex, runtimeFunctionIndex, stackPointerGlobal, typeIndex });
   for (const body of bodies) {
     body.cuerpo = body.cuerpo.map((instruction): Instruction => (isLibraryCall(instruction) ? { op: "call", arg: joined.indexOf(instruction.arg.library) } : instruction));
   }
-  return { functions: joined.functions, data: joined.data, typeAt: (index) => joined.functions[index - firstIndex] };
+  return { functions: joined.functions, data: joined.data, table: joined.table, typeAt: (index) => joined.functions[index - firstIndex] };
 }

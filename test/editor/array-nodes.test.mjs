@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as Gr from "../../core/model/graph.ts";
 import { aTexto, leer } from "../../core/model/ovi-format.ts";
-import * as AN from "../../editor/src/block-diagram/array-nodes.mjs";
+import * as MN from "../../editor/src/block-diagram/measured-nodes.mjs";
 import * as CS from "../../editor/src/block-diagram/cluster-size-dialog.mjs";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
@@ -40,7 +40,7 @@ const placed = (block, config) => {
   return { d: { ...ED.inicial(), g: config ? Gr.fijarConfig(g, id, config) : g }, id };
 };
 const nodeOf = (d, id) => d.g.nodos.find((node) => node.id === id);
-const spansOf = (node, dir) => D.terminales(node, CTX).filter((terminal) => terminal.dir === dir).map(({ zona }) => [zona.y - 100, zona.alto]);
+const spansOf = (node, dir) => MN.terminalPlaces(node, dir, D.caja(node, CTX), CAT).map(([, y, , height]) => [y, height]);
 
 test("every new node goes on the diagram with the size and the terminals LabVIEW gives it", () => {
   const inPalette = INV.entradas.filter(({ id }) => id.startsWith(`${PALETTE}.`)).map(({ bloque }) => bloque);
@@ -79,6 +79,13 @@ function stretched(d, id, side, dy) {
   return ED.soltar(ED.moverA(pressed, CTX, { x: 116, y: 100 + dy }), CTX, { tipo: "fondo" }, { x: 116, y: 100 + dy });
 }
 
+test("the greyed functions of Matrix have an icon each, and an input of Interleave with no wire is of DBL, as LabVIEW's", () => {
+  for (const { id } of INV.hijos(`${PALETTE}.matrix`)) assert.match(G.FUNCIONES[id.split(".").at(-1)] ?? "", /<svg/, id);
+  const { d, id } = placed("interleave-1d-arrays");
+  assert.deepEqual(Gr.tipos(d.g, CAT).entradas.get(`${id}.array-0`), { array: "number" });
+  assert.ok(INV.entradas.some((entry) => entry.id === "context.interleave-1d-arrays-input.array-palette"));
+});
+
 test("the nodes that grow are stretched by a row every 8 px, from below and from above", () => {
   const heights = (block, config, side, dy) => { const { d, id } = placed(block, config); const { y, alto } = D.caja(nodeOf(stretched(d, id, side, dy), id), CTX); return [y, alto]; };
   assert.deepEqual(heights("interleave-1d-arrays", null, "abajo", 17), [100, 33]);
@@ -110,7 +117,7 @@ test("the menus of the nodes that grow add and remove rows, and grey what they c
 
 test("Cluster Size... says how many elements the cluster has, from 1 to 256", () => {
   const { d, id } = placed("array-to-cluster");
-  const opened = ED.orden(menuOn(d, id, null), `${AN.ARRAY_TO_CLUSTER_MENU}.cluster-size`, CTX);
+  const opened = ED.orden(menuOn(d, id, null), `${MN.ARRAY_TO_CLUSTER_MENU}.cluster-size`, CTX);
   const dialogOf = (state) => MD.openDialog(state, null);
   assert.equal(dialogOf(opened).dialog.text, "9");
   const type = (dialog, keys) => [...keys].reduce((state, key) => CS.key(state, { key }).dialog, dialog);
@@ -130,5 +137,5 @@ test("the file keeps the rows, the size and the shape", () => {
     assert.equal(aTexto(leer(text, CAT), CAT), text);
     assert.deepEqual(leer(text, CAT).nodos[0].config, nodeOf(d, id).config);
   }
-  assert.ok(G.growingArrayGlyph("reshape-array", 35).includes("0 0 32 35"));
+  assert.ok(G.growingNodeGlyph("reshape-array", 35).includes("0 0 32 35"));
 });

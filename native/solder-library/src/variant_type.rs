@@ -173,3 +173,12 @@ pub fn push_type(of: &Type, into: &mut Vec<u8>) {
         }
     }
 }
+
+/// The label of the data that the type's `bytes` are of, none when they have none.
+pub fn label_of(bytes: &[u8]) -> &[u8] {
+    let mut reader = Reader::new(bytes);
+    if bytes.first() != Some(&LABELLED) || reader.take(1).is_none() {
+        return &[];
+    }
+    reader.text().unwrap_or(&[])
+}

@@ -177,6 +177,10 @@ export interface NodeConfig {
   dims?: number;
   /** Decimate 1D Array: how many arrays it gives. */
   outputs?: number;
+  /** The comparisons: arrays and clusters are compared whole. */
+  "compare-aggregates"?: boolean;
+  /** Match Regular Expression: how many submatches it gives. */
+  submatches?: number;
   /** Array To Cluster: how many elements its cluster has. */
   "cluster-size"?: number;
   /** An indexing tunnel (DT-041). */

@@ -12,6 +12,8 @@
 // A pure module with no mutation: every operation returns a new diagram.
 
 import { growingPorts } from "./growing-rows.ts";
+import { areComparedWhole, isContainer, liftedTypes } from "./lifted-types.ts";
+import type { TerminalTypes } from "./lifted-types.ts";
 import type { GrowingRows } from "./growing-rows.ts";
 import { caseStructureProblems } from "./case-structure-problems.ts";
 import { currentPlatform, symbolsFor } from "./conditional-symbols.ts";
@@ -34,7 +36,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
 import type { ArrayPattern, Block, Catalog, CatalogData, DoublePattern, FoundOvi, HalfPattern, LoadedOvi, LoadedPolymorphic, NumPattern, Port, PortDeclaration, PortType, Ports, ResolvedTypes, ResolvedWire, ScalarPattern, TypeVariables, VariablePattern } from "./catalog-shapes.ts";
 import type { BorderSide, ClusterElement, ConnectedWire, Created, DiagramNode, Direction, Frame, FrameRange, FrameValue, Graph, LooseEnd, NodeConfig, NodeId, Point, Terminal, TerminalEnd, Value, Wire, WireEnd, WireId } from "./graph-shapes.ts";
 import type { ConditionalSymbols } from "./conditional-symbols.ts";
@@ -1203,6 +1205,71 @@ function joined(bound: DataType | undefined, arriving: DataType): DataType {
   return esNumerico(bound) && esNumerico(arriving) ? comun(bound, arriving) : bound;
 }
 
+/** Whether Flatten To String and To XML take a value of `type`, or, with "json", Flatten To JSON: a cluster or an array, with neither paths nor enums in it nor two elements of one name (measured). */
+function canBeFlattened(type: DataType, as: "flat" | "json", isInside = false): boolean {
+  if (esCluster(type)) {
+    const names = type.cluster.map((field) => field.name);
+    return (as === "flat" || new Set(names).size === names.length) && type.cluster.every((field) => canBeFlattened(field.type, as, true));
+  }
+  if (esArray(type)) return canBeFlattened(type.array, as, true);
+  if (as === "json" && !isInside) return false;
+  if (type === PATH || esEnum(type)) return as === "flat";
+  return esNumerico(type) || type === "boolean" || type === "string";
+}
+
+/** Why a value of type `arriving` does not go into an input of the functions that flatten (`only`), in words that say what does. */
+function flattenedWireReason(expected: PortType | undefined, arriving: DataType): string | null {
+  const only = typeof expected === "object" && "var" in expected ? expected.only : undefined;
+  if (!only || canBeFlattened(arriving, only)) return null;
+  const takes = only === "json" ? "a cluster whose elements have different names, or an array, with neither paths nor enums in it" : "numbers, Booleans, strings, paths, enums, and arrays and clusters of them";
+  return `This input takes ${takes}: the wire carries ${nombre(arriving)}.`;
+}
+
+/** The types of the function `node` on values that are neither arrays nor clusters (undefined, a terminal with no wire); null when one of them does not go into it. */
+export function typesOnValues(cat: Catalog, node: DiagramNode, types: (DataType | undefined)[]): TerminalTypes | null {
+  const { in: ins, out: outs } = cat.puertos(node);
+  const vars: TypeVariables = {};
+  ins.forEach((p, input) => ligar(p.type, types[input], vars));
+  for (const { type } of ins) if (type && typeof type === "object" && "num" in type && type.defecto) vars[type.num] ??= type.defecto;
+  const expected = ins.map((p) => sustituir(p.type, vars));
+  const goesIn = (type: DataType | undefined, input: number): boolean => type === undefined || expected[input] === type || JSON.stringify(expected[input]) === JSON.stringify(type) || (esNumerico(type) && esNumerico(expected[input]));
+  return types.every(goesIn) ? { ins: expected, outs: outs.map((p) => sustituir(p.type, vars)) } : null;
+}
+
+/**
+ * The types of a function of one value that has arrays or clusters wired (DT-155), or null when it has none, or they do not go together: it is then resolved as any other and its wires break. In the mode
+ * Compare Aggregates both sides are compared whole.
+ */
+function overContainers(cat: Catalog, node: DiagramNode, types: (DataType | undefined)[]): TerminalTypes | null {
+  if (!cat.bloque(node.tipo).elementwise || !types.some(isContainer)) return null;
+  if (node.config?.["compare-aggregates"]) return comparedWhole(cat, node, types);
+  const onValues = (values: (DataType | undefined)[]): TerminalTypes | null => typesOnValues(cat, node, values);
+  const lifted = liftedTypes(types, onValues);
+  if (!lifted) return withoutOne(types, onValues);
+  // A wire's own type stays, whose values are converted one by one, but for an array of numbers, which has its coercion dot.
+  return { ...lifted, ins: types.map((type, input) => (type === undefined || !isContainer(type) || (esArray(type) && !isContainer(type.array)) ? lifted.ins[input] : type)) };
+}
+
+/** The types without the last wire that keeps the others from going together, whose terminal then waits for what the first has: only that wire breaks. */
+function withoutOne(types: (DataType | undefined)[], onValues: (types: (DataType | undefined)[]) => TerminalTypes | null): TerminalTypes | null {
+  const wired = types.flatMap((type, input) => (type === undefined ? [] : [input]));
+  for (const left of wired.slice(1).reverse()) {
+    const rest = liftedTypes(types.map((type, input) => (input === left ? undefined : type)), onValues);
+    if (rest) return { ...rest, ins: rest.ins.map((type, input) => (input === left ? types[wired[0]] : type)) };
+  }
+  return null;
+}
+
+/** The types of a comparison of wholes: its Booleans are scalars and the other outputs are as what they come from. */
+function comparedWhole(cat: Catalog, node: DiagramNode, types: (DataType | undefined)[]): TerminalTypes | null {
+  const [first] = types.filter((type) => type !== undefined);
+  if (!types.every((type) => type === undefined || areComparedWhole(first, type))) return null;
+  // Max & Min and In Range and Coerce give one of their inputs back, so these are all of one type.
+  const outs = cat.puertos(node).out.map(({ type }) => (type === "boolean" ? "boolean" : first));
+  const isOfOneType = outs.every((type) => type === "boolean") || types.every((type) => type === undefined || JSON.stringify(type) === JSON.stringify(first));
+  return isOfOneType ? { ins: types.map((type) => type ?? first), outs } : null;
+}
+
 /** Binds the variables of a declared type to the type its wire brings. */
 function ligar(declarado: PortType | undefined, llega: DataType | undefined, vars: TypeVariables): void {
   if (!declarado || typeof declarado !== "object" || llega === undefined) return;
@@ -1212,7 +1279,11 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
       vars[declarado.num] ??= llega;
       return;
     }
-    if (!esNumerico(llega)) return;
+    if (declarado.orString && llega === "string") {
+      vars[declarado.num] ??= llega;
+      return;
+    }
+    if (!esNumerico(llega) || (vars[declarado.num] !== undefined && !esNumerico(vars[declarado.num]))) return;
     // What a numeric variable is bound to here is a number: `restringir` keeps it one.
     vars[declarado.num] = restringir(vars[declarado.num] === undefined ? llega : comun(vars[declarado.num] as NumericType | EnumType, llega), declarado);
   } else if ("logico" in declarado) {
@@ -1253,6 +1324,7 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     const fits = dimensionsFit && (element === "string" || esNumerico(element));
     if (fits && vars[declarado.spreadsheetArray] === undefined) vars[declarado.spreadsheetArray] = llega;
   } else if ("var" in declarado) {
+    if (declarado.only && !canBeFlattened(llega, declarado.only)) return;
     if (vars[declarado.var] === undefined) vars[declarado.var] = llega;
     else if (declarado.joined) vars[declarado.var] = joined(vars[declarado.var], llega);
   } else if ("wholeArray" in declarado) {
@@ -1458,10 +1530,17 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     // A Property Node linked to a control: its Value rows carry the control's type (DT-072).
     if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = linkedType(g, cat, n, referencedDataType);
     if (n.tipo === EVENT_DATA_NODE) Object.assign(vars, { R: eventReferenceType(g, n, eventValuesDiffer(g, n, (panelObject) => panelObjectType(cat, panelObject)) ? undefined : vars[LINKED_CONTROL_TYPE], classOfPanelBlock), M: eventModsType(g, n) });
-    for (const p of activeFrameFirst(g, cat, n, ins)) {
+    const arriving = (p: Port): DataType | undefined => {
       const c = llegaA.get(`${n.id}.${p.name}`);
-      if (c && !cycleWires.has(c.id)) ligar(p.type, salidas.get(`${c.de.nodo}.${c.de.puerto}`), vars);
+      return c && !cycleWires.has(c.id) ? salidas.get(`${c.de.nodo}.${c.de.puerto}`) : undefined;
+    };
+    const lifted = overContainers(cat, n, ins.map(arriving));
+    if (lifted) {
+      ins.forEach((p, input) => entradas.set(`${n.id}.${p.name}`, lifted.ins[input]));
+      outs.forEach((p, output) => salidas.set(`${n.id}.${p.name}`, lifted.outs[output]));
+      return;
     }
+    for (const p of activeFrameFirst(g, cat, n, ins)) ligar(p.type, arriving(p), vars);
     if (pistas.has(n.id) && vars.T === undefined) vars.T = pistas.get(n.id);
     // Sin nada cableado, una variable con `defecto` toma ese tipo (Split Number es U32).
     for (const p of ins) {
@@ -1539,7 +1618,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     else if (puertoDestino(c)?.acepta && !graphAccepts(puertoDestino(c)!.acepta!, desde)) roto = `This ${puertoDestino(c)!.acepta!.replace("-", " ")} does not accept ${nombre(desde)}.`;
     else {
       const conv = conversion(desde, hacia);
-      if (!conv) roto = polymorphicWireReason(g, cat, c, salidas, hacia) ?? `Incompatible types: the terminal expects ${nombre(hacia)} and the wire carries ${nombre(desde)}.`;
+      if (!conv) roto = flattenedWireReason(puertoDestino(c)?.type, desde) ?? polymorphicWireReason(g, cat, c, salidas, hacia) ?? `Incompatible types: the terminal expects ${nombre(hacia)} and the wire carries ${nombre(desde)}.`;
       coercion = conv === "coercion" && !puertoDestino(c)?.["without-dot"];
     }
     cables.set(c.id, { tipo: desde, coercion, roto });

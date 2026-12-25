@@ -54,11 +54,16 @@ export function panelDataOf(t: DataType | undefined, logical: DataType | undefin
  */
 export const taskPanelData = (logicalType: DataType | undefined): { task?: true } => (isDaqTask(logicalType) ? { task: true } : {});
 
+/** Whether there is a path in a cluster of this type, however deep. */
+const holdsPathInCluster = (type: DataType): boolean =>
+  esCluster(type) ? type.cluster.some((field) => field.type === PATH || (esArray(field.type) && field.type.array === PATH) || holdsPathInCluster(field.type)) : esArray(type) && holdsPathInCluster(type.array);
+
 /**
- * The type in the diagram of a value that holds a variant, itself or inside (DT-147 §4): the host reads the variant's block
- * by it.
+ * The type in the diagram of a value that the host has to take apart by it, since memory does not say what it is: one that holds a
+ * variant, itself or inside (DT-147 §4), or a path in a cluster.
  */
-export const variantPanelData = (logicalType: DataType | undefined): { variantsOf?: DataType } => (logicalType !== undefined && holdsVariant(logicalType) ? { variantsOf: logicalType } : {});
+export const takenApartData = (logicalType: DataType | undefined): { takenApartAs?: DataType } =>
+  logicalType !== undefined && (holdsVariant(logicalType) || holdsPathInCluster(logicalType)) ? { takenApartAs: logicalType } : {};
 
 /** A cluster's layout with those of the clusters inside it, so that the host reads and writes it. */
 export function fullClusterLayout(t: ClusterType): FullClusterLayout {

@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 18
+      "maximum": 19
     },
 
     "kind": {
@@ -636,6 +636,7 @@
               "type": "integer", "minimum": 1
             },
             "outputs": { "description": "For decimate-1d-array: how many arrays it deals the elements among (DT-154).", "type": "integer", "minimum": 1 },
+            "submatches": { "description": "For match-regular-expression: how many submatches it gives (DT-156).", "type": "integer", "minimum": 0 },
             "cluster-size": { "description": "For array-to-cluster: how many elements its cluster has (Cluster Size..., DT-154).", "type": "integer", "minimum": 1, "maximum": 256 },
             "visibles": {
               "description": "For arr-const: how many elements the box shows (presentation; 1 by default). A constant with two dimensions stores [rows, columns] (DT-044).",
@@ -659,6 +660,7 @@
               "description": "Para expression-node: la expresión, de una sola variable x.",
               "type": "string"
             },
+            "compare-aggregates": { "description": "For the comparisons, max-and-min and in-range-and-coerce: whether arrays and clusters are compared whole (Comparison Mode ▸ Compare Aggregates, DT-155).", "type": "boolean" },
             "include-upper-limit": {
               "description": "Para in-range-and-coerce: si el límite superior cuenta como dentro del rango (de fábrica, no).",
               "type": "boolean"

@@ -17,7 +17,12 @@ export interface JoinedLibrary {
   functions: WasmFunction[];
   indexOf(name: string): number | undefined;
   data: DataSegment[];
+  /** The library's own table, when a joined function calls through a pointer: the module's index of the function at each address, none where it is not joined. */
+  table: (number | undefined)[] | null;
 }
+
+/** The library's table in the module: its addresses are numbers inside its code, so it cannot share the clumps' (table 0). */
+export const LIBRARY_TABLE = 1;
 
 /** Where the library's static data starts: right after the scheduler's header (linear-memory.ts), built in. */
 export const LIBRARY_BASE = 320;
@@ -123,6 +128,18 @@ function readExports(r: ByteReader, bytes: Uint8Array, globalExports: Map<string
   return exports;
 }
 
+/** The table: the functions whose address is taken, from the one active segment the linker makes. */
+function readElements(r: ByteReader): (number | undefined)[] {
+  const table: (number | undefined)[] = [];
+  for (let count = r.uleb(); count > 0; count--) {
+    if (r.uleb() !== 0 || r.byte() !== 0x41) throw new Error("the runtime library's table is not filled from a constant address");
+    const address = r.uleb();
+    r.byte();
+    for (let length = r.uleb(), place = 0; place < length; place++) table[address + place] = r.uleb();
+  }
+  return table;
+}
+
 /** The active data segments, at their fixed addresses. */
 function readData(r: ByteReader, bytes: Uint8Array): DataSegment[] {
   const segments: DataSegment[] = [];
@@ -141,7 +158,7 @@ function readData(r: ByteReader, bytes: Uint8Array): DataSegment[] {
 /** Decodes the runtime library once: its types, imports, functions with their bodies, globals, exports and data. */
 export function decodeLibrary(bytes: Uint8Array): DecodedLibrary {
   const r = reader(bytes, 8);
-  const library: Omit<DecodedLibrary, "dataEnd" | "stackPointer"> = { types: [], imports: [], functionTypes: [], bodies: [], globals: [], exports: new Map(), globalExports: new Map(), data: [] };
+  const library: Omit<DecodedLibrary, "dataEnd" | "stackPointer"> = { types: [], imports: [], functionTypes: [], bodies: [], table: [], globals: [], exports: new Map(), globalExports: new Map(), data: [] };
   while (r.at < bytes.length) {
     const id = r.byte();
     const size = r.uleb();
@@ -149,10 +166,9 @@ export function decodeLibrary(bytes: Uint8Array): DecodedLibrary {
     if (id === SECTION.type) library.types = readTypes(r, end);
     else if (id === SECTION.import) library.imports = readImports(r, bytes);
     else if (id === SECTION.function) library.functionTypes = Array.from({ length: r.uleb() }, () => r.uleb());
-    // A table holds only functions whose address is taken: core's formatting, for panic messages nobody formats, since
-    // a panic traps. A joined function that calls through it is refused (joinLibrary).
     else if (id === SECTION.global) library.globals = readGlobals(r);
     else if (id === SECTION.export) library.exports = readExports(r, bytes, library.globalExports);
+    else if (id === SECTION.element) library.table = readElements(r);
     else if (id === SECTION.code) library.bodies = readBodies(r, bytes);
     else if (id === SECTION.data) library.data = readData(r, bytes);
     r.at = end;
@@ -208,7 +224,8 @@ function readImmediate(r: ByteReader, kind: ImmediateKind, references: LibraryRe
   else if (kind === "function" || kind === "global") references.push({ kind, index: r.uleb(), at: start, end: r.at });
   else if (kind === "type-and-table") {
     references.push({ kind: "type", index: r.uleb(), at: start, end: r.at });
-    r.skipLeb();
+    const tableStart = r.at;
+    references.push({ kind: "table", index: r.uleb(), at: tableStart, end: r.at });
   }
 }
 
@@ -227,16 +244,23 @@ function scanCode(r: ByteReader, end: number): LibraryReference[] {
   return references;
 }
 
-/** The library functions `roots` reach through calls, roots first, each once. */
+/**
+ * The library functions `roots` reach, roots first, each once: through calls and, from a call through a pointer, every function of its type whose
+ * address is taken, since which one it is only the running program knows.
+ */
 function reachable(library: DecodedLibrary, roots: number[]): number[] {
   const importCount = library.imports.length;
+  const typeOf = (index: number): number => (index < importCount ? library.imports[index].type : library.functionTypes[index - importCount]);
   const order: number[] = [];
   const seen = new Set<number>();
   const visit = (index: number) => {
     if (index < importCount || seen.has(index)) return;
     seen.add(index);
     order.push(index);
-    for (const reference of library.bodies[index - importCount].references) if (reference.kind === "function") visit(reference.index);
+    for (const reference of library.bodies[index - importCount].references) {
+      if (reference.kind === "function") visit(reference.index);
+      if (reference.kind === "type") library.table.forEach((target) => { if (target !== undefined && typeOf(target) === reference.index) visit(target); });
+    }
   };
   roots.forEach(visit);
   return order;
@@ -283,6 +307,7 @@ function renumberer(library: DecodedLibrary, position: Map<number, number>, { ru
       if (reference.index !== library.stackPointer) throw new Error("a library function reads a global other than its stack pointer");
       return stackPointerGlobal;
     }
+    if (reference.kind === "table") return LIBRARY_TABLE;
     if (reference.kind === "type") return typeIndex(library.types[reference.index].params, library.types[reference.index].results);
     if (reference.index < library.imports.length) return runtimeFunctionIndex(library.imports[reference.index].name);
     const joinedIndex = position.get(reference.index);
@@ -304,12 +329,11 @@ export function joinLibrary(library: DecodedLibrary, names: string[], { firstInd
     return index;
   });
   const order = reachable(library, roots);
-  const callsThroughTable = order.some((index) => library.bodies[index - library.imports.length].references.some((reference) => reference.kind === "type"));
-  if (callsThroughTable) throw new Error(`a runtime library function that ${names.join(", ")} reach calls through a table, which is not joined yet`);
   const position = new Map(order.map((index, place) => [index, firstIndex + place]));
   const importCount = library.imports.length;
   const renumber = renumberer(library, position, { firstIndex, runtimeFunctionIndex, stackPointerGlobal, typeIndex });
-  const usesStack = order.some((index) => library.bodies[index - importCount].references.some((reference) => reference.kind === "global"));
+  const refersTo = (kind: LibraryReference["kind"]): boolean => order.some((index) => library.bodies[index - importCount].references.some((reference) => reference.kind === kind));
+  const usesStack = refersTo("global");
   const prologue = usesStack ? stackPrologue(stackPointerGlobal, runtimeFunctionIndex("library_stack")) : null;
   const functions = order.map((index): WasmFunction => {
     const type = library.types[library.functionTypes[index - importCount]];
@@ -318,7 +342,7 @@ export function joinLibrary(library: DecodedLibrary, names: string[], { firstInd
     const isRoot = roots.includes(index);
     return { params: type.params, results: type.results, locales: [], cuerpo: [], rawBody: prologue && isRoot ? withPrologue(code, body.codeOffset, prologue) : code };
   });
-  return { functions, indexOf: (name) => position.get(library.exports.get(name) ?? -1), data: order.length ? library.data : [] };
+  return { functions, indexOf: (name) => position.get(library.exports.get(name) ?? -1), data: order.length ? library.data : [], table: refersTo("table") ? Array.from(library.table, (target) => (target === undefined ? undefined : position.get(target))) : null };
 }
 
 const encodeSleb = (value: number): number[] => {

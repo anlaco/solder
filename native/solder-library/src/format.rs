@@ -118,7 +118,7 @@ fn specifier_at(format: &[u8], at: usize) -> (Specifier<'_>, usize) {
         (Some(position), Some(b'$')) => (Some(position), after_digits + 1),
         _ => (None, at),
     };
-    let flags_end = flags_start + format[flags_start..].iter().take_while(|byte| b"-+0# ".contains(byte)).count();
+    let flags_end = flags_start + format[flags_start..].iter().take_while(|byte| b"-+0# ^".contains(byte)).count();
     let (width, width_end) = number_at(format, flags_end);
     let (precision, precision_end) = match format.get(width_end) {
         Some(b'.') => match number_at(format, width_end + 1) {
@@ -256,7 +256,8 @@ fn real_text(arg: Arg, specifier: &Specifier, decimal: &[u8]) -> Vec<u8> {
     }
     let text = match conversion {
         b'f' => fractional(x, precision),
-        b'e' => scientific(x, precision, false),
+        // %^e is engineering notation.
+        b'e' => scientific(x, precision, specifier.has_flag(b'^')),
         b'g' if x == 0.0 || (G_FIXED_FROM..G_FIXED_BELOW).contains(&libm::fabs(x)) => fractional(x, precision),
         b'g' => scientific(x, precision, false),
         _ => si_text(x, precision),

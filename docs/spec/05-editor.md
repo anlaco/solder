@@ -2071,3 +2071,6 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 
 > **Rule 146 — Growing by rows (DT-154).** Reshape Array grows by sizes, Interleave 1D Arrays by inputs and Decimate 1D Array by outputs, 8 px each: by their handles, or with Add and Remove on a row's menu, which act under
 > the row clicked and on it. The wires go with their rows. Remove is greyed on the only row; Add Dimension on a second one says that Solder has two dimensions at most. Array To Cluster has Cluster Size...
+
+> **Rule 147 — The middle of a node is for moving it.** The terminals of a side take at most 36 % of the node's width, wherever LabVIEW has them measured, and one at the top or the bottom 8 px; the rest is what is grabbed. Match Regular
+> Expression grows by submatches, 8 px each, by its handles (DT-156).

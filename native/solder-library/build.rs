@@ -33,6 +33,7 @@ fn main() {
     println!("cargo:rerun-if-env-changed=WASI_SDK_PATH");
     build_core_math();
     build_xsf();
+    build_pcre2();
 }
 
 fn targets(variable: &str, value: &str) -> bool {
@@ -86,4 +87,24 @@ fn build_xsf() {
             .file(sources.join("wasm/support.cpp"));
     }
     build.compile("xsf");
+}
+
+/// PCRE2's 8-bit library: every C file of its folder.
+fn build_pcre2() {
+    let sources = Path::new("pcre2/src");
+    println!("cargo:rerun-if-changed={}", sources.display());
+    let mut build = cc::Build::new();
+    let files = std::fs::read_dir(sources).expect("pcre2/src is there").map(|entry| entry.expect("a readable entry").path());
+    build.files(files.filter(|path| path.extension().is_some_and(|extension| extension == "c")));
+    build.include(sources).define("HAVE_CONFIG_H", None).define("PCRE2_CODE_UNIT_WIDTH", "8").define("PCRE2_STATIC", None).define("SUPPORT_UNICODE", None);
+    build.opt_level(2).warnings(false);
+    if targets("CARGO_CFG_TARGET_ENV", "msvc") {
+        build.compiler(clang_cl());
+    }
+    if targets("CARGO_CFG_TARGET_ARCH", "wasm32") {
+        let sdk = wasi_sdk();
+        build.compiler(sdk.join("bin/clang")).archiver(sdk.join("bin/llvm-ar")).flag("--target=wasm32-wasip1").file("pcre2/wasm/libc.c");
+        println!("cargo:rerun-if-changed=pcre2/wasm");
+    }
+    build.compile("pcre2");
 }

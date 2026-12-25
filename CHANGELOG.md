@@ -9,6 +9,18 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.24.0-beta — 2026-12-25
+
+- **The rest of the String palette** (DT-156, DT-157), measured in LabVIEW with some 50,000 cases: Match Pattern, Match Regular Expression with its submatches (PCRE2), Normalize End Of Line, Format Value, Scan Value, the
+  Additional String Functions, the conversions to bytes and UTF-8, and the folder Flatten/Unflatten String: bytes, JSON, XML and variants, with LabVIEW's texts and error codes.
+- **Comparison:** Printable?, Lexical Class, Empty Array?, Is Value Changed and Is Path and Not Empty?.
+- **Whole arrays and clusters** in 121 numeric, Boolean, comparison, conversion, character and number-to-string functions (DT-155): an array wired into Add, Sine or Greater? gives an array, element by element, and a cluster a
+  cluster, field by field. Comparison Mode ▸ Compare Aggregates compares two arrays or two clusters whole. Select takes arrays, and Max & Min and In Range and Coerce strings.
+- **Fixed:** a path inside a cluster of the front panel reached the program empty, and an indicator showed it empty (only in files made outside the editor, which does not put a path in a cluster yet).
+- **Fixed:** the menus of the array functions that grow offered Numeric Palette instead of Array Palette; the greyed functions of Matrix had no icon; the label of Cluster Size... broke in two lines; an unwired input of
+  Interleave 1D Arrays had no type, so Create ▸ Constant could not be used.
+- The `.ovi` and `.octl` go to version 19: older files open as they were, and an older Solder does not open one saved by this version.
+
 ## 0.23.0-beta — 2026-12-25
 
 - **The rest of the Array palette** (DT-154): Reshape, Transpose 2D, Sort 2D, Shuffle 1D and 2D, Interpolate, Threshold, Interleave, Decimate, Array To Cluster, Cluster To Array, Remove Duplicates, and

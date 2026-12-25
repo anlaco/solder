@@ -182,21 +182,13 @@
       "desc": "declaring the category's blocks in the catalogue, with their terminals and icon, so they can be placed in the diagram. Compiling them is a separate piece: ejecutar-vi",
       "ref": "schema/blocks.json; reference/history/00-provisional-plan.md §7, phases R2 to R5"
     },
-    "expresiones-regulares": {
-      "desc": "LabVIEW's regular expressions: Match Pattern, Match Regular Expression and the Regular Expression mode of Search and Replace String",
-      "ref": "design/labview-plan.md, M3"
-    },
     "formato-con-dialogo": {
       "desc": "the Edit Format String dialog and the functions that give or read text according to a format string, with inputs that grow and of different types (Format Into String, Scan From String, Format Value, Scan Value)",
       "ref": "design/labview-plan.md, M3"
     },
-    "clase-de-caracteres": {
-      "desc": "which bytes count as printable and how LabVIEW numbers the lexical classes: Printable? and Lexical Class, not yet measured in LabVIEW",
-      "ref": "design/labview-plan.md, M3"
-    },
-    "aplanar-datos": {
-      "desc": "flattening data to binary, XML or JSON strings and rebuilding it, with variants",
-      "ref": "design/labview-plan.md, M3 and M6"
+    "gestor-de-paquetes": {
+      "desc": "a package manager for the libraries that others make",
+      "ref": "no step of the plan yet"
     },
     "matrices": {
       "desc": "matrices, a type of its own with its wire, its panel control and its functions",
@@ -306,10 +298,6 @@
     "tipo-array": {
       "desc": "the array type in WebAssembly: array constants, controls and indicators and their functions",
       "ref": "design/labview-plan.md M6"
-    },
-    "tipo-ruta": {
-      "desc": "the path type, with File I/O",
-      "ref": "design/labview-plan.md: Controls ▸ String & Path and File I/O"
     },
     "express-vis": {
       "desc": "Express OVIs: nodes with a configuration dialog and dynamic signals",
@@ -7179,18 +7167,18 @@
     {
       "id": "palette.functions.programming.cluster-class-and-variant.variant.flattened-string-to-variant",
       "etiqueta": "Flattened String To Variant",
-      "estado": "todo",
-      "labview": "A flattened string and its type as a variant.",
-      "necesita": "aplanar-datos",
-      "captura": "variant/look/q1-palette.png"
+      "estado": "built",
+      "captura": "variant/look/q1-palette.png",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "bloque": "flattened-string-to-variant"
     },
     {
       "id": "palette.functions.programming.cluster-class-and-variant.variant.variant-to-flattened-string",
       "etiqueta": "Variant To Flattened String",
-      "estado": "todo",
-      "labview": "A variant as its flattened string and its type.",
-      "necesita": "aplanar-datos",
-      "captura": "variant/look/q1-palette.png"
+      "estado": "built",
+      "captura": "variant/look/q1-palette.png",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "bloque": "variant-to-flattened-string"
     },
     {
       "id": "palette.functions.programming.cluster-class-and-variant.variant.get-variant-attribute",
@@ -7449,18 +7437,18 @@
     {
       "id": "palette.functions.programming.numeric.conversion.string-to-byte-array",
       "etiqueta": "String To Byte Array",
-      "estado": "todo",
-      "labview": "Converts a string into the array of its bytes.",
-      "necesita": "bloques",
-      "captura": "paletas/functions-numeric-conversion.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-numeric-conversion.png",
+      "bloque": "string-to-byte-array"
     },
     {
       "id": "palette.functions.programming.numeric.conversion.byte-array-to-string",
       "etiqueta": "Byte Array To String",
-      "estado": "todo",
-      "labview": "Converts a byte array into a string.",
-      "necesita": "bloques",
-      "captura": "paletas/functions-numeric-conversion.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-numeric-conversion.png",
+      "bloque": "byte-array-to-string"
     },
     {
       "id": "palette.functions.programming.numeric.conversion.convert-unit",
@@ -7560,18 +7548,18 @@
     {
       "id": "palette.functions.programming.numeric.data-manipulation.flatten-to-string",
       "etiqueta": "Flatten To String",
-      "estado": "todo",
-      "labview": "Converts any data into a binary string, with the chosen byte order.",
-      "necesita": "aplanar-datos",
-      "captura": "paletas/functions-numeric-data-manipulation.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-numeric-data-manipulation.png",
+      "bloque": "flatten-to-string"
     },
     {
       "id": "palette.functions.programming.numeric.data-manipulation.unflatten-from-string",
       "etiqueta": "Unflatten From String",
-      "estado": "todo",
-      "labview": "Rebuilds data from its binary string and a type.",
-      "necesita": "aplanar-datos",
-      "captura": "paletas/functions-numeric-data-manipulation.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-numeric-data-manipulation.png",
+      "bloque": "unflatten-from-string"
     },
     {
       "id": "palette.functions.programming.numeric.data-manipulation.mantissa-and-exponent",
@@ -8198,10 +8186,10 @@
     {
       "id": "palette.functions.programming.string.normalize-end-of-line",
       "etiqueta": "Normalize End Of Line.vi",
-      "estado": "todo",
-      "labview": "Changes the line endings of a string to the chosen format (CR LF, LF or CR).",
-      "necesita": "bloques",
-      "captura": "string/string-subpaleta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-subpaleta.png",
+      "bloque": "normalize-end-of-line"
     },
     {
       "id": "palette.functions.programming.string.replace-substring",
@@ -8222,18 +8210,18 @@
     {
       "id": "palette.functions.programming.string.match-pattern",
       "etiqueta": "Match Pattern",
-      "estado": "todo",
-      "labview": "Searches a string for a simple regular expression and splits it into before, match and after.",
-      "necesita": "expresiones-regulares",
-      "captura": "string/string-subpaleta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-subpaleta.png",
+      "bloque": "match-pattern"
     },
     {
       "id": "palette.functions.programming.string.match-regular-expression",
       "etiqueta": "Match Regular Expression",
-      "estado": "todo",
-      "labview": "Searches a string for a full regular expression, with submatches.",
-      "necesita": "expresiones-regulares",
-      "captura": "string/string-subpaleta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-subpaleta.png",
+      "bloque": "match-regular-expression"
     },
     {
       "id": "palette.functions.programming.string.path-array-string-conversion",
@@ -8316,10 +8304,9 @@
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string",
       "etiqueta": "Flatten/Unflatten String",
-      "estado": "todo",
-      "labview": "Flattens LabVIEW data to strings and rebuilds it. Captured: 9 functions in 2 columns, all greyed out.",
-      "necesita": "aplanar-datos",
-      "captura": "string/string-flatten-abierta.png"
+      "estado": "built",
+      "captura": "string/string-flatten-abierta.png",
+      "prueba": "test/editor/string-nodes.test.mjs::the folder Flatten/Unflatten String is LabVIEW's"
     },
     {
       "id": "palette.functions.programming.string.string-constant",
@@ -8443,10 +8430,10 @@
     {
       "id": "palette.functions.programming.string.number-string-conversion.format-value",
       "etiqueta": "Format Value",
-      "estado": "todo",
-      "labview": "Converts a number into a string according to a format string and appends it to another.",
-      "necesita": "formato-con-dialogo",
-      "captura": "string/string-numstr-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-numstr-abierta.png",
+      "bloque": "format-value"
     },
     {
       "id": "palette.functions.programming.string.number-string-conversion.decimal-string-to-number",
@@ -8483,10 +8470,10 @@
     {
       "id": "palette.functions.programming.string.number-string-conversion.scan-value",
       "etiqueta": "Scan Value",
-      "estado": "todo",
-      "labview": "Converts the start of a string into data of the default's type, according to a format string.",
-      "necesita": "formato-con-dialogo",
-      "captura": "string/string-numstr-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-numstr-abierta.png",
+      "bloque": "scan-value"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.thumbtack",
@@ -8499,66 +8486,66 @@
     {
       "id": "palette.functions.programming.string.additional-string-functions.search-split-string",
       "etiqueta": "Search/Split String",
-      "estado": "todo",
-      "labview": "Splits a string in two at the first occurrence of a text or a character.",
-      "necesita": "bloques",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "search-split-string"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.pick-line",
       "etiqueta": "Pick Line",
-      "estado": "todo",
-      "labview": "Picks a line from a multi-line string and appends it to another.",
-      "necesita": "bloques",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "pick-line"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.match-first-string",
       "etiqueta": "Match First String",
-      "estado": "todo",
-      "labview": "Compares the start of a string with an array of prefixes and removes the first one that matches.",
-      "necesita": "tipo-array",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "match-first-string"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.match-true-false-string",
       "etiqueta": "Match True/False String",
-      "estado": "todo",
-      "labview": "Checks whether the start of a string matches one of two strings and gives a Boolean.",
-      "necesita": "bloques",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "match-true-false-string"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.scan-string-for-tokens",
       "etiqueta": "Scan String For Tokens",
-      "estado": "todo",
-      "labview": "Walks through a string and gives its elements, separated by the chosen delimiters.",
-      "necesita": "bloques",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "scan-string-for-tokens"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.search-and-replace-pattern",
       "etiqueta": "Search and Replace Pattern.vi",
-      "estado": "todo",
-      "labview": "Searches and replaces with a regular expression.",
-      "necesita": "expresiones-regulares",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "search-and-replace-pattern"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.index-string-array",
       "etiqueta": "Index String Array",
-      "estado": "todo",
-      "labview": "Picks a string from an array of strings and appends it to another.",
-      "necesita": "tipo-array",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "index-string-array"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.append-true-false-string",
       "etiqueta": "Append True/False String",
-      "estado": "todo",
-      "labview": "Appends to a string one of two strings according to a Boolean.",
-      "necesita": "bloques",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "append-true-false-string"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.rotate-string",
@@ -8579,26 +8566,26 @@
     {
       "id": "palette.functions.programming.string.additional-string-functions.delimited-string-to-1d-string-array",
       "etiqueta": "Delimited String to 1D String Array.vi",
-      "estado": "todo",
-      "labview": "Splits a string into an array of strings at a delimiter.",
-      "necesita": "tipo-array",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "delimited-string-to-1d-string-array"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.1d-string-array-to-delimited-string",
       "etiqueta": "1D String Array to Delimited String.vi",
-      "estado": "todo",
-      "labview": "Joins an array of strings with a delimiter.",
-      "necesita": "tipo-array",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "string-array-to-delimited-string"
     },
     {
       "id": "palette.functions.programming.string.additional-string-functions.create-ni-guid",
       "etiqueta": "Create NI GUID.vi",
-      "estado": "todo",
-      "labview": "Generates a globally unique identifier as a string.",
-      "necesita": "bloques",
-      "captura": "string/string-additional-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-additional-abierta.png",
+      "bloque": "create-ni-guid"
     },
     {
       "id": "palette.functions.programming.string.path-array-string-conversion.thumbtack",
@@ -8643,34 +8630,34 @@
     {
       "id": "palette.functions.programming.string.path-array-string-conversion.string-to-byte-array",
       "etiqueta": "String To Byte Array",
-      "estado": "todo",
-      "labview": "Converts a string into an array of unsigned bytes.",
-      "necesita": "tipo-array",
-      "captura": "string/string-path-array-string-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-path-array-string-abierta.png",
+      "bloque": "string-to-byte-array"
     },
     {
       "id": "palette.functions.programming.string.path-array-string-conversion.byte-array-to-string",
       "etiqueta": "Byte Array To String",
-      "estado": "todo",
-      "labview": "Converts a byte array into a string.",
-      "necesita": "tipo-array",
-      "captura": "string/string-path-array-string-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-path-array-string-abierta.png",
+      "bloque": "byte-array-to-string"
     },
     {
       "id": "palette.functions.programming.string.path-array-string-conversion.system-string-to-utf-8-string",
       "etiqueta": "System String to UTF-8 String",
-      "estado": "todo",
-      "labview": "Converts a string from the system encoding to UTF-8.",
-      "necesita": "bloques",
-      "captura": "string/string-path-array-string-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-path-array-string-abierta.png",
+      "bloque": "system-string-to-utf-8-string"
     },
     {
       "id": "palette.functions.programming.string.path-array-string-conversion.utf-8-string-to-system-string",
       "etiqueta": "UTF-8 String to System String",
-      "estado": "todo",
-      "labview": "Converts a string from UTF-8 to the system encoding.",
-      "necesita": "bloques",
-      "captura": "string/string-path-array-string-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-path-array-string-abierta.png",
+      "bloque": "utf-8-string-to-system-string"
     },
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.thumbtack",
@@ -8683,73 +8670,73 @@
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.flatten-to-string",
       "etiqueta": "Flatten To String",
-      "estado": "todo",
-      "labview": "Converts any data into a binary string, with the chosen byte order.",
-      "necesita": "aplanar-datos",
-      "captura": "string/string-flatten-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-flatten-abierta.png",
+      "bloque": "flatten-to-string"
     },
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.unflatten-from-string",
       "etiqueta": "Unflatten From String",
-      "estado": "todo",
-      "labview": "Rebuilds data from its binary string and a type.",
-      "necesita": "aplanar-datos",
-      "captura": "string/string-flatten-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-flatten-abierta.png",
+      "bloque": "unflatten-from-string"
     },
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.variant-to-flattened-string",
       "etiqueta": "Variant To Flattened String",
-      "estado": "todo",
-      "labview": "A variant as its flattened string and its type.",
-      "necesita": "aplanar-datos",
-      "captura": "string/string-flatten-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-flatten-abierta.png",
+      "bloque": "variant-to-flattened-string"
     },
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.flattened-string-to-variant",
       "etiqueta": "Flattened String To Variant",
-      "estado": "todo",
-      "labview": "A flattened string and its type as a variant.",
-      "necesita": "aplanar-datos",
-      "captura": "string/string-flatten-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-flatten-abierta.png",
+      "bloque": "flattened-string-to-variant"
     },
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.flatten-to-xml",
       "etiqueta": "Flatten To XML",
-      "estado": "todo",
-      "labview": "Data as an XML string.",
-      "necesita": "aplanar-datos",
-      "captura": "string/string-flatten-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-flatten-abierta.png",
+      "bloque": "flatten-to-xml"
     },
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.unflatten-from-xml",
       "etiqueta": "Unflatten From XML",
-      "estado": "todo",
-      "labview": "Data from an XML string.",
-      "necesita": "aplanar-datos",
-      "captura": "string/string-flatten-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-flatten-abierta.png",
+      "bloque": "unflatten-from-xml"
     },
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.flatten-to-json",
       "etiqueta": "Flatten To JSON",
-      "estado": "todo",
-      "labview": "Data as a JSON string.",
-      "necesita": "aplanar-datos",
-      "captura": "string/string-flatten-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-flatten-abierta.png",
+      "bloque": "flatten-to-json"
     },
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.unflatten-from-json",
       "etiqueta": "Unflatten From JSON",
-      "estado": "todo",
-      "labview": "Data from a JSON string.",
-      "necesita": "aplanar-datos",
-      "captura": "string/string-flatten-abierta.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-flatten-abierta.png",
+      "bloque": "unflatten-from-json"
     },
     {
       "id": "palette.functions.programming.string.flatten-unflatten-string.install-jsontext-add-on",
       "etiqueta": "Install JSONtext Add-on",
       "estado": "todo",
       "labview": "Opens the package manager (VIPM) to install the JSONtext toolkit, which is not part of LabVIEW.",
-      "necesita": "aplanar-datos",
+      "necesita": "gestor-de-paquetes",
       "captura": "string/string-flatten-abierta.png"
     },
     {
@@ -8898,10 +8885,10 @@
     {
       "id": "palette.functions.programming.comparison.empty-array",
       "etiqueta": "Empty Array?",
-      "estado": "todo",
-      "labview": "TRUE if the array has no elements.",
-      "necesita": "tipo-array",
-      "captura": "paletas/functions-comparison.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-comparison.png",
+      "bloque": "empty-array"
     },
     {
       "id": "palette.functions.programming.comparison.empty-string-path",
@@ -8938,10 +8925,10 @@
     {
       "id": "palette.functions.programming.comparison.printable",
       "etiqueta": "Printable?",
-      "estado": "todo",
-      "labview": "TRUE if the character is printable ASCII or UTF-8.",
-      "necesita": "clase-de-caracteres",
-      "captura": "paletas/functions-comparison.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-comparison.png",
+      "bloque": "printable"
     },
     {
       "id": "palette.functions.programming.comparison.white-space",
@@ -8954,10 +8941,10 @@
     {
       "id": "palette.functions.programming.comparison.lexical-class",
       "etiqueta": "Lexical Class",
-      "estado": "todo",
-      "labview": "Gives the lexical class number of the character.",
-      "necesita": "clase-de-caracteres",
-      "captura": "paletas/functions-comparison.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-comparison.png",
+      "bloque": "lexical-class"
     },
     {
       "id": "palette.functions.programming.comparison.comparison-express-vi",
@@ -8978,18 +8965,18 @@
     {
       "id": "palette.functions.programming.comparison.is-value-changed",
       "etiqueta": "Is Value Changed.vim",
-      "estado": "todo",
-      "labview": "TRUE on the first call or if the input value changed since the previous call.",
-      "necesita": "vis-maleables",
-      "captura": "paletas/functions-comparison.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-comparison.png",
+      "bloque": "is-value-changed"
     },
     {
       "id": "palette.functions.programming.comparison.is-path-and-not-empty",
       "etiqueta": "Is Path and Not Empty?",
-      "estado": "todo",
-      "labview": "TRUE if the path is any value except \"Not A Path\" or an empty path.",
-      "necesita": "tipo-ruta",
-      "captura": "paletas/functions-comparison.png"
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::every new node goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-comparison.png",
+      "bloque": "is-path-and-not-empty"
     },
     {
       "id": "palette.functions.programming.comparison.fixed-point-overflow",
@@ -17204,26 +17191,23 @@
     {
       "id": "context.comparison-function.comparison-mode",
       "etiqueta": "Comparison Mode",
-      "estado": "todo",
-      "labview": "Chooses how arrays and clusters are compared: element by element or as a whole. It changes nothing for single numbers and Booleans.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::Comparison Mode says how the comparisons take arrays and clusters",
       "captura": "block-diagram/comparison-menu-funcion.png",
       "separado": true
     },
     {
       "id": "context.comparison-function.comparison-mode.compare-elements",
       "etiqueta": "Compare Elements",
-      "estado": "todo",
-      "labview": "Compares arrays and clusters element by element. It is the factory mode.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::Comparison Mode says how the comparisons take arrays and clusters",
       "captura": "block-diagram/comparison-menu-funcion.png"
     },
     {
       "id": "context.comparison-function.comparison-mode.compare-aggregates",
       "etiqueta": "Compare Aggregates",
-      "estado": "todo",
-      "labview": "Compares arrays and clusters as a whole.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::Comparison Mode says how the comparisons take arrays and clusters",
       "captura": "block-diagram/comparison-menu-funcion.png"
     },
     {
@@ -17798,26 +17782,23 @@
     {
       "id": "context.max-and-min.comparison-mode",
       "etiqueta": "Comparison Mode",
-      "estado": "todo",
-      "labview": "Chooses how arrays and clusters are compared: element by element or as a whole. It changes nothing for single numbers and Booleans.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::Comparison Mode says how the comparisons take arrays and clusters",
       "captura": "block-diagram/comparison-menu-max-min.png",
       "separado": true
     },
     {
       "id": "context.max-and-min.comparison-mode.compare-elements",
       "etiqueta": "Compare Elements",
-      "estado": "todo",
-      "labview": "Compares arrays and clusters element by element. It is the factory mode.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::Comparison Mode says how the comparisons take arrays and clusters",
       "captura": "block-diagram/comparison-menu-max-min.png"
     },
     {
       "id": "context.max-and-min.comparison-mode.compare-aggregates",
       "etiqueta": "Compare Aggregates",
-      "estado": "todo",
-      "labview": "Compares arrays and clusters as a whole.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::Comparison Mode says how the comparisons take arrays and clusters",
       "captura": "block-diagram/comparison-menu-max-min.png"
     },
     {
@@ -18010,26 +17991,23 @@
     {
       "id": "context.in-range-and-coerce.comparison-mode",
       "etiqueta": "Comparison Mode",
-      "estado": "todo",
-      "labview": "Chooses how arrays and clusters are compared: element by element or as a whole. It changes nothing for single numbers and Booleans.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::Comparison Mode says how the comparisons take arrays and clusters",
       "captura": "block-diagram/comparison-menu-in-range.png",
       "separado": true
     },
     {
       "id": "context.in-range-and-coerce.comparison-mode.compare-elements",
       "etiqueta": "Compare Elements",
-      "estado": "todo",
-      "labview": "Compares arrays and clusters element by element. It is the factory mode.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::Comparison Mode says how the comparisons take arrays and clusters",
       "captura": "block-diagram/comparison-menu-in-range.png"
     },
     {
       "id": "context.in-range-and-coerce.comparison-mode.compare-aggregates",
       "etiqueta": "Compare Aggregates",
-      "estado": "todo",
-      "labview": "Compares arrays and clusters as a whole.",
-      "necesita": "tipo-array",
+      "estado": "built",
+      "prueba": "test/editor/string-nodes.test.mjs::Comparison Mode says how the comparisons take arrays and clusters",
       "captura": "block-diagram/comparison-menu-in-range.png"
     },
     {
@@ -25286,8 +25264,8 @@
       "captura": "array-rest/nodes-3x.png"
     },
     {
-      "id": "context.reshape-array-size.numeric-palette",
-      "etiqueta": "Numeric Palette",
+      "id": "context.reshape-array-size.array-palette",
+      "etiqueta": "Array Palette",
       "estado": "todo",
       "labview": "Opens, as a submenu, the palette the function comes from.",
       "necesita": "menus-contextuales",
@@ -25448,8 +25426,8 @@
       "captura": "array-rest/nodes-3x.png"
     },
     {
-      "id": "context.interleave-1d-arrays-input.numeric-palette",
-      "etiqueta": "Numeric Palette",
+      "id": "context.interleave-1d-arrays-input.array-palette",
+      "etiqueta": "Array Palette",
       "estado": "todo",
       "labview": "Opens, as a submenu, the palette the function comes from.",
       "necesita": "menus-contextuales",
@@ -25610,8 +25588,8 @@
       "captura": "array-rest/nodes-3x.png"
     },
     {
-      "id": "context.decimate-1d-array-output.numeric-palette",
-      "etiqueta": "Numeric Palette",
+      "id": "context.decimate-1d-array-output.array-palette",
+      "etiqueta": "Array Palette",
       "estado": "todo",
       "labview": "Opens, as a submenu, the palette the function comes from.",
       "necesita": "menus-contextuales",

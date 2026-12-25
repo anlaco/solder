@@ -41,6 +41,10 @@ export function callStringFunction(node: NodeEmission, importName: string, input
   return [i32Const(cell), ...inputs.flatMap((input) => node.entrada(input)), callByName(importName), i32Const(cell)];
 }
 
+/** The Boolean inputs `inputs` joined as the bits of an I32, the first the lowest. */
+export const flagsOf = (node: NodeEmission, inputs: number[]): Instruction[] =>
+  inputs.flatMap((input, bit) => [...node.entrada(input), i32Const(bit), ins("i32.shl"), ...(bit > 0 ? [ins("i32.or")] : [])]);
+
 /**
  * Search and Replace String: the library leaves the result in one cell and offset past replacement in another, and gives
  * the number of replacements (DT-120); ignore case? is bit 0 of its flags and replace all? bit 1. error out is error

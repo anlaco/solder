@@ -169,7 +169,7 @@ test("cada función de boolean se pone en el diagrama con sus terminales", () =>
 test("cada función de comparison se pone en el diagrama con sus terminales", () => {
   const COMPARISON = "palette.functions.programming.comparison";
   const hechas = INV.hijos(COMPARISON).filter((e) => !esHueco(e) && e.bloque);
-  assert.equal(hechas.length, 21, "las 16 de números y booleanos, Empty String/Path? y las cuatro de carácter");
+  assert.equal(hechas.length, 26, "with those of DT-156: Printable?, Lexical Class, Empty Array?, Is Value Changed and Is Path and Not Empty?");
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -294,7 +294,7 @@ test("las funciones lógicas operan con booleanos o bit a bit con enteros", () =
 test("cada función de conversion se pone en el diagrama con sus terminales", () => {
   const CONVERSION = "palette.functions.programming.numeric.conversion";
   const hechas = INV.hijos(CONVERSION).filter((e) => !esHueco(e));
-  assert.equal(hechas.length, 13);
+  assert.equal(hechas.length, 15);
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -323,7 +323,7 @@ test("cada función de conversion se pone en el diagrama con sus terminales", ()
 test("cada función de data manipulation se pone en el diagrama con sus terminales", () => {
   const DATOS = "palette.functions.programming.numeric.data-manipulation";
   const hechas = INV.hijos(DATOS).filter((e) => !esHueco(e));
-  assert.equal(hechas.length, 9);
+  assert.equal(hechas.length, 11);
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -397,7 +397,7 @@ test("cada función de string se pone en el diagrama con sus terminales", () => 
     ...INV.hijos(`${STRING}.additional-string-functions`),
   ].filter((e) => !e.id.endsWith(".thumbtack") && !INV.tieneContenido(e.id) && !e.etiqueta.includes("Conversion"));
   const hechas = todas.filter((e) => !esHueco(e) && e.bloque);
-  assert.equal(hechas.length, 19 + 10 + 2, "String (with Scan From String, Format Into String and the two spreadsheet functions), Number/String Conversion y Additional String Functions");
+  assert.equal(hechas.length, 22 + 12 + 13, "all but Format Date/Time String and Build Text");
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);

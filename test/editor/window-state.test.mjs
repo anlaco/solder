@@ -190,7 +190,7 @@ test("la carpeta comparison abre su subpaleta", () => {
   assert.deepEqual(donde["not-a-number-path-refnum"], [5, 0]);
   assert.deepEqual(donde["fixed-point-overflow"], [9, 1]);
   const huecos = INV.hijos(id).filter((e) => esHueco(e) && !e.id.endsWith(".thumbtack"));
-  assert.equal(huecos.length, 8, "lo que pide arrays, rutas, VIs maleables, punto fijo y lo que no se ha medido (Printable?, Lexical Class)");
+  assert.equal(huecos.length, 3, "the Express VI, the malleable Assert Type and what needs fixed-point numbers");
 });
 
 // run/timing-paleta.png, capturada en LabVIEW 2026 Q3: cuatro columnas y 15
@@ -309,12 +309,12 @@ test("la carpeta string abre su subpaleta", () => {
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   // Lo hecho y lo que está en gris.
   const hechos = INV.hijos(id).filter((e) => !esHueco(e) && e.bloque).map((e) => ultimo(e.id));
-  assert.deepEqual(hechos, ["string-length", "concatenate-strings", "string-subset", "trim-whitespace", "replace-substring", "search-and-replace-string", "scan-from-string", "format-into-string", "spreadsheet-string-to-array", "array-to-spreadsheet-string", "to-upper-case", "to-lower-case", "string-constant", "empty-string-constant", "space-constant", "tab-constant", "carriage-return-constant", "line-feed-constant", "end-of-line-constant"]);
+  assert.deepEqual(hechos, ["string-length", "concatenate-strings", "string-subset", "trim-whitespace", "normalize-end-of-line", "replace-substring", "search-and-replace-string", "match-pattern", "match-regular-expression", "scan-from-string", "format-into-string", "spreadsheet-string-to-array", "array-to-spreadsheet-string", "to-upper-case", "to-lower-case", "string-constant", "empty-string-constant", "space-constant", "tab-constant", "carriage-return-constant", "line-feed-constant", "end-of-line-constant"]);
   const html = subpaletas(INV, abierta.paleta);
   assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.string-length"`));
-  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.match-pattern"`));
+  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.build-text"`));
   assert.match(html, new RegExp(`class="carpeta" data-id="${id}\\.number-string-conversion"`), "una carpeta con algo hecho no se pinta como hueco");
-  assert.match(html, new RegExp(`class="carpeta hueco" data-id="${id}\\.flatten-unflatten-string"`));
+  assert.match(html, new RegExp(`class="carpeta" data-id="${id}\\.flatten-unflatten-string"`));
   assert.equal(clic(abierta, INV, `${id}.string-length`, AQUI, 1).abierta, null, "una función hecha no se explica: se coge");
 });
 
@@ -334,10 +334,10 @@ test("la carpeta number-string conversion abre su subpaleta", () => {
   assert.deepEqual(donde["decimal-string-to-number"], [1, 0]);
   assert.deepEqual(donde["fract-exp-string-to-number"], [1, 3]);
   assert.deepEqual(donde["scan-value"], [1, 6]);
-  assert.deepEqual(INV.hijos(id).filter((e) => esHueco(e) && !e.id.endsWith(".thumbtack")).map((e) => ultimo(e.id)), ["format-value", "scan-value"]);
+  assert.deepEqual(INV.hijos(id).filter((e) => esHueco(e) && !e.id.endsWith(".thumbtack")).map((e) => ultimo(e.id)), []);
 });
 
-// string/string-additional-abierta.png: cuatro columnas y 13 elementos; Rotate String y Reverse String, hechos.
+// string/string-additional-abierta.png: four columns and 13 items, all done.
 test("la carpeta additional string functions abre su subpaleta", () => {
   const id = "palette.functions.programming.string.additional-string-functions";
   const { columnas, sitios } = celdasSubpaleta(INV, id);
@@ -348,7 +348,7 @@ test("la carpeta additional string functions abre su subpaleta", () => {
   assert.deepEqual(donde["rotate-string"], [2, 0]);
   assert.deepEqual(donde["reverse-string"], [2, 1]);
   assert.deepEqual(donde["create-ni-guid"], [3, 0]);
-  assert.deepEqual(INV.hijos(id).filter((e) => !esHueco(e)).map((e) => ultimo(e.id)), ["rotate-string", "reverse-string"]);
+  assert.deepEqual(INV.hijos(id).filter(esHueco).map((e) => ultimo(e.id)), ["thumbtack"]);
 });
 
 // controls-string-path.png: tres columnas y cinco elementos; los de cadena y los de ruta (DT-067), hechos, y Combo Box, en gris.

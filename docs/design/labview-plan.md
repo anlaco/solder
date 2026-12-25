@@ -369,8 +369,10 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
 - [x] **0.21.0:** the Formula Node, a language of its own. *Done on 2026-12-24 ([DT-152](05-decisions.md#dt-152)): 670 formulas measured in LabVIEW, version 17 of the format.*
 - [x] **0.22.0:** the special functions. *Done on 2026-12-24 ([DT-153](05-decisions.md#dt-153)): 46 of 51; the five complex ones wait for the type.*
 - [x] **0.23.0:** the rest of Array. *Done on 2026-12-25 ([DT-154](05-decisions.md#dt-154)): 29 of 31; the two of matrices wait for the type.*
-- [ ] **Then, in the order of phase 1 below:** String (35 of 66); Comparison (21 of 29); the time stamp and
-  Timing (4 of 15); errors (General Error Handler, Find First Error, Error Ring); Core 1 lesson by lesson, which closes the phase. After it, what is left of phase 2.
+- [x] **0.24.0:** String and Comparison, and functions over whole arrays and clusters. *Done on 2026-12-25 ([DT-155](05-decisions.md#dt-155), [DT-156](05-decisions.md#dt-156), [DT-157](05-decisions.md#dt-157)): String but
+  Format Date/Time String (0.25.0) and Build Text; Comparison but its Express VI, Assert Type and Fixed-Point Overflow?.*
+- [ ] **Then, in the order of phase 1 below:** the time stamp and
+  Timing (4 of 15); errors (General Error Handler, Find First Error, Error Ring); Core 1 lesson by lesson, which closes the phase. After it, what is left of phase 2, and then libraries and classes (2b), before phase 3.
 - **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10, read on 2026-12-25 and run again with an application built by the latest release.
 - **After phase 1, not before:** the editor on the Rust host, the debugger's imports in Rust, the loop with unwired error outs (step 8 below), the look of an
   application's window, an application built for another system.
@@ -1038,17 +1040,19 @@ one that may come from the architecture is diagnosed first, since later work bui
    6. The panel controls an interface needs: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
    7. Core 2's lessons 1 to 3 tried in Solder: producer/consumer, the event-driven state machine, a queued message
       handler.
+2b. **Libraries and classes** (brought forward from phase 4 by the developer on 2026-12-25, [DT-105](05-decisions.md#dt-105)'s amendment of that day): after phase 2, whose recursion and shared clones
+   dynamic dispatch needs, and before phase 3, which they do not need.
+   1. Solder libraries (`.lvlib`): namespace, public and private scope, their palette. First, since a class is a library with private data.
+   2. Solder classes (LVOOP): private data, inheritance, dynamic dispatch, To More Specific/Generic, Call Parent
+      Method, the class functions of the Cluster, Class, & Variant palette.
 3. **Measurement data and files** (≈ 250).
    1. Waveform: the type (DT-097 §5), its functions, Waveform Chart and Graph complete, basic signal generation.
    2. DAQ on waveforms (DT-076 stage B).
    3. File I/O: binary files, Format Into / Scan From File, configuration files, folders (List, Create, Move, Copy,
       File/Directory Info), datalog; then TDMS.
    4. Type definitions, stages (c) and (d): the Review and Update window; the coercion dot and Context Help line.
-4. **Organising large code.** *Milestone: Core 3.*
-   1. Solder libraries (`.lvlib`): namespace, public and private scope, their palette.
-   2. Solder classes (LVOOP): private data, inheritance, dynamic dispatch, To More Specific/Generic, Call Parent
-      Method, the class functions of the Cluster, Class, & Variant palette.
-   3. Malleable OVIs (`.vim`) and the Type Specialization Structure.
+4. **Organising large code, the rest.** *Milestone: Core 3.* Malleable OVIs (`.vim`) and the Type Specialization Structure. Its libraries and classes went
+   before phase 3, to 2b, on 2026-12-25.
 5. **Communication** (≈ 340): TCP, UDP, HTTP Client, Network Streams, Shared Variables; the rest of VISA and Serial,
    GPIB; SMTP, FTP, SFTP, WebSockets; the Actor Framework.
 6. **Mathematics and Signal Processing** (≈ 870), as OVIs of `ovi.lib` written in Solder: statistics, linear algebra,

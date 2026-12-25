@@ -13,7 +13,7 @@ const LARGEST_SIZE = 256;
 /** The dialog in px from its top left corner. */
 const LAYOUT = {
   width: 178, height: 134, titleHeight: 30,
-  prompt: { x: 12, y: 42, width: 160, text: "Number of elements in cluster" },
+  prompt: { x: 12, y: 42, text: "Number of elements in cluster" },
   field: { x: 60, y: 66, width: 58, height: 22 },
   button: { y: 102, width: 74, height: 22, ok: 11, help: 91 },
 };
@@ -56,7 +56,7 @@ export function view(inventory, dialog) {
   };
   return `<div class="pv-velo"><div class="pv-dialogo" data-dialogo="${DIALOG_ID}" style="width:${px(L.width)};height:${px(L.height)}">` +
     `<div class="pv-titulo" style="height:${px(L.titleHeight)}"><span>Cluster Size</span></div>` +
-    `<div class="pv-nota" style="left:${px(L.prompt.x)};top:${px(L.prompt.y)};width:${px(L.prompt.width)}">${L.prompt.text}</div>` +
+    `<div class="pv-nota" style="left:${px(L.prompt.x)};top:${px(L.prompt.y)};white-space:nowrap">${L.prompt.text}</div>` +
     `<div class="pv-campo" style="left:${px(L.field.x)};top:${px(L.field.y)};width:${px(L.field.width)};height:${px(L.field.height)}">${text}</div>` +
     `${button("ok", "OK")}${button("help", "Help")}</div></div>`;
 }

@@ -5526,6 +5526,8 @@ before the phase's next step.**
   developer certified on Core 1 and Core 2 does) is unchanged: phases 1 and 2 reach it.
 - **Amended by** [DT-136](#dt-136) (2026-12-19): the hidden dialog of 0.17, DT-135's step 4.3, the bridges removed,
   the Event Structure's stage A and then 1b go before the rest of this order.
+- **Amended on 2026-12-25** by the developer ("cambia el orden", asked when classes would come): Solder libraries and classes, in that order, leave phase 4 and go right after phase 2, as 2b, before phase 3
+  (measurement data and files). Classes need libraries (a class is one with private data) and, for dynamic dispatch, phase 2's recursion and shared clones; nothing of phase 3. Malleable OVIs stay in phase 4.
 - **Why:** on 2026-11-23 the whole Functions palette was counted from LabVIEW's palette files
   ([`programming-gap.md`](programming-gap.md); labview-captures/reports/2026-11-23-programming-palettes-gap.md,
   -other-palettes-gap.md): about 2,272 unique functions, about 198 in Solder; in Programming 1,007, about 190 done.
@@ -9508,3 +9510,84 @@ Run saying that there is no memory, where LabVIEW took all the computer's (it wa
 
 **Not done:** three dimensions or more ([DT-044](#dt-044)), so Reshape Array stops at two; Array To Matrix, Matrix To Array and the Matrix folder, which need the type; the inputs `less function` and
 `equals function` of the malleable VIs, which take a class. **Not measured:** stretching by the mouse.
+
+## DT-155
+
+**Functions of one value over whole arrays and clusters, by one mechanism**
+
+- **Status:** Built on 2026-12-25, for 0.24.0, measured first (`labview-captures/reports/2026-12-25-time-and-compare.md` §1).
+
+1. **A function says that it is of one value** (`elementwise` in `blocks.json`: 121 of them, numeric, Boolean, comparisons, conversions, characters and numbers to strings) and nothing else. `core/model/lifted-types.ts`
+   finds its types over what is wired, and `core/compiler/nodes/lifted-function.ts` puts the function's own emitter inside a loop for an array and once for each field for a cluster, however deep they go. A function
+   added to the catalog gets it by the same word. *Rejected:* arrays function by function, 121 chances of a mistake; and a loop of the diagram's put by the editor, which the file would have to hold.
+2. **What goes together** is LabVIEW's: arrays of as many dimensions, up to the smallest size; clusters of as many fields, whose labels are those of the first; an array of clusters with one cluster; and anything with a
+   scalar. A list with a table, or a cluster with an array of numbers, breaks the last wire.
+3. **Compare Aggregates** (`compare-aggregates` in the node's configuration, Comparison Mode ▸ in its menu) compares both sides whole, in the runtime library, over the flat forms of [DT-157](#dt-157): the first pair that differs
+   decides, then the sizes, a table row by row; a NaN that decides makes only Not Equal? true. Compare Elements is how a node is placed, as in LabVIEW.
+4. **Max & Min and In Range and Coerce take strings** too. In Compare Aggregates, In Range and Coerce coerces nothing: LabVIEW does not either.
+
+**Where Solder does not follow LabVIEW.** To Upper Case and To Lower Case take no numbers, which LabVIEW turns into what their bytes would be; And and Not keep the type rules they had with DBL.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Every function marked gives on an array what it gives on each element | `test/core/over-elements.test.mjs`, all of them | Verified |
+| Comparisons, arithmetic and one-input functions over arrays, clusters and both give what LabVIEW gives, in both modes | `test/core/lifted-functions.test.mjs`, 1,231 cases of `test/fixtures/lifted-functions.json` | Verified |
+| What does not go together breaks a wire | the same | Verified |
+| Comparison Mode in the menus and the file | `test/editor/string-nodes.test.mjs` | Verified |
+
+**Unverified:** which of the two wires LabVIEW breaks; paths, enums and time stamps compared whole.
+
+## DT-156
+
+**The rest of Programming ▸ String, and the character and path tests of Comparison**
+
+- **Status:** Built on 2026-12-25, for 0.24.0: 25 nodes, measured first (`labview-captures/reports/2026-12-25-string-rest.md`).
+
+1. **Match Regular Expression is PCRE2 10.50** (`native/solder-library/pcre2/`, BSD), in C, compiled into the runtime library as CORE-MATH and xsf are ([DT-123](#dt-123), [DT-153](#dt-153)): LabVIEW behaves as
+   PCRE2, its version conditions included, so an expression says the same. A module carries it only if it uses it. *Rejected:* Rust's `regex`, with neither lookaround nor backreferences; an engine of our own;
+   the host's, which a compiled OVI may not call for what it can compute itself ([DT-120](#dt-120)).
+2. **Match Pattern is an interpreter of our own** (`match_pattern.rs`): LabVIEW's language is no other's. Its rules were deduced from 48,000 cases measured and it gives all of them but 450 (below).
+3. **The library has a table of functions**, since PCRE2 calls through pointers: a second table of the module, only in one that needs it (`library-join.ts`), with the functions whose address is taken.
+4. **A Solder string is UTF-8 on every system**, so System String to UTF-8 and back only take out what is not, unless an encoding is given: 1252, 28591 and 65001. Any other number is error 1.
+5. **The library's stack starts at a multiple of 16** (in 0.23.0 too): it started where a block of the heap did, a multiple of 4, and compiled code read what it kept there from other bytes. It is the
+   worst kind of fault, a wrong result with no error, and any function of the library could have it.
+6. **The format goes to version 19**, for `submatches`.
+
+**Where Solder does not follow LabVIEW.** Match Pattern: a quantifier in an expression with bytes C0 to FD not written as `\XX` often matches nothing in LabVIEW, with no rule found, and here means what it does with any
+byte (the 450 cases). Match Regular Expression: a NUL in the expression, which LabVIEW cuts there and gives error −4702, is taken as it is; the error's source names the node and the OVIs, as every
+other. Search and Replace Pattern: where offset past match falls after an empty match has no rule to find, and here it is after the last one. Create NI GUID gives 122 random bits (version 4) where LabVIEW's says the
+time and the computer (version 1). Format Value and Scan Value: formats that mean nothing (`%i`, `%$`, `%[a-z]`...) are not followed one by one. UTF-8 String to System String gives a ? for each wrong byte.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each function gives what LabVIEW gives | `test/core/string-functions.test.mjs`, 2,900 cases of `test/fixtures/string-functions.json` | Verified |
+| The library's stack is aligned | `test/core/library-stack.test.mjs`, and a U32 read on both engines in the file above | Verified |
+| Sizes, terminals, submatches | `test/editor/string-nodes.test.mjs` | Verified |
+
+**Not done:** Build Text and the Comparison Express VI (Express VIs, plan phase 3), Assert Type (malleable), Fixed-Point Overflow? (no such type), the encodings 437 and 1250 and others.
+
+## DT-157
+
+**Flatten and Unflatten: bytes, JSON and XML**
+
+- **Status:** Built on 2026-12-25, for 0.24.0: 8 nodes, measured with DT-156.
+
+1. **One way of taking a value apart.** The compiler already flattens any value for a variant, with the bytes of its type beside it ([DT-147](#dt-147)); the runtime library (`flattened/`) writes and reads bytes, JSON and
+   XML from that form, whatever the type. *Rejected:* emitting a writer and a reader for each type in each format.
+2. **JSON is checked whole before any of it is used** (`json_tape.rs`), into a list of its values that knows where each ends, with nothing that calls itself: a text a million levels deep takes no stack.
+3. **What Flatten To JSON does not take breaks the wire**, as in LabVIEW: a scalar, a path, an enum, two elements of one name (`only` in the catalog's type patterns).
+4. **Is Value Changed** keeps the flat form of the last value beside the node, for each Run. A NaN anywhere in it is a change.
+
+**Where Solder does not follow LabVIEW.** Unflatten From JSON keeps what follows a `\u0000` in a string, which LabVIEW drops. XML gives an array's elements no name, since Solder's have none, and the digits of a DBL
+after the 17th as they are. An empty table is 0 by 0. **Unverified:** the kinds of a relative path and of Not A Path flattened; a name of over 255 bytes in a path, cut; at what size a small DBL goes to XML with an exponent
+(under 0.00013 it does and 0.1 does not: here, under 0.001); enums and arrays and clusters in Is Value Changed.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each of the eight gives LabVIEW's bytes, texts, values and errors | `test/core/string-functions.test.mjs`, 417 cases | Verified |
+| A variant goes to its type string and bytes and back | the same | Verified |
+
+**Left:** in LabVIEW the elements of the cluster that Bundle makes have the labels of the controls wired into it (measured on 2026-12-25: `Clu(Volts:DBL, Name:String)`); Solder's have none, so Flatten To JSON
+breaks after a Bundle and Flatten To XML writes empty names. It waits for clusters to be compared without regard to the names of their elements, or the wires of files saved until now would break.
+
+**Not done:** time stamps (0.25.0), refnums, variants inside what is flattened, and Install JSONtext Add-on, which installs somebody else's.

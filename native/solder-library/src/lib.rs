@@ -23,6 +23,11 @@ mod elementary_exports;
 pub mod special;
 pub mod special_exports;
 pub mod array;
+pub mod regex;
+pub mod flattened;
+pub mod match_pattern;
+pub mod text_functions;
+pub mod encodings;
 #[cfg(target_arch = "wasm32")]
 pub mod array_exports;
 pub mod math_exports;
@@ -56,6 +61,10 @@ pub mod spreadsheet_exports;
 pub mod format_exports;
 #[cfg(target_arch = "wasm32")]
 pub mod string_exports;
+#[cfg(target_arch = "wasm32")]
+pub mod text_exports;
+#[cfg(target_arch = "wasm32")]
+pub mod flatten_exports;
 #[cfg(target_arch = "wasm32")]
 pub mod file_record;
 #[cfg(target_arch = "wasm32")]

@@ -1,5 +1,5 @@
 // The shapes of Solder's runtime library as library-join.ts decodes it (DT-121): its imports, globals, bodies and the
-// places where a body names a function, a global or a type.
+// places where a body names a function, a global, a type or a table.
 
 import type { FunctionType, DataSegment, ValueType } from "./wasm-encoder.ts";
 
@@ -26,9 +26,9 @@ export interface LibraryGlobal {
   value: number;
 }
 
-/** Where a body names a function, a global or a type: the index named, and the bytes of the immediate. */
+/** Where a body names a function, a global, a type or a table: the index named, and the bytes of the immediate. */
 export interface LibraryReference {
-  kind: "function" | "global" | "type";
+  kind: "function" | "global" | "type" | "table";
   index: number;
   at: number;
   end: number;
@@ -49,6 +49,8 @@ export interface DecodedLibrary {
   functionTypes: number[];
   bodies: LibraryBody[];
   globals: LibraryGlobal[];
+  /** The functions whose address is taken, by address: what a call through a pointer reaches. */
+  table: (number | undefined)[];
   /** The function index of each exported name. */
   exports: Map<string, number>;
   globalExports: Map<string, number>;

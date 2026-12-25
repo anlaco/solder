@@ -43,7 +43,7 @@ export function readOutbox(bytes, entries, onWrite, linkedObjects = [], onProper
 
 /** The next value of `indicator`: a path, or an array of paths, comes as the bytes of its blocks (DT-067). */
 function indicatorValue(reader, indicator) {
-  if (indicator.variantsOf) return shownValue(indicator.variantsOf, reader.value(indicator.tipo, true));
+  if (indicator.takenApartAs) return shownValue(indicator.takenApartAs, reader.value(indicator.tipo, true));
   if (indicator.path) return decodePath(reader.value(indicator.tipo, true));
   if (indicator.elemento?.path) return eachLeaf(reader.value(indicator.tipo, true), decodePath);
   return reader.value(indicator.tipo);

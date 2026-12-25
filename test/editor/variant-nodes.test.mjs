@@ -37,7 +37,7 @@ test("the Variant palette has LabVIEW's nine cells, with the names that were mea
   assert.deepEqual(state.paleta.cascada.map((c) => c.id), chain, "it opens inside its folder");
   assert.match(subpaletas(INV, state.paleta), /variant\.set-variant-attribute"/);
   assert.ok(G.SUBPALETAS.variant && G.SUBPALETAS["data-type-parsing"]);
-  for (const slug of ["flattened-string-to-variant", "variant-to-flattened-string", "data-type-parsing"]) assert.ok(esHueco(INV.entrada(`${VARIANTS}.${slug}`)), `${slug} is greyed`);
+  for (const slug of ["data-type-parsing"]) assert.ok(esHueco(INV.entrada(`${VARIANTS}.${slug}`)), `${slug} is greyed`);
 });
 
 const placeFromPalette = (block, at = { x: 100, y: 100 }) => {
