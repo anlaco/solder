@@ -73,7 +73,7 @@ export class ValueNames {
   }
 
   /** The name of the value that leaves `node` by `port`. */
-  private leaving(node: DiagramNode, port: string, seen: Set<string>): string {
+  leaving(node: DiagramNode, port: string, seen = new Set<string>()): string {
     const { graph, catalog } = this.sources;
     if (catalog.bloque(node.tipo).panel || isConstant(node)) return node.label?.text ?? NO_NAME;
     switch (node.tipo) {

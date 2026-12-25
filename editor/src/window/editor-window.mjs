@@ -95,6 +95,8 @@ import * as Sync from "./graph-sync.mjs";
 import * as VP from "./ovi-properties.mjs";
 import { createHelpSender } from "../context-help/help-sender.ts";
 import { helpOf } from "../context-help/help-of-subject.ts";
+import { STEP_NAME as CREATE_SUBOVI_STEP, createSubOVISteps, questionBefore } from "./create-subovi-command.mjs";
+import { createSubOvi, createSubOviFromWires } from "../../../core/model/create-subovi.ts";
 import { errorOnPanel, explainVariants, menuRootWithError } from "../front-panel/explain-error-menus.mjs";
 import { errorOfRing, isErrorRing } from "../block-diagram/error-ring-node.mjs";
 import * as V from "./window-view.mjs";
@@ -308,7 +310,9 @@ function rebuildHierarchy(g) {
  * only this window computed it (the rest compute theirs), so the other one is sent it, if it differs.
  */
 function ponerGrafo(g, { share = false } = {}) {
-  const changed = share && JSON.stringify(g) !== JSON.stringify(grafo());
+  const before = grafo();
+  const changed = share && JSON.stringify(g) !== JSON.stringify(before);
+  if (historial.base === before) historial = H.replaceCurrent(historial, g);
   if (conDiagrama) dia = { ...dia, g };
   else pan = { ...pan, g: graphs.unfold(g) };
   if (changed) publicarGrafo(g, { markModified: false });
@@ -350,6 +354,7 @@ showOVINameInPageTitle();
 /** Some OVI was saved, here or elsewhere (preload `alGuardar`). */
 function alGuardarOtroOVI({ id, key, from, follow }) {
   if (id !== oviInfo.id) {
+    if (from) subOVISteps.saved(from, key);
     if (from && from !== key && hierarchyKeys.includes(from)) return followSavedUntitledFile(from, key, follow);
     if (hierarchyKeys.includes(key)) refrescarJerarquia({ follow });
     return;
@@ -653,9 +658,11 @@ function modoRun(si, { reserved = false } = {}) {
     // The controls keep what was operated; the indicators keep what they show, as their current value
     // (run-values.mjs). Each window does it with the same values, so nothing is shared; it is one step to undo.
     const after = RV.afterRun(grafo(), pan.valores);
+    const isChanged = JSON.stringify(after.graph) !== JSON.stringify(grafo());
+    const withStep = isChanged && H.registrar(historial, after.graph);
     pan = { ...pan, valores: after.shownValues };
     ponerGrafo(after.graph);
-    historial = H.registrar(historial, after.graph);
+    if (withStep) historial = withStep;
   }
   debug = si ? DS.startRun(debug, grafo(), Date.now()) : DS.endRun(debug, grafo());
   vistos = si ? valoresDeControles(grafo()) : {};
@@ -981,6 +988,7 @@ const ORDENES_MENU = {
   "make-selected-values-default": () => changeDefaults(CV.makeCurrentValuesDefault),
   "reinitialize-selected-values-to-default": () => changeDefaults(CV.reinitializeToDefault),
   "select-all": () => seleccionarTodo(),
+  "create-subvi": () => createSubOVI(),
   "customize-control": () => customizeControl(customizableNode(pan, cat)?.id),
   "remove-breakpoints-from-hierarchy": () => removeAllBreakpoints(),
   // View menu of the diagram:
@@ -994,6 +1002,7 @@ const ORDENES_CONTEXTUALES = {
   "open-front-panel": (nodeId) => abrirSubOVI(nodeId),
   "open-polymorphic-ovi": (nodeId) => abrirPolimorfico(nodeId),
   "explain-error": (nodeId) => explainError(errorOfObject(nodeId)),
+  "create-subvi-from-selected-wires": (wireId, menu) => createSubOVIFromWires(menu.cable ?? wireId, menu),
   "list-errors": (wireId) => openErrorList(`wire.${wireId}`),
   "make-type-def": (nodeId) => makeTypeDefinition(nodeId),
   customize: (nodeId) => customizeControl(nodeId),
@@ -1602,12 +1611,64 @@ function reinitializeGlobalWhileCallerRuns(operation, ids) {
   pintar();
 }
 
+const canStep = () => !ejecutando && !(conDiagrama ? dia.accion : pan.accion);
+
 function deshacerPaso() {
-  if (!ejecutando && !(conDiagrama ? dia.accion : pan.accion)) volver(H.deshacer(historial));
+  const step = canStep() && H.deshacer(historial);
+  if (!step) return;
+  const before = grafo();
+  goToStep(step).then(() => subOVISteps.undone(before, grafo()));
 }
 
 function rehacerPaso() {
-  if (!ejecutando && !(conDiagrama ? dia.accion : pan.accion)) volver(H.rehacer(historial));
+  const step = canStep() && H.rehacer(historial);
+  if (step) goToStep(step);
+}
+
+/** Goes to a step of the history. One that calls an OVI this window does not know now, since it left memory or was saved, has it read first: a call is not drawn without its connector. */
+async function goToStep(step) {
+  const g = subOVISteps.asOfNow(step.g, oviKey);
+  // The catalog may still hold the connector of one that has left memory: the call is not enough to know it is there.
+  if (!faltaSubOVI(g) && !subOVISteps.callsAgain(grafo(), g)) return volver({ ...step, g });
+  const from = historial;
+  await subOVISteps.returning(grafo(), g);
+  const known = await withHierarchyTextsOf(g);
+  // Meanwhile the diagram may have been changed: the step is then no longer the one asked for.
+  if (historial === from) volver({ h: H.replaceCurrent(step.h, known), g: known });
+}
+
+// ——— Create SubOVI (DT-164) ———
+
+const subOVISteps = createSubOVISteps(window.solder?.subOVI);
+
+/** Edit ▸ Create SubOVI: the selection becomes an OVI of its own and a call to it. A selection that is nothing to take out, as a tunnel alone, does nothing (measured). */
+function createSubOVI() {
+  if (!conDiagrama || ejecutando) return;
+  confirmarEscritura();
+  const selected = dia.seleccion.map((id) => id.split("#")[0]);
+  carryOutCreateSubOVI(createSubOvi(dia.g, cat, selected.filter((id) => dia.g.nodos.some((node) => node.id === id)), boxInDiagram));
+}
+
+/** Create ▸ Create SubOVI from Selected Wires, on the wire `wireId` clicked at `menu`. */
+function createSubOVIFromWires(wireId, menu) {
+  const selected = dia.seleccion.map((id) => id.split("#")[0]).filter((id) => dia.g.cables.some((wire) => wire.id === id));
+  const wires = selected.includes(wireId) ? selected : [wireId];
+  carryOutCreateSubOVI(createSubOviFromWires(dia.g, cat, wires, menu.en, boxInDiagram));
+}
+
+const boxInDiagram = (node) => D.caja(node, ctx, undefined, dia.g);
+
+async function carryOutCreateSubOVI(created) {
+  if (created.nothing) return;
+  if (created.refused) return window.solder?.avisar("The SubOVI cannot be created.", created.refused);
+  const question = questionBefore(created);
+  if (question && !(await window.solder?.confirm(question))) return;
+  const text = Q.aTexto(Paths.rebaseGraph(created.subOvi, oviKey, null), cat);
+  if (!created.callerWith) return window.solder?.subOVI.openApart(text);
+  const key = await window.solder.subOVI.make(text);
+  const { g, call } = created.callerWith(key);
+  setGraphAndRest(await withHierarchyTextsOf(g), CREATE_SUBOVI_STEP);
+  cambiarDiagrama({ ...dia, seleccion: [call], menu: null });
 }
 
 /** What the Edit menu greys out and renames, from what this window knows now. */
@@ -2871,7 +2932,7 @@ addEventListener("contextmenu", (ev) => {
   const cable = cableBajoElRaton(o);
   if (cable) {
     estado = { ...estado, paleta: null, abierta: null };
-    return cambiarDiagrama(ED.abrirMenu(ED.confirmar(dia, ctx), ED.WIRE_MENU_ROOT, cable.id, ev.clientX, ev.clientY, null, punto(ev)));
+    return cambiarDiagrama(ED.abrirMenu(ED.confirmar(dia, ctx), ED.wireMenuRoot(dia, cable.id), cable.id, ev.clientX, ev.clientY, null, punto(ev)));
   }
   const id = nodoDe(o);
   // An element of a Cluster Constant is no node of the graph: its menu is its own and the right-click selects it alone.
@@ -2989,7 +3050,7 @@ addEventListener("keydown", (ev) => {
   if (conPanel && !estado.paleta) {
     if (ctrl && ev.key.toLowerCase() === "z" && !pan.accion) {
       ev.preventDefault();
-      return volver(ev.shiftKey ? H.rehacer(historial) : H.deshacer(historial));
+      return ev.shiftKey ? rehacerPaso() : deshacerPaso();
     }
     if (ev.key === "Delete" || ev.key === "Backspace") return borrarLoSeleccionado();
     if (ev.key.startsWith("Arrow")) {
@@ -3000,7 +3061,7 @@ addEventListener("keydown", (ev) => {
   if (conDiagrama && !estado.paleta) {
     if (ctrl && ev.key.toLowerCase() === "z" && !dia.accion) {
       ev.preventDefault();
-      return volver(ev.shiftKey ? H.rehacer(historial) : H.deshacer(historial));
+      return ev.shiftKey ? rehacerPaso() : deshacerPaso();
     }
     if (ev.key === "Delete" || ev.key === "Backspace") return borrarLoSeleccionado();
     if (ev.key.startsWith("Arrow")) {

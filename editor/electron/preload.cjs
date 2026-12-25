@@ -20,6 +20,13 @@ contextBridge.exposeInMainWorld("solder", {
   /** Opens the windows of the OVI at an absolute path (a subOVI), or brings them forward if it is already open. */
   abrirRuta: (ruta) => ipcRenderer.invoke("ovi:open-path", ruta),
   makeTypeDefinition: (text) => ipcRenderer.invoke("typedef:make", text),
+  /** Create SubOVI (DT-164): `make` keeps the new OVI in memory and gives the key it is called by; `undone` and `returns` are what Undo and Redo do to it; `openApart` opens one that nothing calls. */
+  subOVI: {
+    make: (text) => ipcRenderer.invoke("subovi:make", text),
+    undone: (key) => ipcRenderer.invoke("subovi:undone", key),
+    returns: (key) => ipcRenderer.invoke("subovi:returns", key),
+    openApart: (text) => ipcRenderer.send("subovi:open-apart", text),
+  },
   newGlobalForNode: (text) => ipcRenderer.invoke("global:new-for-node", text),
   /** File ▸ Apply Changes of the control editor: its `.octl` text is published, and the OVIs that follow it apply it. */
   applyControl: (text) => ipcRenderer.send("typedef:apply", text),

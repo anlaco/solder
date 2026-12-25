@@ -19,6 +19,9 @@ export const registrar = (h, g, stepName) =>
     ? h
     : { base: g, antes: [...h.antes, h.base], despues: [], names: { base: stepName, antes: [...h.names.antes, h.names.base], despues: [] } };
 
+/** The history with `g` in the place of the diagram it is at, when that changed with no edit, as when a subOVI it calls was read again: no step to undo, and what was undone can still be done again. */
+export const replaceCurrent = (h, g) => ({ ...h, base: g });
+
 /** The name of the step Ctrl+Z would undo, or nothing if it has none or there is none. */
 export const undoName = (h) => (h.antes.length ? h.names.base : undefined);
 

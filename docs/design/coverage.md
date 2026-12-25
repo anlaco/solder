@@ -26,7 +26,7 @@
 | Language and types | 15 / 25 (60 %) | `██████░░░░` |
 | Structures | 18 / 22 (82 %) | `████████░░` |
 | Execution | 9 / 15 (60 %) | `██████░░░░` |
-| Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
+| Diagram editing | 14 / 30 (47 %) | `█████░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
@@ -34,8 +34,8 @@
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
 | Functions palette | 391 / 692 (57 %) | `██████░░░░` |
 | Controls palette | 37 / 94 (39 %) | `████░░░░░░` |
-| Windows and dialogs | 282 / 813 (35 %) | `███░░░░░░░` |
-| Right-click menus | 934 / 3168 (29 %) | `███░░░░░░░` |
+| Windows and dialogs | 283 / 813 (35 %) | `███░░░░░░░` |
+| Right-click menus | 935 / 3168 (30 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -130,7 +130,7 @@
 - [ ] Remove and Rewire
 - [ ] Clean Up Diagram
 - [ ] Align, Distribute and Reorder
-- [ ] Create SubOVI from the selection
+- [x] Create SubOVI from the selection (DT-164, 2026-12-25)
 - [ ] Tools palette (wiring, scroll, color… tools)
 - [ ] Automatic tool selection as in LabVIEW, with every cursor
 - [ ] Quick Drop
@@ -339,7 +339,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 |--------|---------|---|
 | Project Explorer | 24 / 140 (17 %) | `██░░░░░░░░` |
 | Front Panel | 46 / 133 (35 %) | `███░░░░░░░` |
-| Block Diagram | 56 / 162 (35 %) | `███░░░░░░░` |
+| Block Diagram | 57 / 162 (35 %) | `████░░░░░░` |
 | Debug Window | 10 / 18 (56 %) | `██████░░░░` |
 | Error list | 7 / 8 (88 %) | `█████████░` |
 | Configure Condition | 3 / 4 (75 %) | `████████░░` |
@@ -366,5 +366,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 934 / 3168 (29 %) | `███░░░░░░░` |
+| Every right-click menu captured | 935 / 3168 (30 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

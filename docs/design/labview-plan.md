@@ -389,7 +389,11 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   - Explain Error's codes have no spin arrows, and its Error Cluster box is 12 px taller than LabVIEW's.
   - Some 250 of the texts of Context Help (`function-texts.ts`) were not checked against the catalog one by one; of the 130 that were, 19 were wrong.
   - Not seen: the two windows on Windows, and on a desktop with a window manager (staying above, focus, closing).
-  3. **START HERE:** Create SubOVI from the selection. The developer wants to talk something over before it is begun.
+  3. **START HERE:** Create SubOVI from the selection. Talked over on 2026-12-25: with it comes the Context Region that becomes a SubOVI, and the SubOVI expanded in its place. [DT-164](05-decisions.md#dt-164) (accepted the same day) says how, in
+     six stages. Stages 1 and
+     2, measuring it in LabVIEW and Create SubOVI, are done; **next stage 3**, the regions.
+     **Undo, found by its trials and older than it (2026-12-25), to be measured in LabVIEW before it is touched:** each window of an OVI has a history of its own, so what is undone in the Front Panel cannot be done again from the Block
+     Diagram; and a Run that changes what the panel shows is a step, so the first Ctrl+Z after it only puts the values back, and it takes away what could be done again.
   4. Run Continuously without sending the compiled OVI again at each round (215 rounds a second against LabVIEW's 1875, DT-160).
   Measured on the way: where LabVIEW puts the terminal of an object placed on the panel when the diagram has a structure there (now under it).
   Clean Up Diagram, Find and Replace and Description and Tip go alongside the phases.

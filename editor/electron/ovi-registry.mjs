@@ -70,6 +70,11 @@ export function createRegistry() {
       entries.set(entry.id, entry);
       return { entry, alreadyOpen: false };
     },
+    /** An untitled OVI that had left memory comes back, with the next number (measured: Redo of Create SubVI makes "Untitled 4 (SubVI)" of what was 3). */
+    bringBack(entry) {
+      entry.untitledNumber = ++lastUntitled;
+      entries.set(entry.id, entry);
+    },
     get: (id) => entries.get(id),
     list: () => [...entries.values()],
     close: (id) => entries.delete(id),
@@ -88,8 +93,8 @@ export function createRegistry() {
 export const isDirty = (entry) =>
   (entry.kind === ENTRY_KINDS.CONTROL && !entry.path && !entry.cleanUntilEdited) || (!entry.path && entry.unsavedFromStart === true) || (entry.saved !== null && withoutWindows(entry.current) !== withoutWindows(entry.saved));
 
-/** The name LabVIEW gives the entry in its titles and dialogs: its file name, «Untitled N», or «Control N» for a control of a type definition. */
-export const oviName = (entry) => (entry.path ? basename(entry.path) : `${UNTITLED_PREFIXES[entry.kind] ?? "Untitled"} ${entry.untitledNumber}`);
+/** The name LabVIEW gives the entry in its titles and dialogs: its file name, «Untitled N», «Untitled N (SubOVI)» for one Create SubOVI made (measured, DT-164), or «Control N» for a control of a type definition. */
+export const oviName = (entry) => (entry.path ? basename(entry.path) : `${UNTITLED_PREFIXES[entry.kind] ?? "Untitled"} ${entry.untitledNumber}${entry.isMadeFromSelection ? " (SubOVI)" : ""}`);
 const UNTITLED_PREFIXES = { [ENTRY_KINDS.CONTROL]: "Control", [ENTRY_KINDS.GLOBAL]: "Global" };
 
 /**

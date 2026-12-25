@@ -5376,10 +5376,9 @@
     {
       "id": "window.block-diagram.menu.edit.create-subvi",
       "etiqueta": "Create SubOVI",
-      "estado": "todo",
-      "labview": "Turns the selection into a new VI and puts a call to it in its place. Greyed with nothing selected.",
-      "necesita": "crear-subvi",
-      "captura": "create-paste/edit-menu-diagram-with-selection.png"
+      "estado": "built",
+      "captura": "create-paste/edit-menu-diagram-with-selection.png",
+      "prueba": "test/core/create-subovi.test.mjs::the new OVI has a control for each source, named as it is, and an indicator that does not take its indicator's name"
     },
     {
       "id": "window.block-diagram.menu.edit.enable-diagram-grid-alignment",
@@ -31644,9 +31643,9 @@
     {
       "id": "context.wire.create.create-subvi-from-selected-wires",
       "etiqueta": "Create SubOVI from Selected Wires",
-      "estado": "todo",
-      "labview": "Makes a new VI out of the selected wires and what they join, and calls it.",
-      "necesita": "crear-subvi"
+      "estado": "built",
+      "prueba": "test/core/create-subovi.test.mjs::from a wire, the value goes through the new OVI and the wire's other branches stay as they are",
+      "captura": "create-subvi/p3-c3-menu.png"
     },
     {
       "id": "context.wire.create.channel-writer",

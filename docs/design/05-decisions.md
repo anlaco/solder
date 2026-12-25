@@ -7136,6 +7136,7 @@ listed in an index that brings it to the centre of the window. It is a decoratio
   de alguna forma en región contextual"). Being built on `feature/context-region`. §5 amended the same day by the
   developer after trying it: only Free and Fixed, and a Fit to Visible Area command instead of a Screen mode ("lo que
   ves": the visible area changes when the diagram is tiled beside other panels, and between computers).
+- **Amendment accepted on 2026-12-25** ([DT-164](#dt-164)): in the file, what is in a region hangs from it (§7); a region is made from a selection; what is over a region without belonging to it has a shadow (§8); a region becomes a SubOVI.
 - **Why:** a large diagram is written as chapters (a producer loop, a consumer loop, the acquisition, the user
   interface), and the rule of thumb of LabVIEW programmers is that a diagram that leaves the screen is too big. When a
   diagram cannot help being big, a region sized to the screen gives that rule back inside it: each region is one screen.
@@ -9748,3 +9749,139 @@ converts with a coercion dot (`{DBL}` into `{I32}`, measured) and Solder breaks.
 | One window; what replaces its error and what does not; closed, it keeps nothing | `test/editor/explain-error.test.mjs` | Verified |
 | What each code, status and source is explained as | the same | Verified |
 | The row of an error cluster of the panel, its name and when it is greyed | the same | Verified |
+
+## DT-164
+
+**Create SubOVI, and the Context Region that becomes one: a SubOVI is seen closed, as its icon, or open in its place, and seeing it one way or the other changes nothing of what it does**
+
+- **Status:** **Accepted on 2026-12-25** by the developer, after talking it over with them. Stages 1 and 2 done the same day: measured ("What was measured" below), and Create SubOVI built. What they asked for themselves is marked *(developer)*; the rest was proposed here and accepted.
+- **Extends:** [DT-131](#dt-131) (Context Region), [DT-045](#dt-045) (subOVIs), [DT-102](#dt-102) (a subOVI in memory). **Replaces** DT-131 §7 for what belongs to a region.
+- **Why:** Create SubOVI is among the editor's tools that weigh most when programming. LabVIEW stops there: the code goes to another window, and to see it one leaves the diagram. The developer's idea is that a part of a diagram that already has a
+  frame and a name becomes a SubOVI with a right click, and that a SubOVI can be opened where it is, edited and closed again.
+
+### Two things, and how each is seen
+
+| | Open | Closed |
+|---|---|---|
+| **Context Region**: a part of this diagram | as today | later (§8) |
+| **SubOVI**: an OVI of its own, with its file | expanded in its place (new) | its icon, as today |
+
+1. **They are two things** *(developer)*. A region changes nothing of how the program runs: each value leaves it when it is ready. A SubOVI waits for all its inputs and gives all its outputs when it ends. *Rejected:* a region that is a SubOVI
+   from the start: a frame drawn to tidy a diagram could change its result, and each would need a file and a connector.
+2. **Going from one to the other is always asked for** *(developer)*. Opening and closing a SubOVI is only a way of looking, and never touches the program.
+
+### 1. What is in a region belongs to it, in the file too *(developer)*
+
+1. Its members move, are copied and are deleted with it, as today (DT-131 §3 and §4).
+2. **In the file they hang from it**, as those of a loop hang from the loop: each scope may hold `regions`, each with its nodes, its structures, its wires and its own regions. A wire hangs from the innermost region that holds its two ends; one that
+   crosses a border is of the scope outside. So the text of a region is almost the diagram of the SubOVI that would come out of it.
+3. **The place of a member is written from the corner of its region**, so moving a region changes one place in the file and not all of them.
+4. **In memory the graph stays flat** ([DT-041](#dt-041)), with `region` on each member: only the reader and the writer know of the nesting. The compiler goes on without seeing regions, and the same diagram with and without them gives the same module.
+5. The format goes to version 22. Older files, whose members only name their region, open the same.
+
+### 2. A region made from a selection *(developer)*
+
+1. **Create Context Region** wraps what is selected without moving it. All of it has to be of one scope and of one region (or of none): half a loop, or a member of a region with something from outside, is refused with its reason. Selected members of
+   one region make a region inside it.
+2. **What is under the new frame and was not selected goes out of it**, by the shortest way, keeping its wires. **Where it would cover something else, or leave the structure or the fixed region it is in, it stays, with a black shadow.**
+3. **The shadow says: it is over this, and is not of it.** It does not move with the region, nor go into its SubOVI. Any object over a region or a structure that it does not belong to has it, however it came there: a region that is moved or that
+   grows pushes nothing. Its look is LabVIEW's (measured): the shape of the object in solid black, 4 px to the right and 4 px down, only over the inside of what is under it. LabVIEW hides an older object under a structure that is moved over it;
+   Solder draws every node over the structures, so it always has its shadow.
+4. All of it is one step of Undo.
+
+### 3. Create SubOVI
+
+1. **From a selection it does what LabVIEW does** *(developer)*, as measured below, and gives the icon.
+2. **From a region**, the row **Convert to SubOVI** of its menu does the same with its members, and the SubOVI **stays expanded where the region was** *(developer)*. The region's name is the one proposed when it is first saved.
+   **An output takes the name of the indicator it goes to** *(developer)*, the highest of them if it goes to several; one that goes to none is named as LabVIEW names it. From a selection all are named as LabVIEW does, which leaves the
+   indicator's label out: an output wired to `r` is called `Numeric` (measured, `labview-captures/reports/2026-12-25-create-subvi-1-basic.md` §4).
+3. **One operation of the core** serves both: from a graph and some nodes, the graph of the new OVI, its connector and the caller with the call in place of the nodes. A wire that comes in, one input for each source however many branches it has; what
+   goes out, one output for each source.
+4. **The new OVI is untitled and in memory** until it is saved, as those Make Type Def. makes ([DT-104](#dt-104)): no dialog in the middle of the work.
+5. **Refused, saying which wire or object:** more terminals than the 28 of the largest connector pattern; something inside a structure with something outside it. **A wire that leaves what was chosen and comes back into it:** from a selection, LabVIEW's offer
+   to make an OVI apart and leave the caller as it is; from a region, refused.
+6. **From a region, a warning when the timing changes** and one may go on or not: a value that today leaves while something inside is still running (a loop, a wait) will leave at the end. From a selection there are only LabVIEW's two: a panel terminal inside a loop, and an Event Structure.
+
+### 4. A SubOVI expanded in its place
+
+1. **It is a window onto its OVI, never a copy** *(developer: what is edited changes the file for all who call it)*. The page that shows it is one more view of that OVI, as its own Block Diagram is, over the channel its windows share.
+   *Rejected:* bringing a copy and saving it back on closing: two versions at once, and one of them is lost when another caller has changed the file.
+2. **It looks like a region with another border**, which carries its icon, its file's name, `*` with changes not saved, and how many of the OVIs that are open or in the project call it. **Make Independent Copy** gives this call an OVI of its own.
+3. **Its connector is its border:** the terminals of its controls are on the left edge and those of its indicators on the right, where the wires of the caller arrive.
+4. **It makes room and gives it back**, as LabVIEW makes it for a SubVI's contents (measured): what is to its right goes right, and what is below, down; the rest stays. The caller's file keeps the places of the diagram closed, and which calls are open and their size. What is around is drawn further off while it is open, and closing it puts all back exactly; an object moved
+   meanwhile keeps that move.
+5. **Undo and redo are of the diagram last clicked.** Save saves the OVI of the window; an expanded one has Save in its menu, and closing asks about each with changes, as today.
+6. **Only to be read:** while a caller runs (DT-102), in the libraries that come with Solder, and in the instance a polymorphic OVI calls. One whose file is missing does not open.
+7. A SubOVI inside another opens too. Two calls to the same one show the same thing.
+8. **While it runs** it shows the values of this call. A breakpoint is of the SubOVI, and stops in every call.
+
+### 5. A wire across the border makes a terminal
+
+Inside an expanded SubOVI, a wire pulled from outside to a node inside, or the other way, adds a control or an indicator and gives it a free cell of the connector. The new input is Recommended, so the other callers go on running with its default value.
+With no free cell it is refused.
+
+### 6. The way back: Replace with SubOVI Contents
+
+LabVIEW has it (measured), and Solder takes it whole: the row of the node's menu and its dialog, which asks whether to make space and whether to wrap the contents in a Sequence structure. With Experimental on it offers a **Context Region** too, which is
+how a SubOVI becomes a region again; the file stays as it is. An input not wired, and a control that is not on the connector, become constants with their values. It is greyed when the SubOVI holds a local variable of its own panel. It warns when the SubOVI keeps
+a state that its other callers share, since this part stops sharing it (not LabVIEW's).
+
+### 7. What is Experimental
+
+Create SubOVI from a selection is LabVIEW's and is always there, and so are the shadow and Replace with SubOVI Contents. The rest is Solder's own and is offered with the Experimental switch on (DT-131 §1); a file that uses it opens and runs the same with the switch off.
+
+### 8. Not now
+
+A region folded without being a SubOVI: it would look like a node that waits for its inputs, and it is not one, so it needs a look of its own. A SubOVI kept inside its caller, with no file.
+
+### What was measured (LabVIEW 2026 Q3 for Linux, 2026-12-25)
+
+`labview-captures/reports/2026-12-25-create-subvi-1-basic.md`, `-2-hard-cases.md` and `-3-shadow-contents-wires.md`. What the core and the editor follow:
+
+- **The new VI** is `Untitled N (SubVI)`, with no window and no dialog. Its nodes keep their places relative to each other, and the terminals of its panel objects go where the outside ends were. On its panel each object is where its cell of the connector is
+  (108 px a column, 96 a row). It takes from the caller the reentrancy, the priority, debugging and automatic error handling; not the title nor the description.
+- **The call** is centred on the mean of the centres of the selected nodes. Nothing else moves.
+- **Terminals:** one input for each source and one output for each output used, all Recommended (read as a code, not checked in Context Help). An unwired output has none; an unwired input none, and the VI is broken if it needed a wire.
+- **Names:** an input, that of its source's label or of the terminal it leaves; an output, that of the terminal it leaves or of its type, never of its indicator. A repeated name takes a number, and a value that comes in and goes out is `x in` and `x out`.
+- **Types** are the source's, with the coercion dot inside; a type definition stays linked.
+- **Connector:** the inputs have every column but the last, and the pattern is the first of 4815, 4833, 4834 and 4835 where they fit; errors take the bottom corners. *Which* cells are used is known. The order is a walk against the clock, from the
+  top right to the bottom right by the left, with cells skipped and filled at the end by a rule that was not found: beyond five inputs Solder walks them without skipping, which crosses no wires.
+- **Terminals of the panel, control references and the reference to this VI never move** into the new one: they stay in the caller and their value goes through the connector. A **local variable** and a property or invoke node linked to a control become explicit nodes on a
+  reference that comes in from a constant in the caller.
+- **Structures** go whole. An uninitialised shift register keeps its state between runs as before, and starts anew.
+- **Nothing happens** with only a tunnel, an iteration terminal or a wire selected; with nothing selected the row is greyed.
+- **A new structure takes in** every node its rectangle touches, grows to hold it whole, and moves out what would end up under it. **A node dropped** is of the structure where the pointer is, and not where its centre is: Solder goes by the centre
+  ([DT-041](#dt-041)), and it is to be changed for structures and regions alike.
+
+**As near to LabVIEW as can be** *(developer, asked about the cases where LabVIEW's result is poor)*. So an **Event Structure** that handles a control's event is taken out after a warning, its case left with no event and both OVIs broken, with the reasons in
+the Error List; a **loop with a panel terminal inside**, its Stop button for one, is taken out after a warning whose default is No; and **Undo asks** whether to save the new OVI that is about to leave memory. The warnings are in Solder's words (rule 3).
+
+### Stages
+
+1. *Done on 2026-12-25:* Create SubVI, the shadow, Replace with SubVI Contents and Create SubVI from Selected Wires, measured.
+2. *Done on 2026-12-25:* Create SubOVI, of a selection and from selected wires (`core/model/create-subovi*.ts`, `editor/src/window/create-subovi-command.mjs`). Its new OVI is held by the main process as a type definition made by Make Type Def. is,
+   and leaves memory with its Undo. **Left:** a local variable or a node linked to a control that is no number, Boolean or string is refused, since there is no reference to those controls yet; the order of more than five inputs on the connector; Create SubOVI of
+   the Front Panel's Edit menu, not measured; the place of the call, which may cover an object beside it.
+3. **Regions:** the nested file, Create Context Region, what goes out and the shadow, Convert to SubOVI (which until stage 4 leaves the icon).
+4. **Expand and collapse**, only to look, with the values while it runs.
+5. **Edit inside**, Make Independent Copy and Replace with SubOVI Contents.
+6. **The wire across the border.**
+
+Each stage can go out in a release by itself.
+
+### How it will be verified
+
+| Claim | What will fail when it is broken | Status |
+|---|---|---|
+| A caller gives the same after Create SubOVI as before it | random diagrams, wherever they are drawn, with a random part taken out, against the same left whole (`create-subovi-properties.test.mjs`; two bugs planted, both caught) | Verified |
+| The new OVI, the call, the connector, the names and what stays are as measured | `test/core/create-subovi.test.mjs` | Verified |
+| Its warnings, and what Undo, Redo and Save do with the new OVI | `test/editor/create-subovi-command.test.mjs`; tried by hand | Verified |
+| What is refused is named, and the graph is left as it was | `test/core/create-subovi.test.mjs` | Verified |
+| A region round-trips nested; a file of version 21 opens the same; the module does not change with regions | `context-regions.test.mjs`, `format-versions.test.mjs` | Not built |
+| What was not selected goes out, or has its shadow; what has it does not move with the region | tests of the core over places | Not built |
+| Opening and closing leaves the caller's file as it was, but for which are open, and the module the same | a test over the file and the module | Not built |
+| An edit inside reaches every view of that OVI, and is undone where it was made | tests of the channel, and a trial by hand | Not built |
+
+### Unverified
+
+In which order LabVIEW gives the cells of the connector to more than five inputs. Everything on Windows: it was measured on Linux. How the drawing behaves with a large SubOVI inside a small loop, to be tried in stage 4.

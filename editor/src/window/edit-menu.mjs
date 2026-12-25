@@ -12,7 +12,7 @@ export const EDIT_COMMANDS = ["undo", "redo", "cut", "copy", "paste", "delete", 
  * The commands only the Block Diagram's Edit menu runs: on the panel Remove Broken Wires is not done (DT-046
  * measured the diagram). Its default-value rows act on every panel object (DT-053).
  */
-export const DIAGRAM_EDIT_COMMANDS = ["remove-broken-wires-from-selection", "make-current-values-default", "reinitialize-values-to-default"];
+export const DIAGRAM_EDIT_COMMANDS = ["create-subvi", "remove-broken-wires-from-selection", "make-current-values-default", "reinitialize-values-to-default"];
 
 /** The commands only the Front Panel's Edit menu runs: its default-value rows act on the selection, or on every object (DT-053); Customize Control... needs one object (DT-107). */
 export const PANEL_EDIT_COMMANDS = ["make-selected-values-default", "reinitialize-selected-values-to-default", "customize-control"];
@@ -48,6 +48,8 @@ export function editMenuVariants(windowName, { canUndo, canRedo, canCopy, hasSel
     desactivados.add(row("copy"));
   }
   if (!hasSelection) desactivados.add(row("delete"));
+  // Greyed with nothing selected, enabled even with what is nothing to take out (measured, DT-164).
+  if (!hasSelection && windowName === "block-diagram") desactivados.add(row("create-subvi"));
   if (!clipboardFilled) desactivados.add(row("paste"));
   if (windowName === "front-panel" && !canCustomize) desactivados.add(row("customize-control"));
   const rotulos = new Map();

@@ -53,7 +53,7 @@ test("Save As in another folder rebases the relative paths of the subOVIs", () =
   const from = "/home/ana/ovis/main.qvi";
   assert.equal(Paths.rebaseStoredPath("lib/add2.qvi", from, "/home/ana/other/copy.qvi"), "../ovis/lib/add2.qvi");
   assert.equal(Paths.rebaseStoredPath("lib/add2.qvi", from, "/home/ana/ovis/copy.qvi"), "lib/add2.qvi");
-  assert.equal(Paths.rebaseStoredPath("lib/add2.qvi", from, Paths.untitledKey(2)), "lib/add2.qvi", "no file, nothing to be relative to");
+  assert.equal(Paths.rebaseStoredPath("lib/add2.qvi", from, Paths.untitledKey(2)), "/home/ana/ovis/lib/add2.qvi", "no file, nothing to be relative to: the whole path");
   // The path in the file and in the graph are rebased by the same rule.
   const { g } = callerWith("lib/add2.qvi");
   assert.equal(Paths.rebaseGraph(g, from, "/home/ana/other/copy.qvi").nodos[0].config.vi, "../ovis/lib/add2.qvi");

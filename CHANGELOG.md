@@ -9,12 +9,16 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- **Create SubOVI** (DT-164), as in LabVIEW: Edit ▸ Create SubOVI makes an OVI of what is selected on the block diagram and puts a call to it in its place, with its controls, its indicators and its connector; and Create ▸ Create SubOVI from
+  Selected Wires, one that wires pass through. It warns of a loop with its Stop button and of an Event Structure, and offers an OVI apart when the call would wait for itself.
 - **The elements of a Bundle have names** (DT-161), as in LabVIEW: the labels of what is wired to it, through tunnels, shift registers, Case Structures and Select. So Flatten To JSON takes what a Bundle makes, and Unbundle By Name
   can name its elements.
 - **Context Help** (DT-162): Help ▸ Show Context Help, Ctrl+H or the yellow question mark of the toolbar open a window that says what is under the pointer: a function with its terminals and what it does, the type a wire carries, why a
   wire is broken, a structure, a control. Ctrl+Shift+L locks it.
 - **Explain Error is a window that stays open** (DT-163) while you work, and the menu of an error cluster of the front panel opens it on its error, or on its warning.
 - **Fixed:** an indicator of a cluster you made with the names and types of an error (status, code and source) did not show what the program gave it once the run ended.
+- **Fixed:** opening or saving another OVI could leave an empty step in Undo and take away what could be done again.
+- **Fixed:** a subOVI copied from a saved OVI and pasted into one with no file was not found.
 - **Fixed:** Build Array drew the word "undefined" on the block diagram.
 - Clusters whose elements have the same types and other names are wired to each other, as in LabVIEW; before, the wire was broken.
 

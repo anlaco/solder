@@ -2220,7 +2220,7 @@ const mergeVariants = (a, b) => ({
  * What changes in the rows of the open menu: the node's own variants, those of Create ▸ and those of a type definition
  * (DT-104). `ctx` is needed for the terminal's type, `inv` for the submenu of Replace ▸.
  */
-export const variantes = (d, ctx, inv) => [typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d), ctx ? MN.menuVariants(d, ctx.cat) : {}].reduce(mergeVariants, ownVariants(d, ctx, inv));
+export const variantes = (d, ctx, inv) => [severalWiresVariants(d), typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d), ctx ? MN.menuVariants(d, ctx.cat) : {}].reduce(mergeVariants, ownVariants(d, ctx, inv));
 
 const ownVariants = (d, ctx, inv) =>
   isGraphMenu(d)
@@ -2333,6 +2333,16 @@ function ownMarks(d, ctx) {
 
 /** The id of the right-click menu of a wire (`menu.nodo` holds the wire's id). */
 export const WIRE_MENU_ROOT = "context.wire";
+/** The menu over several wires selected: only Create SubOVI from Selected Wires, out of the Create of a wire's (measured, DT-164). */
+const SEVERAL_WIRES_MENU_ROOT = `${WIRE_MENU_ROOT}.create`;
+const NOT_FOR_SEVERAL_WIRES = ["constant", "control", "indicator", "channel-writer"].map((name) => `${SEVERAL_WIRES_MENU_ROOT}.${name}`);
+
+/** The menu of the wire `wireId`: that of several when others are selected with it. */
+export function wireMenuRoot(d, wireId) {
+  const selected = new Set(d.seleccion.map((id) => id.split("#")[0]).filter((id) => d.g.cables.some((wire) => wire.id === id)));
+  return selected.size > 1 && selected.has(wireId) ? SEVERAL_WIRES_MENU_ROOT : WIRE_MENU_ROOT;
+}
+const severalWiresVariants = (d) => (d.menu?.raiz === SEVERAL_WIRES_MENU_ROOT ? { ocultos: new Set(NOT_FOR_SEVERAL_WIRES) } : {});
 
 /**
  * The blocks whose value is typed into right after they are created (their constants have a text to edit).

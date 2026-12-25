@@ -17,7 +17,7 @@ import { isGlobalText } from "../../core/model/global-variable.ts";
 import { OVI_EXTENSIONS, isOVIFile, isUntitledKey, pathKey, polymorphicSavePathFor, polymorphicSaveProposal, readHierarchyTexts, rebaseText, relinkUntitledFileText, saveAsProposal, savePathFor, untitledKey, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
 import { closeAllDialogText, closeAllOrder, closeDialogText, waitsForRun } from "./close-flow.mjs";
 import { ABORT_BUTTONS, abortRunningDialogText, confirmExit, exitDialogText } from "./exit-flow.mjs";
-import { SAVE_ANSWERS, askAboutEach, saveQuestionBox, saveQuestionReply } from "./save-questions.mjs";
+import { SAVE_ANSWERS, askAboutEach, saveQuestionBox, saveQuestionReply, SAVE_BUTTONS, SAVE_BUTTON_ANSWERS, leavingMemoryText } from "./save-questions.mjs";
 import { moveOVIFile, rebaserFor } from "./ovi-file-rename.mjs";
 import { createProjectManager } from "./project-manager.mjs";
 import { PROJECT_EXTENSION, isProjectPath } from "../../core/model/project.ts";
@@ -53,7 +53,7 @@ import { UPDATE_BUTTONS, UPDATE_BUTTON_ANSWERS, checkForUpdatesAtStart, shouldCh
 import { ADDON_LIBRARY_FOLDERS_VARIABLE, loadInstalledAddons } from "./installed-addons.mjs";
 import { mergeAddonPalettes } from "../../core/model/palette.ts";
 import { registerRunReservations } from "./run-reservations.mjs";
-import { DEFER_ANSWERS, DEFER_BUTTONS, DEFER_BUTTON_ANSWERS, canDefer, heldInMemoryText, releasedBy } from "./deferred-close.mjs";
+import { DEFER_ANSWERS, DEFER_BUTTONS, DEFER_BUTTON_ANSWERS, canDefer, heldInMemoryText, releasedBy, isCalledByAnother } from "./deferred-close.mjs";
 import { runEngineAskedFor } from "./run-engine.mjs";
 import { guardEveryPage } from "./navigation-guard.mjs";
 import { isTypeScript, javascriptOfTypeScriptFile } from "./typescript-source.mjs";
@@ -590,8 +590,8 @@ function forgetDeferred(entry) {
 
 /** Saves a deferred entry, which has no windows: its text as its windows last reported it, where it is saved. */
 async function saveDeferred(entry, owner) {
-  // An untitled type definition or global has no file yet: it asks where, as its window's Save does.
-  if (!entry.path) return (await (entry.kind === ENTRY_KINDS.GLOBAL ? writeOVI : writeControl)({ entry, windows: {} }, owner, entry.current, false)) !== null;
+  // An untitled type definition, global or OVI made by Create SubOVI has no file yet: it asks where, as its window's Save does.
+  if (!entry.path) return (await (entry.kind === ENTRY_KINDS.CONTROL ? writeControl : writeOVI)({ entry, windows: {} }, owner, entry.current, false)) !== null;
   const following = entry.kind === ENTRY_KINDS.OVI ? await saveDefinitionsItFollows({ entry, windows: {} }, owner, entry.current) : entry.current;
   if (following === null) return false;
   const text = rebaseText(following, keyOf(entry), pathKey(entry.path));
@@ -781,6 +781,42 @@ function makeTypeDefinition(text) {
   recordChange(entry, text);
   deferredEntries.set(entry.id, entry);
   return keyOf(entry);
+}
+
+/** The OVIs of Create SubOVI that left memory when it was undone, by their keys: Redo brings them back. */
+const undoneSubOVIs = new Map();
+
+/** Create SubOVI (DT-164 §3): an untitled OVI with `text`, in memory with no window nor dialog (measured), called by the key returned. */
+function makeSubOVI(text) {
+  const { entry } = registry.open({ initialText: text });
+  Object.assign(entry, { unsavedFromStart: true, isMadeFromSelection: true });
+  recordChange(entry, text);
+  deferredEntries.set(entry.id, entry);
+  return keyOf(entry);
+}
+
+/**
+ * Create SubOVI was undone in the OVI `callerId`: the OVI it made, which nothing calls now, is about to leave memory, and is asked about (measured; LabVIEW greys Cancel, since the
+ * code is already back in its place). Saved, it stays as any file. Whether it left memory.
+ */
+async function subOVIUndone(callerId, key, owner) {
+  const made = inMemoryWithKey(key);
+  if (!made || made.entry.path || isCalledByAnother(key, [...openOVIs.values()], callerId)) return false;
+  const { message, detail } = leavingMemoryText(oviName(made.entry));
+  const { response } = await dialog.showMessageBox(owner, { type: "question", title: "", message, detail, buttons: SAVE_BUTTONS.slice(0, 2), defaultId: 0, cancelId: 1, noLink: true });
+  if (SAVE_BUTTON_ANSWERS[response] === SAVE_ANSWERS.save && (await writeOVI(made, owner, made.entry.current, false)) !== null) return false;
+  undoneSubOVIs.set(key, made.entry);
+  if (deferredEntries.has(made.entry.id)) forgetDeferred(made.entry);
+  else await closeOVI(made, { force: true });
+  return true;
+}
+
+/** Redo of Create SubOVI: the OVI `key` is in memory again, as it was when it left. */
+function subOVIReturns(key) {
+  const entry = undoneSubOVIs.get(key);
+  if (!entry || !undoneSubOVIs.delete(key)) return;
+  registry.bringBack(entry);
+  deferredEntries.set(entry.id, entry);
 }
 
 /**
@@ -1070,8 +1106,8 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
   const rebased = rebaseText(polymorphic ? text : withWindows(text, windowsToSave(open)), keyOf(entry), pathKey(target));
   await writeFile(target, rebased);
   const moved = target !== entry.path;
-  // The nodes that linked an untitled global by its key follow its file (DT-116 §8), as a type definition's objects do.
-  const untitledGlobalKey = entry.kind === ENTRY_KINDS.GLOBAL && !entry.path ? keyOf(entry) : undefined;
+  // The nodes that linked an untitled global (DT-116 §8), or called an OVI made by Create SubOVI, by its key follow its file, as a type definition's objects do.
+  const untitledFileKey = entry.path ? undefined : keyOf(entry);
   const wasNewInProject = entry.project !== undefined && !entry.path;
   recordSave(entry, target, rebased);
   if (wasNewInProject) projects.newOVISettled(entry.project, entry.id, target);
@@ -1080,13 +1116,13 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
   rememberRecentFile(target);
   setTitles(open);
   // The callers of this OVI that are open must see its new connector.
-  broadcast("ovi:saved", { id: entry.id, key: pathKey(target), ...(untitledGlobalKey && { from: untitledGlobalKey }) });
+  broadcast("ovi:saved", { id: entry.id, key: pathKey(target), ...(untitledFileKey && { from: untitledFileKey }) });
   projects.filesChanged();
   return rebased;
 }
 
-/** The title of an OVI's save dialog: LabVIEW's "Name the VI (Global 1)" for an untitled global (behavior report Q1), else Save As. */
-const oviSaveTitle = (entry, target) => (entry.kind === ENTRY_KINDS.GLOBAL && !target ? `Name the OVI (${oviName(entry)})` : "Save As");
+/** The title of an OVI's save dialog: LabVIEW's "Name the VI (Global 1)" for an untitled global (behavior report Q1) and for an OVI made by Create SubOVI, else Save As. */
+const oviSaveTitle = (entry, target) => ((entry.kind === ENTRY_KINDS.GLOBAL || entry.isMadeFromSelection) && !target ? `Name the OVI (${oviName(entry)})` : "Save As");
 
 /** How long an OVI's page may take to follow the type definitions just saved: one edit, reported at once. */
 const FOLLOW_SAVED_TIMEOUT_MS = 5000;
@@ -1112,7 +1148,7 @@ function saveDefinitionsItFollows(open, owner, text) {
   const saveDefinition = async (key) => {
     const definition = inMemoryWithKey(key);
     if (!definition) return null;
-    const write = definition.entry.kind === ENTRY_KINDS.GLOBAL ? writeOVI : writeControl;
+    const write = definition.entry.kind === ENTRY_KINDS.CONTROL ? writeControl : writeOVI;
     return (await write(definition, owner, definition.entry.current, false)) === null ? null : keyOf(definition.entry);
   };
   const followedByPage = async () => {
@@ -1323,6 +1359,17 @@ function handleRequests() {
   ipcMain.handle("global:new-for-node", (_event, text) => {
     const key = openNewGlobal(null, { forNode: true, text });
     return { key, name: oviName(registry.list().find((entry) => keyOf(entry) === key)) };
+  });
+  // Create SubOVI (DT-164): the new OVI's text in, the untitled key it is called by out; and what its Undo and Redo do to it.
+  ipcMain.handle("subovi:make", (_event, text) => makeSubOVI(text));
+  ipcMain.handle("subovi:undone", (event, key) => subOVIUndone(openOf(event).entry.id, key, ownerOf(event)));
+  ipcMain.handle("subovi:returns", (_event, key) => subOVIReturns(key));
+  // The OVI made apart, when its code would wait for itself: its windows open (measured).
+  ipcMain.on("subovi:open-apart", (_event, text) => {
+    const { entry } = registry.open({ initialText: text });
+    entry.unsavedFromStart = true;
+    recordChange(entry, text);
+    openWindows(entry);
   });
   // File ▸ Apply Changes of the control editor: its text is published and its instances apply it (DT-104 stage b).
   ipcMain.on("typedef:apply", (event, text) => {

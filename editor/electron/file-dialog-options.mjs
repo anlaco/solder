@@ -66,13 +66,14 @@ export function chosenFileOf(kind, result) {
 export const folderAfter = (chosen) => path.dirname(chosen);
 
 /** Electron's message box for a Run's confirmation `{ message, detail }`: no title, OK and Cancel (measured). */
-export const confirmationBoxFor = ({ message, detail }) => ({
+export const confirmationBoxFor = ({ message, detail, isRisky = false }) => ({
   type: "none",
   title: "",
   message,
   detail,
   buttons: CONFIRM_BUTTONS,
-  defaultId: OK_BUTTON,
+  // Enter goes on, but where going on may change what a program does (Create SubOVI's warnings, measured).
+  defaultId: isRisky ? CANCEL_BUTTON : OK_BUTTON,
   cancelId: CANCEL_BUTTON,
   noLink: true,
 });

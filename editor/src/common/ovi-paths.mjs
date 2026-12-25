@@ -160,8 +160,10 @@ export function storedPathFor(callerKey, absolutePath, oviLibRoot = "") {
  * OVI it points to is the same one.
  */
 export function rebaseStoredPath(storedPath, fromKey, toKey) {
-  if (isOviLibPath(storedPath) || isUntitledKey(storedPath) || !isSavedKey(toKey)) return storedPath;
+  if (isOviLibPath(storedPath) || isUntitledKey(storedPath)) return storedPath;
   if (!isSavedKey(fromKey) && !isAbsolutePath(storedPath)) return storedPath;
+  // An OVI with no file has no folder to be relative to: it holds the whole path, as one chosen in its dialog.
+  if (!isSavedKey(toKey)) return resolveRelative(fromKey, storedPath);
   return relativeBetween(directoryOf(toKey), resolveRelative(fromKey, storedPath));
 }
 
@@ -229,8 +231,15 @@ export function relinkGlobal(g, fromKey, toKey, oviKey) {
   return changed ? { ...g, nodos } : g;
 }
 
-/** `g` following the file an untitled type definition or global (`fromKey`) was saved as, `toKey`. */
-export const relinkUntitledFile = (g, fromKey, toKey, oviKey) => relinkGlobal(relinkTypeDefinition(g, fromKey, toKey, oviKey), fromKey, toKey, oviKey);
+/** `g` with every call to the untitled OVI `fromKey`, as Create SubOVI makes one (DT-164), a call to its file `toKey`. */
+export function relinkSubOVI(g, fromKey, toKey, oviKey) {
+  if (!g.nodos.some((node) => isSubOVINode(node) && node.config.vi === fromKey)) return g;
+  const stored = isSavedKey(oviKey) && isSavedKey(toKey) ? relativeBetween(directoryOf(oviKey), toKey) : toKey;
+  return { ...g, nodos: g.nodos.map((node) => (isSubOVINode(node) && node.config.vi === fromKey ? { ...node, config: { ...node.config, vi: stored } } : node)) };
+}
+
+/** `g` following the file an untitled type definition, global or subOVI (`fromKey`) was saved as, `toKey`. */
+export const relinkUntitledFile = (g, fromKey, toKey, oviKey) => relinkSubOVI(relinkGlobal(relinkTypeDefinition(g, fromKey, toKey, oviKey), fromKey, toKey, oviKey), fromKey, toKey, oviKey);
 
 /** Calls `visit` with every object of a file that holds a type definition link: front-panel items and node configurations. */
 function eachFileTypeDefinitionHolder(value, visit) {
@@ -331,8 +340,20 @@ export function relinkGlobalText(text, fromKey, toKey) {
   return changed ? fileJsonText(file) : text;
 }
 
-/** The text of an `.ovi` that follows the file an untitled type definition or global (`fromKey`) was saved as, `toKey`. */
-export const relinkUntitledFileText = (text, fromKey, toKey) => relinkGlobalText(relinkTypeDefinitionText(text, fromKey, toKey), fromKey, toKey);
+/** The text of an `.ovi` whose calls to the untitled OVI `fromKey` call its file at `toKey` (DT-164). */
+export function relinkSubOVIText(text, fromKey, toKey) {
+  const file = parseFileJson(text);
+  let changed = false;
+  eachFileSubOVINode(file["block-diagram"], (node) => {
+    if (node.config.vi !== fromKey) return;
+    node.config.vi = toKey;
+    changed = true;
+  });
+  return changed ? fileJsonText(file) : text;
+}
+
+/** The text of an `.ovi` that follows the file an untitled type definition, global or subOVI (`fromKey`) was saved as, `toKey`. */
+export const relinkUntitledFileText = (text, fromKey, toKey) => relinkSubOVIText(relinkGlobalText(relinkTypeDefinitionText(text, fromKey, toKey), fromKey, toKey), fromKey, toKey);
 
 /** A `.sdp` with the paths of its instances rebased (they are stored relative to the `.sdp`, like a caller's subOVIs). */
 function rebasePolymorphicText(file, text, fromKey, toKey) {

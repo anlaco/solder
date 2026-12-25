@@ -27,7 +27,7 @@ export const isCalledByAnother = (key, opens, exceptId) => opens.some((open) => 
 /**
  * May closing `open` defer its question? Only when another open OVI calls it by its key: a subOVI by its path, an untitled
  * type definition by its untitled key, which the objects made with Make Type Def. follow (measured: closing an unsaved
- * control editor offers Defer Decision, reports/2026-11-22-control-editor-window.md). An untitled OVI is called by no one.
+ * control editor offers Defer Decision, reports/2026-11-22-control-editor-window.md). An untitled OVI is called only by the OVI that Create SubOVI made it from (DT-164).
  */
 export const canDefer = (open, opens, keyOf) => isCalledByAnother(keyOf(open.entry), opens, open.entry.id);
 
