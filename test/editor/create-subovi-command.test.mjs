@@ -56,8 +56,6 @@ test("Undo asks about the OVI that has lost its call and Redo brings it back, in
   assert.equal(diagram.callsAgain(calling(KEY), calling(KEY)), false);
   await diagram.returning(nothing, calling(KEY));
   assert.deepEqual(heard, [["undone", KEY], ["returns", KEY]]);
-  diagram.saved(KEY, "/a/Filter.ovi");
-  assert.equal(diagram.asOfNow(calling(KEY), "/a/Main.ovi").nodos[0].config.vi, "Filter.ovi", "the steps of the history call its file");
 });
 
 test("over several wires selected the menu has only the row that takes them all", () => {

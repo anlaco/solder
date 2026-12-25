@@ -296,7 +296,7 @@ test("a control one viewer changes reaches the engine and the other viewers", as
   await frontPanel.run(RUN);
   frontPanel.writeControl("stop", true);
   assert.deepEqual(fake.connections[0].sent.at(-1), { orden: "control", nodo: "stop", valor: true });
-  assert.deepEqual(remote.seen.at(-1), { controlesEscritos: { stop: true } });
+  assert.deepEqual(remote.seen.at(-1), { controlesEscritos: { stop: true }, byOperator: true });
   assert.equal(front.seen.some((message) => message.controlesEscritos), false);
 });
 

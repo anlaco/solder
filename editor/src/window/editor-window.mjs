@@ -90,6 +90,7 @@ import * as CallLibraryDialog from "../block-diagram/call-library-dialog.mjs";
 import { commandForCtrlKey } from "./shortcuts.mjs";
 import { createPanelGraphs } from "./panel-graphs.mjs";
 import * as RV from "./run-values.mjs";
+import { historyAfterRun, isOnlyOnDiagram, stepName as nameOfStep, touchedBy } from "./undo-steps.mjs";
 import * as Scroll from "./scrolling.mjs";
 import * as Sync from "./graph-sync.mjs";
 import * as VP from "./ovi-properties.mjs";
@@ -224,12 +225,12 @@ let docking = null;
  * Sends the graph this window holds to the other one, stamped as a newer copy,
  * with the subOVI texts it needs to understand it. `markModified`: the main
  * process learns the OVI changed (the asterisk in the title); a graph rebuilt
- * after a hierarchy change is shared without it.
+ * after a hierarchy change is shared without it. `change`: what it is for the history of both windows (undo-history.mjs `CHANGE`).
  */
-function publicarGrafo(g, { markModified = true } = {}) {
+function publicarGrafo(g, { markModified = true, change } = {}) {
   publicado = g;
   stamp = Sync.afterLocalChange(stamp, nombre);
-  canal.postMessage({ g, subOVITexts, stamp });
+  canal.postMessage({ g, subOVITexts, stamp, change });
   if (markModified) avisar(g);
 }
 
@@ -239,11 +240,17 @@ function publicarGrafo(g, { markModified = true } = {}) {
  */
 function quieto(g, stepName) {
   const shared = conDiagrama ? g : graphs.fold(g);
+  // A gesture that ends as it began, as a handle pressed and let go, is no step.
+  if (shared !== historial.base && JSON.stringify(shared) === JSON.stringify(historial.base)) historial = H.replaceCurrent(historial, shared);
+  const name = stepName ?? (ejecutando || shared === historial.base ? undefined : nameOfStep(historial.base, shared));
   // The values of a Run are not steps to undo.
-  if (!ejecutando) historial = H.registrar(historial, shared, stepName);
+  if (!ejecutando && shared !== historial.base) {
+    historial = H.registrar(historial, shared, name);
+    selectionsUndone.length = 0;
+  }
   if (conDiagrama) setDebug(DS.pruneToGraph(debug, g));
   if (shared === publicado) return;
-  publicarGrafo(shared);
+  publicarGrafo(shared, { change: { kind: H.CHANGE.STEP, name } });
 }
 
 // ——— The hierarchy: the subOVIs of this OVI ———
@@ -315,7 +322,7 @@ function ponerGrafo(g, { share = false } = {}) {
   if (historial.base === before) historial = H.replaceCurrent(historial, g);
   if (conDiagrama) dia = { ...dia, g };
   else pan = { ...pan, g: graphs.unfold(g) };
-  if (changed) publicarGrafo(g, { markModified: false });
+  if (changed) publicarGrafo(g, { markModified: false, change: { kind: H.CHANGE.REPLACE } });
   else publicado = g;
 }
 
@@ -354,7 +361,8 @@ showOVINameInPageTitle();
 /** Some OVI was saved, here or elsewhere (preload `alGuardar`). */
 function alGuardarOtroOVI({ id, key, from, follow }) {
   if (id !== oviInfo.id) {
-    if (from) subOVISteps.saved(from, key);
+    // The steps of Undo follow the file too: they would go back to a key that names nothing.
+    if (from) historial = H.mapStates(historial, (g) => Paths.relinkUntitledFile(g, from, key, oviKey));
     if (from && from !== key && hierarchyKeys.includes(from)) return followSavedUntitledFile(from, key, follow);
     if (hierarchyKeys.includes(key)) refrescarJerarquia({ follow });
     return;
@@ -364,14 +372,15 @@ function alGuardarOtroOVI({ id, key, from, follow }) {
   const old = oviKey;
   oviKey = key;
   showOVINameInPageTitle();
-  ponerGrafo(rebuildHierarchy(Paths.rebaseGraph(grafo(), old, key)));
+  historial = H.mapStates(historial, (g) => Paths.rebaseGraph(g, old, key));
+  putReadAgain(rebuildHierarchy(Paths.rebaseGraph(grafo(), old, key)));
   pintar();
 }
 window.solder?.alGuardar(alGuardarOtroOVI);
 
 /**
  * An untitled type definition this OVI follows (DT-104), or an untitled global its Global Variables link (DT-116 §8), was
- * saved: they now follow the file, an edit of this OVI.
+ * saved: they now follow the file. It is no step to undo, but the OVI has changed and has to be saved.
  */
 async function followSavedUntitledFile(fromKey, toKey, follow) {
   // Both windows hear of the save; the Front Panel makes the edit and sends it, with the new texts, to the Block Diagram.
@@ -379,8 +388,15 @@ async function followSavedUntitledFile(fromKey, toKey, follow) {
   const g = Paths.relinkUntitledFile(grafo(), fromKey, toKey, oviKey);
   if (g === grafo()) return refrescarJerarquia({ follow });
   const relinked = await withHierarchyTextsOf(g);
-  setGraphAndRest(follow ? followTypeDefinitions(relinked, { apply: follow === FOLLOW.apply }) : relinked, "relink-type-def");
+  putReadAgain(follow ? followTypeDefinitions(relinked, { apply: follow === FOLLOW.apply }) : relinked);
+  publicarGrafo(grafo(), { change: { kind: H.CHANGE.REPLACE } });
   pintar();
+}
+
+/** Puts `g` in this window in the place of what it holds, in the history too. */
+function putReadAgain(g) {
+  ponerGrafo(g);
+  historial = H.replaceCurrent(historial, grafo());
 }
 
 /** Puts `g` in this window's view as an edit that has come to rest: one step to undo, the OVI marked modified. */
@@ -656,15 +672,14 @@ function modoRun(si, { reserved = false } = {}) {
   if (si) descartarTip();
   if (!si && !reserved) {
     // The controls keep what was operated; the indicators keep what they show, as their current value
-    // (run-values.mjs). Each window does it with the same values, so nothing is shared; it is one step to undo.
+    // (run-values.mjs). Each window does it with the same values, so nothing is shared. Only what was operated is a step to undo (DT-165).
     const after = RV.afterRun(grafo(), pan.valores);
-    const isChanged = JSON.stringify(after.graph) !== JSON.stringify(grafo());
-    const withStep = isChanged && H.registrar(historial, after.graph);
     pan = { ...pan, valores: after.shownValues };
     ponerGrafo(after.graph);
-    if (withStep) historial = withStep;
+    historial = historyAfterRun(historial, after.graph, writtenByRun);
   }
   debug = si ? DS.startRun(debug, grafo(), Date.now()) : DS.endRun(debug, grafo());
+  if (si) writtenByRun = new Set();
   vistos = si ? valoresDeControles(grafo()) : {};
   lockingControls = si ? ES.lockingControls(grafo()) : new Set();
   operatorEvents = createOperatorEvents(si ? ES.handledOperatorEvents(grafo()) : []);
@@ -741,6 +756,9 @@ function tellOfMouse(ev, make, options) {
 /** The events of a key, the control being typed into having it too. */
 const keyEvents = (ev) => (panel) => (operatorEvents.isWanted ? operatorEvents.key(ev, panel.edicion ? pointerPlace({ id: panel.edicion.nodo }, panel.g.nodos).object : null) : []);
 
+/** The controls the program has written in this Run: what it wrote is no step to undo (DT-165). */
+let writtenByRun = new Set();
+
 /** Un Latch leído vuelve a FALSE en las dos ventanas, sin que cuente como edición. */
 const soltarLatch = (nodo) => setControlFromRun(nodo, false);
 
@@ -748,8 +766,9 @@ const soltarLatch = (nodo) => setControlFromRun(nodo, false);
  * A control the Run changed —a Latch read, back to FALSE, or Value written by a Property Node (DT-072)—, in both
  * windows and without counting as an edit; the worker already has it, so it is not sent back.
  */
-function setControlFromRun(nodo, valor) {
+function setControlFromRun(nodo, valor, { byOperator = false } = {}) {
   vistos[nodo] = valor;
+  if (!byOperator) writtenByRun.add(nodo);
   if (conDiagrama) dia = { ...dia, g: CV.setCurrentValue(dia.g, nodo, valor) };
   else pan = { ...pan, g: CV.setCurrentValue(pan.g, nodo, valor) };
   requestRunPaint({ whole: true });
@@ -802,7 +821,7 @@ function alMensaje(data) {
   if (data.bloqueado !== undefined) panelLock.said(data.bloqueado);
   if (data.mayClose) closeQuestion.allowed();
   if (answersRun) askedByRun(data);
-  for (const [nodo, valor] of Object.entries(data.controlesEscritos ?? {})) setControlFromRun(nodo, valor);
+  for (const [nodo, valor] of Object.entries(data.controlesEscritos ?? {})) setControlFromRun(nodo, valor, data);
   if (data.fin) acabar(data);
 }
 
@@ -1043,7 +1062,7 @@ async function openGlobalOfNode(nodeId) {
   if (!window.solder?.newGlobalForNode) return;
   const { key, name } = await window.solder.newGlobalForNode(Q.aTexto({ ...Gr.nuevo(), vi: { kind: GLOBAL_KIND } }, baseCatalog));
   untitledGlobalNames.set(key, name);
-  setGraphAndRest(await withHierarchyTextsOf(Gr.fijarConfig(grafo(), nodeId, { global: key })), "new-global");
+  setGraphAndRest(await withHierarchyTextsOf(Gr.fijarConfig(grafo(), nodeId, { global: key })));
   pintar();
 }
 
@@ -1074,7 +1093,7 @@ async function makeTypeDefinition(nodeId) {
   const g = grafo();
   const linked = { ...g, nodos: g.nodos.map((candidate) => (candidate.id === nodeId ? { ...candidate, config: { ...candidate.config, typedef: link } } : candidate)) };
   // The new `.octl`'s text goes with the edit, so that the Block Diagram finds it too.
-  setGraphAndRest(await withHierarchyTextsOf(linked), "make-type-def");
+  setGraphAndRest(await withHierarchyTextsOf(linked));
   pintar();
 }
 
@@ -1101,7 +1120,7 @@ async function disconnectFromTypeDefinition(nodeId) {
   if (!link?.path || !window.solder) return;
   const question = disconnectQuestion(node.label?.text ?? "", await definitionNameOf(link));
   if (!(await window.solder.confirm({ message: question }))) return;
-  setGraphAndRest(await withHierarchyTextsOf(withoutTypeDefinition(grafo(), nodeId)), "disconnect-from-type-def");
+  setGraphAndRest(await withHierarchyTextsOf(withoutTypeDefinition(grafo(), nodeId)));
   pintar();
 }
 
@@ -1113,7 +1132,7 @@ async function toggleAutoUpdate(nodeId) {
   const toggled = withAutoUpdateToggled(grafo(), nodeId);
   const link = typeDefinitionLink(toggled.nodos.find((candidate) => candidate.id === nodeId));
   // Ticked it follows now; unticked it is checked, so that one that differs breaks as LabVIEW's does (Q2).
-  setGraphAndRest(followTypeDefinitions(toggled, { apply: followsAutomatically(link), only: [nodeId] }), "auto-update-from-type-def");
+  setGraphAndRest(followTypeDefinitions(toggled, { apply: followsAutomatically(link), only: [nodeId] }));
   pintar();
 }
 
@@ -1617,24 +1636,55 @@ function deshacerPaso() {
   const step = canStep() && H.deshacer(historial);
   if (!step) return;
   const before = grafo();
-  goToStep(step).then(() => subOVISteps.undone(before, grafo()));
+  const [shownBefore, selected] = [ownGraph(), conDiagrama ? dia.seleccion : pan.seleccion];
+  goToStep(step, H.CHANGE.UNDO).then((isDone) => {
+    if (!isDone) return;
+    selectionsUndone.push({ redoable: historial.despues.length, selected });
+    select(touchedBy(shownBefore, ownGraph(), conPanel));
+    subOVISteps.undone(before, grafo());
+  });
 }
 
 function rehacerPaso() {
   const step = canStep() && H.rehacer(historial);
-  if (step) goToStep(step);
+  // Redo selects what was selected before the Undo (measured).
+  if (!step) return;
+  const own = selectionsUndone.at(-1)?.redoable === historial.despues.length ? selectionsUndone.pop() : null;
+  goToStep(step, H.CHANGE.REDO).then((isDone) => isDone && own && select(own.selected));
 }
 
 /** Goes to a step of the history. One that calls an OVI this window does not know now, since it left memory or was saved, has it read first: a call is not drawn without its connector. */
-async function goToStep(step) {
-  const g = subOVISteps.asOfNow(step.g, oviKey);
+async function goToStep(step, kind) {
+  const before = grafo();
+  const { g } = step;
   // The catalog may still hold the connector of one that has left memory: the call is not enough to know it is there.
-  if (!faltaSubOVI(g) && !subOVISteps.callsAgain(grafo(), g)) return volver({ ...step, g });
+  if (!faltaSubOVI(g) && !subOVISteps.callsAgain(before, g)) return arrive({ h: H.replaceCurrent(step.h, g), g });
   const from = historial;
   await subOVISteps.returning(grafo(), g);
   const known = await withHierarchyTextsOf(g);
   // Meanwhile the diagram may have been changed: the step is then no longer the one asked for.
-  if (historial === from) volver({ h: H.replaceCurrent(step.h, known), g: known });
+  return historial === from && arrive({ h: H.replaceCurrent(step.h, known), g: known });
+
+  function arrive(there) {
+    volver(there, kind);
+    // The diagram, closed, opens to show what is undone or done again in it (measured).
+    if (conPanel && isOnlyOnDiagram(before, there.g)) window.solder?.revealDiagram();
+    return true;
+  }
+}
+
+/** The graph as this window holds it: the panel's has each element of a cluster as an object of its own (DT-106). */
+const ownGraph = () => (conDiagrama ? dia : pan).g;
+
+/** What was selected in this window before each Undo done in it, the last one last, with how many steps could then be done again: one undone in the other window is not here. */
+const selectionsUndone = [];
+
+/** Selects those of `ids` that are in this window. */
+function select(ids) {
+  const seleccion = ids.filter((id) => !(conDiagrama ? dia : pan).g.nodos.every((node) => node.id !== String(id).split("#")[0]));
+  if (conDiagrama) dia = { ...dia, seleccion };
+  else pan = { ...pan, seleccion };
+  pintar();
 }
 
 // ——— Create SubOVI (DT-164) ———
@@ -1676,8 +1726,9 @@ function variantesDelMenuEdit() {
   const seleccion = conDiagrama ? dia.seleccion : pan.seleccion;
   const hayParaCopiar = conDiagrama ? ED.copyableIds(dia).length > 0 : PC.hasSelection(pan);
   return EM.editMenuVariants(nombre, {
-    canUndo: historial.antes.length > 0,
-    canRedo: historial.despues.length > 0,
+    // Greyed while it runs (measured).
+    canUndo: !ejecutando && historial.antes.length > 0,
+    canRedo: !ejecutando && historial.despues.length > 0,
     undoName: H.undoName(historial),
     redoName: H.redoName(historial),
     canCopy: hayParaCopiar,
@@ -1983,7 +2034,7 @@ canal.onmessage = ({ data }) => {
   // Before this window has loaded its OVI, what it holds is not the OVI.
   if (!listo) return;
   // Una ventana que acaba de abrirse pide el OVI; la que lo tiene lo manda.
-  if (data.pide) return canal.postMessage({ g: grafo(), subOVITexts, stamp });
+  if (data.pide) return canal.postMessage({ g: grafo(), subOVITexts, stamp, change: { kind: H.CHANGE.REPLACE } });
   if (data.debugState) {
     debug = data.debugState;
     return pintar();
@@ -1999,7 +2050,10 @@ canal.onmessage = ({ data }) => {
   const verdict = Sync.judgeIncoming(stamp, data.stamp);
   if (verdict === "stale") return canal.postMessage({ g: grafo(), subOVITexts, stamp });
   stamp = data.stamp;
-  if (JSON.stringify(data.g) === JSON.stringify(grafo())) return;
+  if (JSON.stringify(data.g) === JSON.stringify(grafo())) {
+    if (!ejecutando && data.change) historial = H.follow(historial, data.change, grafo());
+    return;
+  }
   let g = data.g;
   // The other window may have placed a subOVI this one has not read yet: its view of the hierarchy comes first.
   if (data.subOVITexts && (JSON.stringify(data.subOVITexts) !== JSON.stringify(subOVITexts) || faltaSubOVI(g))) {
@@ -2007,7 +2061,7 @@ canal.onmessage = ({ data }) => {
     g = rebuildHierarchy(g);
   }
   publicado = g;
-  if (!ejecutando) historial = H.registrar(historial, g);
+  if (!ejecutando) historial = H.follow(historial, data.change, g);
   if (conDiagrama) dia = ED.recibir(dia, g);
   else pan = P.recibir(pan, graphs.unfold(g));
   pintar();
@@ -2208,12 +2262,17 @@ function cambiarPanel(nuevo, retyped = null) {
   return sent;
 }
 
-function volver(r) {
+function volver(r, kind) {
   if (!r) return;
   historial = r.h;
-  if (conDiagrama) dia = { ...dia, g: r.g, seleccion: [], accion: null, menu: null, edicion: null };
-  else pan = { ...pan, g: graphs.unfold(r.g), seleccion: [], accion: null, edicion: null };
-  publicarGrafo(r.g);
+  if (conDiagrama) dia = { ...dia, g: r.g, accion: null, menu: null, edicion: null };
+  else pan = { ...pan, g: graphs.unfold(r.g), accion: null, edicion: null };
+  // What was selected stays, if it is still there; Undo and Redo then select their own, in the window they were done in (DT-165).
+  const ids = new Set([...ownGraph().nodos, ...ownGraph().cables].map(({ id }) => String(id)));
+  const stays = (id) => ids.has(String(id).split("#")[0]);
+  if (conDiagrama) dia = { ...dia, seleccion: dia.seleccion.filter(stays) };
+  else pan = { ...pan, seleccion: pan.seleccion.filter(stays) };
+  publicarGrafo(r.g, { change: { kind } });
   pintar();
 }
 

@@ -150,4 +150,3 @@ export function warningsOf(g: Graph, cat: Catalog, { taken }: Boundary): Warning
   const inside = g.nodos.filter((node) => taken.has(node.id));
   return { terminalsInLoops: inside.filter((node) => cat.bloque(node.tipo).panel && isInTakenLoop(node)), hasEventStructure: inside.some((node) => node.tipo === EVENT_STRUCTURE) };
 }
-

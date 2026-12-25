@@ -16,7 +16,7 @@
 //                               `ejecutando` between the two windows, editor-window.mjs)
 //   { continuous: false }       Run Continuously was let go of: the round in progress is the last
 //   { answered: id }            a viewer answered the question `id`: the others take it down
-//   { controlesEscritos }       a control another viewer changed while the OVI runs
+//   { controlesEscritos, byOperator }  a control the operator changed in another viewer while the OVI runs
 
 import { createEngine as createEngineClient } from "./engine-interface.mjs";
 import { createRounds } from "./continuous-run.ts";
@@ -270,7 +270,7 @@ function createHolder({ record, viewer, engineOfRun, run, abort, broadcast, stop
         record.controlWritten(node, value);
         controlWritten(node, value);
         engine.writeControl(node, value);
-        broadcast({ controlesEscritos: { [node]: value } }, viewer);
+        broadcast({ controlesEscritos: { [node]: value }, byOperator: true }, viewer);
       });
     },
     raiseOperatorEvent: (operatorEvent) => onRunningEngine((engine) => engine.raiseOperatorEvent(operatorEvent)),

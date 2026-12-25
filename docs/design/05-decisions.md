@@ -9885,3 +9885,29 @@ Each stage can go out in a release by itself.
 ### Unverified
 
 In which order LabVIEW gives the cells of the connector to more than five inputs. Everything on Windows: it was measured on Linux. How the drawing behaves with a large SubOVI inside a small loop, to be tried in stage 4.
+
+## DT-165
+
+**Undo is one history for an OVI, whatever window it is done in, and a Run is not a step of it**
+
+- **Status:** Built on 2026-12-25, asked for by the developer before the regions of [DT-164](#dt-164). Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-undo-history.md`).
+- **Why:** each window had a history of its own, and what was undone in one came to the other as one more edit: it could not be done again from there. A Run counted as a step, so the first Ctrl+Z after it only put values back, and it took away what could be
+  done again.
+
+1. **Each window holds a copy of the same history, and makes the same moves on it** (`undo-history.mjs` `follow`). The message that carries the diagram from one to the other says what the change is: an edit and its name, an Undo, a Redo, or something read
+   again, which is no step. *Rejected:* the history in the main process, which would send each state whole and lose what they share; the history in the Front Panel's window, which would answer for the other and make Undo wait for a message.
+2. **A Run is no step.** What the program wrote is put into every state of the history, so that Undo leaves it as it is. What the operator did to the controls while it ran is a step, Data Change.
+3. **The steps have LabVIEW's names**, worked out from the two diagrams (`undo-steps.mjs`): Create, Delete, Move and Data Change. One whose name was not read has none.
+4. **99 steps**, kept through a Save. A subOVI's are its own.
+5. **Undo selects what it puts back, and Redo what was selected before**, in the window where the key was pressed. The focus stays there, but the Block Diagram opens if it is closed and the step is only in it.
+
+**Where Solder does not follow LabVIEW.** What the operator does in a Run is one step, and not one for each control operated; a Stop button that goes back by itself is none, where LabVIEW leaves a step that does nothing and takes away what could be done again.
+Moving a window is no step. Undoing a typed value does not open its text.
+
+**Unverified:** two edits made at once in the two windows, which leave the loser's step in its own copy only.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| What is done in one window is undone and done again from either | `test/editor/undo-shared-history.test.mjs` | Verified |
+| A Run leaves the history as it was, and Undo what it shows | the same | Verified |
+| The names of the steps, how many are kept and what is selected | the same | Verified |

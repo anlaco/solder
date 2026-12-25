@@ -93,6 +93,8 @@ contextBridge.exposeInMainWorld("solder", {
   salir: () => ipcRenderer.send("ovi:salir"),
   /** Ctrl+E: brings forward the other window of this OVI (Front Panel or Block Diagram). */
   alternarVentana: () => ipcRenderer.send("ovi:toggle-window"),
+  /** The Block Diagram of this OVI, if it is closed, opens: something in it was undone from the panel (DT-165). */
+  revealDiagram: () => ipcRenderer.send("ovi:reveal-diagram"),
   /** Ctrl+T, Window ▸ Tile Left and Right: the two windows of this OVI side by side. */
   teselar: () => ipcRenderer.send("ovi:tile"),
   /** What was copied in any OVI, as text: one clipboard for all the open OVIs (spec/05 rule 73). */

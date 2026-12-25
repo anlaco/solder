@@ -1527,6 +1527,10 @@ function handleRequests() {
     const kind = WINDOW_KINDS.find((candidate) => open.windows[candidate].webContents.id === event.sender.id);
     showWindow(open.windows[otherWindowKind(kind)]);
   });
+  ipcMain.on("ovi:reveal-diagram", (event) => {
+    const diagram = openOf(event)?.windows["block-diagram"];
+    if (diagram && !diagram.isShown()) showWindow(diagram);
+  });
   // Ctrl+T: Window ▸ Tile Left and Right (REPORT.md §4). A control's one window is not tiled: it does nothing (measured).
   ipcMain.on("ovi:tile", (event) => {
     const open = openOf(event);

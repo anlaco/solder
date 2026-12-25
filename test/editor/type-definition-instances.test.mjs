@@ -86,7 +86,7 @@ test("Disconnect from Type Def. asks LabVIEW's question and then unlinks the obj
   assert.match(page, /"disconnect-from-type-def": \(nodeId\) => disconnectFromTypeDefinition\(nodeId\)/);
   const disconnect = page.slice(page.indexOf("async function disconnectFromTypeDefinition"), page.indexOf("\n}", page.indexOf("async function disconnectFromTypeDefinition")));
   assert.match(disconnect, /if \(!\(await window\.solder\.confirm\(\{ message: question \}\)\)\) return;/, "Cancel changes nothing");
-  assert.match(disconnect, /setGraphAndRest\(await withHierarchyTextsOf\(withoutTypeDefinition\(grafo\(\), nodeId\)\), "disconnect-from-type-def"\);/);
+  assert.match(disconnect, /setGraphAndRest\(await withHierarchyTextsOf\(withoutTypeDefinition\(grafo\(\), nodeId\)\)\);/);
   assert.match(source("editor/electron/preload.cjs"), /confirm: \(question\) => ipcRenderer\.invoke\("run:confirm", question\)/);
 });
 
@@ -118,7 +118,7 @@ test("Auto-Update from Type Def. is ticked until unticked, and ticking it again 
   assert.equal(INV.entrada("context.cluster-control.review-and-update-from-type-def").estado, "todo", "its window is stage (c)");
   const page = source(PAGE);
   assert.match(page, /"auto-update-from-type-def": \(nodeId\) => toggleAutoUpdate\(nodeId\)/);
-  assert.match(page, /setGraphAndRest\(followTypeDefinitions\(toggled, \{ apply: followsAutomatically\(link\), only: \[nodeId\] \}\), "auto-update-from-type-def"\);/);
+  assert.match(page, /setGraphAndRest\(followTypeDefinitions\(toggled, \{ apply: followsAutomatically\(link\), only: \[nodeId\] \}\)\);/);
 });
 
 test("an OVI follows its type definitions when it opens, silently, and the instances left behind break it", () => {

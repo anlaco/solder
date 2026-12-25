@@ -852,10 +852,9 @@ mechanism.)*
 > `editor/src/block-diagram/undo-history.mjs`): since the graph is never mutated, each stable state
 > is a snapshot, and a gesture —dragging a node or a segment, typing into a
 > constant— is a single step. `Ctrl+Z` undoes and `Ctrl+Shift+Z` redoes. The
-> Edit menu is missing, which is not captured. On the panel it also undoes (2026-09-30),
-> but each window carries its own history: what is undone in one reaches the other
-> as one more change. It was going to be inherited from
-> `red-sg` (DT-031, see [`whitelist.md`](../reference/history/whitelist.md) §3).
+> Edit menu names each step as LabVIEW does. The two windows of an OVI have one
+> history, a Run is no step of it, and 99 steps are kept (DT-165, measured;
+> `test/editor/undo-shared-history.test.mjs`).
 
 ## 9. What the editor does not do
 

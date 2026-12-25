@@ -1,7 +1,7 @@
 // Create SubOVI in the window of a Block Diagram (DT-164 §3): what is asked before, and what becomes of the new OVI when it is undone, redone or saved. The two diagrams are core/model/create-subovi.ts's; the new
 // OVI is kept in memory by the main process. As measured in LabVIEW 2026 Q3 (labview-captures/reports/2026-12-25-create-subvi-1-basic.md §7, -2-hard-cases.md).
 
-import { isUntitledKey, relinkSubOVI } from "../common/ovi-paths.mjs";
+import { isUntitledKey } from "../common/ovi-paths.mjs";
 
 /** What the step is called in the Edit menu. */
 export const STEP_NAME = "Create SubOVI";
@@ -25,17 +25,12 @@ export function questionBefore({ warnings, callerWith }) {
  * the step may be undone in one window of the OVI and done again in the other.
  */
 export function createSubOVISteps(bridge) {
-  /** The files the ones that were saved have now, by the key the steps of the history go on calling them by. */
-  const savedAs = new Map();
   /** The OVIs with no file that `g` calls and `other` does not. */
   const calledOnlyBy = (g, other) => {
     const others = calledKeys(other);
     return [...calledKeys(g)].filter((key) => !others.has(key));
   };
   return {
-    saved: (fromKey, toKey) => savedAs.set(fromKey, toKey),
-    /** A graph of the history, whose calls to an OVI saved since then call its file. */
-    asOfNow: (g, oviKey) => [...savedAs].reduce((relinked, [from, to]) => relinkSubOVI(relinked, from, to, oviKey), g),
     /** After a step of Undo from `before` to `after`: each OVI that has lost its call is asked about. */
     async undone(before, after) {
       for (const key of calledOnlyBy(before, after)) await bridge?.undone(key);

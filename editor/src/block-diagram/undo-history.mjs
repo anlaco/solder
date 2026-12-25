@@ -17,7 +17,26 @@ export const nuevo = (g) => ({ base: g, antes: [], despues: [], names: { base: u
 export const registrar = (h, g, stepName) =>
   g === h.base
     ? h
-    : { base: g, antes: [...h.antes, h.base], despues: [], names: { base: stepName, antes: [...h.names.antes, h.names.base], despues: [] } };
+    : { base: g, antes: [...h.antes, h.base].slice(-MOST_STEPS), despues: [], names: { base: stepName, antes: [...h.names.antes, h.names.base].slice(-MOST_STEPS), despues: [] } };
+
+/** How many steps are kept: LabVIEW's "Maximum undo steps per VI" (measured). */
+export const MOST_STEPS = 99;
+
+/** The history with every state of it changed by `change`. */
+export const mapStates = (h, change) => ({ ...h, base: change(h.base), antes: h.antes.map(change), despues: h.despues.map(change) });
+
+/** What a change of the diagram is for the history, as one window tells the other: an edit, a step of Undo or of Redo, or something read again. */
+export const CHANGE = Object.freeze({ STEP: "step", UNDO: "undo", REDO: "redo", REPLACE: "replace" });
+
+/**
+ * The history of a window after the other one says it has gone to `g` by `change`, `{ kind, name }`: both windows of an OVI have one history (measured), each its copy, and make the same moves on it. A move this copy cannot make, since
+ * the two crossed on their way, is taken as an edit.
+ */
+export function follow(h, { kind = CHANGE.STEP, name } = {}, g) {
+  if (kind === CHANGE.REPLACE) return replaceCurrent(h, g);
+  const moved = kind === CHANGE.UNDO ? deshacer(h) : kind === CHANGE.REDO ? rehacer(h) : null;
+  return moved ? replaceCurrent(moved.h, g) : registrar(h, g, name);
+}
 
 /** The history with `g` in the place of the diagram it is at, when that changed with no edit, as when a subOVI it calls was read again: no step to undo, and what was undone can still be done again. */
 export const replaceCurrent = (h, g) => ({ ...h, base: g });
