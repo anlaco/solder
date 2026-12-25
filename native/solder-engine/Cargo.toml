@@ -12,6 +12,10 @@ solder-library-host = { path = "../solder-library-host" }
 # An LTS release (every multiple of 12 is supported for 24 months, docs.wasmtime.dev), pinned exactly (DT-114 §1).
 wasmtime = { version = "=48.0.12", default-features = false, features = ["cranelift", "threads", "runtime", "std", "parallel-compilation"] }
 
+[target.'cfg(unix)'.dependencies]
+# The time zone and the words of the system's language (wall_clock.rs).
+libc = "0.2"
+
 [dev-dependencies]
 # The tests' small modules are written as text.
 wat = "=1.255.0"

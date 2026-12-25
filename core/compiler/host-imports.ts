@@ -11,9 +11,9 @@ import type { ValueType } from "./wasm-encoder.ts";
  * The contract's version, stamped into every module (the custom section `HOST_CONTRACT_SECTION`) and checked by every
  * host before it runs one (DT-126 §4). It is raised whenever an import is added, removed, renamed or changes its
  * signature or meaning, or a host has to do something it did not: 8, hand the panel's inbox no block while the module
- * keeps one (DT-146 §1); the Rust host keeps the same number (`native/solder-engine`, `HOST_CONTRACT_VERSION`).
+ * keeps one (DT-146 §1); 9, the date and the time (DT-158); the Rust host keeps the same number (`native/solder-engine`, `HOST_CONTRACT_VERSION`).
  */
-export const HOST_CONTRACT_VERSION = 8;
+export const HOST_CONTRACT_VERSION = 9;
 
 /** The name of the custom section that carries the contract's version in a module. */
 export const HOST_CONTRACT_SECTION = "solder.host_contract";
@@ -59,6 +59,12 @@ export const HOST_IMPORTS: HostImport[] = [
   { modulo: "tiempo", nombre: "reloj", params: [], results: ["i32"], capability: "clock" },
   { modulo: "tiempo", nombre: "ahora", params: [], results: ["f64"], capability: "clock" },
   { modulo: "tiempo", nombre: "reloj_real", params: [], results: ["f64"], capability: "clock" },
+  // The date and the time (DT-158): the nanoseconds since 1970 by the computer's own clock, which somebody may set; the
+  // time zone at some seconds since 1970, written at an address: its offset, whether it is summer time, its name; and the
+  // words of the system's language for a date (native/solder-library/src/time/host.rs says how both are laid out).
+  { modulo: "tiempo", nombre: "wall_clock", params: [], results: ["i64"], capability: "clock" },
+  { modulo: "tiempo", nombre: "time_zone", params: ["i64", "i32"], results: [], capability: "clock" },
+  { modulo: "tiempo", nombre: "locale_words", params: ["i32", "i32"], results: ["i32"], capability: "clock" },
   // Debugging (DT-047): the value of each output of a node that just ran, by its wasm type
   // (a string, array or cluster goes by address), and then the node itself, which may
   // suspend the clump (a breakpoint, a step, Highlight Execution's pace).

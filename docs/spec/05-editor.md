@@ -2074,3 +2074,6 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 
 > **Rule 147 — The middle of a node is for moving it.** The terminals of a side take at most 36 % of the node's width, wherever LabVIEW has them measured, and one at the top or the bottom 8 px; the rest is what is grabbed. Match Regular
 > Expression grows by submatches, 8 px each, by its handles (DT-156).
+
+> **Rule 148 — Time stamps on the panel (DT-158).** Two lines, the time with milliseconds and the date, in the order of the system; 0 shows `00:00:00,000` and `DD/MM/YY`. Typing a time, a date or both changes what is
+> typed and leaves the rest, and a text that is neither changes nothing. A control has its arrows and, to its right, the button of its calendar.

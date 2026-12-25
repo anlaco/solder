@@ -3,7 +3,7 @@
 // of them and variants (DT-147), whose values say their own type, are handled here; paths, clusters and the rest keep their own readers, and a cluster's elements are
 // read one by one as objects of their own.
 
-import { VARIANT, convertirValor, esArray, esCluster, esEntero, esEnum, esNumerico, representacion, withoutOneDimension } from "./types.ts";
+import { TIME_STAMP, TIME_STAMP_LAYOUT, VARIANT, convertirValor, esArray, esCluster, esEntero, esEnum, esNumerico, representacion, withoutOneDimension } from "./types.ts";
 import { isIntegerText, isWideInteger, toWideInteger } from "./wide-integers.ts";
 import type { ClusterType, DataType } from "./types.ts";
 import type { WideInteger } from "./wide-integers.ts";
@@ -27,6 +27,7 @@ const TEXT = "text";
 const BOOLEAN = "true or false";
 const NUMBER = `a number (or "${INFINITY_TEXT}", "${MINUS_INFINITY_TEXT}", "${NAN_TEXT}")`;
 const WIDE_INTEGER = "an integer";
+const TIME_STAMP_WORDS = "a time stamp: its seconds and its fraction, two integers";
 const VARIANT_WORDS = "a variant: a type, its value and its attributes";
 
 /**
@@ -41,12 +42,19 @@ interface ExpectedKind {
 function expectedKind(type: DataType | undefined): ExpectedKind | null {
   if (type === "string") return { words: TEXT, accepts: (value: unknown) => typeof value === "string" };
   if (type === VARIANT) return { words: VARIANT_WORDS, accepts: isVariantValue };
+  if (type === TIME_STAMP) return { words: TIME_STAMP_WORDS, accepts: isTimeStampValue };
   if (type === "boolean") return { words: BOOLEAN, accepts: (value: unknown) => typeof value === "boolean" };
   // A 64-bit integer is read as a BigInt when a double cannot hold it (file-json.ts, DT-122); a file written on
   // 2026-12-03 before that holds its decimal text.
   if (isWideInteger(representacion(type))) return { words: WIDE_INTEGER, accepts: (value: unknown) => typeof value === "number" || typeof value === "bigint" || isIntegerText(value) };
   if (esNumerico(type)) return { words: NUMBER, accepts: (value: unknown) => value === null || typeof value === "number" || typeof value === "bigint" || NUMBER_OF_TEXT.has(value as string) };
   return null;
+}
+
+/** Whether `value` is a time stamp's: whole seconds since 1904-01-01 UTC and a fraction in units of 2^-64 s (DT-097). */
+function isTimeStampValue(value: unknown): boolean {
+  const isInteger = (part: unknown): boolean => Number.isInteger(part) || typeof part === "bigint" || isIntegerText(part);
+  return !!value && typeof value === "object" && Object.keys(value).length === 2 && TIME_STAMP_LAYOUT.cluster.every(({ name }) => isInteger((value as Record<string, unknown>)[name]));
 }
 
 /** A variant as a panel holds it (DT-147 §4, core/runtime/variant-value.mjs): what the file stores for one. */
@@ -93,6 +101,7 @@ export function valueFromFile(value: unknown, type: DataType | undefined): unkno
   // A float written with an integer's many digits is read as a BigInt (file-json.ts): a DBL takes its nearest double.
   if (esNumerico(type)) return narrowNumberFromFile(value, type);
   if (type === VARIANT && isVariantValue(value)) return withVariantData(value, valueFromFile);
+  if (type === TIME_STAMP && isTimeStampValue(value)) return clusterFromFile(value as Record<string, unknown>, TIME_STAMP_LAYOUT);
   if (esArray(type) && Array.isArray(value)) return value.map((element: unknown) => valueFromFile(element, withoutOneDimension(type)));
   if (esCluster(type) && value && typeof value === "object") return clusterFromFile(value as unknown[] | Record<string, unknown>, type);
   return value;

@@ -2217,6 +2217,13 @@ async function browseForPath(ev, button) {
   if (chosen) cambiarPanel(P.fijarRuta(P.confirmar(pan), nodeId, pathFromText(chosen, ctx.pathRules)));
 }
 
+/** The calendar button of a Time Stamp control opens its dialog. */
+function openCalendar(ev, button) {
+  ev.preventDefault();
+  const nodeId = button.closest("[data-nodo]")?.dataset.nodo;
+  if (conPanel && nodeId) cambiarPanel(P.openTimeStampDialog(P.confirmar(pan), nodeId, ctx));
+}
+
 addEventListener("mousedown", (ev) => {
   if (ev.button !== 0) return tellOfMouse(ev, (place, point) => operatorEvents.press(place, point, ev));
   if (ev.target.closest?.(".lienzo")) punteroEnLienzo = punto(ev);
@@ -2241,6 +2248,8 @@ addEventListener("mousedown", (ev) => {
   if (dialogoModal()) return ev.preventDefault();
   const browseButton = ev.target.closest?.("[data-browse]");
   if (browseButton && !ev.target.closest(".menu-contextual")) return browseForPath(ev, browseButton);
+  const calendarButton = ev.target.closest?.("[data-calendar]");
+  if (calendarButton && !ev.target.closest(".menu-contextual")) return openCalendar(ev, calendarButton);
   const visaDropdown = ev.target.closest?.("[data-visa-dropdown]");
   if (visaDropdown && !ev.target.closest(".menu-contextual")) return toggleNameDropdown(ev, visaDropdown);
   const daqDropdown = ev.target.closest?.("[data-daq-dropdown]");

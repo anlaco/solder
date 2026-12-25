@@ -60,6 +60,7 @@ import * as Et from "../common/labels.mjs";
 import * as FL from "../common/free-labels.mjs";
 import { FREE_LABEL, isFreeLabel } from "../../../core/model/free-label.ts";
 import * as Gr from "../../../core/model/graph.ts";
+import { timeStampFromText } from "../common/time-stamp-text.mjs";
 import { pathFromText } from "../../../core/model/paths.ts";
 import * as TC from "./terminal-creation.mjs";
 import * as FileNodes from "./file-nodes.mjs";
@@ -1651,6 +1652,11 @@ function commitTyping(d, ctx) {
   // A string is kept as typed, with its newlines, and read in its display style (DT-110); so are a VISA resource name and a
   // DAQ name, which carry none (Enter confirms).
   if (TEXT_CONSTANTS.has(n.tipo)) return { ...d, g: Gr.fijarValor(d.g, n.id, typedValue(e.texto, n.config)), edicion: null };
+  // A text that says no time and no date leaves the constant as it was.
+  if (n.tipo === "time-stamp-constant") {
+    const typed = timeStampFromText(e.texto, n.config?.value);
+    return { ...d, g: typed ? Gr.fijarValor(d.g, n.id, typed) : d.g, edicion: null };
+  }
   // A path is read from the text as String To Path reads it, with the rules of the host: every text is a path (DT-067).
   if (n.tipo === "path-constant") return { ...d, g: Gr.fijarValor(d.g, n.id, pathFromText(e.texto, ctx.pathRules)), edicion: null };
   const b = ctx.cat.bloque(n.tipo);
@@ -1912,7 +1918,7 @@ const condicionDe = (g, id) => {
 
 const PANEL_ARRAY_KINDS = ["arr-control", "arr-indicator"];
 /** The panel objects whose terminal Change to Control and Change to Indicator flip: the arrays and the DAQ names (DT-076 §5). */
-const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "variant-indicator"];
+const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "variant-indicator", "time-stamp-control", "time-stamp-indicator"];
 const NUMERIC_ELEMENT_ROOT = "context.panel-array-element";
 const hasMeasuredTerminals = (node) => node?.tipo === "arr-const" || PANEL_ARRAY_KINDS.includes(node?.tipo);
 
@@ -2069,7 +2075,7 @@ function nodeVariants(d, ctx) {
   // LabVIEW greys Advanced on the terminals of a VISA resource name (reports/2026-10-26-visa-resource-name-look.md Q5; why is unverified).
   if (r === "context.visa-control-terminal" || r === "context.visa-indicator-terminal") return { desactivados: new Set([`${r}.advanced`]) };
   if (n && PATH_INDICATOR_ROOTS.has(r) && n.tipo === "path-indicator") return pathIndicatorVariants(r);
-  if (n && r === VM.PANEL_MENU) return VM.menuVariants(n);
+  if (n && (r === VM.PANEL_MENU || r === VM.TIME_STAMP_MENU)) return VM.menuVariants(n);
   if (n && isDaqNamePanelMenu(r)) return daqNameMenuVariants(n, r);
   if (n && r === CLT.TERMINAL_MENU_ROOT && ctx) return CLT.menuVariants(d.g, ctx, n, d.menu.puerto);
   if (n?.tipo === "case-selector") {

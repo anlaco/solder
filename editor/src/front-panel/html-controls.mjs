@@ -16,7 +16,7 @@
 // keyboard focus away from the editor; typing is drawn by the editor as in Old School.
 
 import { PATH, VARIANT } from "../../../core/model/types.ts";
-import { browseFolderGlyph, pathCellGlyph, refnumPageGlyph, visaIoGlyph } from "../common/glyphs.mjs";
+import { browseFolderGlyph, calendarGlyph, pathCellGlyph, refnumPageGlyph, visaIoGlyph } from "../common/glyphs.mjs";
 
 /** Every kind of object an HTML panel draws: each one has rules in plain.css (DT-058 §3, a test checks it). */
 export const PLAIN_KINDS = ["numeric", "enum", "ring", "string", "visa", "path", "variant", "boolean", "error-cluster", "cluster", "array", "waveform-chart", "waveform-graph", "xy-graph"];
@@ -120,6 +120,12 @@ export function pathHtml(frame, { valueHtml, notAPath = false }) {
   const cell = `<span class="sd-path-cell"><span class="sd-path-glyph" aria-hidden="true">${pathCellGlyph(notAPath)}</span></span>`;
   const browse = frame.isControl ? `<span class="sd-browse" role="button" aria-label="Browse for path" data-browse>${browseFolderGlyph()}</span>` : "";
   return objectFrame({ ...frame, kind: "path" }, cell + field(frame.id, valueHtml) + browse);
+}
+
+/** A Time Stamp control or indicator (DT-097): its field, of two lines, and on a control the arrows and, outside its box, the button of its calendar (`data-calendar`, which the window answers). */
+export function timeStampHtml(frame, { valueHtml }) {
+  const calendar = `<span class="sd-calendar" role="button" aria-label="Time/Date Browse" data-calendar>${calendarGlyph()}</span>`;
+  return objectFrame({ ...frame, kind: "numeric", classes: [...(frame.classes ?? []), "sd-time-stamp"] }, frame.isControl ? incrementer() + field(frame.id, valueHtml) + calendar : field(frame.id, valueHtml));
 }
 
 /** The lines of a variant's text (variant-text.mjs), each as far in as it goes. */

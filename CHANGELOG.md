@@ -9,6 +9,14 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.25.0-beta — 2026-12-25
+
+- **Dates and times** (DT-158): the time stamp, a moment kept to the last bit, with its control, its indicator, its constant, a calendar to choose the day and exact arithmetic. With it, the rest of the Timing
+  palette, measured in LabVIEW: Get Date/Time In Seconds, Get Date/Time String, Format Date/Time String with its codes, Seconds To Date/Time, Date/Time To Seconds, To Time Stamp, Elapsed Time with its dialog, High
+  Resolution Relative Seconds and High Resolution Polling Wait. Dates are written in the language of the system and by the clock of its zone.
+- **Fixed:** an object placed on the front panel where the diagram had a loop left its terminal drawn over the loop but outside it, so it was not read at each turn. It goes under the loop now.
+- The `.ovi` and `.octl` go to version 20: older files open as they were, and an older Solder does not open one saved by this version.
+
 ## 0.24.0-beta — 2026-12-25
 
 - **The rest of the String palette** (DT-156, DT-157), measured in LabVIEW with some 50,000 cases: Match Pattern, Match Regular Expression with its submatches (PCRE2), Normalize End Of Line, Format Value, Scan Value, the

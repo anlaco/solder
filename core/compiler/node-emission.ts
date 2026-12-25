@@ -20,6 +20,7 @@ import { automaticErrorDialog } from "./nodes/error-dialogs.ts";
 import { FEEDBACK_NODE } from "../model/feedback-node.ts";
 import { elementByValue } from "./memory-ops.ts";
 import { AGGREGATE_EMITTERS, comparesAggregates } from "./nodes/compare-aggregates.ts";
+import { withTimeStamps } from "./nodes/time.ts";
 import { isLifted, liftedFunction } from "./nodes/lifted-function.ts";
 import type { Port } from "../model/catalog-shapes.ts";
 import type { DiagramNode, NodeId } from "../model/graph-shapes.ts";
@@ -57,8 +58,11 @@ export interface NodeEmissionPart {
   pasaError(e: NodeEmission, salidas: Port[], ie: number, oe: number, trabajo: Instruction[]): Instruction[];
 }
 
+/** The emitter of a node by what is wired to it: arrays and clusters compared whole, or one by one, or the function's own, `emit`. */
+const emitterFor = (e: NodeEmission, emit: NodeEmitter): NodeEmitter => (comparesAggregates(e) ? AGGREGATE_EMITTERS[e.nodo.tipo] : isLifted(e) ? liftedFunction(emit) : emit);
+
 /** The panel blocks that are indicators: what reaches their terminal is written, never read. */
-const INDICATOR_BLOCKS = new Set(["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "variant-indicator", "waveform-chart", "waveform-graph", "xy-graph"]);
+const INDICATOR_BLOCKS = new Set(["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "variant-indicator", "time-stamp-indicator", "waveform-chart", "waveform-graph", "xy-graph"]);
 
 export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
   const { cat, module, asSubOVI, chainIndex, g, logicalTypes, resueltos, calls, nodeOf, llegaA, clumpDe, nuevaCelda, cadena, arrayConstante, clusterConstante, autoErrores, valor, errores, automaticos, bufer } = ovi;
@@ -193,8 +197,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
 
   /** The emitting context a node emitter is given (compiler-shapes.ts NodeEmission). */
   function emissionOf({ n, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, nuevoLocal }: NodeContext): NodeEmission {
-    const firstCallFlag = (): number => {
-      const flag = bufer(4, 4);
+    const firstCallFlag = (flag = bufer(4, 4)): number => {
       module.firstCallFlags.push(flag);
       return flag;
     };
@@ -254,7 +257,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
       const b = cat.bloque(n.tipo);
       const ie = entradas.findIndex((p) => p.name === "error-in");
       const oe = salidas.findIndex((p) => p.name === "error-out");
-      const emitted = comparesAggregates(e) ? AGGREGATE_EMITTERS[n.tipo] : isLifted(e) ? liftedFunction(emitir) : emitir;
+      const emitted = emitterFor(e, withTimeStamps(n.tipo, emitir));
       if (b["pasa-error"] && ie >= 0 && oe >= 0) k.cuerpo.push(...pasaError(e, salidas, ie, oe, emitted(e)));
       else k.cuerpo.push(...emitted(e));
     } catch (fallo) {

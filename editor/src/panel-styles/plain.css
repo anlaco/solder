@@ -144,6 +144,16 @@
 }
 .sd-panel .sd-browse svg { display: block; width: 14px; height: 12px; }
 
+/* ——— Time stamp ——— */
+
+/* A numeric of two lines, the time over the date; a control's calendar button sits outside the box, to its right. */
+.sd-panel .sd-time-stamp .sd-value { white-space: pre; line-height: 16px; text-align: left; }
+.sd-panel .sd-calendar {
+  box-sizing: border-box; position: absolute; left: calc(100% + 4px); top: 0; display: grid; place-items: center; width: 29px; height: 25px;
+  border: 1px solid var(--sd-line); border-radius: var(--sd-radius); background: var(--sd-button); cursor: default;
+}
+.sd-panel .sd-calendar svg { display: block; width: 20px; height: 20px; }
+
 /* ——— Boolean ——— */
 
 .sd-panel .sd-boolean { display: flex; align-items: stretch; justify-content: stretch; }

@@ -18,7 +18,7 @@ export const FILE_FUNCTIONS = new Set(["open-create-replace-file", "close-file",
 export const LARGOS = new Set(["wait-ms", "wait-until-next-ms-multiple", "time-delay", "simple-error-handler", "property-node", "call-library", "global-variable", ...VISA_FUNCTIONS, ...FILE_FUNCTIONS, "enqueue-element", "enqueue-element-at-opposite-end", "dequeue-element", "preview-queue-element"]);
 
 
-export const PANEL_CONTROLS = ["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control"];
+export const PANEL_CONTROLS = ["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control", "time-stamp-control"];
 
 /**
  * The panel objects whose value the editor holds as a VISA resource name's text alone (DT-066): the runtime

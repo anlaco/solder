@@ -624,6 +624,11 @@ Measured in LabVIEW 2026 Q3 by running each case (`labview-captures/format-scan/
 > too short and 116 for a size that cannot be. JSON: a cluster is an object by its labels; an item missing is −375006, one of another type −375005, one that does not fit −375012, a text that is not JSON −375003, and what was
 > read before the fault stays. XML: LabVIEW's schema; errors 1102 to 1108 give the type's default.
 
+> **Rule 21r — Time stamps (DT-158).** A moment in whole seconds since 1904-01-01 00:00:00 UTC and a fraction in units of 2^-64 s, split by floor. Its sums and differences carry exactly between the two; Round To Nearest takes
+> a half up. A date's fields out of range roll over (31 June is 1 July), and a month, a day or a year that is none gives 0. Local time is the zone of the computer at that moment, summer time included. A clock read twice
+> may go back, since somebody may set it: High Resolution Relative Seconds does not. Elapsed Time counts from the first call of each Run, or from `Set Start Time (s)`; `Reset` starts it again at that call, and the automatic
+> reset, after the call that says the target was reached.
+
 > **Rule 21m — Calling a library.** Measured in LabVIEW 2026 Q3 (`labview-captures/reports/2026-11-06-clfn-run.md`).
 > The node calls its function with each parameter as C takes it: a Numeric by value, or by its address with Pointer
 > to Value; an Array by its data's address; a String as a C string with its ending zero, in a buffer of at least the

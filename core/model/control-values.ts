@@ -17,9 +17,12 @@ const NOT_A_REFNUM = 0;
 /** The variant that holds nothing, which a variant control starts with (DT-147 §4). */
 export const EMPTY_VARIANT: Value = { attributes: [] };
 
-const EMPTY_VALUE_BY_CONTROL: Record<string, Value> = { "str-control": "", "cluster-control": NO_ERROR, "arr-control": [], "visa-control": "", "path-control": EMPTY_PATH, "refnum-control": NOT_A_REFNUM, "daq-name-control": "", "variant-control": EMPTY_VARIANT };
+/** 1904-01-01 00:00:00 UTC, which a time stamp control starts with (DT-097). */
+export const ZERO_TIME_STAMP: Value = Object.freeze({ seconds: 0n, fraction: 0n }) as unknown as Value;
 
-const CONTROL_TYPES = new Set(["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control"]);
+const EMPTY_VALUE_BY_CONTROL: Record<string, Value> = { "str-control": "", "cluster-control": NO_ERROR, "arr-control": [], "visa-control": "", "path-control": EMPTY_PATH, "refnum-control": NOT_A_REFNUM, "daq-name-control": "", "variant-control": EMPTY_VARIANT, "time-stamp-control": ZERO_TIME_STAMP };
+
+const CONTROL_TYPES = new Set(["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control", "time-stamp-control"]);
 
 /** Is this node a control of the front panel? */
 export const isControl = (node: DiagramNode): boolean => CONTROL_TYPES.has(node.tipo);

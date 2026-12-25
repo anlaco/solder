@@ -12,6 +12,7 @@
 // A pure module with no mutation: every operation returns a new diagram.
 
 import { growingPorts } from "./growing-rows.ts";
+import { timeStampTypes } from "./time-stamp-functions.ts";
 import { areComparedWhole, isContainer, liftedTypes } from "./lifted-types.ts";
 import type { TerminalTypes } from "./lifted-types.ts";
 import type { GrowingRows } from "./growing-rows.ts";
@@ -36,7 +37,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
 import type { ArrayPattern, Block, Catalog, CatalogData, DoublePattern, FoundOvi, HalfPattern, LoadedOvi, LoadedPolymorphic, NumPattern, Port, PortDeclaration, PortType, Ports, ResolvedTypes, ResolvedWire, ScalarPattern, TypeVariables, VariablePattern } from "./catalog-shapes.ts";
 import type { BorderSide, ClusterElement, ConnectedWire, Created, DiagramNode, Direction, Frame, FrameRange, FrameValue, Graph, LooseEnd, NodeConfig, NodeId, Point, Terminal, TerminalEnd, Value, Wire, WireEnd, WireId } from "./graph-shapes.ts";
 import type { ConditionalSymbols } from "./conditional-symbols.ts";
@@ -385,6 +386,20 @@ export function etiquetaLibre(g: Graph, base: string): string {
   return `${base} ${k}`;
 }
 
+/** The room a terminal of the panel takes on the diagram, with its label and some air. */
+const TERMINAL_ROOM = { width: 60, height: 60 };
+
+/**
+ * Where the terminal of an object placed on the panel goes: at the same place, unless a structure is there. A terminal drawn over a loop
+ * and not in it would look as if it were read at each turn, so it goes under the structure (where LabVIEW puts it is not measured).
+ */
+function outsideStructures(g: Graph, place: { x: number; y: number }): { x: number; y: number } {
+  const covers = ({ x = 0, y = 0, tam }: DiagramNode): boolean =>
+    !!tam && place.x + TERMINAL_ROOM.width > x && place.x < x + tam.ancho && place.y + TERMINAL_ROOM.height > y && place.y < y + tam.alto;
+  const over = g.nodos.find(covers);
+  return over ? outsideStructures(g, { x: place.x, y: (over.y ?? 0) + over.tam!.alto + TERMINAL_ROOM.height / 3 }) : place;
+}
+
 /**
  * Pone un control o un indicador: el objeto en el panel, en (px, py), y su
  * terminal en el diagrama, en el mismo sitio (spec/05 regla 38). Son un solo
@@ -393,7 +408,8 @@ export function etiquetaLibre(g: Graph, base: string): string {
  */
 export function crearEnPanel(g: Graph, cat: Catalog, tipo: string, px: number, py: number, etiqueta: string, config?: NodeConfig): Created {
   if (!cat.bloque(tipo).panel) throw new Error(`"${tipo}" is neither a control nor an indicator`);
-  const r = crearNodo(g, cat, tipo, px, py);
+  const terminal = outsideStructures(g, { x: px, y: py });
+  const r = crearNodo(g, cat, tipo, terminal.x, terminal.y);
   const texto = etiquetaLibre(g, etiqueta);
   // `config`: con la que lo pone el elemento de la paleta (el Stop Button es un
   // bool-control con otro estilo). Lo que depende del estilo —la acción mecánica
@@ -1078,6 +1094,8 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     if ("pathOrString" in t) return vars[t.pathOrString] ?? t.defecto ?? PATH;
     // A file function's `file`: a path or a file refnum; with nothing wired, a path (the dialog).
     if ("pathOrRefnum" in t) return vars[t.pathOrRefnum] ?? PATH;
+    // The moment of a function of dates: a time stamp, or a number of seconds, which with nothing wired is now.
+    if ("stampOrNumber" in t) return vars[t.stampOrNumber] ?? TIME_STAMP;
     // A Call Library Function Node's pointer-sized integer: a number, or the DAQ task wired to it.
     if ("numberOrTask" in t) return vars[t.numberOrTask] ?? t.number;
     // Write to Text File's text: a string, or a 1D array of strings written as lines; a string unwired.
@@ -1227,6 +1245,8 @@ function flattenedWireReason(expected: PortType | undefined, arriving: DataType)
 
 /** The types of the function `node` on values that are neither arrays nor clusters (undefined, a terminal with no wire); null when one of them does not go into it. */
 export function typesOnValues(cat: Catalog, node: DiagramNode, types: (DataType | undefined)[]): TerminalTypes | null {
+  const withStamps = timeStampTypes(node.tipo, types);
+  if (withStamps !== undefined) return withStamps;
   const { in: ins, out: outs } = cat.puertos(node);
   const vars: TypeVariables = {};
   ins.forEach((p, input) => ligar(p.type, types[input], vars));
@@ -1307,6 +1327,8 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     if (vars[declarado.texto] === undefined) vars[declarado.texto] = llega;
   } else if ("pathOrString" in declarado) {
     if ((llega === PATH || llega === "string") && vars[declarado.pathOrString] === undefined) vars[declarado.pathOrString] = llega;
+  } else if ("stampOrNumber" in declarado) {
+    if (llega === TIME_STAMP || esNumerico(llega)) vars[declarado.stampOrNumber] ??= llega;
   } else if ("numberOrTask" in declarado) {
     if (isDaqTask(llega) && vars[declarado.numberOrTask] === undefined) vars[declarado.numberOrTask] = llega;
   } else if ("pathOrRefnum" in declarado) {
@@ -1534,7 +1556,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
       const c = llegaA.get(`${n.id}.${p.name}`);
       return c && !cycleWires.has(c.id) ? salidas.get(`${c.de.nodo}.${c.de.puerto}`) : undefined;
     };
-    const lifted = overContainers(cat, n, ins.map(arriving));
+    const lifted = overContainers(cat, n, ins.map(arriving)) ?? timeStampTypes(n.tipo, ins.map(arriving));
     if (lifted) {
       ins.forEach((p, input) => entradas.set(`${n.id}.${p.name}`, lifted.ins[input]));
       outs.forEach((p, output) => salidas.set(`${n.id}.${p.name}`, lifted.outs[output]));

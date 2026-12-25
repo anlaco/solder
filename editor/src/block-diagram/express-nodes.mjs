@@ -79,6 +79,16 @@ const NODE_LAYOUTS = {
     // Unverified: only Time Delay's icon view was measured.
     iconViewY: undefined,
   },
+  // Measured in LabVIEW 2026 Q3 for Linux (reports/2026-12-25-time-and-compare.md §2): the inputs 16 px apart from y 3 and the outputs 9 px apart.
+  "elapsed-time": {
+    height: 103, iconTop: 22, caption: { top: 78.5, end: 89.5 },
+    slots: {
+      target: { side: LEFT, top: 4 }, reset: { side: LEFT, top: 20 }, "auto-reset": { side: LEFT, top: 36 }, "error-in": { side: LEFT, top: 52 }, "set-start": { side: LEFT, top: 68 },
+      present: { side: RIGHT, top: 4 }, "present-text": { side: RIGHT, top: 13 }, elapsed: { side: RIGHT, top: 22 }, "has-elapsed": { side: RIGHT, top: 31 }, "elapsed-text": { side: RIGHT, top: 40 },
+      "error-out": { side: RIGHT, top: 49 }, "start-text": { side: RIGHT, top: 58 }, start: { side: RIGHT, top: 67 },
+    },
+    iconViewY: undefined,
+  },
 };
 /** A block without measured layout is laid out as Time Delay. */
 const layoutFor = (node) => NODE_LAYOUTS[node.tipo] ?? NODE_LAYOUTS["time-delay"];

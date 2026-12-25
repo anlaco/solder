@@ -696,6 +696,14 @@ body.run-error-dialog .dialogo-error { width: 332px; max-width: none; max-height
 .pv-grupo { border: 1px solid var(--dialog-group-border); }
 .pv-grupo-titulo { position: absolute; left: 6px; top: -9px; background: var(--dialog-page-background); padding: 0 3px; }
 .pv-nota { line-height: 15px; }
+/* The days of a Time Stamp's calendar (time-stamp-dialog.mjs). */
+.ts-months { border: 1px solid var(--combo-border); background: var(--field-background); }
+.ts-months > div { height: 17px; padding: 0 4px; display: flex; align-items: center; }
+.ts-months > div:hover { background: var(--list-selection-background); color: var(--list-selection-text); }
+.pv-dia, .pv-dia-nombre { position: absolute; display: grid; place-items: center; font-size: 11px; }
+.pv-dia-nombre { border-bottom: 1px solid var(--field-border); }
+.pv-dia { background: var(--field-background); }
+.pv-dia.elegido { background: var(--list-selection-background); color: var(--list-selection-text); }
 .pv-check, .pv-radio { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .pv-casilla { width: 13px; height: 13px; border: 1px solid var(--checkbox-border); background: var(--checkbox-background); display: inline-block; box-sizing: border-box; }
 .pv-casilla.redonda { border-radius: 50%; }
@@ -748,11 +756,11 @@ body.run-error-dialog .dialogo-error { width: 332px; max-width: none; max-height
 .dialogo-express .pv-grupo-titulo { font-weight: 600; }
 .dialogo-express .pv-check.desactivada, .dialogo-express .pv-radio.desactivada { color: var(--placeholder-text); }
 .dialogo-express .pv-check, .dialogo-express .pv-radio { position: absolute; }
-.dialogo-express .pv-spin { position: absolute; right: 1px; top: 1px; bottom: 1px; display: flex; flex-direction: column; border-left: 1px solid var(--field-border); }
-.dialogo-express .pv-spin > div { flex: 1; position: relative; }
-.dialogo-express .pv-spin-up::after, .dialogo-express .pv-spin-down::after { content: ""; position: absolute; left: 50%; top: 50%; margin-left: -3px; border-left: 3px solid transparent; border-right: 3px solid transparent; }
-.dialogo-express .pv-spin-up::after { margin-top: -2px; border-bottom: 3px solid var(--checkbox-border); }
-.dialogo-express .pv-spin-down::after { margin-top: -1px; border-top: 3px solid var(--checkbox-border); }
+.pv-dialogo .pv-spin { position: absolute; right: 1px; top: 1px; bottom: 1px; display: flex; flex-direction: column; border-left: 1px solid var(--field-border); }
+.pv-dialogo .pv-spin > div { flex: 1; position: relative; }
+.pv-dialogo .pv-spin-up::after, .pv-dialogo .pv-spin-down::after { content: ""; position: absolute; left: 50%; top: 50%; margin-left: -3px; border-left: 3px solid transparent; border-right: 3px solid transparent; }
+.pv-dialogo .pv-spin-up::after { margin-top: -2px; border-bottom: 3px solid var(--checkbox-border); }
+.pv-dialogo .pv-spin-down::after { margin-top: -1px; border-top: 3px solid var(--checkbox-border); }
 /* The Call Library Function Node's dialog, from labview-captures/clfn/e1.png, e2.png and e4.png (block-diagram/call-library-dialog.mjs
    sets the positions). */
 .pv-dialogo.dialogo-clfn { font-size: var(--fuente); }

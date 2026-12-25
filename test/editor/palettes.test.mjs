@@ -204,7 +204,7 @@ test("cada función de comparison se pone en el diagrama con sus terminales", ()
 test("cada función de timing se pone en el diagrama con sus terminales", () => {
   const TIMING = "palette.functions.programming.timing";
   const hechas = INV.hijos(TIMING).filter((e) => !esHueco(e) && e.bloque);
-  assert.deepEqual(hechas.map((e) => e.bloque), ["tick-count-ms", "wait-ms", "wait-until-next-ms-multiple", "time-delay"]);
+  assert.deepEqual(hechas.map((e) => e.bloque), ["tick-count-ms", "high-resolution-relative-seconds", "wait-ms", "wait-until-next-ms-multiple", "get-date-time-string", "get-date-time-in-seconds", "date-time-to-seconds", "seconds-to-date-time", "to-time-stamp", "time-delay", "elapsed-time", "high-resolution-polling-wait", "format-date-time-string", "time-stamp-constant"]);
   for (const e of hechas) {
     const { g, ids } = con(e.bloque);
     const ts = terminales(g.nodos.find((n) => n.id === ids[0]), CTX);
@@ -294,7 +294,7 @@ test("las funciones lógicas operan con booleanos o bit a bit con enteros", () =
 test("cada función de conversion se pone en el diagrama con sus terminales", () => {
   const CONVERSION = "palette.functions.programming.numeric.conversion";
   const hechas = INV.hijos(CONVERSION).filter((e) => !esHueco(e));
-  assert.equal(hechas.length, 15);
+  assert.equal(hechas.length, 16);
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -397,7 +397,7 @@ test("cada función de string se pone en el diagrama con sus terminales", () => 
     ...INV.hijos(`${STRING}.additional-string-functions`),
   ].filter((e) => !e.id.endsWith(".thumbtack") && !INV.tieneContenido(e.id) && !e.etiqueta.includes("Conversion"));
   const hechas = todas.filter((e) => !esHueco(e) && e.bloque);
-  assert.equal(hechas.length, 22 + 12 + 13, "all but Format Date/Time String and Build Text");
+  assert.equal(hechas.length, 23 + 12 + 13, "all but Build Text");
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);

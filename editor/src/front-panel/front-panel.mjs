@@ -40,9 +40,11 @@ import { withLabelText } from "../block-diagram/local-variable-geometry.mjs";
 import { setClusterElements } from "../../../core/model/user-cluster.ts";
 import { REPEATED_PASTE_STEP } from "../common/paste-memory.mjs";
 import { duplicated } from "./cluster-element-clipboard.mjs";
+import * as TSD from "./time-stamp-dialog.mjs";
+import { timeStampFromText, timeStampText } from "../common/time-stamp-text.mjs";
 import { EMPTY_PATH, hostPathRules, isNotAPath, pathFromText, pathToText } from "../../../core/model/paths.ts";
 import { abbreviatePath } from "../common/path-text.mjs";
-import { PATH, VARIANT, convertirValor, elementoPorDefecto, esEnum, formatear, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.ts";
+import { PATH, TIME_STAMP, VARIANT, convertirValor, elementoPorDefecto, esEnum, formatear, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.ts";
 import { isWideInteger } from "../../../core/model/wide-integers.ts";
 import { GRAPH_MEASURES, LABEL_PLACEMENT, graphSvg } from "./graph-view.mjs";
 import { CLUSTER_MEASURES, interiorBox, isUserCluster, selectsLockedElement, shellBox, withShellBox } from "./cluster-panel.mjs";
@@ -88,6 +90,9 @@ export const CONTROLES = {
   "refnum-control": { etiqueta: "Control Refnum", incrementador: false, refnum: true },
   "refnum-indicator": { etiqueta: "Control Refnum", incrementador: false, refnum: true },
   // A variant (reports/2026-12-24-variant-look-panel.md Q2): LabVIEW calls both "Variant".
+  // A time stamp (reports/2026-12-25-time-and-compare.md §2): two lines, with arrows and the calendar button on a control.
+  "time-stamp-control": { etiqueta: "Time Stamp", incrementador: true, timeStamp: true },
+  "time-stamp-indicator": { etiqueta: "Time Stamp", incrementador: false, timeStamp: true },
   "variant-control": { etiqueta: "Variant", incrementador: false, isVariant: true },
   "variant-indicator": { etiqueta: "Variant", incrementador: false, isVariant: true },
   // A cluster: the error ones (Error In and Error Out, told apart by `config.style`) and a user's (DT-095), which has `config.elements`.
@@ -123,6 +128,7 @@ export function elementSize1D(elementType, isControl) {
   if (elementType === "string") return PANEL_ARRAY_1D.string;
   if (elementType === "boolean") return PANEL_ARRAY_1D.boolean;
   if (elementType === VARIANT) return VARIANT_ELEMENT;
+  if (elementType === TIME_STAMP) return [TIME_STAMP_FIELD.width, TIME_STAMP_FIELD.height];
   return isControl ? PANEL_ARRAY_1D.numericControl : PANEL_ARRAY_1D.numericIndicator;
 }
 /**
@@ -196,6 +202,9 @@ export const MEDIDAS_REFNUM_PANEL = { ancho: 36, alto: 48 };
 export const VARIANT_PANEL_BOX = { width: 150, height: 75 };
 /** The smallest box with scroll bars: at 16 × 22 LabVIEW draws none and at 44 px tall it does (measured, Q5); where it stops is not measured. */
 const SMALLEST_VARIANT_WITH_BARS = { width: 44, height: 40 };
+
+/** The field of a Time Stamp control and indicator, measured in LabVIEW 2026 Q3 for Linux (time-and-compare/time-stamp-panel.png): 94 × 42; the calendar button is outside, to its right. */
+export const TIME_STAMP_FIELD = { width: 94, height: 42 };
 
 export const MEDIDAS_VISA_PANEL = { ancho: 104, alto: 26, bisel: 4, iconoAncho: 9, hueco: 1, campoAlto: 17, botonAncho: 17 };
 
@@ -281,6 +290,7 @@ export function cajaObjeto(tipo, x, y, config) {
   const b = estiloDe(tipo, config);
   if (b) return { x, y, ancho: b.ancho, alto: b.alto, casilla: 0, separacion: SEPARACION_BOOLEANO };
   if (CONTROLES[tipo]?.path) return { x, y, ancho: MEDIDAS_PATH_PANEL.ancho, alto: MEDIDAS_PATH_PANEL.alto, casilla: 0, separacion: PATH_LABEL_GAP };
+  if (CONTROLES[tipo]?.timeStamp) return { x, y, ancho: inicioCasilla(tipo) + TIME_STAMP_FIELD.width, alto: TIME_STAMP_FIELD.height, casilla: inicioCasilla(tipo) };
   if (CONTROLES[tipo]?.isVariant) return { x, y, ancho: VARIANT_PANEL_BOX.width, alto: VARIANT_PANEL_BOX.height, casilla: 0 };
   if (CONTROLES[tipo]?.refnum) return { x, y, ancho: MEDIDAS_REFNUM_PANEL.ancho, alto: MEDIDAS_REFNUM_PANEL.alto, casilla: 0 };
   if (CONTROLES[tipo]?.daq) return { x, y, ancho: tipo === "daq-name-control" ? MEDIDAS_DAQ_NAME_PANEL.anchoControl : MEDIDAS_DAQ_NAME_PANEL.anchoIndicador, alto: MEDIDAS_DAQ_NAME_PANEL.alto, casilla: 0 };
@@ -403,6 +413,7 @@ const shownPathText = (text, ctx) => abbreviatePath(text, (candidate) => (ctx.me
 
 const textoValor = (n, ctx, valores) => {
   if (CONTROLES[n?.tipo]?.path) return pathValueText(n, ctx, valores);
+  if (CONTROLES[n?.tipo]?.timeStamp) return timeStampText(valores?.[n.id] ?? valorActual(n), ctx.separador);
   // An enum shows the name of its current item (DT-049); while running, the value that
   // arrives is the item's number.
   if (esEnum(tipoDe(n))) return (n.config?.type?.enum ?? [])[valores?.[n.id] ?? valorActual(n) ?? 0] ?? "";
@@ -431,6 +442,7 @@ function elementText(lista, address, dimensions, type, ctx, editing) {
   const value = readCell(lista, dimensions, address);
   // A path element is an object: it is shown as the path it is, by the host's rules, as a File Path Indicator shows it.
   if (type === VARIANT) return HC.variantTextHtml(shownVariantLines(value, undefined, ctx));
+  if (type === TIME_STAMP) return `<span>${esc(timeStampText(value, ctx.separador))}</span>`;
   if (type === PATH) return `<span>${esc(pathToText(value ?? EMPTY_PATH, ctx.pathRules ?? hostPathRules()))}</span>`;
   return `<span>${esc(type === "string" ? String(value ?? "") : type === "boolean" ? (value ? "T" : "F") : formatear(value ?? elementoPorDefecto(type), type, ctx.separador))}</span>`;
 }
@@ -588,6 +600,7 @@ function drawObject(n, ctx, selected, p, resolvedTypes, asElement) {
   if (control?.booleano) return HC.booleanHtml(frame, { style: n.config?.style ?? "push-button", on: encendido(n, p.valores) });
   const valueHtml = typedOrText(editing, textoValor(n, ctx, p.valores));
   if (control?.path) return HC.pathHtml(frame, { valueHtml: typedOrText(editing, shownPathText(pathValueText(n, ctx, p.valores), ctx)), notAPath: isNotAPath(pathValueOf(n, p.valores)) });
+  if (control?.timeStamp) return HC.timeStampHtml(frame, { valueHtml });
   if (control?.visa) return HC.visaHtml(frame, { valueHtml, ...(control.daq && HC.DAQ_NAME_VARIANT) });
   if (control?.cadena) return HC.stringHtml(frame, { valueHtml });
   if (isPanelRing(n)) return HC.ringHtml(frame, { style: n.config.style, valueHtml, withArrows: ringMeasures(n.tipo, n.config).arrows });
@@ -986,6 +999,8 @@ export function menuDe(n, onElement = false) {
   if (isDaqNamePanelObject(n)) return daqNamePanelMenuRoot(n);
   // A File Path Control and Indicator share a menu; the indicator's Change to Control is a variant (diagram-editing.mjs).
   if (n.tipo === "path-control" || n.tipo === "path-indicator") return "context.path-control";
+  // A Time Stamp control and indicator share a menu (time-and-compare/time-stamp-control-menu.png).
+  if (CONTROLES[n.tipo]?.timeStamp) return VM.TIME_STAMP_MENU;
   // A Variant control and indicator share a menu (variant-menus.mjs).
   if (VM.panelMenuRoot(n)) return VM.panelMenuRoot(n);
   // A numeric control, measured with its Create ▸ (property-node-panel/pc2.png); the indicator's was not read.
@@ -1046,7 +1061,7 @@ export function editarValor(p, ctx, id, todo, campo) {
   const shown = n && textoValor(n, ctx, p.valores);
   // A VISA resource name is text on one line: Enter confirms it, and it is kept as typed.
   // A path is read as String To Path reads it, with the host's rules, when it is confirmed.
-  const kindOfText = esCadena(n) ? (CONTROLES[n.tipo].visa ? { resourceName: true } : { cadena: true }) : CONTROLES[n?.tipo]?.path ? { pathRules: ctx.pathRules ?? hostPathRules() } : {};
+  const kindOfText = esCadena(n) ? (CONTROLES[n.tipo].visa ? { resourceName: true } : { cadena: true }) : CONTROLES[n?.tipo]?.path ? { pathRules: ctx.pathRules ?? hostPathRules() } : CONTROLES[n?.tipo]?.timeStamp ? { timeStamp: true } : {};
   return n ? { ...p, edicion: { nodo: id, valor: true, texto: shown, shown, todo, ...kindOfText }, seleccion: [], accion: null } : p;
 }
 
@@ -1081,6 +1096,8 @@ export function editarElemento(p, ctx, id, k, todo) {
   const t = tipoElemento(n);
   // Nothing is typed into a variant (measured on a Variant control).
   if (t === VARIANT) return p;
+  // How a time stamp is typed in an array is not measured.
+  if (t === TIME_STAMP) return p;
   const dimensions = dimensionsOfNode(n.config);
   const v = readCell(valoresDeArray(n, p.valores), dimensions, k);
   // Un booleano se alterna con el clic, como un interruptor.
@@ -1095,12 +1112,20 @@ export function fijarRuta(p, id, path) {
   return { ...p, g: CV.setCurrentValue(p.g, id, path), valores };
 }
 
+/** The panel with the calendar of the Time Stamp control `id` open on the moment it shows. */
+export function openTimeStampDialog(p, id, ctx) {
+  const node = p.g.nodos.find((candidate) => candidate.id === id);
+  return { ...p, timeStampDialog: TSD.open(node, p.valores?.[id] ?? valorActual(node), ctx.separador) };
+}
+
 /** Una flecha del incrementador: el valor sube o baja 1. */
 function pasoValor(g, id, paso) {
   const n = g.nodos.find((m) => m.id === id);
   // The arrows of an enum move to the next or the previous item (whether they wrap around at
   // the ends is unverified; here they stop).
   if (isPanelRing(n)) return CV.setCurrentValue(g, id, arrowRingValue(ringItems(n.config), valorActual(n) ?? 0, paso));
+  // The arrows of a time stamp move its seconds. Which part LabVIEW's move is not measured.
+  if (CONTROLES[n.tipo]?.timeStamp) return CV.setCurrentValue(g, id, { seconds: BigInt(valorActual(n)?.seconds ?? 0) + BigInt(paso), fraction: BigInt(valorActual(n)?.fraction ?? 0) });
   const items = n.config?.type?.enum;
   if (items) return CV.setCurrentValue(g, id, Math.max(0, Math.min(items.length - 1, (valorActual(n) ?? 0) + paso)));
   return CV.setCurrentValue(g, id, steppedValue(valorActual(n), paso, tipoDe(n)));
@@ -1164,6 +1189,12 @@ export function confirmar(p) {
     const { [e.nodo]: _, ...valores } = p.valores ?? {};
     const node = p.g.nodos.find((m) => m.id === e.nodo);
     return { ...p, g: CV.setCurrentValue(p.g, e.nodo, e.cadena ? typedValue(e.texto, node?.config) : e.texto), valores, edicion: null };
+  }
+  // A text that says no time and no date leaves the value it had.
+  if (e.timeStamp) {
+    const node = p.g.nodos.find((m) => m.id === e.nodo);
+    const typed = e.texto === e.shown ? null : timeStampFromText(e.texto, p.valores?.[e.nodo] ?? valorActual(node));
+    return typed ? { ...fijarRuta(p, e.nodo, typed), edicion: null } : { ...p, edicion: null };
   }
   // Every text is a path: Not A Path when it says so, the empty path when it is empty (measured, reports/2026-10-26-path-type.md §4).
   if (e.pathRules) {

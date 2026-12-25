@@ -208,7 +208,7 @@ test("la carpeta timing abre su subpaleta", () => {
   assert.deepEqual(donde["wait-until-next-ms-multiple"], [0, 3]);
   assert.deepEqual(donde["time-stamp-constant"], [3, 2]);
   const hechos = INV.hijos(id).filter((e) => !esHueco(e)).map((e) => e.id.slice(id.length + 1));
-  assert.deepEqual(hechos, ["tick-count-ms", "wait-ms", "wait-until-next-ms-multiple", "time-delay"]);
+  assert.deepEqual(hechos, ["tick-count-ms", "high-resolution-relative-seconds", "wait-ms", "wait-until-next-ms-multiple", "get-date-time-string", "get-date-time-in-seconds", "date-time-to-seconds", "seconds-to-date-time", "to-time-stamp", "time-delay", "elapsed-time", "high-resolution-polling-wait", "format-date-time-string", "time-stamp-constant"]);
 });
 
 // structures/paleta.png y nombres.png, capturadas en LabVIEW 2026 Q3: cuatro
@@ -309,7 +309,7 @@ test("la carpeta string abre su subpaleta", () => {
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   // Lo hecho y lo que está en gris.
   const hechos = INV.hijos(id).filter((e) => !esHueco(e) && e.bloque).map((e) => ultimo(e.id));
-  assert.deepEqual(hechos, ["string-length", "concatenate-strings", "string-subset", "trim-whitespace", "normalize-end-of-line", "replace-substring", "search-and-replace-string", "match-pattern", "match-regular-expression", "scan-from-string", "format-into-string", "spreadsheet-string-to-array", "array-to-spreadsheet-string", "to-upper-case", "to-lower-case", "string-constant", "empty-string-constant", "space-constant", "tab-constant", "carriage-return-constant", "line-feed-constant", "end-of-line-constant"]);
+  assert.deepEqual(hechos, ["string-length", "concatenate-strings", "string-subset", "trim-whitespace", "normalize-end-of-line", "replace-substring", "search-and-replace-string", "match-pattern", "match-regular-expression", "scan-from-string", "format-into-string", "format-date-time-string", "spreadsheet-string-to-array", "array-to-spreadsheet-string", "to-upper-case", "to-lower-case", "string-constant", "empty-string-constant", "space-constant", "tab-constant", "carriage-return-constant", "line-feed-constant", "end-of-line-constant"]);
   const html = subpaletas(INV, abierta.paleta);
   assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.string-length"`));
   assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.build-text"`));

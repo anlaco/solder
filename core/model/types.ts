@@ -45,7 +45,7 @@ export interface NumericInfo {
  * The scalar types: the numerics, and the types of their own (DT-060's void element, DT-066, DT-067, the TCP
  * connection); every other type is an object.
  */
-export type ScalarType = NumericType | "boolean" | "string" | typeof VOID | typeof PATH | typeof VISA_RESOURCE | typeof FILE_REFNUM | typeof VARIANT | "tcp-connection";
+export type ScalarType = NumericType | "boolean" | "string" | typeof VOID | typeof PATH | typeof TIME_STAMP | typeof VISA_RESOURCE | typeof FILE_REFNUM | typeof VARIANT | "tcp-connection";
 
 /** An array: its element, never an array (LabVIEW has none of arrays), and its dimension count, left out for one (DT-044). */
 export interface ArrayType {
@@ -162,6 +162,10 @@ export const VISA_RESOURCE_LAYOUT: Readonly<ClusterType> = Object.freeze<Cluster
  */
 export const PATH = "path";
 
+/** A moment (DT-097): on a wire a type of its own, and in memory whole seconds since 1904-01-01 UTC and a fraction in units of 2^-64 s. */
+export const TIME_STAMP = "timestamp";
+export const TIME_STAMP_LAYOUT: Readonly<ClusterType> = Object.freeze<ClusterType>({ cluster: [{ name: "seconds", type: "i64" }, { name: "fraction", type: "u64" }] });
+
 /**
  * LabVIEW's variant (DT-147): a value of any type together with its type and its attributes. Every type but itself
  * coerces to it, and nothing coerces from it: Variant To Data gives the data back.
@@ -191,6 +195,7 @@ export function inMemory(t: DataType | undefined): DataType | undefined {
   if (t === VISA_RESOURCE) return VISA_RESOURCE_LAYOUT;
   if (isDaqName(t)) return daqNameInMemory(t);
   if (t === PATH) return "string";
+  if (t === TIME_STAMP) return TIME_STAMP_LAYOUT;
   if (t === FILE_REFNUM || esRefnum(t)) return "u32";
   // An element's layout is never an array: only an array's is.
   if (esArray(t)) return { ...t, array: inMemory(t.array) as ElementType };
@@ -268,6 +273,7 @@ export function nombre(t: DataType | undefined): string {
   if (t === VISA_RESOURCE) return "VISA resource name";
   if (isDaqName(t)) return daqNameText(t);
   if (t === PATH) return "path";
+  if (t === TIME_STAMP) return "time stamp";
   // Unverified: the name LabVIEW gives this type in a broken wire's explanation.
   if (t === FILE_REFNUM) return "file refnum";
   // A VI Server reference is named as LabVIEW's Context Help names its wire (measured, DT-090); the rest unverified.
@@ -290,6 +296,8 @@ export interface WireLook {
   dashed?: boolean;
   /** Its inner rows alternate its colour and white, pixel by pixel (a variant's). */
   checkered?: boolean;
+  /** Its inner row is white with one pixel of its colour every four (a time stamp's, measured in reports/2026-12-25-time-and-compare.md §2). */
+  speckled?: boolean;
 }
 
 /**
@@ -310,11 +318,14 @@ export function aspecto(t: DataType): WireLook {
   const base = esArray(t) ? aspecto(t.array).color : colorEscalar(t);
   // A path, alone or in an array, is dashed three on and one off in its colour (measured, reports/2026-10-26-path-type.md §2).
   // A variant, alone or in an array: checkered inside (measured, reports/2026-12-24-variant-look-diagram.md Q4).
-  return { color: base, dimension, ...(isPathOrArrayOfPaths(t) ? { dashed: true } : {}), ...(isVariantOrArrayOfVariants(t) ? { checkered: true } : {}) };
+  return { color: base, dimension, ...(isPathOrArrayOfPaths(t) ? { dashed: true } : {}), ...(isVariantOrArrayOfVariants(t) ? { checkered: true } : {}), ...(isTimeStampOrArrayOfThem(t) ? { speckled: true } : {}) };
 }
 
 /** Is this type a variant, or an array whose elements are variants? */
 const isVariantOrArrayOfVariants = (t: DataType): boolean => (esArray(t) ? isVariantOrArrayOfVariants(t.array) : t === VARIANT);
+
+/** Is this type a time stamp, or an array whose elements are? */
+const isTimeStampOrArrayOfThem = (t: DataType): boolean => (esArray(t) ? isTimeStampOrArrayOfThem(t.array) : t === TIME_STAMP);
 
 /** Is this type a path, or an array whose elements are paths? */
 function isPathOrArrayOfPaths(t: DataType): boolean {
@@ -342,6 +353,8 @@ export const COLORES = {
   visa: "#7f007f",
   /** The wire, terminals and constants of a path: teal #007f7f, measured in LabVIEW 2026 Q3 (reports/2026-10-26-path-type.md §2). */
   path: "#007f7f",
+  /** The wire, terminals and constant of a time stamp: #990000, measured in LabVIEW 2026 Q3 for Linux (reports/2026-12-25-time-and-compare.md §2). */
+  timeStamp: "#990000",
   /** The wire, terminals and constant of a variant: #7f007f, measured in LabVIEW 2026 Q3 (reports/2026-12-24-variant-look-diagram.md Q4-Q6). */
   variant: "#7f007f",
   /** The wire, terminals and constant of a cluster that holds only numbers, or nothing: brown #993300, measured in LabVIEW 2026 Q3 (reports/2026-11-16-cluster-diagram.md Q1, Q6). */
@@ -360,6 +373,7 @@ function colorEscalar(t: DataType): string {
   if (t === VISA_RESOURCE || isDaqName(t)) return COLORES.visa;
   if (t === PATH) return COLORES.path;
   if (t === VARIANT) return COLORES.variant;
+  if (t === TIME_STAMP) return COLORES.timeStamp;
   // A file refnum is the path's teal, solid where the path is dashed (measured, reports/2026-10-28-file-nodes-look.md §2-3).
   if (t === FILE_REFNUM) return COLORES.path;
   // A control reference's wire is the same teal, 1 px and solid (measured, reports/2026-11-03-control-references.md Q2).

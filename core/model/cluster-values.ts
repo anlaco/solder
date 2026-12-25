@@ -7,11 +7,11 @@
 // still taken wherever a value comes in, and those clusters are still read as records.
 
 import { DAQ_TASK_LAYOUT } from "./daq-name.ts";
-import { ERROR, VISA_RESOURCE_LAYOUT } from "./types.ts";
+import { ERROR, TIME_STAMP_LAYOUT, VISA_RESOURCE_LAYOUT } from "./types.ts";
 import type { Value } from "./graph-shapes.ts";
 import type { DataType } from "./types.ts";
 
-const NAMED_CLUSTERS = [ERROR, VISA_RESOURCE_LAYOUT, DAQ_TASK_LAYOUT].map((type) => JSON.stringify(type));
+const NAMED_CLUSTERS = [ERROR, TIME_STAMP_LAYOUT, VISA_RESOURCE_LAYOUT, DAQ_TASK_LAYOUT].map((type) => JSON.stringify(type));
 
 /** Is this one of Solder's own clusters, whose value is a record by name? */
 export const isNamedCluster = (type: DataType | undefined): boolean => NAMED_CLUSTERS.includes(JSON.stringify(type));

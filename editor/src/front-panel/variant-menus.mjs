@@ -8,6 +8,10 @@ export const PANEL_MENU = "context.variant-control";
 
 const isVariantObject = (node) => node?.tipo === "variant-control" || node?.tipo === "variant-indicator";
 
+/** The menu of a Time Stamp control and indicator, which words an indicator's rows as a variant's does. */
+export const TIME_STAMP_MENU = "context.time-stamp-control";
+const INDICATORS = { "variant-indicator": "context.variant-control", "time-stamp-indicator": TIME_STAMP_MENU };
+
 /** The menu of a variant on the panel, or null for any other object. */
 export const panelMenuRoot = (node) => (isVariantObject(node) ? PANEL_MENU : null);
 
@@ -23,8 +27,9 @@ export function menuMarks(root, node) {
 
 /** The rows an indicator words another way: Change to Control and Hide Indicator. */
 export function menuVariants(node) {
-  if (node.tipo !== "variant-indicator") return {};
-  return { rotulos: new Map([[`${PANEL_MENU}.change-to-indicator`, "Change to Control"], [`${PANEL_MENU}.advanced.hide-control`, "Hide Indicator"]]) };
+  const root = INDICATORS[node.tipo];
+  if (!root) return {};
+  return { rotulos: new Map([[`${root}.change-to-indicator`, "Change to Control"], [`${root}.advanced.hide-control`, "Hide Indicator"]]) };
 }
 
 /** Show Type or Show Data picked: the variant shows that part or stops showing it. Only what is not the default is kept. */

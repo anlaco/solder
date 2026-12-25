@@ -21,6 +21,7 @@ pub mod run_host;
 mod visa_attributes;
 mod registry;
 mod traps;
+mod wall_clock;
 
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -39,10 +40,10 @@ pub use native_imports::NATIVE_IMPORTS;
 /// The version of the host contract this engine answers (DT-126 §4): the same number as `HOST_CONTRACT_VERSION` in
 /// `core/compiler/host-imports.ts`, which every compiled module carries; the JavaScript side refuses to use an engine
 /// whose number differs.
-pub const HOST_CONTRACT_VERSION: u32 = 8;
+pub const HOST_CONTRACT_VERSION: u32 = 9;
 
 /// The oldest contract whose modules this engine still runs, for the applications already delivered (DT-145, "`solder build`"):
-/// what 8 adds, a module of 7 never needs, since it always empties its inbox (DT-146 §6).
+/// what 8 adds, a module of 7 never needs, since it always empties its inbox (DT-146 §6), and it does not import what 9 does, the date (DT-158).
 pub const OLDEST_HOST_CONTRACT: u32 = 7;
 
 static ENGINE: LazyLock<Engine> = LazyLock::new(|| {

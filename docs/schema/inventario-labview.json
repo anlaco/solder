@@ -307,10 +307,6 @@
       "desc": "malleable OVIs (LabVIEW's .vim) and the Type Specialization structure, which adapt the code to the wired type",
       "ref": "undecided: there is no plan"
     },
-    "tipo-timestamp": {
-      "desc": "LabVIEW's time stamp type (128 bits: seconds since 1904 and a fraction), with its controls, constants and conversions",
-      "ref": "design/labview-plan.md, M7"
-    },
     "estructuras-de-control": {
       "desc": "the other diagram structures: Case, Flat Sequence, Event, Timed, In Place Element, Formula Node and the two for disabling code",
       "ref": "design/labview-plan.md, M4"
@@ -7429,10 +7425,10 @@
     {
       "id": "palette.functions.programming.numeric.conversion.to-time-stamp",
       "etiqueta": "To Time Stamp",
-      "estado": "todo",
-      "labview": "Converts a number to a time stamp.",
-      "necesita": "bloques",
-      "captura": "paletas/functions-numeric-conversion.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "paletas/functions-numeric-conversion.png",
+      "bloque": "to-time-stamp"
     },
     {
       "id": "palette.functions.programming.numeric.conversion.string-to-byte-array",
@@ -8249,10 +8245,10 @@
     {
       "id": "palette.functions.programming.string.format-date-time-string",
       "etiqueta": "Format Date/Time String",
-      "estado": "todo",
-      "labview": "A time stamp as a string, with a format.",
-      "necesita": "tipo-timestamp",
-      "captura": "string/string-subpaleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "string/string-subpaleta.png",
+      "bloque": "format-date-time-string"
     },
     {
       "id": "palette.functions.programming.string.build-text",
@@ -10329,10 +10325,10 @@
     {
       "id": "palette.functions.programming.timing.high-resolution-relative-seconds",
       "etiqueta": "High Resolution Relative Seconds.vi",
-      "estado": "todo",
-      "labview": "Relative seconds with the highest resolution of the system clock. It is a VI.",
-      "necesita": "sub-vis",
-      "captura": "run/timing-paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "run/timing-paleta.png",
+      "bloque": "high-resolution-relative-seconds"
     },
     {
       "id": "palette.functions.programming.timing.wait-ms",
@@ -10361,42 +10357,42 @@
     {
       "id": "palette.functions.programming.timing.get-date-time-string",
       "etiqueta": "Get Date/Time String",
-      "estado": "todo",
-      "labview": "The date and time of a time stamp as strings.",
-      "necesita": "tipo-timestamp",
-      "captura": "run/timing-paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "run/timing-paleta.png",
+      "bloque": "get-date-time-string"
     },
     {
       "id": "palette.functions.programming.timing.get-date-time-in-seconds",
       "etiqueta": "Get Date/Time In Seconds",
-      "estado": "todo",
-      "labview": "The current time as a time stamp.",
-      "necesita": "tipo-timestamp",
-      "captura": "run/timing-paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "run/timing-paleta.png",
+      "bloque": "get-date-time-in-seconds"
     },
     {
       "id": "palette.functions.programming.timing.date-time-to-seconds",
       "etiqueta": "Date/Time To Seconds",
-      "estado": "todo",
-      "labview": "A date and time cluster to a time stamp.",
-      "necesita": "tipo-cluster",
-      "captura": "run/timing-paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "run/timing-paleta.png",
+      "bloque": "date-time-to-seconds"
     },
     {
       "id": "palette.functions.programming.timing.seconds-to-date-time",
       "etiqueta": "Seconds To Date/Time",
-      "estado": "todo",
-      "labview": "A time stamp to a date and time cluster.",
-      "necesita": "tipo-cluster",
-      "captura": "run/timing-paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "run/timing-paleta.png",
+      "bloque": "seconds-to-date-time"
     },
     {
       "id": "palette.functions.programming.timing.to-time-stamp",
       "etiqueta": "To Time Stamp",
-      "estado": "todo",
-      "labview": "A number of seconds to a time stamp.",
-      "necesita": "tipo-timestamp",
-      "captura": "run/timing-paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "run/timing-paleta.png",
+      "bloque": "to-time-stamp"
     },
     {
       "id": "palette.functions.programming.timing.time-delay",
@@ -10409,34 +10405,34 @@
     {
       "id": "palette.functions.programming.timing.elapsed-time",
       "etiqueta": "Elapsed Time",
-      "estado": "todo",
-      "labview": "The time elapsed since a start time. It is an Express VI.",
-      "necesita": "express-vis",
-      "captura": "run/timing-paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::Elapsed Time is an Express OVI with LabVIEW's terminals",
+      "captura": "run/timing-paleta.png",
+      "bloque": "elapsed-time"
     },
     {
-      "id": "palette.functions.programming.timing.notification-polling-wait",
-      "etiqueta": "Notification Polling Wait.vi",
-      "estado": "todo",
-      "labview": "Waits by polling notifications. It is a VI.",
-      "necesita": "sub-vis",
-      "captura": "run/timing-paleta.png"
+      "id": "palette.functions.programming.timing.high-resolution-polling-wait",
+      "etiqueta": "High Resolution Polling Wait.vi",
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "run/timing-paleta.png",
+      "bloque": "high-resolution-polling-wait"
     },
     {
       "id": "palette.functions.programming.timing.format-date-time-string",
       "etiqueta": "Format Date/Time String",
-      "estado": "todo",
-      "labview": "A time stamp as a string, with a format.",
-      "necesita": "tipo-timestamp",
-      "captura": "run/timing-paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::every function of dates goes on the diagram with the size and the terminals LabVIEW gives it",
+      "captura": "run/timing-paleta.png",
+      "bloque": "format-date-time-string"
     },
     {
       "id": "palette.functions.programming.timing.time-stamp-constant",
       "etiqueta": "Time Stamp Constant",
-      "estado": "todo",
-      "labview": "A constant of the time stamp type.",
-      "necesita": "tipo-timestamp",
-      "captura": "run/timing-paleta.png"
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::a time stamp shows its time and its date in two lines",
+      "captura": "run/timing-paleta.png",
+      "bloque": "time-stamp-constant"
     },
     {
       "id": "palette.functions.programming.dialog-and-user-interface",
@@ -13009,18 +13005,18 @@
     {
       "id": "palette.controls.modern.numeric.time-stamp-control",
       "etiqueta": "Time Stamp Control",
-      "estado": "todo",
-      "labview": "A date and time control, with a button that opens a calendar.",
-      "necesita": "panel-frontal",
-      "captura": "paletas/controls-numeric.png"
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::a time stamp shows its time and its date in two lines",
+      "captura": "paletas/controls-numeric.png",
+      "bloque": "time-stamp-control"
     },
     {
       "id": "palette.controls.modern.numeric.time-stamp-indicator",
       "etiqueta": "Time Stamp Indicator",
-      "estado": "todo",
-      "labview": "A date and time indicator.",
-      "necesita": "panel-frontal",
-      "captura": "paletas/controls-numeric.png"
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::a time stamp shows its time and its date in two lines",
+      "captura": "paletas/controls-numeric.png",
+      "bloque": "time-stamp-indicator"
     },
     {
       "id": "palette.controls.modern.numeric.vertical-fill-slide",
@@ -31650,6 +31646,49 @@
       "captura": "express-vi/td-dlg.png"
     },
     {
+      "id": "dialog.express-vi.auto-reset",
+      "etiqueta": "Automatically reset after time target",
+      "estado": "built",
+      "prueba": "test/editor/time-nodes.test.mjs::Elapsed Time's dialog sets the target and the automatic reset",
+      "captura": "time-and-compare/elapsed-time-dialog.png"
+    },
+    {
+      "id": "dialog.time-stamp",
+      "etiqueta": "Set Time and Date",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the calendar picks a day, a month, a year and now, and writes the moment",
+      "captura": "time-and-compare/time-stamp-calendar-dialog.png"
+    },
+    {
+      "id": "dialog.time-stamp.now",
+      "etiqueta": "Set Time to Now",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the calendar picks a day, a month, a year and now, and writes the moment",
+      "captura": "time-and-compare/time-stamp-calendar-dialog.png"
+    },
+    {
+      "id": "dialog.time-stamp.ok",
+      "etiqueta": "OK",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the calendar picks a day, a month, a year and now, and writes the moment",
+      "captura": "time-and-compare/time-stamp-calendar-dialog.png"
+    },
+    {
+      "id": "dialog.time-stamp.cancel",
+      "etiqueta": "Cancel",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the calendar picks a day, a month, a year and now, and writes the moment",
+      "captura": "time-and-compare/time-stamp-calendar-dialog.png"
+    },
+    {
+      "id": "dialog.time-stamp.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the help of the Configure Condition dialog.",
+      "necesita": "ayuda-contextual",
+      "captura": "time-and-compare/time-stamp-calendar-dialog.png"
+    },
+    {
       "id": "dialog.enum-edit-items",
       "etiqueta": "Enum Constant Properties",
       "estado": "built",
@@ -37610,6 +37649,278 @@
       "labview": "The object's properties dialog.",
       "necesita": "propiedades",
       "captura": "variant/look/menu-ctl.png",
+      "separado": true
+    },
+    {
+      "id": "context.time-stamp-control",
+      "etiqueta": "Time Stamp",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts of the object are shown.",
+      "necesita": "etiquetas",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the label.",
+      "necesita": "etiquetas",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.visible-items.caption",
+      "etiqueta": "Caption",
+      "estado": "todo",
+      "labview": "Shows or hides the caption.",
+      "necesita": "etiquetas",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.find-terminal",
+      "etiqueta": "Find Terminal",
+      "estado": "todo",
+      "labview": "Points out the control's terminal on the diagram.",
+      "necesita": "resaltar-terminal",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "captura": "time-and-compare/time-stamp-control-menu.png",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant"
+    },
+    {
+      "id": "context.time-stamp-control.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the control into an array of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "time-and-compare/time-stamp-control-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.time-stamp-control.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "time-and-compare/time-stamp-control-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.time-stamp-control.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "captura": "time-and-compare/time-stamp-control-menu.png",
+      "separado": true,
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant"
+    },
+    {
+      "id": "context.time-stamp-control.create.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant"
+    },
+    {
+      "id": "context.time-stamp-control.create.reference",
+      "etiqueta": "Reference",
+      "estado": "todo",
+      "labview": "A reference to the control.",
+      "necesita": "menus-contextuales"
+    },
+    {
+      "id": "context.time-stamp-control.create.property-node",
+      "etiqueta": "Property Node",
+      "estado": "todo",
+      "labview": "A Property Node of the control.",
+      "necesita": "nodos-de-propiedades"
+    },
+    {
+      "id": "context.time-stamp-control.create.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "todo",
+      "labview": "An Invoke Node of the control.",
+      "necesita": "nodos-de-propiedades"
+    },
+    {
+      "id": "context.time-stamp-control.create.cluster-from-selection",
+      "etiqueta": "Cluster from Selection",
+      "estado": "todo",
+      "labview": "Groups the selection in a cluster.",
+      "necesita": "tipo-cluster"
+    },
+    {
+      "id": "context.time-stamp-control.replace",
+      "etiqueta": "Replace",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant"
+    },
+    {
+      "id": "context.time-stamp-control.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.data-operations.reinitialize-to-default-value",
+      "etiqueta": "Reinitialize to Default Value",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.data-operations.make-current-value-default",
+      "etiqueta": "Make Current Value Default",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.data-operations.cut-data",
+      "etiqueta": "Cut Data",
+      "estado": "todo",
+      "labview": "Cuts the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "time-and-compare/time-stamp-control-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.time-stamp-control.data-operations.copy-data",
+      "etiqueta": "Copy Data",
+      "estado": "todo",
+      "labview": "Copies the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.data-operations.paste-data",
+      "etiqueta": "Paste Data",
+      "estado": "todo",
+      "labview": "Pastes a value from the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.data-operations.clear-data",
+      "etiqueta": "Clear Data",
+      "estado": "todo",
+      "labview": "Leaves the time stamp at 0.",
+      "necesita": "copiar-datos",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.advanced",
+      "etiqueta": "Advanced",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.advanced.key-navigation",
+      "etiqueta": "Key Navigation...",
+      "estado": "todo",
+      "labview": "Chooses how the keyboard reaches the control.",
+      "necesita": "menus-contextuales",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.advanced.synchronous-display",
+      "etiqueta": "Synchronous Display",
+      "estado": "todo",
+      "labview": "Makes the panel redraw the control each time its value changes.",
+      "necesita": "menus-contextuales",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.advanced.customize",
+      "etiqueta": "Customize...",
+      "estado": "built",
+      "prueba": "test/editor/time-stamp-object.test.mjs::the menu of a time stamp turns it into the other kind, sets its default and makes its constant",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.advanced.run-time-shortcut-menu",
+      "etiqueta": "Run-Time Shortcut Menu",
+      "estado": "todo",
+      "labview": "Chooses the menu the control shows when the VI runs.",
+      "necesita": "menus-contextuales",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.advanced.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the control on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "time-and-compare/time-stamp-control-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.time-stamp-control.advanced.enabled-state",
+      "etiqueta": "Enabled State",
+      "estado": "todo",
+      "labview": "Enables or disables the control, or disables it and greys it.",
+      "necesita": "panel-frontal",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "The control grows to fill the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "The control grows with the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "time-and-compare/time-stamp-control-menu.png"
+    },
+    {
+      "id": "context.time-stamp-control.data-entry",
+      "etiqueta": "Data Entry...",
+      "estado": "todo",
+      "labview": "The object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "time-and-compare/time-stamp-control-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.time-stamp-control.display-format",
+      "etiqueta": "Display Format...",
+      "estado": "todo",
+      "labview": "The object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "time-and-compare/time-stamp-control-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.time-stamp-control.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "The object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "time-and-compare/time-stamp-control-menu.png",
       "separado": true
     },
     {

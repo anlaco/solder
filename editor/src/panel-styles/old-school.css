@@ -208,6 +208,13 @@
 }
 .sd-panel .sd-browse svg { position: absolute; left: 6px; top: 2px; width: 16px; height: 13px; }
 
+/* ——— Time stamp ——— */
+
+.sd-panel .sd-calendar {
+  padding: 0; border: 0; border-radius: 0; background: linear-gradient(#d9d9d9, #c9c9c9);
+  box-shadow: inset 1px 1px 0 #e3e3e3, inset -1px -1px 0 #696969, inset 2px 2px 0 #fff, inset -2px -2px 0 #a0a0a0;
+}
+
 /* ——— Booleans ——— */
 
 /* LabVIEW's drawing of each style and state, from old-school/, over the whole object and the 12 px around it

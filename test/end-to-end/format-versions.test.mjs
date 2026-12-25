@@ -138,9 +138,15 @@ test("an .ovi of version 17 opens as version 18 with nothing else changed", () =
 
 // DT-156: version 19 has the rest of the String palette; no file before it has it.
 test("an .ovi of version 18 opens as version 19 with nothing else changed", () => {
-  assert.equal(VERSION, 19);
   const version18 = { solder: 18, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
-  assert.deepEqual(migrar(version18), { ...version18, solder: 19 });
+  assert.deepEqual(migrar(version18, MIGRATIONS, 19), { ...version18, solder: 19 });
+});
+
+// DT-158: version 20 has time stamps; no file before it has one.
+test("an .ovi of version 19 opens as version 20 with nothing else changed", () => {
+  assert.equal(VERSION, 20);
+  const version19 = { solder: 19, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
+  assert.deepEqual(migrar(version19), { ...version19, solder: 20 });
 });
 
 test("a .sdp of version 1 and a .sdproj of versions 1 and 2 open unchanged and are saved in the current one; a newer one is refused", async () => {

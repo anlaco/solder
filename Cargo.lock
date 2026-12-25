@@ -942,6 +942,7 @@ version = "0.1.0"
 name = "solder-engine"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "solder-io",
  "solder-library-host",
  "wasmtime",

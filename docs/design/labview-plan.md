@@ -371,8 +371,8 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
 - [x] **0.23.0:** the rest of Array. *Done on 2026-12-25 ([DT-154](05-decisions.md#dt-154)): 29 of 31; the two of matrices wait for the type.*
 - [x] **0.24.0:** String and Comparison, and functions over whole arrays and clusters. *Done on 2026-12-25 ([DT-155](05-decisions.md#dt-155), [DT-156](05-decisions.md#dt-156), [DT-157](05-decisions.md#dt-157)): String but
   Format Date/Time String (0.25.0) and Build Text; Comparison but its Express VI, Assert Type and Fixed-Point Overflow?.*
-- [ ] **Then, in the order of phase 1 below:** the time stamp and
-  Timing (4 of 15); errors (General Error Handler, Find First Error, Error Ring); Core 1 lesson by lesson, which closes the phase. After it, what is left of phase 2, and then libraries and classes (2b), before phase 3.
+- [x] **0.25.0:** the time stamp and Timing. *Done on 2026-12-25 ([DT-158](05-decisions.md#dt-158)): 14 of 15; Stall Data Flow is malleable (phase 4).*
+- [ ] **Then, in the order of phase 1 below:** errors (General Error Handler, Find First Error, Error Ring); Core 1 lesson by lesson, which closes the phase. After it, what is left of phase 2, and then libraries and classes (2b), before phase 3.
 - **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10, read on 2026-12-25 and run again with an application built by the latest release.
 - **After phase 1, not before:** the editor on the Rust host, the debugger's imports in Rust, the loop with unwired error outs (step 8 below), the look of an
   application's window, an application built for another system.

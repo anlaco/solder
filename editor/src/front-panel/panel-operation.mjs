@@ -64,7 +64,7 @@ export function wheelScrollsText(event) {
 }
 
 /** The controls whose arrows step their value. */
-const STEPPED_CONTROLS = new Set(["control", "str-control", "visa-control", "daq-name-control", "path-control"]);
+const STEPPED_CONTROLS = new Set(["control", "str-control", "visa-control", "daq-name-control", "path-control", "time-stamp-control"]);
 
 /**
  * What a press on a part of a control, `target` of `node`, does while running: it types, steps or toggles wherever the part

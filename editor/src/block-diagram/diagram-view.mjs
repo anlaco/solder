@@ -7,6 +7,7 @@
 // sacaron (numeric-cablear.mp4); las medidas, en píxeles del vídeo, que son los
 // de la pantalla a 150 %, entre 1,5.
 
+import { timeStampText } from "../common/time-stamp-text.mjs";
 import { typeDefinitionMarkHtml } from "./type-definition-mark.mjs";
 import * as Et from "../common/labels.mjs";
 import * as FL from "../common/free-labels.mjs";
@@ -154,6 +155,8 @@ export const CONSTANTES = {
   "path-constant": { editable: true, path: true, growsRight: true, texto: (n, ctx) => pathToText(n.config?.value ?? EMPTY_PATH, ctx.pathRules) },
   "empty-path-constant": { path: true, fixed: "empty", texto: () => "" },
   "not-a-path-constant": { path: true, fixed: "not-a-path", texto: () => "" },
+  // A time stamp: two lines in a brown border, 71 × 36 (time-and-compare/time-stamp-diagram-3x.png).
+  "time-stamp-constant": { editable: true, cadena: true, timeStamp: true, texto: (n, ctx) => timeStampText(n.config?.value, ctx.separador) },
   // A variant that holds nothing: an empty box (reports/2026-12-24-variant-look-diagram.md Q5).
   "variant-constant": { variant: true, texto: () => "" },
   ...Object.fromEntries(Object.entries(G.SIGNOS_CADENA).map(([id, signo]) => [id, { cadena: true, texto: () => signo }])),
@@ -182,6 +185,9 @@ export const MEDIDAS_CONSTANTE = { alto: 18, borde: 2, relleno: 5, minimo: 13 };
  * azul) y la del source (borde rosa, con su hueco blanco), de 11, 19 y 19 px de alto.
  */
 export const MEDIDAS_CONSTANTE_ERROR = { ancho: 22, alto: 57, celdas: [11, 19, 19], borde: 3 };
+/** The box of a Time Stamp Constant (measured, time-and-compare/time-stamp-diagram-3x.png). */
+const TIME_STAMP_CONSTANT = { width: 71, height: 36 };
+
 export const MEDIDAS_CADENA = { linea: 15, vertical: 4, horizontal: 8, minimo: 15 };
 /**
  * The constant of a VISA resource name, measured at 1:1 in labview-captures/visa/resource-name-c0.png (empty) and
@@ -684,6 +690,7 @@ export function caja(n, ctx, edicion, g) {
   // The same for a path: Size To Text, growing to the right.
   if (c?.path) return { x: n.x, y: n.y, ...pathConstantSize(c.fixed, textoConstante(n, ctx, edicion), ctx) };
   if (c?.variant) return { x: n.x, y: n.y, ...VariantNodes.VARIANT_CONSTANT_SIZE };
+  if (c?.timeStamp) return { x: n.x, y: n.y, ancho: Math.max(TIME_STAMP_CONSTANT.width, ...textoConstante(n, ctx, edicion).split("\n").map((line) => anchoTexto(line) + MEDIDAS_CADENA.horizontal)), alto: TIME_STAMP_CONSTANT.height };
   if (c?.cadena) {
     const M = MEDIDAS_CADENA;
     const size = (text) => {
@@ -1000,8 +1007,8 @@ const checkeredArrayRows = (points, color) =>
  */
 export function wireWidth(type) {
   if (isUndefinedArray(type)) return 2;
-  const { dimension, error, squiggle, dashed, cluster, checkered } = aspecto(type);
-  if (checkered) return dimension === 0 ? 3 : 4;
+  const { dimension, error, squiggle, dashed, cluster, checkered, speckled } = aspecto(type);
+  if (checkered || speckled) return dimension === 0 ? 3 : 4;
   if (squiggle) return 2;
   if (dashed) return PATH_WIRE_ROWS[dimension] ? dimension + 2 : 3;
   if (cluster || error) return 3;
@@ -1019,12 +1026,13 @@ function trazo(route, tipo) {
   // An array with no element yet: 2 px like any 1D wire, each pixel row dashed 2 on and 2 off in black, the second
   // row one pixel ahead of the first (measured at 1:1 on labview-captures/array-typing/const-wire.png).
   if (isUndefinedArray(tipo)) return UNDEFINED_ARRAY_ROWS.map(([shift, dashOffset]) => `<polyline points="${points}" transform="translate(${shift} ${shift})" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="${dashOffset}" ${crisp}/>`).join("");
-  const { color, dimension, error, squiggle, dashed, cluster, checkered } = aspecto(tipo);
+  const { color, dimension, error, squiggle, dashed, cluster, checkered, speckled } = aspecto(tipo);
   if (squiggle) return squiggleRows(r, color);
   if (dashed && PATH_WIRE_ROWS[dimension]) return dashedRows(r, color, PATH_WIRE_ROWS[dimension]);
-  if (checkered && dimension > 0) return checkeredArrayRows(r, color);
-  // A user's cluster and a variant: 3 px, the outer rows in its colour and the middle row alternating colour and white every pixel (measured, DT-095, DT-147).
-  if (cluster || checkered) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" stroke-dasharray="1 1" ${crisp}/>`;
+  // How an array of time stamps is drawn is not measured: as one of variants.
+  if ((checkered || speckled) && dimension > 0) return checkeredArrayRows(r, color);
+  // A user's cluster and a variant: 3 px, the outer rows in its colour and the middle row alternating colour and white every pixel (measured, DT-095, DT-147); a time stamp's is white with one pixel of its colour every four (measured, DT-158).
+  if (cluster || checkered || speckled) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" stroke-dasharray="${speckled ? "3 1" : "1 1"}" ${crisp}/>`;
   // Un cable de error mide 3 px: borde oliva y, en el centro, trazos de 2 px amarillos y negros (YYKK).
   if (error) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#ffff00" stroke-width="1" stroke-dasharray="2 2" ${crisp}/><polyline points="${points}" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="-2" ${crisp}/>`;
   // A scalar: exactly 1 px, and a 1D array 2 px solid in the type's colour (measured at 1:1, reports/2026-12-10-wire-look.md;
@@ -1430,6 +1438,9 @@ function pathConstant(n, ctx, edicion) {
 }
 
 /** Is this the terminal of a variant control or indicator? */
+const isTimeStampTerminal = (n) => n.tipo === "time-stamp-control" || n.tipo === "time-stamp-indicator";
+/** What the band of its terminal says is not legible in the captures. */
+const TIME_STAMP_TAG = "time";
 const isVariantTerminal = (n) => n.tipo === "variant-control" || n.tipo === "variant-indicator";
 
 /** Is this the terminal of a VISA resource name control or indicator? */
@@ -1494,6 +1505,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
       ? G.terminalPath(control, !!n.vista?.compacto)
       : isVariantTerminal(n)
       ? G.terminalVariant(control, !!n.vista?.compacto)
+      : isTimeStampTerminal(n)
+      ? (n.vista?.compacto ? G.terminalPanelCompacto(control, aspecto(tipo).color, TIME_STAMP_TAG) : G.terminalPanelIcono(control, aspecto(tipo).color, TIME_STAMP_TAG, G.timeStampDrawing(control)))
       : isVisaTerminal(n)
       ? G.terminalVisa(control, !!n.vista?.compacto)
       : isDaqNameTerminal(n)

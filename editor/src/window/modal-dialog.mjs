@@ -12,6 +12,7 @@
 // dialog and then accepts it (a double click that picks a row).
 
 import * as CH from "../front-panel/chart-history-dialog.mjs";
+import * as TSD from "../front-panel/time-stamp-dialog.mjs";
 import * as CLD from "../block-diagram/call-library-dialog.mjs";
 import * as CD from "../block-diagram/configure-condition-dialog.mjs";
 import * as CS from "../block-diagram/cluster-size-dialog.mjs";
@@ -32,6 +33,7 @@ export const DIALOGS = [
   { field: "editEventsDialog", side: "diagram", mod: EE },
   { field: "itemsDialog", side: "panel", mod: EI },
   { field: "graphDialog", side: "panel", mod: CH },
+  { field: "timeStampDialog", side: "panel", mod: TSD },
   { field: "expressDialog", side: "diagram", mod: XD },
   { field: "callLibraryDialog", side: "diagram", mod: CLD },
   { field: "conditionDialog", side: "diagram", mod: CD },

@@ -61,6 +61,10 @@ export interface PathOrStringPattern {
 export interface PathOrRefnumPattern {
   pathOrRefnum: string;
 }
+/** A time stamp, or a number of seconds since 1904 (the functions of dates, DT-158). */
+export interface StampOrNumberPattern {
+  stampOrNumber: string;
+}
 /** A Call Library Function Node's pointer-sized integer: `number`, or the DAQ task wired. */
 export interface NumberOrTaskPattern {
   numberOrTask: string;
@@ -169,6 +173,7 @@ export type TypePattern =
   | PathOrStringPattern
   | PathOrRefnumPattern
   | NumberOrTaskPattern
+  | StampOrNumberPattern
   | TextOrLinesPattern
   | SpreadsheetArrayPattern
   | MarksWiredPattern

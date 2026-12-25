@@ -41,8 +41,8 @@ export function constantElementType(node) {
 /** Whether the node is an Array or Array Constant that is still undefined. */
 export const isEmptyArrayShell = (node) => (node?.tipo === "arr-const" || node?.tipo === "arr-control" || node?.tipo === "arr-indicator") && isUndefinedArray(node.config?.type);
 
-const PORT_AFTER_FLIP = { "arr-indicator": "value", "arr-control": "result", "daq-name-indicator": "value", "daq-name-control": "result", indicator: "value", control: "result", "cluster-indicator": "value", "cluster-control": "result", "variant-indicator": "value", "variant-control": "result" };
-const FLIPPED_KIND = { "arr-control": "arr-indicator", "arr-indicator": "arr-control", "daq-name-control": "daq-name-indicator", "daq-name-indicator": "daq-name-control", control: "indicator", indicator: "control", "cluster-control": "cluster-indicator", "cluster-indicator": "cluster-control", "variant-control": "variant-indicator", "variant-indicator": "variant-control" };
+const PORT_AFTER_FLIP = { "arr-indicator": "value", "arr-control": "result", "daq-name-indicator": "value", "daq-name-control": "result", indicator: "value", control: "result", "cluster-indicator": "value", "cluster-control": "result", "variant-indicator": "value", "variant-control": "result", "time-stamp-indicator": "value", "time-stamp-control": "result" };
+const FLIPPED_KIND = { "arr-control": "arr-indicator", "arr-indicator": "arr-control", "daq-name-control": "daq-name-indicator", "daq-name-indicator": "daq-name-control", control: "indicator", indicator: "control", "cluster-control": "cluster-indicator", "cluster-indicator": "cluster-control", "variant-control": "variant-indicator", "variant-indicator": "variant-control", "time-stamp-control": "time-stamp-indicator", "time-stamp-indicator": "time-stamp-control" };
 
 /**
  * Turns the panel array `id` (or DAQ name, variant, numeric such as a ring, or a cluster's shell) from a control into an indicator or the other way round. Its terminal flips and its

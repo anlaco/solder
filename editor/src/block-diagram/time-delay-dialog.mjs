@@ -61,10 +61,12 @@ export function click(state, part) {
 /** What an OK sets in the node's configuration. */
 export const changes = (state) => ({ delay: delay(state) });
 
-/** The prompt and the field, with its spin arrows. */
-export function view(state) {
-  const { prompt, field, spin } = LAYOUT;
+export const view = (state) => field(state, LAYOUT.prompt);
+
+/** A prompt, `{ x, y, text }`, and the numeric field, with its spin arrows: Elapsed Time's dialog has the same. */
+export function field(state, prompt) {
+  const { field: box, spin } = LAYOUT;
   const text = state.todo ? `<span class="texto-elegido">${esc(state.text)}</span>` : `<span>${esc(state.text)}</span><span class="caret"></span>`;
   return `<div class="pv-nota" style="left:${px(prompt.x)};top:${px(prompt.y)}">${esc(prompt.text)}</div>` +
-    `<div class="pv-campo" style="left:${px(field.x)};top:${px(field.y)};width:${px(field.width)};height:${px(field.height)}">${text}<div class="pv-spin" style="width:${px(spin.width)}"><div class="pv-spin-up" data-id="dialog.express-vi.spin-up"></div><div class="pv-spin-down" data-id="dialog.express-vi.spin-down"></div></div></div>`;
+    `<div class="pv-campo" style="left:${px(box.x)};top:${px(box.y)};width:${px(box.width)};height:${px(box.height)}">${text}<div class="pv-spin" style="width:${px(spin.width)}"><div class="pv-spin-up" data-id="dialog.express-vi.spin-up"></div><div class="pv-spin-down" data-id="dialog.express-vi.spin-down"></div></div></div>`;
 }

@@ -1,9 +1,13 @@
 // The nodes whose size and terminals were measured one by one, on the diagram: those of Programming ▸ Array that came with DT-154 (labview-captures/reports/2026-12-25-array-rest.md
-// §A) and those of String and Comparison (string-node-places.mjs), and how those of variable rows grow. LabVIEW 2026 Q3 for Linux.
+// §A) and those of String, Comparison and Timing (string-node-places.mjs, time-node-places.mjs), and how those of variable rows grow. LabVIEW 2026 Q3 for Linux.
 
 import { canAddRow, canRemoveRow, growingRows, rowCount, rowOfPort, withRowAdded, withRowCount, withRowRemoved } from "../../../core/model/growing-rows.ts";
 import * as CS from "./cluster-size-dialog.mjs";
 import { STRING_NODES } from "./string-node-places.mjs";
+import { TIME_NODES } from "./time-node-places.mjs";
+
+/** The nodes whose terminals were measured one by one, each a rectangle. */
+const PLACED_NODES = { ...STRING_NODES, ...TIME_NODES };
 
 const WIDTH = 32;
 const HALF = WIDTH / 2;
@@ -44,7 +48,7 @@ const GROWING = {
 /** The terminal of a submatch: its left side and its width; the first is under error out. */
 const SUBMATCH = { x: 23, width: 9, top: 40 };
 
-export const hasMeasuredTerminals = (node) => node.tipo in FIXED || node.tipo in GROWING || node.tipo in STRING_NODES;
+export const hasMeasuredTerminals = (node) => node.tipo in FIXED || node.tipo in GROWING || node.tipo in PLACED_NODES;
 export const isGrowing = (node) => node?.tipo in GROWING;
 
 export function growingNodeSize(node, cat) {
@@ -65,8 +69,8 @@ function spans(side, height) {
 
 /** Where LabVIEW has the terminals of one side, [x, y, width, height] from the node's corner. */
 export function terminalPlaces(node, dir, box, cat) {
-  if (node.tipo in STRING_NODES) {
-    const fixed = STRING_NODES[node.tipo][dir];
+  if (node.tipo in PLACED_NODES) {
+    const fixed = PLACED_NODES[node.tipo][dir];
     const isSubmatches = dir === "out" && isGrowing(node);
     return isSubmatches ? [...fixed, ...Array.from({ length: rowCount(cat, node) }, (_, row) => [SUBMATCH.x, SUBMATCH.top + row * ROW_HEIGHT, SUBMATCH.width, ROW_HEIGHT])] : fixed;
   }

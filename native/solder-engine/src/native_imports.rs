@@ -6,7 +6,7 @@
 
 use wasmtime::{Caller, Error, Linker, SharedMemory};
 
-use crate::{clocks, globals, memory_cells, native_files, native_library, native_visa};
+use crate::{clocks, globals, memory_cells, native_files, native_library, native_visa, wall_clock};
 
 /// The imports answered here, by module and name: the store of globals (DT-116 §4), the clocks (§10), VISA (DT-128),
 /// the disk requests of the file functions (DT-142) and the Call Library Function Node's calls (DT-144).
@@ -17,6 +17,9 @@ pub const NATIVE_IMPORTS: &[(&str, &str)] = &[
     ("tiempo", "reloj"),
     ("tiempo", "ahora"),
     ("tiempo", "reloj_real"),
+    ("tiempo", "wall_clock"),
+    ("tiempo", "time_zone"),
+    ("tiempo", "locale_words"),
     ("io", "visa_request"),
     ("io", "file_request"),
     ("io", "library_request"),
@@ -47,6 +50,9 @@ pub fn define<H: 'static>(linker: &mut Linker<H>, module: &str, name: &str, run:
         "reloj" => linker.func_wrap(module, name, move || clocks::millisecond_timer(&memory))?,
         "ahora" => linker.func_wrap(module, name, move || clocks::now(&memory))?,
         "reloj_real" => linker.func_wrap(module, name, move || clocks::real_clock(&memory))?,
+        "wall_clock" => linker.func_wrap(module, name, wall_clock::nanoseconds_since_1970)?,
+        "time_zone" => linker.func_wrap(module, name, move |seconds: i64, place: i32| wall_clock::write_zone(&memory, seconds, place))?,
+        "locale_words" => linker.func_wrap(module, name, move |place: i32, capacity: i32| wall_clock::write_words(&memory, place, capacity))?,
         "visa_request" => linker.func_wrap(module, name, move |mut caller: Caller<'_, H>, record: i32| native_visa::visa_request(&mut caller, &memory, run, record))?,
         "file_request" => linker.func_wrap(module, name, move |mut caller: Caller<'_, H>, record: i32| native_files::file_request(&mut caller, &memory, run, record))?,
         "library_request" => linker.func_wrap(module, name, move |mut caller: Caller<'_, H>, record: i32| native_library::library_request(&mut caller, &memory, run, record))?,

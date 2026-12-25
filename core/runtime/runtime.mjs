@@ -25,6 +25,7 @@ import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../com
 import { elementValueIn } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
 import { publishRunClock } from "./run-clock.mjs";
+import { wallClock } from "./wall-clock.mjs";
 import { VISA_FUNCTION_NAMES, createVisaFunctions } from "./instrument-io.mjs";
 import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalStoreFor } from "./global-store.mjs";
 import { FILE_FUNCTION_NAMES, createFileRequests } from "./file-requests.mjs";
@@ -343,6 +344,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     ahora: () => host.now(),
     // The clock of a loop's budget on the real host; on the virtual one the module keeps its own (DT-124).
     reloj_real: () => performance.now(),
+    ...wallClock(memoryAccess(memory)),
   };
   const io = Object.fromEntries([...DIALOG_FUNCTION_NAMES, ...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));

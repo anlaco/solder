@@ -23,7 +23,7 @@
 <!-- coverage:summary -->
 | Area | Covered | |
 |------|---------|---|
-| Language and types | 14 / 25 (56 %) | `██████░░░░` |
+| Language and types | 15 / 25 (60 %) | `██████░░░░` |
 | Structures | 18 / 22 (82 %) | `████████░░` |
 | Execution | 8 / 15 (53 %) | `█████░░░░░` |
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
@@ -32,10 +32,10 @@
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 376 / 692 (54 %) | `█████░░░░░` |
-| Controls palette | 35 / 94 (37 %) | `████░░░░░░` |
-| Windows and dialogs | 252 / 767 (33 %) | `███░░░░░░░` |
-| Right-click menus | 918 / 3112 (29 %) | `███░░░░░░░` |
+| Functions palette | 388 / 692 (56 %) | `██████░░░░` |
+| Controls palette | 37 / 94 (39 %) | `████░░░░░░` |
+| Windows and dialogs | 256 / 772 (33 %) | `███░░░░░░░` |
+| Right-click menus | 924 / 3142 (29 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -60,7 +60,7 @@
 - [x] VISA resource name
 - [x] Control references (strict refnums to a panel control)
 - [ ] Waveform
-- [ ] Time stamp
+- [x] Time stamp (DT-158, 2026-12-25)
 - [ ] Variant
 - [ ] Classes (LVOOP)
 - [ ] Type definitions (`.ctl`) (made, linked, followed and opened in the control editor, 2026-11-23; created from New and Customize Control..., placed with Select a Control... and from the project, 2026-11-25; missing: the Review and Update window)
@@ -279,14 +279,14 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ Structures | 11 / 16 (69 %) | `███████░░░` |
 | Programming ▸ Array | 33 / 45 (73 %) | `███████░░░` |
 | Programming ▸ Cluster, Class, & Variant | 13 / 27 (48 %) | `█████░░░░░` |
-| Programming ▸ Numeric | 75 / 92 (82 %) | `████████░░` |
+| Programming ▸ Numeric | 76 / 92 (83 %) | `████████░░` |
 | Programming ▸ Boolean | 16 / 16 (100 %) | `██████████` |
-| Programming ▸ String | 63 / 66 (95 %) | `██████████` |
+| Programming ▸ String | 64 / 66 (97 %) | `██████████` |
 | Programming ▸ Comparison | 26 / 29 (90 %) | `█████████░` |
 | Programming ▸ Waveform | not captured yet | |
 | Programming ▸ Collection | not captured yet | |
 | Programming ▸ File I/O | 19 / 135 (14 %) | `█░░░░░░░░░` |
-| Programming ▸ Timing | 4 / 15 (27 %) | `███░░░░░░░` |
+| Programming ▸ Timing | 14 / 15 (93 %) | `█████████░` |
 | Programming ▸ Dialog & User Interface | 5 / 23 (22 %) | `██░░░░░░░░` |
 | Programming ▸ Synchronization | 9 / 9 (100 %) | `██████████` |
 | Programming ▸ Graphics & Sound | not captured yet | |
@@ -310,7 +310,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Subpalette | Covered | |
 |------------|---------|---|
-| Modern ▸ Numeric | 2 / 21 (10 %) | `█░░░░░░░░░` |
+| Modern ▸ Numeric | 4 / 21 (19 %) | `██░░░░░░░░` |
 | Modern ▸ Boolean | 10 / 13 (77 %) | `████████░░` |
 | Modern ▸ String & Path | 4 / 5 (80 %) | `████████░░` |
 | Modern ▸ Data Containers | 4 / 8 (50 %) | `█████░░░░░` |
@@ -346,7 +346,8 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Cluster Size | 1 / 2 (50 %) | `█████░░░░░` |
 | OVI Properties | 6 / 26 (23 %) | `██░░░░░░░░` |
 | Chart History Length | 2 / 3 (67 %) | `███████░░░` |
-| Configure Express OVI | 9 / 11 (82 %) | `████████░░` |
+| Configure Express OVI | 10 / 12 (83 %) | `████████░░` |
+| Set Time and Date | 3 / 4 (75 %) | `████████░░` |
 | Enum Constant Properties | 10 / 15 (67 %) | `███████░░░` |
 | Edit Events | 14 / 42 (33 %) | `███░░░░░░░` |
 | Getting Started | 9 / 51 (18 %) | `██░░░░░░░░` |
@@ -363,5 +364,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 918 / 3112 (29 %) | `███░░░░░░░` |
+| Every right-click menu captured | 924 / 3142 (29 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

@@ -74,7 +74,7 @@ test("the folder Flatten/Unflatten String is LabVIEW's", () => {
     "thumbtack", "flatten-to-string", "unflatten-from-string", "variant-to-flattened-string", "flattened-string-to-variant", "flatten-to-xml", "unflatten-from-xml", "flatten-to-json", "unflatten-from-json", "install-jsontext-add-on",
   ].filter((name) => names(`${STRING}.flatten-unflatten-string`).includes(name)));
   const greyed = INV.entradas.filter(({ id }) => id.startsWith(STRING)).filter(esHueco).map(({ id }) => id.split(".").at(-1));
-  assert.deepEqual(greyed.filter((name) => name !== "thumbtack"), ["format-date-time-string", "build-text", "install-jsontext-add-on"]);
+  assert.deepEqual(greyed.filter((name) => name !== "thumbtack"), ["build-text", "install-jsontext-add-on"]);
 });
 
 test("Flatten To JSON takes no scalar, path or enum, as LabVIEW, and Flatten To String takes them", () => {

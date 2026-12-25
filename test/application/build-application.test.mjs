@@ -2,6 +2,7 @@
 // newer programs. Solder's programs are the debug ones and the screen is one with no window (fake-screen.mjs).
 
 import assert from "node:assert/strict";
+import { HOST_CONTRACT_VERSION } from "../../core/compiler/host-imports.ts";
 import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import path from "node:path";
@@ -179,7 +180,7 @@ const answeringEvents = () => onPanel(
 test("an application's structure gets every event of its screen, in order", async () => {
   const output = path.join(folders, "events");
   build(saveOvi(answeringEvents(), "Events.ovi"), "--output", output);
-  assert.equal(manifestOf(output).hostContract, 8);
+  assert.equal(manifestOf(output).hostContract, HOST_CONTRACT_VERSION);
   const [number, stop, shown] = ["number", "stop", "shown"].map((label) => objectNamed(output, label));
   const writes = [1, 10, 100, 1000].map((value) => ({ do: { write: { [number]: value } } }));
   setScript(output, { lives: [{ steps: [...writes, { do: { write: { [stop]: true } } }, { when: "ended", do: "close" }] }] });

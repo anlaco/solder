@@ -1077,11 +1077,11 @@ Object.assign(FUNCIONES, {
 for (const [id, rotulo] of Object.entries({
   "high-resolution-relative-seconds": "s.μs", "stall-data-flow": "stall", "get-date-time-string": "→abc", "get-date-time-in-seconds": "now",
   "date-time-to-seconds": "→ts", "seconds-to-date-time": "ts→", "to-time-stamp": "#→ts", "elapsed-time": "Δt",
-  "notification-polling-wait": "poll", "format-date-time-string": "fmt", "time-stamp-constant": "12:00",
+  "high-resolution-polling-wait": "poll", "format-date-time-string": "fmt", "time-stamp-constant": "12:00",
 })) FUNCIONES[id] = cajaTiempo(texto48(24, 24.5, rotulo, rotulo.length > 3 ? 10 : 13));
 for (const id of ["tick-count-ms", "wait-ms", "wait-until-next-ms-multiple", "high-resolution-relative-seconds", "stall-data-flow", "get-date-time-string",
   "get-date-time-in-seconds", "date-time-to-seconds", "seconds-to-date-time", "to-time-stamp", "elapsed-time",
-  "notification-polling-wait", "format-date-time-string", "time-stamp-constant"]) CAJAS[id] = TIEMPO;
+  "high-resolution-polling-wait", "format-date-time-string", "time-stamp-constant"]) CAJAS[id] = TIEMPO;
 
 // ——— Express OVIs (DT-069) ———
 //
@@ -1111,7 +1111,12 @@ const FILE_IN_BUBBLE =
   lleno(14, 18.5, 18.5, 19.5, EXPRESS_SAND) + lleno(14, 20.5, 18.5, 21.5, EXPRESS_SAND);
 
 /** What each Express OVI draws inside its frame. */
-const EXPRESS_DRAWINGS = { "time-delay": HOURGLASS, "file-dialog": FILE_IN_BUBBLE };
+/** Elapsed Time: a stopwatch, a third of its turn done. */
+const STOPWATCH =
+  lleno(14.5, 6.5, 17.5, 9, INK) + `<circle cx="16" cy="18.5" r="9" fill="${PAPER}" stroke="${INK}" stroke-width="1.4"/>` +
+  `<path d="M16 18.5V11a7.5 7.5 0 0 1 6.5 11.2z" fill="${EXPRESS_SAND}"/>` + linea(16, 18.5, 16, 11.5, 1.2, INK) + linea(16, 18.5, 21.4, 21.6, 1.2, INK);
+
+const EXPRESS_DRAWINGS = { "time-delay": HOURGLASS, "file-dialog": FILE_IN_BUBBLE, "elapsed-time": STOPWATCH };
 
 /** The 32 × 32 icons the nodes of the Express OVIs draw, by block. */
 export const EXPRESS_ICONS = Object.fromEntries(Object.entries(EXPRESS_DRAWINGS).map(([block, drawing]) => [block, svg(expressFrame(drawing), `0 0 ${EXPRESS_ICON_SIZE} ${EXPRESS_ICON_SIZE}`)]));
@@ -2031,6 +2036,9 @@ for (const [id, w, h, r, t] of [
   ["hexadecimal-string-to-number", 44, 32, "hex→#", 10],
   ["octal-string-to-number", 44, 32, "oct→#", 10],
   ["fract-exp-string-to-number", 44, 38, "f/e→#", 10],
+  // Those of dates (DT-158).
+  ["get-date-time-in-seconds", 32, 32, "now", 10], ["get-date-time-string", 32, 32, "d,t→s", 8], ["format-date-time-string", 32, 32, "%H:%M", 7], ["date-time-to-seconds", 32, 32, "d,t→#", 8], ["seconds-to-date-time", 32, 32, "#→d,t", 8],
+  ["to-time-stamp", 26, 11, "#→t", 8], ["high-resolution-relative-seconds", 32, 32, "µs", 12], ["high-resolution-polling-wait", 32, 32, "µs…", 10],
   // Those of DT-156 and DT-157, and what is still greyed.
   ["normalize-end-of-line", 32, 17, "EOL", 9], ["match-pattern", 32, 32, "pat", 9], ["match-regular-expression", 32, 41, "re", 11],
   ["scan-from-string", 32, 32, "%→", 11], ["format-into-string", 32, 32, "→%", 11], ["build-text", 32, 32, "txt", 9],
@@ -2429,6 +2437,12 @@ Object.assign(CONTROLES, { "waveform-chart": graphPaletteIcon("waveform-chart"),
 const RING_TEXT_SIZE = 8.5;
 const ringBox = (x0, y0, x1, y1, text, fill = PAPER) =>
   caja(x0, y0, x1, y1, fill, 1.2, "#7a7a7a") + texto48((x0 + x1) / 2, (y0 + y1) / 2 + 0.3, text, RING_TEXT_SIZE, INK, 600);
+/** What the icon of a Time Stamp's terminal draws: its two lines, with the arrows on a control (time-and-compare/time-stamp-diagram-3x.png). */
+export const timeStampDrawing = (control) => {
+  const [left, fill] = control ? [11, PAPER] : [5, "#d6d6d6"];
+  return (control ? incrementador(4.5, 6, 15) : "") + caja(left, 5, 30, 22, fill, 1, "#7a7a7a") + texto48((left + 30) / 2, 10.5, "12:00", 6, INK, 400) + texto48((left + 30) / 2, 18, "11/07", 6, INK, 400);
+};
+
 /**
  * What a ring's diagram terminal draws inside the icon, whatever its representation: the ring glyph with "Ring" (measured:
  * reports/2026-11-15-editing-small.md Q3; a Text Ring replacing a DBL control draws it too, with the DBL colour and tab).
@@ -2724,6 +2738,15 @@ export const browseFolderGlyph = () =>
     `<path d="M0.5 1.5H5.5L7 3H12.5V11.5H0.5Z" fill="#ffff00" stroke="#000" stroke-width="1" stroke-linejoin="round"/>` +
       `<path d="M3 5.5H15.5L12.5 12.5H0.5Z" fill="#666666" stroke="#000" stroke-width="1" stroke-linejoin="round"/>`,
     "0 0 16 13",
+  );
+
+/** The button of a Time Stamp control's calendar, 20 x 20 px: a month's grid under its bar, and a clock over its corner (drawn here, not NI's). */
+export const calendarGlyph = () =>
+  svg(
+    `<rect x="0.5" y="0.5" width="19" height="17" fill="#fff" stroke="#000"/><rect x="1" y="1" width="18" height="3" fill="#0000c0"/>` +
+      `<path d="M1 8.5H19M1 12.5H19M5.5 4V17M10.5 4V17M15.5 4V17" stroke="#000" fill="none" shape-rendering="crispEdges"/>` +
+      `<circle cx="14.5" cy="14.5" r="5" fill="#dcdcdc" stroke="#8a1010"/><path d="M14.5 11.5V14.5H17" stroke="#000" fill="none"/>`,
+    "0 0 20 20",
   );
 
 // ——— The File I/O palette (DT-067) ———

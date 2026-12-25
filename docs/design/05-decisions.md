@@ -5024,10 +5024,10 @@ and shows a cluster serves them.**
 
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
-| A Time Stamp is an I64 of seconds since 1904 UTC and a U64 fraction, split by floor | the measured bytes of 0, 1, 1.5, −1, 0.1 and 3786825600 s as a test over the memory | Measured (2026-11-16), not built |
-| Only the functions of §3 take a Time Stamp, with those outputs | a test over `tipos` for each row and each broken case | Measured, not built |
-| Round To Nearest of a Time Stamp rounds a half toward +∞ | the eight measured cases as a test | Measured, not built |
-| A sum of a Time Stamp and a number is exact | a test that adds 2^-30 s to a date of 2026 and reads both integers | Not built |
+| A Time Stamp is an I64 of seconds since 1904 UTC and a U64 fraction, split by floor | `test/core/time-stamps.test.mjs` | Verified ([DT-158](#dt-158)) |
+| Only the functions of §3 take a Time Stamp, with those outputs | `test/core/time-stamps.test.mjs`, for each row and each broken case | Verified |
+| Round To Nearest of a Time Stamp rounds a half toward +∞ | the measured cases, in the same file | Verified |
+| A sum of a Time Stamp and a number is exact | the same file, by both integers | Verified |
 | The Waveform's layout is LabVIEW's flattened order | the measurement of §6, then a test | **Unverified** in LabVIEW |
 
 ## DT-098
@@ -9591,3 +9591,36 @@ after the 17th as they are. An empty table is 0 by 0. **Unverified:** the kinds 
 breaks after a Bundle and Flatten To XML writes empty names. It waits for clusters to be compared without regard to the names of their elements, or the wires of files saved until now would break.
 
 **Not done:** time stamps (0.25.0), refnums, variants inside what is flattened, and Install JSONtext Add-on, which installs somebody else's.
+
+## DT-158
+
+**Dates and times: what the program asks of the computer, and what it computes itself**
+
+- **Status:** Built on 2026-12-25, for 0.25.0: the time stamp of [DT-097](#dt-097) §1–§4 with its control, its indicator and its constant, and Programming ▸ Timing but Stall Data Flow. Measured in LabVIEW 2026 Q3
+  for Linux the same day (`labview-captures/reports/2026-12-25-time-and-compare.md`).
+
+1. **The computer is asked for three things and nothing else** ([DT-120](#dt-120)): the clock (`wall_clock`), the zone at a moment (`time_zone`) and the words of a date in the system's language (`locale_words`). Turning seconds
+   into a date and back, and writing the text, is done in the module (`native/solder-library/src/time/`). The host contract goes to version 9. *Rejected:* keeping the time of the start and adding the timer to it, which
+   needs no new import and is wrong after a computer sleeps or somebody sets its clock; carrying the table of the zones of the world in every module, which would age.
+2. **The value is exact.** An I64 of seconds and a U64 fraction, added and subtracted with their carry; only the difference of two time stamps is a DBL. In a file, `{ seconds, fraction }` in digits. The format goes to version 20.
+3. **The words are the system's**, as LabVIEW's: `lun`, `diciembre`, and the order of day and month. On wasmtime they come from the C library or from Windows, on V8 from the browser's data: how a word is shortened may differ.
+4. **Elapsed Time is an Express OVI** configured by its dialog and compiled as one node, with its state for each place and each Run.
+5. **The calendar** shows the zone's clock, writes when it is accepted and leaves the control as it was when it is cancelled.
+
+**Where Solder does not follow LabVIEW.** Date/Time To Seconds with a month, a day or a year that is none gives 0: LabVIEW writes nothing, and the output keeps what the last call left. A day of −1 or −2 is one of those, and
+not a date of the year 2205. A year typed with four digits is that year: LabVIEW took 2026 for 2020. The digits of a fraction past the fifteenth are the value's.
+
+**Unverified:** summer time and any zone but UTC, since the box runs in UTC (they are checked against the zone rules of the system); the system's short date in other languages; what the arrows of the control move (here,
+its seconds); picking a day in the calendar with one click or two; the year of two digits, taken as 1970 to 2069; Elapsed Time with an error coming in; how an array of time stamps and its wire are drawn; what the icon of
+the terminal says; which types LabVIEW compares element by element.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Only LabVIEW's functions take a time stamp, and its arithmetic is exact | `test/core/time-stamps.test.mjs`, on both engines | Verified |
+| Each code of Format Date/Time String gives LabVIEW's text | 157 measured cases, `test/fixtures/date-time-texts.tsv` | Verified |
+| Dates go and come back, in the computer's zone too | `test/core/time-stamps.test.mjs` | Verified |
+| The clock is the computer's, on a thread of the pool as well | the same | Verified |
+| Sizes, terminals, dialogs, typing | `test/editor/time-nodes.test.mjs`, `test/editor/time-stamp-object.test.mjs` | Verified |
+
+**Not done:** Stall Data Flow (malleable, plan phase 4); Data Entry... and Display Format...; a time stamp in the functions that flatten and in Is Value Changed, whose wire is broken; typing a time stamp in an array of the
+panel; the calendar's button in a built application, where a time is typed (as the button of a path, it does nothing there).
