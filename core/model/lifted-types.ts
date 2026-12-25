@@ -2,6 +2,7 @@
 // with others of as many dimensions, a cluster field by field with others of as many fields, and what is neither is the same for all of them.
 
 import { arrayOf, dimensionsOf, esArray, esCluster, esNumerico } from "./types.ts";
+import { sharedName } from "./value-names.ts";
 import type { ClusterType, DataType, ElementType } from "./types.ts";
 
 /** The types of a function's terminals, in the order of the catalog; undefined is a terminal with no wire. */
@@ -45,7 +46,7 @@ function overClusters(types: (DataType | undefined)[], onValues: OnValues): Term
   if (inside.length === 0 || !inside.every((types) => types !== null)) return null;
   const asCluster = (pick: (types: TerminalTypes) => DataType | undefined): DataType | undefined => {
     const own = inside.map(pick);
-    return own.every((type) => type !== undefined) ? ({ cluster: fields.map(({ name }, place) => ({ name, type: own[place] })) } as ClusterType) : undefined;
+    return own.every((type) => type !== undefined) ? ({ cluster: fields.map((_, place) => ({ name: sharedName(clusters.map(({ cluster }) => cluster[place].name)), type: own[place] })) } as ClusterType) : undefined;
   };
   return {
     ins: types.map((type, input) => (esCluster(type) ? asCluster(({ ins }) => ins[input]) : inside[0].ins[input])),

@@ -493,3 +493,13 @@
   --context-region-badge-fill: #fff;
   --experimental-tag: #d40000;
 }
+
+/* The Context Help window (DT-162), as measured in labview-captures/reports/2026-12-25-context-help.md §1; the secondary text, darker than LabVIEW's #969696, to be read on white. */
+:root {
+  --context-help-background: #ffffff;
+  --context-help-text: #000000;
+  --context-help-secondary-text: #757575;
+  --context-help-button-face: #dddddd;
+  --context-help-button-shadow: #888888;
+  --context-help-question: #0000ff;
+}

@@ -1497,18 +1497,18 @@
     {
       "id": "window.project-explorer.menu.help.show-context-help",
       "etiqueta": "Show Context Help",
-      "estado": "todo",
-      "labview": "Shows the window that describes what is under the mouse.",
-      "necesita": "ayuda-contextual",
-      "atajo": "Ctrl+H"
+      "estado": "built",
+      "atajo": "Ctrl+H",
+      "prueba": "test/editor/context-help-window.test.mjs::the menu, the toolbar and Ctrl+H open and close one window, and it keeps what it showed",
+      "captura": "context-help/00-default.png"
     },
     {
       "id": "window.project-explorer.menu.help.lock-context-help",
       "etiqueta": "Lock Context Help",
-      "estado": "todo",
-      "labview": "Keeps the Context Help on what it shows.",
-      "necesita": "ayuda-contextual",
-      "atajo": "Ctrl+Shift+L"
+      "estado": "built",
+      "atajo": "Ctrl+Shift+L",
+      "prueba": "test/editor/context-help-window.test.mjs::a locked window lets nothing change it, and closing it lets go of the lock",
+      "captura": "context-help/00-default.png"
     },
     {
       "id": "window.project-explorer.menu.help.solder-help",
@@ -1522,9 +1522,8 @@
     {
       "id": "window.project-explorer.menu.help.explain-error",
       "etiqueta": "Explain Error...",
-      "estado": "todo",
-      "labview": "Explains an error code.",
-      "necesita": "dialogos-de-usuario"
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::one window explains one error at a time, and Help brings the open one forward as it is"
     },
     {
       "id": "window.project-explorer.menu.help.help-for-this-vi",
@@ -4785,24 +4784,24 @@
       "id": "window.front-panel.menu.help",
       "etiqueta": "Help",
       "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none",
       "captura": "front-panel/vi-nuevo.png"
     },
     {
       "id": "window.front-panel.menu.help.show-context-help",
       "etiqueta": "Show Context Help",
-      "estado": "todo",
-      "labview": "Shows the window that describes what is under the mouse.",
-      "necesita": "ayuda-contextual",
-      "atajo": "Ctrl+H"
+      "estado": "built",
+      "atajo": "Ctrl+H",
+      "prueba": "test/editor/context-help-window.test.mjs::the menu, the toolbar and Ctrl+H open and close one window, and it keeps what it showed",
+      "captura": "context-help/00-default.png"
     },
     {
       "id": "window.front-panel.menu.help.lock-context-help",
       "etiqueta": "Lock Context Help",
-      "estado": "todo",
-      "labview": "Keeps the Context Help on what it shows.",
-      "necesita": "ayuda-contextual",
-      "atajo": "Ctrl+Shift+L"
+      "estado": "built",
+      "atajo": "Ctrl+Shift+L",
+      "prueba": "test/editor/context-help-window.test.mjs::a locked window lets nothing change it, and closing it lets go of the lock",
+      "captura": "context-help/00-default.png"
     },
     {
       "id": "window.front-panel.menu.help.solder-help",
@@ -4817,7 +4816,7 @@
       "id": "window.front-panel.menu.help.explain-error",
       "etiqueta": "Explain Error...",
       "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none",
       "captura": "errors-and-run/explain-error-help-menu.png"
     },
     {
@@ -5014,10 +5013,9 @@
     {
       "id": "window.front-panel.toolbar.show-context-help-window",
       "etiqueta": "Show Context Help Window",
-      "estado": "todo",
-      "labview": "Opens the Context Help window, which describes what is under the mouse.",
-      "necesita": "ayuda-contextual",
-      "captura": "front-panel/vi-nuevo.png"
+      "estado": "built",
+      "captura": "context-help/00-default.png",
+      "prueba": "test/editor/context-help-window.test.mjs::the menu, the toolbar and Ctrl+H open and close one window, and it keeps what it showed"
     },
     {
       "id": "window.front-panel.connector-pane",
@@ -6058,24 +6056,24 @@
       "id": "window.block-diagram.menu.help",
       "etiqueta": "Help",
       "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none",
       "captura": "block-diagram/vi-nuevo.png"
     },
     {
       "id": "window.block-diagram.menu.help.show-context-help",
       "etiqueta": "Show Context Help",
-      "estado": "todo",
-      "labview": "Shows the window that describes what is under the mouse.",
-      "necesita": "ayuda-contextual",
-      "atajo": "Ctrl+H"
+      "estado": "built",
+      "atajo": "Ctrl+H",
+      "prueba": "test/editor/context-help-window.test.mjs::the menu, the toolbar and Ctrl+H open and close one window, and it keeps what it showed",
+      "captura": "context-help/00-default.png"
     },
     {
       "id": "window.block-diagram.menu.help.lock-context-help",
       "etiqueta": "Lock Context Help",
-      "estado": "todo",
-      "labview": "Keeps the Context Help on what it shows.",
-      "necesita": "ayuda-contextual",
-      "atajo": "Ctrl+Shift+L"
+      "estado": "built",
+      "atajo": "Ctrl+Shift+L",
+      "prueba": "test/editor/context-help-window.test.mjs::a locked window lets nothing change it, and closing it lets go of the lock",
+      "captura": "context-help/00-default.png"
     },
     {
       "id": "window.block-diagram.menu.help.solder-help",
@@ -6090,7 +6088,7 @@
       "id": "window.block-diagram.menu.help.explain-error",
       "etiqueta": "Explain Error...",
       "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none",
       "captura": "errors-and-run/explain-error-help-menu.png"
     },
     {
@@ -6352,10 +6350,9 @@
     {
       "id": "window.block-diagram.toolbar.show-context-help-window",
       "etiqueta": "Show Context Help Window",
-      "estado": "todo",
-      "labview": "Opens the Context Help window, which describes what is under the mouse.",
-      "necesita": "ayuda-contextual",
-      "captura": "block-diagram/vi-nuevo.png"
+      "estado": "built",
+      "captura": "context-help/00-default.png",
+      "prueba": "test/editor/context-help-window.test.mjs::the menu, the toolbar and Ctrl+H open and close one window, and it keeps what it showed"
     },
     {
       "id": "window.block-diagram.icon",
@@ -14557,6 +14554,96 @@
       "separado": true
     },
     {
+      "id": "context.error-cluster",
+      "etiqueta": "Error Cluster",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::the menu of an error cluster of the panel begins with the row that explains it",
+      "captura": "errors-and-run/explain-window-control-code-menu-warning.png"
+    },
+    {
+      "id": "context.error-cluster.explain-error",
+      "etiqueta": "Explain Error",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::the menu of an error cluster of the panel begins with the row that explains it",
+      "captura": "errors-and-run/explain-window-control-code-menu-warning.png"
+    },
+    {
+      "id": "context.error-cluster.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Shows or hides the label and the other parts.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/explain-window-cluster-frame-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.error-cluster.find-terminal",
+      "etiqueta": "Find Terminal",
+      "estado": "todo",
+      "labview": "Goes to its terminal on the diagram.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/explain-window-cluster-frame-menu.png"
+    },
+    {
+      "id": "context.error-cluster.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "todo",
+      "labview": "Makes it an indicator, or a control.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/explain-window-cluster-frame-menu.png"
+    },
+    {
+      "id": "context.error-cluster.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Its description and the tip it shows.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/explain-window-cluster-frame-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.error-cluster.create",
+      "etiqueta": "Create",
+      "estado": "todo",
+      "labview": "A local variable, a reference or a property node of it.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/explain-window-cluster-frame-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.error-cluster.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Puts another object in its place.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/explain-window-cluster-frame-menu.png"
+    },
+    {
+      "id": "context.error-cluster.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "todo",
+      "labview": "Its default value, cut, copy and paste of its data.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/explain-window-cluster-frame-menu.png"
+    },
+    {
+      "id": "context.error-cluster.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Its key, its customization and whether it is shown.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/explain-window-cluster-frame-menu.png"
+    },
+    {
+      "id": "context.error-cluster.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "The dialog of its properties.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/explain-window-cluster-frame-menu.png",
+      "separado": true
+    },
+    {
       "id": "context.error-ring",
       "etiqueta": "Error Ring",
       "estado": "built",
@@ -14632,7 +14719,7 @@
       "etiqueta": "Explain Error",
       "estado": "built",
       "captura": "errors-and-run/error-ring-menu.png",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal"
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none"
     },
     {
       "id": "context.error-ring.include-call-chain",
@@ -32109,42 +32196,35 @@
       "id": "dialog.explain-error",
       "etiqueta": "Explain Error",
       "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none",
       "captura": "errors-and-run/explain-error-help-menu.png"
     },
     {
       "id": "dialog.explain-error.status",
       "etiqueta": "Status",
       "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none",
       "captura": "errors-and-run/explain-error-help-menu.png"
     },
     {
       "id": "dialog.explain-error.code",
       "etiqueta": "Code",
       "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none",
       "captura": "errors-and-run/explain-error-help-menu.png"
     },
     {
       "id": "dialog.explain-error.hex-code",
       "etiqueta": "Hex Code",
       "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none",
       "captura": "errors-and-run/explain-error-help-menu.png"
     },
     {
       "id": "dialog.explain-error.source",
       "etiqueta": "Source",
       "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
-      "captura": "errors-and-run/explain-error-help-menu.png"
-    },
-    {
-      "id": "dialog.explain-error.cancel",
-      "etiqueta": "Close",
-      "estado": "built",
-      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "prueba": "test/editor/explain-error.test.mjs::a code is explained in decimal or in hexadecimal, and a text that is no code is none",
       "captura": "errors-and-run/explain-error-help-menu.png"
     },
     {
@@ -43009,10 +43089,10 @@
     {
       "id": "window.control-editor.toolbar.show-context-help-window",
       "etiqueta": "Show Context Help Window",
-      "estado": "todo",
+      "estado": "built",
       "separado": true,
-      "necesita": "ayuda-contextual",
-      "labview": "Opens the Context Help window, which describes what is under the mouse."
+      "prueba": "test/editor/context-help-window.test.mjs::the menu, the toolbar and Ctrl+H open and close one window, and it keeps what it showed",
+      "captura": "context-help/00-default.png"
     },
     {
       "id": "window.control-editor.icon",

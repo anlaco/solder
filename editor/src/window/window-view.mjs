@@ -313,7 +313,7 @@ function elementoBarra(inv, e, sitio, extra) {
     // Abort sólo se enciende mientras el OVI corre (run/barra-run.png).
     const apagado = (state ? !state.enabled : n === "abort-execution" && !extra.ejecutando) ? " desactivado" : "";
     const tip = state?.tooltip ? ` data-tip="${esc(state.tooltip)}"` : "";
-    return `<div class="${clases(inv, e.id, `boton${triangulo ? " con-desplegable" : ""}${apagado}`)}" ${id}${tip} ${estilo}><span class="glifo">${glifo}</span>${triangulo}</div>`;
+    return `<div class="${clases(inv, e.id, `boton${triangulo ? " con-desplegable" : ""}${apagado}${state?.isPressed ? " pulsado" : ""}`)}" ${id}${tip} ${estilo}><span class="glifo">${glifo}</span>${triangulo}</div>`;
   }
   // Algo que el editor aún no sabe dibujar: su etiqueta, para que aparezca igual.
   return `<div class="${clases(inv, e.id, "texto-barra")}" ${id} ${estilo}>${esc(rotulo(e))}</div>`;

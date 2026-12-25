@@ -13,6 +13,7 @@
 
 import { growingPorts } from "./growing-rows.ts";
 import { timeStampTypes } from "./time-stamp-functions.ts";
+import { ValueNames, elementNamed } from "./value-names.ts";
 import { areComparedWhole, isContainer, liftedTypes } from "./lifted-types.ts";
 import type { TerminalTypes } from "./lifted-types.ts";
 import type { GrowingRows } from "./growing-rows.ts";
@@ -38,7 +39,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esError, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esError, esNumerico, graphAccepts, carriesUndefinedArray, iguales, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
 import type { ArrayPattern, Block, Catalog, CatalogData, DoublePattern, FoundOvi, HalfPattern, LoadedOvi, LoadedPolymorphic, NumPattern, Port, PortDeclaration, PortType, Ports, ResolvedTypes, ResolvedWire, ScalarPattern, TypeVariables, VariablePattern } from "./catalog-shapes.ts";
 import type { BorderSide, ClusterElement, ConnectedWire, Created, DiagramNode, Direction, Frame, FrameRange, FrameValue, Graph, LooseEnd, NodeConfig, NodeId, Point, Terminal, TerminalEnd, Value, Wire, WireEnd, WireId } from "./graph-shapes.ts";
 import type { ConditionalSymbols } from "./conditional-symbols.ts";
@@ -1060,7 +1061,7 @@ const elementTypeOf = (type: DataType | undefined): ElementType | undefined => (
 /** Whether all the elements of a cluster are of one type, and there is one: what Cluster To Array takes (an I32 with a DBL does not go, measured). */
 function isUniformCluster(type: DataType | undefined): type is ClusterType {
   if (!esCluster(type) || !type.cluster.length || type.cluster.some((field) => esArray(field.type))) return false;
-  return new Set(type.cluster.map((field) => JSON.stringify(field.type))).size === 1;
+  return type.cluster.every((field) => iguales(field.type, type.cluster[0].type));
 }
 const elementsOfCluster = (type: DataType | undefined): DataType | undefined => (isUniformCluster(type) ? arrayOf(type.cluster[0].type as ElementType) : undefined);
 
@@ -1124,7 +1125,7 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     if ("rowsCluster" in t) return rowsClusterType(t.rowsCluster, vars);
     // An element looked up by name in the cluster wired in; none of that name, no type (DT-050).
     // Only `clusterOf` binds the variable a `fieldOf` reads, and only to a cluster.
-    if ("fieldOf" in t) return (vars[t.fieldOf] as ClusterType | undefined)?.cluster.find((f) => f.name === t.field)?.type;
+    if ("fieldOf" in t) return elementNamed((vars[t.fieldOf] as ClusterType | undefined)?.cluster ?? [], t.field)?.type;
     if ("array" in t) {
       const e = sustituir(t.array, vars);
       // A dimension count written as a number stays: a Call Library parameter of a 2D array is a 2D array, not a 1D one.
@@ -1258,7 +1259,7 @@ export function typesOnValues(cat: Catalog, node: DiagramNode, types: (DataType 
   ins.forEach((p, input) => ligar(p.type, types[input], vars));
   for (const { type } of ins) if (type && typeof type === "object" && "num" in type && type.defecto) vars[type.num] ??= type.defecto;
   const expected = ins.map((p) => sustituir(p.type, vars));
-  const goesIn = (type: DataType | undefined, input: number): boolean => type === undefined || expected[input] === type || JSON.stringify(expected[input]) === JSON.stringify(type) || (esNumerico(type) && esNumerico(expected[input]));
+  const goesIn = (type: DataType | undefined, input: number): boolean => type === undefined || iguales(expected[input], type) || (esNumerico(type) && esNumerico(expected[input]));
   return types.every(goesIn) ? { ins: expected, outs: outs.map((p) => sustituir(p.type, vars)) } : null;
 }
 
@@ -1292,7 +1293,7 @@ function comparedWhole(cat: Catalog, node: DiagramNode, types: (DataType | undef
   if (!types.every((type) => type === undefined || areComparedWhole(first, type))) return null;
   // Max & Min and In Range and Coerce give one of their inputs back, so these are all of one type.
   const outs = cat.puertos(node).out.map(({ type }) => (type === "boolean" ? "boolean" : first));
-  const isOfOneType = outs.every((type) => type === "boolean") || types.every((type) => type === undefined || JSON.stringify(type) === JSON.stringify(first));
+  const isOfOneType = outs.every((type) => type === "boolean") || types.every((type) => type === undefined || iguales(type, first));
   return isOfOneType ? { ins: types.map((type) => type ?? first), outs } : null;
 }
 
@@ -1336,7 +1337,7 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
   } else if ("stampOrNumber" in declarado) {
     if (llega === TIME_STAMP || esNumerico(llega)) vars[declarado.stampOrNumber] ??= llega;
   } else if ("errorOrErrors" in declarado) {
-    if (esError(llega) || (esArray(llega) && dimensionsOf(llega) === 1 && esError(llega.array))) vars[declarado.errorOrErrors] ??= llega;
+    if (iguales(llega, ERROR) || (esArray(llega) && dimensionsOf(llega) === 1 && iguales(llega.array, ERROR))) vars[declarado.errorOrErrors] ??= llega;
   } else if ("numberOrTask" in declarado) {
     if (isDaqTask(llega) && vars[declarado.numberOrTask] === undefined) vars[declarado.numberOrTask] = llega;
   } else if ("pathOrRefnum" in declarado) {
@@ -1623,7 +1624,12 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     }
     for (const p of outs) if (!salidas.has(`${n.id}.${p.name}`)) salidas.set(`${n.id}.${p.name}`, tipoDeSalida(p.type, vars, n, ins, (puerto) => entradas.get(`${n.id}.${puerto}`), (puerto) => llegaA.has(`${n.id}.${puerto}`)));
   };
-  for (const id of ord) resolverNodo(nodoDe(g, id)!);
+  const names = new ValueNames({ graph: g, catalog: cat, wireInto: llegaA, outputTypes: salidas });
+  for (const id of ord) {
+    const node = nodoDe(g, id)!;
+    resolverNodo(node);
+    for (const output of names.renames(node) ? cat.puertos(node).out : []) salidas.set(`${id}.${output.name}`, names.named(node, salidas.get(`${id}.${output.name}`)));
+  }
 
   const cables = new Map<WireId, ResolvedWire>();
   const sharedInputs = inputsOfSeveralWires(g);

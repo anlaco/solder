@@ -29,7 +29,6 @@
 //   aviso      why the last action could not be done (spec/05 rule 31)
 
 import * as ER from "./error-ring-node.mjs";
-import * as ExplainError from "../run-error-dialog/explain-error-dialog.mjs";
 import * as ErrorRingDialog from "./error-ring-dialog.mjs";
 import { CONSTANTES, MEDIDAS_ARRAY_2D, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, grosorBorde, tamBorde, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, sinkBoxOf, terminales, wireBends } from "./diagram-view.mjs";
 import * as FN from "./format-nodes.mjs";
@@ -1766,7 +1765,6 @@ export function orden(d, id, ctx, inv) {
   if (stringResult) return stringResult;
   // Show Type and Show Data of a variant (variant-menus.mjs, DT-147).
   if (id === `${ER.ERROR_RING_MENU}.properties`) return openErrorRing(d, d.menu.nodo);
-  if (id === `${ER.ERROR_RING_MENU}.explain-error`) return { ...d, menu: null, explainErrorDialog: ExplainError.open(ER.errorOfRing(nodoPor(d.g, d.menu.nodo))) };
   const ringSet = ER.withMenuSetting(d.g, d.menu?.nodo, id);
   if (ringSet) return { ...d, g: ringSet, menu: null };
   const variantResult = VM.menuCommand(d, id);

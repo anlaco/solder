@@ -60,6 +60,8 @@ svg { display: block; overflow: visible; }
 .menu:hover, .boton:hover { box-shadow: inset 0 0 0 1px var(--toolbar-hover-outline); border-radius: 2px; }
 
 .boton { justify-content: center; }
+/* A button that stays down, as Show Context Help Window while it is open. */
+.boton.pulsado { box-shadow: inset 1px 1px 0 var(--button-border); }
 .boton .glifo svg { width: 16px; height: 16px; }
 .boton.con-desplegable { justify-content: flex-start; padding-left: 4px; }
 .boton.con-desplegable .triangulo { margin-left: 3px; }
@@ -418,6 +420,7 @@ svg { display: block; overflow: visible; }
    entrada a la izquierda, el símbolo del modo a la derecha. */
 .compuesto { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .compuesto rect { fill: var(--node-fill); stroke: var(--compound-node-border); stroke-width: 1; }
+.compuesto .array-box { fill: var(--paper); }
 .compuesto .celdas line { stroke: var(--compound-node-border); stroke-width: 1; }
 .compuesto .division { stroke: var(--compound-divider); stroke-width: 1.2; }
 .compuesto text { font-size: 9.5px; text-anchor: middle; dominant-baseline: central; fill: var(--compound-node-text); font-family: Arial, "Liberation Sans", sans-serif; }
@@ -717,9 +720,6 @@ body.run-error-dialog .dialogo-error { width: 332px; max-width: none; max-height
 .pv-campo.er-lines { align-items: flex-start; padding: 2px 3px; overflow: hidden; }
 .er-lines .er-field { white-space: pre-wrap; }
 /* Explain Error (run-error-dialog/explain-error-dialog.mjs). */
-.ee-status { color: var(--error-status-color); font-weight: 700; }
-.ee-status.is-error { color: var(--error-status-error-color); }
-.ee-explanation { border: 1px solid var(--field-border); background: var(--field-background); padding: 4px; white-space: pre-wrap; overflow: auto; }
 /* The days of a Time Stamp's calendar (time-stamp-dialog.mjs). */
 .ts-months { border: 1px solid var(--combo-border); background: var(--field-background); }
 .ts-months > div { height: 17px; padding: 0 4px; display: flex; align-items: center; }

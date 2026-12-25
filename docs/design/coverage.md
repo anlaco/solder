@@ -29,13 +29,13 @@
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
-| Debugging | 8 / 16 (50 %) | `█████░░░░░` |
+| Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
 | Functions palette | 391 / 692 (57 %) | `██████░░░░` |
 | Controls palette | 37 / 94 (39 %) | `████░░░░░░` |
-| Windows and dialogs | 273 / 814 (34 %) | `███░░░░░░░` |
-| Right-click menus | 933 / 3158 (30 %) | `███░░░░░░░` |
+| Windows and dialogs | 282 / 813 (35 %) | `███░░░░░░░` |
+| Right-click menus | 934 / 3168 (29 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -209,7 +209,7 @@
 - [ ] Breakpoints on structures
 - [ ] Stepping into a subOVI's diagram
 - [ ] Custom probes
-- [ ] Context Help window
+- [x] Context Help window (DT-162, 2026-12-25)
 - [ ] Explain Error
 - [ ] Profile Performance and Memory
 - [ ] Desktop Execution Trace
@@ -337,9 +337,9 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Window | Covered | |
 |--------|---------|---|
-| Project Explorer | 21 / 140 (15 %) | `██░░░░░░░░` |
-| Front Panel | 43 / 133 (32 %) | `███░░░░░░░` |
-| Block Diagram | 53 / 162 (33 %) | `███░░░░░░░` |
+| Project Explorer | 24 / 140 (17 %) | `██░░░░░░░░` |
+| Front Panel | 46 / 133 (35 %) | `███░░░░░░░` |
+| Block Diagram | 56 / 162 (35 %) | `███░░░░░░░` |
 | Debug Window | 10 / 18 (56 %) | `██████░░░░` |
 | Error list | 7 / 8 (88 %) | `█████████░` |
 | Configure Condition | 3 / 4 (75 %) | `████████░░` |
@@ -349,7 +349,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Configure Express OVI | 10 / 12 (83 %) | `████████░░` |
 | Set Time and Date | 3 / 4 (75 %) | `████████░░` |
 | Select Error | 7 / 8 (88 %) | `█████████░` |
-| Explain Error | 5 / 6 (83 %) | `████████░░` |
+| Explain Error | 4 / 5 (80 %) | `████████░░` |
 | Enum Constant Properties | 10 / 15 (67 %) | `███████░░░` |
 | Edit Events | 14 / 42 (33 %) | `███░░░░░░░` |
 | Getting Started | 9 / 51 (18 %) | `██░░░░░░░░` |
@@ -360,11 +360,11 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Open Items | 2 / 4 (50 %) | `█████░░░░░` |
 | Object Properties | 2 / 4 (50 %) | `█████░░░░░` |
 | Call Library Function | 2 / 9 (22 %) | `██░░░░░░░░` |
-| Control Editor | 23 / 71 (32 %) | `███░░░░░░░` |
+| Control Editor | 24 / 71 (34 %) | `███░░░░░░░` |
 
 ### Right-click menus
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 933 / 3158 (30 %) | `███░░░░░░░` |
+| Every right-click menu captured | 934 / 3168 (29 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

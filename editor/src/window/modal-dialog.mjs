@@ -13,7 +13,6 @@
 
 import * as CH from "../front-panel/chart-history-dialog.mjs";
 import * as TSD from "../front-panel/time-stamp-dialog.mjs";
-import * as EED from "../run-error-dialog/explain-error-dialog.mjs";
 import * as CLD from "../block-diagram/call-library-dialog.mjs";
 import * as CD from "../block-diagram/configure-condition-dialog.mjs";
 import * as CS from "../block-diagram/cluster-size-dialog.mjs";
@@ -38,8 +37,6 @@ export const DIALOGS = [
   { field: "timeStampDialog", side: "panel", mod: TSD },
   { field: "expressDialog", side: "diagram", mod: XD },
   { field: "callLibraryDialog", side: "diagram", mod: CLD },
-  { field: "explainErrorDialog", side: "diagram", mod: EED },
-  { field: "explainErrorDialog", side: "panel", mod: EED },
   { field: "errorRingDialog", side: "diagram", mod: ERD },
   { field: "conditionDialog", side: "diagram", mod: CD },
   { field: "clusterSizeDialog", side: "diagram", mod: CS },

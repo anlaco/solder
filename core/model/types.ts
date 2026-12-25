@@ -236,16 +236,30 @@ export function comun(a: NumericType | EnumType, b: NumericType | EnumType): Num
   return ra;
 }
 
-/** Igualdad estructural (spec/03 §3.4). */
+/**
+ * Whether two types are one for a wire (spec/03 §3.4). The names of a cluster's elements do not count, only their types and
+ * their order: LabVIEW wires clusters of other names whole (measured, DT-096 §1). An enum's items do.
+ */
 export function iguales(a: DataType | undefined, b: DataType | undefined): boolean {
   if (typeof a === "string" || typeof b === "string") return a === b;
   if (esArray(a) && esArray(b)) return dimensionsOf(a) === dimensionsOf(b) && iguales(a.array, b.array);
+  if (esCluster(a) && esCluster(b)) return a.cluster.length === b.cluster.length && a.cluster.every((field, index) => iguales(field.type, b.cluster[index].type));
   if (esEnum(a) && esEnum(b)) return a.enum.length === b.enum.length && a.enum.every((x, i) => x === b.enum[i]);
   // Two strict refnums are one type when their class and their data type are (measured: a DBL numeric's refnum wired
   // to an I32's breaks, "Class conflict", reports/2026-11-03-control-reference-subvi.md Q3).
   if (esRefnum(a) && esRefnum(b)) return a.refnum === b.refnum && (a.of === undefined) === (b.of === undefined) && (a.of === undefined || iguales(a.of, b.of));
   return JSON.stringify(a) === JSON.stringify(b);
 }
+
+/** The type with no names for its elements: the same for every type `iguales` takes for one. */
+export function withoutElementNames(type: DataType): DataType {
+  if (esArray(type)) return { ...type, array: withoutElementNames(type.array) as ElementType };
+  if (esCluster(type)) return { cluster: type.cluster.map((field) => ({ name: "", type: withoutElementNames(field.type) })) };
+  return type;
+}
+
+/** Whether two types are the same down to the names of their elements: for who shows or looks for those names, never for whether a wire is whole. */
+export const areSameWithNames = (one: DataType | undefined, other: DataType | undefined): boolean => JSON.stringify(one) === JSON.stringify(other);
 
 /**
  * ¿Puede un cable llevar un valor de `desde` a un terminal de tipo `hacia`?

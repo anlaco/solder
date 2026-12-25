@@ -105,6 +105,9 @@ const MENU_ACTIONS = {
   close: () => solder?.project.close(),
   exit: () => solder?.salir(),
   options: () => solder?.options.open(),
+  toggleContextHelp: () => solder?.contextHelp.toggle(),
+  explainError: () => solder?.explainError.open(null),
+  lockContextHelp: () => solder?.contextHelp.toggleLock(),
   refreshDependencies: () => readDisk(),
   // The Files tab (files-view.mjs).
   showOtherView: () => show(Files.showOtherView(state)),

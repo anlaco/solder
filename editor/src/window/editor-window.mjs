@@ -93,8 +93,10 @@ import * as RV from "./run-values.mjs";
 import * as Scroll from "./scrolling.mjs";
 import * as Sync from "./graph-sync.mjs";
 import * as VP from "./ovi-properties.mjs";
-import * as ExplainError from "../run-error-dialog/explain-error-dialog.mjs";
-import { isErrorRing } from "../block-diagram/error-ring-node.mjs";
+import { createHelpSender } from "../context-help/help-sender.ts";
+import { helpOf } from "../context-help/help-of-subject.ts";
+import { errorOnPanel, explainVariants, menuRootWithError } from "../front-panel/explain-error-menus.mjs";
+import { errorOfRing, isErrorRing } from "../block-diagram/error-ring-node.mjs";
 import * as V from "./window-view.mjs";
 import { panelStyleFromQuery } from "../front-panel/panel-style.mjs";
 import { followPanelStyle } from "../front-panel/panel-style-live.mjs";
@@ -910,12 +912,31 @@ function pressRegionIndex(ev) {
   else pintar();
 }
 
-/** Help ▸ Explain Error...: its dialog, over the window whose menu it was. */
-function explainError() {
-  if (ejecutando) return;
-  confirmarEscritura();
-  if (conDiagrama) cambiarDiagrama({ ...dia, explainErrorDialog: ExplainError.open() });
-  else cambiarPanel({ ...pan, explainErrorDialog: ExplainError.open() });
+// ——— Context Help (DT-162) ———
+
+/** What the Context Help window is like now: `{ isOpen, isLocked, isFull }`. */
+let helpState = { isOpen: false, isLocked: false, isFull: false };
+/** It hears where the pointer is and sends the help of what it stays over. */
+const helpSender = createHelpSender({
+  isPanel: conPanel,
+  // An element of a cluster is an object of its own only in the panel's graph (DT-106).
+  helpOf: (subject, isFull) => helpOf(subject, { graph: subject.kind === "panel-object" ? pan.g : grafo(), resolved: lastResolvedTypes ?? Gr.tipos(grafo(), cat), drawing: ctx, inventory: inv, oviName: currentOVIName(), isRunning: ejecutando, isFull }),
+  send: (content) => window.solder?.contextHelp.show(content),
+});
+function followHelpWindow(state) {
+  helpState = state;
+  helpSender.stateChanged(state);
+  // The tip of the button it may be on says what it would do now.
+  ocultarTip();
+  if (listo) pintar();
+}
+
+/** Explain Error (DT-163): the window, with the error of an Error Ring or of an error cluster of the panel, or with none. */
+const explainError = (error = null) => window.solder?.explainError.open(error);
+/** The error of the object `nodeId` of this window, whose menu the row was in. */
+function errorOfObject(nodeId) {
+  const { status = true, code, source = "" } = conDiagrama ? errorOfRing(dia.g.nodos.find((node) => node.id === nodeId)) : errorOnPanel(pan.g, nodeId);
+  return { status, code, source };
 }
 
 /** Las órdenes hechas del menú File, por el último segmento de su id. */
@@ -943,7 +964,10 @@ const ORDENES_MENU = {
   "tile-left-and-right": () => (confirmarEscritura(), window.solder?.teselar()),
   "vi-properties": abrirPropiedades,
   // Help ▸ Explain Error... (DT-159).
-  "explain-error": explainError,
+  "explain-error": () => explainError(),
+  // Help ▸ Show Context Help and Lock Context Help (DT-162).
+  "show-context-help": () => window.solder?.contextHelp.toggle(),
+  "lock-context-help": () => window.solder?.contextHelp.toggleLock(),
   // Edit menu (the same commands as the shortcuts):
   undo: () => deshacerPaso(),
   redo: () => rehacerPaso(),
@@ -969,6 +993,7 @@ const ORDENES_CONTEXTUALES = {
   "vi-properties": () => abrirPropiedades(),
   "open-front-panel": (nodeId) => abrirSubOVI(nodeId),
   "open-polymorphic-ovi": (nodeId) => abrirPolimorfico(nodeId),
+  "explain-error": (nodeId) => explainError(errorOfObject(nodeId)),
   "list-errors": (wireId) => openErrorList(`wire.${wireId}`),
   "make-type-def": (nodeId) => makeTypeDefinition(nodeId),
   customize: (nodeId) => customizeControl(nodeId),
@@ -1146,7 +1171,11 @@ function debugToolbar() {
 }
 
 /** The toolbar's buttons that change with the OVI: the debugging ones and the List Warnings triangle (Rule 89b). */
-const toolbarButtons = () => ({ ...debugToolbar(), "list-warnings": { enabled: true, tooltip: "List Warnings" } });
+const toolbarButtons = () => ({
+  ...debugToolbar(),
+  "list-warnings": { enabled: true, tooltip: "List Warnings" },
+  "show-context-help-window": { enabled: true, isPressed: helpState.isOpen, tooltip: helpState.isOpen ? "Hide Context Help Window" : "Show Context Help Window" },
+});
 
 /** Highlight Execution button: toggles; held, it opens the menu of speeds (REPORT.md §1). */
 const clickHighlight = () => allowsDebugging(grafo()) && setDebug(DS.toggleHighlight(debug));
@@ -1179,6 +1208,7 @@ const TOOLBAR_ACTIONS = {
   "step-out": () => clickStep("out"),
   // The triangle opens the Error list, as Ctrl+L does, with the warnings shown (warnings-frame-stops §A2).
   "list-warnings": () => openErrorList(),
+  "show-context-help-window": () => window.solder?.contextHelp.toggle(),
   // The control editor's ring: its rows are the inventory's three kinds (DT-104).
   "control-type": () => openControlTypeMenu(),
 };
@@ -1979,7 +2009,7 @@ function pintar({ chromeChanged = true } = {}) {
     extra.lienzo = P.contenido(pan, ctx, resueltos);
     extra.panelStyle = panelStyle;
     extra.conectorGlifo = CP.paneGlyph(pan.g, cat, pan.conector?.celda ?? null);
-    extra.encima = pan.menu ? D.menuContextual(inv, pan.menu, ED.marcados(pan, ctx), medirMenu, ED.variantes(pan, ctx, inv), windowSize()) : "";
+    extra.encima = pan.menu ? D.menuContextual(inv, pan.menu, ED.marcados(pan, ctx), medirMenu, DV.mergeVariants(ED.variantes(pan, ctx, inv), explainVariants(pan, inv)), windowSize()) : "";
     extra.editandoTexto = !!pan.edicion;
     extra.reorder = pan.reorder;
   }
@@ -2021,7 +2051,9 @@ function dockedChromeModel() {
 function menuBarVariant(id) {
   const apply = esEditorControl ? applyMenuVariant(id, editedObjectsOf(grafo(), cat).length > 0 && applying.hasChanges(cat, grafo(), controlKind, controlText)) : {};
   const global = esGlobal ? globalMenuVariant(id, { callerRuns: reservado }) : {};
-  const solderOwn = { rotulos: experimentalLabels(inv, id) };
+  // Lock Context Help is greyed with the window closed (measured).
+  const isLockGreyed = id === `${prefijo}.menu.help` && !helpState.isOpen;
+  const solderOwn = { rotulos: experimentalLabels(inv, id), ...(isLockGreyed && { desactivados: new Set([`${id}.lock-context-help`]) }) };
   return DV.mergeVariants(DV.mergeVariants(DV.mergeVariants(DV.mergeVariants(id === EM.editMenuId(nombre) ? variantesDelMenuEdit() : {}, PM.projectMenuVariant(inv, nombre, id, { inProject, windowRows })), apply), global), solderOwn);
 }
 
@@ -2054,7 +2086,9 @@ const marcasDelMenuBarra = (id) =>
           ? [`${CONTROL_TYPE_BUTTON_ID}.${controlKind}`]
           : id === `${prefijo}.menu.view` && regionIndexShown()
             ? [CONTEXT_REGION_INDEX_ID]
-            : [],
+            : id === `${prefijo}.menu.help`
+              ? [...(helpState.isOpen ? [`${id}.show-context-help`] : []), ...(helpState.isLocked ? [`${id}.lock-context-help`] : [])]
+              : [],
   );
 
 function cambiar(nuevo) {
@@ -2692,6 +2726,7 @@ addEventListener("mousemove", (ev) => {
   if (debugUi.drag) return moveFloatingDrag(ev);
   tellOfMouse(ev, (place, point) => (isInWindow(ev) ? operatorEvents.move(place, point) : operatorEvents.leave()), { replaces: operatorEvents.moveLocks ? "move" : null });
   mostrarTip(ev);
+  helpSender.pointerOver(ev.target, ev.buttons);
   if (conPanel) {
     // Pasar por una fila con submenú lo abre; por otra, lo cierra.
     const fila = pan.menu && ev.target.closest(".item-menu");
@@ -2819,7 +2854,7 @@ addEventListener("contextmenu", (ev) => {
     if (pan.edicion) cambiarPanel(P.confirmar(pan));
     const sobrePanel = PO.panelTarget(ev.target);
     if (PANEL_OBJECT_TARGETS.has(sobrePanel?.tipo)) {
-      const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem");
+      const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : menuRootWithError(pan.g, sobrePanel.id, P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem"));
       if (raizPanel) {
         estado = { ...estado, paleta: null, abierta: null };
         return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY));
@@ -2907,6 +2942,11 @@ addEventListener("keydown", (ev) => {
   if (ctrl && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "a" && conDiagrama && dia.edicion) {
     ev.preventDefault();
     return cambiarDiagrama(ED.seleccionarTodoTexto(dia));
+  }
+  // Ctrl+Shift+L: Lock Context Help (DT-162).
+  if (ctrl && ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "l") {
+    ev.preventDefault();
+    return window.solder?.contextHelp.toggleLock();
   }
   // LabVIEW's Ctrl shortcuts that run a menu command (shortcuts.mjs).
   if (ctrl && !ev.shiftKey && !ev.altKey) {
@@ -3106,6 +3146,9 @@ docking = connectDockedPage({ layoutApi: window.solder?.layout, buildModel: dock
 
 // Everything above is declared: now the OVI is loaded and the window starts to talk to the other one.
 window.solder?.portapapeles.alCambiar(recibirPortapapeles);
+window.solder?.contextHelp.onStateChanged(followHelpWindow);
+window.solder?.contextHelp.onShown(() => helpSender.shownElsewhere());
+if (window.solder) followHelpWindow(await window.solder.contextHelp.state());
 window.solder?.listaDeErrores.alCambiar(receiveShowWarnings);
 receiveShowWarnings(await window.solder?.listaDeErrores.mostrarAvisos());
 recibirPortapapeles(await window.solder?.portapapeles.leer());

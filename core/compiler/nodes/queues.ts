@@ -4,7 +4,7 @@
 // scheduler's `park_queue` (queue-waits.ts) and its step reads how it ended. Each output gets a place of its own and
 // they are left on the stack in the catalog's order.
 
-import { ERROR, esArray, esCluster, inMemory, isQueueRefnum } from "../../model/types.ts";
+import { ERROR, esArray, esCluster, inMemory, isQueueRefnum, withoutElementNames } from "../../model/types.ts";
 import { defaultFlatBytes, flattenInto, isFlattenable, unflattenFrom, unflattenListFrom } from "../flat-values.ts";
 import { i32Const, ins } from "../instructions.ts";
 import { callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
@@ -34,11 +34,11 @@ function elementType(node: NodeEmission, index: number): DataType {
 
 /**
  * A number for an element type, the same for the same type: Obtain Queue of an existing name compares it (FNV-1a over
- * the type's description, as only equality matters).
+ * the type's description without its elements' names, which wires do not compare either; only equality matters).
  */
 export function elementTypeId(type: DataType): number {
   let hash = FNV_OFFSET;
-  for (const byte of new TextEncoder().encode(JSON.stringify(type))) hash = Math.imul(hash ^ byte, FNV_PRIME) >>> 0;
+  for (const byte of new TextEncoder().encode(JSON.stringify(withoutElementNames(type)))) hash = Math.imul(hash ^ byte, FNV_PRIME) >>> 0;
   return hash | 0;
 }
 

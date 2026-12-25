@@ -260,6 +260,8 @@ export const mergeVariants = (a = {}, b = {}) => ({
   desactivados: union(a.desactivados, b.desactivados),
   rotulos: new Map([...(a.rotulos ?? []), ...(b.rotulos ?? [])]),
   redirigidos: new Map([...(a.redirigidos ?? []), ...(b.redirigidos ?? [])]),
+  submenus: new Map([...(a.submenus ?? []), ...(b.submenus ?? [])]),
+  separadores: new Map([...(a.separadores ?? []), ...(b.separadores ?? [])]),
 });
 
 // ——— The Debug Window (§3) ———

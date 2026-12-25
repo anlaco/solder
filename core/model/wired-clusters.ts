@@ -9,7 +9,7 @@
 // instead of being read with the wrong layout (cluster-node-ports.ts).
 
 import { tipos } from "./graph.ts";
-import { esCluster, iguales } from "./types.ts";
+import { areSameWithNames, esCluster } from "./types.ts";
 import { bundleRowCount, rowOfPort } from "./cluster-node-ports.ts";
 import type { Catalog, ResolvedTypes } from "./catalog-shapes.ts";
 import type { DiagramNode, Graph, NodeConfig, Wire } from "./graph-shapes.ts";
@@ -50,7 +50,7 @@ function refreshOnce(g: Graph, cat: Catalog): Graph {
   let changed = g;
   for (const node of g.nodos.filter((candidate) => candidate.tipo in CLUSTER_PORT)) {
     const type = wiredClusterType(g, resolved, node);
-    if (iguales(type, node.config?.type)) continue;
+    if (areSameWithNames(type, node.config?.type as ClusterType | undefined)) continue;
     const config = configFor(node, type);
     const count = rowCount(node, config);
     changed = {

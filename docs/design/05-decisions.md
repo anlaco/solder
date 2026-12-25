@@ -9546,6 +9546,7 @@ Run saying that there is no memory, where LabVIEW took all the computer's (it wa
 1. **Match Regular Expression is PCRE2 10.50** (`native/solder-library/pcre2/`, BSD), in C, compiled into the runtime library as CORE-MATH and xsf are ([DT-123](#dt-123), [DT-153](#dt-153)): LabVIEW behaves as
    PCRE2, its version conditions included, so an expression says the same. A module carries it only if it uses it. *Rejected:* Rust's `regex`, with neither lookaround nor backreferences; an engine of our own;
    the host's, which a compiled OVI may not call for what it can compute itself ([DT-120](#dt-120)).
+   *Confirmed by the developer on 2026-12-25, with this: every release looks for a newer PCRE2, since a fault of its safety is ours to bring in.*
 2. **Match Pattern is an interpreter of our own** (`match_pattern.rs`): LabVIEW's language is no other's. Its rules were deduced from 48,000 cases measured and it gives all of them but 450 (below).
 3. **The library has a table of functions**, since PCRE2 calls through pointers: a second table of the module, only in one that needs it (`library-join.ts`), with the functions whose address is taken.
 4. **A Solder string is UTF-8 on every system**, so System String to UTF-8 and back only take out what is not, unless an encoding is given: 1252, 28591 and 65001. Any other number is error 1.
@@ -9587,8 +9588,7 @@ after the 17th as they are. An empty table is 0 by 0. **Unverified:** the kinds 
 | Each of the eight gives LabVIEW's bytes, texts, values and errors | `test/core/string-functions.test.mjs`, 417 cases | Verified |
 | A variant goes to its type string and bytes and back | the same | Verified |
 
-**Left:** in LabVIEW the elements of the cluster that Bundle makes have the labels of the controls wired into it (measured on 2026-12-25: `Clu(Volts:DBL, Name:String)`); Solder's have none, so Flatten To JSON
-breaks after a Bundle and Flatten To XML writes empty names. It waits for clusters to be compared without regard to the names of their elements, or the wires of files saved until now would break.
+*The names of the elements a Bundle makes, left out here, came with [DT-161](#dt-161).*
 
 **Not done:** time stamps (0.25.0), refnums, variants inside what is flattened, and Install JSONtext Add-on, which installs somebody else's.
 
@@ -9639,7 +9639,7 @@ panel; the calendar's button in a built application, where a time is typed (as t
 4. **Stop ends the Run**, from a handler's dialog too, and closing a dialog that has Stop is Stop.
 5. **An Error Ring is a node with a configuration and a dialog, Select Error.** Each format specifier of a custom description adds an input, and Format Into String writes it. One it does not know breaks the node.
 6. **Enable automatic error handling** is `vi.execution["automatic-errors"]`, written only when it is off, and counts for the OVI whose diagram holds the node (measured).
-7. **Explain Error** is a dialog of the window it is opened from, not a window that stays. The format goes to version 21.
+7. **Explain Error** was a dialog of the window it is opened from; it is a window of its own since [DT-163](#dt-163). The format goes to version 21.
 
 **Where Solder does not follow LabVIEW.** The texts of the codes are Solder's own, and the lists of codes of other products are not in Select Error. `%t` in the description of a ring is refused, since Format Into String does
 not write times yet. The call chain writes each OVI on a line, the one of the node first: LabVIEW's was seen at the top level only.
@@ -9652,7 +9652,7 @@ not write times yet. The call chain writes each OVI on a line, the one of the no
 | Each type of dialog shows errors, or warnings too, with Stop or without | the same, and `test/editor/error-nodes.test.mjs` | Verified |
 | Sizes, terminals, the ring, its dialog and its menu | `test/editor/error-nodes.test.mjs`, `test/editor/explain-error.test.mjs` | Verified |
 
-**Not done:** Multiple Errors, whose functions were listed and not measured; Explain Error from the menu of an error control; the search of a code on a web page; resizing a ring.
+**Not done:** Multiple Errors, whose functions were listed and not measured; the search of a code on a web page; resizing a ring.
 
 ## DT-160
 
@@ -9675,3 +9675,76 @@ needs the speed has its loop in the diagram.
 |---|---|---|
 | Each round starts from what the one before left, and the button, an Abort and an error end them | `test/core/continuous-run.test.mjs` | Verified |
 | Each round is a new Run and keeps an uninitialized shift register | `test/end-to-end/continuous-run.test.mjs`, on both engines | Verified |
+
+## DT-161
+
+**The names of a cluster's elements: never compared, and carried by the wires**
+
+- **Status:** Built on 2026-12-25. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-bundle-names.md`). Decided by the main session while the developer was away, to be gone over with them.
+
+1. **Two clusters are one type when their elements' types are, in their order; the names do not count** (`iguales`, `types.ts`), as LabVIEW wires them: whole, with no coercion dot, by position. The compiler, a named queue's type and
+   the comparisons use the same rule. Who shows or looks for names compares them too (`areSameWithNames`). *Rejected:* keeping names in the type's identity and converting at each wire: a conversion that moves no byte.
+2. **A value carries a name along its wire, looked for only when a Bundle asks** (`value-names.ts`): its source's label, through tunnels, shift registers, Case tunnels and Select; any other function loses it. *Rejected:* a name beside
+   every type of the diagram, worked out at each edit for the few Bundles that read it.
+3. **Where clusters meet, names are merged one by one and the last that is not empty wins**: Build Array from the top, Select with f after t, a Case by its frames, whatever the order of wiring. What has a type of its own (an indicator, an
+   initialised shift register, the array of Insert Into Array, a queue, a Bundle's top) keeps its names, empty ones too.
+4. **The file does not change.** A By Name node saved when a Bundle's elements had no names holds the name `""`: it still reads the first element.
+
+**Unverified:** the names out of functions of two clusters other than Equal? (here, the name both have, as Equal? gives); a global variable and a Feedback Node; a Case whose frames were reordered.
+
+**Not done:** the label of the element inside an array of the panel, which LabVIEW gives to Index Array's output and to an indexing tunnel's; **a cluster wired to one whose numbers have another representation, which LabVIEW
+converts with a coercion dot (`{DBL}` into `{I32}`, measured) and Solder breaks.**
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Clusters of other names are wired whole and their values go by position; of other types, or enums of other items, they break | `test/core/value-names.test.mjs` | Verified |
+| A Bundle's elements take the names measured, and merges the last one that is not empty | the same | Verified |
+| A Bundle of labelled controls goes through Flatten To JSON | the same | Verified |
+
+## DT-162
+
+**Context Help: one window of the application, told by the page under the pointer**
+
+- **Status:** Built on 2026-12-25. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-context-help.md`). Decided by the main session while the developer was away, to be gone over with them.
+
+1. **The main process holds the window and what it shows** (`context-help-window.ts`); the page of each OVI works out the help of what the pointer has been over for 650 ms (`editor/src/context-help/`) and sends it. With the window closed or
+   locked, no page works anything out. *Rejected:* the help window asking a page for the graph and working it out itself, with a second catalog, a second hierarchy and the types resolved twice.
+2. **The content is data, but for the drawing of a function**, which the page makes with the code that draws the diagram: the icon and its wires are always those of the diagram.
+3. **The texts are Solder's own** (rule 3), one for each block of the palette (`function-texts.ts`), beside the catalog and not in it: `desc` there is for who develops Solder. A test fails when a function of the palette has none.
+4. **What the content is of** follows LabVIEW: a border node shows its structure, a variable the control it is linked to, a control its label and type, a wire its type under the name it carries ([DT-161](#dt-161)).
+5. **Above Solder's windows only:** it lets go of the top when another application has the keyboard. It takes the keyboard from nobody when it opens, and closes with the last of the others.
+6. **Detailed help** is greyed, link and button: there is no manual to open.
+
+**Where Solder does not follow LabVIEW.** The grey of the secondary text is darker, to be read on white. A function of the palette that is not built says what it will do. The text is one of three widths, by its length: LabVIEW's rule was not found.
+
+**Unverified:** the names of the integer types other than I32 and U32, and of SGL; which terminals of a function LabVIEW calls optional, beyond the few measured (Solder shows them all, but Wait (ms)'s); the look on Windows, and staying above under a real window manager.
+
+**Not done:** the Getting Started and Polymorphic OVI windows, which neither open it nor speak to it; descriptions of controls (Description and Tip); the drawing of Add with nothing pointed at.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| One window, opened and closed by the menu, the toolbar and Ctrl+H; its place, its content and its lock | `test/editor/context-help-window.test.mjs` | Verified |
+| The help follows the pointer after its time, and not over an empty spot nor with a button held | the same | Verified |
+| Every function of the palette that is built has a text and a drawing; what each kind of object says | `test/editor/context-help-texts.test.mjs` | Verified |
+| Labels do not cover each other and wires do not cross | the same | Verified |
+
+## DT-163
+
+**Explain Error is a window of its own, one, that stays while one works**
+
+- **Status:** Built on 2026-12-25; it takes the place of the dialog of [DT-159](#dt-159) §7. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-explain-error-window.md`). Decided by the main
+  session while the developer was away, to be gone over with them.
+
+1. **The main process holds one window** (`explain-error-window.ts`), ordinary: others can cover it, and one goes on working in them. Another error takes the place of the one it shows; Help ▸ Explain Error... brings it forward as it is.
+   Closed, it remembers nothing. *Rejected:* keeping it on top as Context Help, which LabVIEW does not.
+2. **A code is explained when it is entered** (Enter, Tab, a click elsewhere) and not as it is typed; the status, at once. Esc and Enter do not close it.
+3. **Its fields are the browser's**, so its texts are selected and copied like any other. The dialogs of an OVI's window draw theirs because they live inside a canvas that is repainted; this page is not.
+4. **From an error cluster of the panel**, the first row of its menu and of its elements' is Explain Error, or Explain Warning with the status FALSE, greyed with nothing to explain. A constant, a terminal and a wire have none, as in LabVIEW.
+
+**Unverified:** the look on Windows. **Not done:** the search of the code on a web page.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| One window; what replaces its error and what does not; closed, it keeps nothing | `test/editor/explain-error.test.mjs` | Verified |
+| What each code, status and source is explained as | the same | Verified |
+| The row of an error cluster of the panel, its name and when it is greyed | the same | Verified |

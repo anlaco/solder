@@ -9,7 +9,9 @@ import { test } from "node:test";
 import { foldClusters, isUnfoldedElement, unfoldClusters, unfoldedElementId } from "../../editor/src/front-panel/cluster-unfolding.mjs";
 import { interiorBox, shellBox } from "../../editor/src/front-panel/cluster-panel.mjs";
 import { withDerivedCluster } from "../../core/model/user-cluster.ts";
-import { CAT } from "../helpers.mjs";
+import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
+import * as P from "../../editor/src/front-panel/front-panel.mjs";
+import { CAT, INV } from "../helpers.mjs";
 
 const numeric = (label, value, x = 4, y = 19) => ({ tipo: "control", label: { text: label }, config: { type: "number", value }, x, y });
 const boolean = (label, value) => ({ tipo: "bool-control", label: { text: label }, config: { style: "push-button", value }, x: 25, y: 48 });
@@ -94,4 +96,17 @@ test("a folded graph is folded to the very same graph, an empty cluster too; one
   const none = foldClusters({ ...unfolded, nodos: unfolded.nodos.filter((node) => node.inside === undefined) }, CAT);
   assert.deepEqual(none.nodos[0].config.type, { cluster: [] }, "the stale type of the unfolded shell is derived again");
   assert.deepEqual(none.nodos[0].config.value, []);
+});
+
+test("a cluster of an error's names and types shows what a Run gives it, a record by name", () => {
+  const i32 = { ...numeric("code", 0), config: { type: "i32", value: 0 } };
+  const g = { nodos: [cluster(2, [boolean("status", false), i32, string("source")], { currentValue: { status: true, code: 5, source: "here" } })], cables: [] };
+  assert.deepEqual(unfoldClusters(g).nodos.slice(1).map((node) => node.currentValue), [true, 5, "here"]);
+});
+
+test("while it runs, a cluster of an error's names and types shows the record the Run gives", () => {
+  const g = { nodos: [cluster(2, [string("status"), string("code"), string("source")])], cables: [] };
+  const context = D.contexto(CAT, D.glifosPorBloque(INV), ".");
+  const shown = P.contenido({ ...P.inicial(g), valores: { 2: { status: "", code: "", source: "it is here" } } }, context);
+  assert.match(shown, /it is here/);
 });

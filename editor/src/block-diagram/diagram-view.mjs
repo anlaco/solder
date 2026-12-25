@@ -78,6 +78,10 @@ import * as RV from "./context-region-view.mjs";
 import { MEDIDAS_MENU, dropDownListHtml, listWidth } from "../common/drop-down-list.mjs";
 
 export { MEDIDAS_MENU };
+/** For the Context Help window, which draws a node by itself with a stretch of wire out of each terminal (DT-162). */
+export { nodo as nodeHtml, trazo as wireStrokes };
+/** The picture a block has in the palette, or undefined. */
+export const paletteGlyph = (block, ctx) => G.FUNCIONES[ctx.glifos.get(block)];
 
 const esNumericoNoEntero = (t) => typeof t === "string" && esNumerico(t) && !esEntero(t);
 
@@ -1576,7 +1580,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
     const glifo = clave === "index-array-2d" ? G.indexArray2DGlyph(indexCableado(d.g, n, "index"), indexCableado(d.g, n, "index-1")) : G.FUNCIONES[clave] ?? "";
     // Un glifo de cadena trae su tamaño (más ancho que los 32 px de la rejilla).
     const [gw, gh] = G.TAMANOS[clave] ?? [];
-    cuerpo = `<div class="glifo-nodo" style="left:${px(-k.dx)};top:${px(-k.dy)}${gw ? `;width:${px(gw)};height:${px(gh)}` : ""}">${glifo}</div>`;
+    cuerpo = `<div class="glifo-nodo" style="left:${px(-(k.dx ?? 0))};top:${px(-(k.dy ?? 0))}${gw ? `;width:${px(gw)};height:${px(gh)}` : ""}">${glifo}</div>`;
   }
   let zonas = terminales(n, ctx, d.edicion, d.completo ?? d.g)
     .filter((t) => terminalVisible(n, t, d.g) && !(elegido && (esDelPanel(n, ctx) || CONSTANTES[n.tipo] || isClusterConstant(n))))
@@ -1900,9 +1904,16 @@ function compuesto(n, k, ctx) {
   const b = ctx.cat.bloque(n.tipo);
   const simbolo = b.modos ? b.modos[n.config?.mode ?? b.config.mode.value] : b.simbolo;
   const entradas = ctx.cat.puertos(n).in.length;
+  const symbol = simbolo === undefined ? builtArrayBoxes(M, entradas) : `<text x="${f2(M.izquierda + M.derecha / 2)}" y="${f2(k.alto / 2)}">${esc(simbolo)}</text>`;
   let lineas = "";
   for (let i = 1; i < entradas; i++) lineas += `<line x1="0" y1="${f2(i * M.celda)}" x2="${f2(M.izquierda)}" y2="${f2(i * M.celda)}"/>`;
-  return `<svg class="compuesto" viewBox="0 0 ${f2(k.ancho)} ${f2(k.alto)}"><rect x="0.5" y="0.5" width="${f2(k.ancho - 1)}" height="${f2(k.alto - 1)}"/><g class="celdas">${lineas}</g><line class="division" x1="${f2(M.izquierda)}" y1="0" x2="${f2(M.izquierda)}" y2="${f2(k.alto)}"/><text x="${f2(M.izquierda + M.derecha / 2)}" y="${f2(k.alto / 2)}">${esc(simbolo)}</text></svg>`;
+  return `<svg class="compuesto" viewBox="0 0 ${f2(k.ancho)} ${f2(k.alto)}"><rect x="0.5" y="0.5" width="${f2(k.ancho - 1)}" height="${f2(k.alto - 1)}"/><g class="celdas">${lineas}</g><line class="division" x1="${f2(M.izquierda)}" y1="0" x2="${f2(M.izquierda)}" y2="${f2(k.alto)}"/>${symbol}</svg>`;
+}
+
+/** Build Array has no symbol: a box for each input at the left and, at the right, the array they make (labview-captures/array-2d/buildarray-concat-icon-2d-2d.png). */
+function builtArrayBoxes(M, rows) {
+  const box = (x, y) => `<rect class="array-box" x="${f2(x)}" y="${f2(y)}" width="5" height="${f2(M.celda / 2)}"/>`;
+  return Array.from({ length: rows }, (_, row) => (row + 0.25) * M.celda).map((y) => box(M.izquierda / 2 - 2.5, y) + box(M.izquierda + M.derecha / 2 - 5, y) + box(M.izquierda + M.derecha / 2, y)).join("");
 }
 
 /**

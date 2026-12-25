@@ -9,6 +9,15 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- **The elements of a Bundle have names** (DT-161), as in LabVIEW: the labels of what is wired to it, through tunnels, shift registers, Case Structures and Select. So Flatten To JSON takes what a Bundle makes, and Unbundle By Name
+  can name its elements.
+- **Context Help** (DT-162): Help ▸ Show Context Help, Ctrl+H or the yellow question mark of the toolbar open a window that says what is under the pointer: a function with its terminals and what it does, the type a wire carries, why a
+  wire is broken, a structure, a control. Ctrl+Shift+L locks it.
+- **Explain Error is a window that stays open** (DT-163) while you work, and the menu of an error cluster of the front panel opens it on its error, or on its warning.
+- **Fixed:** an indicator of a cluster you made with the names and types of an error (status, code and source) did not show what the program gave it once the run ended.
+- **Fixed:** Build Array drew the word "undefined" on the block diagram.
+- Clusters whose elements have the same types and other names are wired to each other, as in LabVIEW; before, the wire was broken.
+
 ## 0.26.0-beta — 2026-12-25
 
 - **Errors** (DT-159), measured in LabVIEW: General Error Handler, with your own codes and descriptions, exceptions and its five types of dialog, now in the Simple Error Handler too; Find First Error; and the Error Ring,

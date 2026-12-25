@@ -214,6 +214,29 @@ contextBridge.exposeInMainWorld("solder", {
     onChanged: (callback) => ipcRenderer.on("build-status:changed", (_event, status) => callback(status)),
     press: (action) => ipcRenderer.send("build-status:press", action),
   },
+  /** The Context Help window (DT-162): what every page asks of it, and what its own page does. */
+  contextHelp: {
+    /** `{ isOpen, isLocked, isFull }`. */
+    state: () => ipcRenderer.invoke("context-help:state"),
+    onStateChanged: (callback) => ipcRenderer.on("context-help:state-changed", (_event, state) => callback(state)),
+    /** Shows the help of what the pointer is over in this page (help-content.ts). */
+    show: (content) => ipcRenderer.send("context-help:show", content),
+    /** Another page has had its help shown after this one. */
+    onShown: (callback) => ipcRenderer.on("context-help:shown", () => callback()),
+    toggle: () => ipcRenderer.send("context-help:toggle"),
+    toggleLock: () => ipcRenderer.send("context-help:toggle-lock"),
+    toggleFull: () => ipcRenderer.send("context-help:toggle-full"),
+    content: () => ipcRenderer.invoke("context-help:content"),
+    onContentChanged: (callback) => ipcRenderer.on("context-help:content-changed", (_event, content) => callback(content)),
+    fit: (size) => ipcRenderer.send("context-help:fit", size),
+  },
+  /** The Explain Error window (DT-163): `open` with an error `{ status, code, source }`, or with null from the Help menu; the rest, for its own page. */
+  explainError: {
+    open: (error) => ipcRenderer.send("explain-error:open", error),
+    current: () => ipcRenderer.invoke("explain-error:current"),
+    onChanged: (callback) => ipcRenderer.on("explain-error:changed", (_event, error) => callback(error)),
+    close: () => ipcRenderer.send("explain-error:close"),
+  },
   /** Tools ▸ Options...: the Options dialog, over this window; `close` is what its OK and Cancel do at the end. */
   options: {
     open: () => ipcRenderer.send("options:open"),

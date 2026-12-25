@@ -8,6 +8,7 @@ import { readClusterFields } from "../constants.ts";
 import { ins, opcode } from "../instructions.ts";
 import { copyValue, isByReference } from "../memory-ops.ts";
 import { clusterLayout, wasmTypeOf } from "../wasm-types.ts";
+import { elementNamed } from "../../model/value-names.ts";
 import type { NodeEmission } from "../compiler-shapes.ts";
 import type { LaidOutField } from "../wasm-types.ts";
 import type { Instruction } from "../wasm-encoder.ts";
@@ -46,7 +47,7 @@ const namedRows = (node: NodeEmission): unknown[] => (node.nodo.config?.items ??
 
 /** The field of `layout` a row names; the type check has refused a row that names none. */
 function namedField(fields: LaidOutField[], name: unknown): LaidOutField {
-  const field = fields.find((candidate) => candidate.nombre === name);
+  const field = elementNamed(fields, String(name));
   if (!field) throw new Error(`The cluster has no element "${String(name)}".`);
   return field;
 }

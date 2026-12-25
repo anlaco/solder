@@ -1,7 +1,7 @@
 // How Solder's types are held in WebAssembly (DT-039, DT-042): the value type of each, the layout of a cluster in
 // linear memory, and the instructions that convert a value from one numeric type to another, as LabVIEW's coercion dot.
 
-import { NUMERICOS, esArray, esEntero, esNumerico, representacion } from "../model/types.ts";
+import { NUMERICOS, esArray, esEntero, esNumerico, iguales, representacion } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { NOT_A_NUMBER_TO_INFINITY } from "./runtime-functions.ts";
 import { wasmTypeOf } from "./value-layout.ts";
@@ -75,7 +75,7 @@ function floatToInteger(fromWasm: ValueType | null, toWasm: ValueType | null, to
  * so it does not happen today).
  */
 export function convertValue(from: DataType, to: DataType): Instruction[] | null {
-  if (from === to || JSON.stringify(from) === JSON.stringify(to)) return [];
+  if (iguales(from, to)) return [];
   const [fromWasm, toWasm] = [wasmTypeOf(from), wasmTypeOf(to)];
   if (from === "boolean" || to === "boolean") return fromWasm === toWasm ? [] : null;
   if (isFloat(from) && isFloat(to)) return fromWasm === toWasm ? [] : [ins(toWasm === "f64" ? "f64.promote_f32" : "f32.demote_f64")];

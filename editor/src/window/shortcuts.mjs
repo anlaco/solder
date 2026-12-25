@@ -14,6 +14,7 @@ export const CTRL_SHORTCUT_COMMANDS = {
   i: "vi-properties",
   d: "debug-window",
   l: "error-list",
+  h: "show-context-help",
   e: "toggle-window",
   t: "tile-left-and-right",
 };

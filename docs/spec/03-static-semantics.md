@@ -224,11 +224,12 @@ that property and how it propagates.
 Two compound types are identical if they are so **structurally**:
 
 - Two `array` if their element types are identical.
-- Two `cluster` if they have **the same fields, with the same name and the same
-  type, in the same order**.
+- Two `cluster` if they have **as many fields, of the same types, in the same
+  order**. Their names do not count, as in LabVIEW 2026 Q3 (measured, DT-161):
+  the wire is whole, with no coercion dot, and the values go by position.
+  *(Verified: `test/core/value-names.test.mjs`.)*
 
-*(Order matters because the compiler emits a WasmGC `struct` with positional
-fields. Relaxing it would require a conversion, which Rule 2 forbids.)*
+*(Order matters because the fields are laid out by position.)*
 
 ### 3.5 `waveform` does not exist yet
 

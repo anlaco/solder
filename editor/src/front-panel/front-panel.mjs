@@ -23,6 +23,7 @@
 //   menu       { raiz, nodo, x, y, abierto } the right-click menu of a boolean control
 //              (handled with the same functions as the diagram's: diagram-editing.mjs)
 
+import { elementValueIn } from "../../../core/model/cluster-values.ts";
 import * as CV from "../../../core/model/control-values.ts";
 import * as Et from "../common/labels.mjs";
 import * as FL from "../common/free-labels.mjs";
@@ -552,8 +553,8 @@ function freeLabelObject(n, ctx, selected, p) {
  * elements may share or lack.
  */
 function elementHoldingValue(cluster, node, index, valores) {
-  const received = valores?.[cluster.id];
-  const running = Array.isArray(received) ? received[index] : undefined;
+  // A list in cluster order, or a record for a cluster of an error's names and types (cluster-values.ts).
+  const running = elementValueIn(valores?.[cluster.id], index, node.label?.text ?? "");
   return running === undefined ? node : { ...node, config: { ...node.config, value: running } };
 }
 

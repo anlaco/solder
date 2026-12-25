@@ -27,6 +27,8 @@ import { restoredBounds, savedWindows, windowRecord, withWindows } from "./saved
 import { CHOSEN_THEME_ROUTE, THEMES, chosenThemeName } from "./theme.mjs";
 import { CHOSEN_PANEL_STYLE_ROUTE, PANEL_STYLES } from "../src/front-panel/panel-style.mjs";
 import { createPanelStyleManager } from "./panel-style-manager.mjs";
+import { createContextHelpWindow } from "./context-help-window.ts";
+import { createExplainErrorWindow } from "./explain-error-window.ts";
 import { createOptionsDialog } from "./options-dialog.mjs";
 import { createApplicationBuilds } from "./application-builds.ts";
 import { createElectronBuildHost, runApplication } from "./electron-builds.ts";
@@ -283,6 +285,10 @@ const panelStyles = createPanelStyleManager({
 const optionsDialog = createOptionsDialog({ BrowserWindow, ipcMain, backgroundColor: THEME.windowBackground.color, icon: APP_ICON, preload: path.join(HERE, "preload.cjs") });
 /** Building applications (DT-145 step 9): the Properties dialog of a build specification, the builds and their windows. */
 const DIALOG_LOOK = { backgroundColor: THEME.windowBackground.color, icon: APP_ICON, preload: path.join(HERE, "preload.cjs") };
+/** Help ▸ Show Context Help (DT-162). */
+const contextHelp = createContextHelpWindow({ BrowserWindow, ipcMain, preferences, broadcast, screenAreaOf: (bounds) => screen.getDisplayMatching(bounds).workArea, ...DIALOG_LOOK });
+/** Help ▸ Explain Error... (DT-163). */
+const explainError = createExplainErrorWindow({ BrowserWindow, ipcMain, ...DIALOG_LOOK });
 const specificationDialog = createSpecificationDialog({ BrowserWindow, dialog, ipcMain, ...DIALOG_LOOK });
 const buildHost = createElectronBuildHost({ BrowserWindow, ipcMain, shell, fork: (modulePath) => utilityProcess.fork(modulePath, [], { serviceName: "Solder application build" }), ...DIALOG_LOOK });
 /** Solder's programs for the applications: the installer leaves them among the resources (package.json `extraResources`). */
@@ -1264,6 +1270,8 @@ function handleRequests() {
 
   projects.registerRequests();
   optionsDialog.registerRequests(ownerOf);
+  contextHelp.registerRequests();
+  explainError.registerRequests();
   specificationDialog.registerRequests();
   buildHost.registerRequests();
   ipcMain.handle("ovi:init", async (event) => {
@@ -1589,3 +1597,14 @@ app.whenReady().then(async () => {
 });
 
 app.on("window-all-closed", () => app.quit());
+
+/** A page's window goes a tick after its contents (page-window.mjs); this is long enough for it, and too short to be noticed. */
+const WINDOW_GONE_MS = 50;
+
+/** Which of Solder's pages has the keyboard, to know when the application loses it. */
+app.on("web-contents-created", (_event, contents) => {
+  contents.on("focus", () => contextHelp.applicationHasFocus(true));
+  // The focus of the next page of Solder's, if it goes to one, comes after this.
+  contents.on("blur", () => setTimeout(() => contextHelp.applicationHasFocus(webContents.getAllWebContents().some((other) => !other.isDestroyed() && other.isFocused())), 0));
+  contents.once("destroyed", () => setTimeout(() => contextHelp.closeWithTheLast(BaseWindow.getAllWindows().filter((open) => open !== contextHelp.window()).length), WINDOW_GONE_MS));
+});

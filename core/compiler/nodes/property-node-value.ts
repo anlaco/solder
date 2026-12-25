@@ -4,7 +4,7 @@
 // (DT-127 §3): the viewers read it from the panel outbox at their own pace. Any other Property Node is run by the host
 // row by row (property-node.ts).
 
-import { ERROR } from "../../model/types.ts";
+import { ERROR, iguales } from "../../model/types.ts";
 import { constantOf, ERROR_FIELDS } from "../constants.ts";
 import { changeRaisingEvent } from "../event-raising.ts";
 import { ins } from "../instructions.ts";
@@ -34,8 +34,6 @@ const SIGNALING = "Value (Signaling)";
 /** The properties that are the object's record. */
 const VALUE_PROPERTIES = new Set(["Value", SIGNALING]);
 
-const sameType = (first: DataType | undefined, second: DataType | undefined): boolean => JSON.stringify(first) === JSON.stringify(second);
-
 /** The type each row carries: a write row's input, a read row's output. */
 function rowTypes(node: NodeEmission, rows: PropertyRow[]): DataType[] {
   const { in: inputs, out: outputs } = node.cat.puertos(node.nodo);
@@ -57,7 +55,7 @@ function valueTarget(node: NodeEmission, { class: className, link, rows }: Value
   const target = node.panelValue.target(link);
   if (!target || (target.latch && rows.some((row) => !row.write || row.property === SIGNALING))) return null;
   const { type } = target;
-  return type !== undefined && rowTypes(node, rows).every((rowType) => sameType(rowType, type)) ? { ...target, type } : null;
+  return type !== undefined && rowTypes(node, rows).every((rowType) => iguales(rowType, type)) ? { ...target, type } : null;
 }
 
 /** The code of a Property Node of Value rows computed inside the module, or null when the host must run it. */

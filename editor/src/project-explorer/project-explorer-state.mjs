@@ -42,6 +42,10 @@ export const MENU_COMMANDS = Object.freeze({
   exit: "exit",
   // Tools ▸ Options...
   options: "options",
+  // Help ▸ Show Context Help and Lock Context Help (DT-162).
+  "show-context-help": "toggleContextHelp",
+  "lock-context-help": "lockContextHelp",
+  "explain-error": "explainError",
   // Edit ▸ Remove From Project (and the same row of the item menus, by their last segment).
   "remove-from-project": "removeFromProject",
   // Window ▸ Show Other Project View (Ctrl+E): Items and Files, the selection carried over (reports/2026-11-22-files-tab.md Q3).

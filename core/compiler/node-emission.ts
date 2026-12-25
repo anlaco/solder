@@ -10,7 +10,7 @@ import { callSubOVI, storeInSlot, subOVIControl } from "./subovi-calls.ts";
 import { writeIndicator } from "./panel-io.ts";
 import { LOCAL_VARIABLE } from "../model/local-variable.ts";
 import { GLOBAL_VARIABLE } from "../model/global-variable.ts";
-import { dimensionsOf, esArray } from "../model/types.ts";
+import { dimensionsOf, esArray, iguales } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { coercion, convertValue, valueTypeOf, wasmTypeOf } from "./wasm-types.ts";
 import { variantCoercion } from "./nodes/variants.ts";
@@ -99,7 +99,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
       // Un array con otro tipo de arrayElement se convierte entero en un búfer propio:
       // el punto de coerción de LabVIEW (DT-042).
       const into = tIn(i);
-      if (esArray(t) && esArray(into) && JSON.stringify(t.array) !== JSON.stringify(into.array)) return convertirArray(t, into, leer);
+      if (esArray(t) && esArray(into) && !iguales(t.array, into.array)) return convertirArray(t, into, leer);
       const from = logicalTypes.salidas.get(`${c.de.nodo}.${c.de.puerto}`);
       return variantCoercion(from, labelAt(id, entradas[i].name), logicalTIn(i), leer, { celda: nuevaCelda, cadena, temporal: nuevoLocal }) ?? daqTaskCoercion(from, logicalTIn(i), leer) ?? [...leer, ...coercion(t, tIn(i))];
     };

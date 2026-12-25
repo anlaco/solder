@@ -34,7 +34,7 @@ export const bundleRowCount = (node: DiagramNode): number => copiedFields(node)?
  * Bundle's terminals. Its Context Help reads cluster, element 0, element 1… and output cluster (2026-11-16 Q3). With the
  * top `cluster` wired, every row stands for the element of its index and may stay unwired, the element passing through
  * (2026-11-17 Q3: `3 True yo`). Without it, every row is required (Q2: "Contains unwired or bad terminal") and the
- * output is a cluster of the rows' types in row order, with unnamed elements.
+ * output is a cluster of the rows' types in row order, whose elements value-names.ts names.
  */
 export function bundlePorts(node: DiagramNode, dir: Direction): PortWithoutDirection[] {
   const fields = copiedFields(node);
@@ -58,7 +58,7 @@ export function unbundlePorts(node: DiagramNode, dir: Direction): PortWithoutDir
   return (fields ?? []).map((field, index) => ({ name: rowPort(index), label: field.name, type: field.type }));
 }
 
-/** The cluster an unwired Bundle builds from the types bound to its rows' variables; undefined while one is unwired. */
+/** The cluster an unwired Bundle builds from the types bound to its rows' variables; undefined while one is unwired. Its elements get their names in value-names.ts. */
 export function rowsClusterType(variables: string[], vars: TypeVariables): ClusterType | undefined {
   const types = variables.map((variable) => vars[variable]);
   return types.every((type) => type !== undefined) ? { cluster: types.map((type) => ({ name: "", type: type! })) } : undefined;

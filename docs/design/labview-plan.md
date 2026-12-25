@@ -376,8 +376,26 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   (reports/2026-12-25-errors-and-run.md, part 3): what a lesson still misses belongs to a later phase (files that are not text, dialogs to the user, waveforms, tables and tabs) or to the editor's tools that go alongside
   (Context Help, Create SubOVI, Clean Up Diagram, Find and Replace, Description and Tip). **Phase 1 is closed.**
   Left of it: a Bundle's elements have no names (DT-157), an array or a path inside a cluster of the panel, Multiple Errors.*
-- [ ] **Next:** what is left of phase 2, and then libraries and classes (2b), before phase 3.
-- **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10, read on 2026-12-25 and run again with an application built by the latest release.
+- [ ] **Before phase 2, in this order (decided by the developer on 2026-12-25, going over phase 1's decisions):**
+  1. *Done on 2026-12-25 ([DT-161](05-decisions.md#dt-161)):* the names of a Bundle's elements, and clusters compared by the types of their elements and not by their names.
+  2. *Done on 2026-12-25 ([DT-162](05-decisions.md#dt-162), [DT-163](05-decisions.md#dt-163)):* Context Help, and Explain Error as a window that stays open.
+
+  **Found on the way and not fixed (2026-12-25):**
+  - A cluster wired to one whose numbers have another representation (`{DBL}` into `{I32}`, measured) is converted by LabVIEW, with a coercion dot; Solder breaks the wire.
+  - An `.ovi` written by hand with an object as the default value of a user's cluster closes its windows in the editor with no message, though `solder check` takes it (`value.toExponential is not a function`, then "Object has been
+    destroyed" in `page-window.mjs`). An invalid `.ovi` also leaves only Getting Started, with nothing said (`showBehind`, from `main.mjs`).
+  - The menu of the palette's error clusters has only Explain Error done; the rest is greyed.
+  - The label of the element inside an array is not kept, so Index Array and an indexing tunnel give a Bundle no name.
+  - Explain Error's codes have no spin arrows, and its Error Cluster box is 12 px taller than LabVIEW's.
+  - Some 250 of the texts of Context Help (`function-texts.ts`) were not checked against the catalog one by one; of the 130 that were, 19 were wrong.
+  - Not seen: the two windows on Windows, and on a desktop with a window manager (staying above, focus, closing).
+  3. **START HERE:** Create SubOVI from the selection. The developer wants to talk something over before it is begun.
+  4. Run Continuously without sending the compiled OVI again at each round (215 rounds a second against LabVIEW's 1875, DT-160).
+  Measured on the way: where LabVIEW puts the terminal of an object placed on the panel when the diagram has a structure there (now under it).
+  Clean Up Diagram, Find and Replace and Description and Tip go alongside the phases.
+- [ ] **After them:** what is left of phase 2, and then libraries and classes (2b), before phase 3.
+- **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10. *The run of 0.18.0 ended on 2026-12-25 whole: 202,699 heartbeats, no process gone, memory with swap level or lower in all five (page 192 → 188 MB), closed in
+  0.6 s with nothing left. Its gaps, up to 6 h, are of the two nights when the computer ran out of memory; so it is not proof of 72 h without a stop. The run of 0.26.0 began the same day.*
 - **After phase 1, not before:** the editor on the Rust host, the debugger's imports in Rust, the loop with unwired error outs (step 8 below), the look of an
   application's window, an application built for another system.
 
