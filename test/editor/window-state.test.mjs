@@ -14,7 +14,7 @@ const AQUI = { x: 10, y: 20 };
 const conPaleta = () => ({ ...inicial(), paleta: paletaNueva("palette.functions", 40, 30) });
 
 test("activar un hueco solo muestra su explicación", () => {
-  const id = "window.block-diagram.toolbar.run-continuously";
+  const id = "window.block-diagram.toolbar.clean-up-diagram";
   const abierto = clic(inicial(), INV, id, AQUI);
   assert.deepEqual(abierto, { abierta: { id, x: 10, y: 20 }, paleta: null, menuBarra: null });
   assert.equal(escape(abierto).abierta, null, "Esc la cierra");
@@ -123,7 +123,7 @@ test("un clic fuera cierra la paleta y la explicación", () => {
 
 test("a click inside a modal dialog closes the explanation open over it, but not one on the explanation", () => {
   const menuBarra = { id: "dialog.vi-properties.categories" };
-  const abierto = { ...inicial(), abierta: { id: "window.block-diagram.toolbar.run-continuously", ...AQUI }, menuBarra };
+  const abierto = { ...inicial(), abierta: { id: "window.block-diagram.toolbar.clean-up-diagram", ...AQUI }, menuBarra };
   const fuera = clicEnDialogoModal(abierto, { enExplicacion: false });
   assert.equal(fuera.abierta, null);
   assert.equal(fuera.menuBarra, menuBarra, "a menu the dialog opened follows its own rule");
@@ -386,13 +386,13 @@ test("la carpeta dialog and user interface abre su subpaleta", () => {
   ];
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   const hechos = INV.hijos(id).filter((e) => !esHueco(e)).map((e) => ultimo(e.id));
-  assert.deepEqual(hechos, ["simple-error-handler", "clear-errors", "merge-errors", "error-cluster-from-error-code", "error-cluster-constant"]);
+  assert.deepEqual(hechos, ["simple-error-handler", "general-error-handler", "clear-errors", "error-ring", "merge-errors", "error-cluster-from-error-code", "find-first-error", "error-cluster-constant"]);
   const html = subpaletas(INV, abierta.paleta);
   assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.clear-errors"`));
-  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.error-ring"`));
+  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.write-to-system-log"`));
   assert.match(html, new RegExp(`class="carpeta hueco" data-id="${id}\\.events"`), "las carpetas sin abrir, en gris");
   assert.equal(clic(abierta, INV, `${id}.clear-errors`, AQUI, 1).abierta, null, "una función hecha no se explica: se coge");
-  assert.ok(clic(abierta, INV, `${id}.error-ring`, AQUI, 1).abierta, "un hueco se explica");
+  assert.ok(clic(abierta, INV, `${id}.write-to-system-log`, AQUI, 1).abierta, "un hueco se explica");
 });
 
 // errores/300-controls-data-containers.png: dos columnas y ocho elementos; los de error, hechos, y el resto, en gris.

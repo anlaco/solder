@@ -9,6 +9,16 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.26.0-beta — 2026-12-25
+
+- **Errors** (DT-159), measured in LabVIEW: General Error Handler, with your own codes and descriptions, exceptions and its five types of dialog, now in the Simple Error Handler too; Find First Error; and the Error Ring,
+  with its dialog Select Error, the call chain and descriptions with inputs. A dialog with Stop ends the program.
+- **Run Continuously** (DT-160), in the toolbar: the OVI runs again and again until the button is pressed, Abort or an error.
+- **Help ▸ Explain Error...** says what a code means, and OVI Properties ▸ Execution ▸ Enable automatic error handling can be turned off.
+- Merge Errors takes arrays of errors. Clear Errors and Error Cluster From Error Code give what LabVIEW gives: the source says where the node is, with its message and, if asked for, the call chain.
+- **Fixed:** the Allow debugging box of OVI Properties did nothing when it was pressed.
+- The `.ovi` and `.octl` go to version 21: older files open as they were, and an older Solder does not open one saved by this version.
+
 ## 0.25.0-beta — 2026-12-25
 
 - **Dates and times** (DT-158): the time stamp, a moment kept to the last bit, with its control, its indicator, its constant, a calendar to choose the day and exact arithmetic. With it, the rest of the Timing

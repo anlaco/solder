@@ -101,14 +101,17 @@ const flechaRun = poligono(
 
 const cajaPaso = (x0, y0, x1, y1) => caja(x0, y0, x1, y1, PAPER, 1.4);
 
+/** Run Continuously: two bent arrows that follow each other, white, and filled while it is on (errors-and-run/run-continuous-*.png). */
+const continuousArrows = (fill) => {
+  const arrow = `<path d="M2 7.5 C2 4 5 2 8.6 2 L8.6 0.4 L13.6 3.6 L8.6 6.8 L8.6 5.2 C6.6 5.2 5.4 6 5.2 7.5 Z" fill="${fill}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>`;
+  return `${arrow}<g transform="rotate(180 8 8)">${arrow}</g>`;
+};
+
 /** Glifos de la barra de un OVI, por el último segmento de su id. */
 export const BARRA = {
   run: svg(flechaRun),
-  "run-continuously": svg(
-    arco(8, 8, 6.3, Math.PI * 1.08, Math.PI * 1.82, 1.7) +
-      arco(8, 8, 6.3, Math.PI * 0.08, Math.PI * 0.82, 1.7) +
-      `<g transform="translate(4 4) scale(0.5)">${flechaRun}</g>`,
-  ),
+  "run-continuously": svg(continuousArrows(PAPER)),
+  "run-continuously-on": svg(continuousArrows(INK)),
   // Un semáforo rojo: anillo negro, anillo blanco y un rojo que oscurece hacia
   // abajo, medido a 1:1 en labview-captures/run/barra-run.png. Parado, se ve
   // apagado (clase `desactivado`).
@@ -2220,7 +2223,11 @@ export const ICONO_ERROR = svg(
   `<circle cx="20" cy="20" r="18" fill="#c8281e" stroke="#7a120c" stroke-width="2"/><circle cx="20" cy="15" r="13" fill="#e8564a" opacity="0.45"/><path d="M13 13 L27 27 M27 13 L13 27" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
   "0 0 40 40",
 );
-
+/** The icon of a warning's dialog: a yellow triangle with an exclamation mark, of the same size. */
+export const WARNING_ICON = svg(
+  `<path d="M20 4 L37 35 H3 Z" fill="#f2c600" stroke="#7a5c00" stroke-width="2" stroke-linejoin="round"/><path d="M20 14 V25" stroke="#000" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="30.5" r="2.2" fill="#000"/>`,
+  "0 0 40 40",
+);
 
 // ——— Functions ▸ Programming ▸ Array (M6) ———
 //

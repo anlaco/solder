@@ -3,6 +3,7 @@
 
 /// The reasons of each error code, in the order they are shown, by ascending code.
 pub static ERROR_TEXTS: &[(i32, &[&str])] = &[
+    (0, &["The GPIB driver, or an instrument on its bus, could not be reached: the driver may be missing from this computer."]),
     (1, &["One of the inputs given to the function is not acceptable, for instance a file path that holds characters the operating system forbids."]),
     (2, &["There was not enough free memory to finish the operation.", "The operating system could not find the file it was asked for."]),
     (4, &["The end of the file came before everything that was asked for could be read; what was read is still given."]),

@@ -140,9 +140,9 @@ export function runOnRustHost(addon: RunAddon, compiled: CompiledModule, values:
 }
 
 function errorQuestion({ numbers, texts }: RunEvent, compiled: CompiledModule) {
-  const [automatic, , status, code, node] = numbers!;
+  const [automatic, dialogType, status, code, node] = numbers!;
   const [source, message] = texts!.map(bytesToText);
-  return { automatic: automatic !== 0, status: status !== 0, code, source, message, nodo: compiled.automaticos[node] };
+  return { automatic: automatic !== 0, dialogType, status: status !== 0, code, source, message, nodo: compiled.automaticos[node] };
 }
 
 function fileQuestion({ numbers, texts, prompt, start }: RunEvent) {

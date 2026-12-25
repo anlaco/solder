@@ -17,11 +17,16 @@ const SEPARADOR = "=".repeat(26);
 /** El código en hexadecimal, en mayúsculas y sin ceros a la izquierda: 5000 es «0x1388». */
 export const hex = (code) => `0x${(code >>> 0).toString(16).toUpperCase()}`;
 
-/** El origen y el detalle de un `source`: lo que va antes y después de «<APPEND>». */
+/**
+ * An error's source taken apart by the marks in it: where it was; the reason it carries after "<ERR>", which counts before any
+ * known one; and the detail after "<APPEND>" (error_message.rs `Source`). The absent ones are null.
+ */
 export function partirSource(source = "") {
-  const i = source.indexOf("<APPEND>");
-  if (i < 0) return { origen: source, detalle: "" };
-  return { origen: source.slice(0, i), detalle: source.slice(i + "<APPEND>".length).replace(/^\r?\n/, "") };
+  const reasonAt = source.search(/<err>/i);
+  if (reasonAt >= 0) return { origen: source.slice(0, reasonAt), razon: source.slice(reasonAt + "<ERR>".length).replace(/^\r?\n/, ""), detalle: null };
+  const detailAt = source.search(/<append>/i);
+  if (detailAt < 0) return { origen: source, razon: null, detalle: null };
+  return { origen: source.slice(0, detailAt), razon: null, detalle: source.slice(detailAt + "<APPEND>".length) };
 }
 
 /** La primera línea: «Error 7 occurred at …», «Warning 7 occurred at …». */
@@ -40,22 +45,25 @@ export function razones(code) {
 const indefinido = (code) =>
   `This error code has no description. That happens when nobody wrote one for it, or when a number that is not an error code was wired to an error code input. It can also be a code from something outside the program, such as the operating system or a third-party component: searching the Web for the number (${code}) or its hexadecimal form (0x${(code >>> 0).toString(16).toUpperCase().padStart(8, "0")}) may help.`;
 
-/**
- * La explicación de un error, por partes, para pintarla: la cabecera, el
- * «Possible reason(s):» si el código está definido, sus razones y el detalle del
- * source. `texto` es todo junto, con líneas en blanco entre partes.
- */
+const REASONS_TITLE = "Possible reason(s):";
+
+/** The explanation of an error, as error_message.rs composes it: a code nobody describes loses the detail of its source (measured). */
 export function explicar(err) {
-  const r = razones(err.code);
-  const { detalle } = partirSource(err.source);
-  const partes = { cabecera: cabecera(err), titulo: r ? "Possible reason(s):" : null, razones: r ?? [indefinido(err.code)], detalle };
-  const cuerpo = r ? r.join(`\n${SEPARADOR}\n`) : partes.razones[0];
-  partes.texto = [partes.cabecera, partes.titulo, cuerpo, detalle].filter(Boolean).join("\n\n");
-  return partes;
+  const { razon, detalle } = partirSource(err.source);
+  const reasons = razon === null ? razones(err.code)?.join(`\n${SEPARADOR}\n`) : razon;
+  if (reasons === undefined) return `${cabecera(err)}\n\n${indefinido(err.code)}`;
+  return `${[cabecera(err), REASONS_TITLE, reasons].filter(Boolean).join("\n\n")}${detalle === null ? "" : `\n${detalle}`}`;
+}
+
+/** The parts of an explanation, to draw it: its first line, whether the reasons follow (else a paragraph that says there are none) and the rest. */
+export function partesDeMensaje(message) {
+  const [cabecera, ...rest] = message.split("\n\n");
+  const isDefined = rest[0]?.split("\n")[0] === REASONS_TITLE;
+  return { cabecera, titulo: isDefined ? REASONS_TITLE : null, cuerpo: rest.join("\n\n").slice(isDefined ? REASONS_TITLE.length : 0).replace(/^\n+/, "") };
 }
 
 /** El `message` de Simple Error Handler: «No Error» sin error, y si no, la explicación. */
 export function mensaje(err) {
   if (!err.status && !err.code) return "No Error";
-  return explicar(err).texto;
+  return explicar(err);
 }

@@ -19,6 +19,7 @@ import type { GrowingRows } from "./growing-rows.ts";
 import { caseStructureProblems } from "./case-structure-problems.ts";
 import { currentPlatform, symbolsFor } from "./conditional-symbols.ts";
 import { activeFrameOf, disableStructureProblems, isDisableStructure, withActiveFrames } from "./disable-structure.ts";
+import { errorRingParameters } from "./error-ring.ts";
 import { formulaFault, formulaPorts, isFormulaNode } from "./formula/formula-node.ts";
 import { edgesInCycles, stronglyConnectedComponents } from "./cycles.ts";
 import { conditionPort } from "./loop-tunnels.ts";
@@ -37,7 +38,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esError, esNumerico, graphAccepts, carriesUndefinedArray, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
 import type { ArrayPattern, Block, Catalog, CatalogData, DoublePattern, FoundOvi, HalfPattern, LoadedOvi, LoadedPolymorphic, NumPattern, Port, PortDeclaration, PortType, Ports, ResolvedTypes, ResolvedWire, ScalarPattern, TypeVariables, VariablePattern } from "./catalog-shapes.ts";
 import type { BorderSide, ClusterElement, ConnectedWire, Created, DiagramNode, Direction, Frame, FrameRange, FrameValue, Graph, LooseEnd, NodeConfig, NodeId, Point, Terminal, TerminalEnd, Value, Wire, WireEnd, WireId } from "./graph-shapes.ts";
 import type { ConditionalSymbols } from "./conditional-symbols.ts";
@@ -120,7 +121,9 @@ export function cargarCatalogo(datos: CatalogData, propertiesData?: PropertiesDa
         // Las de Merge Errors se rotulan «error in 0», «error in 1»… y se pueden dejar sin cablear.
         const extra = b.entradas!.default !== undefined ? { default: b.entradas!.default } : {};
         const rotulo = (i: number): string => (prefijo === "error-in-" ? `${label} ${i}` : label);
-        return Array.from({ length: n }, (_, i) => ({ name: `${prefijo}${i}`, label: rotulo(i), type, dir, ...extra }));
+        // An input of Merge Errors takes an array of errors too, each by itself (measured, DT-159).
+        const typeOf = (i: number): PortType => (type === "error" ? { errorOrErrors: `I${i}` } : type);
+        return Array.from({ length: n }, (_, i) => ({ name: `${prefijo}${i}`, label: rotulo(i), type: typeOf(i), dir, ...extra }));
       }
       // Format Into String and Scan From String: fixed terminals and one row per argument, each
       // row with a type of its own (a number, a Boolean or a string); an output row has the type of
@@ -139,6 +142,8 @@ export function cargarCatalogo(datos: CatalogData, propertiesData?: PropertiesDa
         const row = (k: number): Port => ({ name: `${filas.prefijoSalida}${k}`, label: `${filas.labelSalida} ${k + 1}`, type: rowType(k), dir });
         return [...filas.salidasFijas.map((p) => ({ ...p, dir })), ...Array.from({ length: rows }, (_, k) => row(k))];
       }
+      // Error Ring: an input for each format specifier of its description (DT-159).
+      if (b[dir] === "dynamic:error-ring-parameters") return errorRingParameters(nodo).map((type, k) => ({ name: `parameter-${k}`, label: `parameter ${k}`, type, dir }));
       // Index Array: the array and one index per dimension, as LabVIEW grows it when an array is wired (DT-044).
       if (b[dir] === "dynamic:array-indices") {
         const dims = (nodo.config?.dims ?? b.config!.dims.value) as number;
@@ -1096,6 +1101,7 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     if ("pathOrRefnum" in t) return vars[t.pathOrRefnum] ?? PATH;
     // The moment of a function of dates: a time stamp, or a number of seconds, which with nothing wired is now.
     if ("stampOrNumber" in t) return vars[t.stampOrNumber] ?? TIME_STAMP;
+    if ("errorOrErrors" in t) return vars[t.errorOrErrors] ?? ERROR;
     // A Call Library Function Node's pointer-sized integer: a number, or the DAQ task wired to it.
     if ("numberOrTask" in t) return vars[t.numberOrTask] ?? t.number;
     // Write to Text File's text: a string, or a 1D array of strings written as lines; a string unwired.
@@ -1329,6 +1335,8 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     if ((llega === PATH || llega === "string") && vars[declarado.pathOrString] === undefined) vars[declarado.pathOrString] = llega;
   } else if ("stampOrNumber" in declarado) {
     if (llega === TIME_STAMP || esNumerico(llega)) vars[declarado.stampOrNumber] ??= llega;
+  } else if ("errorOrErrors" in declarado) {
+    if (esError(llega) || (esArray(llega) && dimensionsOf(llega) === 1 && esError(llega.array))) vars[declarado.errorOrErrors] ??= llega;
   } else if ("numberOrTask" in declarado) {
     if (isDaqTask(llega) && vars[declarado.numberOrTask] === undefined) vars[declarado.numberOrTask] = llega;
   } else if ("pathOrRefnum" in declarado) {

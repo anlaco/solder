@@ -14,7 +14,7 @@
  */
 export function snapshotMessages(session) {
   if (!session?.running) return [];
-  const messages = [{ runStarted: true }];
+  const messages = [{ runStarted: true, ...(session.continuous && { continuous: true }) }];
   if (Object.keys(session.values).length || Object.keys(session.series).length) messages.push({ escritos: session.values, series: session.series });
   if (session.properties.length) messages.push({ propiedades: session.properties });
   if (Object.keys(session.controls).length) messages.push({ controlesEscritos: session.controls });
@@ -43,6 +43,8 @@ export function createRunViewer(port, onEvent) {
     debugConfig: (config) => send({ orden: "debug-config", config }),
     debugPause: () => send({ orden: "debug-pause" }),
     debugResume: (mode) => send({ orden: "debug-resume", modo: mode }),
+    /** Run Continuously pressed again: the round in progress is the last. */
+    stopContinuing: () => send({ orden: "stop-continuing" }),
     abort: () => send({ orden: "abort" }),
     /** Detaches: the window lets go of its OVI, which the main process still holds while it is in memory. */
     close() {

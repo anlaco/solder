@@ -55,31 +55,46 @@ const esc = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").
 const px = (n) => `${Number(n.toFixed(2))}px`;
 
 /** The dialog for an OVI: showing the Execution page, with the OVI's reentrancy. */
-export const open = (g) => ({ page: "execution", reentrancy: g.vi?.execution?.reentrancy ?? "non-reentrant", allowDebugging: g.vi?.execution?.["allow-debugging"] !== false });
+export const open = (g) => ({ page: "execution", reentrancy: g.vi?.execution?.reentrancy ?? "non-reentrant", allowDebugging: g.vi?.execution?.["allow-debugging"] !== false, handlesErrors: g.vi?.execution?.["automatic-errors"] !== false });
 
 /** The id of the Allow debugging checkbox, which writes `vi.execution["allow-debugging"]` (DT-047). */
 export const ALLOW_DEBUGGING_ID = `${EXECUTION}.allow-debugging`;
 
-/** Checks or unchecks Allow debugging. */
-export const toggleAllowDebugging = (dialog) => ({ ...dialog, allowDebugging: !dialog.allowDebugging });
+/** The checkboxes that work, on unless they are written off: the field of the dialog and the key of `vi.execution` each has. */
+const SETTINGS = [
+  { id: ALLOW_DEBUGGING_ID, field: "allowDebugging", key: "allow-debugging" },
+  { id: `${EXECUTION}.enable-automatic-error-handling`, field: "handlesErrors", key: "automatic-errors" },
+];
+
+/** The dialog after a click on the checkbox `id`; null for one that does nothing yet. */
+export function toggle(dialog, id) {
+  const setting = SETTINGS.find((candidate) => candidate.id === id);
+  return setting ? { ...dialog, [setting.field]: !dialog[setting.field] } : null;
+}
 
 /** Chooses a reentrancy option. A greyed one (shared clones) is not available and changes nothing. */
 export function choose(dialog, reentrancy) {
   return reentrancy === "non-reentrant" || reentrancy === "preallocated" ? { ...dialog, reentrancy } : dialog;
 }
 
-/** The OVI with what the dialog says. Non-reentrant and Allow debugging are the defaults, so they are not stored. */
+/** The OVI with what the dialog says. The defaults, non-reentrant and the checkboxes on, are not stored. */
 export function apply(g, dialog) {
   const { execution: previous, ...rest } = g.vi ?? {};
-  const { reentrancy: _old, "allow-debugging": _oldDebugging, ...others } = previous ?? {};
-  const withReentrancy = dialog.reentrancy === "non-reentrant" ? others : { ...others, reentrancy: dialog.reentrancy };
-  const execution = dialog.allowDebugging === false ? { ...withReentrancy, "allow-debugging": false } : withReentrancy;
-  const vi = Object.keys(execution).length ? { ...rest, execution } : rest;
+  const execution = { ...previous, reentrancy: dialog.reentrancy === "non-reentrant" ? undefined : dialog.reentrancy };
+  for (const { field, key } of SETTINGS) execution[key] = dialog[field] === false ? false : undefined;
+  const stored = Object.fromEntries(Object.entries(execution).filter(([, value]) => value !== undefined));
+  const vi = Object.keys(stored).length ? { ...rest, execution: stored } : rest;
   return { ...g, vi: Object.keys(vi).length ? vi : undefined };
 }
 
 /** The class of an element of the page: greyed out and italic when the inventory says it is not done. */
 const holeClass = (inv, id) => (esHueco(inv.resolver(id) ?? { estado: "todo" }) ? " hueco" : "");
+
+/** Whether a checkbox is ticked: as the dialog says, or as LabVIEW shows it in a new VI when it does nothing yet. */
+function isChecked(dialog, { id, checked }) {
+  const setting = SETTINGS.find((candidate) => candidate.id === id);
+  return setting ? dialog[setting.field] !== false : checked;
+}
 
 function checkbox(inv, { id, label, x, y, checked }) {
   return `<div class="pv-check${holeClass(inv, id)}${checked ? " marcada" : ""}" data-id="${esc(id)}" style="left:${px(x)};top:${px(y)}"><span class="pv-casilla"></span><span class="pv-texto">${esc(label)}</span></div>`;
@@ -120,6 +135,6 @@ export function view(inv, dialog) {
     `<div class="pv-etiqueta" style="left:${px(L.categoryLabel.x)};top:${px(L.categoryLabel.y)}">Category</div>` +
     `<div class="pv-combo categoria" data-id="${CATEGORIES_ID}" style="left:${px(box.x)};top:${px(box.y)};width:${px(box.width)};height:${px(box.height)}"><span class="pv-texto">Execution</span><span class="pv-flecha"></span></div>` +
     `<div class="pv-pagina" style="left:${px(L.page.x)};top:${px(L.page.y)};width:${px(L.page.width)};height:${px(L.page.height)}"></div>` +
-    CHECKBOXES.map((entry) => checkbox(inv, entry.id === ALLOW_DEBUGGING_ID ? { ...entry, checked: dialog.allowDebugging !== false } : entry)).join("") + reentrancyGroup(inv, dialog) + COMBOS.map((entry) => comboBox(inv, entry)).join("") +
+    CHECKBOXES.map((entry) => checkbox(inv, { ...entry, checked: isChecked(dialog, entry) })).join("") + reentrancyGroup(inv, dialog) + COMBOS.map((entry) => comboBox(inv, entry)).join("") +
     `${buttons}</div></div>`;
 }

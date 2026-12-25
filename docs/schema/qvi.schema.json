@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 20
+      "maximum": 21
     },
 
     "kind": {
@@ -83,6 +83,7 @@
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "reentrancy": { "enum": ["non-reentrant", "preallocated"] },
+        "automatic-errors": { "description": "Enable automatic error handling (DT-159). Only written when it is false: an error that nobody wires then goes by in silence.", "const": false },
         "allow-debugging": { "description": "Allow debugging (DT-047). Only written when it is false: the compiler then emits no debug hooks and the debugging buttons are greyed.", "const": false }
       }
     },
@@ -635,6 +636,10 @@
               "description": "For index-array, initialize-array and reshape-array: how many dimensions, one index or size input each (DT-044, DT-154).",
               "type": "integer", "minimum": 1
             },
+            "code": { "description": "For error-ring: the code it gives (DT-159).", "type": "integer" },
+            "description": { "description": "For error-ring: the text of a custom code, whose format specifiers each add an input (DT-159).", "type": "string" },
+            "warning": { "description": "For error-ring: whether it gives a warning and not an error (DT-159).", "type": "boolean" },
+            "call-chain": { "description": "For error-ring: whether its source carries the place and the call chain, as by default (DT-159).", "type": "boolean" },
             "target": { "description": "For elapsed-time: its Time Target when it is not wired, in seconds (DT-158).", "type": "number" },
             "auto-reset": { "description": "For elapsed-time: whether it starts again when the target is reached (DT-158).", "type": "boolean" },
             "outputs": { "description": "For decimate-1d-array: how many arrays it deals the elements among (DT-154).", "type": "integer", "minimum": 1 },

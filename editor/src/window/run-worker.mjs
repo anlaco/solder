@@ -90,7 +90,8 @@ function preguntar(pregunta, error) {
   return new Promise((ok) => {
     const id = ++siguiente;
     respuestas.set(id, ok);
-    postMessage({ dialogo: { id, pregunta, status: error.status, code: error.code, source: error.source } });
+    const { status, code, source, mensaje, conStop, conEnlace } = error;
+    postMessage({ dialogo: { id, pregunta, status, code, source, mensaje, conStop, conEnlace } });
   });
 }
 

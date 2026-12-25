@@ -118,10 +118,10 @@ entities: they are the two faces of one. That is why `layout` needs to separate 
 
 ### 4.1 `solder` *(required)*
 
-Format version. Its value is `20` (version 1 until DT-075, 2 until DT-078, 3 until DT-085, 4 until DT-091, 5 until DT-095,
+Format version. Its value is `21` (version 1 until DT-075, 2 until DT-078, 3 until DT-085, 4 until DT-091, 5 until DT-095,
 6 until DT-096, 7 until DT-100 §6, which allowed a `comment` on any object: §10; 8 until DT-104 stage b, 9 until DT-107,
 10 until DT-110, which lets a string object say `"display": "codes"` for '\' Codes Display; 11 to 15 are told in
-`core/model/ovi-format.ts`, beside each migration; 16 since DT-149, 17 since DT-152, 18 since DT-154, 19 since DT-156, 20 since DT-158).
+`core/model/ovi-format.ts`, beside each migration; 16 since DT-149, 17 since DT-152, 18 since DT-154, 19 since DT-156, 20 since DT-158, 21 since DT-159).
 A reader **MUST** reject a value greater than the one it knows, instead of trying to read it halfway.
 
 **The format is frozen from `0.4.0-beta` on** (DT-055). Any later change to it
@@ -254,7 +254,7 @@ LabVIEW) or `optional`; an output cannot be `required`.
 
 OVI Properties ▸ Execution. `{ "reentrancy": "preallocated" }` gives each call
 site its own copy of the OVI; without it the OVI is non-reentrant, as a new OVI in
-LabVIEW (DT-045). `{ "allow-debugging": false }` is OVI Properties ▸ Execution ▸ Allow
+LabVIEW (DT-045). `{ "automatic-errors": false }` is Enable automatic error handling (DT-159), and `{ "allow-debugging": false }` is OVI Properties ▸ Execution ▸ Allow
 debugging unchecked: the compiler emits no debug hooks (DT-047) and the editor greys
 the debugging buttons. It is only written when false, because checked is the default.
 

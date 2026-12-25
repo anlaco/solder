@@ -28,6 +28,9 @@
 //              node or one of its terminals; `en`, the canvas point where it was opened
 //   aviso      why the last action could not be done (spec/05 rule 31)
 
+import * as ER from "./error-ring-node.mjs";
+import * as ExplainError from "../run-error-dialog/explain-error-dialog.mjs";
+import * as ErrorRingDialog from "./error-ring-dialog.mjs";
 import { CONSTANTES, MEDIDAS_ARRAY_2D, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, grosorBorde, tamBorde, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, sinkBoxOf, terminales, wireBends } from "./diagram-view.mjs";
 import * as FN from "./format-nodes.mjs";
 import * as UN from "./unbundle-by-name.mjs";
@@ -266,6 +269,12 @@ export function openConfiguration(d, ctx, id) {
   const node = nodoPor(d.g, id);
   if (!node || !ExpressNodes.isExpressNode(node, ctx.cat) || !ExpressDialog.hasDialog(node.tipo)) return d;
   return { ...d, menu: null, accion: null, edicion: null, seleccion: [id], expressDialog: ExpressDialog.open(node, ctx.cat) };
+}
+
+/** Opens Select Error for an Error Ring: on a double click, on its arrow and from Properties (DT-159). */
+export function openErrorRing(d, id) {
+  const node = nodoPor(d.g, id);
+  return ER.isErrorRing(node) ? { ...d, menu: null, accion: null, edicion: null, seleccion: [id], errorRingDialog: ErrorRingDialog.open(node) } : d;
 }
 
 /**
@@ -1756,6 +1765,10 @@ export function orden(d, id, ctx, inv) {
   const stringResult = SM.menuCommand(d, id);
   if (stringResult) return stringResult;
   // Show Type and Show Data of a variant (variant-menus.mjs, DT-147).
+  if (id === `${ER.ERROR_RING_MENU}.properties`) return openErrorRing(d, d.menu.nodo);
+  if (id === `${ER.ERROR_RING_MENU}.explain-error`) return { ...d, menu: null, explainErrorDialog: ExplainError.open(ER.errorOfRing(nodoPor(d.g, d.menu.nodo))) };
+  const ringSet = ER.withMenuSetting(d.g, d.menu?.nodo, id);
+  if (ringSet) return { ...d, g: ringSet, menu: null };
   const variantResult = VM.menuCommand(d, id);
   if (variantResult) return variantResult;
   const { nodo, puerto } = d.menu;
@@ -2280,6 +2293,7 @@ function ownMarks(d, ctx) {
   if (GV.isGlobalVariable(n)) for (const mark of GVM.menuMarks(d)) m.add(mark);
   for (const mark of SM.menuMarks(r, n)) m.add(mark);
   for (const mark of VM.menuMarks(r, n)) m.add(mark);
+  for (const mark of ER.menuMarks(r, n)) m.add(mark);
   if (n.config?.mode) m.add(`${r}.change-mode.${n.config.mode}`);
   if (n.config?.mechanical) m.add(`${r}.mechanical-action.${n.config.mechanical}`);
   const abrev = (r.startsWith("context.numeric-") || isRingMenu(r)) && NUMERICOS[n.config?.type ?? (isRing(n) ? RING_REPRESENTATION : DBL)]?.abrev;

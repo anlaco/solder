@@ -65,6 +65,10 @@ export interface PathOrRefnumPattern {
 export interface StampOrNumberPattern {
   stampOrNumber: string;
 }
+/** An error cluster, or an array of them (Merge Errors, DT-159). */
+export interface ErrorOrErrorsPattern {
+  errorOrErrors: string;
+}
 /** A Call Library Function Node's pointer-sized integer: `number`, or the DAQ task wired. */
 export interface NumberOrTaskPattern {
   numberOrTask: string;
@@ -174,6 +178,7 @@ export type TypePattern =
   | PathOrRefnumPattern
   | NumberOrTaskPattern
   | StampOrNumberPattern
+  | ErrorOrErrorsPattern
   | TextOrLinesPattern
   | SpreadsheetArrayPattern
   | MarksWiredPattern

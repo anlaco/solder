@@ -2,7 +2,7 @@
 // Part of compileOVI (compile-ovi.ts): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
-import { FILE_FUNCTIONS, PANEL_CONTROLS, VISA_FUNCTIONS, daqTaskCoercion, escalar, labelTextOf } from "./node-kinds.ts";
+import { ERROR_HANDLERS, FILE_FUNCTIONS, PANEL_CONTROLS, VISA_FUNCTIONS, daqTaskCoercion, escalar, labelTextOf } from "./node-kinds.ts";
 import { callMemory } from "./runtime-functions.ts";
 import { dimensionSize, elementCount, isByReference, reserveArray } from "./memory-ops.ts";
 import { ERROR_FIELDS, constantOf } from "./constants.ts";
@@ -277,7 +277,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
     salidas.forEach((p, j) => dejar(k, id, p.name, locs[j], wasmTypeOf(tOut(j))));
     k.cuerpo.push(...debugHook(id, salidas.map((p, j) => ({ port: p.name, type: tOut(j), local: locs[j] }))));
     const oe = salidas.findIndex((p) => p.name === "error-out");
-    if (oe >= 0 && autoErrores && n.tipo !== "simple-error-handler" && !g.cables.some((c) => c.de.nodo === id && c.de.puerto === "error-out")) {
+    if (oe >= 0 && autoErrores && !ERROR_HANDLERS.has(n.tipo) && !g.cables.some((c) => c.de.nodo === id && c.de.puerto === "error-out")) {
       k.cuerpo.push(...automaticErrorDialog({ temporal: nuevoLocal, bufer }, locs[oe], automaticos.push(id) - 1));
     }
   }

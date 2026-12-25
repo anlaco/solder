@@ -12,12 +12,14 @@
 //
 // What it sends a viewer, besides every message of the engine (DT-113 §1, run-worker.mjs):
 //   { session: snapshot }       first, on attaching: run-record.mjs `snapshot()`, the Run as it stands
-//   { runStarted: true }        a Run was asked for: every viewer goes into Run mode (it was the BroadcastChannel's
+//   { runStarted: true, continuous? }  a Run was asked for, once or (`continuous`) again and again: every viewer goes into Run mode (it was the BroadcastChannel's
 //                               `ejecutando` between the two windows, editor-window.mjs)
+//   { continuous: false }       Run Continuously was let go of: the round in progress is the last
 //   { answered: id }            a viewer answered the question `id`: the others take it down
 //   { controlesEscritos }       a control another viewer changed while the OVI runs
 
 import { createEngine as createEngineClient } from "./engine-interface.mjs";
+import { createRounds } from "./continuous-run.ts";
 import { createRunRecord } from "./run-record.mjs";
 
 /** The phases of an OVI's session: no Run, a Run asked for while its engine is created, a Run in progress. */
@@ -101,6 +103,8 @@ function createOVIInMemory(key, newEngine, forget) {
     if (running !== wasRunning) for (const listener of [...runningListeners]) listener(running);
   };
   let abortAsked = false;
+  /** The rounds of Run Continuously (continuous-run.ts), or null for a Run that is made once. */
+  let rounds = null;
   let leaving = false;
   let markEnded;
   const ended = new Promise((resolve) => (markEnded = resolve));
@@ -118,15 +122,31 @@ function createOVIInMemory(key, newEngine, forget) {
   const runEnded = () => {
     setPhase(PHASE.IDLE);
     abortAsked = false;
+    rounds = null;
     // A connection that ended (a killed worker, a session lost with its process) is no use to the next Run.
     if (engine?.closed || leaving) disposeEngine();
     if (leaving) markEnded();
   };
 
   const onEngineMessage = (message) => {
+    rounds?.note(message);
+    if (message.fin && goesOnAfter(message)) return startRound();
     record.note(message);
     broadcast(message);
     if (message.fin) runEnded();
+  };
+
+  /** Whether another round follows the one that ended with `fin`: an error, an Abort or a dead engine ends them all. */
+  const goesOnAfter = ({ error, abortado }) => rounds && !error && !abortado && !leaving && !engine.closed;
+  /** The next round. The viewers stay in Run mode: to them it is one Run. */
+  const startRound = () => void engine.run({ ...rounds.next(), clave: key });
+
+  /** Run Continuously's button, pressed again: the round in progress ends and no other starts (measured). */
+  const stopContinuing = () => {
+    if (!rounds) return;
+    rounds = null;
+    record.continuous = false;
+    broadcast({ continuous: false });
   };
 
   /** The engine of this OVI, created at its first Run and again after its connection ended. */
@@ -147,11 +167,14 @@ function createOVIInMemory(key, newEngine, forget) {
     runEnded();
   };
 
-  const run = async (request) => {
+  /** @param {import("./continuous-run.ts").RunRequest & { continuous?: boolean }} asked */
+  const run = async ({ continuous = false, ...request }) => {
     if (leaving || phase !== PHASE.IDLE) return false;
     setPhase(PHASE.STARTING);
     record.start(request.valores);
-    broadcast({ runStarted: true });
+    record.continuous = continuous;
+    rounds = continuous ? createRounds(request) : null;
+    broadcast({ runStarted: true, ...(continuous && { continuous }) });
     let client;
     try {
       client = await engineForRun();
@@ -170,6 +193,8 @@ function createOVIInMemory(key, newEngine, forget) {
   };
 
   const abort = () => {
+    // An Abort between two rounds finds no Run to end: the round that is starting is the last, whatever the engine hears first.
+    rounds = null;
     if (phase === PHASE.STARTING) abortAsked = true;
     if (phase === PHASE.RUNNING) engine.abort();
   };
@@ -193,7 +218,7 @@ function createOVIInMemory(key, newEngine, forget) {
   const engineOfRun = () => (phase === PHASE.RUNNING ? engine : null);
 
   const addHolder = (viewer, onRunning) => {
-    const holder = createHolder({ record, viewer, engineOfRun, run, abort, broadcast });
+    const holder = createHolder({ record, viewer, engineOfRun, run, abort, broadcast, stopContinuing, controlWritten: (node, value) => rounds?.controlWritten(node, value) });
     holders.add(holder);
     if (onRunning) runningListeners.add(onRunning);
     if (viewer) {
@@ -223,7 +248,7 @@ function createOVIInMemory(key, newEngine, forget) {
  * the engine of the Run in progress, or `null`; a control written or a question answered reaches the other viewers
  * too, not `viewer`, this holder's own.
  */
-function createHolder({ record, viewer, engineOfRun, run, abort, broadcast }) {
+function createHolder({ record, viewer, engineOfRun, run, abort, broadcast, stopContinuing, controlWritten }) {
   let closed = false;
   const holder = {
     /** Set by the OVI: what it does when this holder lets go by itself. */
@@ -238,11 +263,12 @@ function createHolder({ record, viewer, engineOfRun, run, abort, broadcast }) {
   };
 
   holder.api = {
-    /** Starts a Run: the run message of DT-113 §1 without `orden`; the key is the OVI's. False if it did not start. */
+    /** Starts a Run: the run message of DT-113 §1 without `orden`; the key is the OVI's. With `continuous`, one after another until `stopContinuing`, an Abort or an error. False if it did not start. */
     run: (request) => (closed ? Promise.resolve(false) : run(request)),
     writeControl(node, value) {
       onRunningEngine((engine) => {
         record.controlWritten(node, value);
+        controlWritten(node, value);
         engine.writeControl(node, value);
         broadcast({ controlesEscritos: { [node]: value } }, viewer);
       });
@@ -260,6 +286,7 @@ function createHolder({ record, viewer, engineOfRun, run, abort, broadcast }) {
     debugConfig: (config) => onRunningEngine((engine) => engine.debugConfig(config)),
     debugPause: () => onRunningEngine((engine) => engine.debugPause()),
     debugResume: (mode) => onRunningEngine((engine) => engine.debugResume(mode)),
+    stopContinuing: () => (closed ? undefined : stopContinuing()),
     abort: () => (closed ? undefined : abort()),
     /** Lets go of the OVI; the last holder to do so takes it out of memory. */
     close() {

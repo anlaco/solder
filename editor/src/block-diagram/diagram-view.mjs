@@ -47,6 +47,7 @@ import * as DM from "./disable-structure-menus.mjs";
 import * as DV from "./disable-structure-view.mjs";
 import * as FE from "./formula-node-editing.mjs";
 import * as SF from "./special-function-nodes.mjs";
+import * as ER from "./error-ring-node.mjs";
 import * as MN from "./measured-nodes.mjs";
 import * as FV from "./formula-node-view.mjs";
 import * as SR from "./stacked-registers.mjs";
@@ -637,6 +638,7 @@ export function caja(n, ctx, edicion, g) {
   if (isFreeLabel(n)) return FL.box(n, "diagrama", ctx.medir, edicion);
   if (isClusterConstant(n)) return clusterBox(n);
   if (FV.isFormulaNode(n)) return { x: n.x, y: n.y, ...FV.formulaSize(n) };
+  if (ER.isErrorRing(n)) return { x: n.x, y: n.y, ...ER.errorRingSize(n, ctx.medir ?? Et.medirAproximado) };
   if (MN.isGrowing(n)) return { x: n.x, y: n.y, ...MN.growingNodeSize(n, ctx.cat) };
   // A Context Region is a frame as a structure is, but it is a decoration, not a scope (DT-131 §2).
   if (RV.isContextRegion(n) || esEstructura(n, ctx)) return { x: n.x, y: n.y, ancho: n.tam.ancho, alto: n.tam.alto };
@@ -1533,6 +1535,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-subvi">${subOVIIcon(n, ctx.cat)}</div>`;
   } else if (FN.isFormatNode(n, ctx.cat)) {
     cuerpo = `<div class="glifo-formato">${FN.formatNodeBody(n, k, ctx.cat, resueltos)}</div>`;
+  } else if (ER.isErrorRing(n)) {
+    cuerpo = ER.errorRingBody(n, ctx.medir ?? Et.medirAproximado);
   } else if (ExpressNodes.isExpressNode(n, ctx.cat)) {
     cuerpo = ExpressNodes.expressBody(n, k, ctx.cat, resueltos, ctx.medir);
   } else if (UN.isByName(n)) {
@@ -1966,6 +1970,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (isFreeLabel(n)) return FL.DIAGRAM_MENU_ROOT;
   if (RV.isContextRegion(n)) return RV.MENU_ROOT;
   if (FV.isFormulaNode(n)) return FE.menuRoot({ port: puerto });
+  if (ER.isErrorRing(n) && !puerto) return ER.ERROR_RING_MENU;
   const arrayMenu = cat && MN.menuRoot(n, puerto, cat);
   if (arrayMenu) return arrayMenu;
   if (n.tipo in MENU_ESTRUCTURA) return MENU_ESTRUCTURA[n.tipo];

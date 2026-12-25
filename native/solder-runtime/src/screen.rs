@@ -152,8 +152,8 @@ impl Viewer for Screen {
 fn question_json(number: u32, question: &Question) -> Value {
     let hex = |bytes: &Vec<u8>| crate::application::hexadecimal(bytes);
     match question {
-        Question::Error { automatic, status, code, source, message, .. } => {
-            json!({ "question": number, "error": { "automatic": automatic, "status": status, "code": code, "source": hex(source), "message": hex(message) } })
+        Question::Error { automatic, dialog_type, status, code, source, message, .. } => {
+            json!({ "question": number, "error": { "automatic": automatic, "dialogType": dialog_type, "status": status, "code": code, "source": hex(source), "message": hex(message) } })
         }
         Question::File { request, number: first, second_number, multiple, texts, prompt, start } => json!({ "question": number, "file": {
             "request": request, "number": first, "secondNumber": second_number, "multiple": multiple,

@@ -18,9 +18,9 @@ const AUTOMATIC_QUESTION = "error-automatico";
 
 /**
  * What closing the dialog answers, by its title-bar ×, Esc or Alt+F4 (measured: the automatic one stops, Simple Error
- * Handler's continues; reports/2026-12-19-error-dialog-window.md, "Closing it").
+ * Handler's continues, and one with a Stop button stops, measured on 2026-12-25; reports/2026-12-19-error-dialog-window.md, "Closing it").
  */
-export const closingAnswer = (question: ErrorQuestion) => (question.pregunta === AUTOMATIC_QUESTION ? ERROR_DIALOG_ANSWERS.STOP : ERROR_DIALOG_ANSWERS.OK);
+export const closingAnswer = (question: ErrorQuestion) => (question.pregunta === AUTOMATIC_QUESTION || question.conStop ? ERROR_DIALOG_ANSWERS.STOP : ERROR_DIALOG_ANSWERS.OK);
 const DIALOG_PAGE_URL = "solder://editor/run-error-dialog.html";
 /** The size the window is opened at, hidden, before its page measures what it drew and the window takes that size. */
 const FIRST_SIZE = Object.freeze({ width: 340, height: 200 });
@@ -32,6 +32,10 @@ export interface ErrorQuestion {
   status?: boolean;
   code: number;
   source?: string;
+  /** The whole text, as the module composed it, and whether a handler's dialog has Stop and the link that searches the code. */
+  mensaje?: string;
+  conStop?: boolean;
+  conEnlace?: boolean;
 }
 
 export interface Rectangle {

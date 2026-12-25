@@ -9,7 +9,7 @@ import { disableStructureProblems, isDisableStructure } from "../model/disable-s
 import { formulaFault, formulaHasLoops, isFormulaNode } from "../model/formula/formula-node.ts";
 import { EVENT_STRUCTURE, eventStructureProblems } from "../model/event-structure.ts";
 import { activeDiagram, ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
-import { LARGOS } from "./node-kinds.ts";
+import { ERROR_HANDLERS, LARGOS } from "./node-kinds.ts";
 import { ARRAY_HEADER_BYTES, arrayElement, elementByValue, SECOND_SIZE_OFFSET } from "./memory-ops.ts";
 import { scalarBytes, setZeroClusterAddress } from "./constants.ts";
 import { subOVIInstance } from "./subovi-calls.ts";
@@ -133,7 +133,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
     if (LARGOS.has(n.tipo) || n.tipo === "while-loop" || n.tipo === "for-loop" || n.tipo === EVENT_STRUCTURE || (isFormulaNode(n) && formulaHasLoops(n))) return true;
     if (n.tipo === "subvi") return (calls.get(n.id)?.plan ?? null) !== null;
     // Un «error out» sin cablear puede sacar el diálogo del manejo automático, que espera al usuario.
-    if (g.vi?.["automatic-error-handling"] !== false && n.tipo !== "simple-error-handler" && cat.puertos(n).out.some((p) => p.name === "error-out") && !g.cables.some((c) => c.de.nodo === id && c.de.puerto === "error-out")) return true;
+    if (g.vi?.execution?.["automatic-errors"] !== false && !ERROR_HANDLERS.has(n.tipo) && cat.puertos(n).out.some((p) => p.name === "error-out") && !g.cables.some((c) => c.de.nodo === id && c.de.puerto === "error-out")) return true;
     return esEstructura(id) && g.nodos.some((k) => k.dentro === id && esLargo(k.id));
   };
   /** El marco de una Flat al que pertenece un hijo suyo: el suyo, el del primero que lee un túnel de entrada o el del que alimenta uno de salida. */
@@ -239,7 +239,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
     return b;
   };
   // Manejo automático de errores, activo de fábrica (OVI Properties ▸ Execution).
-  const autoErrores = g.vi?.["automatic-error-handling"] !== false;
+  const autoErrores = g.vi?.execution?.["automatic-errors"] !== false;
   const valor = new Map<string, CarriedValue>();
   const controles: PanelObjectEntry[] = [];
   const indicadores: PanelObjectEntry[] = [];

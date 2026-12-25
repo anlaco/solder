@@ -21,7 +21,8 @@ import { timeDelay } from "./nodes/timing.ts";
 import { propertyNode } from "./nodes/property-node.ts";
 import { propertyNodeValueInside } from "./nodes/property-node-value.ts";
 import { callLibrary } from "./nodes/call-library.ts";
-import { simpleErrorHandler } from "./nodes/error-dialogs.ts";
+import { clearErrors, errorClusterFromErrorCode, findFirstError, generalErrorHandler, mergeErrors, simpleErrorHandler } from "./nodes/error-dialogs.ts";
+import { errorRing } from "./nodes/error-ring.ts";
 import { arithmetic, compare, compareInstruction, compareWithZero, compoundArithmetic, inRangeAndCoerce, logical, maxAndMin, negate, rounding } from "./nodes/arithmetic.ts";
 import { addToArrayElement, arraySizes, asArray, buildArray2d, callArrayFunction, indexArray2d, initializeArrayNd, loadKindOf, reduceArray, refuseElementsByReference } from "./nodes/arrays.ts";
 import { readControl } from "./panel-io.ts";
@@ -117,53 +118,12 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   "cluster-constant": clusterConstant,
   // The error cluster (DT-043).
   "error-cluster-constant": (e) => [ins("i32.const", e.clusterConstante(ERROR, e.nodo.config?.value ?? {}))],
-  "clear-errors": (e) => {
-    // Sin código específico, todo a cero; con él, sólo si coincide (sin comprobar en LabVIEW).
-    const [x, k, borra] = [e.temporal("i32"), e.temporal("i32"), e.temporal("i32")];
-    const b = e.bufer(ERROR_FIELDS.tam);
-    const g = (l: number) => ins("local.get", l);
-    return [
-      ...e.entrada(0), ins("local.set", k), ...e.entrada(1), ins("local.set", x),
-      g(k), ins("i32.eqz"), g(x), ins("i32.load", ERROR_FIELDS.code), g(k), ins("i32.eq"), ins("i32.or"), ins("local.set", borra),
-      g(borra), ins("if"),
-      ins("i32.const", b), ins("i32.const", 0), ins("i32.store", ERROR_FIELDS.status), ins("i32.const", b), ins("i32.const", 0), ins("i32.store", ERROR_FIELDS.code),
-      ...copyValue("string", [ins("i32.const", 0)], b + ERROR_FIELDS.source, e.temporal),
-      ins("else"), ...copyValue(ERROR, [g(x)], b, e.temporal), ins("end"),
-      g(k), ins("i32.const", 0), ins("i32.ne"), g(borra), ins("i32.and"),
-      ins("i32.const", b),
-    ];
-  },
-  "merge-errors": (e) => {
-    // Los errores antes que los avisos; en cada clase, el primero de arriba. Sin ninguno, la primera entrada.
-    const n = e.cat.puertos(e.nodo).in.length;
-    const [r, hay] = [e.temporal("i32"), e.temporal("i32")];
-    const ent = Array.from({ length: n }, () => e.temporal("i32"));
-    const c = [];
-    ent.forEach((l, i) => c.push(...e.entrada(i), ins("local.set", l)));
-    c.push(ins("local.get", ent[0]), ins("local.set", r), ins("i32.const", 0), ins("local.set", hay));
-    for (const campo of [ERROR_FIELDS.status, ERROR_FIELDS.code]) {
-      for (const l of ent) {
-        c.push(ins("local.get", hay), ins("i32.eqz"), ins("local.get", l), ins("i32.load", campo), ins("i32.const", 0), ins("i32.ne"), ins("i32.and"),
-          ins("if"), ins("local.get", l), ins("local.set", r), ins("i32.const", 1), ins("local.set", hay), ins("end"));
-      }
-    }
-    return [...c, ins("local.get", r)];
-  },
-  "error-cluster-from-error-code": (e) => {
-    // Un código distinto de 0: un error (o un aviso) con el mensaje como source (sin comprobar en LabVIEW qué source pone).
-    // Con 0, pasa el error que entra. El envoltorio de «pasa-error» ya trata un error a la entrada.
-    const b = e.bufer(ERROR_FIELDS.tam);
-    const [code, x] = [e.temporal("i32"), e.temporal("i32")];
-    return [
-      ...e.entrada(4), ins("local.set", x), ...e.entrada(2), ins("local.tee", code),
-      ins("if"),
-      ins("i32.const", b), ...e.entrada(0), ins("i32.eqz"), ins("i32.store", ERROR_FIELDS.status),
-      ins("i32.const", b), ins("local.get", code), ins("i32.store", ERROR_FIELDS.code),
-      ...copyValue("string", e.entrada(3), b + ERROR_FIELDS.source, e.temporal),
-      ins("else"), ...copyValue(ERROR, [ins("local.get", x)], b, e.temporal), ins("end"),
-      ins("i32.const", b),
-    ];
-  },
+  "clear-errors": clearErrors,
+  "merge-errors": mergeErrors,
+  "error-ring": errorRing,
+  "error-cluster-from-error-code": errorClusterFromErrorCode,
+  "general-error-handler": generalErrorHandler,
+  "find-first-error": findFirstError,
   // A DAQ task constant has a name and no record yet; the other kinds are their text (DT-076 §5, DT-087 §7).
   "daq-name-constant": (e) =>
     isDaqTask(e.logicalTOut(0))

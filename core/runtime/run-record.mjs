@@ -41,6 +41,8 @@ export function createRunRecord() {
   let paused = null;
   /** Whether an event of an Event Structure holds the panel locked (DT-146). */
   let locked = false;
+  /** Whether it is run continuously (run-service.mjs). */
+  let continuous = false;
 
   const noteProperties = (changes) => {
     for (const change of changes) {
@@ -86,6 +88,7 @@ export function createRunRecord() {
         pending = new Map();
         paused = null;
         locked = false;
+        continuous = false;
       }
     },
     /** A control a viewer changed while the OVI runs. */
@@ -97,6 +100,9 @@ export function createRunRecord() {
     /** The question `id` was answered: no viewer is asked it again. */
     answered(id) {
       pending.delete(id);
+    },
+    set continuous(value) {
+      continuous = value;
     },
     get running() {
       return running;
@@ -112,6 +118,7 @@ export function createRunRecord() {
         pending: [...pending.values()],
         paused,
         locked,
+        continuous,
       };
     },
   };

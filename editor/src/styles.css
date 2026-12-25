@@ -696,6 +696,30 @@ body.run-error-dialog .dialogo-error { width: 332px; max-width: none; max-height
 .pv-grupo { border: 1px solid var(--dialog-group-border); }
 .pv-grupo-titulo { position: absolute; left: 6px; top: -9px; background: var(--dialog-page-background); padding: 0 3px; }
 .pv-nota { line-height: 15px; }
+/* An Error Ring and its dialog (error-ring-node.mjs, error-ring-dialog.mjs). */
+.error-ring { width: 100%; height: 100%; border: 2px solid var(--error-constant-border); background: var(--field-background); box-sizing: border-box; font-size: var(--fuente); }
+.er-row { height: 18px; display: flex; align-items: center; gap: 2px; padding: 0 2px; white-space: pre; }
+.er-kind svg { display: block; width: 15px; height: 15px; }
+.er-chain svg { display: block; }
+.er-text { flex: 1; overflow: hidden; }
+.er-arrow { width: 12px; height: 18px; display: grid; place-items: center; }
+.er-arrow::before { content: ""; border: 4px solid transparent; border-top-color: var(--checkbox-border); margin-top: 4px; }
+.er-list { position: absolute; border: 1px solid var(--field-border); background: var(--field-background); }
+.er-list-row { position: absolute; display: flex; align-items: center; overflow: hidden; border-bottom: 1px solid var(--field-border); padding-left: 6px; white-space: nowrap; }
+.er-list-row > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.er-list-row > span:first-child { flex: none; }
+.er-list-row[data-selected] { background: var(--list-selection-background); color: var(--list-selection-text); }
+.er-thumb { background: var(--field-border); pointer-events: none; }
+.er-ranges { position: absolute; border: 1px solid var(--combo-border); background: var(--field-background); }
+.er-ranges > div { height: 19px; padding: 0 4px; display: flex; align-items: center; }
+.er-ranges > div:hover { background: var(--list-selection-background); color: var(--list-selection-text); }
+.er-field { white-space: pre; }
+.pv-campo.er-lines { align-items: flex-start; padding: 2px 3px; overflow: hidden; }
+.er-lines .er-field { white-space: pre-wrap; }
+/* Explain Error (run-error-dialog/explain-error-dialog.mjs). */
+.ee-status { color: var(--error-status-color); font-weight: 700; }
+.ee-status.is-error { color: var(--error-status-error-color); }
+.ee-explanation { border: 1px solid var(--field-border); background: var(--field-background); padding: 4px; white-space: pre-wrap; overflow: auto; }
 /* The days of a Time Stamp's calendar (time-stamp-dialog.mjs). */
 .ts-months { border: 1px solid var(--combo-border); background: var(--field-background); }
 .ts-months > div { height: 17px; padding: 0 4px; display: flex; align-items: center; }

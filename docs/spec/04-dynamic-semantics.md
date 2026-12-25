@@ -629,6 +629,11 @@ Measured in LabVIEW 2026 Q3 by running each case (`labview-captures/format-scan/
 > may go back, since somebody may set it: High Resolution Relative Seconds does not. Elapsed Time counts from the first call of each Run, or from `Set Start Time (s)`; `Reset` starts it again at that call, and the automatic
 > reset, after the call that says the target was reached.
 
+> **Rule 21s — Error handlers (DT-159).** An error at `error in` counts; else `error code`, when it is not 0, makes one with `error source`; else what came in goes on. The exception action cancels, or makes an error of, what has
+> that code and, unless it is empty, that source. The dialog types show nothing (0), errors (1), errors with Stop (2), and the same with warnings (3, 4); with 1 and 2 a warning's `message` is `No Error`. Stop ends the Run.
+
+> **Rule 21t — Run Continuously (DT-160).** A Run after another, each a new one: what a node remembers from call to call starts again, and what an OVI keeps between Runs goes on. Controls and indicators are not touched between two.
+
 > **Rule 21m — Calling a library.** Measured in LabVIEW 2026 Q3 (`labview-captures/reports/2026-11-06-clfn-run.md`).
 > The node calls its function with each parameter as C takes it: a Numeric by value, or by its address with Pointer
 > to Value; an Array by its data's address; a String as a C string with its ending zero, in a buffer of at least the

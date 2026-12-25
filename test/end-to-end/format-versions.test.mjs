@@ -144,9 +144,15 @@ test("an .ovi of version 18 opens as version 19 with nothing else changed", () =
 
 // DT-158: version 20 has time stamps; no file before it has one.
 test("an .ovi of version 19 opens as version 20 with nothing else changed", () => {
-  assert.equal(VERSION, 20);
   const version19 = { solder: 19, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
-  assert.deepEqual(migrar(version19), { ...version19, solder: 20 });
+  assert.deepEqual(migrar(version19, MIGRATIONS, 20), { ...version19, solder: 20 });
+});
+
+// DT-159: version 21 has the Error Ring; no file before it has one.
+test("an .ovi of version 20 opens as version 21 with nothing else changed", () => {
+  assert.equal(VERSION, 21);
+  const version20 = { solder: 20, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
+  assert.deepEqual(migrar(version20), { ...version20, solder: 21 });
 });
 
 test("a .sdp of version 1 and a .sdproj of versions 1 and 2 open unchanged and are saved in the current one; a newer one is refused", async () => {

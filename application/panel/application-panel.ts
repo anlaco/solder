@@ -22,7 +22,7 @@ const PANEL_DOCUMENT_FORMAT = 1;
 
 /** A question of the Run, its texts read. */
 export type RunQuestion =
-  | { question: number; error: { automatic: boolean; status: boolean; code: number; source: string; message: string } }
+  | { question: number; error: { automatic: boolean; dialogType: number; status: boolean; code: number; source: string; message: string } }
   | { question: number; file: FileQuestion };
 
 export interface RunEnd {

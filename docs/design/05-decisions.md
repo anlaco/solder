@@ -9624,3 +9624,54 @@ the terminal says; which types LabVIEW compares element by element.
 
 **Not done:** Stall Data Flow (malleable, plan phase 4); Data Entry... and Display Format...; a time stamp in the functions that flatten and in Is Value Changed, whose wire is broken; typing a time stamp in an array of the
 panel; the calendar's button in a built application, where a time is typed (as the button of a path, it does nothing there).
+
+## DT-159
+
+**Errors: one handler, a message composed in one place, and an Error Ring**
+
+- **Status:** Built on 2026-12-25, for 0.26.0. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-errors-and-run.md`; the cases, in `test/fixtures/errors/error-functions.json`).
+
+1. **The Simple Error Handler is the General one with nothing in the inputs it does not have.** One function of the runtime library (`error_dialogs.rs`) decides the error, applies the exception action, composes the message and
+   says which dialog is shown. Measured: an error at `error in` counts before the code; with none there, a code that is not 0 replaces a warning; an exception compares the code and the source up to its first mark.
+2. **The module writes the whole message and the dialogs only draw it** (editor, built application). They composed it again from the code, so a description given by the user could not have been shown. *Rejected:* sending the
+   descriptions to every host.
+3. **A source carries marks**, as LabVIEW's: `<ERR>` before a reason that counts over the known one, `<APPEND>` before a detail, which a code nobody describes loses.
+4. **Stop ends the Run**, from a handler's dialog too, and closing a dialog that has Stop is Stop.
+5. **An Error Ring is a node with a configuration and a dialog, Select Error.** Each format specifier of a custom description adds an input, and Format Into String writes it. One it does not know breaks the node.
+6. **Enable automatic error handling** is `vi.execution["automatic-errors"]`, written only when it is off, and counts for the OVI whose diagram holds the node (measured).
+7. **Explain Error** is a dialog of the window it is opened from, not a window that stays. The format goes to version 21.
+
+**Where Solder does not follow LabVIEW.** The texts of the codes are Solder's own, and the lists of codes of other products are not in Select Error. `%t` in the description of a ring is refused, since Format Into String does
+not write times yet. The call chain writes each OVI on a line, the one of the node first: LabVIEW's was seen at the top level only.
+
+**Unverified:** where the inputs of a ring are drawn; whether LabVIEW's ring can be stretched; types of dialog over 4 (here, no dialog).
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| The five functions give LabVIEW's outputs, and the message its form | `test/core/error-functions.test.mjs`, over every measured case | Verified |
+| Each type of dialog shows errors, or warnings too, with Stop or without | the same, and `test/editor/error-nodes.test.mjs` | Verified |
+| Sizes, terminals, the ring, its dialog and its menu | `test/editor/error-nodes.test.mjs`, `test/editor/explain-error.test.mjs` | Verified |
+
+**Not done:** Multiple Errors, whose functions were listed and not measured; Explain Error from the menu of an error control; the search of a code on a web page; resizing a ring.
+
+## DT-160
+
+**Run Continuously is the run service's: each round is a whole Run**
+
+- **Status:** Built on 2026-12-25, for 0.26.0. Measured with DT-159: First Call? and Is Value Changed are TRUE in every round, uninitialized shift registers go on, the button pressed again lets the round end, an Abort does not.
+
+1. **The service starts the next round when one ends** (`run-service.mjs`, `continuous-run.ts`), from what the one before left: controls, the indicators the diagram reads, properties. Its viewers see one Run, so a window
+   may close and open meanwhile. *Rejected:* the window asking for each round, which stops if it is closed and leaves Run mode every time; a loop inside the worker, whose threads are lent for one Run ([DT-134](#dt-134)).
+2. **An error, an Abort or an engine that dies ends the rounds.** An Abort that arrives between two rounds, where there is no Run to abort, makes the one that is starting the last (found by the trial of 0.26.0).
+3. **What a node remembers during a Run is told by a flag that every Run clears** (`firstCallFlag`, as Feedback Nodes had, [DT-109](#dt-109)). Is Value Changed and Elapsed Time did not have it and answered wrong from the
+   second Run on of an OVI in memory; it was found by the tests of this decision and by the trial of 0.24.0, before either was published.
+
+**Slower than LabVIEW:** some 215 rounds a second of `x + 1` on either engine (measured on 2026-12-25 with the service alone), where LabVIEW made some 1875: each round sends the compiled OVI to the engine again. A program that
+needs the speed has its loop in the diagram.
+
+**Unverified:** pressing the button during a Run that was started once (here it does nothing); events that arrive between two rounds.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each round starts from what the one before left, and the button, an Abort and an error end them | `test/core/continuous-run.test.mjs` | Verified |
+| Each round is a new Run and keeps an uninitialized shift register | `test/end-to-end/continuous-run.test.mjs`, on both engines | Verified |

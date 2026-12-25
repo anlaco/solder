@@ -22,6 +22,9 @@ async function messageOf(incoming) {
     b.node("incoming", "error-cluster-constant", { value: incoming });
     b.node("handler", "simple-error-handler");
     b.node("message", "str-indicator");
+    // No dialog: the other types leave warnings out of the message too (test/core/error-functions.test.mjs).
+    b.node("none", "num-const", { type: "u16", value: 0 });
+    b.wire("none.result", "handler.dialog-type");
     b.wire("incoming.result", "handler.error-in");
     b.wire("handler.message", "message.value");
   });

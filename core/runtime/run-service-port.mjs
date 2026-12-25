@@ -15,6 +15,7 @@ const OPERATIONS = {
   "debug-config": (holder, { config }) => holder.debugConfig(config),
   "debug-pause": (holder) => holder.debugPause(),
   "debug-resume": (holder, { modo }) => holder.debugResume(modo),
+  "stop-continuing": (holder) => holder.stopContinuing(),
   abort: (holder) => holder.abort(),
   close: (holder) => holder.close(),
 };

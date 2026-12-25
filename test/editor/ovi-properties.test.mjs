@@ -13,7 +13,7 @@ import { CAT, INV, buildAdder } from "../helpers.mjs";
 test("VI Properties opens on Execution with the reentrancy of the VI and OK writes it into vi execution", () => {
   const { g } = buildAdder();
   let dialog = VP.open(g);
-  assert.deepEqual(dialog, { page: "execution", reentrancy: "non-reentrant", allowDebugging: true }, "a new VI is non-reentrant");
+  assert.deepEqual(dialog, { page: "execution", reentrancy: "non-reentrant", allowDebugging: true, handlesErrors: true }, "a new VI is non-reentrant");
 
   dialog = VP.choose(dialog, "preallocated");
   const preallocated = VP.apply(g, dialog);
@@ -57,7 +57,7 @@ test("the dialog is drawn from the inventory with the unfinished settings greyed
   assert.ok(classOf("dialog.vi-properties.execution.preallocated-clone-reentrant-execution").includes("marcada"));
   assert.ok(!classOf("dialog.vi-properties.execution.non-reentrant-execution").includes("marcada"));
   // What is not done is greyed out.
-  for (const id of ["shared-clone-reentrant-execution", "inline-subvi-into-calling-vis", "priority", "preferred-execution-system", "enable-automatic-error-handling", "run-when-opened", "suspend-when-called", "clear-indicators-when-called", "auto-handle-menus-at-launch"]) {
+  for (const id of ["shared-clone-reentrant-execution", "inline-subvi-into-calling-vis", "priority", "preferred-execution-system", "run-when-opened", "suspend-when-called", "clear-indicators-when-called", "auto-handle-menus-at-launch"]) {
     assert.ok(classOf(`dialog.vi-properties.execution.${id}`).includes("hueco"), id);
     assert.ok(esHueco(INV.entrada(`dialog.vi-properties.execution.${id}`)), id);
   }
@@ -70,4 +70,14 @@ test("the dialog is drawn from the inventory with the unfinished settings greyed
   // The category list is what the capture shows, with only Execution done.
   assert.deepEqual(INV.hijos(VP.CATEGORIES_ID).map((e) => e.etiqueta), ["General", "Memory Usage", "Documentation", "Revision History", "Editor Options", "Protection", "Window Appearance", "Window Size", "Window Run-Time Position", "Execution", "Print Options"]);
   assert.deepEqual(INV.hijos(VP.CATEGORIES_ID).filter((e) => !esHueco(e)).map((e) => e.etiqueta), ["Execution"]);
+});
+
+test("Enable automatic error handling is written only when it is off", () => {
+  const id = "dialog.vi-properties.execution.enable-automatic-error-handling";
+  assert.ok(!esHueco(INV.entrada(id)));
+  const { g } = buildAdder();
+  const off = VP.apply(g, VP.toggle(VP.open(g), id));
+  assert.deepEqual(off.vi.execution, { "automatic-errors": false });
+  assert.doesNotMatch(new RegExp(`class="([^"]*)" data-id="${id.replaceAll(".", "\\.")}"`).exec(VP.view(INV, VP.open(off)))[1], /marcada/);
+  assert.equal(VP.apply(off, VP.toggle(VP.open(off), id)).vi, undefined);
 });

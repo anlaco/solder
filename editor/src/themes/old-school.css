@@ -351,6 +351,7 @@
   --error-constant-background: #fff;
   --error-constant-border: #7f7f00;
   --error-status-color: #007f00;
+  --error-status-error-color: #c8281e;
   --error-code-color: #0000ff;
   --error-source-color: #ff00ff;
   --error-cluster-background: #a9a9a9;

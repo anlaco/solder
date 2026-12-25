@@ -25,17 +25,17 @@
 |------|---------|---|
 | Language and types | 15 / 25 (60 %) | `██████░░░░` |
 | Structures | 18 / 22 (82 %) | `████████░░` |
-| Execution | 8 / 15 (53 %) | `█████░░░░░` |
+| Execution | 9 / 15 (60 %) | `██████░░░░` |
 | Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 8 / 16 (50 %) | `█████░░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 388 / 692 (56 %) | `██████░░░░` |
+| Functions palette | 391 / 692 (57 %) | `██████░░░░` |
 | Controls palette | 37 / 94 (39 %) | `████░░░░░░` |
-| Windows and dialogs | 256 / 772 (33 %) | `███░░░░░░░` |
-| Right-click menus | 924 / 3142 (29 %) | `███░░░░░░░` |
+| Windows and dialogs | 273 / 814 (34 %) | `███░░░░░░░` |
+| Right-click menus | 933 / 3158 (30 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -100,7 +100,7 @@
 - [x] Several threads: one per logical processor, with work stealing
 - [x] Abort Execution (button and Ctrl+.)
 - [x] Run mode on both windows
-- [ ] Run Continuously
+- [x] Run Continuously (DT-160, 2026-12-25)
 - [x] Non-reentrant subOVIs, with their state kept between calls
 - [x] Preallocated clone reentrant subOVIs
 - [ ] Shared clone reentrant subOVIs
@@ -287,7 +287,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ Collection | not captured yet | |
 | Programming ▸ File I/O | 19 / 135 (14 %) | `█░░░░░░░░░` |
 | Programming ▸ Timing | 14 / 15 (93 %) | `█████████░` |
-| Programming ▸ Dialog & User Interface | 5 / 23 (22 %) | `██░░░░░░░░` |
+| Programming ▸ Dialog & User Interface | 8 / 23 (35 %) | `███░░░░░░░` |
 | Programming ▸ Synchronization | 9 / 9 (100 %) | `██████████` |
 | Programming ▸ Graphics & Sound | not captured yet | |
 | Programming ▸ Application Control | 1 / 25 (4 %) | `░░░░░░░░░░` |
@@ -338,16 +338,18 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Window | Covered | |
 |--------|---------|---|
 | Project Explorer | 21 / 140 (15 %) | `██░░░░░░░░` |
-| Front Panel | 41 / 119 (34 %) | `███░░░░░░░` |
-| Block Diagram | 51 / 148 (34 %) | `███░░░░░░░` |
+| Front Panel | 43 / 133 (32 %) | `███░░░░░░░` |
+| Block Diagram | 53 / 162 (33 %) | `███░░░░░░░` |
 | Debug Window | 10 / 18 (56 %) | `██████░░░░` |
 | Error list | 7 / 8 (88 %) | `█████████░` |
 | Configure Condition | 3 / 4 (75 %) | `████████░░` |
 | Cluster Size | 1 / 2 (50 %) | `█████░░░░░` |
-| OVI Properties | 6 / 26 (23 %) | `██░░░░░░░░` |
+| OVI Properties | 7 / 26 (27 %) | `███░░░░░░░` |
 | Chart History Length | 2 / 3 (67 %) | `███████░░░` |
 | Configure Express OVI | 10 / 12 (83 %) | `████████░░` |
 | Set Time and Date | 3 / 4 (75 %) | `████████░░` |
+| Select Error | 7 / 8 (88 %) | `█████████░` |
+| Explain Error | 5 / 6 (83 %) | `████████░░` |
 | Enum Constant Properties | 10 / 15 (67 %) | `███████░░░` |
 | Edit Events | 14 / 42 (33 %) | `███░░░░░░░` |
 | Getting Started | 9 / 51 (18 %) | `██░░░░░░░░` |
@@ -364,5 +366,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 924 / 3142 (29 %) | `███░░░░░░░` |
+| Every right-click menu captured | 933 / 3158 (30 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

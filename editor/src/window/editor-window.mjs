@@ -93,6 +93,8 @@ import * as RV from "./run-values.mjs";
 import * as Scroll from "./scrolling.mjs";
 import * as Sync from "./graph-sync.mjs";
 import * as VP from "./ovi-properties.mjs";
+import * as ExplainError from "../run-error-dialog/explain-error-dialog.mjs";
+import { isErrorRing } from "../block-diagram/error-ring-node.mjs";
 import * as V from "./window-view.mjs";
 import { panelStyleFromQuery } from "../front-panel/panel-style.mjs";
 import { followPanelStyle } from "../front-panel/panel-style-live.mjs";
@@ -549,6 +551,8 @@ async function attachToRun() {
 let propiedades = null;
 /** The OVI runs, started from either window: both are in Run mode. */
 let ejecutando = false;
+/** Whether the Run in progress is of Run Continuously, and will be made again (DT-160). */
+let runsContinuously = false;
 /** The value of each control the engine already knows, so that only what changes is sent. */
 let vistos = {};
 
@@ -761,8 +765,9 @@ function setRunProps(runProps) {
 }
 
 /** A Run was asked for, from either window: both go into Run mode, and the Front Panel reserves its hierarchy (DT-102). */
-function runStarted() {
+function runStarted(continuous) {
   if (ejecutando) return;
+  runsContinuously = continuous === true;
   if (answersRun) window.solder?.runState?.(hierarchyKeys.filter((key) => key !== oviKey));
   modoRun(true);
 }
@@ -775,7 +780,11 @@ function askedByRun(data) {
 
 /** Every message of the Run, as the run service sends it to each viewer (run-viewer.mjs). */
 function alMensaje(data) {
-  if (data.runStarted) runStarted();
+  if (data.runStarted) runStarted(data.continuous);
+  if (data.continuous === false && runsContinuously && !data.runStarted) {
+    runsContinuously = false;
+    pintar();
+  }
   if (data.escritos || data.series) mostrarValores(data.escritos ?? {}, data.series);
   // What a Property Node changed, in order: the Run owns it (DT-127 §1), the window shows it.
   for (const change of data.propiedades ?? []) applyPanelChange(change, runPanelState);
@@ -816,7 +825,7 @@ function acabar(data) {
   if (data.error && answersRun) window.solder?.avisar("The OVI stopped with an error.", data.error);
 }
 
-async function ejecutarOVI({ stepFirst = false } = {}) {
+async function ejecutarOVI({ stepFirst = false, continuous = false } = {}) {
   // Run con el VI corriendo no hace nada, como en LabVIEW.
   if (ejecutando) return;
   confirmarEscritura();
@@ -832,7 +841,7 @@ async function ejecutarOVI({ stepFirst = false } = {}) {
   if (!run) return window.solder?.avisar("The OVI cannot run.", "There is no run service: Solder runs OVIs only in its own application.");
   // Both windows go into Run mode when the service says the Run started (`runStarted`), this one included; a Run
   // asked for while another is in progress is refused there.
-  run.run({ compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores, c), estadoPanel: PP.runStartState(g, pan.runProps, c.panelObjects.map(({ nodo }) => nodo)), separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id) });
+  run.run({ continuous, compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores, c), estadoPanel: PP.runStartState(g, pan.runProps, c.panelObjects.map(({ nodo }) => nodo)), separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id) });
 }
 
 // When the run process ends, its Runs end with it: this window leaves Run mode, saying so, and attaches to the new
@@ -841,6 +850,12 @@ window.solder?.io?.alTerminar(() => {
   acabar({ fin: true, error: "The process that runs OVIs ended." });
   attachToRun();
 });
+
+/** Run Continuously: runs the OVI again and again, or, pressed while it does, lets the round in progress be the last (measured, DT-160). */
+function clickRunContinuously() {
+  if (!ejecutando) return ejecutarOVI({ continuous: true });
+  if (runsContinuously) run?.stopContinuing();
+}
 
 /**
  * Abort: el OVI para en el acto, aunque esté esperando. Si en medio segundo no llega el `fin` —un cálculo que no
@@ -895,6 +910,14 @@ function pressRegionIndex(ev) {
   else pintar();
 }
 
+/** Help ▸ Explain Error...: its dialog, over the window whose menu it was. */
+function explainError() {
+  if (ejecutando) return;
+  confirmarEscritura();
+  if (conDiagrama) cambiarDiagrama({ ...dia, explainErrorDialog: ExplainError.open() });
+  else cambiarPanel({ ...pan, explainErrorDialog: ExplainError.open() });
+}
+
 /** Las órdenes hechas del menú File, por el último segmento de su id. */
 const ORDENES_MENU = {
   "context-region-index": () => (conDiagrama ? toggleRegionIndex() : undefined),
@@ -919,6 +942,8 @@ const ORDENES_MENU = {
   ...Object.fromEntries(Object.entries(PM.PROJECT_COMMANDS).map(([row, command]) => [row, () => window.solder?.projectCommand(command)])),
   "tile-left-and-right": () => (confirmarEscritura(), window.solder?.teselar()),
   "vi-properties": abrirPropiedades,
+  // Help ▸ Explain Error... (DT-159).
+  "explain-error": explainError,
   // Edit menu (the same commands as the shortcuts):
   undo: () => deshacerPaso(),
   redo: () => rehacerPaso(),
@@ -1108,6 +1133,7 @@ function debugToolbar() {
     phase: DS.phaseOf({ running: ejecutando, run: debug.run }),
     broken: !Gr.ejecutable(grafo(), cat, Gr.tipos(grafo(), cat)) || hierarchyProblems().length > 0,
     allowDebugging: allowsDebugging(grafo()),
+    continuous: ejecutando && runsContinuously,
     highlight: debug.highlight,
     retain: debug.retain,
     oviName: currentOVIName(),
@@ -1146,6 +1172,7 @@ function clickStep(mode) {
 const TOOLBAR_ACTIONS = {
   "highlight-execution": () => clickHighlight(),
   "retain-wire-values": () => clickRetain(),
+  "run-continuously": () => clickRunContinuously(),
   pause: () => clickPause(),
   "step-into": () => clickStep("into"),
   "step-over": () => clickStep("over"),
@@ -1594,7 +1621,7 @@ function cerrarPropiedades(aceptar) {
   pintar();
 }
 
-/** A click inside the dialog: its buttons, the reentrancy options that work and, on what is not done, its explanation. */
+/** A click inside the dialog: its buttons, the checkboxes and the reentrancy options that work and, on what is not done, its explanation. */
 function clicPropiedades(ev) {
   const elemento = ev.target.closest("[data-id]");
   if (!elemento) return;
@@ -1602,6 +1629,11 @@ function clicPropiedades(ev) {
   if (id === `${VP.DIALOG_ID}.ok`) return cerrarPropiedades(true);
   if (id === `${VP.DIALOG_ID}.cancel`) return cerrarPropiedades(false);
   if (id === VP.CATEGORIES_ID) return cambiar(E.abrirMenuBarra(estado, inv, id, anclaMenu(elemento)));
+  const toggled = VP.toggle(propiedades, id);
+  if (toggled) {
+    propiedades = toggled;
+    return pintar();
+  }
   const opcion = VP.REENTRANCY_OPTIONS.find((o) => o.id === id);
   if (opcion && !esHueco(inv.resolver(id))) {
     propiedades = VP.choose(propiedades, opcion.value);
@@ -2323,6 +2355,9 @@ addEventListener("mousedown", (ev) => {
   // A double click on an Express OVI opens its configuration dialog (DT-069 §3).
   const doubleClicked = ev.detail >= 2 && sobreDiagrama.tipo === "nodo" && dia.g.nodos.find((n) => n.id === sobreDiagrama.id);
   if (doubleClicked && ExpressNodes.isExpressNode(doubleClicked, cat)) return cambiarDiagrama(ED.openConfiguration(dia, ctx, doubleClicked.id));
+  // A double click on an Error Ring, or a click on its arrow, opens Select Error (DT-159).
+  const pressedRing = ev.target.closest?.(".er-arrow") ? dia.g.nodos.find((n) => n.id === sobreDiagrama.id) : doubleClicked;
+  if (isErrorRing(pressedRing || undefined) && !ejecutando) return cambiarDiagrama(ED.openErrorRing(dia, pressedRing.id));
   // A double click on a Call Library Function Node opens its configuration dialog (DT-080).
   if (doubleClicked && CallLibraryNodes.isCallLibraryNode(doubleClicked)) return cambiarDiagrama(ED.openCallLibraryConfiguration(dia, doubleClicked.id));
   // A double click on empty space starts a free label; on a free label, types into it again (DT-085).
@@ -2633,7 +2668,7 @@ addEventListener(
     const openDialog = dialogoModal();
     if (openDialog) {
       ev.preventDefault();
-      return ev.target.closest?.(".ficha-lista") ? aplicarEnDialogo(MD.wheelIntent(openDialog, ev.deltaY), openDialog) : undefined;
+      return ev.target.closest?.(".ficha-lista, .er-list, .er-list-row") ? aplicarEnDialogo(MD.wheelIntent(openDialog, ev.deltaY), openDialog) : undefined;
     }
     const list = ev.target.closest?.(".menu-contextual.desplazable");
     if (!list) {

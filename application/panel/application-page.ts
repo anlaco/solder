@@ -4,18 +4,19 @@
 
 import { hostPathRules } from "../../core/model/paths.ts";
 import { PROTOCOL_VERSION, TO_RUN, messageBytes } from "../../core/runtime/panel-link.ts";
-import { askAboutFile } from "../../core/runtime/user-questions.ts";
+import { askAboutError, askAboutFile } from "../../core/runtime/user-questions.ts";
 import { createCloseQuestion } from "../../editor/src/front-panel/close-question.mjs";
 import { createPanelLock } from "../../editor/src/front-panel/panel-lock.mjs";
 import { isOnScrollBar, panelTarget } from "../../editor/src/front-panel/panel-operation.mjs";
 import { defaultAnswer, errorDialogHtml } from "../../editor/src/run-error-dialog/error-dialog-view.ts";
+import type { ErrorQuestion } from "../../editor/src/run-error-dialog/error-dialog-view.ts";
 import { morphInnerHtml, morphOuterHtml } from "../../editor/src/window/dom-morph.mjs";
 import { createApplicationPanel } from "./application-panel.ts";
 import type { FileDialogs } from "../../core/runtime/user-questions.ts";
 import type { RunEnd, RunQuestion } from "./application-panel.ts";
 
 const AUTOMATIC_ERROR = "error-automatico";
-const SIMPLE_ERROR_HANDLER = "dialogo-error";
+const ERROR_HANDLER = "dialogo-error";
 const STOP = "parar";
 
 const canvas = document.querySelector<HTMLElement>(".lienzo")!;
@@ -132,7 +133,7 @@ const closeQuestion = createCloseQuestion({
 // ——— The Run's questions ———
 
 /** Shows an error dialog over the panel and gives the button pressed. */
-function showErrorDialog(question: { pregunta: string; code: number; status?: boolean; source?: string }): Promise<string> {
+function showErrorDialog(question: Omit<ErrorQuestion, "id">): Promise<string> {
   const asked = { id: 0, ...question };
   const cover = document.createElement("div");
   cover.className = "application-question";
@@ -149,8 +150,8 @@ function showErrorDialog(question: { pregunta: string; code: number; status?: bo
       if (button) answer(button.dataset.boton!);
     });
     cover.addEventListener("keydown", (event) => {
-      // Closing it without a button is Stop for the automatic dialog, and Continue for the handler's (DT-137 §4).
-      if (event.key === "Escape") answer(question.pregunta === AUTOMATIC_ERROR ? STOP : defaultAnswer(asked));
+      // Closing it without a button is Stop where there is one, and else Continue (DT-137 §4, DT-159).
+      if (event.key === "Escape") answer(question.pregunta === AUTOMATIC_ERROR || question.conStop ? STOP : defaultAnswer(asked));
     });
   });
 }
@@ -166,9 +167,15 @@ const hexadecimal = (bytes: Uint8Array): string => Array.from(bytes, (byte) => b
 
 async function answer(asked: RunQuestion): Promise<void> {
   if ("error" in asked) {
-    const { automatic, ...error } = asked.error;
-    const button = await showErrorDialog({ pregunta: automatic ? AUTOMATIC_ERROR : SIMPLE_ERROR_HANDLER, ...error });
-    return say([messageBytes(TO_RUN.ANSWER, { question: asked.question, stop: automatic && button === STOP })]);
+    let isStopped = false;
+    // The words and the buttons are those the editor's dialogs have, which the same function decides.
+    const asking = (pregunta: string) => async (error: object) => {
+      const button = await showErrorDialog({ pregunta, ...error } as Omit<ErrorQuestion, "id">);
+      isStopped = button === STOP;
+      return button;
+    };
+    await askAboutError({ ...asked.error, nodo: undefined }, { alErrorAutomatico: asking(AUTOMATIC_ERROR), alDialogoError: asking(ERROR_HANDLER) });
+    return say([messageBytes(TO_RUN.ANSWER, { question: asked.question, stop: isStopped })]);
   }
   const { error, yes, text } = await askAboutFile(asked.file, FILE_DIALOGS);
   say([messageBytes(TO_RUN.ANSWER, { question: asked.question, file: { error, yes, text: text && hexadecimal(text) } })]);

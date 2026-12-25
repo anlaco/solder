@@ -4784,10 +4784,122 @@
     {
       "id": "window.front-panel.menu.help",
       "etiqueta": "Help",
-      "estado": "todo",
-      "labview": "LabVIEW help. Contents not captured.",
-      "necesita": "editor-escritorio",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
       "captura": "front-panel/vi-nuevo.png"
+    },
+    {
+      "id": "window.front-panel.menu.help.show-context-help",
+      "etiqueta": "Show Context Help",
+      "estado": "todo",
+      "labview": "Shows the window that describes what is under the mouse.",
+      "necesita": "ayuda-contextual",
+      "atajo": "Ctrl+H"
+    },
+    {
+      "id": "window.front-panel.menu.help.lock-context-help",
+      "etiqueta": "Lock Context Help",
+      "estado": "todo",
+      "labview": "Keeps the Context Help on what it shows.",
+      "necesita": "ayuda-contextual",
+      "atajo": "Ctrl+Shift+L"
+    },
+    {
+      "id": "window.front-panel.menu.help.solder-help",
+      "etiqueta": "Solder Help...",
+      "estado": "todo",
+      "labview": "Opens the help.",
+      "necesita": "paginas-web",
+      "atajo": "Ctrl+?",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.help.explain-error",
+      "etiqueta": "Explain Error...",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "captura": "errors-and-run/explain-error-help-menu.png"
+    },
+    {
+      "id": "window.front-panel.menu.help.help-for-this-vi",
+      "etiqueta": "Help for This OVI",
+      "estado": "todo",
+      "labview": "Opens the help of the selected VI.",
+      "necesita": "ayuda-contextual"
+    },
+    {
+      "id": "window.front-panel.menu.help.find-examples",
+      "etiqueta": "Find Examples...",
+      "estado": "todo",
+      "labview": "Opens the example finder.",
+      "necesita": "ejemplos",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.help.find-instrument-drivers",
+      "etiqueta": "Find Instrument Drivers...",
+      "estado": "todo",
+      "labview": "Looks for instrument drivers.",
+      "necesita": "drivers-de-adquisicion"
+    },
+    {
+      "id": "window.front-panel.menu.help.web-resources",
+      "etiqueta": "Web Resources...",
+      "estado": "todo",
+      "labview": "Opens the pages of help on the web.",
+      "necesita": "paginas-web"
+    },
+    {
+      "id": "window.front-panel.menu.help.hobbyist",
+      "etiqueta": "Hobbyist",
+      "estado": "todo",
+      "labview": "Opens the entries for hobbyists.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.help.activate-solder-components",
+      "etiqueta": "Activate Solder Components...",
+      "estado": "todo",
+      "labview": "Activates the licensed components.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.help.activate-add-ons",
+      "etiqueta": "Activate Add-ons...",
+      "estado": "todo",
+      "labview": "Activates the add-ons installed.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.help.check-for-updates",
+      "etiqueta": "Check for Updates",
+      "estado": "todo",
+      "labview": "Checks whether there is a newer version.",
+      "necesita": "paginas-web"
+    },
+    {
+      "id": "window.front-panel.menu.help.customer-experience-improvement-program",
+      "etiqueta": "Customer Experience Improvement Program...",
+      "estado": "todo",
+      "labview": "Opens the settings of the usage program.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.front-panel.menu.help.patents",
+      "etiqueta": "Patents...",
+      "estado": "todo",
+      "labview": "Shows the patents notice.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.front-panel.menu.help.about-solder",
+      "etiqueta": "About Solder...",
+      "estado": "todo",
+      "labview": "Shows the version and the credits.",
+      "necesita": "editor-escritorio"
     },
     {
       "id": "window.front-panel.toolbar.enter-text",
@@ -4813,10 +4925,9 @@
     {
       "id": "window.front-panel.toolbar.run-continuously",
       "etiqueta": "Run Continuously",
-      "estado": "todo",
-      "labview": "Runs the VI over and over until it is stopped or paused.",
-      "necesita": "ejecutar-vi",
-      "captura": "front-panel/vi-nuevo.png"
+      "estado": "built",
+      "captura": "errors-and-run/run-continuous-on-3x.png",
+      "prueba": "test/core/continuous-run.test.mjs::each round is a Run that starts from what the one before left, and the viewers see one Run"
     },
     {
       "id": "window.front-panel.toolbar.abort-execution",
@@ -5946,10 +6057,122 @@
     {
       "id": "window.block-diagram.menu.help",
       "etiqueta": "Help",
-      "estado": "todo",
-      "labview": "LabVIEW help. Contents not captured.",
-      "necesita": "editor-escritorio",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
       "captura": "block-diagram/vi-nuevo.png"
+    },
+    {
+      "id": "window.block-diagram.menu.help.show-context-help",
+      "etiqueta": "Show Context Help",
+      "estado": "todo",
+      "labview": "Shows the window that describes what is under the mouse.",
+      "necesita": "ayuda-contextual",
+      "atajo": "Ctrl+H"
+    },
+    {
+      "id": "window.block-diagram.menu.help.lock-context-help",
+      "etiqueta": "Lock Context Help",
+      "estado": "todo",
+      "labview": "Keeps the Context Help on what it shows.",
+      "necesita": "ayuda-contextual",
+      "atajo": "Ctrl+Shift+L"
+    },
+    {
+      "id": "window.block-diagram.menu.help.solder-help",
+      "etiqueta": "Solder Help...",
+      "estado": "todo",
+      "labview": "Opens the help.",
+      "necesita": "paginas-web",
+      "atajo": "Ctrl+?",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.help.explain-error",
+      "etiqueta": "Explain Error...",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "captura": "errors-and-run/explain-error-help-menu.png"
+    },
+    {
+      "id": "window.block-diagram.menu.help.help-for-this-vi",
+      "etiqueta": "Help for This OVI",
+      "estado": "todo",
+      "labview": "Opens the help of the selected VI.",
+      "necesita": "ayuda-contextual"
+    },
+    {
+      "id": "window.block-diagram.menu.help.find-examples",
+      "etiqueta": "Find Examples...",
+      "estado": "todo",
+      "labview": "Opens the example finder.",
+      "necesita": "ejemplos",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.help.find-instrument-drivers",
+      "etiqueta": "Find Instrument Drivers...",
+      "estado": "todo",
+      "labview": "Looks for instrument drivers.",
+      "necesita": "drivers-de-adquisicion"
+    },
+    {
+      "id": "window.block-diagram.menu.help.web-resources",
+      "etiqueta": "Web Resources...",
+      "estado": "todo",
+      "labview": "Opens the pages of help on the web.",
+      "necesita": "paginas-web"
+    },
+    {
+      "id": "window.block-diagram.menu.help.hobbyist",
+      "etiqueta": "Hobbyist",
+      "estado": "todo",
+      "labview": "Opens the entries for hobbyists.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.help.activate-solder-components",
+      "etiqueta": "Activate Solder Components...",
+      "estado": "todo",
+      "labview": "Activates the licensed components.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.help.activate-add-ons",
+      "etiqueta": "Activate Add-ons...",
+      "estado": "todo",
+      "labview": "Activates the add-ons installed.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.help.check-for-updates",
+      "etiqueta": "Check for Updates",
+      "estado": "todo",
+      "labview": "Checks whether there is a newer version.",
+      "necesita": "paginas-web"
+    },
+    {
+      "id": "window.block-diagram.menu.help.customer-experience-improvement-program",
+      "etiqueta": "Customer Experience Improvement Program...",
+      "estado": "todo",
+      "labview": "Opens the settings of the usage program.",
+      "necesita": "editor-escritorio"
+    },
+    {
+      "id": "window.block-diagram.menu.help.patents",
+      "etiqueta": "Patents...",
+      "estado": "todo",
+      "labview": "Shows the patents notice.",
+      "necesita": "editor-escritorio",
+      "separado": true
+    },
+    {
+      "id": "window.block-diagram.menu.help.about-solder",
+      "etiqueta": "About Solder...",
+      "estado": "todo",
+      "labview": "Shows the version and the credits.",
+      "necesita": "editor-escritorio"
     },
     {
       "id": "window.block-diagram.toolbar.enter-text",
@@ -5975,10 +6198,9 @@
     {
       "id": "window.block-diagram.toolbar.run-continuously",
       "etiqueta": "Run Continuously",
-      "estado": "todo",
-      "labview": "Runs the VI over and over until it is stopped or paused.",
-      "necesita": "ejecutar-vi",
-      "captura": "block-diagram/vi-nuevo.png"
+      "estado": "built",
+      "captura": "errors-and-run/run-continuous-on-3x.png",
+      "prueba": "test/core/continuous-run.test.mjs::each round is a Run that starts from what the one before left, and the viewers see one Run"
     },
     {
       "id": "window.block-diagram.toolbar.abort-execution",
@@ -10484,10 +10706,10 @@
     {
       "id": "palette.functions.programming.dialog-and-user-interface.general-error-handler",
       "etiqueta": "General Error Handler.vi",
-      "estado": "todo",
-      "labview": "Like Simple Error Handler, with custom descriptions and codes, the link to ni.com and exceptions. Only its terminals were checked.",
-      "necesita": "bloques",
-      "captura": "errores/59-paleta-dialog-ui.png"
+      "estado": "built",
+      "captura": "errores/59-paleta-dialog-ui.png",
+      "prueba": "test/editor/error-nodes.test.mjs::the error functions go on the diagram with the size and the terminals LabVIEW gives them",
+      "bloque": "general-error-handler"
     },
     {
       "id": "palette.functions.programming.dialog-and-user-interface.clear-errors",
@@ -10500,10 +10722,10 @@
     {
       "id": "palette.functions.programming.dialog-and-user-interface.error-ring",
       "etiqueta": "Error Ring",
-      "estado": "todo",
-      "labview": "A ring with the custom and NI error codes, to pick one.",
-      "necesita": "bloques",
-      "captura": "errores/59-paleta-dialog-ui.png"
+      "estado": "built",
+      "captura": "errores/59-paleta-dialog-ui.png",
+      "prueba": "test/editor/error-nodes.test.mjs::an Error Ring says its code on the diagram, with an input for each specifier",
+      "bloque": "error-ring"
     },
     {
       "id": "palette.functions.programming.dialog-and-user-interface.merge-errors",
@@ -10524,10 +10746,10 @@
     {
       "id": "palette.functions.programming.dialog-and-user-interface.find-first-error",
       "etiqueta": "Find First Error.vi",
-      "estado": "todo",
-      "labview": "Finds the first error in an array of codes and returns its cluster. Only its terminals were checked.",
-      "necesita": "bloques",
-      "captura": "errores/59-paleta-dialog-ui.png"
+      "estado": "built",
+      "captura": "errores/59-paleta-dialog-ui.png",
+      "prueba": "test/editor/error-nodes.test.mjs::the error functions go on the diagram with the size and the terminals LabVIEW gives them",
+      "bloque": "find-first-error"
     },
     {
       "id": "palette.functions.programming.dialog-and-user-interface.error-cluster-constant",
@@ -14332,6 +14554,138 @@
       "labview": "Opens the node's properties dialog.",
       "necesita": "propiedades",
       "captura": "block-diagram/numeric-menu-funcion.png",
+      "separado": true
+    },
+    {
+      "id": "context.error-ring",
+      "etiqueta": "Error Ring",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::the menu of an Error Ring sets its call chain and its kind",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts of the ring are shown.",
+      "necesita": "etiquetas",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the function's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Looks for examples that use the function.",
+      "necesita": "ejemplos",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "errors-and-run/error-ring-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.error-ring.disable-breakpoint",
+      "etiqueta": "Disable Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.palette",
+      "etiqueta": "Dialog & User Interface Palette",
+      "estado": "todo",
+      "labview": "The palette the ring comes from.",
+      "necesita": "menus-contextuales",
+      "separado": true,
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the function with another, keeping the wires that fit.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.explain-error",
+      "etiqueta": "Explain Error",
+      "estado": "built",
+      "captura": "errors-and-run/error-ring-menu.png",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal"
+    },
+    {
+      "id": "context.error-ring.include-call-chain",
+      "etiqueta": "Include Call Chain",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::the menu of an Error Ring sets its call chain and its kind",
+      "captura": "errors-and-run/error-ring-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.error-ring.exclude-call-chain",
+      "etiqueta": "Exclude Call Chain",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::the menu of an Error Ring sets its call chain and its kind",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.generate-error",
+      "etiqueta": "Generate Error",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::the menu of an Error Ring sets its call chain and its kind",
+      "captura": "errors-and-run/error-ring-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.error-ring.generate-warning",
+      "etiqueta": "Generate Warning",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::the menu of an Error Ring sets its call chain and its kind",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wire that went in to the one that came out.",
+      "necesita": "menus-contextuales",
+      "captura": "errors-and-run/error-ring-menu.png",
+      "separado": true
+    },
+    {
+      "id": "context.error-ring.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::the_Create_submenu_of_the_nodes_has_LabVIEW's_rows_in_its_order",
+      "captura": "errors-and-run/error-ring-menu.png"
+    },
+    {
+      "id": "context.error-ring.properties",
+      "etiqueta": "Properties",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::the menu of an Error Ring sets its call chain and its kind",
+      "captura": "errors-and-run/error-ring-menu.png",
       "separado": true
     },
     {
@@ -31463,10 +31817,9 @@
     {
       "id": "dialog.vi-properties.execution.enable-automatic-error-handling",
       "etiqueta": "Enable automatic error handling",
-      "estado": "todo",
-      "labview": "Whether an error that nobody handles opens a dialog. Solder always has it on.",
-      "necesita": "propiedades-del-vi",
-      "captura": "subvi/vi-properties-execution-default.png"
+      "estado": "built",
+      "captura": "subvi/vi-properties-execution-default.png",
+      "prueba": "test/editor/ovi-properties.test.mjs::Enable automatic error handling is written only when it is off"
     },
     {
       "id": "dialog.vi-properties.execution.run-when-opened",
@@ -31687,6 +32040,120 @@
       "labview": "Opens the help of the Configure Condition dialog.",
       "necesita": "ayuda-contextual",
       "captura": "time-and-compare/time-stamp-calendar-dialog.png"
+    },
+    {
+      "id": "dialog.select-error",
+      "etiqueta": "Select Error",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::Select Error picks a code by its description, or takes one of the user's with its text",
+      "captura": "errors-and-run/select-error.png"
+    },
+    {
+      "id": "dialog.select-error.range",
+      "etiqueta": "Error Code Range",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::Select Error picks a code by its description, or takes one of the user's with its text",
+      "captura": "errors-and-run/select-error.png"
+    },
+    {
+      "id": "dialog.select-error.filter",
+      "etiqueta": "Filter:",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::Select Error picks a code by its description, or takes one of the user's with its text",
+      "captura": "errors-and-run/select-error.png"
+    },
+    {
+      "id": "dialog.select-error.error",
+      "etiqueta": "Error",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::Select Error picks a code by its description, or takes one of the user's with its text",
+      "captura": "errors-and-run/select-error.png"
+    },
+    {
+      "id": "dialog.select-error.warning",
+      "etiqueta": "Warning",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::Select Error picks a code by its description, or takes one of the user's with its text",
+      "captura": "errors-and-run/select-error.png"
+    },
+    {
+      "id": "dialog.select-error.include-call-chain",
+      "etiqueta": "Include Call Chain",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::Select Error picks a code by its description, or takes one of the user's with its text",
+      "captura": "errors-and-run/select-error.png"
+    },
+    {
+      "id": "dialog.select-error.ok",
+      "etiqueta": "OK",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::Select Error picks a code by its description, or takes one of the user's with its text",
+      "captura": "errors-and-run/select-error.png"
+    },
+    {
+      "id": "dialog.select-error.cancel",
+      "etiqueta": "Cancel",
+      "estado": "built",
+      "prueba": "test/editor/error-nodes.test.mjs::Select Error picks a code by its description, or takes one of the user's with its text",
+      "captura": "errors-and-run/select-error.png"
+    },
+    {
+      "id": "dialog.select-error.help",
+      "etiqueta": "Help",
+      "estado": "todo",
+      "labview": "Opens the help of the Configure Condition dialog.",
+      "necesita": "ayuda-contextual",
+      "captura": "errors-and-run/select-error.png"
+    },
+    {
+      "id": "dialog.explain-error",
+      "etiqueta": "Explain Error",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "captura": "errors-and-run/explain-error-help-menu.png"
+    },
+    {
+      "id": "dialog.explain-error.status",
+      "etiqueta": "Status",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "captura": "errors-and-run/explain-error-help-menu.png"
+    },
+    {
+      "id": "dialog.explain-error.code",
+      "etiqueta": "Code",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "captura": "errors-and-run/explain-error-help-menu.png"
+    },
+    {
+      "id": "dialog.explain-error.hex-code",
+      "etiqueta": "Hex Code",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "captura": "errors-and-run/explain-error-help-menu.png"
+    },
+    {
+      "id": "dialog.explain-error.source",
+      "etiqueta": "Source",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "captura": "errors-and-run/explain-error-help-menu.png"
+    },
+    {
+      "id": "dialog.explain-error.cancel",
+      "etiqueta": "Close",
+      "estado": "built",
+      "prueba": "test/editor/explain-error.test.mjs::Explain Error says what a code means as it is typed, in decimal or in hexadecimal",
+      "captura": "errors-and-run/explain-error-help-menu.png"
+    },
+    {
+      "id": "dialog.explain-error.search",
+      "etiqueta": "Search ni.com for additional information about this error",
+      "estado": "todo",
+      "labview": "Looks for the code on the maker's web page.",
+      "necesita": "paginas-web",
+      "captura": "errors-and-run/explain-error-help-menu.png"
     },
     {
       "id": "dialog.enum-edit-items",

@@ -8,9 +8,11 @@ import { textToBytes } from "../model/string-bytes.ts";
 import { CANCELLING_DIALOGS, deleteConfirmation, fileDialogOf, fileDialogRequest, replaceConfirmation } from "./file-dialogs.mjs";
 import type { NodeId } from "../model/graph-shapes.ts";
 
-/** An error dialog the module asks for: automatic error handling's, about one node, or the Simple Error Handler's. */
+/** An error dialog the module asks for: automatic error handling's, about one node, or an error handler's. */
 export interface ErrorQuestion {
   automatic: boolean;
+  /** The `type of dialog` of a handler, with WITHOUT_SEARCH_LINK added when the dialog has no link (error_dialogs.rs). */
+  dialogType: number;
   status: boolean;
   code: number;
   source: string;
@@ -20,9 +22,13 @@ export interface ErrorQuestion {
 
 /** What the Run's caller offers to show them; without it, an automatic error ends the Run and the handler does not wait. */
 export interface ErrorDialogs {
-  alErrorAutomatico?: (error: { status: boolean; code: number; source: string; nodo: NodeId | undefined }) => unknown;
-  alDialogoError?: (error: { status: boolean; code: number; source: string; mensaje: string }) => unknown;
+  alErrorAutomatico?: (error: { status: boolean; code: number; source: string; mensaje: string; nodo: NodeId | undefined }) => unknown;
+  alDialogoError?: (error: { status: boolean; code: number; source: string; mensaje: string; conStop: boolean; conEnlace: boolean }) => unknown;
 }
+
+/** The types of dialog with a Stop button: continue or stop, and the same with warnings. */
+const DIALOG_TYPES_WITH_STOP = [2, 4];
+const WITHOUT_SEARCH_LINK = 16;
 
 const isPromise = (value: unknown): value is Promise<unknown> => typeof (value as { then?: unknown } | null)?.then === "function";
 
@@ -30,11 +36,12 @@ const isPromise = (value: unknown): value is Promise<unknown> => typeof (value a
  * Asks `dialogs` the error question; `true` when the Run goes on and `false` for Stop, at once or as a promise. Throws
  * the error that ends the Run when nobody can be asked about an automatic one (the command line).
  */
-export function askAboutError({ automatic, status, code, source, message, nodo }: ErrorQuestion, dialogs: ErrorDialogs): boolean | Promise<boolean> {
+export function askAboutError({ automatic, dialogType, status, code, source, message, nodo }: ErrorQuestion, dialogs: ErrorDialogs): boolean | Promise<boolean> {
   const error = { status, code, source };
+  const conStop = DIALOG_TYPES_WITH_STOP.includes(dialogType & ~WITHOUT_SEARCH_LINK);
   if (automatic && !dialogs.alErrorAutomatico) throw Object.assign(new Error(`Error ${code} occurred at ${source}`), { error, nodo });
-  const answer = automatic ? dialogs.alErrorAutomatico?.({ ...error, nodo }) : dialogs.alDialogoError?.({ ...error, mensaje: message });
-  const goesOn = (button: unknown) => !automatic || button !== "parar";
+  const answer = automatic ? dialogs.alErrorAutomatico?.({ ...error, mensaje: message, nodo }) : dialogs.alDialogoError?.({ ...error, mensaje: message, conStop, conEnlace: !(dialogType & WITHOUT_SEARCH_LINK) });
+  const goesOn = (button: unknown) => !(automatic || conStop) || button !== "parar";
   return isPromise(answer) ? answer.then(goesOn) : goesOn(answer);
 }
 

@@ -257,7 +257,7 @@ test("a viewer that attaches mid-Run gets the Run as it stands, the question tha
         series: { chart: [1, 2, 3] },
         pending: [{ archivo: { id: 3, kind: "confirm", request: "Overwrite?" } }],
         paused: { node: "add", kind: "at" },
-        locked: false,
+        locked: false, continuous: false,
       },
     },
   ]);

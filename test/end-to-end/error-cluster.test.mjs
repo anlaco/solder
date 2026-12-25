@@ -75,8 +75,8 @@ test("una funcion con error a la entrada no trabaja y pasa el mismo error", asyn
     );
   assert.deepEqual((await correr(hacer(err(true, 5000, "prueba"), 7))).r, err(true, 5000, "prueba"), "con un error a la entrada, pasa ese");
   assert.deepEqual((await correr(hacer(err(false, 0, ""), 0))).r, err(false, 0, ""), "con código 0, no toca el error");
-  assert.deepEqual((await correr(hacer(err(false, 0, ""), 7))).r, err(true, 7, "algo falló"), "un código: un error");
-  assert.deepEqual((await correr(hacer(err(false, 0, ""), 7, true))).r, err(false, 7, "algo falló"), "con is warning?, un aviso");
+  assert.deepEqual((await correr(hacer(err(false, 0, ""), 7))).r, err(true, 7, "<ERR>\nalgo falló"), "un código: un error");
+  assert.deepEqual((await correr(hacer(err(false, 0, ""), 7, true))).r, err(false, 7, "<ERR>\nalgo falló"), "con is warning?, un aviso");
 });
 
 // labview-errors.md §4: con «error out» sin cablear sale el diálogo y el OVI espera.
@@ -98,7 +98,7 @@ test("manejo automatico de errores: el error out sin cablear para el vi y pregun
   await correr(hacer(true), { alErrorAutomatico: continuar });
   assert.equal(vistos.length, 0, "con error out cableado no hay diálogo");
   const sinAuto = hacer(false);
-  sinAuto.g = { ...sinAuto.g, vi: { "automatic-error-handling": false } };
+  sinAuto.g = { ...sinAuto.g, vi: { execution: { "automatic-errors": false } } };
   await correr(sinAuto, { alErrorAutomatico: continuar });
   assert.equal(vistos.length, 0, "desactivado en OVI Properties, tampoco");
 });
@@ -150,16 +150,15 @@ test("los textos de los errores son nuestros y tienen la estructura de LabVIEW",
   assert.equal(E.hex(5000), "0x1388");
   assert.equal(E.cabecera(err(true, 7, "A in B")), "Error 7 occurred at A in B");
   assert.equal(E.cabecera(err(false, 7, "")), "Warning 7 occurred at an unidentified location");
-  assert.deepEqual(E.partirSource("F in V<APPEND>\nC:\\x.txt"), { origen: "F in V", detalle: "C:\\x.txt" });
-  const siete = E.explicar(err(true, 7, "Read in V<APPEND>\nC:\\x.txt"));
-  assert.deepEqual([siete.titulo, siete.detalle], ["Possible reason(s):", "C:\\x.txt"]);
-  assert.match(siete.razones[0], /^LabVIEW: \(Hex 0x7\) /);
-  assert.equal(E.explicar(err(true, 2, "")).razones.length, 2, "el 2 tiene dos razones");
-  assert.match(E.explicar(err(true, 2, "")).texto, /\n={26}\n/, "separadas por una línea de signos =");
-  const indefinido = E.explicar(err(true, 5000, "prueba"));
+  assert.deepEqual(E.partirSource("F in V<APPEND>\nC:\\x.txt"), { origen: "F in V", razon: null, detalle: "\nC:\\x.txt" });
+  const siete = E.partesDeMensaje(E.explicar(err(true, 7, "Read in V<APPEND>\nC:\\x.txt")));
+  assert.equal(siete.titulo, "Possible reason(s):");
+  assert.match(siete.cuerpo, /^LabVIEW: \(Hex 0x7\) .*\n\nC:\\x\.txt$/s);
+  assert.match(E.explicar(err(true, 2, "")), /\n={26}\n/, "two reasons, parted by a line of =");
+  assert.equal(E.explicar(err(true, 5000, "A<ERR>\nmine")), "Error 5000 occurred at A\n\nPossible reason(s):\n\nmine");
+  const indefinido = E.partesDeMensaje(E.explicar(err(true, 5000, "prueba<APPEND>\nlost")));
   assert.equal(indefinido.titulo, null);
-  assert.match(indefinido.razones[0], /\(5000\)/);
-  assert.match(indefinido.razones[0], /0x00001388/, "en el código sin definir, el hexadecimal lleva 8 dígitos");
+  assert.match(indefinido.cuerpo, /\(5000\).*0x00001388\) may help\.$/s, "eight digits, and with no detail (measured)");
   assert.equal(E.mensaje(err(false, 0, "")), "No Error");
   // Nada de los textos de NI: ninguna razón repite su redacción.
   for (const code of Object.keys(E.CODIGOS)) for (const t of E.CODIGOS[code]) assert.doesNotMatch(t, /File not found\. The file might be/);
