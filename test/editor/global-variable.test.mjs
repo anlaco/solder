@@ -202,7 +202,7 @@ test("a Global Variable dropped with a global the hierarchy has not read asks fo
 test("every Run gets its port to the I/O process, which holds the globals' store (tried in the editor: it stopped with no store)", async () => {
   // Every Run executes in an engine session of the run process (DT-134 stage c), which gives each its I/O port.
   const session = (await import("node:fs")).readFileSync(new URL("../../editor/electron/engine-session.mjs", import.meta.url), "utf8");
-  assert.match(session, /orden === "run"\) globalThis\.onmessage\(\{ data: \{ \.\.\.data, poolPorts: pool\.connect\(\), ioPort: ioPortForRun\(\) \} \}\)/);
+  assert.match(session, /orden === "run"\) globalThis\.onmessage\(\{ data: \{ \.\.\.data, ioPort: ioPortForRun\(\) \} \}\)/);
 });
 
 test("a node linked to an untitled global made for it has only the unwired row, naming its Global N (stage 2 Q1a; tried in the editor)", () => {

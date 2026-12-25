@@ -59,6 +59,9 @@ function spans(side, height) {
   });
 }
 
+/** How much of the node's width the terminals of a side take, as in every other node (diagram-view.mjs `terminalZoneWidth`): what is left in the middle is what is grabbed to move it. */
+const PRESSED_WIDTH = 0.36;
+
 /** The terminals as the editor wants them (see `terminales` in diagram-view.mjs). */
 export function arrayNodeTerminals(node, box, cat) {
   const columns = isGrowing(node) ? GROWING[node.tipo].columns(rowCount(cat, node)) : FIXED[node.tipo];
@@ -70,7 +73,9 @@ export function arrayNodeTerminals(node, box, cat) {
       const port = ports[dir][index];
       const zone = { x: dir === "in" ? box.x : edge - width, y: box.y + top, ancho: width, alto: height };
       const middle = zone.y + height / 2;
-      return { puerto: port.name, etiqueta: port.label, dir, x: edge, y: middle, zona: zone, zonas: [zone], centro: { x: zone.x + width / 2, y: middle } };
+      const reach = Math.min(width, box.ancho * PRESSED_WIDTH);
+      const pressed = { ...zone, x: dir === "in" ? box.x : edge - reach, ancho: reach };
+      return { puerto: port.name, etiqueta: port.label, dir, x: edge, y: middle, zona: pressed, zonas: [pressed], centro: { x: zone.x + width / 2, y: middle } };
     });
   });
 }

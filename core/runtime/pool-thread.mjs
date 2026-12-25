@@ -8,7 +8,7 @@
 
 import { GLOBAL_FUNCTION_NAMES } from "./global-store.mjs";
 import { NO_DEBUG_VALUE, createHostFunctions, debugValueReader, millisecondTimerOf, sharedClock } from "./runtime.mjs";
-import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.ts";
+import { SHARED_MEMORY_IMPORT } from "../compiler/memory-map.ts";
 import { engineNamed } from "./engines.mjs";
 import { answerContract } from "./host-contract.mjs";
 import { VISA_FUNCTION_NAMES } from "./instrument-io.mjs";
@@ -23,17 +23,22 @@ const BLOCKING = 1;
  * `{ start: { engine, forThreads, thread, compilado, pathRules } }` (`forThreads`: what the
  * engine hands a thread to instantiate the module over the Run's memory, engines.mjs), and answers
  * `{ externalWait: { name, clump, args } }` for each external wait of a clump on this thread, then
- * `{ status }` when the Run is over for this thread, or `{ error }` if a clump failed here.
+ * `{ status }` when the Run is over for this thread, or `{ error }` if a clump failed here. `onDone` is called after each Run.
  */
-export function servePoolThread(onPort) {
+export function servePoolThread(onPort, onDone = () => {}) {
   onPort((port) => {
+    let isStarted = false;
     port.onmessage = async ({ data }) => {
       if (!data.start) return;
+      isStarted = true;
       port.onmessage = null;
       const engine = await engineNamed(data.start.engine);
       port.postMessage(runThread(engine, data.start, port));
       port.close();
+      onDone();
     };
+    // A Run that turned out not to need the thread, one on the Rust host, closes its port without a word.
+    port.addEventListener("close", () => isStarted || onDone());
   });
 }
 

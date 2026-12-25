@@ -2,7 +2,7 @@
 // from two cells of the scheduler's header which clock is the host's. V8 keeps its JavaScript clocks and ignores them.
 
 import { HEADER } from "../compiler/scheduler-layout.ts";
-import { SCHEDULER } from "../compiler/linear-memory.ts";
+import { SCHEDULER } from "../compiler/memory-map.ts";
 
 /** What the real clock is measured from: the epoch on a pool (`sharedClock`), the page's origin on one thread (`performance.now()`). */
 const POOL_ORIGIN = 0;

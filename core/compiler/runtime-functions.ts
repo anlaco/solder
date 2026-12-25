@@ -12,11 +12,6 @@ import { ins } from "./instructions.ts";
 import type { Instruction } from "./wasm-encoder.ts";
 import { RUNTIME_LIBRARY } from "./library/runtime-library.ts";
 
-// The memory of a Run, created by the host and shared by its threads (DT-063 §1). A shared memory
-// must declare a maximum; this is wasm32's whole address space, the limit an OVI already had, and it
-// costs only address space until the OVI grows into it.
-export const SHARED_MEMORY_IMPORT = { modulo: "env", nombre: "memory" };
-export const MAXIMUM_PAGES = 65536;
 export const PAGE_BYTES = 65536;
 export const pagesFor = (bytes: number): number => Math.max(1, Math.ceil(bytes / PAGE_BYTES));
 

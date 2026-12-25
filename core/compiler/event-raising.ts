@@ -9,7 +9,7 @@ import { ins } from "./instructions.ts";
 import { copyValueTo, isByReference } from "./memory-ops.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
 import { callMemory, callRuntimeLibrary, callScheduler } from "./runtime-functions.ts";
-import { SCHEDULER } from "./linear-memory.ts";
+import { SCHEDULER } from "./memory-map.ts";
 import { HEADER } from "./scheduler-layout.ts";
 import { valueTypeOf } from "./wasm-types.ts";
 import type { NodeId } from "../model/graph-shapes.ts";

@@ -4,7 +4,7 @@
 import { Worker } from "node:worker_threads";
 
 import { MEMORY_FUNCTION_NAMES, funcionesMemoria } from "../../core/compiler/linear-memory.ts";
-import { MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "../../core/compiler/runtime-functions.ts";
+import { MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "../../core/compiler/memory-map.ts";
 import { codificar } from "../../core/compiler/wasm-encoder.ts";
 
 const THREAD_TABLE_GLOBAL = 0;

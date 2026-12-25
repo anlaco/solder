@@ -8,7 +8,7 @@ import { Worker } from "node:worker_threads";
 
 import * as Gr from "../../core/model/graph.ts";
 import { compilar } from "../../core/compiler/compiler.ts";
-import { MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "../../core/compiler/runtime-functions.ts";
+import { MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "../../core/compiler/memory-map.ts";
 import { wasmTypeOf } from "../../core/compiler/wasm-types.ts";
 import { MEMORY_FUNCTION_NAMES, funcionesMemoria } from "../../core/compiler/linear-memory.ts";
 import { codificar } from "../../core/compiler/wasm-encoder.ts";

@@ -3,7 +3,7 @@
 // its reads and writes (native/solder-engine/src/native_imports.rs) and through here only to find its items' slots.
 // Nothing here keeps a value: the bytes are the module's flat values (core/compiler/flat-values.ts), moved as they are.
 
-import { GLOBAL_ABSENT } from "../compiler/global-variables.ts";
+import { GLOBAL_ABSENT } from "../compiler/memory-map.ts";
 /** Solder's I/O loader, outside core/: named by a URL, so that the core's type check does not follow it into Node's code. */
 const SOLDER_IO_LOADER = new URL("../../native/solder-io-node/solder-io.mjs", import.meta.url).href;
 

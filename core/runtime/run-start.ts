@@ -3,8 +3,8 @@
 // (runtime.mjs) and the Rust one (native/solder-engine/src/run_host) start every Run from it; an application carries it
 // in its folder.
 
-import { startingIndicators } from "../compiler/panel-inbox.ts";
-import { SCHEDULER } from "../compiler/linear-memory.ts";
+import { startingIndicators } from "../compiler/panel-memory.ts";
+import { SCHEDULER } from "../compiler/memory-map.ts";
 import { HEADER } from "../compiler/scheduler-layout.ts";
 import { PANEL_RECORD } from "../compiler/panel-memory.ts";
 import { valuesBlock } from "./panel-inbox-writer.mjs";

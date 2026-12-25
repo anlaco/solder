@@ -1,6 +1,6 @@
 // An engine connection of DT-126 §8 over a session thread (DT-114 §8): a worker thread of this process running
 // engine-session.mjs, which runs the editor's own run worker (run-worker.mjs) on the engine it is given, "v8" or
-// "wasmtime", with its own pool and Solder's I/O. The run process (DT-134's amendment of 2026-12-18) reaches both
+// "wasmtime", with Solder's I/O; this process lends it the threads of each Run. The run process (DT-134's amendment of 2026-12-18) reaches both
 // engines this way; it was written twice before, in io-process.mjs and in the engine interface's contract test.
 //
 // The connection's kill is the engine's hard stop: on wasmtime every Run of the session's group traps (DT-114 §5)
@@ -8,6 +8,7 @@
 
 import { Worker } from "node:worker_threads";
 
+import { createThreadLender, threadsFor } from "../../core/runtime/thread-lender.mjs";
 import { loadEngineAddon } from "../../native/solder-io-node/solder-io.mjs";
 
 const SESSION_SCRIPT = new URL("./engine-session.mjs", import.meta.url);
@@ -18,12 +19,17 @@ const liveThreads = new Set();
 /** How many session threads of this process are still alive. */
 export const liveSessionThreads = () => liveThreads.size;
 
-/**
- * A connection to a new session thread on `engine`, named `session` (the group its memories join, DT-114 §5).
- * `environment`, when given, is the thread's environment instead of this process's.
- */
-export function createSessionThreadConnection({ engine, session, environment }) {
-  const worker = new Worker(SESSION_SCRIPT, { workerData: { session, engine }, ...(environment ? { env: environment } : {}) });
+/** The threads of every Run of this process. */
+const lender = createThreadLender();
+
+/** How many of them are alive, and how many wait for a Run. */
+export const runThreads = () => lender.count();
+
+/** A connection to a new session thread on `engine`, named `session` (the group its memories join, DT-114 §5). */
+export function createSessionThreadConnection({ engine, session }) {
+  const worker = new Worker(SESSION_SCRIPT, { workerData: { session, engine } });
+  /** The threads of the last Run, which come back by themselves when it ends. */
+  let loan = null;
   liveThreads.add(worker);
   let closed = false;
 
@@ -33,7 +39,10 @@ export function createSessionThreadConnection({ engine, session, environment }) 
     },
     onmessage: null,
     send: (message) => {
-      if (!closed) worker.postMessage(message);
+      if (closed) return;
+      if (message.orden !== "run") return worker.postMessage(message);
+      loan = lender.lend(threadsFor(message.compilado));
+      worker.postMessage({ ...message, poolPorts: loan.ports }, loan.ports);
     },
     kill: () => {
       if (closed) return;
@@ -52,11 +61,14 @@ export function createSessionThreadConnection({ engine, session, environment }) 
   // A thread that dies (a missing addon, an engine fault) ends the Run with its reason instead of leaving it waiting.
   worker.on("error", (error) => {
     closed = true;
+    loan?.end();
     connection.onmessage?.({ data: { fin: true, error: `The engine stopped: ${error.message}` } });
   });
   worker.on("exit", () => {
     liveThreads.delete(worker);
     closed = true;
+    // Threads still in a Run whose session is gone have nobody to answer them.
+    loan?.end();
   });
   return connection;
 }

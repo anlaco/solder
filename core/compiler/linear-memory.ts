@@ -19,15 +19,14 @@
 import { textToBytes } from "../model/string-bytes.ts";
 import { arrayCountFunctions } from "./array-counts.ts";
 import { COUNT_FUNCTIONS } from "./counts.ts";
-import { HEAP_END, HEAP_LOCK, heapFunctions } from "./heap.ts";
+import { heapFunctions } from "./heap.ts";
 import { LIBRARY_BASE } from "./library-join.ts";
 import { LIBRARY_END } from "./library/runtime-library.ts";
 import { ins } from "./instructions.ts";
+import { READ_WRITE_LOCK_BYTES, SCHEDULER } from "./memory-map.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
 import type { Instruction } from "./wasm-encoder.ts";
 
-export { HEAP_END, HEAP_LOCK };
-export const SCHEDULER = HEAP_LOCK + 8;
 export const SCHEDULER_HEADER_BYTES = 176; // scheduler-layout.ts HEADER_BYTES
 // The runtime library's data follows the scheduler's header, at the address it was built for (DT-121).
 if (SCHEDULER + SCHEDULER_HEADER_BYTES !== LIBRARY_BASE) throw new Error("the runtime library is built for a memory map with another header");
@@ -46,7 +45,6 @@ const WAKE_ALL = 0x7fffffff;
 // together, a writer that arrives makes the new readers wait, and after each write the readers that
 // were waiting go in before the next writer. Four I32 counters: readers in (with the writer's two bits
 // below them), readers out, writers' tickets taken and writers out.
-export const READ_WRITE_LOCK_BYTES = 16;
 const READ_WRITE = { readersIn: 0, readersOut: 4, writersIn: 8, writersOut: 12 };
 const READER = 0x100;
 const WRITER_BITS = 0x3;

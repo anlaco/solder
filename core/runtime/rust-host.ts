@@ -3,7 +3,7 @@
 // questions mean is read by the same code as on the JavaScript host.
 
 import { bytesToText } from "../model/string-bytes.ts";
-import { MAXIMUM_PAGES } from "../compiler/runtime-functions.ts";
+import { MAXIMUM_PAGES } from "../compiler/memory-map.ts";
 import { createPanelReports } from "./panel-reports.ts";
 import { createRunStart } from "./run-start.ts";
 import { abortedError } from "./scheduler.mjs";

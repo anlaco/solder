@@ -14,22 +14,15 @@
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
 import { ins } from "./instructions.ts";
+import { HEAP_END, HEAP_LOCK, MEMORY_FULL, SHARED_BATCHES } from "./memory-map.ts";
 
-// ——— The words of the memory map that are the heap's (linear-memory.ts) ———
-/** Where the heap ends. */
-export const HEAP_END = 4;
-/** The first batch of each size class in the shared store: 32 words, one a class. */
-export const SHARED_BATCHES = 8;
-/** The lock of the shared store and of the heap's end. */
-export const HEAP_LOCK = SHARED_BATCHES + 32 * 4;
+// ——— The words of the memory map that are the heap's (memory-map.ts) ———
 // No block is under 16 bytes, so the words of classes 0 to 3 are never a batch's.
 /** The address of the pool threads' tables, one after another. */
 const THREAD_TABLES = SHARED_BATCHES;
 const THREAD_TABLE_COUNT = SHARED_BATCHES + 4;
 /** The address of the coordinator's table. */
 const COORDINATOR_TABLE = SHARED_BATCHES + 8;
-/** Not 0 once the memory could not grow: why the Run then failed (read by both hosts). */
-export const MEMORY_FULL = SHARED_BATCHES + 12;
 
 // ——— Sizes ———
 const SMALLEST_CLASS = 4;

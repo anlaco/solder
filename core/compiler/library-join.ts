@@ -23,6 +23,8 @@ export interface JoinedLibrary {
 export const LIBRARY_BASE = 320;
 /** The stack each thread gets for the library the first time it calls into it. */
 export const LIBRARY_STACK_BYTES = 64 * 1024;
+/** What compiled code counts on its stack pointer being a multiple of (the WebAssembly C ABI). */
+const STACK_ALIGNMENT = 16;
 
 const SECTION = { type: 1, import: 2, function: 3, table: 4, global: 6, export: 7, element: 9, code: 10, data: 11 };
 const IMPORT_KIND = { function: 0x00, table: 0x01, memory: 0x02, global: 0x03 };
@@ -332,14 +334,16 @@ const encodeSleb = (value: number): number[] => {
 /**
  * What a function the module calls in the library does first: if this thread has no library stack yet (its stack
  * pointer, a global of its own instance, is 0), ask for the one the heap keeps for it (heap.ts, `library_stack`): an
- * OVI that stays loaded has new instances at every Run. The stack grows down from its end.
+ * OVI that stays loaded has new instances at every Run. The stack grows down from its end, taken down to a multiple of 16: a
+ * block of the heap is only a multiple of 4, and compiled code finds the parts of what it keeps on the stack with an `or`
+ * instead of an addition, so on any other address it read and wrote other bytes and gave wrong results.
  */
 function stackPrologue(stackPointerGlobal: number, libraryStack: number): Uint8Array {
-  const [GLOBAL_GET, GLOBAL_SET, I32_EQZ, IF, EMPTY, I32_CONST, CALL, I32_ADD, END] = [0x23, 0x24, 0x45, 0x04, 0x40, 0x41, 0x10, 0x6a, 0x0b];
+  const [GLOBAL_GET, GLOBAL_SET, I32_EQZ, IF, EMPTY, I32_CONST, CALL, I32_ADD, I32_AND, END] = [0x23, 0x24, 0x45, 0x04, 0x40, 0x41, 0x10, 0x6a, 0x71, 0x0b];
   const size = encodeSleb(LIBRARY_STACK_BYTES);
   return Uint8Array.from([
     GLOBAL_GET, ...encodeUleb(stackPointerGlobal), I32_EQZ, IF, EMPTY,
-    I32_CONST, ...size, CALL, ...encodeUleb(libraryStack), I32_CONST, ...size, I32_ADD, GLOBAL_SET, ...encodeUleb(stackPointerGlobal),
+    I32_CONST, ...size, CALL, ...encodeUleb(libraryStack), I32_CONST, ...size, I32_ADD, I32_CONST, ...encodeSleb(-STACK_ALIGNMENT), I32_AND, GLOBAL_SET, ...encodeUleb(stackPointerGlobal),
     END,
   ]);
 }

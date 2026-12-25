@@ -11,7 +11,7 @@
 
 import { VARIANT, flattenArrayValue, nestArrayValue } from "../model/types.ts";
 import { decodePath, encodePath, hostPathRules } from "../model/paths.ts";
-import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.ts";
+import { MEMORY_FULL, SCHEDULER, SHARED_MEMORY_IMPORT } from "../compiler/memory-map.ts";
 import { answerContract, checkModuleContract } from "./host-contract.mjs";
 import { createPanelReports } from "./panel-reports.ts";
 import { createRunStart } from "./run-start.ts";
@@ -21,11 +21,9 @@ import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { DIALOG_FUNCTION_NAMES, createDialogRequests } from "./dialog-requests.mjs";
 import { abortedError, createRealHost, outOfMemoryError } from "./scheduler.mjs";
-import { MEMORY_FULL } from "../compiler/heap.ts";
 import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/scheduler-layout.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
-import { SCHEDULER } from "../compiler/linear-memory.ts";
 import { publishRunClock } from "./run-clock.mjs";
 import { VISA_FUNCTION_NAMES, createVisaFunctions } from "./instrument-io.mjs";
 import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalStoreFor } from "./global-store.mjs";

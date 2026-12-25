@@ -17,13 +17,13 @@
 import { ins, opcode } from "./instructions.ts";
 import { changeRaisingEvent, raiseOperatorEvent } from "./event-raising.ts";
 import { OPERATOR_EVENT } from "../model/operator-events.ts";
-import { SCHEDULER } from "./linear-memory.ts";
+import { SCHEDULER } from "./memory-map.ts";
 import { PANEL_LOCKS_HELD } from "./panel-layout.ts";
 import { HEADER } from "./scheduler-layout.ts";
 import { checkFlatValue } from "./flat-value-check.ts";
 import { unflattenAt } from "./flat-values.ts";
 import { atomicStore, isByReference } from "./memory-ops.ts";
-import { PANEL_RECORD } from "./panel-memory.ts";
+import { PANEL_RECORD, startingIndicators } from "./panel-memory.ts";
 import { callMemory, callRuntimeLibrary, callScheduler } from "./runtime-functions.ts";
 import { valueTypeOf } from "./wasm-types.ts";
 import type { DataType } from "../model/types.ts";
@@ -73,12 +73,6 @@ export function reservePanelInbox(reserve: Reserve): PanelInbox {
  * answers how many entries it refused.
  */
 export const panelInboxFunction = (controls: PanelObjectEntry[], inbox: PanelInbox, events: InboxEvents = NO_EVENTS): RuntimeFunction => applyBlockFunction("panel_inbox", controls, inbox, events);
-
-/**
- * The indicators whose shown value a Run starts from, since the diagram reads them (DT-111 §2), in the order of
- * `panel_start`'s table. A chart's history is not handed, and starts empty.
- */
-export const startingIndicators = <Entry extends PanelObjectEntry>(indicators: Entry[]): Entry[] => indicators.filter((indicator) => indicator.readByLocal && !indicator.historyLength);
 
 /**
  * The exported function `panel_start`: `panel_inbox` for the values the starting indicators show as a Run starts. Only the host calls

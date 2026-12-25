@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MAXIMUM_PAGES } from "../../core/compiler/runtime-functions.ts";
+import { MAXIMUM_PAGES } from "../../core/compiler/memory-map.ts";
 import { BufferMemory, CallsMemory, addonForCalls } from "../../core/runtime/engine-memories.mjs";
 import { GROW_PAST_MAXIMUM, memoryAccess, memorySnapshot } from "../../core/runtime/memory-access.mjs";
 import { loadEngineAddon } from "../../native/solder-io-node/solder-io.mjs";

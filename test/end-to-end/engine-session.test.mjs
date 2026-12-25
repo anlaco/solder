@@ -6,10 +6,12 @@ import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 
 import { compilar, runnableOVI } from "../../core/compiler/compiler.ts";
+import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { loadEngineAddon } from "../../native/solder-io-node/solder-io.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 let lastSession = 1000;
+const pool = createNodePool(4);
 
 /** A session as the engine process starts one, and the messages it has sent. */
 function startSession() {
@@ -27,7 +29,12 @@ function startSession() {
   const until = async (condition) => {
     while (!condition()) await new Promise((resolve) => waiters.push(resolve));
   };
-  return { session, worker, sent, until };
+  /** Sends a run message with the ports of its threads, as the run process does. */
+  const run = (message) => {
+    const poolPorts = pool.connect();
+    worker.postMessage({ ...message, poolPorts }, poolPorts);
+  };
+  return { session, worker, sent, until, run };
 }
 
 /** A While Loop that shows its "i" and stops on Stop; with `waits`, it waits 5 ms a turn, else it never parks. */
@@ -49,9 +56,9 @@ const runMessage = (vi) => ({ orden: "run", clave: "session", compilado: runnabl
 const shownTurns = (sent, vi) => sent.flatMap((message) => (message.escritos && vi.id.turns in message.escritos ? [message.escritos[vi.id.turns]] : []));
 
 test("a Run in an engine session shows its loop, stops on Stop and ends by itself", { timeout: 30_000 }, async () => {
-  const { worker, sent, until } = startSession();
+  const { worker, sent, until, run } = startSession();
   const vi = loop({ waits: true });
-  worker.postMessage(runMessage(vi));
+  run(runMessage(vi));
   await until(() => shownTurns(sent, vi).at(-1) > 0);
   worker.postMessage({ orden: "control", nodo: vi.id.stop, valor: true });
   await until(() => sent.some((message) => message.fin));
@@ -61,9 +68,9 @@ test("a Run in an engine session shows its loop, stops on Stop and ends by itsel
 });
 
 test("the abort of last resort ends a session whose loop never parks", { timeout: 30_000 }, async () => {
-  const { session, worker, sent, until } = startSession();
+  const { session, worker, sent, until, run } = startSession();
   const vi = loop({ waits: false });
-  worker.postMessage(runMessage(vi));
+  run(runMessage(vi));
   await until(() => shownTurns(sent, vi).at(-1) > 0);
   // What the engine process does on the window's { orden: "kill" } (editor/electron/io-process.mjs): the clump that
   // never parks traps, and the pool's threads asleep in the scheduler are woken, so the Run ends at once.
@@ -94,11 +101,11 @@ const visibleEveryTurn = () =>
 
 // DT-127 §2: a loop writing Visible each turn froze the editor's window, which got a change per write.
 test("a loop writing Visible every turn hands the window only the flips, never a change per write", { timeout: 30_000 }, async (t) => {
-  const { worker, sent, until } = startSession();
+  const { worker, sent, until, run } = startSession();
   const vi = visibleEveryTurn();
   // The session always ends, so a test that times out cannot leave the process running.
   t.after(() => worker.terminate());
-  worker.postMessage({ orden: "run", clave: "visible", compilado: runnableOVI(compilar(vi.g, CAT)), valores: {}, separador: "." });
+  run({ orden: "run", clave: "visible", compilado: runnableOVI(compilar(vi.g, CAT)), valores: {}, separador: "." });
   await until(() => sent.some((message) => message.fin));
   assert.deepEqual(sent.at(-1), { fin: true });
   const changes = sent.flatMap((message) => message.propiedades ?? []);

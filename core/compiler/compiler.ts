@@ -22,12 +22,13 @@
 
 import { joinLibraryCalls } from "./library-calls.ts";
 import { HOST_CONTRACT_SECTION, HOST_CONTRACT_VERSION, HOST_IMPORTS } from "./host-imports.ts";
-import { CLUMP_TYPE, FIRST_COMPILED_FUNCTION, MAXIMUM_PAGES, pagesFor, PARK_PRIMITIVES, RUNTIME_FUNCTIONS, runtimeFunctionIndex, SHARED_MEMORY_IMPORT, THREAD_GLOBALS } from "./runtime-functions.ts";
+import { CLUMP_TYPE, FIRST_COMPILED_FUNCTION, pagesFor, PARK_PRIMITIVES, RUNTIME_FUNCTIONS, runtimeFunctionIndex, THREAD_GLOBALS } from "./runtime-functions.ts";
+import { HEAP_END, MAXIMUM_PAGES, SHARED_MEMORY_IMPORT } from "./memory-map.ts";
 import { fullClusterLayout } from "./panel-data.ts";
 import { ERROR, VISA_RESOURCE_LAYOUT } from "../model/types.ts";
 import { codificar } from "./wasm-encoder.ts";
 import { ins } from "./instructions.ts";
-import { CELDAS, EXPORTADAS, HEAP_END, i32 } from "./linear-memory.ts";
+import { CELDAS, EXPORTADAS, i32 } from "./linear-memory.ts";
 import { makeStackless } from "./stackless.ts";
 import { SCHEDULER_EXPORTS } from "./pool-scheduler.ts";
 import { schedulerData } from "./scheduler-layout.ts";

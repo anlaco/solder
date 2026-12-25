@@ -8,9 +8,10 @@
 // amendment of 2026-12-09), [32] the value: a scalar in 8 bytes, a string or an array as a handle, a cluster in place.
 // A chart keeps a ring of its last writes instead of one value, as long as its history.
 
-import { READ_WRITE_LOCK_BYTES } from "./linear-memory.ts";
+import { READ_WRITE_LOCK_BYTES } from "./memory-map.ts";
 import { isHandle } from "./value-layout.ts";
 import type { DataType } from "../model/types.ts";
+import type { PanelObjectEntry } from "./panel-registry.ts";
 
 export const PANEL_RECORD = {
   lock: 0,
@@ -31,3 +32,9 @@ export function slotBytes(type: DataType | undefined, clusterBytes: number | und
 
 /** The bytes of a record whose values (one, or a chart's `historyLength`) take `slot` bytes each. */
 export const recordBytes = (slot: number, historyLength = 1): number => PANEL_RECORD.value + slot * historyLength;
+
+/**
+ * The indicators whose shown value a Run starts from, since the diagram reads them (DT-111 §2), in the order of
+ * `panel_start`'s table. A chart's history is not handed, and starts empty.
+ */
+export const startingIndicators = <Entry extends PanelObjectEntry>(indicators: Entry[]): Entry[] => indicators.filter((indicator) => indicator.readByLocal && !indicator.historyLength);

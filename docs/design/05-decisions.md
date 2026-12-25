@@ -2576,6 +2576,12 @@ DT-061 hands ready clumps to whichever thread is free. Independent Runs keep sep
     round of Run Continuously), and a persistent pool released after a while without Runs (saves the memory while
     nothing runs, but adds creating and destroying it, its races with a Run that arrives then, and the start again
     after a pause).
+    **Amendment of 2026-12-25: one set of threads for the whole editor, lent to each Run.** Since the Runs moved to the run process
+    ([DT-134](#dt-134)) each open OVI had kept a pool of its own, 28 threads here, and each thread loaded the whole compiler for a few constants: 1.2 to 1.6 GB an OVI, and the engine
+    ran out of memory at the fifth one that ran (found trying the 0.23.0 package; in 0.22.1 too). Now (a) what a host needs of the memory map is in `core/compiler/memory-map.ts`, which imports
+    nothing that runs, and `test/core/run-thread-imports.test.mjs` keeps the compiler out of the threads; (b) `core/runtime/thread-lender.mjs` lends a Run as many threads as clumps its
+    module has, up to the processors, each comes back by itself when it is done, and those of a Run that was killed end. An OVI that is open and does not run costs its session, 24 MB, and
+    the first Run takes 0.25 s instead of 2.3. Threads that wait stay for the next Run, as decided above. *Rejected:* a larger limit of memory, which only moves the OVI that fails.
     *Done on 2026-10-25 (plan step 7, part 5).* A thread of the pool (`core/runtime/pool-thread.mjs`, the same in a
     worker of the editor and one of Node) receives, through a new port for each Run, the compiled module and the
     Run's memory, instantiates the module with its own host functions (`createHostFunctions`, over its instance)

@@ -54,6 +54,16 @@ test("every new node goes on the diagram with the size and the terminals LabVIEW
   }
 });
 
+test("every one of them keeps a middle that no terminal takes, to grab it by", () => {
+  for (const block of Object.keys(MEASURED)) {
+    const { d, id } = placed(block);
+    const box = D.caja(nodeOf(d, id), CTX);
+    const middle = box.x + box.ancho / 2;
+    const covering = D.terminales(nodeOf(d, id), CTX).filter(({ zona }) => zona.x < middle + 3 && zona.x + zona.ancho > middle - 3);
+    assert.deepEqual(covering.map(({ puerto }) => puerto), [], block);
+  }
+});
+
 test("the folders Unsorted and Sorted Array, and Matrix greyed, are LabVIEW's", () => {
   assert.deepEqual(labels(PALETTE).slice(-4), ["Remove Duplicates From 1D Array", "Unsorted", "Sorted Array", "Matrix"]);
   assert.deepEqual(labels(`${PALETTE}.unsorted`), ["Search Unsorted 1D Array", "Sort 1D Array"]);

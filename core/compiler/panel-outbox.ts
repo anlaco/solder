@@ -20,7 +20,7 @@
 // window may close, once its operator asked to (PANEL_MAY_CLOSE).
 
 import { ins } from "./instructions.ts";
-import { SCHEDULER } from "./linear-memory.ts";
+import { SCHEDULER } from "./memory-map.ts";
 import { PANEL_LOCKS_HELD, PANEL_MAY_CLOSE } from "./panel-layout.ts";
 import { HEADER } from "./scheduler-layout.ts";
 import { appendFlatInto } from "./flat-values.ts";

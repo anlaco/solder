@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 
 import { compilar } from "../../core/compiler/compiler.ts";
 import { HOST_CONTRACT_VERSION } from "../../core/compiler/host-imports.ts";
-import { MAXIMUM_PAGES } from "../../core/compiler/runtime-functions.ts";
+import { MAXIMUM_PAGES } from "../../core/compiler/memory-map.ts";
 import { defaultValue } from "../../core/model/control-values.ts";
 import { createRunStart } from "../../core/runtime/run-start.ts";
 import { emptyRunState, runStartState } from "../../editor/src/front-panel/panel-properties.mjs";

@@ -2,7 +2,7 @@
 // groups, subOVI locks, timers and deques, and the tables the compiler writes for each module. The runtime reads the
 // same offsets (runtime.mjs, run-clock.mjs) and so does the runtime library (native/solder-library).
 
-import { SCHEDULER } from "./linear-memory.ts";
+import { SCHEDULER } from "./memory-map.ts";
 import type { DataSegment } from "./wasm-encoder.ts";
 
 // ——— The header (offsets from SCHEDULER) ———

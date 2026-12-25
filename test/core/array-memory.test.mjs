@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.ts";
-import { HEAP_END } from "../../core/compiler/linear-memory.ts";
+import { HEAP_END } from "../../core/compiler/memory-map.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 

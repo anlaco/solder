@@ -3,7 +3,7 @@
 // never parks).
 
 import { codificar } from "../../core/compiler/wasm-encoder.ts";
-import { MAXIMUM_PAGES } from "../../core/compiler/runtime-functions.ts";
+import { MAXIMUM_PAGES } from "../../core/compiler/memory-map.ts";
 
 const ins = (op, arg) => (arg === undefined ? { op } : { op, arg });
 

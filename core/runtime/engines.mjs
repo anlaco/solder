@@ -7,7 +7,7 @@
 // in plain Node, a quick override; the tests of that path run under Electron's own binary (DT-114, amendment of 2026-12-09).
 
 import { HOST_CONTRACT_VERSION } from "../compiler/host-imports.ts";
-import { MAXIMUM_PAGES } from "../compiler/runtime-functions.ts";
+import { MAXIMUM_PAGES } from "../compiler/memory-map.ts";
 import { BufferMemory, CallsMemory, addonForCalls } from "./engine-memories.mjs";
 
 export const ENGINE_NAMES = ["v8", "wasmtime"];

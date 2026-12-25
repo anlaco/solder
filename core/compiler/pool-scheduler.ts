@@ -19,7 +19,7 @@
 // Every address the functions use comes from the header at SCHEDULER, which the compiler fills for
 // each module: the functions are the same in every module.
 
-import { HEAP_LOCK, SCHEDULER } from "./linear-memory.ts";
+import { HEAP_LOCK, SCHEDULER } from "./memory-map.ts";
 import { loopBudgetFunctions } from "./loop-budget.ts";
 import { queueWaitFunctions } from "./queue-waits.ts";
 import { ins } from "./instructions.ts";

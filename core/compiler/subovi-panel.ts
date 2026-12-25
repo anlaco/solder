@@ -6,7 +6,7 @@
 // reader-writer lock: a read never hands on the place itself, which a later write would change under it.
 
 import { esCluster } from "../model/types.ts";
-import { READ_WRITE_LOCK_BYTES } from "./linear-memory.ts";
+import { READ_WRITE_LOCK_BYTES } from "./memory-map.ts";
 import { ins } from "./instructions.ts";
 import { atomicLoad, atomicStore, copyValueTo, isByReference } from "./memory-ops.ts";
 import { callMemory } from "./runtime-functions.ts";

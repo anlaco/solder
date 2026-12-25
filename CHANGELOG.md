@@ -14,6 +14,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **The rest of the Array palette** (DT-154): Reshape, Transpose 2D, Sort 2D, Shuffle 1D and 2D, Interpolate, Threshold, Interleave, Decimate, Array To Cluster, Cluster To Array, Remove Duplicates, and
   the folders Unsorted and Sorted Array with Search Unsorted, Search Sorted and Insert Into Sorted Array. They were measured in LabVIEW, with empty arrays, NaN and indices out of range.
 - **Arrays of strings and of clusters** in Replace Array Subset, Insert Into Array, Delete From Array, Sort 1D Array, Rotate 1D Array and Split 1D Array, which gave an error, and of clusters in Search 1D Array.
+- **Fixed:** the engine ran out of memory after running about five different OVIs in one session. Each open OVI took over 1.2 GB on a computer with 28 processors and now takes 24 MB, and its first run
+  starts in a quarter of a second instead of over two.
+- **Fixed:** a function that the runtime library computes (paths, files, arrays, variants, special functions...) could give a wrong result with no error: its stack did not start at a multiple of 16, as
+  compiled code counts on. No case of it is known in the functions of earlier versions; one of the next release showed it.
 - **Fixed:** the wire of a constant made with Create on an input close to it was drawn as a loop.
 - The `.ovi` and `.octl` go to version 18: older files open as they were, and an older Solder does not open one saved by this version.
 

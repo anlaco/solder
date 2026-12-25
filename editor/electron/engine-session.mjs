@@ -1,12 +1,11 @@
 // One OVI's engine session (DT-114 §8, DT-134): a worker thread of the run process that runs the editor's own run
 // worker (editor/src/window/run-worker.mjs) on an engine, V8 or wasmtime (`workerData.engine`). The run service reaches
 // it through session-thread-connection.mjs and speaks the run worker's protocol; what a page's run worker got from its
-// page (the pool's ports, the port to the I/O process) it gets here: a pool of Node workers that lives as long as the
-// session (DT-063 §11), and Solder's I/O in this same process.
+// page it gets here: the port to Solder's I/O, in this same process. The ports of the threads that the run process lends each
+// Run (DT-063 §11) come in its message.
 
 import { MessageChannel, parentPort, workerData } from "node:worker_threads";
 
-import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { serveSolderIo } from "../../core/runtime/io-protocol.mjs";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { withHandedLibraryFolders } from "./installed-addons.mjs";
@@ -20,7 +19,6 @@ globalThis.onmessage = null;
 globalThis.postMessage = (message) => parentPort.postMessage(message);
 await import("../src/window/run-worker.mjs");
 
-const pool = createNodePool();
 const solderIo = withHandedLibraryFolders(loadSolderIo(), process.env);
 
 /** A port to Solder's I/O in this process for one Run, as the page's run worker gets one to the I/O process. */
@@ -31,6 +29,6 @@ function ioPortForRun() {
 }
 
 parentPort.on("message", (data) => {
-  if (data?.orden === "run") globalThis.onmessage({ data: { ...data, poolPorts: pool.connect(), ioPort: ioPortForRun() } });
+  if (data?.orden === "run") globalThis.onmessage({ data: { ...data, ioPort: ioPortForRun() } });
   else globalThis.onmessage({ data });
 });

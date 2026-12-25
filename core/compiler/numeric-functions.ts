@@ -1,7 +1,7 @@
 // The numeric functions every compiled module carries (DT-039): what an instruction sequence cannot do on the stack
 // alone, because it needs its operand twice, and Random Number's generator (DT-120 §3).
 
-import { SCHEDULER } from "./linear-memory.ts";
+import { SCHEDULER } from "./memory-map.ts";
 import { HEADER } from "./scheduler-layout.ts";
 import { ins } from "./instructions.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";

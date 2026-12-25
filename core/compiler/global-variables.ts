@@ -13,6 +13,7 @@ import { defaultValueCode } from "./subovi-calls.ts";
 import { flattenInto, isFlattenable, unflattenFrom } from "./flat-values.ts";
 import { clusterLayout } from "./wasm-types.ts";
 import { isLoadedOvi } from "../model/polymorphic.ts";
+import { GLOBAL_ABSENT } from "./memory-map.ts";
 import type { Catalog, LoadedOvi } from "../model/catalog-shapes.ts";
 import type { DiagramNode, Graph } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
@@ -24,9 +25,6 @@ import type { Instruction } from "./wasm-encoder.ts";
 export interface GlobalVariables {
   emitGlobalVariable(node: NodeEmission): Instruction[];
 }
-
-/** What `global_read` answers when the store holds no value for the item yet: the module then gives it the default. */
-export const GLOBAL_ABSENT = 1;
 
 /** A slot's cell holds an I32, the item's slot in the store. */
 const SLOT_CELL_BYTES = 4;

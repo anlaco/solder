@@ -12,6 +12,9 @@ import { createEngine, registerEngine } from "../../core/runtime/engine-interfac
 import { createSessionThreadConnection } from "../../editor/electron/session-thread-connection.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 
+// Wasmtime's memory reached by calls, as in Electron's sandbox (DT-114).
+process.env.SOLDER_ENGINE_MEMORY = "calls";
+
 let lastSession = 5000;
 /** Every connection made, so that a test that times out cannot leave its threads running. */
 const connections = [];
@@ -21,7 +24,7 @@ const connections = [];
  * runs run-worker.mjs on that engine with its own pool and Solder's I/O, as the run process does.
  */
 const nodeEngineConnection = (engine) => () => {
-  const connection = createSessionThreadConnection({ engine, session: ++lastSession, environment: { ...process.env, SOLDER_ENGINE_MEMORY: "calls" } });
+  const connection = createSessionThreadConnection({ engine, session: ++lastSession });
   connections.push(connection);
   return connection;
 };
