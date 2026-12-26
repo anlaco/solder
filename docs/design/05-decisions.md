@@ -10025,12 +10025,13 @@ iteration and condition terminals over the shift registers, and growing can leav
 
 **An update is offered only if the developer signed it, with a key that GitHub never has**
 
-- **Status:** **Proposed on 2026-12-26 and built the same day**, so that it can be looked at working; the developer has still to accept it, and to make the key. Until `update-keys.ts` has one, a packed Solder looks for no updates.
+- **Status:** Accepted on 2026-12-26 by the developer, and built the same day. The two keys were made that day.
 - **Amends** [DT-082](#dt-082) §4. **Why:** the trust was the GitHub account's alone: whoever took it could publish a release that every Solder would offer and install, on Linux with the administrator's password.
 
 1. **What is signed is a file of the release**, `solder-update.json`: its version and the SHA-512 of every package. Its signature, Ed25519, is beside it. The pattern is that of Sparkle and Tauri. electron-updater goes on
    downloading and installing; Solder compares what it announces with what was signed **before asking the user**, and electron-updater checks the package against that same hash.
-2. **The key is made and used on the developer's computer** (`scripts/update-signing.ts`), encrypted with a passphrase typed each time, outside the repository. It is never a secret of GitHub's workflows: there, taking the account would be taking the key.
+2. **The key is made and used on the developer's computer** (`scripts/update-signing.ts`), outside the repository. Its passphrase is made with it and kept in a file beside it, by the
+   developer's wish (2026-12-26): so whoever can read that computer's files can sign, and the passphrase only protects a copy of the key taken alone. It is never a secret of GitHub's workflows: there, taking the account would be taking the key.
 3. **Solder carries more than one public key**: a spare, kept apart, takes the place of the first if it is lost or stolen. With neither, everybody has to install by hand once.
 4. **A release that is not signed by them is refused, and the user is told.** One whose signature cannot be read (no network, a file missing) is only logged, as any failed check: no update either.
 5. **An old release cannot pass for a new one**: the version is signed too. Hiding that there is a new one is not prevented.
@@ -10038,13 +10039,13 @@ iteration and condition terminals over the shift registers, and growing can leav
 
 *Rejected:* a signature of each package, which leaves the version unsigned; The Update Framework, whose roles and expiring files are for a team with a server; only a certificate for Windows, which does nothing for the AppImage and the `.deb`.
 
-**Left, for the developer:** a certificate for Windows, which costs money and takes away the warning at the first installation; it adds to this and does not replace it. The add-ons' packages are not signed.
+**Put off by the developer (2026-12-26):** a certificate for Windows, which costs money and takes away the warning at the first installation; it adds to this and does not replace it. The add-ons' packages are not signed.
 
 | Statement | Mechanism | Status |
 |---|---|---|
 | What the script signs is taken, and what is forged, changed, older or of another key is not | `test/editor/update-signature.test.mjs` | Verified |
 | Nothing is offered or downloaded without a good signature | `test/editor/update-check.test.mjs` | Verified |
-| A packed Solder updates itself to a signed release | — | **Unverified** until there is a key and two releases |
+| A packed Solder updates itself to a signed release | — | **Unverified** until there are two signed releases |
 
 ## DT-168
 

@@ -2,13 +2,13 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 
 import { SIGNATURE_FILE, SIGNED_RELEASE_FILE, UntrustedUpdate, checkUpdateSignature } from "../../editor/electron/update-signature.ts";
-import { newSigningKey, readAnnouncement, signRelease } from "../../scripts/update-signing.ts";
+import { createKeyFiles, newSigningKey, passphraseOf, readAnnouncement, signRelease } from "../../scripts/update-signing.ts";
 
 const folder = mkdtempSync(path.join(tmpdir(), "solder-signature-"));
 after(() => rmSync(folder, { recursive: true, force: true }));
@@ -93,4 +93,14 @@ test("what no installed Solder would take is not signed", () => {
   const rebuilt = packed();
   writeFileSync(path.join(rebuilt, "Solder.deb"), "built again");
   assert.throws(sign(rebuilt), /Solder\.deb is not the package that was signed/);
+});
+
+test("a new key is written with its passphrase, for its owner alone, signs with them, and is never written over nor in the repository", async () => {
+  const file = path.join(folder, "keys", "signing.pem");
+  const publicKey = createKeyFiles(file);
+  const passphrase = await passphraseOf(file);
+  signRelease(packed(), { version: VERSION, privateKey: readFileSync(file, "utf8"), passphrase, keys: [publicKey] });
+  if (process.platform !== "win32") for (const made of [file, `${file}.passphrase`]) assert.equal(statSync(made).mode & 0o777, 0o600, made);
+  assert.throws(() => createKeyFiles(file), /already there/);
+  assert.throws(() => createKeyFiles(path.join(import.meta.dirname, "signing.pem")), /outside the repository/);
 });

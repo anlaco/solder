@@ -1,10 +1,10 @@
 // The signature of a release (DT-167), made on the developer's computer with a key that never goes to GitHub:
 //
-//   node scripts/update-signing.ts create-key <file>   a new key, kept in <file> under a passphrase; prints its public half
+//   node scripts/update-signing.ts create-key <file>   a new key in <file>, its passphrase in <file>.passphrase; prints its public half
 //   node scripts/update-signing.ts sign <file>         signs the packages of dist/, after `npm run dist`
 
-import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
@@ -18,8 +18,11 @@ import type { AnnouncedUpdate } from "../editor/electron/update-signature.ts";
 const REPOSITORY_ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** What electron-updater reads of a release, for Windows and for Linux. */
 const ANNOUNCEMENTS = ["latest.yml", "latest-linux.yml"];
-const SHORTEST_PASSPHRASE = 12;
+const PASSPHRASE_BYTES = 24;
 const ONLY_ITS_OWNER_READS = 0o600;
+const ONLY_ITS_OWNER_ENTERS = 0o700;
+/** Where the passphrase of the key in `file` is kept; with the file taken elsewhere, it is asked for. */
+const passphraseFileOf = (file: string): string => `${file}.passphrase`;
 
 /** A new private key, encrypted with `passphrase`, and its public half as update-keys.ts has it. */
 export function newSigningKey(passphrase: string): { privateKey: string; publicKey: string } {
@@ -70,20 +73,32 @@ function askPassphrase(question: string): Promise<string> {
   }));
 }
 
-async function createKey(file: string): Promise<void> {
+/** Makes a key in `file`, with a passphrase nobody has to think of nor type; its public half. */
+export function createKeyFiles(file: string): string {
   if (!path.relative(REPOSITORY_ROOT, path.resolve(file)).startsWith("..")) throw new Error("the key is kept outside the repository");
-  if (existsSync(file)) throw new Error(`${file} is already there`);
-  const passphrase = await askPassphrase("A passphrase for the key: ");
-  if (passphrase.length < SHORTEST_PASSPHRASE) throw new Error(`the passphrase needs ${SHORTEST_PASSPHRASE} characters at least`);
-  if (passphrase !== (await askPassphrase("Again: "))) throw new Error("they are not the same");
+  if (existsSync(file) || existsSync(passphraseFileOf(file))) throw new Error(`${file} is already there`);
+  const passphrase = randomBytes(PASSPHRASE_BYTES).toString("base64url");
   const { privateKey, publicKey } = newSigningKey(passphrase);
+  mkdirSync(path.dirname(file), { recursive: true, mode: ONLY_ITS_OWNER_ENTERS });
+  writeFileSync(passphraseFileOf(file), `${passphrase}\n`, { mode: ONLY_ITS_OWNER_READS, flag: "wx" });
   writeFileSync(file, privateKey, { mode: ONLY_ITS_OWNER_READS, flag: "wx" });
-  console.log(`The key is in ${file}: keep a copy of it on another device. Its public half, for editor/electron/update-keys.ts:\n${publicKey}`);
+  return publicKey;
+}
+
+async function createKey(file: string): Promise<void> {
+  const publicKey = createKeyFiles(file);
+  console.log(`The key is in ${file} and its passphrase in ${passphraseFileOf(file)}: keep a copy of both on another device. Its public half, for editor/electron/update-keys.ts:\n${publicKey}`);
+}
+
+/** The passphrase kept beside the key, or typed. */
+export async function passphraseOf(file: string): Promise<string> {
+  const kept = passphraseFileOf(file);
+  return existsSync(kept) ? readFileSync(kept, "utf8").trim() : askPassphrase("The key's passphrase: ");
 }
 
 async function signDist(file: string): Promise<void> {
   const { version } = JSON.parse(readFileSync(path.join(REPOSITORY_ROOT, "package.json"), "utf8"));
-  const options = { version, privateKey: readFileSync(file, "utf8"), passphrase: await askPassphrase("The key's passphrase: "), keys: UPDATE_KEYS };
+  const options = { version, privateKey: readFileSync(file, "utf8"), passphrase: await passphraseOf(file), keys: UPDATE_KEYS };
   const names = signRelease(path.join(REPOSITORY_ROOT, "dist"), options);
   console.log(`Signed ${version}: ${names.join(", ")}. Publish ${SIGNED_RELEASE_FILE} and ${SIGNATURE_FILE} with them.`);
 }
