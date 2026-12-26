@@ -14,13 +14,13 @@ import type { CommentTable, JsonObject, PlaceOptions } from "./file-comments.ts"
 import type { Graph } from "./graph-shapes.ts";
 
 /** The arrays whose elements, named by `name`, are nodes of the graph (a structure's tunnels and shift registers too). */
-const NODE_ARRAYS = new Set(["front-panel", "nodes", "structures", "tunnels", "shift-registers"]);
+const NODE_ARRAYS = new Set(["front-panel", "nodes", "structures", "regions", "tunnels", "shift-registers"]);
 
 /** The connector's arrays: a terminal names the panel object it stands for. */
 const CONNECTOR_ARRAYS = new Set(["inputs", "outputs"]);
 
 /** The layout's maps whose keys are a node's name, or a name and what of it (`while_1.i`, `register_1.right`). */
-const LAYOUT_PLACES = new Set(["diagram", "panel"]);
+const LAYOUT_PLACES = new Set(["diagram", "panel", "context-regions"]);
 
 /** The place of an object of the `.ovi`: the node that owns it (null for none) and its path from there. */
 interface OviPlace {

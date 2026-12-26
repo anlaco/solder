@@ -248,7 +248,7 @@ function colocar(d, ctx, p) {
   const absorbed = CC.absorbDropped({ ...d, g }, ctx, id, p);
   if (absorbed) return absorbed;
   // Soltarlo dentro de un bucle lo mete en él (DT-041).
-  const placed = CRE.settleInRegions({ ...d, g: alojar(g, ctx, [id]), seleccion: [id], accion: null, aviso: null, edicion: typingAfterDrop(d, id) }, ctx, [id], d.g, p);
+  const placed = CRE.settleInRegions({ ...d, g: alojar(g, ctx, [id], p), seleccion: [id], accion: null, aviso: null, edicion: typingAfterDrop(d, id) }, ctx, [id], d.g, p, p);
   // An Express OVI asks for its configuration as it is dropped (DT-069 §3); cancelling it keeps the node, unconfigured.
   return openConfigurationOnDrop(placed, ctx, id);
 }
@@ -302,12 +302,15 @@ function typingAfterDrop(d, id) {
 // ——— Estructuras: While Loop y For Loop (DT-041, M4) ———
 
 /** La estructura más pequeña que contiene el centro de una caja, sin contar las `excluir`; su id, o nada. */
-function estructuraEn(g, ctx, k, excluir) {
-  const [cx, cy] = [k.x + k.ancho / 2, k.y + k.alto / 2];
+const estructuraEn = (g, ctx, k, excluir) => structureAtPoint(g, ctx, { x: k.x + k.ancho / 2, y: k.y + k.alto / 2 }, excluir, () => 0);
+
+/** The smallest structure whose inside, within a border of `borderOf(structure)`, holds `point`. */
+function structureAtPoint(g, ctx, { x: cx, y: cy }, excluir, borderOf) {
   let mejor;
   for (const s of g.nodos) {
     if (!esEstructura(s, ctx) || excluir.has(s.id)) continue;
-    if (cx <= s.x || cx >= s.x + s.tam.ancho || cy <= s.y || cy >= s.y + s.tam.alto) continue;
+    const border = borderOf(s);
+    if (cx <= s.x + border || cx >= s.x + s.tam.ancho - border || cy <= s.y + border || cy >= s.y + s.tam.alto - border) continue;
     if (!mejor || s.tam.ancho * s.tam.alto < mejor.tam.ancho * mejor.tam.alto) mejor = s;
   }
   return mejor?.id;
@@ -380,8 +383,9 @@ function eventNodeInPlace(g, node) {
  * que ha quedado dentro o fuera de un bucle se mete o se saca (`ids` son los
  * movidos o recién puestos), los túneles que ya no hacen falta se quitan y los
  * cables que cruzan un borde sin túnel lo reciben, como en LabVIEW.
+ * With `pointer`, where the mouse let them go, the structure is the one whose inside is under it, wherever their centres are (measured, DT-164).
  */
-export function alojar(g, ctx, ids) {
+export function alojar(g, ctx, ids, pointer) {
   const elegidos = new Set(ids);
   const raices = ids.filter((id) => {
     for (let a = g.nodos.find((k) => k.id === id)?.dentro; a; a = g.nodos.find((k) => k.id === a)?.dentro) if (elegidos.has(a)) return false;
@@ -391,10 +395,11 @@ export function alojar(g, ctx, ids) {
     const n = g.nodos.find((k) => k.id === id);
     if (!n || esBorde(n) || EV.isEventNode(n)) continue;
     const k = caja(n, ctx, undefined, g);
-    const destino = estructuraEn(g, ctx, k, Gr.conContenido(g, [id]));
+    const own = Gr.conContenido(g, [id]);
+    const destino = pointer ? structureAtPoint(g, ctx, pointer, own, grosorBorde) : estructuraEn(g, ctx, k, own);
     // En una Flat Sequence cae en el marco que tiene debajo; en las demás, en el que se ve.
     const s = destino && g.nodos.find((x) => x.id === destino);
-    const marco = s && esFlat(s) ? marcoEnX(s, k.x + k.ancho / 2) : undefined;
+    const marco = s && esFlat(s) ? marcoEnX(s, pointer ? pointer.x : k.x + k.ancho / 2) : undefined;
     if (destino !== n.dentro || (marco !== undefined && marco !== n.marco)) g = Gr.meter(g, ctx.cat, [id], destino, marco);
   }
   return reparar(g, ctx);
@@ -561,7 +566,8 @@ function placeFormula(d, ctx, a, b) {
 /**
  * Colocar una estructura: el primer clic fija una esquina y el segundo (o soltar
  * tras arrastrar) la opuesta. Un clic sin mover deja el tamaño mínimo, centrado
- * en el clic (structures/minimo-while.png). Lo que queda rodeado entra.
+ * en el clic (structures/minimo-while.png). What the rectangle touches goes in, the structure grows to hold it, and what would
+ * end under it goes out of its way (measured, DT-164).
  */
 function ponerEstructura(d, ctx, a, b) {
   if (d.accion.bloque === CONTEXT_REGION) return ponerRegion(d, ctx, a, b);
@@ -580,13 +586,9 @@ function ponerEstructura(d, ctx, a, b) {
   let g = fijarBordes(born, ctx.cat);
   const destino = estructuraEn(g, ctx, { x, y, ancho, alto }, new Set([r.id]));
   if (destino) g = Gr.meter(g, ctx.cat, [r.id], destino);
-  const dentro = (n) => {
-    const k = caja(n, ctx, undefined, g);
-    return k.x >= x && k.y >= y && k.x + k.ancho <= x + ancho && k.y + k.alto <= y + alto;
-  };
-  const rodeados = g.nodos.filter((n) => n.id !== r.id && !esBorde(n) && !EV.isEventNode(n) && n.dentro === destino && dentro(n)).map((n) => n.id);
-  if (rodeados.length) g = Gr.meter(g, ctx.cat, rodeados, r.id);
-  return { ...d, g: reparar(g, ctx), seleccion: [], accion: null, aviso: null };
+  g = CRE.takeTouched(g, ctx, r.id);
+  const settled = CRE.settleNewStructure(g, ctx, r.id);
+  return { ...d, g: reparar(keepEffectiveBends(g, settled, ctx), ctx), seleccion: [], accion: null, aviso: null };
 }
 
 /**
@@ -598,6 +600,12 @@ function ponerRegion(d, ctx, a, b) {
   const created = createContextRegion(d.g, ctx.cat, rect.x, rect.y, rect.ancho, rect.alto);
   const claimed = CRE.claimEnclosed(alojar(created.g, ctx, [created.id]), ctx, created.id);
   return { ...d, g: reparar(claimed, ctx), seleccion: [], accion: null, aviso: null };
+}
+
+/** Create Context Region (context-region-editing.mjs), and the wires of what had to go out of the frame routed again where their bends no longer hold. */
+export function createRegionOfSelection(d, ctx) {
+  const result = CRE.wrapSelection(d, ctx);
+  return result.refused || result.d === d ? result : { d: { ...result.d, g: keepEffectiveBends(d.g, result.d.g, ctx) } };
 }
 
 function pulsarEstructura(d, ctx, p) {
@@ -1499,7 +1507,8 @@ export function soltar(d, ctx, target, p) {
  */
 function dropMoved(d, ctx, p) {
   const ids = d.seleccion.filter((id) => d.g.nodos.some((n) => n.id === id));
-  return CRE.settleInRegions({ ...d, g: alojar(d.g, ctx, ids), accion: null }, ctx, ids, d.accion.g0, p);
+  const pointer = CRE.decidingPointer(d.g, ids, p);
+  return CRE.settleInRegions({ ...d, g: alojar(d.g, ctx, ids, pointer), accion: null }, ctx, ids, d.accion.g0, p, pointer);
 }
 
 /**
@@ -2220,7 +2229,7 @@ const mergeVariants = (a, b) => ({
  * What changes in the rows of the open menu: the node's own variants, those of Create ▸ and those of a type definition
  * (DT-104). `ctx` is needed for the terminal's type, `inv` for the submenu of Replace ▸.
  */
-export const variantes = (d, ctx, inv) => [severalWiresVariants(d), typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d), ctx ? MN.menuVariants(d, ctx.cat) : {}].reduce(mergeVariants, ownVariants(d, ctx, inv));
+export const variantes = (d, ctx, inv) => [severalWiresVariants(d), typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d, inv), ctx ? MN.menuVariants(d, ctx.cat) : {}].reduce(mergeVariants, ownVariants(d, ctx, inv));
 
 const ownVariants = (d, ctx, inv) =>
   isGraphMenu(d)

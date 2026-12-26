@@ -1,6 +1,5 @@
-// How Context Regions (DT-131 §7) are kept in an .ovi: `layout.context-regions` lists the regions, and each member says
-// `region` with its region's name, in its `layout.diagram` entry or in its free label. Presentation only: the compiler
-// never reads them.
+// How Context Regions (DT-131) go between the graph and the flat form of an .ovi: `layout.context-regions` lists the regions, and each member says `region` with its region's name, in its `layout.diagram` entry or in its free label. In
+// the file itself the members hang from their region: context-region-nesting.ts turns one form into the other. The compiler never reads them.
 
 import { cambiarNodo, crearNodo } from "./graph.ts";
 import { CONTEXT_REGION, SIZE_MODE, isContextRegion, sizeModeOf } from "./context-region.ts";
@@ -8,7 +7,7 @@ import type { Catalog } from "./catalog-shapes.ts";
 import type { SizeMode } from "./context-region.ts";
 import type { Graph, NodeId } from "./graph-shapes.ts";
 
-/** A region as `layout.context-regions` holds it. */
+/** A region as the flat form's `layout.context-regions` holds it. */
 export interface RegionRecord {
   name: string;
   label: string;

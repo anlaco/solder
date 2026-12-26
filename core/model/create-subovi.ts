@@ -5,7 +5,7 @@ import { boundaryOf, boundaryOfWires, hasCycle, isReferenceOfThisOvi, terminalKe
 import { MOST_TERMINALS, connectorFor, panelPlaces } from "./create-subovi-connector.ts";
 import { blockForTerminal } from "./create-on-terminal.ts";
 import { withoutEventsOf } from "./event-structure.ts";
-import { conectado, crearEnPanel, crearNodo, tipos } from "./graph.ts";
+import { conectado, crearEnPanel, crearNodo, shiftedBends, tipos } from "./graph.ts";
 import { linkedObject, writesItsObject } from "./local-variable.ts";
 import { PROPERTY_NODE, classOfPanelBlock, isImplicit } from "./property-node.ts";
 import { typeDefinitionOfSource } from "./type-definition-wires.ts";
@@ -66,6 +66,9 @@ export function createSubOvi(g: Graph, cat: Catalog, selected: Iterable<NodeId>,
   const boundary = boundaryOf(g, cat, selected);
   return madeFrom(g, cat, boundary, boxOf);
 }
+
+/** The SubOVI of a boundary already known, as a Context Region's is (convert-region.ts). */
+export const subOviOfBoundary = (g: Graph, cat: Catalog, boundary: Boundary, boxOf: (node: DiagramNode) => Box = boxAt): SubOviResult => madeFrom(g, cat, boundary, boxOf);
 
 /** The SubOVI that the wires `selected` pass through, with nothing but them: `middle` is the point of the wire that was clicked. */
 export const createSubOviFromWires = (g: Graph, cat: Catalog, selected: Iterable<WireId>, middle: { x: number; y: number }, boxOf: (node: DiagramNode) => Box = boxAt): SubOviResult =>
@@ -338,7 +341,7 @@ function withWires(g: Graph, pairs: [TerminalEnd, TerminalEnd][]): Graph {
 
 function shifted(wire: Wire, dx: number, dy: number): Wire {
   const end = (one: Wire["de"]): Wire["de"] => (one.suelto ? { suelto: [one.suelto[0] + dx, one.suelto[1] + dy] } : one);
-  return { ...wire, de: end(wire.de), a: end(wire.a), ...(wire.codos && { codos: wire.codos.map((value, index) => value + (index % 2 === 0 ? dx : dy)) }) };
+  return { ...wire, de: end(wire.de), a: end(wire.a), ...(wire.codos && { codos: shiftedBends(wire.codos, dx, dy) }) };
 }
 
 /** A local variable as the Property Node that reads or writes the Value of its reference. */

@@ -3,11 +3,15 @@
 // calls them from the few places where a gesture ends. The model (membership, fitting, sizes) is core/model/context-region.ts;
 // what is here is only what the editor adds: the boxes as drawn, the warnings and the undo of a refused gesture.
 
-import { cambiarNodo } from "../../../core/model/graph.ts";
+import { cambiarNodo, meter } from "../../../core/model/graph.ts";
+import { overlaps, withRoomFor } from "../../../core/model/make-room.ts";
 import {
-  REGION_MINIMUM, SIZE_MODE, fitRegions, fitToSize, isContextRegion, joinRegions, membersOf, setRegionLabel, setSizeMode, sizeModeOf, stretchedRect,
+  REGION_MINIMUM, SIZE_MODE, fitRegions, fitToSize, isContextRegion, joinRegions, membersOf, sameScope, setRegionLabel, setSizeMode, sizeModeOf, stretchedRect,
 } from "../../../core/model/context-region.ts";
-import { caja, esBorde } from "./diagram-view.mjs";
+import { wrapInRegion } from "../../../core/model/region-from-selection.ts";
+import { caja, cajaEtiqueta, esBorde, grosorBorde, insideOfStructure, isHeldByStructure } from "./diagram-view.mjs";
+import { labelShown } from "../front-panel/graph-state.mjs";
+import { CONTEXT_REGION_PALETTE_ID } from "../common/solder-extensions.mjs";
 import { MENU_ROOT, TITLE_BAR_HEIGHT } from "./context-region-view.mjs";
 
 export { MENU_ROOT };
@@ -61,6 +65,43 @@ export function claimEnclosed(g, ctx, regionId) {
   return joinRegions(withMembers(g, enclosedIds(g, ctx, regionId), regionId), [regionId], boxOfNode(ctx)).g;
 }
 
+// ——— A new structure ———
+
+/** The space between the border of a structure that grew and what it grew for: about what was measured, 82,69 to 426,300 round nodes from 100 to 400 (DT-164). */
+const STRUCTURE_PADDING = 6;
+
+/**
+ * `g` with what the rectangle of the new structure `id` touches in it, and the structure as large as it takes to hold it whole (measured, DT-164). A Context Region goes in only if it is all in the rectangle: one that is touched gives what was
+ * touched of it, and stays (Solder's own: LabVIEW has no regions).
+ */
+export function takeTouched(g, ctx, id) {
+  const box = boxOfNode(ctx);
+  const structure = nodeOf(g, id);
+  const rect = box(structure, g);
+  const isTouched = (node) => (isContextRegion(node) ? holdsBox(rect, box(node, g)) : overlaps(rect, box(node, g)) && !holdsBox(box(node, g), rect));
+  const touched = g.nodos.filter((node) => node.id !== id && node.dentro === structure.dentro && node.marco === structure.marco && node.x !== undefined && !isHeldByStructure(node) && isTouched(node));
+  if (!touched.length) return g;
+  const taken = meter(g, ctx.cat, touched.map((node) => node.id), id);
+  const { boxWithLabelOf } = drawnBoxes(ctx);
+  const outside = touched.map((node) => boxWithLabelOf(node, g)).filter((one) => !holdsBox(rect, one));
+  if (!outside.length) return taken;
+  const room = STRUCTURE_PADDING + grosorBorde(structure);
+  const left = Math.min(rect.x, ...outside.map((one) => one.x - room));
+  const top = Math.min(rect.y, ...outside.map((one) => one.y - room));
+  const right = Math.max(rect.x + rect.ancho, ...outside.map((one) => one.x + one.ancho + room));
+  const bottom = Math.max(rect.y + rect.alto, ...outside.map((one) => one.y + one.alto + room));
+  return cambiarNodo(taken, id, (node) => ({ ...node, x: Math.round(left), y: Math.round(top), tam: { ancho: Math.round(right - left), alto: Math.round(bottom - top) } }));
+}
+
+/** The new structure `id` in the region its centre is in, and what is under it and not in it moved out of its way (measured, DT-164). */
+export function settleNewStructure(g, ctx, id) {
+  const { boxOf, boxWithLabelOf, isHeld, insideOf } = drawnBoxes(ctx);
+  const joined = joinRegions(g, [id], boxOf);
+  const settled = joined.refused ? g : joined.g;
+  const { dentro, marco } = nodeOf(settled, id);
+  return withRoomFor(settled, id, boxOf, { boxWithLabelOf, within: dentro && insideOf(nodeOf(settled, dentro), marco), isHeld });
+}
+
 // ——— After a drop ———
 
 /** The warning for a drop that does not fit a fixed region. */
@@ -83,14 +124,48 @@ function regionRoots(g, ids) {
 /**
  * The state `d`, whose graph has just had `ids` dropped, placed or pasted in their scope, with their regions decided and
  * every region fitted. A fixed region that cannot hold them refuses: the graph `before` the gesture stays (so it is no step of
- * undo) and `d.aviso` says why, at `at`. Without `before` the objects stay where they are, outside any new region.
+ * undo) and `d.aviso` says why, at `at`. With `pointer` the region is the one under it (dropRule). Without `before` the objects stay where they are, outside any new region.
  */
-export function settleInRegions(d, ctx, ids, before, at) {
-  const joined = joinRegions(d.g, regionRoots(d.g, ids), boxOfNode(ctx));
+export function settleInRegions(d, ctx, ids, before, at, pointer) {
+  const joined = joinRegions(d.g, regionRoots(d.g, ids), boxOfNode(ctx), pointer);
   if (!joined.refused) return { ...d, g: joined.g };
   const restored = before ?? d.g;
   const still = (id) => !!nodeOf(restored, id);
   return { ...d, g: restored, seleccion: d.seleccion.filter(still), accion: null, edicion: null, aviso: { texto: refusalText(d.g, joined.refused), x: at.x, y: at.y } };
+}
+
+/**
+ * Where the pointer is, when it decides what the objects `ids`, just let go, belong to; undefined when their own centres do. LabVIEW goes by the pointer (measured with one object, DT-164). Several that were not all of one
+ * place go by their centres: one pointer would bring together what was apart (not measured).
+ */
+export function decidingPointer(g, ids, pointer) {
+  const roots = regionRoots(g, ids).map((id) => nodeOf(g, id));
+  const [first] = roots;
+  return roots.every((node) => sameScope(node, first) && node.region === first.region) ? pointer : undefined;
+}
+
+// ——— From a selection ———
+
+/** What the core needs of the drawing to put a frame round objects and make room for it. */
+export const drawnBoxes = (ctx) => ({
+  boxOf: boxOfNode(ctx),
+  boxWithLabelOf: (node, graph) => {
+    const [box, label] = [caja(node, ctx, undefined, graph), cajaEtiqueta(node, ctx, undefined, graph)];
+    if (!label || !labelShown(node)) return box;
+    const [x, y] = [Math.min(box.x, label.x), Math.min(box.y, label.y)];
+    return { x, y, ancho: Math.max(box.x + box.ancho, label.x + label.ancho) - x, alto: Math.max(box.y + box.alto, label.y + label.alto) - y };
+  },
+  isHeld: isHeldByStructure,
+  insideOf: insideOfStructure,
+});
+
+/** Create Context Region (DT-164 §2): the selection wrapped, and the region selected with its name ready to be typed. `{ d }`, or `{ refused }` with the reason; the same state with nothing to wrap. */
+export function wrapSelection(d, ctx) {
+  const selected = d.seleccion.map((id) => id.split("#")[0]);
+  const wrapped = wrapInRegion(d.g, ctx.cat, selected, drawnBoxes(ctx));
+  if (wrapped.nothing) return { d };
+  if (wrapped.refused) return { refused: wrapped.refused };
+  return { d: editRegionLabel({ ...d, g: wrapped.g, seleccion: [wrapped.id] }, wrapped.id) };
 }
 
 // ——— Stretching ———
@@ -150,20 +225,24 @@ export function finishStretch(d, ctx, point) {
 const SIZE_ROW = `${MENU_ROOT}.size`;
 const FIT_ROW = `${MENU_ROOT}.fit-to-visible-area`;
 const RENAME_ROW = `${MENU_ROOT}.rename`;
+const CONVERT_ROW = `${MENU_ROOT}.convert-to-subovi`;
 const EXPERIMENTAL_ROW = `${MENU_ROOT}.experimental`;
 /** The size rows, in the order the menu shows them, and the mode each one sets (DT-131 §5). */
 const SIZE_ROWS = [["free", "Free", SIZE_MODE.FREE], ["fixed", "Fixed", SIZE_MODE.FIXED]];
 
 export const isRegionMenu = (d) => d.menu?.raiz === MENU_ROOT;
 
+/** Is what makes something new of Solder's own offered? Only with the Experimental switch on (DT-131 §1). */
+const offersNew = (inv) => !!inv?.entrada(CONTEXT_REGION_PALETTE_ID);
+
 /** The rows of a region's menu: they are Solder's own, so the first one says so (greyed) and they are not in LabVIEW's inventory. */
-export function menuVariants(d) {
+export function menuVariants(d, inv) {
   if (!isRegionMenu(d)) return {};
   const row = (id, etiqueta, extra = {}) => ({ id, etiqueta, estado: "built", ...extra });
   return {
     desactivados: new Set([EXPERIMENTAL_ROW]),
     submenus: new Map([
-      [MENU_ROOT, [row(EXPERIMENTAL_ROW, "Experimental: Solder's own, not LabVIEW's"), row(SIZE_ROW, "Size", { separado: true }), row(FIT_ROW, "Fit to Visible Area"), row(RENAME_ROW, "Rename...")]],
+      [MENU_ROOT, [row(EXPERIMENTAL_ROW, "Experimental: Solder's own, not LabVIEW's"), row(SIZE_ROW, "Size", { separado: true }), row(FIT_ROW, "Fit to Visible Area"), row(RENAME_ROW, "Rename..."), ...(offersNew(inv) ? [row(CONVERT_ROW, "Convert to SubOVI", { separado: true })] : [])]],
       [SIZE_ROW, SIZE_ROWS.map(([name, etiqueta]) => row(`${SIZE_ROW}.${name}`, etiqueta))],
     ]),
   };

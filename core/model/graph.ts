@@ -450,10 +450,18 @@ export const fijarSitioEtiqueta = (g: Graph, id: NodeId, lienzo: "panel" | "diag
 /** View As Icon: el terminal de un control se ve con el icono del control o como una caja compacta. */
 export const alternarIcono = (g: Graph, id: NodeId): Graph => cambiarNodo(g, id, (n) => ({ ...n, vista: { ...n.vista, compacto: !n.vista?.compacto } }));
 
-/** Mueve nodos: sólo cambia la presentación (spec/05 regla 25). Una estructura se lleva lo que tiene dentro. */
+/** `bends` moved by (dx, dy): they alternate an x and a y. */
+export const shiftedBends = (bends: number[], dx: number, dy: number): number[] => bends.map((value, index) => value + (index % 2 === 0 ? dx : dy));
+
+/** Moves nodes: only the presentation changes (spec/05 rule 25). A structure and a region take what they hold, and a wire between two that move goes with them, with its bends. */
 export function mover(g: Graph, ids: Iterable<NodeId>, dx: number, dy: number): Graph {
   const mueve = conContenido(g, ids);
-  return { ...g, nodos: g.nodos.map((n) => (mueve.has(n.id) ? { ...n, x: n.x! + dx, y: n.y! + dy } : n)) };
+  const goes = (wire: Wire): boolean => !!wire.codos && mueve.has(wire.de.nodo!) && mueve.has(wire.a.nodo!);
+  return {
+    ...g,
+    nodos: g.nodos.map((n) => (mueve.has(n.id) ? { ...n, x: n.x! + dx, y: n.y! + dy } : n)),
+    cables: g.cables.some(goes) ? g.cables.map((wire) => (goes(wire) ? { ...wire, codos: shiftedBends(wire.codos!, dx, dy) } : wire)) : g.cables,
+  };
 }
 
 /**

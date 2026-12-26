@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 21
+      "maximum": 22
     },
 
     "kind": {
@@ -121,7 +121,9 @@
         },
         "context-regions": {
           "description": "Context Regions (DT-131): Solder's own, behind Experimental. Presentation only: the compiler does not read them.",
-          "type": "array", "items": { "$ref": "#/$defs/contextRegion" }
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "$ref": "#/$defs/contextRegionPlace" }
         },
         "free-labels": {
           "description": "Free labels (DT-085): text comments on the panel and the diagram, as LabVIEW's. Presentation only: the compiler does not read them.",
@@ -176,14 +178,28 @@
     },
 
     "contextRegion": {
-      "description": "A Context Region (DT-131): Solder's own named frame that groups part of the diagram, never compiled. Its top-left corner and size, the label its title shows, its size mode (free when absent), the structure and frame it sits in, and the region it belongs to.",
+      "description": "A Context Region (DT-131): Solder's own named frame that groups part of the diagram, never compiled. The label its title shows, and what belongs to it. A wire hangs from the innermost region that holds its two ends.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "label", "x", "y", "width", "height"],
+      "required": ["name", "label"],
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "name": { "$ref": "#/$defs/name" },
         "label": { "type": "string" },
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "wires": { "type": "array", "items": { "$ref": "#/$defs/wire" } },
+        "structures": { "type": "array", "items": { "$ref": "#/$defs/structure" } },
+        "regions": { "type": "array", "items": { "$ref": "#/$defs/contextRegion" } }
+      }
+    },
+
+    "contextRegionPlace": {
+      "description": "Where a Context Region is, from the corner of the region it is in or of the diagram, its size, and its size mode (free when absent). What is in it is placed from its own corner, what its structures hold too.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
         "x": { "type": "number" },
         "y": { "type": "number" },
         "width": { "type": "number", "exclusiveMinimum": 0 },
@@ -194,10 +210,7 @@
           "additionalProperties": false,
           "required": ["mode"],
           "properties": { "mode": { "enum": ["free", "fixed"] } }
-        },
-        "inside": { "$ref": "#/$defs/name", "description": "The structure it sits in." },
-        "frame": { "type": "integer", "minimum": 0, "description": "The frame of that structure, for a Case or a sequence." },
-        "region": { "$ref": "#/$defs/name", "description": "The Context Region it belongs to." }
+        }
       }
     },
 
@@ -368,7 +381,6 @@
       "additionalProperties": false,
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
-        "region": { "$ref": "#/$defs/name", "description": "The Context Region it belongs to, by name (DT-131): Solder's own, presentation only." },
         "x": { "type": "number" },
         "y": { "type": "number" },
         "w": { "type": "number", "exclusiveMinimum": 0 },
@@ -539,7 +551,8 @@
         "comment": { "$ref": "#/$defs/comment" },
         "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
         "wires": { "type": "array", "items": { "$ref": "#/$defs/wire" } },
-        "structures": { "type": "array", "items": { "$ref": "#/$defs/structure" } }
+        "structures": { "type": "array", "items": { "$ref": "#/$defs/structure" } },
+        "regions": { "description": "The Context Regions of this scope, what belongs to each hung from it (DT-164 §1, since version 22). They change nothing of the program: their nodes, wires and structures are those of the scope.", "type": "array", "items": { "$ref": "#/$defs/contextRegion" } }
       }
     },
 

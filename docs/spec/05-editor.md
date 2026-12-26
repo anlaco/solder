@@ -84,9 +84,12 @@ most specific to most general:
 
 > **Rule 26.** Dragging a node **into or out of** a structure
 > **changes which scope it belongs to**, as in LabVIEW: when dropped, the node belongs to
-> the smallest structure that contains its center, or to the OVI's diagram if it
-> falls in none. The same applies when placing a node from the palette and when dropping
-> a structure around nodes already placed, which enter it. The
+> the smallest structure whose inside (6 px in from its edge) is **under the pointer**, wherever the node's own
+> centre is, or to the OVI's diagram if there is none. The same applies when placing a node from the palette. What is
+> pasted, and several objects dragged at once from different scopes, go by their centres (not measured).
+> A structure dropped around nodes takes every one its rectangle touches, grows to hold them whole, and moves away what
+> would end up under it. What is over a structure and is not in it has a black shadow, 4 px right and 4 px down,
+> clipped to the inside of the structure (measured, DT-164). The
 > membership is still explicit in the file (`dentro`, DT-041): what
 > changes is who decides it.
 
@@ -386,7 +389,7 @@ Front Panel and Block Diagram are two views of the **same** OVI, not two documen
 >   on white follows the cursor); pressing, dragging and releasing also
 >   works. A click without moving leaves the minimum size, **48 × 48**, centered on the
 >   click, and no structure goes below it. Freshly placed it is not selected.
->   What the rectangle surrounds enters the loop.
+>   What the rectangle touches enters the loop, which grows to hold it (rule 26).
 > - **Appearance.** A loop measures what its box does: the While is a `#7f7f7f` gray frame
 >   of **6 px** with rounded corners (stepped row by row) and, at the bottom
 >   right, the stretch mark, which sticks out 1 px; the For is **three sheets**

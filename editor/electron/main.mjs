@@ -14,7 +14,7 @@ import { app, BaseWindow, BrowserWindow, dialog, ipcMain, Menu, MessageChannelMa
 import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../core/model/polymorphic.ts";
 import { CONTROL_FILE_EXTENSION, isControlPath, kindOfText } from "../../core/model/type-definition.ts";
 import { isGlobalText } from "../../core/model/global-variable.ts";
-import { OVI_EXTENSIONS, isOVIFile, isUntitledKey, pathKey, polymorphicSavePathFor, polymorphicSaveProposal, readHierarchyTexts, rebaseText, relinkUntitledFileText, saveAsProposal, savePathFor, untitledKey, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
+import { OVI_EXTENSIONS, fileNameFrom, isOVIFile, isUntitledKey, pathKey, polymorphicSavePathFor, polymorphicSaveProposal, readHierarchyTexts, rebaseText, relinkUntitledFileText, saveAsProposal, savePathFor, untitledKey, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
 import { closeAllDialogText, closeAllOrder, closeDialogText, waitsForRun } from "./close-flow.mjs";
 import { ABORT_BUTTONS, abortRunningDialogText, confirmExit, exitDialogText } from "./exit-flow.mjs";
 import { SAVE_ANSWERS, askAboutEach, saveQuestionBox, saveQuestionReply, SAVE_BUTTONS, SAVE_BUTTON_ANSWERS, leavingMemoryText } from "./save-questions.mjs";
@@ -786,10 +786,10 @@ function makeTypeDefinition(text) {
 /** The OVIs of Create SubOVI that left memory when it was undone, by their keys: Redo brings them back. */
 const undoneSubOVIs = new Map();
 
-/** Create SubOVI (DT-164 §3): an untitled OVI with `text`, in memory with no window nor dialog (measured), called by the key returned. */
-function makeSubOVI(text) {
+/** Create SubOVI (DT-164 §3): an untitled OVI with `text`, in memory with no window nor dialog (measured), called by the key returned. `proposedName`: the one its first save offers, a Context Region's. */
+function makeSubOVI(text, proposedName) {
   const { entry } = registry.open({ initialText: text });
-  Object.assign(entry, { unsavedFromStart: true, isMadeFromSelection: true });
+  Object.assign(entry, { unsavedFromStart: true, isMadeFromSelection: true, proposedName });
   recordChange(entry, text);
   deferredEntries.set(entry.id, entry);
   return keyOf(entry);
@@ -1096,7 +1096,7 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
   }
   let target = entry.path;
   if (!target || saveAs) {
-    const proposal = polymorphic ? polymorphicSaveProposal(target, oviName(entry)) : saveAsProposal(target, oviName(entry));
+    const proposal = polymorphic ? polymorphicSaveProposal(target, oviName(entry)) : saveAsProposal(target, fileNameFrom(entry.proposedName ?? "") || oviName(entry));
     // A new OVI of a saved project is first saved in the project's folder (measured: reports/2026-11-19-project-new-vi.md Q3).
     const defaultPath = !target && entry.projectFolder ? path.join(entry.projectFolder, proposal) : proposal;
     const result = await dialog.showSaveDialog(owner, { title: oviSaveTitle(entry, target), defaultPath, filters: polymorphic ? POLYMORPHIC_FILTERS : FILTERS });
@@ -1361,7 +1361,7 @@ function handleRequests() {
     return { key, name: oviName(registry.list().find((entry) => keyOf(entry) === key)) };
   });
   // Create SubOVI (DT-164): the new OVI's text in, the untitled key it is called by out; and what its Undo and Redo do to it.
-  ipcMain.handle("subovi:make", (_event, text) => makeSubOVI(text));
+  ipcMain.handle("subovi:make", (_event, text, proposedName) => makeSubOVI(text, proposedName));
   ipcMain.handle("subovi:undone", (event, key) => subOVIUndone(openOf(event).entry.id, key, ownerOf(event)));
   ipcMain.handle("subovi:returns", (_event, key) => subOVIReturns(key));
   // The OVI made apart, when its code would wait for itself: its windows open (measured).

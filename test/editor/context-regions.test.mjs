@@ -148,7 +148,7 @@ test("an inner region is drawn over its parent, and a click inside a region is a
   assert.ok(html.indexOf(`data-nodo="${outer.id}"`) < html.indexOf(`data-nodo="${inner.id}"`));
   const emptySpace = ED.pulsar(d, CTX, FONDO, { x: 250, y: 200 });
   assert.equal(emptySpace.accion.tipo, "rectangulo", "a marquee starts inside a region, as inside a structure");
-  const selected = D.dentroDe(d.g, CTX, { x0: 90, y0: 90, x1: 310, y1: 260 });
+  const selected = D.dentroDe(d.g, CTX, { x0: 90, y0: 70, x1: 310, y1: 260 });
   assert.ok(selected.includes(outer.id) && selected.includes(inner.id), "surrounding a region selects it");
   assert.ok(!D.dentroDe(d.g, CTX, { x0: 150, y0: 140, x1: 160, y1: 150 }).includes(outer.id), "touching its inside does not");
 });

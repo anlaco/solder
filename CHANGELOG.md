@@ -23,6 +23,13 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Fixed:** a subOVI copied from a saved OVI and pasted into one with no file was not found.
 - **Fixed:** Build Array drew the word "undefined" on the block diagram.
 - Clusters whose elements have the same types and other names are wired to each other, as in LabVIEW; before, the wire was broken.
+- **Context Regions** (DT-164, Experimental): Edit ▸ Create Context Region puts one round what is selected, and what was in between goes out of it; Convert to SubOVI, in the menu of a region, makes an OVI of what it holds, whose outputs take the
+  names of the indicators they go to. In the file what belongs to a region is under it, so moving the region changes one line of places.
+- **A black shadow**, as LabVIEW's, under what is over a structure or a region and does not belong to it.
+- An object dropped goes in the structure or region under the pointer, and a new structure takes everything its rectangle touches, grows to hold it and moves away what would be left under it, as in LabVIEW.
+- **Fixed:** moving a structure left behind the bends of the wires inside it.
+- **Fixed:** a structure drawn inside a Context Region was not of the region.
+- The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
 
 ## 0.26.0-beta — 2026-12-25
 

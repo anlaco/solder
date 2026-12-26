@@ -63,6 +63,9 @@ export const polymorphicSaveProposal = (currentPath, name) => `${(currentPath ??
 /** The stylesheet that goes with an OVI file (DT-058 §2): the same name with `.css`, next to it. */
 export const companionStylesheetPath = (oviPath) => `${withoutOVIExtension(oviPath)}.css`;
 
+/** `text`, a name given to something in a diagram, as a file's: without what a system does not take in one. */
+export const fileNameFrom = (text) => text.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "");
+
 /** What Save As proposes: the same name with `.ovi`, so an old `.sdg` or `.qvi` is offered under the new extension. */
 export const saveAsProposal = (currentPath, name) => (currentPath ? `${withoutOVIExtension(currentPath)}${OVI_EXTENSION}` : `${withoutOVIExtension(name)}${OVI_EXTENSION}`);
 

@@ -551,6 +551,12 @@ svg { display: block; overflow: visible; }
 /* ——— Context Regions (DT-131): Solder's own, not LabVIEW's ———
    Like a structure, the region takes the mouse only on its title bar and its border bands: a click inside is a click on
    the background, so a marquee and the objects inside work as everywhere else. */
+/* The shadow of what is over a frame and is not of it (shadows-view.mjs). */
+.shadows, .shadows * { pointer-events: none !important; }
+.shadows { position: absolute; overflow: hidden; }
+.shadows-content, .shadow-box, .shadow-shape { position: absolute; }
+.shadow-box { background: var(--foreign-object-shadow); }
+.shadow-shape { filter: brightness(0); }
 .nodo.region-contexto { pointer-events: none; box-sizing: border-box; }
 .nodo.region-contexto .fondo-region { position: absolute; inset: 0; box-sizing: border-box; background: var(--context-region-fill); border: 1px solid var(--context-region-border); pointer-events: none; }
 .nodo.region-contexto.seleccionado .fondo-region { border-color: var(--context-region-selected-border); border-width: 2px; }

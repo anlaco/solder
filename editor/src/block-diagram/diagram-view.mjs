@@ -64,6 +64,7 @@ import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
 import { isErrorFrameValue, isNoError } from "../../../core/model/error-case.ts";
 import { shownText } from "../../../core/model/backslash-codes.ts";
 import { COLORES, CONSTANT_DIGITS, PATH, VARIANT, VISA_RESOURCE, aspecto, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.ts";
+import { shadowsOn } from "./shadows-view.mjs";
 import { GRAPH_KINDS, labelShown } from "../front-panel/graph-state.mjs";
 import { elementMenuRoot } from "../common/array-typing.mjs";
 import { MAX_EDITOR_DIMENSIONS, cellAddress, dimensionsOfNode, firstShown, isDefined, readCell, visibleGrid } from "../common/array-grid.mjs";
@@ -396,6 +397,20 @@ export const grosorBorde = (structure) => (EV.isEventStructure(structure) ? EV.F
 export const tamBorde = (n) => TM.conditionalTunnelSize(n) ?? SR.registerSize(n) ?? TAM_BORDE[n.tipo];
 export const esEstructura = (n, ctx) => !!ctx.cat.bloque(n.tipo).estructura;
 export const esBorde = (n) => n.tipo in TAM_BORDE;
+/** Is `node` on the border of a structure, or hung from it? It goes where the structure does, and is nobody else's. */
+export const isHeldByStructure = (node) => esBorde(node) || EV.isEventNode(node);
+
+/** The inside of a structure: of the frame `frame` of a Flat Sequence, or of all of them with none. */
+export function insideOfStructure(structure, frame) {
+  const { x, y, tam } = structure;
+  if (!esSecuencia(structure)) {
+    const border = grosorBorde(structure);
+    return { x: x + border, y: y + border, ancho: tam.ancho - 2 * border, alto: tam.alto - 2 * border };
+  }
+  const { lado, banda } = G.MEDIDAS_SECUENCIA;
+  const [left, width] = esFlat(structure) && frame !== undefined ? [izquierdasMarcos(structure)[frame], anchosMarcos(structure)[frame]] : [lado, tam.ancho - 2 * lado];
+  return { x: x + left, y: y + banda, ancho: width, alto: tam.alto - 2 * banda };
+}
 
 // ——— Case Structure (M4, DT-041) ———
 //
@@ -1169,7 +1184,7 @@ export function contenido(d0, ctx, resueltos) {
   const estructuras = g.nodos
     .filter((n) => esEstructura(n, ctx) || RV.isContextRegion(n))
     .sort((a, b) => profundidad(g, a) - profundidad(g, b) || RV.isContextRegion(b) - RV.isContextRegion(a) || RV.regionDepth(g, a) - RV.regionDepth(g, b))
-    .map((n) => (RV.isContextRegion(n) ? contextRegion(n, d, elegidos.has(n.id)) : estructura(n, ctx, elegidos.has(n.id), d, resueltos)))
+    .map((n, index, frames) => (RV.isContextRegion(n) ? contextRegion(n, d, elegidos.has(n.id)) : estructura(n, ctx, elegidos.has(n.id), d, resueltos)) + shadowsOnFrame(n, frames.slice(index + 1), d, ctx, resueltos))
     .join("");
   const nodos = g.nodos.filter((n) => !esEstructura(n, ctx) && !RV.isContextRegion(n)).map((n) => nodo(n, d, ctx, resueltos, elegidos.has(n.id))).join("");
   const etiquetas = g.nodos
@@ -1199,6 +1214,20 @@ export function contenido(d0, ctx, resueltos) {
   const reordenando = d.reorder ? reorderLayerHtml(g, d.reorder, { cat: ctx.cat, drawNode: (n) => nodo(n, { ...d, seleccion: [], sobre: null, accion: null }, ctx, resueltos, false), boxOf: (n) => caja(n, ctx, undefined, g) }) : "";
   // Las cuñas de coerción y las pistas de los terminales, encima de los nodos.
   return `${estructuras}<svg class="cables">${cables}</svg>${tuneles}${locales.cajas}${nodos}${etiquetas}<svg class="cables encima">${cunas}${pistas}${nuevo}</svg>${reordenando}${rect}${fantasma}${lista}${aviso}`;
+}
+
+/** The shadows on the frame `frame` of what is over it and not of it: every node, and the frames `framesOver` drawn after it (DT-164). */
+function shadowsOnFrame(frame, framesOver, d, ctx, resolved) {
+  const isFrame = (node) => esEstructura(node, ctx) || RV.isContextRegion(node);
+  const objects = [...framesOver, ...d.g.nodos.filter((node) => !isFrame(node) && !isHeldByStructure(node))].map((node) => ({
+    node,
+    box: caja(node, ctx, d.edicion, d.g),
+    labelBox: labelShown(node) ? cajaEtiqueta(node, ctx, d.edicion, d.g) : null,
+    isBox: isFrame(node) || isFreeLabel(node),
+    html: () => nodo(node, { ...d, seleccion: [], sobre: null }, ctx, resolved, false),
+  }));
+  const inside = RV.isContextRegion(frame) ? RV.insideOfRegion(frame) : insideOfStructure(frame);
+  return shadowsOn(d.g, frame, inside, objects);
 }
 
 /** El marco de la Flat `s` en que está el nodo `n` —el suyo, o el de la estructura de `s` que lo contiene—, o nada si no está en `s`. */

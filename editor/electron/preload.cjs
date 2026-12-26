@@ -22,7 +22,7 @@ contextBridge.exposeInMainWorld("solder", {
   makeTypeDefinition: (text) => ipcRenderer.invoke("typedef:make", text),
   /** Create SubOVI (DT-164): `make` keeps the new OVI in memory and gives the key it is called by; `undone` and `returns` are what Undo and Redo do to it; `openApart` opens one that nothing calls. */
   subOVI: {
-    make: (text) => ipcRenderer.invoke("subovi:make", text),
+    make: (text, proposedName) => ipcRenderer.invoke("subovi:make", text, proposedName),
     undone: (key) => ipcRenderer.invoke("subovi:undone", key),
     returns: (key) => ipcRenderer.invoke("subovi:returns", key),
     openApart: (text) => ipcRenderer.send("subovi:open-apart", text),

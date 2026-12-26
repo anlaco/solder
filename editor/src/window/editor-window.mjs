@@ -96,7 +96,7 @@ import * as Sync from "./graph-sync.mjs";
 import * as VP from "./ovi-properties.mjs";
 import { createHelpSender } from "../context-help/help-sender.ts";
 import { helpOf } from "../context-help/help-of-subject.ts";
-import { STEP_NAME as CREATE_SUBOVI_STEP, createSubOVISteps, questionBefore } from "./create-subovi-command.mjs";
+import { CONVERT_STEP_NAME, STEP_NAME as CREATE_SUBOVI_STEP, createSubOVISteps, questionBefore, questionBeforeConverting } from "./create-subovi-command.mjs";
 import { createSubOvi, createSubOviFromWires } from "../../../core/model/create-subovi.ts";
 import { errorOnPanel, explainVariants, menuRootWithError } from "../front-panel/explain-error-menus.mjs";
 import { errorOfRing, isErrorRing } from "../block-diagram/error-ring-node.mjs";
@@ -114,7 +114,8 @@ import { connectDockedPage, outerHtmlOf } from "../common/docked-page.mjs";
 import { CONTEXT_REGION_INDEX_ID, experimentalLabels, inventoryWithExtensions, isExperimentalOn } from "../common/solder-extensions.mjs";
 import * as RegionIndex from "../block-diagram/context-region-index.mjs";
 import * as ContextRegions from "../block-diagram/context-region-editing.mjs";
-import { isContextRegion } from "../../../core/model/context-region.ts";
+import { DEFAULT_REGION_LABEL, isContextRegion } from "../../../core/model/context-region.ts";
+import { convertRegion } from "../../../core/model/convert-region.ts";
 import { menuBarModel } from "../common/native-menu-model.mjs";
 
 const nombre = new URLSearchParams(location.search).get("ventana") ?? "front-panel";
@@ -1008,6 +1009,7 @@ const ORDENES_MENU = {
   "reinitialize-selected-values-to-default": () => changeDefaults(CV.reinitializeToDefault),
   "select-all": () => seleccionarTodo(),
   "create-subvi": () => createSubOVI(),
+  "create-context-region": () => createContextRegionOfSelection(),
   "customize-control": () => customizeControl(customizableNode(pan, cat)?.id),
   "remove-breakpoints-from-hierarchy": () => removeAllBreakpoints(),
   // View menu of the diagram:
@@ -1021,6 +1023,7 @@ const ORDENES_CONTEXTUALES = {
   "open-front-panel": (nodeId) => abrirSubOVI(nodeId),
   "open-polymorphic-ovi": (nodeId) => abrirPolimorfico(nodeId),
   "explain-error": (nodeId) => explainError(errorOfObject(nodeId)),
+  "convert-to-subovi": (regionId) => convertRegionToSubOVI(regionId),
   "create-subvi-from-selected-wires": (wireId, menu) => createSubOVIFromWires(menu.cable ?? wireId, menu),
   "list-errors": (wireId) => openErrorList(`wire.${wireId}`),
   "make-type-def": (nodeId) => makeTypeDefinition(nodeId),
@@ -1708,16 +1711,33 @@ function createSubOVIFromWires(wireId, menu) {
 
 const boxInDiagram = (node) => D.caja(node, ctx, undefined, dia.g);
 
-async function carryOutCreateSubOVI(created) {
+/** Edit ▸ Create Context Region (DT-164 §2): a region round the selection, its name ready to be typed. */
+function createContextRegionOfSelection() {
+  if (!conDiagrama || ejecutando) return;
+  confirmarEscritura();
+  const { d, refused } = ED.createRegionOfSelection(dia, ctx);
+  if (refused) return window.solder?.avisar("The Context Region cannot be created.", refused);
+  cambiarDiagrama(d);
+}
+
+/** Convert to SubOVI, of a region's menu (DT-164 §3.2). The region's name, if it was given one, is proposed when the SubOVI is first saved. */
+function convertRegionToSubOVI(regionId) {
+  if (ejecutando) return;
+  const label = dia.g.nodos.find((node) => node.id === regionId).label?.text;
+  const proposedName = label === DEFAULT_REGION_LABEL ? undefined : label;
+  carryOutCreateSubOVI(convertRegion(dia.g, cat, regionId, boxInDiagram), { ask: questionBeforeConverting, step: CONVERT_STEP_NAME, proposedName });
+}
+
+async function carryOutCreateSubOVI(created, { ask = questionBefore, step = CREATE_SUBOVI_STEP, proposedName } = {}) {
   if (created.nothing) return;
   if (created.refused) return window.solder?.avisar("The SubOVI cannot be created.", created.refused);
-  const question = questionBefore(created);
+  const question = ask(created);
   if (question && !(await window.solder?.confirm(question))) return;
   const text = Q.aTexto(Paths.rebaseGraph(created.subOvi, oviKey, null), cat);
   if (!created.callerWith) return window.solder?.subOVI.openApart(text);
-  const key = await window.solder.subOVI.make(text);
+  const key = await window.solder.subOVI.make(text, proposedName);
   const { g, call } = created.callerWith(key);
-  setGraphAndRest(await withHierarchyTextsOf(g), CREATE_SUBOVI_STEP);
+  setGraphAndRest(await withHierarchyTextsOf(g), step);
   cambiarDiagrama({ ...dia, seleccion: [call], menu: null });
 }
 

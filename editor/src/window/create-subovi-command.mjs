@@ -8,6 +8,21 @@ export const STEP_NAME = "Create SubOVI";
 
 const calledKeys = (g) => new Set(g.nodos.filter((node) => node.tipo === "subvi" && isUntitledKey(node.config?.vi ?? "")).map((node) => node.config.vi));
 
+/** What the step that converts a Context Region is called. */
+export const CONVERT_STEP_NAME = "Convert to SubOVI";
+
+/** Said when a value that today leaves a region beside something still running will wait for it (DT-164 §3.6). */
+const laterText = (outputs) => `Today ${outputs.length === 1 ? "a value leaves" : `${outputs.length} values leave`} the region while a loop or a wait inside it is still running. A SubOVI gives all its values together when it ends, so ${outputs.length === 1 ? "it" : "they"} would come out later, or never if the loop does not stop.`;
+
+/** The question before converting a region: Create SubOVI's, and the one about the values that would leave later. */
+export function questionBeforeConverting(converted) {
+  const asked = questionBefore(converted);
+  if (!converted.leavesLater.length) return asked;
+  const later = laterText(converted.leavesLater);
+  if (asked) return { ...asked, detail: `${later}\n\n${asked.detail}` };
+  return { message: "The SubOVI would not give its values when the region does.", detail: `${later}\n\nConvert the region?`, isRisky: true };
+}
+
 /** The question before going on, or null: LabVIEW's two warnings, in Solder's words, and its offer when the code would wait for itself. */
 export function questionBefore({ warnings, callerWith }) {
   const { terminalsInLoops, hasEventStructure } = warnings;

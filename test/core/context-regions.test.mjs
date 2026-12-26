@@ -6,8 +6,10 @@ import Ajv2020 from "ajv/dist/2020.js";
 import * as Gr from "../../core/model/graph.ts";
 import { compilar } from "../../core/compiler/compiler.ts";
 import { FREE_LABEL } from "../../core/model/free-label.ts";
-import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, SIZE_MODE, createContextRegion, fitToSize, joinRegions, regionTree, setRegionLabel, setSizeMode, stretchedRect } from "../../core/model/context-region.ts";
+import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, REGION_TITLE_HEIGHT, SIZE_MODE, createContextRegion, fitToSize, joinRegions, regionTree, setRegionLabel, setSizeMode, stretchedRect } from "../../core/model/context-region.ts";
 import { VERSION, aTexto, leer } from "../../core/model/ovi-format.ts";
+import { flattenRegions } from "../../core/model/context-region-nesting.ts";
+import { PLACEMENTS, buildDiagram, randomDiagram, randomSource } from "./random-diagrams.mjs";
 import { copyFragment, pasteFragment } from "../../core/model/clipboard.ts";
 import { CAT, buildAdder, leer as leerJson } from "../helpers.mjs";
 
@@ -52,21 +54,93 @@ test("regions are written in the layout, valid against the schema, and read back
   const file = JSON.parse(text);
   assert.ok(validate(file), JSON.stringify(validate.errors));
   assert.equal(file.solder, VERSION);
-  assert.deepEqual(file.layout["context-regions"], [
-    { name: "context-region_1", label: "UI", x: 100, y: 0, width: 600, height: 400, size: { mode: "fixed" } },
-    { name: "context-region_2", label: "Acquisition", x: 120, y: 20, width: 200, height: 120, region: "context-region_1" },
-    { name: "context-region_3", label: "Loop body", x: 420, y: 120, width: 100, height: 80, inside: "while-loop_1" },
-  ]);
-  assert.equal(file.layout.diagram.add_1.region, "context-region_2");
-  assert.equal(file.layout.diagram["while-loop_1"].region, "context-region_1");
+  assert.deepEqual(file.layout["context-regions"], {
+    "context-region_1": { x: 100, y: 0, width: 600, height: 400, size: { mode: "fixed" } },
+    "context-region_2": { x: 20, y: 20, width: 200, height: 120 },
+    "context-region_3": { x: 320, y: 120, width: 100, height: 80 },
+  }, "each from the corner of the region it is in, through a loop too");
+  const names = (list) => (list ?? []).map(({ name }) => name);
+  const [outer] = file["block-diagram"].regions;
+  assert.deepEqual([outer.label, names(outer.nodes), names(outer.structures), names(outer.regions)], ["UI", [], ["while-loop_1"], ["context-region_2"]]);
+  assert.deepEqual([names(outer.regions[0].nodes), names(outer.structures[0].body.regions)], [["add_1"], ["context-region_3"]]);
+  assert.equal(names(file["block-diagram"].nodes).includes("add_1"), false);
+  assert.equal(file["block-diagram"].wires.length, 3, "the wires that cross the border are outside");
   assert.equal(file.layout["free-labels"].diagram[0].region, "context-region_2");
   assert.equal(aTexto(leer(text, CAT), CAT), text);
 });
 
-test("a member of a region that is not in the file is refused", () => {
+test("a free label of a region that is not in the file is refused, and a region with no place has one", () => {
   const file = JSON.parse(aTexto(adderWithRegions().g, CAT));
-  file.layout.diagram.add_1.region = "context-region_9";
-  assert.throws(() => leer(file, CAT), /context-region_9/);
+  const lost = structuredClone(file);
+  lost.layout["free-labels"].diagram[0].region = "context-region_9";
+  assert.throws(() => leer(lost, CAT), /context-region_9/);
+  delete file.layout["context-regions"]["context-region_1"];
+  assert.equal(leer(file, CAT).nodos.filter((node) => node.tipo === CONTEXT_REGION).length, 3);
+});
+
+test("moving a region changes one place of the file, and no line of what is in it", () => {
+  const { g: withoutWire, ids } = adderWithRegions();
+  // A bent wire between two members of the inner region.
+  const other = Gr.crearNodo(withoutWire, CAT, "add", 200, 60);
+  const wired = Gr.conectar(other.g, CAT, { nodo: ids.add, puerto: "result", dir: "out" }, { nodo: other.id, puerto: "a", dir: "in" }, [190, 70, 195]);
+  assert.ok(wired.id, wired.motivo);
+  const g = Gr.cambiarNodo(wired.g, other.id, (node) => ({ ...node, region: ids.inner }));
+  assert.deepEqual(JSON.parse(aTexto(g, CAT)).layout.wires, { "add_2.a": { bends: [70, 50, 75] } }, "from the corner of its region, 120, 20");
+  const [before, after] = [g, Gr.mover(g, [ids.outer], 35, 17)].map((graph) => JSON.parse(aTexto(graph, CAT)));
+  assert.deepEqual([after.layout["context-regions"]["context-region_1"].x, after.layout["context-regions"]["context-region_1"].y], [135, 17]);
+  after.layout["context-regions"]["context-region_1"] = before.layout["context-regions"]["context-region_1"];
+  assert.deepEqual(after, before);
+});
+
+/** The graph with nothing that depends on the order things were created in: by their names. */
+function byNames(g) {
+  const nameOf = new Map(g.nodos.map((node) => [node.id, node.name ?? `"${node.label?.text}"`]));
+  const end = ({ nodo, puerto, suelto }) => suelto ?? `${nameOf.get(nodo)}.${puerto}`;
+  // The bends of a wire that ends nowhere are not kept in the file: they are written by its destination.
+  return {
+    nodes: Object.fromEntries(g.nodos.map(({ id, dentro, region, config, ...node }) => [nameOf.get(id), { ...node, dentro: nameOf.get(dentro), region: nameOf.get(region), config: { ...config, par: nameOf.get(config?.par) } }])),
+    wires: g.cables.map(({ de, a, codos }) => JSON.stringify([end(a), end(de), a.suelto ? undefined : codos])).sort(),
+  };
+}
+
+test("random diagrams in random regions, with structures, bent and loose wires, come back as they were, in the same text", () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const random = randomSource(seed);
+    const built = buildDiagram(randomDiagram(random, CAT), random.pick(PLACEMENTS), CAT);
+    let { g } = built;
+    const scopeOf = (node) => ({ dentro: node.dentro, marco: node.marco });
+    const isMovable = (node) => !CAT.bloque(node.tipo).borde && !["loop-iteration", "loop-condition", "loop-count"].includes(node.tipo) && node.tipo !== CONTEXT_REGION;
+    g = { ...g, nodos: g.nodos.map((node) => (node.x === undefined ? node : { ...node, x: random.below(900), y: random.below(700) })), cables: g.cables.map((wire) => (random.chance(0.3) ? { ...wire, codos: [random.below(500), random.below(500), random.below(500)] } : wire)) };
+    for (let count = 0; count < 4; count++) {
+      const anchor = random.pick(g.nodos.filter((node) => isMovable(node) || node.tipo === CONTEXT_REGION));
+      const isScope = (node) => node.dentro === anchor.dentro && node.marco === anchor.marco && node.region === anchor.region;
+      const made = createContextRegion(g, CAT, random.below(900), random.below(700), 60 + random.below(300), 60 + random.below(300));
+      const members = new Set(g.nodos.filter((node) => (isMovable(node) || node.tipo === CONTEXT_REGION) && isScope(node) && random.chance(0.5)).map((node) => node.id));
+      g = { ...made.g, nodos: made.g.nodos.map((node) => (node.id === made.id ? { ...node, ...JSON.parse(JSON.stringify({ ...scopeOf(anchor), region: anchor.region })) } : members.has(node.id) ? { ...node, region: made.id } : node)) };
+    }
+    if (random.chance(0.5)) g = Gr.borrarDejandoCables(g, [random.pick(g.nodos.filter((node) => isMovable(node) && !CAT.bloque(node.tipo).estructura)).id]);
+    const text = aTexto(g, CAT);
+    assert.ok(validate(JSON.parse(text)), `seed ${seed}: ${JSON.stringify(validate.errors?.slice(0, 2))}`);
+    const read = leer(text, CAT);
+    assert.deepEqual(byNames(read), byNames(leer(aTexto(read, CAT), CAT)), `seed ${seed}`);
+    assert.deepEqual(byNames(read).wires, byNames(g).wires, `seed ${seed}: the wires`);
+    // The Timeout terminal is always at one place of its structure, and is not written.
+    const places = (graph) => Object.fromEntries(Object.entries(byNames(graph).nodes).filter(([name]) => !name.startsWith("event-timeout")).map(([name, { x, y, dentro, region, marco }]) => [name, { x, y, dentro, region, marco }]));
+    assert.deepEqual(places(read), places(g), `seed ${seed}: the places`);
+    assert.equal(aTexto(read, CAT), text, `seed ${seed}: the text`);
+  }
+});
+
+test("a file of version 21, whose members name their region, opens the same", () => {
+  const { g } = adderWithRegions();
+  const nested = JSON.parse(aTexto(g, CAT));
+  const flat = { ...flattenRegions(nested), solder: 21 };
+  assert.equal(flat.layout.diagram.add_1.region, "context-region_2");
+  assert.equal(flat.layout.diagram.add_1.x, g.nodos.find((node) => node.name === "add_1").x, "from the corner of the diagram");
+  assert.equal(aTexto(leer(flat, CAT), CAT), aTexto(g, CAT));
+  const lost = structuredClone(flat);
+  lost.layout.diagram.add_1.region = "context-region_9";
+  assert.ok(leer(lost, CAT).nodos.some((node) => node.name === "add_1"), "a member of no region that is there is not lost");
 });
 
 test("a version 13 file opens and is saved as the current version", () => {
@@ -109,8 +183,10 @@ test("stretching a fixed region is refused; a free one stays above the minimum a
   const wanted = { x: 0, y: 0, ancho: 30, alto: 30 };
   assert.equal(stretchedRect(region({ mode: SIZE_MODE.FIXED }), wanted), undefined);
   assert.deepEqual(stretchedRect(region({ mode: SIZE_MODE.FREE }), wanted), { x: 0, y: 0, ancho: REGION_MINIMUM, alto: REGION_MINIMUM });
-  const members = { x: 10, y: 10, ancho: 100, alto: 20 };
-  assert.deepEqual(stretchedRect(region({ mode: SIZE_MODE.FREE }), wanted, members), { x: 0, y: 0, ancho: 110 + REGION_PADDING, alto: REGION_MINIMUM });
+  const members = { x: 10, y: 30, ancho: 100, alto: 20 };
+  assert.deepEqual(stretchedRect(region({ mode: SIZE_MODE.FREE }), wanted, members), { x: 0, y: 0, ancho: 110 + REGION_PADDING, alto: 50 + REGION_PADDING });
+  const onTitle = stretchedRect(region({ mode: SIZE_MODE.FREE }), wanted, { ...members, y: 10 });
+  assert.equal(onTitle.y, 10 - REGION_PADDING - REGION_TITLE_HEIGHT, "its title is left free");
 });
 
 test("Fit to Visible Area gives a region the size seen, keeping its corner and mode, unless its members or a fixed parent refuse", () => {

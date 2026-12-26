@@ -118,10 +118,10 @@ entities: they are the two faces of one. That is why `layout` needs to separate 
 
 ### 4.1 `solder` *(required)*
 
-Format version. Its value is `21` (version 1 until DT-075, 2 until DT-078, 3 until DT-085, 4 until DT-091, 5 until DT-095,
+Format version. Its value is `22` (version 1 until DT-075, 2 until DT-078, 3 until DT-085, 4 until DT-091, 5 until DT-095,
 6 until DT-096, 7 until DT-100 §6, which allowed a `comment` on any object: §10; 8 until DT-104 stage b, 9 until DT-107,
 10 until DT-110, which lets a string object say `"display": "codes"` for '\' Codes Display; 11 to 15 are told in
-`core/model/ovi-format.ts`, beside each migration; 16 since DT-149, 17 since DT-152, 18 since DT-154, 19 since DT-156, 20 since DT-158, 21 since DT-159).
+`core/model/ovi-format.ts`, beside each migration; 16 since DT-149, 17 since DT-152, 18 since DT-154, 19 since DT-156, 20 since DT-158, 21 since DT-159, 22 since DT-164).
 A reader **MUST** reject a value greater than the one it knows, instead of trying to read it halfway.
 
 **The format is frozen from `0.4.0-beta` on** (DT-055). Any later change to it
@@ -282,6 +282,8 @@ correct program that the editor will arrange as best it can.
 - `wires`: by destination (`name.port`, unique because an input receives a single
   wire; each frame of a Case has its own wire into an output tunnel, so there the frame goes too, counted from 0:
   `case_1.out@1`, since version 16, issue #18), their bends in `bends`: a list that alternates x and y and starts and ends with x.
+- `context-regions` (DT-131, DT-164): by the region's name, its corner, its size and, if it is fixed, its size mode. Its label and what belongs to it are in `block-diagram`, in the `regions` of its scope, nested as the body of a structure
+  is; they change nothing of the program (since version 22). **The places, the bends and the loose ends of what is in a region are written from the region's corner**, and the region's own from the corner of the one it is in.
 - `windows` (DT-078): for `front-panel` and `block-diagram`, the outer bounds of the window when the OVI was last
   saved (`x`, `y`, `width`, `height`, screen pixels) and, when it was scrolled, its `origin`, the point of the canvas at
   the top left of its visible area. Moving or scrolling a window does not make the OVI modified.

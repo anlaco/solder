@@ -4,13 +4,12 @@
 // is a click on the background. Pure: the diagram view decides the layer and the selection.
 
 import { FORMULA_NODE } from "../../../core/model/formula/formula-node.ts";
-import { CONTEXT_REGION, SIZE_MODE, isContextRegion, sizeModeOf } from "../../../core/model/context-region.ts";
+import { CONTEXT_REGION, REGION_TITLE_HEIGHT, SIZE_MODE, isContextRegion, sizeModeOf } from "../../../core/model/context-region.ts";
 import { esc, px } from "../common/free-labels.mjs";
 
 export { isContextRegion };
 
-/** The height of the title bar, in px. */
-export const TITLE_BAR_HEIGHT = 17;
+export { REGION_TITLE_HEIGHT as TITLE_BAR_HEIGHT };
 /** The thickness of the border bands that take the mouse, in px. */
 const BORDER_BAND = 4;
 /** The side of a stretch handle, as a structure's (MEDIDAS_ESTRUCTURA.asa). */
@@ -22,6 +21,9 @@ export const MENU_ROOT = "context.context-region";
 
 /** Does a block of the palette place a frame by dragging a rectangle? Structures and the Context Region do. */
 export const isPlacedByRectangle = (cat, block) => block === CONTEXT_REGION || block === FORMULA_NODE || !!cat.bloque(block).estructura;
+
+/** The inside of a region, its title too: what is dropped there is of the region, and what only covers it has its shadow. */
+export const insideOfRegion = ({ x, y, tam }) => ({ x: x + 1, y: y + 1, ancho: tam.ancho - 2, alto: tam.alto - 2 });
 
 /** The text of a mode's badge, or none for the free mode that needs no badge. */
 function badgeText(region) {
@@ -62,8 +64,8 @@ export function regionHtml(region, { selected, handlesShown, typing }) {
   const { ancho, alto } = region.tam;
   const band = (name, x, y, width, height) => `<div class="banda-region ${name}" style="left:${px(x)};top:${px(y)};width:${px(width)};height:${px(height)}"></div>`;
   const badge = badgeText(region);
-  const title = `<div class="banda-region titulo-region" style="left:0;top:0;width:${px(ancho)};height:${px(TITLE_BAR_HEIGHT)}"><span class="texto-region">${titleHtml(region, typing)}</span>${badge ? `<span class="insignia-region">${esc(badge)}</span>` : ""}</div>`;
-  const bands = band("b-s", 0, alto - BORDER_BAND, ancho, BORDER_BAND) + band("b-w", 0, TITLE_BAR_HEIGHT, BORDER_BAND, alto - TITLE_BAR_HEIGHT) + band("b-e", ancho - BORDER_BAND, TITLE_BAR_HEIGHT, BORDER_BAND, alto - TITLE_BAR_HEIGHT);
+  const title = `<div class="banda-region titulo-region" style="left:0;top:0;width:${px(ancho)};height:${px(REGION_TITLE_HEIGHT)}"><span class="texto-region">${titleHtml(region, typing)}</span>${badge ? `<span class="insignia-region">${esc(badge)}</span>` : ""}</div>`;
+  const bands = band("b-s", 0, alto - BORDER_BAND, ancho, BORDER_BAND) + band("b-w", 0, REGION_TITLE_HEIGHT, BORDER_BAND, alto - REGION_TITLE_HEIGHT) + band("b-e", ancho - BORDER_BAND, REGION_TITLE_HEIGHT, BORDER_BAND, alto - REGION_TITLE_HEIGHT);
   // Hidden handles are still drawn, to catch the mouse: dragging one stretches a region that is not selected (as a structure's).
   const handles = canBeStretched(region) ? HANDLE_SIDES.map((side) => handleHtml(side, region, !handlesShown)).join("") : "";
   return `<div class="nodo region-contexto${selected ? " seleccionado" : ""}" data-nodo="${esc(region.id)}" style="left:${px(region.x)};top:${px(region.y)};width:${px(ancho)};height:${px(alto)}"><div class="fondo-region"></div>${title}${bands}${handles}</div>`;

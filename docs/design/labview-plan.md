@@ -391,7 +391,7 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   - Not seen: the two windows on Windows, and on a desktop with a window manager (staying above, focus, closing).
   3. **START HERE:** Create SubOVI from the selection. Talked over on 2026-12-25: with it comes the Context Region that becomes a SubOVI, and the SubOVI expanded in its place. [DT-164](05-decisions.md#dt-164) (accepted the same day) says how, in
      six stages. Stages 1 and
-     2, measuring it in LabVIEW and Create SubOVI, are done; **next stage 3**, the regions.
+     2, measuring it in LabVIEW and Create SubOVI, and stage 3, the regions, are done (2026-12-25); **next stage 4**, the SubOVI expanded in its place, only to look.
      *Undo is one history for the two windows, and a Run no step of it, since 2026-12-25 ([DT-165](05-decisions.md#dt-165)).*
   4. Run Continuously without sending the compiled OVI again at each round (215 rounds a second against LabVIEW's 1875, DT-160).
   Measured on the way: where LabVIEW puts the terminal of an object placed on the panel when the diagram has a structure there (now under it).

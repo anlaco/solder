@@ -49,7 +49,11 @@ export function editMenuVariants(windowName, { canUndo, canRedo, canCopy, hasSel
   }
   if (!hasSelection) desactivados.add(row("delete"));
   // Greyed with nothing selected, enabled even with what is nothing to take out (measured, DT-164).
-  if (!hasSelection && windowName === "block-diagram") desactivados.add(row("create-subvi"));
+  if (!hasSelection && windowName === "block-diagram") {
+    desactivados.add(row("create-subvi"));
+    // Solder's own, under it (DT-164 §2).
+    desactivados.add(row("create-context-region"));
+  }
   if (!clipboardFilled) desactivados.add(row("paste"));
   if (windowName === "front-panel" && !canCustomize) desactivados.add(row("customize-control"));
   const rotulos = new Map();
