@@ -82,7 +82,6 @@ that waits parks its clumps without a stack (DT-063 §8).
 | `scripts/` | Developer scripts (launching the editor) |
 | `docs/` | Specification, schemas, decisions and plan ([index](docs/README.md)) |
 | `tools/` | Development helpers (driving LabVIEW in a virtual machine to measure it) |
-| `spikes/` | Proofs of concept that back some decision |
 
 The existing code is written in Spanish (identifiers and comments); new code is
 written in English.
