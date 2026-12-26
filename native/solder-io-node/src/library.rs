@@ -21,7 +21,7 @@ impl Task for LibraryRequestTask {
 
     fn compute(&mut self) -> napi::Result<Vec<u8>> {
         let request = self.request.take().ok_or_else(|| napi::Error::from_reason("a library request is made once"))?;
-        Ok(request.answer())
+        crate::answer_of(|| request.answer())
     }
 
     fn resolve(&mut self, _env: Env, answer: Vec<u8>) -> napi::Result<Buffer> {

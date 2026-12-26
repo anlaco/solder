@@ -89,7 +89,7 @@ pub fn start_external_on<H>(caller: &mut Caller<'_, H>, run: u32, start: fn(io_t
     }
     let clump = park(caller)?;
     start(Box::new(move || {
-        let outcome = catch_unwind(AssertUnwindSafe(operation)).unwrap_or_else(|panic| Err(panic_text(panic.as_ref())));
+        let outcome = caught(operation).unwrap_or_else(Err);
         finish(run, Finished { clump, outcome });
     }));
     Ok(())
@@ -146,6 +146,11 @@ pub fn drain(mut store: impl AsContextMut, instance: &Instance, thread: i32, run
     Ok(count)
 }
 
+/// What `operation` answers, or what its panic said: a fault of Solder's fails one operation, never the whole process.
+pub fn caught<Answer>(operation: impl FnOnce() -> Answer) -> Result<Answer, String> {
+    catch_unwind(AssertUnwindSafe(operation)).map_err(|panic| panic_text(panic.as_ref()))
+}
+
 /// What a panic said, when it said it with a string.
 fn panic_text(panic: &(dyn std::any::Any + Send)) -> String {
     panic
@@ -153,4 +158,17 @@ fn panic_text(panic: &(dyn std::any::Any + Send)) -> String {
         .map(|text| text.to_string())
         .or_else(|| panic.downcast_ref::<String>().cloned())
         .unwrap_or_else(|| "a panic with no message".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panic_is_an_answer_that_says_what_it_said() {
+        assert_eq!(caught(|| 7), Ok(7));
+        assert_eq!(caught(|| -> i32 { panic!("a fault") }), Err("a fault".into()));
+        let port = 5;
+        assert_eq!(caught(|| -> i32 { panic!("a fault on {port}") }), Err("a fault on 5".into()));
+    }
 }

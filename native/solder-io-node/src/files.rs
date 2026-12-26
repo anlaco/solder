@@ -70,7 +70,7 @@ impl<Answer: Send + ToNapiValue + TypeName + 'static> Task for FileTask<Answer> 
 
     fn compute(&mut self) -> napi::Result<Answer> {
         let work = self.work.take().expect("a file task runs once");
-        Ok(work())
+        crate::answer_of(work)
     }
 
     fn resolve(&mut self, _env: Env, answer: Answer) -> napi::Result<Answer> {
