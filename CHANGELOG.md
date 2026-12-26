@@ -30,6 +30,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Auto Grow** (DT-166), as in LabVIEW: a structure grows by itself to hold what is put, moved or made larger in it, with its label, and pushes what is beside it. Its menu turns it off.
 - **One Undo takes back a whole run of arrow presses** (DT-165), with the drag before it, as in LabVIEW; before, each press was a step.
 - **A constant widens to the right as you type in it**, and one made by Create ▸ Constant to the left, away from its node, as in LabVIEW; before, all of them went to the left.
+- **Run Continuously is some thirty times faster** (DT-160): the OVI is prepared once, not at every round, and small ones now go round more often than in LabVIEW.
 - **Fixed:** moving a structure left behind the bends of the wires inside it.
 - **Fixed:** a structure drawn inside a Context Region was not of the region.
 - The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.

@@ -14,7 +14,8 @@ import { decodePath, encodePath, hostPathRules } from "../model/paths.ts";
 import { MEMORY_FULL, SCHEDULER, SHARED_MEMORY_IMPORT } from "../compiler/memory-map.ts";
 import { answerContract, checkModuleContract } from "./host-contract.mjs";
 import { createPanelReports } from "./panel-reports.ts";
-import { createRunStart } from "./run-start.ts";
+import { clearedEachRound, createRunStart } from "./run-start.ts";
+import { createPoolCoordinator } from "./pool-coordinator.ts";
 import { runOnRustHost } from "./rust-host.ts";
 import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
@@ -222,6 +223,8 @@ const randomSeed = () => crypto.getRandomValues(new BigUint64Array(1))[0];
  * - `host`: where time and turns come from (scheduler.mjs); by default the real one. The reference traces
  *   run on `createVirtualHost`, whose clock jumps.
  * - `engine`: "v8" or "wasmtime", the engine the module runs on (DT-114 §7); by default `SOLDER_ENGINE` in Node, else V8.
+ * - `goesOn()`: Run Continuously (DT-160). Asked when a round of the diagram ends well, it says, or promises, whether another follows on
+ *   the same instance and threads; without it there is one. What an indicator shows between two rounds goes out at the display's pace.
  * - `senal`: un AbortSignal; el Abort para el OVI aunque esté esperando, y la
  *   promesa se rechaza con un error `abortado`.
  * - `maximumPages`: how far the Run's memory may grow, in pages of 64 kB; by default all that 32 bits address.
@@ -238,7 +241,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     for (const port of opciones.poolPorts ?? []) port.close?.();
     const inbox = opciones.inbox ?? createControlInbox();
     inbox.everyWrite = !!compilado.handlesEvents;
-    return runOnRustHost(engine.runAddon, compilado, valores, { ...opciones, separador, inbox, windowsPaths: pathRules === "windows", threads: opciones.poolPorts?.length || ONE_THREAD });
+    return runRoundsOnRustHost(engine.runAddon, compilado, valores, { ...opciones, estado: opciones.estado ?? (opciones.goesOn && {}), separador, inbox, windowsPaths: pathRules === "windows", threads: opciones.poolPorts?.length || ONE_THREAD });
   }
   let ex = null;
   const memory = engine.newMemory(compilado.memoryPages, opciones.maximumPages);
@@ -315,7 +318,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const whenAnswered = (answer, then) => (isPromise(answer) ? answer.then(then) : then(answer));
   // The error dialogs (DT-141): the module decides the error and its message; the host only shows the dialog. They
   // answer at once or with a promise; on one thread the clump parks on it (`parkOn`), on a pool the coordinator wakes
-  // the clump that a thread parked (runOnPool).
+  // the clump that a thread parked (pool-coordinator.ts).
   const dialogFunctions = createDialogRequests({ compilado, memory, options: opciones, showPanel: () => walkPanel(), aborted: abortado });
   const visaFunctions = createVisaFunctions({ io: opciones.io, host: hostFunctions, memory, compilado });
   const fileFunctions = createFileRequests({ io: opciones.io, dialogs: opciones.dialogs, host: hostFunctions, memory });
@@ -372,9 +375,11 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     engine.endRun(memory);
     throw abortado();
   }
+  let betweenRounds = false;
   const passOverPanel = () => {
     walkPanel();
-    applyInbox();
+    // What the operator does between two rounds waits for the next one, where it is an event too, as before the first (DT-146).
+    if (!betweenRounds) applyInbox();
     opciones.alAcabarTurno?.();
   };
   // A Run on a pool (DT-063 §11), unless it starts being debugged: then it runs on this thread, so that
@@ -383,28 +388,42 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const debuggedFromTheStart = depurador && compilado.debugFlag !== undefined && memoria().getInt32(compilado.debugFlag, true) !== 0;
   const onPool = !!opciones.poolPorts?.length && !debuggedFromTheStart;
   const stopClock = publishRunClock({ host, onPool, memoryView: memoria });
-  if (onPool) {
-    try {
-      await runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, walkPanel, applyInbox, inbox, senal, setDrainFinished: (drain) => (drainFinished = drain) });
-    } catch (error) {
-      throw causeOf(error);
-    } finally {
-      inbox.onWrite = null;
-      saveState(opciones.estado, bytes, ex.memoria);
-      engine.endRun(memory);
-      await fileFunctions.closeFilesLeftOpen();
-    }
-    return escritos;
-  }
+  /** @type {Awaited<ReturnType<typeof createPoolCoordinator>> | null} */
+  let pool = null;
+  const oneRound = async () => {
+    if (pool) return failUnlessDone(await pool.round(), ex, compilado);
+    await runTurns({ ex, host, compilado, oneClumpAtATime: () => !!depurador?.unoACadaVez?.(), onTurnEnd: passOverPanel, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (inbox.onWrite = requestTurn = request), setDrainFinished: (drain) => (drainFinished = drain) });
+  };
+  /** After a round that ended well, whether another follows; if so the memory is ready for it, and the instance and the threads go on (DT-160). */
+  const startsAnotherRound = async () => {
+    betweenRounds = true;
+    if (!(await opciones.goesOn?.())) return false;
+    engine.endRound(memory);
+    await fileFunctions.closeFilesLeftOpen();
+    // On this thread nothing else lets the messages in: Abort, the button.
+    if (!pool) await new Promise((resolve) => host.soon(() => resolve(undefined)));
+    if (senal?.aborted) throw abortado();
+    for (const address of clearedEachRound(compilado)) access.store32(address, 0);
+    depurador?.alConectar?.();
+    betweenRounds = false;
+    return true;
+  };
   try {
-    await runTurns({ ex, host, compilado, oneClumpAtATime: () => !!depurador?.unoACadaVez?.(), onTurnEnd: () => {
+    if (onPool) {
+      const threadStart = { compilado: { disposicionError: compilado.disposicionError, disposicionVisa: compilado.disposicionVisa, callChain: compilado.callChain, debugNodes: compilado.debugNodes }, pathRules };
+      pool = await createPoolCoordinator({ exports: ex, engine, memory, bytes, threadStart, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, applyInbox: () => betweenRounds || applyInbox(), inbox, signal: senal, setDrainFinished: (drain) => (drainFinished = drain) });
+      // What the operator did before the Run begins waits for it, so that it is an event too (DT-146).
       walkPanel();
-      applyInbox();
-      opciones.alAcabarTurno?.();
-    }, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (inbox.onWrite = requestTurn = request), setDrainFinished: (drain) => (drainFinished = drain) });
+    }
+    do await oneRound();
+    while (await startsAnotherRound());
+    betweenRounds = false;
+    if (pool) passOverPanel();
   } catch (error) {
+    if (pool) lastPassOfAFailedRun(passOverPanel);
     throw causeOf(error);
   } finally {
+    pool?.close();
     inbox.onWrite = null;
     stopClock();
     saveState(opciones.estado, bytes, ex.memoria);
@@ -413,6 +432,31 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     await fileFunctions.closeFilesLeftOpen();
   }
   return escritos;
+}
+
+/** Shows what a Run that failed wrote before it did; a Run that was killed traps at every call (DT-114 §5), and its own error is the one told. */
+function lastPassOfAFailedRun(passOverPanel) {
+  try {
+    passOverPanel();
+  } catch {
+    // The Run's error goes on to the caller.
+  }
+}
+
+/** Throws the error of a round that ended with `status` instead of ending well. */
+function failUnlessDone(status, ex, compilado) {
+  if (status === RUN_STATUS.aborted) throw abortado();
+  if (status === RUN_STATUS.deadlock) throw deadlockError(ex, compilado);
+}
+
+/** The rounds of a Run on the Rust host, which takes one at a time: each starts from the memory the one before left. */
+async function runRoundsOnRustHost(addon, compilado, valores, opciones) {
+  const written = await runOnRustHost(addon, compilado, valores, opciones);
+  while (await opciones.goesOn?.()) {
+    await new Promise((resolve) => setTimeout(resolve));
+    Object.assign(written, await runOnRustHost(addon, compilado, valores, { ...opciones, isLaterRound: true }));
+  }
+  return written;
 }
 
 /**
@@ -516,96 +560,6 @@ function runTurns({ ex, host, compilado, oneClumpAtATime, onTurnEnd = () => {}, 
     turn();
   });
 }
-
-/** How often the coordinator passes over the panel while a pool runs: about one frame of the display (unverified in LabVIEW). */
-const DISPLAY_PASS_MS = 16;
-
-/**
- * Runs a Run's clumps on a pool of threads (DT-063 §9–11), each behind one of `ports`
- * (pool-thread.mjs): this thread is the coordinator. It prepares the Run, hands every thread the
- * module and the memory, answers the external waits they ask for (a dialog, the debugger, an
- * instrument) and wakes their clumps with the answer,
- * passes over the panel at the display's pace, and turns Abort and failures into the memory's abort
- * flag. Resolves when every thread is done; rejects when the Run is aborted, deadlocks or fails.
- */
-async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports, externalWaits, onDebugValue, passOverPanel, walkPanel, applyInbox, inbox, senal, setDrainFinished }) {
-  const forThreads = await engine.forThreads(bytes, memory);
-  // The threads grow the memory while the coordinator reads it (the panel, the answers to their waits).
-  engine.shareWithThreads(memory);
-  const threads = ports.length;
-  const coordinatorThread = threads;
-  let failure = null;
-  const fail = (error) => {
-    failure ??= error;
-    try {
-      ex.request_abort();
-    } catch (trap) {
-      // A Run killed by the abort of last resort (DT-114 §5) traps at every call; its threads were woken by the kill.
-      failure ??= trap;
-    }
-  };
-  const abortRun = () => ex.request_abort();
-  // A pass calls into the module (its outbox, DT-126 §6), which traps once the Run is killed (DT-114 §5): the trap
-  // ends the Run instead of escaping from a timer.
-  const orFail = (step) => () => {
-    try {
-      step();
-    } catch (error) {
-      fail(error);
-    }
-  };
-  const passOrFail = orFail(passOverPanel);
-  // What the operator did before the Run begins waits for it, so that it is an event too (DT-146).
-  orFail(walkPanel)();
-  ex.prepare_run(threads, sharedClock());
-  // Only after prepare_run, which clears the abort flag; and an Abort pressed while the module compiled has already
-  // fired, so it is read here rather than waited for.
-  if (senal?.aborted) abortRun();
-  else senal?.addEventListener("abort", abortRun, { once: true });
-  const pass = setInterval(passOrFail, DISPLAY_PASS_MS);
-  // What the operator does reaches an Event Structure at once, not at the next pass (DT-146 §1).
-  inbox.onWrite = orFail(applyInbox);
-  // An operation finished in Rust for a clump of any thread: woken on the coordinator's deque, as a JavaScript answer is.
-  setDrainFinished(() => {
-    try {
-      ex.drain_finished(coordinatorThread);
-    } catch (error) {
-      fail(error);
-    }
-  });
-  const answerExternalWait = ({ name, clump, args }) => {
-    Promise.resolve()
-      .then(() => externalWaits[name](...args))
-      .then((answer) => ex.wake_external(coordinatorThread, clump, Number(answer) | 0), fail);
-  };
-  const runs = ports.map(
-    (port, thread) =>
-      new Promise((resolve) => {
-        port.onmessage = ({ data }) => {
-          if (data.externalWait) return answerExternalWait(data.externalWait);
-          if (data.debugValue) return onDebugValue(...data.debugValue);
-          if (data.error) fail(Object.assign(new Error(data.error.message), { abortado: data.error.abortado }));
-          resolve();
-        };
-        port.postMessage({ start: { engine: engine.name, forThreads, thread, compilado: { disposicionError: compilado.disposicionError, disposicionVisa: compilado.disposicionVisa, callChain: compilado.callChain, debugNodes: compilado.debugNodes }, pathRules } });
-      }),
-  );
-  try {
-    await Promise.all(runs);
-  } finally {
-    clearInterval(pass);
-    senal?.removeEventListener("abort", abortRun);
-    for (const port of ports) port.close?.();
-    passOrFail();
-  }
-  if (failure) throw failure;
-  const state = memoryAccess(memory).load32(SCHEDULER + HEADER.runState);
-  if (state === RUN_STATUS.aborted) throw abortado();
-  if (state === RUN_STATUS.deadlock) throw deadlockError(ex, compilado);
-}
-
-/** The clock the threads of a pool share: each thread's `performance.now()` starts at its own origin. */
-export const sharedClock = () => performance.timeOrigin + performance.now();
 
 /** Why a parked clump waits, for the deadlock message. */
 const PARK_REASONS = {

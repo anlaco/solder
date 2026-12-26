@@ -24,22 +24,26 @@ after(() => connections.forEach((connection) => connection.kill()));
 const ROUNDS = 20;
 const PATIENCE_MS = 20_000;
 
-/** A loop of one turn whose shift register, with nothing wired into it from outside, counts the rounds, and whether a constant is new in each. */
+/** Two loops of one turn whose shift registers, with nothing wired into them from outside, count the rounds and those where a constant is new. */
 const countingRounds = () => buildOVI(CAT, (b) => {
-  b.loop("w", "while-loop");
-  b.shiftRegister("count", "w");
-  b.node("more", "increment", null, "w");
-  b.node("rounds", "indicator", null, "w");
-  b.node("yes", "bool-const", { value: true }, "w");
-  b.wire("count.left.value", "more.x");
-  b.wire("more.result", "count.right.value");
-  b.wire("more.result", "rounds.value");
-  b.wire("yes.result", "w:stop.stop");
   b.node("same", "num-const", { type: "i32", value: 7 });
   b.node("changed", "is-value-changed");
-  b.node("isNew", "bool-indicator");
+  b.node("isNew", "boolean-to-0-1");
   b.wire("same.result", "changed.value");
-  b.wire("changed.result", "isNew.value");
+  b.wire("changed.result", "isNew.boolean");
+  b.node("one", "const", { value: 1 });
+  for (const [name, added] of [["rounds", "one.result"], ["news", "isNew.result"]]) {
+    b.loop(`${name}Loop`, "while-loop");
+    b.shiftRegister(`${name}Count`, `${name}Loop`);
+    b.node(`${name}More`, "add", null, `${name}Loop`);
+    b.node(name, "indicator", null, `${name}Loop`);
+    b.node(`${name}Yes`, "bool-const", { value: true }, `${name}Loop`);
+    b.wire(`${name}Count.left.value`, `${name}More.a`);
+    b.wire(added, `${name}More.b`);
+    b.wire(`${name}More.result`, `${name}Count.right.value`);
+    b.wire(`${name}More.result`, `${name}.value`);
+    b.wire(`${name}Yes.result`, `${name}Loop:stop.stop`);
+  }
 });
 
 for (const engine of ["v8", "wasmtime"]) {
@@ -48,22 +52,22 @@ for (const engine of ["v8", "wasmtime"]) {
     const compiled = compilar(g, CAT);
     assert.equal(compiled.errores, undefined, JSON.stringify(compiled.errores));
     const service = createRunService({ engineName: `continuous-${engine}` });
-    const [counts, news] = [[], []];
+    const shown = { rounds: [], news: [] };
     let markEnded;
     const ended = new Promise((resolve) => (markEnded = resolve));
     const holder = service.open(engine, { onEvent(message) {
-      const written = message.escritos ?? {};
-      if (id.rounds in written) counts.push(written[id.rounds]);
-      if (id.isNew in written) news.push(written[id.isNew]);
-      if (counts.at(-1) >= ROUNDS) holder.stopContinuing();
+      for (const [name, values] of Object.entries(shown)) if (id[name] in (message.escritos ?? {})) values.push(message.escritos[id[name]]);
+      if (shown.rounds.at(-1) >= ROUNDS) holder.stopContinuing();
       if (message.fin) markEnded(message);
     } });
-    const tooLong = setTimeout(() => markEnded({ error: `only ${counts.length} rounds in ${PATIENCE_MS} ms` }), PATIENCE_MS);
+    const tooLong = setTimeout(() => markEnded({ error: `only ${shown.rounds.at(-1)} rounds in ${PATIENCE_MS} ms` }), PATIENCE_MS);
     await holder.run({ compilado: runnableOVI(compiled), valores: {}, separador: ".", continuous: true });
     assert.deepEqual(await ended, { fin: true });
     clearTimeout(tooLong);
-    assert.deepEqual(counts, counts.map((_, index) => index + 1), "it goes on from the round before");
-    assert.deepEqual(news, counts.map(() => true), "the first call of each round");
+    // The panel shows some of the rounds, at its own pace, and always the last one.
+    assert.deepEqual(shown.rounds, shown.rounds.toSorted((one, other) => one - other), "it goes on from the round before");
+    assert.ok(shown.rounds.at(-1) >= ROUNDS);
+    assert.equal(shown.news.at(-1), shown.rounds.at(-1), "the first call of each round");
     await service.closeAll();
   });
 }

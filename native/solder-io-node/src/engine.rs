@@ -335,6 +335,12 @@ fn to_napi_error(error: Error) -> napi::Error {
     napi::Error::from_reason(format!("{error:?}"))
 }
 
+/// A round of Run Continuously ended and another follows over the same memory (DT-160).
+#[napi]
+pub fn engine_end_round(id: u32) {
+    solder_engine::end_round(id);
+}
+
 /// Forgets the memory: it is freed when no instance uses it.
 #[napi]
 pub fn engine_forget_memory(id: u32) {

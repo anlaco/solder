@@ -396,12 +396,12 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
      *Undo is one history for the two windows, and a Run no step of it, since 2026-12-25 ([DT-165](05-decisions.md#dt-165)).*
   4. The order from here was decided by the developer on 2026-12-26. Two retouches first: one Undo takes back a whole run of arrow presses, and the side a constant widens to while it is typed in.
      *Both done on 2026-12-26, measured first ([DT-165](05-decisions.md#dt-165) §6 and [DT-166](05-decisions.md#dt-166)). Not tried by hand in the editor.*
-  5. **START HERE:** Run Continuously without sending the compiled OVI again at each round (215 rounds a second against LabVIEW's 1875, DT-160).
+  5. *Done on 2026-12-26 ([DT-160](05-decisions.md#dt-160)):* Run Continuously keeps the instance and the threads from one round to the next: about 6,100 rounds a second on wasmtime, from 210 (LabVIEW about 1,875). Not tried by hand in the editor.
   Measured on the way: where LabVIEW puts the terminal of an object placed on the panel when the diagram has a structure there (now under it).
   Clean Up Diagram, Find and Replace and Description and Tip go alongside the phases.
 - [ ] **After them, what is left of phase 2, and only then libraries and classes (2b), before phase 3** (confirmed by the developer on 2026-12-26: the primitives before the classes, since dynamic dispatch needs
   recursion and shared clones, and references and user events touch the scheduler and the shared memory). In this order:
-  1. Notifier Operations, Occurrences, Semaphore, Rendezvous.
+  1. **START HERE:** Notifier Operations, Occurrences, Semaphore, Rendezvous.
   2. Map and Set, and what is left of Variant (Data Type Parsing).
   3. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
   4. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, asynchronous calls; recursion and shared clones.

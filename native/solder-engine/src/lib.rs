@@ -104,6 +104,12 @@ pub fn forget_memory(id: u32) {
     registry::forget_memory(id);
 }
 
+/// Ends a round of the Run of memory `id` that another follows (Run Continuously, DT-160): the files it left open are closed, as at the
+/// end of a Run; its queue of finished operations stays.
+pub fn end_round(id: u32) {
+    native_files::close_files_left_open(id);
+}
+
 /// Instantiates `module` in a new store on this thread, its memory imports given the memory of the Run `run` and its
 /// function imports answered in Rust or bridged to `host`. The store traps at its next epoch check after `killed` is set
 /// and [`kill_all_checks`] runs.

@@ -9657,25 +9657,36 @@ not write times yet. The call chain writes each OVI on a line, the one of the no
 
 ## DT-160
 
-**Run Continuously is the run service's: each round is a whole Run**
+**Run Continuously is the engine's: each round is a new Run on the same instance and threads**
 
-- **Status:** Built on 2026-12-25, for 0.26.0. Measured with DT-159: First Call? and Is Value Changed are TRUE in every round, uninitialized shift registers go on, the button pressed again lets the round end, an Abort does not.
+- **Status:** Built on 2026-12-25, for 0.26.0; amended on 2026-12-26, when the rounds moved from the run service to the engine. Measured with DT-159: First Call? and Is Value Changed are TRUE in every round, uninitialized shift registers
+  go on, the button pressed again lets the round end, an Abort does not.
 
-1. **The service starts the next round when one ends** (`run-service.mjs`, `continuous-run.ts`), from what the one before left: controls, the indicators the diagram reads, properties. Its viewers see one Run, so a window
-   may close and open meanwhile. *Rejected:* the window asking for each round, which stops if it is closed and leaves Run mode every time; a loop inside the worker, whose threads are lent for one Run ([DT-134](#dt-134)).
-2. **An error, an Abort or an engine that dies ends the rounds.** An Abort that arrives between two rounds, where there is no Run to abort, makes the one that is starting the last (found by the trial of 0.26.0).
-3. **What a node remembers during a Run is told by a flag that every Run clears** (`firstCallFlag`, as Feedback Nodes had, [DT-109](#dt-109)). Is Value Changed and Elapsed Time did not have it and answered wrong from the
+1. **The Run's coordinator makes the rounds** (`runtime.mjs`, `goesOn`; `pool-coordinator.ts`). The module, its memory and its threads are prepared once. Between two rounds the files left open are closed, the parked frames and the first
+   calls are cleared (`clearedEachRound`), and `prepare_run` starts the clumps again: a message a thread. The controls, the indicators and the properties are not carried from one round to the next: they are in the memory.
+   *It was the service that started each round, as a Run sent whole. Profiled on 2026-12-26, sending it cost 0.05 ms of 4.8; the time went in making the instance twice, a new memory, two copies of it and comparing the module byte by byte.*
+2. **To the service and its viewers it is one Run**, so a window may close and open meanwhile. The button sends `stop-continuing`, and the round in progress is the last. *Rejected on 2026-12-25 and taken now:* a loop inside the worker,
+   for its threads were lent for one Run; they are lent for all the rounds, which is the same loan. *Rejected:* the window asking for each round, which stops if it is closed; and only keeping the compiled module between Runs, which leaves
+   the memory and the instance of each round.
+3. **An error, an Abort or an engine that dies ends the rounds**, an Abort between two of them too.
+4. **The panel is passed over at the display's pace, not at every round** (16 ms), as in a loop that writes thousands of times a second (DT-063 §10); a chart gets every point its history holds, and the last round is always shown.
+5. **What the operator does between two rounds waits for the next**, where it is an event too, as what is done before a Run begins (DT-146).
+6. **What a node remembers during a Run is told by a flag that every Run clears** (`firstCallFlag`, as Feedback Nodes had, [DT-109](#dt-109)). Is Value Changed and Elapsed Time did not have it and answered wrong from the
    second Run on of an OVI in memory; it was found by the tests of this decision and by the trial of 0.24.0, before either was published.
 
-**Slower than LabVIEW:** some 215 rounds a second of `x + 1` on either engine (measured on 2026-12-25 with the service alone), where LabVIEW made some 1875: each round sends the compiled OVI to the engine again. A program that
-needs the speed has its loop in the diagram.
+**Speed**, rounds a second of `x + 1` in the run service on the development machine, 2026-12-26: wasmtime 210 → about 6,100 (the addon's debug build), V8 204 → about 13,700; LabVIEW about 1,875, with its panel open. The editor with its panel open was not
+measured.
 
-**Unverified:** pressing the button during a Run that was started once (here it does nothing); events that arrive between two rounds.
+**Left:** the Rust host makes a whole Run of each round (about 55 a second). Nothing uses it so: the editor's Runs are on the JavaScript host, and an application has no such button. It gets its own rounds with the editor on the Rust host (DT-145, step 7).
+
+**Unverified:** pressing the button during a Run that was started once (here it does nothing); events that arrive between two rounds, in LabVIEW; single stepping from one round into the next.
 
 | Claim | What fails when it is broken | Status |
 |---|---|---|
-| Each round starts from what the one before left, and the button, an Abort and an error end them | `test/core/continuous-run.test.mjs` | Verified |
-| Each round is a new Run and keeps an uninitialized shift register | `test/end-to-end/continuous-run.test.mjs`, on both engines | Verified |
+| Each round is a new Run that goes on from what the one before left, on one instance; its files are closed; an Abort between two ends them; a control changed between two is an event of the next | `test/core/continuous-rounds.test.mjs`, on one thread and on a pool, on both engines | Verified |
+| The engine is asked once, the viewers see one Run, and the button reaches the engine | `test/core/continuous-run.test.mjs` | Verified |
+| The same through the editor's session threads, and the last round is shown | `test/end-to-end/continuous-run.test.mjs`, on both engines | Verified |
+| A round starts with no value waiting in the debugger | `test/editor/debug-controller.test.mjs` | Verified |
 
 ## DT-161
 

@@ -28,6 +28,15 @@ export interface RunStart {
   strings: StartString[];
 }
 
+/** The words that are 0 when a diagram starts, at every round of Run Continuously too (DT-160): the parked clumps' frames and the first calls. */
+export const clearedEachRound = ({ frames, firstCallFlags }: Pick<CompiledModule, "frames" | "firstCallFlags">): number[] => [...frames, ...firstCallFlags];
+
+/** The start of a later round of Run Continuously: the memory the round before left holds the panel, its values and its state. */
+export function createRoundStart(compiled: CompiledModule): RunStart {
+  const nothing = new Uint8Array();
+  return { wordsBefore: [], controlValues: nothing, indicatorValues: nothing, wordsAfter: clearedEachRound(compiled).map((address): StartWord => [address, 0]), strings: [] };
+}
+
 /** The state a window hands a Run (panel-state.mjs). */
 export interface PanelStart {
   objects?: Record<NodeId, { visible?: boolean; disabled?: number; bounds?: { Width: number; Height: number } }>;
@@ -62,7 +71,7 @@ export function createRunStart(compiled: CompiledModule, values: Record<NodeId, 
       ...state.words,
       // A Run that was aborted left its parked clumps' frames behind; and a Feedback Node with its initializer on the
       // node initializes on the first call of each Run (DT-109).
-      ...[...compiled.frames, ...compiled.firstCallFlags].map((address): StartWord => [address, 0]),
+      ...clearedEachRound(compiled).map((address): StartWord => [address, 0]),
     ],
     strings: state.strings,
   };

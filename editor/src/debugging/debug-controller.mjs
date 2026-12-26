@@ -201,7 +201,10 @@ export function createDebugController({ debugNodes, plan = EMPTY_PLAN, send, sle
 
   const hooks = {
     activar: null,
+    /** A Run begins, or a round of Run Continuously: no value of the one before counts as arrived. */
     alConectar() {
+      arrivals = {};
+      readyQueue = [];
       initialDimPending = config.highlight.on;
       refreshActive();
     },

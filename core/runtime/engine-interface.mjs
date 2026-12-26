@@ -137,6 +137,10 @@ function createRunClient(connection, clock) {
     debugResume(mode) {
       connection.send({ orden: "debug-resume", modo: mode });
     },
+    /** Run Continuously's button, pressed again: the round in progress is the last (DT-160). */
+    stopContinuing() {
+      connection.send({ orden: "stop-continuing" });
+    },
     /** The I/O process ended: what the Run waits for from an instrument fails. */
     ioExited() {
       connection.send({ orden: "io-exited" });

@@ -303,3 +303,13 @@ test("Step Out at the end of an iteration finishes the loop with Highlight Execu
   }, { highlight: { on: true, speed: "very-fast" } });
   assert.deepEqual(stops, ["frame:start", "before:add", "before:acc", "frame:iteration", "diagram"]);
 });
+
+test("a round of Run Continuously starts with no value of the one before waiting at a node (DT-160)", () => {
+  const debugNodes = ["a", "b"].map((nodo) => ({ vi: "", nodo, outputs: [] }));
+  const plan = { successors: { a: ["sum"], b: ["sum"] }, inputCounts: { sum: 2 }, containers: {}, loops: [], parents: {}, wireLengths: {} };
+  const controller = createDebugController({ debugNodes, plan, send: () => {} });
+  controller.hooks.alNodo(0);
+  controller.hooks.alConectar();
+  controller.hooks.alNodo(1);
+  assert.deepEqual(controller.state.readyQueue, []);
+});

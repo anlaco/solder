@@ -27,6 +27,7 @@ const v8Engine = {
   shareWithThreads: () => {},
   /** V8's imports are all JavaScript, which wakes its own waits: no queue of finished operations. */
   openFinishedQueue: () => {},
+  endRound: () => {},
   endRun: () => {},
   kill: () => {},
 };
@@ -101,6 +102,8 @@ function wasmtimeEngineOver(addon) {
      * it is rebuilt) answers those imports through the bridges, and has none.
      */
     openFinishedQueue: (memory, onFinished) => addon.engineOpenFinishedQueue?.(memory.engineMemoryId, onFinished),
+    /** A round of Run Continuously ended and another follows: the files it left open are closed, as at the end of a Run (DT-142 §5). */
+    endRound: (memory) => addon.engineEndRound(memory.engineMemoryId),
     endRun: (memory) => addon.engineForgetMemory(memory.engineMemoryId),
     /** The abort of last resort (DT-114 §5): every clump of the Run traps at its next check. */
     kill: (memory) => addon.engineKillRun(memory.engineMemoryId),

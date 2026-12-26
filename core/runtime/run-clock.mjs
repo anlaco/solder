@@ -4,6 +4,9 @@
 import { HEADER } from "../compiler/scheduler-layout.ts";
 import { SCHEDULER } from "../compiler/memory-map.ts";
 
+/** The clock the threads of a pool share: each thread's `performance.now()` starts at its own origin. */
+export const sharedClock = () => performance.timeOrigin + performance.now();
+
 /** What the real clock is measured from: the epoch on a pool (`sharedClock`), the page's origin on one thread (`performance.now()`). */
 const POOL_ORIGIN = 0;
 /** `virtualNow` while the clock is the real one. */

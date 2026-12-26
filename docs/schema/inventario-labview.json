@@ -4923,7 +4923,7 @@
       "etiqueta": "Run Continuously",
       "estado": "built",
       "captura": "errors-and-run/run-continuous-on-3x.png",
-      "prueba": "test/core/continuous-run.test.mjs::each round is a Run that starts from what the one before left, and the viewers see one Run"
+      "prueba": "test/core/continuous-run.test.mjs::the engine is asked once for all the rounds, and the viewers see one Run"
     },
     {
       "id": "window.front-panel.toolbar.abort-execution",
@@ -6194,7 +6194,7 @@
       "etiqueta": "Run Continuously",
       "estado": "built",
       "captura": "errors-and-run/run-continuous-on-3x.png",
-      "prueba": "test/core/continuous-run.test.mjs::each round is a Run that starts from what the one before left, and the viewers see one Run"
+      "prueba": "test/core/continuous-run.test.mjs::the engine is asked once for all the rounds, and the viewers see one Run"
     },
     {
       "id": "window.block-diagram.toolbar.abort-execution",

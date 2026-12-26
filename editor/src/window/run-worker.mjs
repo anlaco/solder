@@ -11,6 +11,8 @@
 //        (debug-controller.mjs `configure`) and whether to stop before the first node (Start Single Stepping).
 //        `ioPort`, when the OVI talks to instruments, is this Run's port to the editor's I/O process (DT-065 §3).
 //   { orden: "control", nodo, valor }      a control changed while the OVI runs
+//        `continuous` asks for Run Continuously: the diagram runs again and again until "stop-continuing", an Abort or an error (DT-160).
+//   { orden: "stop-continuing" }           Run Continuously's button, pressed again: the round in progress is the last
 //   { orden: "abort" }                     Abort
 //   { orden: "respuesta", id, valor }      what the user answered to a dialog: "continuar" or "parar" in the one of
 //                                          automatic error handling, nothing in the one of Simple Error Handler
@@ -55,6 +57,8 @@ const statesByOVI = new Map();
 /** What the window writes to the controls during the Run, carried into the module's inbox (DT-127 §5). */
 let controlInbox = null;
 let parar = null;
+/** Whether another round follows the one in progress (Run Continuously, DT-160). */
+let continuous = false;
 let pendientes = {};
 /** What was written to each Waveform Chart since the last message, in order. */
 let pendingChartWrites = {};
@@ -163,6 +167,16 @@ function vaciar() {
   pendingControlWrites = {};
 }
 
+/** The end of a round of Run Continuously, which the debugger may hold as it holds the end of a Run: whether another follows. */
+async function endRound() {
+  if (continuous && debugController) {
+    debugController.flush();
+    vaciar();
+    await debugController.finishDiagram();
+  }
+  return continuous;
+}
+
 onmessage = async ({ data }) => {
   if (data.orden === "control") return void controlInbox?.write(data.nodo, data.valor);
   if (data.orden === "operator-event") return void controlInbox?.raise(data.operatorEvent);
@@ -180,11 +194,13 @@ onmessage = async ({ data }) => {
     for (const ok of respuestas.values()) ok(ABORTED);
     return respuestas.clear();
   }
+  if (data.orden === "stop-continuing") return void (continuous = false);
   if (data.orden === "io-exited") return instrumentIo?.fail("The instrument I/O process stopped.");
   if (data.orden !== "run") return;
   controlInbox = createControlInbox();
   chartNodeIds = new Set(data.charts);
   parar = new AbortController();
+  continuous = data.continuous === true;
   if (!statesByOVI.has(data.clave)) statesByOVI.set(data.clave, {});
   const opciones = {
     estado: statesByOVI.get(data.clave),
@@ -205,6 +221,7 @@ onmessage = async ({ data }) => {
     alCambiarPanel: notePanelChange,
     onPanelLocked: (bloqueado) => postMessage({ bloqueado }),
     onMayClose: () => postMessage({ mayClose: true }),
+    goesOn: continuous ? endRound : undefined,
     poolPorts: data.poolPorts,
     dialogs: windowDialogs,
   };

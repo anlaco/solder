@@ -5,7 +5,7 @@
 import { bytesToText } from "../model/string-bytes.ts";
 import { MAXIMUM_PAGES } from "../compiler/memory-map.ts";
 import { createPanelReports } from "./panel-reports.ts";
-import { createRunStart } from "./run-start.ts";
+import { createRoundStart, createRunStart } from "./run-start.ts";
 import { abortedError } from "./scheduler.mjs";
 import { askAboutError, askAboutFile } from "./user-questions.ts";
 import type { CompiledModule } from "../compiler/compiler.ts";
@@ -59,6 +59,8 @@ export interface RustRunOptions extends PanelListeners, ErrorDialogs {
   estadoPanel?: PanelStart;
   panelOpen?: boolean;
   estado?: KeptState;
+  /** A round of Run Continuously after the first (DT-160): it goes on from the memory in `estado`. */
+  isLaterRound?: boolean;
   randomSeed?: bigint;
   senal?: AbortSignal;
   alAcabarTurno?: () => void;
@@ -72,7 +74,7 @@ const sameBytes = (one: Uint8Array | undefined, other: Uint8Array) => !!one && o
 
 /** What the addon starts the Run from (`EngineRunStart`). */
 function addonStart(compiled: CompiledModule, values: Record<NodeId, unknown>, options: RustRunOptions) {
-  const start = createRunStart(compiled, values, { panel: options.estadoPanel, panelOpen: options.panelOpen ?? false });
+  const start = options.isLaterRound ? createRoundStart(compiled) : createRunStart(compiled, values, { panel: options.estadoPanel, panelOpen: options.panelOpen ?? false });
   return {
     memoryPages: compiled.memoryPages, maximumPages: options.maximumPages ?? MAXIMUM_PAGES, outboxCell: compiled.panelOutbox.cell, inboxCell: compiled.panelInbox.cell,
     wordsBefore: flat(start.wordsBefore), controlValues: start.controlValues, indicatorValues: start.indicatorValues, wordsAfter: flat(start.wordsAfter),
