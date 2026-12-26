@@ -7,7 +7,7 @@ import { test } from "node:test";
 import * as Gr from "../../core/model/graph.ts";
 import * as CV from "../../core/model/control-values.ts";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
-import { historyAfterRun, isOnlyOnDiagram, stepName, touchedBy } from "../../editor/src/window/undo-steps.mjs";
+import { historyAfterRun, isOnlyOnDiagram, moveBetween, stepName, touchedBy } from "../../editor/src/window/undo-steps.mjs";
 import { CAT, buildAdder } from "../helpers.mjs";
 
 /** Two windows of an OVI: each has its copy of the history, and hears what the other does. */
@@ -40,6 +40,48 @@ test("a move of the other window that this one cannot make is taken as an edit, 
   assert.deepEqual(H.follow(history, { kind: H.CHANGE.UNDO }, "b").antes, ["a"]);
   assert.deepEqual(H.follow(H.registrar(history, "b"), { kind: H.CHANGE.REPLACE }, "b2"), { ...H.registrar(history, "b"), base: "b2" });
   assert.deepEqual(H.follow(history, undefined, "b").antes, ["a"], "a message that says nothing of it");
+});
+
+// Measured: labview-captures/reports/2026-12-26-arrow-undo-and-constants.md §A.
+test("one Undo takes back a whole run of arrow presses, and the drag before it", () => {
+  const arrow = (...ids) => H.moveOf("diagram", ids, { byArrow: true });
+  const drag = (...ids) => H.moveOf("diagram", ids, { byArrow: false });
+  const statesAfter = (...moves) => {
+    const history = moves.reduce((all, move, index) => H.registrar(all, index + 1, "Move", move), H.nuevo(0));
+    return [...history.antes, history.base];
+  };
+  assert.deepEqual(statesAfter(arrow("a"), arrow("a"), arrow("a")), [0, 3]);
+  assert.deepEqual(statesAfter(drag("a"), arrow("a")), [0, 2], "the drag too");
+  assert.deepEqual(statesAfter(arrow("a"), drag("a"), drag("a")), [0, 1, 2, 3], "a drag is a step of its own");
+  assert.deepEqual(statesAfter(arrow("a"), arrow("b"), arrow("a")), [0, 1, 2, 3], "another object splits the run");
+  assert.deepEqual(statesAfter(arrow("a"), undefined, arrow("a")), [0, 1, 2, 3], "and so does another edit");
+  assert.deepEqual(statesAfter(arrow("a", "b"), arrow("b", "a")), [0, 2], "in whatever order they were selected");
+  assert.deepEqual(statesAfter(H.moveOf("panel", ["a"], { byArrow: true }), arrow("a")), [0, 1, 2], "a control and its terminal are two objects");
+});
+
+test("a run of arrow presses is undone and done again whole, from either window, and one after an Undo is another step", () => {
+  const move = H.moveOf("diagram", ["a"], { byArrow: true });
+  const press = (history, state) => H.follow(history, { kind: H.CHANGE.STEP, name: "Move", move }, state);
+  const run = press(press(H.nuevo(0), 1), 2);
+  const undone = H.deshacer(run);
+  assert.deepEqual([undone.g, H.rehacer(undone.h).g, H.undoName(run)], [0, 2, "Move"]);
+  assert.deepEqual(press(H.deshacer(press(H.registrar(H.nuevo(0), 1), 2)).h, 3).antes, [0, 1]);
+});
+
+test("what moves is what an arrow key moves and what a drag lets go of, and not a copy nor a click", () => {
+  const g = { nodos: [{ id: "a" }], cables: [] };
+  const [dragging, dropped] = [{ g, seleccion: ["a"], accion: { tipo: "mover" } }, { g, seleccion: ["a"], accion: null }];
+  assert.deepEqual(moveBetween("panel", dragging, dropped, false), { moved: "panel:a", byArrow: false });
+  assert.deepEqual(moveBetween("panel", dropped, dropped, true), { moved: "panel:a", byArrow: true });
+  assert.equal(moveBetween("panel", dropped, dropped, false), undefined);
+  assert.equal(moveBetween("panel", { ...dragging, accion: { tipo: "mover", duplicar: true } }, dropped, false), undefined);
+});
+
+test("the windows say which presses are an arrow's, and tell each other what moved", () => {
+  const source = readFileSync(new URL("../../editor/src/window/editor-window.mjs", import.meta.url), "utf8");
+  assert.equal(source.match(/\.flecha\(.*\{ byArrow: true \}\)/g)?.length, 2);
+  assert.match(source, /H\.registrar\(historial, shared, name, move\)/);
+  assert.match(source, /kind: H\.CHANGE\.STEP, name, move \}/);
 });
 
 test("99 steps are kept", () => {

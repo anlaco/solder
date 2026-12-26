@@ -60,6 +60,8 @@ export interface NodeView {
   compacto?: boolean;
   terminales?: boolean;
   rows?: number;
+  /** A constant that keeps its right edge as its text gets longer, as one that Create makes does. */
+  widensLeft?: boolean;
 }
 
 /** One frame of a Case structure or a sequence: what it matches, whether it is the default, a flat frame's width. */

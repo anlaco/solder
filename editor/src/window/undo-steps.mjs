@@ -36,6 +36,14 @@ export function stepName(before, after) {
   return isOnly(withoutValues) ? "Data Change" : undefined;
 }
 
+/**
+ * What the change of a canvas from `before` to `after` moves, for the history (undo-history.mjs `moveOf`), or nothing when it is no move: an arrow press, or a drag let go that made no copy.
+ */
+export function moveBetween(canvas, before, after, byArrow) {
+  const isDrop = before.accion?.tipo === "mover" && !after.accion && after.g.nodos.length === before.g.nodos.length && !before.accion.duplicar;
+  return byArrow || isDrop ? H.moveOf(canvas, after.seleccion, { byArrow }) : undefined;
+}
+
 const sizeOf = (node) => JSON.stringify(node?.tam);
 
 /**

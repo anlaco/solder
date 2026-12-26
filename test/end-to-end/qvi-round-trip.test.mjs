@@ -350,3 +350,13 @@ test("a hierarchy with a subOVI is saved, validated and read back through its re
   const { compilar } = await import("../../core/compiler/compiler.ts");
   assert.match(compilar(readTop.g, readTop.cat).errores.map((e) => e.motivo).join(), /is missing a wire/);
 });
+
+test("the side a constant widens to is kept in the file, and only when it is the left", () => {
+  const made = Gr.crearNodo(Gr.nuevo(), CAT, "num-const", 20, 20);
+  const widening = { ...made.g, nodos: made.g.nodos.map((node) => ({ ...node, vista: { widensLeft: true } })) };
+  const ovi = escribir(widening, CAT);
+  assert.ok(validar(ovi), errores());
+  assert.equal(Object.values(ovi.layout.diagram)[0].widens, "left");
+  assert.deepEqual(leer(aTexto(widening, CAT), CAT).nodos[0].vista, { widensLeft: true });
+  assert.equal(leer(aTexto(made.g, CAT), CAT).nodos[0].vista, undefined);
+});

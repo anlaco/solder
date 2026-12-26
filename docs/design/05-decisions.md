@@ -9907,16 +9907,20 @@ Several objects dragged at once in LabVIEW, and the bends of a wire whose two en
 4. **99 steps**, kept through a Save. A subOVI's are its own.
 5. **Undo selects what it puts back, and Redo what was selected before**, in the window where the key was pressed. The focus stays there, but the Block Diagram opens if it is closed and the step is only in it.
 
+6. **A run of arrow presses is one step** (added on 2026-12-26, measured the same day: `labview-captures/reports/2026-12-26-arrow-undo-and-constants.md`). A press joins the step before it when that one moved the same objects, by the arrows or dragged, however long
+   ago and whatever was selected in between. A drag is always a step of its own. The step says what it moved, and both windows join by it (`undo-history.mjs` `registrar`, `moveOf`).
+
 **Where Solder does not follow LabVIEW.** What the operator does in a Run is one step, and not one for each control operated; a Stop button that goes back by itself is none, where LabVIEW leaves a step that does nothing and takes away what could be done again.
 Moving a window is no step. Undoing a typed value does not open its text.
 
-**Unverified:** two edits made at once in the two windows, which leave the loser's step in its own copy only.
+**Unverified:** two edits made at once in the two windows, which leave the loser's step in its own copy only; in LabVIEW, arrows with several objects selected, right after an Undo (here a step of its own) or after a drag on the panel.
 
 | Claim | What fails when it is broken | Status |
 |---|---|---|
 | What is done in one window is undone and done again from either | `test/editor/undo-shared-history.test.mjs` | Verified |
 | A Run leaves the history as it was, and Undo what it shows | the same | Verified |
 | The names of the steps, how many are kept and what is selected | the same | Verified |
+| One Undo takes back a run of arrow presses, and the drag before it | the same | Verified |
 
 
 ## DT-166
@@ -9940,7 +9944,10 @@ condition in the corner is not left (inferred, not measured).
 
 **Undo selects what was done, and not what grew or was pushed** (`undo-steps.mjs`): with the structure selected too, the next drag took it all along (found trying it by hand, `labview-captures/reports/2026-12-26-auto-grow-trial.md`).
 
-**Found and left**, none of it new: each press of an arrow key is a step of Undo, where LabVIEW takes back a whole run of them with one (measured); a string constant widens to the left while it is typed in, and LabVIEW's to the right (measured); a handle can bring the
+**A constant widens to the side its making gives it** (2026-12-26, measured: `labview-captures/reports/2026-12-26-arrow-undo-and-constants.md`): to the right, wired or not; one made by Create ▸ Constant, to the left, and still so without its wire. The file
+keeps it (`widens`, in version 22). Before, every one went to the left. A constant of an older file goes to the right, since nothing says how it was made.
+
+**Found and left**, none of it new: a handle can bring the
 iteration and condition terminals over the shift registers, and growing can leave a wire behind the condition (what LabVIEW does was not measured).
 
 **Unverified:** For Loop, Stacked Sequence, Event Structure and the Disable structures were not measured one by one, and follow the same rule; that a label by itself is in the way of the growth.

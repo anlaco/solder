@@ -389,14 +389,27 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   - Explain Error's codes have no spin arrows, and its Error Cluster box is 12 px taller than LabVIEW's.
   - Some 250 of the texts of Context Help (`function-texts.ts`) were not checked against the catalog one by one; of the 130 that were, 19 were wrong.
   - Not seen: the two windows on Windows, and on a desktop with a window manager (staying above, focus, closing).
-  3. **START HERE:** Create SubOVI from the selection. Talked over on 2026-12-25: with it comes the Context Region that becomes a SubOVI, and the SubOVI expanded in its place. [DT-164](05-decisions.md#dt-164) (accepted the same day) says how, in
+  3. Create SubOVI from the selection. Talked over on 2026-12-25: with it comes the Context Region that becomes a SubOVI, and the SubOVI expanded in its place. [DT-164](05-decisions.md#dt-164) (accepted the same day) says how, in
      six stages. Stages 1 and
-     2, measuring it in LabVIEW and Create SubOVI, and stage 3, the regions, are done (2026-12-25), and with them Auto Grow ([DT-166](05-decisions.md#dt-166), 2026-12-26), which stage 4 needs; **next stage 4**, the SubOVI expanded in its place, only to look.
+     2, measuring it in LabVIEW and Create SubOVI, and stage 3, the regions, are done (2026-12-25), and with them Auto Grow ([DT-166](05-decisions.md#dt-166), 2026-12-26), which stage 4 needs. **Stages 4 to 6, the SubOVI expanded in its
+     place, wait until after libraries and classes** (the developer, 2026-12-26): no program needs them to be written.
      *Undo is one history for the two windows, and a Run no step of it, since 2026-12-25 ([DT-165](05-decisions.md#dt-165)).*
-  4. Run Continuously without sending the compiled OVI again at each round (215 rounds a second against LabVIEW's 1875, DT-160).
+  4. The order from here was decided by the developer on 2026-12-26. Two retouches first: one Undo takes back a whole run of arrow presses, and the side a constant widens to while it is typed in.
+     *Both done on 2026-12-26, measured first ([DT-165](05-decisions.md#dt-165) §6 and [DT-166](05-decisions.md#dt-166)). Not tried by hand in the editor.*
+  5. **START HERE:** Run Continuously without sending the compiled OVI again at each round (215 rounds a second against LabVIEW's 1875, DT-160).
   Measured on the way: where LabVIEW puts the terminal of an object placed on the panel when the diagram has a structure there (now under it).
   Clean Up Diagram, Find and Replace and Description and Tip go alongside the phases.
-- [ ] **After them:** what is left of phase 2, and then libraries and classes (2b), before phase 3.
+- [ ] **After them, what is left of phase 2, and only then libraries and classes (2b), before phase 3** (confirmed by the developer on 2026-12-26: the primitives before the classes, since dynamic dispatch needs
+  recursion and shared clones, and references and user events touch the scheduler and the shared memory). In this order:
+  1. Notifier Operations, Occurrences, Semaphore, Rendezvous.
+  2. Map and Set, and what is left of Variant (Data Type Parsing).
+  3. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
+  4. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, asynchronous calls; recursion and shared clones.
+  5. The Event Structure's stage B: dynamic registration and user events.
+  6. The panel controls: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
+  7. Core 2's lessons 1 to 3 tried in Solder.
+
+  The primitives of other phases (files, TCP and UDP, the Waveform and Complex types) stay in theirs: classes need none of them. A real test bench as a milestone was proposed and put off: none is available before February 2027.
 - **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10. *The run of 0.18.0 ended on 2026-12-25 whole: 202,699 heartbeats, no process gone, memory with swap level or lower in all five (page 192 → 188 MB), closed in
   0.6 s with nothing left. Its gaps, up to 6 h, are of the two nights when the computer ran out of memory; so it is not proof of 72 h without a stop. The run of 0.26.0 began the same day.*
 - **After phase 1, not before:** the editor on the Rust host, the debugger's imports in Rust, the loop with unwired error outs (step 8 below), the look of an

@@ -90,7 +90,7 @@ import * as CallLibraryDialog from "../block-diagram/call-library-dialog.mjs";
 import { commandForCtrlKey } from "./shortcuts.mjs";
 import { createPanelGraphs } from "./panel-graphs.mjs";
 import * as RV from "./run-values.mjs";
-import { historyAfterRun, isOnlyOnDiagram, stepName as nameOfStep, touchedBy } from "./undo-steps.mjs";
+import { historyAfterRun, isOnlyOnDiagram, moveBetween, stepName as nameOfStep, touchedBy } from "./undo-steps.mjs";
 import * as Scroll from "./scrolling.mjs";
 import * as Sync from "./graph-sync.mjs";
 import * as VP from "./ovi-properties.mjs";
@@ -237,21 +237,21 @@ function publicarGrafo(g, { markModified = true, change } = {}) {
 
 /**
  * The graph has come to rest —nothing half done, no text half written—: the
- * step is kept to undo it and the other window receives it.
+ * step is kept to undo it and the other window receives it. `move`: what it moved, if it is a move (undo-history.mjs `moveOf`).
  */
-function quieto(g, stepName) {
+function quieto(g, stepName, move) {
   const shared = conDiagrama ? g : graphs.fold(g);
   // A gesture that ends as it began, as a handle pressed and let go, is no step.
   if (shared !== historial.base && JSON.stringify(shared) === JSON.stringify(historial.base)) historial = H.replaceCurrent(historial, shared);
   const name = stepName ?? (ejecutando || shared === historial.base ? undefined : nameOfStep(historial.base, shared));
   // The values of a Run are not steps to undo.
   if (!ejecutando && shared !== historial.base) {
-    historial = H.registrar(historial, shared, name);
+    historial = H.registrar(historial, shared, name, move);
     selectionsUndone.length = 0;
   }
   if (conDiagrama) setDebug(DS.pruneToGraph(debug, g));
   if (shared === publicado) return;
-  publicarGrafo(shared, { change: { kind: H.CHANGE.STEP, name } });
+  publicarGrafo(shared, { change: { kind: H.CHANGE.STEP, name, move } });
 }
 
 // ——— The hierarchy: the subOVIs of this OVI ———
@@ -2257,8 +2257,9 @@ function settleEdit(before, view) {
  * Changes the diagram. When it comes to rest —nothing half done, no text half
  * written—, the step is kept to undo it, with its name if it has one.
  */
-function cambiarDiagrama(nuevo, stepName) {
+function cambiarDiagrama(nuevo, stepName, { byArrow = false } = {}) {
   if (nuevo === dia) return;
+  const move = moveBetween("diagram", dia, nuevo, byArrow);
   dia = settleEdit(dia, nuevo);
   // What Create made is a step of undo before its value or label is typed: the typing is another one (REPORT.md §A).
   if (Et.graphAtRest(dia)) {
@@ -2266,18 +2267,19 @@ function cambiarDiagrama(nuevo, stepName) {
     const grown = ejecutando ? dia : ED.withGrownStructures(historial.base, dia, ctx);
     const name = grown === dia ? stepName : stepName ?? nameOfStep(historial.base, dia.g);
     dia = grown;
-    quieto(dia.g, name);
+    quieto(dia.g, name, move);
     learnPlacedDefinitions();
   }
   pintar();
 }
 
 /** Cambiar el panel. Como el diagrama: el paso se guarda cuando queda quieto. */
-function cambiarPanel(nuevo, retyped = null) {
+function cambiarPanel(nuevo, retyped = null, { byArrow = false } = {}) {
   if (nuevo === pan) return [];
+  const move = moveBetween("panel", pan, nuevo, byArrow);
   pan = settleEdit(pan, nuevo);
   if (Et.graphAtRest(pan)) {
-    quieto(pan.g);
+    quieto(pan.g, undefined, move);
     learnPlacedDefinitions();
   }
   const sent = mandarControles(pan.g, retyped);
@@ -3138,7 +3140,7 @@ addEventListener("keydown", (ev) => {
     if (ev.key === "Delete" || ev.key === "Backspace") return borrarLoSeleccionado();
     if (ev.key.startsWith("Arrow")) {
       ev.preventDefault();
-      return cambiarPanel(P.flecha(pan, ctx, ev.key, ev.shiftKey));
+      return cambiarPanel(P.flecha(pan, ctx, ev.key, ev.shiftKey), null, { byArrow: true });
     }
   }
   if (conDiagrama && !estado.paleta) {
@@ -3149,7 +3151,7 @@ addEventListener("keydown", (ev) => {
     if (ev.key === "Delete" || ev.key === "Backspace") return borrarLoSeleccionado();
     if (ev.key.startsWith("Arrow")) {
       ev.preventDefault();
-      return cambiarDiagrama(ED.flecha(dia, ev.key, ev.shiftKey, ctx));
+      return cambiarDiagrama(ED.flecha(dia, ev.key, ev.shiftKey, ctx), undefined, { byArrow: true });
     }
   }
   const pulsacion = { ctrl, shift: ev.shiftKey, alt: ev.altKey, tecla: ev.key };

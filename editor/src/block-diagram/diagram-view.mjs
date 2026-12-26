@@ -730,14 +730,13 @@ export function caja(n, ctx, edicion, g) {
 }
 
 /**
- * The box of a constant that shows one text, `size(text)` wide and tall. While it is being
- * typed into it grows to the left: its right edge, where its wire leaves, stays where the
- * stored text puts it (measured on a wired constant, `reports/2026-10-15-editor-b12-b13-b7.md`
- * §1; that it grows so while typing, and on an unwired constant, is unverified).
+ * The box of a constant that shows one text, `size(text)` wide and tall. While it is being typed into it grows to the
+ * right, and one that Create made to the left: its right edge, where its wire leaves, stays where the stored text puts it
+ * (measured, wired or not: labview-captures/reports/2026-12-26-arrow-undo-and-constants.md §B).
  */
 function constantBox(n, ctx, edicion, size) {
   const shown = size(textoConstante(n, ctx, edicion));
-  const growth = edicion?.nodo === n.id ? shown.ancho - size(textoConstante(n, ctx)).ancho : 0;
+  const growth = n.vista?.widensLeft && edicion?.nodo === n.id ? shown.ancho - size(textoConstante(n, ctx)).ancho : 0;
   return { x: n.x - growth, y: n.y, ...shown };
 }
 

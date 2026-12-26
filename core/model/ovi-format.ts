@@ -120,6 +120,7 @@ interface FilePlace {
   rows?: number;
   "active-frame"?: number;
   "auto-grow"?: false;
+  widens?: "left";
   "frame-widths"?: number[];
   region?: string;
 }
@@ -334,7 +335,7 @@ const withTimeStampsVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 20 });
 /** Version 20 → 21 (DT-159): the Error Ring, with `warning` and `call-chain` in its configuration, and `automatic-errors` in OVI Properties are new: a version 20 file has neither. */
 const withErrorRingVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 21 });
 
-/** Version 21 → 22 (DT-164 §1): what belongs to a Context Region hangs from it, with its places counted from its corner. A structure's `auto-grow` (DT-166) is new, and optional. */
+/** Version 21 → 22 (DT-164 §1): what belongs to a Context Region hangs from it, with its places counted from its corner. A structure's `auto-grow` (DT-166) and a constant's `widens` are new, and optional. */
 const withNestedRegionsVersion = (vi: OviFile): OviFile => ({ ...nestRegions(vi), solder: 22 });
 
 /** The key in `layout.wires` of the wire that enters an output tunnel from one of the frames of a Case. */
@@ -532,6 +533,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
       // says `true` when it is an icon (DT-069).
       "view-as-icon": n.vista?.compacto ? Boolean(b.express) : undefined,
       rows: n.vista?.rows || undefined,
+      widens: n.vista?.widensLeft ? "left" : undefined,
     });
     if (esPanel) {
       const salida = cat.puertos(n).out.length > 0;
@@ -731,8 +733,8 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
         const texto = d.label?.text ?? p?.label?.text;
         if (texto !== undefined) n.label = { text: texto };
         if (d["label-offset"]) n.etiqueta = d["label-offset"];
-        if (d["show-terminals"] || d["view-as-icon"] !== undefined || d.rows) {
-          n.vista = limpio({ terminales: d["show-terminals"] || undefined, compacto: d["view-as-icon"] === Boolean(cat.bloque(nodo.type).express) || undefined, rows: d.rows || undefined });
+        if (d["show-terminals"] || d["view-as-icon"] !== undefined || d.rows || d.widens) {
+          n.vista = limpio({ terminales: d["show-terminals"] || undefined, compacto: d["view-as-icon"] === Boolean(cat.bloque(nodo.type).express) || undefined, rows: d.rows || undefined, widensLeft: d.widens === "left" || undefined });
         }
         if (p) n.panel = limpio({ x: p.x, y: p.y, w: p.w, h: p.h, etiqueta: p["label-offset"] }) as unknown as PanelPlace;
         return n;

@@ -1626,15 +1626,15 @@ export function confirmar(d, ctx) {
 }
 
 /**
- * A constant keeps its right edge, where its wire leaves, when what was typed into it
- * changes its width: it grows or shrinks on its left (measured, B12 of real-programs-0.3.md). The constants that
- * grow to the right (`growsRight`: a VISA resource name and a path) keep their left edge instead.
+ * A constant that Create made keeps its right edge, where its wire leaves, when what was typed into it changes its width:
+ * it grows or shrinks on its left. Any other keeps its left edge
+ * (measured: labview-captures/reports/2026-12-26-arrow-undo-and-constants.md §B).
  */
 function keepRightEdge(before, after, ctx) {
   const id = before.edicion?.nodo;
   const node = id && before.g.nodos.find((k) => k.id === id);
   const changed = node && after.g.nodos.find((k) => k.id === id);
-  if (!node || !changed || changed === node || !CONSTANTES[node.tipo] || CONSTANTES[node.tipo].growsRight || before.edicion.elem !== undefined || before.edicion.campo || before.edicion.etiqueta) return after;
+  if (!node || !changed || changed === node || !node.vista?.widensLeft || before.edicion.elem !== undefined || before.edicion.campo || before.edicion.etiqueta) return after;
   const growth = caja(changed, ctx).ancho - caja(node, ctx).ancho;
   return growth ? { ...after, g: Gr.mover(after.g, [id], -growth, 0) } : after;
 }

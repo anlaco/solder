@@ -8,7 +8,7 @@
 // the editor state (selection, text being typed) is set by diagram-editing.mjs.
 
 import { isFormulaNode } from "../../../core/model/formula/formula-node.ts";
-import { caja, esBorde, esEstructura, terminales, visibles } from "./diagram-view.mjs";
+import { CONSTANTES, caja, esBorde, esEstructura, terminales, visibles } from "./diagram-view.mjs";
 import { isContextRegion } from "../../../core/model/context-region.ts";
 import { ALTO_LINEA } from "../common/labels.mjs";
 import { CONTROLES, MEDIDAS_PANEL, cajaObjeto, caja as panelBox } from "../front-panel/front-panel.mjs";
@@ -184,6 +184,12 @@ const isUserClusterPanelObject = (type, kind) => kind !== "constant" && esCluste
 
 const FORMULA_LABELS = { in: "input variable", out: "output variable" };
 
+/**
+ * A constant that Create makes widens to the left as it is typed into, away from the node it is for, and goes on so without its wire (measured,
+ * labview-captures/reports/2026-12-26-arrow-undo-and-constants.md §B; one made on a wire, unverified). Those that always grow to the right (`growsRight`: a VISA resource name, a DAQ name and a path) do not.
+ */
+const widenLeft = (g, id) => ({ ...g, nodos: g.nodos.map((n) => (n.id === id && CONSTANTES[n.tipo]?.editable && !CONSTANTES[n.tipo].growsRight ? { ...n, vista: { ...n.vista, widensLeft: true } } : n)) });
+
 /** Moves a diagram node (not its panel object) so that its box starts at (x, y). */
 const moveTo = (g, id, x, y) => ({ ...g, nodos: g.nodos.map((n) => (n.id === id ? { ...n, x, y } : n)) });
 
@@ -226,7 +232,7 @@ export function createForTerminal(g, ctx, { nodo, puerto, kind, panelSize, stack
   const gap = kind === "constant" ? (CONSTANT_GAP_BY_BLOCK[node.tipo] ?? DEFAULT_CONSTANT_GAP) : TERMINAL_GAP;
   const wantedBox = created.wired ? wiredBox(size, terminal, gap) : unwiredBox(size, caja(node, ctx, undefined, g), kind);
   const { box, pushed } = pushUp(wantedBox, obstacles(created.g, ctx, created.id), stackGap);
-  let result = moveTo(created.g, created.id, box.x, box.y);
+  let result = moveTo(widenLeft(created.g, created.id), created.id, box.x, box.y);
   if (created.wired && pushed) result = bendWire(result, created.id, terminal);
   return { g: result, id: created.id, wired: created.wired };
 }
@@ -302,7 +308,7 @@ export function createOnWire(g, ctx, { cable, kind, point, panelSize }) {
   created = { ...created, g: typed.g };
   const size = caja(nodeOf(created.g, created.id), ctx, undefined, created.g);
   const top = point.y + (kind === "constant" ? BELOW_WIRE.constant : BELOW_WIRE.panelObject);
-  return { g: moveTo(created.g, created.id, Math.round(point.x - size.ancho / 2), Math.round(top)), id: created.id };
+  return { g: moveTo(widenLeft(created.g, created.id), created.id, Math.round(point.x - size.ancho / 2), Math.round(top)), id: created.id };
 }
 
 /**
