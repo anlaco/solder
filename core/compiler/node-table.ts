@@ -32,6 +32,7 @@ import { quotientAndRemainder, scaleByPowerOf2 } from "./nodes/integer-arithmeti
 import { joinNumbers, logicalShift, mantissaAndExponent, rotate, rotateWithCarry, splitNumber, swapBytes, swapWords } from "./nodes/data-manipulation.ts";
 import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.ts";
 import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.ts";
+import { NOTIFIER_EMITTERS } from "./nodes/notifiers.ts";
 import { QUEUE_EMITTERS } from "./nodes/queues.ts";
 import { VARIANT_EMITTERS } from "./nodes/variants.ts";
 import { TIME_EMITTERS } from "./nodes/time.ts";
@@ -162,6 +163,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   ...TIME_EMITTERS,
   ...FLATTEN_EMITTERS,
   ...QUEUE_EMITTERS,
+  ...NOTIFIER_EMITTERS,
   "get-file-size": (e) => fileFunction(e, "size", [...e.entrada(0), i32Const(e.logicalTIn(0) === PATH ? 1 : 0)], ["refnum", "size", "error"]),
   "write-delimited-spreadsheet-vi": writeDelimitedSpreadsheet,
   "read-delimited-spreadsheet-vi": readDelimitedSpreadsheet,

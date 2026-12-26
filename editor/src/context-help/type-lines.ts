@@ -1,6 +1,6 @@
 // A type as the Context Help window writes it: a tree with a line for each element (labview-captures/reports/2026-12-25-context-help.md §5).
 
-import { NUMERICOS, PATH, TIME_STAMP, VARIANT, VISA_RESOURCE, aspecto, dimensionsOf, esArray, esCluster, esEnum, esNumerico, esRefnum, isQueueRefnum, limites, nombre } from "../../../core/model/types.ts";
+import { NUMERICOS, PATH, TIME_STAMP, VARIANT, VISA_RESOURCE, aspecto, dimensionsOf, esArray, esCluster, esEnum, esNumerico, esRefnum, isNotifierRefnum, isQueueRefnum, limites, nombre } from "../../../core/model/types.ts";
 import type { DataType } from "../../../core/model/types.ts";
 import type { TypeLine } from "./help-content.ts";
 
@@ -39,6 +39,6 @@ export function typeLines(type: DataType, name = genericName(type), depth = 0): 
   const line = { depth, name, type: `(${typeText(type)})`, color: aspecto(type).color };
   if (esArray(type)) return [line, ...typeLines(type.array, undefined, depth + 1)];
   if (esCluster(type)) return [line, ...type.cluster.flatMap((field) => typeLines(field.type, field.name, depth + 1))];
-  if (isQueueRefnum(type) && esRefnum(type) && type.of !== undefined) return [line, ...typeLines(type.of, "", depth + 1)];
+  if ((isQueueRefnum(type) || isNotifierRefnum(type)) && type.of !== undefined) return [line, ...typeLines(type.of, "", depth + 1)];
   return [line];
 }

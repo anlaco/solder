@@ -1,7 +1,8 @@
-// The waits of a queue (DT-130 §3), functions of the scheduler (pool-scheduler.ts) that the runtime library's queues
-// (native/solder-library/src/queue_table.rs) call: a Dequeue that finds its queue empty, or an Enqueue that finds it
-// full, registers its clump as a waiter under the queue's lock and parks; whoever comes first wakes it, the other side
-// of the queue or its timeout, and only one of them can.
+// The waits of a queue (DT-130 §3), and of a notifier and an Event Structure, which are the same (DT-170, DT-146): functions
+// of the scheduler (pool-scheduler.ts) that the runtime library (native/solder-library/src/queue_table.rs,
+// notifier_table.rs) calls. A Dequeue that finds its queue empty, an Enqueue that finds it full or a Wait on Notification
+// with nothing new registers its clump as a waiter under the tables' lock and parks; whoever comes first wakes it, the
+// other side or its timeout, and only one of them can. A wait on several notifiers is one ticket, registered in each.
 //
 // Exactly once: a waiting clump holds a ticket in its record, never 0. The other side claims it by exchanging the
 // ticket for 0 (`claim_wait`); a timeout claims it when its timer is taken out of the heap (`claim_timed_out`). Both

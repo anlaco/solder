@@ -419,7 +419,7 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
 - [ ] **START HERE. After them, what is left of phase 2, and only then libraries and classes (2b), before phase 3** (confirmed by the developer on 2026-12-26: the primitives before the classes, since dynamic dispatch needs
   recursion and shared clones, and references and user events touch the scheduler and the shared memory). In this order:
   1. Notifier Operations, Occurrences, Semaphore, Rendezvous.
-     *Measured in LabVIEW on 2026-12-26 (reports/2026-12-26-synchronization.md); [DT-170](05-decisions.md#dt-170) accepted that day. Next, in this order: the shared table and the notifiers in the core; the occurrences; the palettes and the refnums on the panel;
+     *Measured in LabVIEW on 2026-12-26 (reports/2026-12-26-synchronization.md); [DT-170](05-decisions.md#dt-170) accepted that day. The shared table and the notifiers are done in the core the same day (no palette yet: they are not reachable from the editor). Next, in this order: the occurrences; the palettes and the refnums on the panel;
      then semaphores and rendezvous as OVIs of `ovi.lib`.*
   2. Map and Set, and what is left of Variant (Data Type Parsing).
   3. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.

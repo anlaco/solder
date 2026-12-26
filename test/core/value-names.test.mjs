@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.ts";
-import { elementTypeId } from "../../core/compiler/nodes/queues.ts";
+import { elementTypeId } from "../../core/compiler/nodes/synchronization-emission.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import * as Gr from "../../core/model/graph.ts";
 import { followWiredClusters } from "../../core/model/wired-clusters.ts";

@@ -39,7 +39,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esError, esNumerico, graphAccepts, carriesUndefinedArray, iguales, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isQueueRefnum, queueRefnum } from "./types.ts";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esError, esNumerico, graphAccepts, carriesUndefinedArray, iguales, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isNotifierRefnum, isQueueRefnum, notifierRefnum, queueRefnum } from "./types.ts";
 import type { ArrayPattern, Block, Catalog, CatalogData, DoublePattern, FoundOvi, HalfPattern, LoadedOvi, LoadedPolymorphic, NumPattern, Port, PortDeclaration, PortType, Ports, ResolvedTypes, ResolvedWire, ScalarPattern, TypeVariables, VariablePattern } from "./catalog-shapes.ts";
 import type { BorderSide, ClusterElement, ConnectedWire, Created, DiagramNode, Direction, Frame, FrameRange, FrameValue, Graph, LooseEnd, NodeConfig, NodeId, Point, Terminal, TerminalEnd, Value, Wire, WireEnd, WireId } from "./graph-shapes.ts";
 import type { ConditionalSymbols } from "./conditional-symbols.ts";
@@ -1128,6 +1128,8 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     if ("elementsOf" in t) return elementsOfCluster(vars[t.elementsOf]);
     // A queue's refnum, of the element type its variable holds (DT-130).
     if ("queueOf" in t) return vars[t.queueOf] === undefined ? undefined : queueRefnum(vars[t.queueOf]!);
+    // A notifier's, of its notification's (DT-170).
+    if ("notifierOf" in t) return vars[t.notifierOf] === undefined ? undefined : notifierRefnum(vars[t.notifierOf]!);
     if ("clusterOf" in t) return vars[t.clusterOf];
     // An unwired Bundle's output: the cluster of its rows' types (DT-098).
     if ("rowsCluster" in t) return rowsClusterType(t.rowsCluster, vars);
@@ -1373,6 +1375,8 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     if (isUniformCluster(llega) && vars[declarado.uniformCluster] === undefined) vars[declarado.uniformCluster] = llega;
   } else if ("queueOf" in declarado) {
     if (isQueueRefnum(llega) && vars[declarado.queueOf] === undefined) vars[declarado.queueOf] = llega.of;
+  } else if ("notifierOf" in declarado) {
+    if (isNotifierRefnum(llega) && vars[declarado.notifierOf] === undefined) vars[declarado.notifierOf] = llega.of;
   } else if ("clusterOf" in declarado) {
     if (esCluster(llega) && vars[declarado.clusterOf] === undefined) vars[declarado.clusterOf] = llega;
   } else if ("array" in declarado && esArray(llega)) {

@@ -278,6 +278,44 @@ for (const [where, options] of [["on one thread", () => ({})], ["on a pool", () 
   });
 }
 
+for (const [where, options] of [["on one thread", () => ({})], ["on a pool", () => ({ poolPorts: pool.connect() })]]) {
+  // Measured on 2026-12-26 (labview-captures/reports/2026-12-26-synchronization.md): the wait by the other refnum goes on.
+  test(`releasing a refnum ends the Dequeue that waits by it with error 1122, though another refnum keeps the queue ${where}`, async () => {
+    const vi = buildOVI(CAT, (b) => {
+      b.node("type", "const", { value: 0, type: "number" });
+      b.node("name", "str-const", { value: "Q" });
+      for (const id of ["first", "second"]) {
+        b.node(id, "obtain-queue");
+        b.wire("type.result", `${id}.element-data-type`);
+        b.wire("name.result", `${id}.name`);
+      }
+      b.wire("first.error-out", "second.error-in");
+      for (const [id, queue] of [["byReleased", "first"], ["byOther", "second"]]) {
+        b.node(id, "dequeue-element");
+        b.wire(`${queue}.queue-out`, `${id}.queue`);
+        b.wire("second.error-out", `${id}.error-in`);
+      }
+      b.loop("sequence", "flat-sequence");
+      b.frames("sequence", [{ de: 0 }, {}]);
+      b.node("ms", "const", { value: 20 }, "sequence", 0);
+      b.node("wait", "wait-ms", null, "sequence", 0);
+      b.wire("ms.result", "wait.ms");
+      b.node("release", "release-queue", null, "sequence", 1);
+      b.wire("first.queue-out", "release.queue");
+      b.node("value", "const", { value: 4.5, type: "number" }, "sequence", 1);
+      b.node("enqueue", "enqueue-element", null, "sequence", 1);
+      b.wire("second.queue-out", "enqueue.queue");
+      b.wire("release.error-out", "enqueue.error-in");
+      b.wire("value.result", "enqueue.element");
+      b.node("element", "indicator", { type: "number" });
+      b.wire("byOther.element", "element.value");
+      b.node("error", "cluster-indicator", { type: ERROR, style: "error-out" });
+      b.wire("byReleased.error-out", "error.value");
+    });
+    assert.deepEqual(await run(vi, options()), { element: 4.5, error: { status: true, code: RELEASED_WHILE_WAITING, source: "Dequeue Element" } });
+  });
+}
+
 const ELEMENTS = 2000;
 
 /**

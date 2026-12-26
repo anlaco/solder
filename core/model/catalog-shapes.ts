@@ -106,6 +106,10 @@ export interface VariablePattern {
 export interface QueueOfPattern {
   queueOf: string;
 }
+/** A notifier refnum of the notification its variable holds (DT-170). */
+export interface NotifierOfPattern {
+  notifierOf: string;
+}
 /** A cluster, as it is wired. */
 export interface ClusterOfPattern {
   clusterOf: string;
@@ -185,6 +189,7 @@ export type TypePattern =
   | IfWiredPattern
   | VariablePattern
   | QueueOfPattern
+  | NotifierOfPattern
   | ClusterOfPattern
   | RowsClusterPattern
   | FieldOfPattern

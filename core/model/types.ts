@@ -139,6 +139,11 @@ export const QUEUE_CLASS = "Queue";
 export const queueRefnum = (elementType: DataType): RefnumType => strictRefnum(QUEUE_CLASS, elementType);
 export const isQueueRefnum = (t: unknown): t is RefnumType => esRefnum(t) && t.refnum === QUEUE_CLASS;
 
+/** A notifier refnum (DT-170): as a queue's, with the data type of its notification. */
+export const NOTIFIER_CLASS = "Notifier";
+export const notifierRefnum = (notificationType: DataType): RefnumType => strictRefnum(NOTIFIER_CLASS, notificationType);
+export const isNotifierRefnum = (t: unknown): t is RefnumType => esRefnum(t) && t.refnum === NOTIFIER_CLASS;
+
 /**
  * El cluster de error de LabVIEW (DT-043): status, code y source, en ese orden.
  * En el catálogo, un puerto de tipo `"error"` es este cluster.
@@ -293,6 +298,8 @@ export function nombre(t: DataType | undefined): string {
   // A VI Server reference is named as LabVIEW's Context Help names its wire (measured, DT-090); the rest unverified.
   // A queue's wire is "Queue Refnum" in Context Help, its element's type on the line below (measured, DT-130).
   if (isQueueRefnum(t)) return "Queue Refnum";
+  // Unverified: named as the queue's.
+  if (isNotifierRefnum(t)) return "Notifier Refnum";
   if (esRefnum(t)) return oviServerTypeName(t.refnum) ?? `${t.refnum} refnum`;
   if (esArray(t)) return `${dimensionsOf(t) > 1 ? `${dimensionsOf(t)}D ` : ""}array of ${nombre(t.array)}`;
   if (typeof t === "string") return (NUMERICOS as Partial<Record<string, NumericInfo>>)[t]?.abrev ?? t;

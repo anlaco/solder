@@ -21,7 +21,7 @@ const NOTHING_TO_CONVERT = "The Context Region has no code to make a SubOVI of."
 const WAITS_FOR_ITSELF = "Something outside the region uses what it gives and gives back what it needs, so the SubOVI would wait for itself. Put that in the region too, or take out what it depends on.";
 
 /** The blocks that may take their time: a value beside them leaves a region without waiting for them. A loop and an Event Structure may never end. */
-const TAKES_ITS_TIME = new Set(["while-loop", "for-loop", "event-structure", "wait-ms", "wait-until-next-ms-multiple", "time-delay", "high-resolution-polling-wait", "dequeue-element", "enqueue-element", "preview-queue-element", "visa-read", "visa-write", "tcp-open", "tcp-read", "tcp-write", "file-dialog"]);
+const TAKES_ITS_TIME = new Set(["while-loop", "for-loop", "event-structure", "wait-ms", "wait-until-next-ms-multiple", "time-delay", "high-resolution-polling-wait", "dequeue-element", "enqueue-element", "preview-queue-element", "wait-on-notification", "wait-on-notification-with-notifier-history", "wait-on-notification-from-multiple", "wait-on-notification-from-multiple-with-notifier-history", "visa-read", "visa-write", "tcp-open", "tcp-read", "tcp-write", "file-dialog"]);
 
 export function convertRegion(g: Graph, cat: Catalog, regionId: NodeId, boxOf: BoxOf): ConvertResult {
   const region = g.nodos.find((node) => node.id === regionId)!;
