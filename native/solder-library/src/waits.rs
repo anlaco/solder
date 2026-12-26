@@ -1,4 +1,4 @@
-//! The clumps that wait on an object of the Run, a queue (DT-130) or a notifier (DT-170), as its table sees them. The tables know
+//! The clumps that wait on an object of the Run, a queue (DT-130), a notifier or an occurrence (DT-170), as its table sees them. The tables know
 //! nothing of the scheduler: what they do to a waiting clump goes through `Waits`, whose `claim` says whether this side won the wait
 //! (its timeout, or another object it waits on too, may have won it first) and whose `wake` resumes the clump.
 

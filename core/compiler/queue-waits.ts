@@ -1,6 +1,6 @@
-// The waits of a queue (DT-130 §3), and of a notifier and an Event Structure, which are the same (DT-170, DT-146): functions
+// The waits of a queue (DT-130 §3), and of a notifier, an occurrence and an Event Structure, which are the same (DT-170, DT-146): functions
 // of the scheduler (pool-scheduler.ts) that the runtime library (native/solder-library/src/queue_table.rs,
-// notifier_table.rs) calls. A Dequeue that finds its queue empty, an Enqueue that finds it full or a Wait on Notification
+// notifier_table.rs, occurrence_table.rs) calls. A Dequeue that finds its queue empty, an Enqueue that finds it full or a Wait on Notification
 // with nothing new registers its clump as a waiter under the tables' lock and parks; whoever comes first wakes it, the
 // other side or its timeout, and only one of them can. A wait on several notifiers is one ticket, registered in each.
 //

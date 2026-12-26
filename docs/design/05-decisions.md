@@ -10083,7 +10083,7 @@ What is checked: that the section is written back, and an unknown one refused (`
 for the three; semaphores and rendezvous are OVIs over them**
 
 - **Status:** Accepted on 2026-12-26 by the developer, who changed point 5 (it proposed semaphores and rendezvous as native functions): "what is native in LabVIEW is native in Solder, what is lib stays lib". Points 1 to 3 built in
-  the core that day, without palette nor icons; the rest not (plan §3b, phase 2, item 1). Extends [DT-130](#dt-130); applies [DT-120](#dt-120) and [DT-121](#dt-121). Measured first (labview-captures/reports/2026-12-26-synchronization.md).
+  the core that day and point 4 on 2026-12-27, without palette nor icons; the rest not (plan §3b, phase 2, item 1). Extends [DT-130](#dt-130); applies [DT-120](#dt-120) and [DT-121](#dt-121). Measured first (labview-captures/reports/2026-12-26-synchronization.md).
 - **Why one mechanism:** the three are the same problem, a clump that waits until another changes something. The scheduler's waits (DT-130 §3: a ticket claimed once, by the other side or by the timeout) know
   nothing of queues already; the refnums and the names are inside `queue_table.rs` and would be written three times over.
 
@@ -10096,7 +10096,8 @@ for the three; semaphores and rendezvous are OVIs over them**
    it waited on last, even when it timed out, so a node that alternates between two may answer the same notification again; from Multiple keeps the greatest it answered; the two with Notifier History keep one per notifier.
    It is state of the node in each instance, as a Feedback Node's, and a new Run begins without it. It lives in the Run's table, by the address of the node's record; what the two with History remember of a notifier goes with the notifier,
    so a long Run that obtains and releases them does not grow.
-4. **An occurrence** is a number of the same count without data. Each Generate Occurrence is one occurrence, the same in every turn of a loop. A wait on Not a Refnum answers timed out at once.
+4. **An occurrence** is the number of its last Set, without data; the Sets of a Run are numbered as the Sends are. Each Generate Occurrence is one occurrence, the same in every turn of a loop. A wait on Not a Refnum answers timed out at once.
+   A Wait node remembers the occurrence it waited on last and the Set it found there, so it answers any Set but that one, older or newer: unlike a notifier's (point 3), a node that waits on a, on b and on a again is answered three times.
 5. **Semaphores and rendezvous are OVIs of `ovi.lib/Utility`** ([DT-073](#dt-073)), as LabVIEW's are VIs of `vi.lib/Utility` (`semaphor.llb`, `rendezvs.llb`): placed from the palette as subOVIs, opened and read with a double click. Their
    diagrams are drawn anew from what was measured, never copied (rule 3): a semaphore over a queue, a rendezvous over queues and notifiers. Those that wait are reentrant, so one wait does not hold back another.
    They need what [DT-130](#dt-130) left open: a queue refnum (and a notifier's) as control, indicator and constant, for their connector panes.
@@ -10108,6 +10109,12 @@ for the three; semaphores and rendezvous are OVIs over them**
 - Measured before writing: a cancelled notifier keeps its number and one never sent counts as 0; an error changes nothing that a node remembers; from Multiple, an empty array is error 1, and a notifier that is twice in the array is one wait.
 - The queues and the notifiers have each a table of refnums of the same kind (`RefnumTable`), so their names are apart, under one lock (`synchronization_run.rs`); what their nodes share is in `wait_record.rs` and `synchronization-emission.ts`.
 
+### What building the occurrences added (2026-12-27)
+
+- Measured before writing: what one Wait on Occurrence node remembers when it takes several in turn (c a a b b a c, all set once: found, found, -, found, -, found, found). One never set, or Not a Refnum, in between makes it answer
+  the first again. Not a Refnum with a timeout of 6000 ms answers in less than 10 ms.
+- What a Wait remembers is in `remembered.rs`, for the notifiers and the occurrences. The refnums are a third table of the same kind, whose objects are never released: there is one for each Generate Occurrence node.
+
 ### Differences from LabVIEW
 
 - **An occurrence does not outlive its Run.** In LabVIEW a wait with ignore previous F ends at once if a former run left the occurrence set. In Solder each Run starts with none set (rule 2's exception).
@@ -10118,7 +10125,8 @@ for the three; semaphores and rendezvous are OVIs over them**
 | Statement | Mechanism | Status |
 |---|---|---|
 | Each notifier function does what the report says, on V8 and wasmtime, one thread and a pool | `test/core/notifiers.test.mjs`, `native/solder-library/src/notifier_table_tests.rs` | In use since 2026-12-26 |
-| Each function of occurrences does; for semaphores and rendezvous, their OVIs of `ovi.lib` run by a caller | their tests | Not built |
+| Each function of occurrences does, and what its Wait remembers | `test/core/occurrences.test.mjs`, `native/solder-library/src/occurrence_table_tests.rs` (planted: a Wait that answers only newer Sets, a Generate that gives another each time, ignore previous not heeded, a table that outlives its Run; each fails) | In use since 2026-12-27 |
+| Each function of semaphores and rendezvous does, their OVIs of `ovi.lib` run by a caller | their tests | Not built |
 | The queues do the same after the table is taken out | `test/core/queues.test.mjs`, its earlier tests unchanged | In use since 2026-12-26 |
 | A wait by a released refnum ends though another keeps the queue or the notifier | both files (planted in the queues: the test hangs and fails) | In use since 2026-12-26 |
 | A wait on several is claimed by one Send, and the others let it go | `notifier_table_tests.rs` and the diagram of a node whose next wait another Send would end (planted: both fail) | In use since 2026-12-26 |
@@ -10133,4 +10141,4 @@ for the three; semaphores and rendezvous are OVIs over them**
 - The palettes, icons and wires, and the names Context Help gives Multiple's two array outputs: to be captured before the editor's part.
 - The error source of an OVI of the library: LabVIEW adds its call chain ("Release Semaphore.vi<APPEND> … Complete call chain"); what Solder's OVIs write is settled when they are drawn.
 - LabVIEW's Acquire and Wait at Rendezvous run as clones; whether preallocated ones, which Solder has, are enough, or they wait for shared clones (phase 2, item 4).
-- The order in which waiting acquires are served, and a Wait inside a reentrant subOVI: not measured.
+- The order in which waiting acquires are served, and a Wait or a Generate Occurrence inside a reentrant subOVI (Solder gives each instance its own): not measured.

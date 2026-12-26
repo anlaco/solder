@@ -1,4 +1,4 @@
-//! The queues and the notifiers of the Run (queue_table.rs, notifier_table.rs) inside the module (DT-130, DT-170): where their
+//! The queues, the notifiers and the occurrences of the Run (queue_table.rs, notifier_table.rs, occurrence_table.rs) inside the module (DT-130, DT-170): where their
 //! tables are kept, the one lock they share, and the scheduler's functions a wait goes through (core/compiler/queue-waits.ts).
 
 use alloc::boxed::Box;
@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 
 use crate::memory::{block_bytes, write_block};
 use crate::notifier_table::{News, NotificationWaits, NotifierTable};
+use crate::occurrence_table::OccurrenceTable;
 use crate::queue_table::{ElementWaits, QueueTable};
 use crate::wait_record::{put_news, WaitRecord};
 use crate::waits::{Waiter, Waits, Wake};
@@ -36,6 +37,7 @@ pub struct TablesOfRun {
     generation: u32,
     pub queues: QueueTable,
     pub notifiers: NotifierTable,
+    pub occurrences: OccurrenceTable,
 }
 
 /// Runs `operation` on the Run's tables, under their lock.

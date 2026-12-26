@@ -7,6 +7,7 @@
 use alloc::vec::Vec;
 
 use crate::refnum_table::{InvalidRefnum, ObtainError, RefnumTable};
+use crate::remembered::{Remembered, SendNumber};
 use crate::waits::{Waiter, Waits, Wake};
 
 /// A notification for a node that waits, and the refnum the node waits by.
@@ -36,25 +37,6 @@ pub struct Status {
     pub name: Vec<u8>,
     pub notification: Option<Vec<u8>>,
     pub waiting: usize,
-}
-
-/// The number of a Send of the Run, from 1; 0 comes before them all.
-type SendNumber = u64;
-
-/// The number each Wait node remembers, by its record: as many as nodes there are, so they are few.
-#[derive(Default)]
-struct Remembered(Vec<(u32, SendNumber)>);
-
-impl Remembered {
-    fn of(&self, node: u32) -> SendNumber {
-        self.0.iter().find(|(held, _)| *held == node).map_or(0, |(_, number)| *number)
-    }
-    fn set(&mut self, node: u32, number: SendNumber) {
-        match self.0.iter_mut().find(|(held, _)| *held == node) {
-            Some((_, remembered)) => *remembered = number,
-            None => self.0.push((node, number)),
-        }
-    }
 }
 
 /// A clump that waits: the refnum it waits by, whose release ends its wait, and its function.

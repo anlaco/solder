@@ -37,8 +37,12 @@ pub mod paths;
 pub mod notifier_table;
 #[cfg(target_arch = "wasm32")]
 pub mod notifier_exports;
+pub mod occurrence_table;
+#[cfg(target_arch = "wasm32")]
+pub mod occurrence_exports;
 pub mod queue_table;
 pub mod refnum_table;
+pub mod remembered;
 #[cfg(target_arch = "wasm32")]
 pub mod synchronization_run;
 #[cfg(target_arch = "wasm32")]

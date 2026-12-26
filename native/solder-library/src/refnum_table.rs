@@ -1,4 +1,4 @@
-//! The refnums of one kind of object of a Run, queues or notifiers (DT-170 §1), and the names that find them. A refnum names one
+//! The refnums of one kind of object of a Run, queues, notifiers or occurrences (DT-170 §1), and the names that find them. A refnum names one
 //! Obtain: a named object obtained twice has two refnums, and lives until the last is released or one is released with force. Each kind
 //! has a table of its own, so a queue and a notifier may have the same name.
 

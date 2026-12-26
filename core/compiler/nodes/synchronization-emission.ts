@@ -1,4 +1,4 @@
-// What the nodes of queues (queues.ts, DT-130) and of notifiers (notifiers.ts, DT-170) share: a value crosses to the runtime
+// What the nodes of queues (queues.ts, DT-130), of notifiers and of occurrences (notifiers.ts, occurrences.ts, DT-170) share: a value crosses to the runtime
 // library (native/solder-library) as its flat bytes (flat-values.ts) in a cell, so both hold any type; each output gets a
 // place of its own; and a wait parks the clump on the scheduler's `park_queue` (queue-waits.ts) and reads how it ended.
 

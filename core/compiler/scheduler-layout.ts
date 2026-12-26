@@ -34,7 +34,7 @@ export const HEADER = {
   clockOrigin: 104, virtualNow: 112, // F64s: the clock of Rust's `tiempo` (DT-116 §10, run-clock.mjs, clocks.rs)
   callChain: 124, // the call chain's table, for the sources of errors raised inside the module (call-chain.ts)
   randomState: 128, // I64: Random Number's state, seeded by the host (DT-120 §3, numeric-functions.ts)
-  // The Run's queues and notifiers (DT-130, DT-170, synchronization_run.rs, queue-waits.ts): their lock and tables, the Run's number, tickets, waits.
+  // The Run's queues, notifiers and occurrences (DT-130, DT-170, synchronization_run.rs, queue-waits.ts): their lock and tables, the Run's number, tickets, waits.
   synchronizationLock: 136, synchronizationTables: 140, runGeneration: 144, waitTicket: 148, queueWaits: 152,
   // The Run's events (DT-146, event_run.rs): their lock and table, whether a change of a control raises them yet (not while
   // the Run is being prepared), and the word of the panel's lock:
@@ -67,7 +67,7 @@ export const CLUMP = {
   iterations: 56,
   lock: 60, // the index of the subOVI lock it waits for
   started: 64,
-  ticket: 68, // the ticket of the wait on a queue, a notifier or an event it is parked in, 0 when none (queue-waits.ts)
+  ticket: 68, // the ticket of the wait on a queue, a notifier, an occurrence or an event it is parked in, 0 when none (queue-waits.ts)
 };
 
 export const GROUP_BYTES = 16;
