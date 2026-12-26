@@ -10,7 +10,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { app, BaseWindow, BrowserWindow, dialog, ipcMain, Menu, MessageChannelMain, protocol, screen, shell, utilityProcess, webContents } from "electron";
+import { app, BaseWindow, BrowserWindow, dialog, ipcMain, Menu, MessageChannelMain, net, protocol, screen, shell, utilityProcess, webContents } from "electron";
 import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../core/model/polymorphic.ts";
 import { CONTROL_FILE_EXTENSION, isControlPath, kindOfText } from "../../core/model/type-definition.ts";
 import { isGlobalText } from "../../core/model/global-variable.ts";
@@ -54,8 +54,11 @@ import { ADDON_LIBRARY_FOLDERS_VARIABLE, loadInstalledAddons } from "./installed
 import { mergeAddonPalettes } from "../../core/model/palette.ts";
 import { registerRunReservations } from "./run-reservations.mjs";
 import { DEFER_ANSWERS, DEFER_BUTTONS, DEFER_BUTTON_ANSWERS, canDefer, heldInMemoryText, releasedBy, isCalledByAnother } from "./deferred-close.mjs";
+import { UPDATE_KEYS } from "./update-keys.ts";
+import { checkUpdateSignature } from "./update-signature.ts";
 import { runEngineAskedFor } from "./run-engine.mjs";
 import { guardEveryPage } from "./navigation-guard.mjs";
+import { refuseEveryPermission } from "./page-permissions.ts";
 import { isTypeScript, javascriptOfTypeScriptFile } from "./typescript-source.mjs";
 import { NEW_FILES_BUTTONS, createSaveGuard, createTextWaiters, saveUntitledDefinitionsFirst, untitledDefinitionsOf } from "./unsaved-files.mjs";
 
@@ -1589,6 +1592,7 @@ const oviFileInArguments = (argv) => argv.slice(1).find((argument) => (isOVIFile
 
 // Every window stays on Solder's own pages (DT-133 §4); set before the first window is created.
 guardEveryPage(app);
+refuseEveryPermission(app);
 
 // One Solder at a time: opening an OVI file while it runs opens it in the running one.
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -1603,12 +1607,21 @@ const showMessageBoxInFront = (options) => {
   return owner ? dialog.showMessageBox(owner, options) : dialog.showMessageBox(options);
 };
 
+/** How long a small file of a release may take. */
+const RELEASE_FILE_TIMEOUT_MS = 30_000;
+async function fetchReleaseFile(address) {
+  const response = await net.fetch(address, { signal: AbortSignal.timeout(RELEASE_FILE_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`${address} answered ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 /** The beta's update at start-up (DT-082). electron-updater is loaded only when it is used. */
 async function offerUpdate() {
-  if (!shouldCheckForUpdates({ isPackaged: app.isPackaged, env: process.env })) return;
+  if (!shouldCheckForUpdates({ isPackaged: app.isPackaged, env: process.env, keys: UPDATE_KEYS })) return;
   const { autoUpdater } = (await import("electron-updater")).default;
   await checkForUpdatesAtStart(autoUpdater, {
     currentVersion: app.getVersion(),
+    checkSignature: (updateInfo) => checkUpdateSignature(updateInfo, { keys: UPDATE_KEYS, fetchFile: fetchReleaseFile }),
     ask: async ({ title, message, detail }) => {
       const { response } = await showMessageBoxInFront({ type: "info", title, message, detail, buttons: UPDATE_BUTTONS, defaultId: 0, cancelId: UPDATE_BUTTONS.length - 1 });
       return UPDATE_BUTTON_ANSWERS[response];

@@ -43,7 +43,7 @@ editor is an implementation.
   subOVIs.
 - The compiler, with WebAssembly as its target.
 - The editor: *Block Diagram* and *Front Panel*.
-- The execution runtime, with its capability model.
+- The execution runtime.
 - The `.sdlib` libraries.
 - Phase 4 hardware support (TCP, serial, USBTMC, Modbus, DAQ).
 
@@ -220,14 +220,14 @@ the schema is not a conformant `.ovi`.
 ## 8. Execution
 
 **Host** — The execution environment of Solder: it manages the *Front Panel*,
-external resources and *capabilities*.
+and external resources.
 
 **Guest** — The WebAssembly module compiled from the *Block Diagram*. It holds
 the logic of the program and nothing else.
 
-**Capability** *(gate)* — An explicit permission that the *host* grants to the
-*guest* to access a specific external resource. Denied by default: an OVI with no
-declared capabilities **MUST NOT** be able to open any resource.
+**Capability** — A group of the *host*'s functions, which a *host* has or declares absent
+(DT-126 §4): files, instruments, dialogs. It is **not a permission**: an OVI that runs
+can do all that its *host* can, as any program of the user (DT-168).
 
 **Tick** — A unit of execution of the *guest* driven by the *host*. It lets
 several loop *structures* progress in an interleaved way without blocking the
@@ -264,7 +264,7 @@ explanation, instead of being omitted ([`05-editor.md`](05-editor.md), Rule 52).
 **Unlock** — The piece of implementation, verifiable without an interface, that a
 `todo` *placeholder* waits for. Several placeholders waiting for the same unlock
 point to a priority. *(It is not called "capability" so as not to confuse it with
-the capability of §8, which is a permission.)*
+the capability of §8, which is of a *host*.)*
 
 ## 10. Terms this glossary leaves pending
 

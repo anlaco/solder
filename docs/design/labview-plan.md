@@ -153,7 +153,7 @@ When the developer says "keep going":
 ## 2. Where we are (2026-10-17, 0.4.0-beta)
 
 *2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends.*
-*The same day, the second: the build specifications of somebody else's project, and OVIs on a network share. Next: signed updates and `capabilities`, each decided first in a DT (§3b).*
+*The same day, the second: the build specifications of somebody else's project, and OVIs on a network share. And signed updates, `capabilities` and Electron's fuses (DT-167 to DT-169). Next: Notifier, Occurrences, Semaphore and Rendezvous (§3b).*
 
 *2026-11-23: the whole Functions palette counted from LabVIEW's palette files (`programming-gap.md`): about 2,272
 unique functions, about 198 in Solder. DT-105 orders the work by importance for programming, in seven phases (§3b).
@@ -410,13 +410,14 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
      the build specifications of a project somebody else made: Explore opens only a folder, Run only the application that a build left there, and Build neither deletes nor writes outside its folder (`project-builds.ts`,
      `write-application.ts`). With it, a fault that is not of security: the path of a subOVI beside its caller on a network share loses a slash (`ovi-paths.mjs`).
      **Left, to be decided:** an OVI of this computer that calls one on a server is still not found (DT-045), and a build whose destination is on a server the project is not on goes to a folder of this computer.
-  3. **START HERE. Before the next MINOR, each decided first in a DT:** updates signed with a key kept outside GitHub and checked before they are installed, and a certificate for Windows; and `capabilities`, which spec/01 §8 and
+  3. *Built on 2026-12-26 ([DT-167](05-decisions.md#dt-167), still to be accepted, and [DT-168](05-decisions.md#dt-168)).* **Left for the developer, before the next MINOR:** make the key, and decide on
+     the certificate for Windows. What it was: updates signed with a key kept outside GitHub and checked before they are installed, and a certificate for Windows; and `capabilities`, which spec/01 §8 and
      spec/02 §4.3 promise and nobody enforces: the specification stops promising it now, and real permissions are designed later.
-  4. With that same release: Electron's fuses and a handler that refuses the permissions a page asks for, the build tools that `npm audit` names, a `SECURITY.md`, and GitHub's settings (the tests required on `main`,
+  4. *Built on 2026-12-26 ([DT-169](05-decisions.md#dt-169) and `SECURITY.md`), not tried on Windows; GitHub's settings are left.* What it was, with that same release: Electron's fuses and a handler that refuses the permissions a page asks for, the build tools that `npm audit` names, a `SECURITY.md`, and GitHub's settings (the tests required on `main`,
      releases that cannot be changed, Dependabot and secret scanning), which only the developer can approve.
 
   Left unverified by the audit: Windows, the `unsafe` code of the DAQ and of the runtime library, and HTML from a file in the dialogs and the Project Explorer.
-- [ ] **After them, what is left of phase 2, and only then libraries and classes (2b), before phase 3** (confirmed by the developer on 2026-12-26: the primitives before the classes, since dynamic dispatch needs
+- [ ] **START HERE. After them, what is left of phase 2, and only then libraries and classes (2b), before phase 3** (confirmed by the developer on 2026-12-26: the primitives before the classes, since dynamic dispatch needs
   recursion and shared clones, and references and user events touch the scheduler and the shared memory). In this order:
   1. Notifier Operations, Occurrences, Semaphore, Rendezvous.
   2. Map and Set, and what is left of Variant (Data Type Parsing).

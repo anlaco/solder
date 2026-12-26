@@ -4030,7 +4030,8 @@ later.**
 3. **Releases** upload `latest.yml`, `latest-linux.yml` and the AppImage's `.blockmap` next to the packages; without
    them the check finds nothing.
 4. **Not signed:** a download is checked against the SHA-512 in the metadata, which catches a damaged file, not a
-   forged release; signing the Windows executable is its own decision.
+   forged release; signing the Windows executable is its own decision. *Amended by [DT-167](#dt-167) (2026-12-26): the release is signed, and
+   nothing is offered without a good signature.*
 5. **Help ▸ Check for Updates** stays greyed until it is measured in LabVIEW and built.
 
 ### How it is verified
@@ -10019,3 +10020,58 @@ iteration and condition terminals over the shift registers, and growing can leav
 | The margins, the sides, the push and the nesting are those measured | `test/editor/auto-grow.test.mjs` | Verified |
 | Undo and Redo select what was moved, and not what grew with it | the same | Verified |
 | The handle stops, and unticked nothing grows, what sticks out is cut, and the program is the same | the same | Verified |
+
+## DT-167
+
+**An update is offered only if the developer signed it, with a key that GitHub never has**
+
+- **Status:** **Proposed on 2026-12-26 and built the same day**, so that it can be looked at working; the developer has still to accept it, and to make the key. Until `update-keys.ts` has one, a packed Solder looks for no updates.
+- **Amends** [DT-082](#dt-082) §4. **Why:** the trust was the GitHub account's alone: whoever took it could publish a release that every Solder would offer and install, on Linux with the administrator's password.
+
+1. **What is signed is a file of the release**, `solder-update.json`: its version and the SHA-512 of every package. Its signature, Ed25519, is beside it. The pattern is that of Sparkle and Tauri. electron-updater goes on
+   downloading and installing; Solder compares what it announces with what was signed **before asking the user**, and electron-updater checks the package against that same hash.
+2. **The key is made and used on the developer's computer** (`scripts/update-signing.ts`), encrypted with a passphrase typed each time, outside the repository. It is never a secret of GitHub's workflows: there, taking the account would be taking the key.
+3. **Solder carries more than one public key**: a spare, kept apart, takes the place of the first if it is lost or stolen. With neither, everybody has to install by hand once.
+4. **A release that is not signed by them is refused, and the user is told.** One whose signature cannot be read (no network, a file missing) is only logged, as any failed check: no update either.
+5. **An old release cannot pass for a new one**: the version is signed too. Hiding that there is a new one is not prevented.
+6. **The script signs nothing that an installed Solder would refuse**: it reads back what it wrote with the code and the keys of the editor.
+
+*Rejected:* a signature of each package, which leaves the version unsigned; The Update Framework, whose roles and expiring files are for a team with a server; only a certificate for Windows, which does nothing for the AppImage and the `.deb`.
+
+**Left, for the developer:** a certificate for Windows, which costs money and takes away the warning at the first installation; it adds to this and does not replace it. The add-ons' packages are not signed.
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| What the script signs is taken, and what is forged, changed, older or of another key is not | `test/editor/update-signature.test.mjs` | Verified |
+| Nothing is offered or downloaded without a good signature | `test/editor/update-check.test.mjs` | Verified |
+| A packed Solder updates itself to a signed release | — | **Unverified** until there is a key and two releases |
+
+## DT-168
+
+**`capabilities` is not a permission: an OVI that runs can do what its user can**
+
+- **Status:** Accepted on 2026-12-26, with the steps the developer put in the plan that day ("the specification stops promising it now, and real permissions are designed later").
+- **Why:** spec/01 §8 and spec/02 §4.3 said that an OVI with no `capabilities` could open nothing. Nobody enforced it: the section was only read and written back. A promise of safety that is not kept is worse than none.
+
+1. **The specification says what is so**: the section is reserved and has no effect, and running an OVI is running a program. `SECURITY.md` says it to the users.
+2. **The section stays in the format**, read, checked against its closed set and written back, so no file changes.
+3. **Real permissions are a decision of their own.** They have to cover libraries, which can do anything once loaded, and who grants them: a file cannot grant them to itself.
+
+What is checked: that the section is written back, and an unknown one refused (`test/core/schema-validation.test.mjs`).
+
+## DT-169
+
+**The packed Solder is closed to what it does not use of Electron**
+
+- **Status:** Built on 2026-12-26, from the plan's step of the security audit. Completes [DT-133](#dt-133) §4.
+
+1. **Fuses** (`electronFuses` in package.json): the program is no Node for whoever sets `ELECTRON_RUN_AS_NODE`, takes no `NODE_OPTIONS` nor `--inspect`, loads its code only from `app.asar`, checked in Windows against the hash in the
+   executable, and `file://` has no privileges. They are set when packing; Electron in the repository, which the tests run as Node, keeps them open.
+2. **No page is granted a permission** (`page-permissions.ts`): camera, microphone, location, notifications, devices. Solder uses none; Electron grants what no handler refuses.
+3. **The tools that build have no known fault** (`npm audit`: 0): four `overrides` raise only the versions that had one, and are taken out when electron-builder brings its own.
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| The permissions are refused, before the first session | `test/editor/page-permissions.test.mjs` | Verified |
+| The fuses are set in the package, and it starts | `electron-fuses read` on a Linux package, which opened an OVI (by hand); the settings, by the same test | Verified (2026-12-26); a Run in it, **unverified** |
+| The same in Windows, its archive's hash included | — | **Unverified**: to be tried before the release |

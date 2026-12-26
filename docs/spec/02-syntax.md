@@ -45,7 +45,7 @@ them physically**:
 
 | Layer | Where it lives | Does it affect the compiled program? |
 |------|-----------|-------------------------------|
-| **Semantic** | `block-diagram`, `capabilities`, and `default`/`type` of the `front-panel` | Yes |
+| **Semantic** | `block-diagram`, and `default`/`type` of the `front-panel` | Yes |
 | **Interface** | `front-panel`, `connector` | Determines how the OVI is invoked |
 | **Presentation** | `layout` | **No** |
 
@@ -138,7 +138,10 @@ folder. The `.qvi` extension of the alphas still opens (DT-051).
 
 ### 4.3 `capabilities` *(optional)*
 
-The *gates*. **Their absence means no permissions**, not all of them.
+**Reserved, with no effect.** It is read and written back as it was, and nothing enforces it: an OVI can open any
+file, instrument or library that the user can, whatever this section says or if it is missing. So an `.ovi` from
+somebody else is run only if they are trusted, as any program. *(Until 2026-12-26 this section promised that without it an OVI had no
+permissions, which was never so: DT-168.)*
 
 ```json
 "capabilities": {
@@ -147,17 +150,7 @@ The *gates*. **Their absence means no permissions**, not all of them.
 }
 ```
 
-The recognized sections are a closed set; an unknown capability is
-an **error**, not an ignored permission. *(A gate that the host does not know would never
-open, so declaring one is always an author's mistake.)*
-
-The full model will be in `design/03-seguridad.md` *(not yet written)*.
-
-> **Open question.** Fixing an IP inside the program file makes the
-> OVI stop working when the test bench changes, and makes a colleague's `.ovi`
-> useless. A level of indirection is needed —profiles, per-subnet wildcards, or
-> project-level permissions— or everyone will put `["*"]` on the
-> first day. **Unresolved; it is the work of `design/03-seguridad.md`.**
+The recognized sections are a closed set; an unknown one is an **error**.
 
 ### 4.4 `front-panel` *(optional)*
 
@@ -431,7 +424,7 @@ cases are rejected, against `jsonschema` 0.49.
 |----------|-------------------|
 | Closed catalog of block types (a node's `type`) | `schema/blocks.json`, defined in `04-dynamic-semantics.md` |
 | Format of `.sdlib` | This document, when `03` fixes the dependency model (`.sdproj`: §9) |
-| Indirection of capabilities (§4.3) | `design/03-seguridad.md` |
+| Real permissions, and whether `capabilities` (§4.3) says them | A decision of its own (DT-168) |
 | How the `default` values of array and cluster are represented | `03-static-semantics.md` |
 | Auto-indexing of tunnels (§5.1.1) | Deliberately open; the `mode` field is reserved |
 

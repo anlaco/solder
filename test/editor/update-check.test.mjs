@@ -13,6 +13,7 @@ import {
   shouldCheckForUpdates,
   updateAvailableText,
 } from "../../editor/electron/update-check.mjs";
+import { UntrustedUpdate } from "../../editor/electron/update-signature.ts";
 
 /** A stand-in for electron-updater's autoUpdater that offers `newVersion` (or nothing) and records what it was asked. */
 function fakeUpdater({ newVersion = null, checkFails = false } = {}) {
@@ -36,11 +37,12 @@ function fakeUpdater({ newVersion = null, checkFails = false } = {}) {
 }
 
 /** Runs the check with `answer` to the first message and records what the user was shown. */
-async function runCheck(updater, answer = UPDATE_ANSWERS.download) {
+async function runCheck(updater, answer = UPDATE_ANSWERS.download, checkSignature = async () => {}) {
   const shown = [];
   const logged = [];
   const outcome = await checkForUpdatesAtStart(updater, {
     currentVersion: "0.8.0-beta",
+    checkSignature,
     ask: async (text) => {
       shown.push(text.title);
       return answer;
@@ -52,10 +54,22 @@ async function runCheck(updater, answer = UPDATE_ANSWERS.download) {
 }
 
 test("only a packaged Solder looks for updates, and never during captures or when told not to", () => {
-  assert.equal(shouldCheckForUpdates({ isPackaged: true, env: {} }), true);
-  assert.equal(shouldCheckForUpdates({ isPackaged: false, env: {} }), false);
-  assert.equal(shouldCheckForUpdates({ isPackaged: true, env: { SOLDER_CAPTURAS: "/tmp/x" } }), false);
-  assert.equal(shouldCheckForUpdates({ isPackaged: true, env: { SOLDER_NO_UPDATE_CHECK: "1" } }), false);
+  assert.equal(shouldCheckForUpdates({ isPackaged: true, keys: ["a key"], env: {} }), true);
+  assert.equal(shouldCheckForUpdates({ isPackaged: false, keys: ["a key"], env: {} }), false);
+  assert.equal(shouldCheckForUpdates({ isPackaged: true, keys: ["a key"], env: { SOLDER_CAPTURAS: "/tmp/x" } }), false);
+  assert.equal(shouldCheckForUpdates({ isPackaged: true, keys: ["a key"], env: { SOLDER_NO_UPDATE_CHECK: "1" } }), false);
+});
+
+test("a Solder with no key to know an update by looks for none", () => {
+  assert.equal(shouldCheckForUpdates({ isPackaged: true, keys: [], env: {} }), false);
+});
+
+test("an update that is not signed is not offered nor downloaded, and the user is told; one whose signature cannot be read is only logged", async () => {
+  for (const [failure, outcome, shown] of [[new UntrustedUpdate("not signed"), UPDATE_OUTCOMES.untrusted, ["Update Refused"]], [new Error("404"), UPDATE_OUTCOMES.failed, []]]) {
+    const updater = fakeUpdater({ newVersion: "0.9.0-beta" });
+    const result = await runCheck(updater, UPDATE_ANSWERS.download, async () => { throw failure; });
+    assert.deepEqual([result.outcome, result.shown, result.logged.length, updater.calls], [outcome, shown, 1, ["check"]]);
+  }
 });
 
 test("with no newer release nothing is shown or downloaded", async () => {

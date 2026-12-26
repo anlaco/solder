@@ -34,6 +34,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Fixed:** moving a structure left behind the bends of the wires inside it.
 - **Fixed:** a structure drawn inside a Context Region was not of the region.
 - **Fixed (security):** in a project made by somebody else, Explore could open a file with its program and Run could start any program of the computer; and Build could delete and write files outside its folder, through a link left in it.
+- **Updates are signed** (DT-167): Solder offers one only if its developer signed it, and says so when a release is not. This version still arrives without that check.
+- **Security:** the installed Solder cannot be used as Node nor debugged from outside, loads its code only from its own archive, and refuses every permission a page could ask for (DT-169). `SECURITY.md` says how to report a fault.
+- The specification no longer says that `capabilities` limits what an OVI can do: nothing enforced it. Run only OVIs from someone you trust (DT-168).
 - **Fixed:** an OVI on a network share (`\\server\share`) did not find the subOVIs beside it.
 - The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
 

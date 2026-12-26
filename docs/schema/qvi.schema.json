@@ -34,7 +34,7 @@
     },
 
     "capabilities": {
-      "description": "Permisos de acceso a recursos externos. Su ausencia significa: ninguno.",
+      "description": "Reserved, with no effect: nothing enforces it (DT-168).",
       "type": "object",
       "additionalProperties": false,
       "properties": {

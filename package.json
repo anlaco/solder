@@ -13,7 +13,8 @@
     "app": "node scripts/start-editor.mjs",
     "schemas": "node scripts/build-schema-validators.mjs",
     "test": "node scripts/run-tests.mjs",
-    "dist": "node scripts/check-application-programs.mjs && node scripts/build-native.mjs --release --for-release && node scripts/pack-addons.mjs --for-release && electron-builder --linux AppImage deb --win nsis --publish never"
+    "dist": "node scripts/check-application-programs.mjs && node scripts/build-native.mjs --release --for-release && node scripts/pack-addons.mjs --for-release && electron-builder --linux AppImage deb --win nsis --publish never",
+    "sign-update": "node scripts/update-signing.ts sign"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
@@ -148,7 +149,15 @@
     "asarUnpack": [
       "native/**/*.node",
       "native/solder-io-node/memory-bridge/**"
-    ]
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    }
   },
   "desktopName": "solder.desktop",
   "dependencies": {
@@ -160,6 +169,10 @@
   "overrides": {
     "electron-updater": {
       "semver": "^7.8.6"
-    }
+    },
+    "minimatch@^9.0.0": "^11.0.27",
+    "minimatch@^10.0.0": "^11.0.27",
+    "semver@~7.7.0": "^7.8.6",
+    "tar@^7.0.0": "^8.2.1"
   }
 }
