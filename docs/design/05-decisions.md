@@ -2376,11 +2376,16 @@ raises PATCH. There are no release branches.**
    `v0.4.3-beta` keep what was published. There is one line of versions, 0.x, and only the latest beta is supported.
 6. **From 1.0 on** the release branches of DT-057 may come back; that is decided then.
 
+### Amendment of 2026-12-26: a serious fix while `main` has features not tried yet
+
+A serious fix that cannot wait (DT-057 §7) when `main` already has features since the last release goes out as a PATCH from the tag of that release: a worktree on the tag, the fix brought from `main` with
+`git cherry-pick`, the version, and the new tag there. No branch stays, and the fix is on `main` first. Accepted by the developer for 0.26.1-beta, a security fix.
+
 ### How it is verified
 
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
-| Every published beta is a tag on `main` | `git merge-base --is-ancestor v<version> main` before publishing | **Unverified**: process, no automatic check |
+| Every published beta is a tag on `main`, or follows the amendment above | `git merge-base --is-ancestor v<version> main` before publishing | **Unverified**: process, no automatic check |
 
 ## DT-063
 
@@ -4110,6 +4115,25 @@ VXI-11 specification in `native/solder-io`, with no NI-VISA and no RPC library.*
 | The user's `.sdg`, unchanged, runs from the command line against a VXI-11 instrument at 192.168.1.36 in a network namespace | By hand (`unshare -rn`), 2026-11-07 | **Verified** once; no automatic test |
 | Against a real instrument | — | **Unverified** |
 | NI-VISA's defaults on a TCPIP INSTR session, its status for each way Open can fail, the code when END and the count come together, how long a refused Open takes | Measurement in the VM against a VXI-11 instrument, pending | **Unverified** |
+
+### Amendment of 2026-12-26: what the instrument sends is not believed
+
+From the security audit of that day. The RPC part is a file of its own, `src/onc_rpc.rs`.
+
+1. **A Read and a Write end by their timeout** (and the second the reply is given past it, §2), whatever the instrument does: says the count is reached with less than it, sends empty fragments or replies
+   to other calls without end, or takes a Write by drops.
+2. **Memory grows with what has arrived**, never with the length a header announces, up to the largest reply a call asked for. A larger one is VI_ERROR_IO, and more data than a Read asked for is
+   VI_ERROR_IO with the bytes asked for.
+3. **A reply cut by the timeout is finished by the next call**, which drops it and stays in step. Where step cannot be kept (a call not sent whole, a reply too large) the session answers
+   VI_ERROR_CONN_LOST from then on, until it is closed and opened again.
+4. **A panic in a VISA, file or library operation of the Node addon fails that operation**, as on wasmtime, and no longer ends the process.
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| 1 to 3 | `native/solder-io/tests/hostile_lan_instrument.rs` | **Verified** (2026-12-26), on Linux and Windows |
+| A name with a letter of several bytes at a cut is a resource not found | `resource.rs` (tests), `test/native/solder-io.test.mjs` | **Verified** (2026-12-26) |
+| 4: a panic is caught with its text | `native/solder-engine/src/completions.rs` (tests); that each operation of the addon goes through it is read, not tested | **Verified** in part (2026-12-26) |
+| NI-VISA's codes for these faults of an instrument | — | **Unverified** |
 
 ## DT-085
 

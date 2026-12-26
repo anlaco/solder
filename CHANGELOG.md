@@ -35,6 +35,12 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Fixed:** a structure drawn inside a Context Region was not of the region.
 - The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
 
+## 0.26.1-beta — 2026-12-26
+
+- **Fixed (security):** a VISA resource name with an accented letter in the wrong place could close Solder with every program running in it.
+- **Fixed (security):** a LAN instrument (`TCPIP::host::INSTR`) that broke the protocol, by fault or on purpose, could hold a VISA Read or Write for ever or take gigabytes of memory. They now end by their timeout.
+- **Fixed:** after a VISA Read of a LAN instrument timed out in the middle of an answer, the next ones read it out of step.
+
 ## 0.26.0-beta — 2026-12-25
 
 - **Errors** (DT-159), measured in LabVIEW: General Error Handler, with your own codes and descriptions, exceptions and its five types of dialog, now in the Simple Error Handler too; Find First Error; and the Error Ring,

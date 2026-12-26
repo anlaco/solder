@@ -24,6 +24,12 @@ fn resource_manager() -> &'static ResourceManager {
     solder_io::default_resource_manager()
 }
 
+/// The answer of an operation that runs on libuv's pool, where a panic would end the process with every Run in it: here
+/// it rejects the operation's promise.
+fn answer_of<Answer>(operation: impl FnOnce() -> Answer) -> napi::Result<Answer> {
+    solder_engine::completions::caught(operation).map_err(napi::Error::from_reason)
+}
+
 /// "No session": what an Open that failed hands on.
 const NO_SESSION: SessionId = 0;
 
@@ -96,7 +102,7 @@ impl Task for OpenTask {
     type JsValue = OpenAnswer;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        Ok(resource_manager().open(&self.resource))
+        answer_of(|| resource_manager().open(&self.resource))
     }
 
     fn resolve(&mut self, _env: Env, opened: Self::Output) -> napi::Result<OpenAnswer> {
@@ -117,7 +123,7 @@ impl Task for WriteTask {
     type JsValue = WriteAnswer;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        Ok(resource_manager().write(self.session, &self.data))
+        answer_of(|| resource_manager().write(self.session, &self.data))
     }
 
     fn resolve(&mut self, _env: Env, written: Self::Output) -> napi::Result<WriteAnswer> {
@@ -135,7 +141,7 @@ impl Task for ReadTask {
     type JsValue = ReadAnswer;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        Ok(resource_manager().read(self.session, self.count))
+        answer_of(|| resource_manager().read(self.session, self.count))
     }
 
     fn resolve(&mut self, _env: Env, read: Self::Output) -> napi::Result<ReadAnswer> {
@@ -152,7 +158,7 @@ impl Task for CloseTask {
     type JsValue = i32;
 
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        Ok(resource_manager().close(self.session))
+        answer_of(|| resource_manager().close(self.session))
     }
 
     fn resolve(&mut self, _env: Env, status: Self::Output) -> napi::Result<i32> {
@@ -180,7 +186,7 @@ pub fn read(session: u32, count: u32) -> AsyncTask<ReadTask> {
 
 /// The session open on a resource string or alias, the latest when there are several, or 0: LabVIEW finds it by the name
 /// alone (DT-128 §3). It answers at once: it asks the resource manager, not the instrument.
-#[napi]
+#[napi(catch_unwind)]
 pub fn session_named(resource: String) -> u32 {
     resource_manager().session_named(&resource).unwrap_or(NO_SESSION)
 }
@@ -192,7 +198,7 @@ pub fn close(session: u32) -> AsyncTask<CloseTask> {
 }
 
 /// A VISA Property Node that reads. It answers at once: attributes never wait for the instrument.
-#[napi]
+#[napi(catch_unwind)]
 pub fn attributes(session: u32) -> AttributesAnswer {
     match resource_manager().attributes(session) {
         Ok(attributes) => AttributesAnswer {
@@ -221,7 +227,7 @@ pub fn attributes(session: u32) -> AttributesAnswer {
 
 /// A VISA Property Node that writes: its status. A termination character keeps its low byte, as
 /// VISA's attribute is one byte wide.
-#[napi]
+#[napi(catch_unwind)]
 pub fn change_attributes(session: u32, request: AttributesRequest) -> i32 {
     let change = AttributesChange {
         timeout: request.timeout_ms.map(|milliseconds| Duration::from_millis(u64::from(milliseconds))),
@@ -243,7 +249,7 @@ fn as_visa_u16(value: u32) -> u16 {
 }
 
 /// Serial Settings ▸ Number of Bytes at Serial Port. It answers at once: it asks the driver, not the instrument.
-#[napi]
+#[napi(catch_unwind)]
 pub fn bytes_at_port(session: u32) -> BytesAtPortAnswer {
     match resource_manager().bytes_at_port(session) {
         Ok(count) => BytesAtPortAnswer { count: u32::try_from(count).unwrap_or(u32::MAX), status: Status::SUCCESS.0 },

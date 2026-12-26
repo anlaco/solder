@@ -152,6 +152,8 @@ When the developer says "keep going":
 
 ## 2. Where we are (2026-10-17, 0.4.0-beta)
 
+*2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends. Next: the build specifications of somebody else's project.*
+
 *2026-11-23: the whole Functions palette counted from LabVIEW's palette files (`programming-gap.md`): about 2,272
 unique functions, about 198 in Solder. DT-105 orders the work by importance for programming, in seven phases (§3b).
 Next: phase 0, type definitions' stage (a3).*
@@ -399,9 +401,21 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   5. *Done on 2026-12-26 ([DT-160](05-decisions.md#dt-160)):* Run Continuously keeps the instance and the threads from one round to the next: about 6,100 rounds a second on wasmtime, from 210 (LabVIEW about 1,875). Not tried by hand in the editor.
   Measured on the way: where LabVIEW puts the terminal of an object placed on the panel when the diagram has a structure there (now under it).
   Clean Up Diagram, Find and Replace and Description and Tip go alongside the phases.
+- [ ] **Before phase 2's primitives, the faults of the security audit of 2026-12-26** (put among the steps by the developer that day). Each comes with a test that fails without its fix; what each one is
+  in detail is kept out of this public file until its fix is released.
+  1. *Done on 2026-12-26, to go out in a PATCH at once (DT-057 §7):* the VISA client bears any resource name and any answer of a LAN instrument ([DT-084](05-decisions.md#dt-084), amendment of 2026-12-26;
+     `resource.rs`, `vxi11.rs`, `onc_rpc.rs`): no Run ends for it, a Read and a Write keep their timeout, and memory grows only with what has arrived.
+  2. **START HERE:** the build specifications of a project somebody else made: Explore opens only a folder, Run only the application that a build left there, and Build neither deletes nor writes outside its folder (`project-builds.ts`,
+     `write-application.ts`). With it, a fault that is not of security: the path of a subOVI beside its caller on a network share loses a slash (`ovi-paths.mjs`).
+  3. **Before the next MINOR, each decided first in a DT:** updates signed with a key kept outside GitHub and checked before they are installed, and a certificate for Windows; and `capabilities`, which spec/01 §8 and
+     spec/02 §4.3 promise and nobody enforces: the specification stops promising it now, and real permissions are designed later.
+  4. With that same release: Electron's fuses and a handler that refuses the permissions a page asks for, the build tools that `npm audit` names, a `SECURITY.md`, and GitHub's settings (the tests required on `main`,
+     releases that cannot be changed, Dependabot and secret scanning), which only the developer can approve.
+
+  Left unverified by the audit: Windows, the `unsafe` code of the DAQ and of the runtime library, and HTML from a file in the dialogs and the Project Explorer.
 - [ ] **After them, what is left of phase 2, and only then libraries and classes (2b), before phase 3** (confirmed by the developer on 2026-12-26: the primitives before the classes, since dynamic dispatch needs
   recursion and shared clones, and references and user events touch the scheduler and the shared memory). In this order:
-  1. **START HERE:** Notifier Operations, Occurrences, Semaphore, Rendezvous.
+  1. Notifier Operations, Occurrences, Semaphore, Rendezvous.
   2. Map and Set, and what is left of Variant (Data Type Parsing).
   3. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
   4. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, asynchronous calls; recursion and shared clones.

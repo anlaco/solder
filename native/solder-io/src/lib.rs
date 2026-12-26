@@ -18,6 +18,7 @@ mod serial;
 mod session;
 mod status;
 pub mod task_records;
+mod onc_rpc;
 mod vxi11;
 
 pub use manager::{default_resource_manager, Opened, ResourceManager};
