@@ -64,6 +64,7 @@ import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
 import { isErrorFrameValue, isNoError } from "../../../core/model/error-case.ts";
 import { shownText } from "../../../core/model/backslash-codes.ts";
 import { COLORES, CONSTANT_DIGITS, PATH, VARIANT, VISA_RESOURCE, aspecto, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.ts";
+import { clippedTo } from "./auto-grow.mjs";
 import { shadowsOn } from "./shadows-view.mjs";
 import { GRAPH_KINDS, labelShown } from "../front-panel/graph-state.mjs";
 import { elementMenuRoot } from "../common/array-typing.mjs";
@@ -1125,6 +1126,7 @@ export function contenido(d0, ctx, resueltos) {
   let cables = "";
   let cunas = "";
   let tuneles = "";
+  const clips = new Map();
   const routesBySource = new Map();
   const sinkBoxFor = sinkBoxOf(g, ctx, edicion);
   for (const c of g.cables) {
@@ -1134,7 +1136,7 @@ export function contenido(d0, ctx, resueltos) {
     const r = ruta(a, b, wireBends(c, a, b, sinkBoxFor));
     const entero = elegidos.has(c.id);
     const tip = info.roto ? ` data-tip="${esc(info.roto)}"` : "";
-    cables += `<g class="cable${entero ? " seleccionado" : ""}${info.roto ? " roto" : ""}${d.debug?.litWires.has(c.id) ? " dep-encendido" : ""}${DV.isWireDimmed(c, dimmed) ? " disabled-code" : ""}" data-cable="${esc(c.id)}"${tip}>`;
+    cables += `<g class="cable${entero ? " seleccionado" : ""}${info.roto ? " roto" : ""}${d.debug?.litWires.has(c.id) ? " dep-encendido" : ""}${DV.isWireDimmed(c, dimmed) ? " disabled-code" : ""}" data-cable="${esc(c.id)}"${tip}${wireClip(g, c, ctx, clips)}>`;
     const broken = info.roto && brokenWireMarks(r, { sourceColor: endColor(c.de, resueltos.salidas), sinkColor: endColor(c.a, resueltos.entradas) });
     cables += broken ? broken.dashes : trazo(r, info.tipo);
     // The selection sits on the wire as it is drawn on the pixel grid; the hit zone stays on the raw route.
@@ -1186,10 +1188,10 @@ export function contenido(d0, ctx, resueltos) {
     .sort((a, b) => profundidad(g, a) - profundidad(g, b) || RV.isContextRegion(b) - RV.isContextRegion(a) || RV.regionDepth(g, a) - RV.regionDepth(g, b))
     .map((n, index, frames) => (RV.isContextRegion(n) ? contextRegion(n, d, elegidos.has(n.id)) : estructura(n, ctx, elegidos.has(n.id), d, resueltos)) + shadowsOnFrame(n, frames.slice(index + 1), d, ctx, resueltos))
     .join("");
-  const nodos = g.nodos.filter((n) => !esEstructura(n, ctx) && !RV.isContextRegion(n)).map((n) => nodo(n, d, ctx, resueltos, elegidos.has(n.id))).join("");
+  const nodos = g.nodos.filter((n) => !esEstructura(n, ctx) && !RV.isContextRegion(n)).map((n) => clipped(n, caja(n, ctx, edicion, g), nodo(n, d, ctx, resueltos, elegidos.has(n.id)), g, ctx)).join("");
   const etiquetas = g.nodos
     .filter((n) => n.label && !isFreeLabel(n) && !RV.isContextRegion(n) && labelShown(n))
-    .map((n) => Et.pintar(n, cajaEtiqueta(n, ctx, edicion, g), { edicion, elegida: elegidos.has(`${n.id}#etiqueta`) }))
+    .map((n) => clipped(n, cajaEtiqueta(n, ctx, edicion, g), Et.pintar(n, cajaEtiqueta(n, ctx, edicion, g), { edicion, elegida: elegidos.has(`${n.id}#etiqueta`) }), g, ctx))
     .join("");
   let rect = "";
   if (accion?.tipo === "rectangulo") {
@@ -1213,7 +1215,27 @@ export function contenido(d0, ctx, resueltos) {
   // Reorder Controls In Cluster... darkens all of this and draws the cluster over it (cluster-constant-reorder-view.mjs).
   const reordenando = d.reorder ? reorderLayerHtml(g, d.reorder, { cat: ctx.cat, drawNode: (n) => nodo(n, { ...d, seleccion: [], sobre: null, accion: null }, ctx, resueltos, false), boxOf: (n) => caja(n, ctx, undefined, g) }) : "";
   // Las cuñas de coerción y las pistas de los terminales, encima de los nodos.
-  return `${estructuras}<svg class="cables">${cables}</svg>${tuneles}${locales.cajas}${nodos}${etiquetas}<svg class="cables encima">${cunas}${pistas}${nuevo}</svg>${reordenando}${rect}${fantasma}${lista}${aviso}`;
+  return `${estructuras}<svg class="cables">${[...clips.values()].join("")}${cables}</svg>${tuneles}${locales.cajas}${nodos}${etiquetas}<svg class="cables encima">${cunas}${pistas}${nuevo}</svg>${reordenando}${rect}${fantasma}${lista}${aviso}`;
+}
+
+/** The attribute that cuts the wire `wire` at the edge of a structure that does not grow by itself, when one of its ends is on an object that sticks out of it; `clips` gathers the shapes that cut, by the id of their structure. */
+function wireClip(g, wire, ctx, clips) {
+  const isCut = (end) => {
+    const node = g.nodos.find((candidate) => candidate.id === end.nodo);
+    return node && clippedTo(g, node, caja(node, ctx, undefined, g), ctx) ? node.dentro : undefined;
+  };
+  const structureId = isCut(wire.de) ?? isCut(wire.a);
+  if (!structureId) return "";
+  const { x, y, tam } = g.nodos.find((node) => node.id === structureId);
+  clips.set(structureId, `<clipPath id="wires-of-${esc(structureId)}"><rect x="${x}" y="${y}" width="${tam.ancho}" height="${tam.alto}"/></clipPath>`);
+  return ` clip-path="url(#wires-of-${esc(structureId)})"`;
+}
+
+/** `html`, the drawing of `box` of the node `n`, cut by the border of its structure when that does not grow by itself and it sticks out (auto-grow.mjs). */
+function clipped(n, box, html, g, ctx) {
+  const inside = clippedTo(g, n, box, ctx);
+  if (!inside) return html;
+  return `<div class="clipped" style="left:${px(inside.x)};top:${px(inside.y)};width:${px(inside.ancho)};height:${px(inside.alto)}"><div class="clipped-content" style="left:${px(-inside.x)};top:${px(-inside.y)}">${html}</div></div>`;
 }
 
 /** The shadows on the frame `frame` of what is over it and not of it: every node, and the frames `framesOver` drawn after it (DT-164). */
@@ -1985,6 +2007,13 @@ function selectableBox(n, ctx, g) {
   return { x: box.x + bounds.x, y: box.y + bounds.y, ancho: bounds.ancho, alto: bounds.alto };
 }
 
+/** What of `box` is seen inside `inside`, when that cuts it. */
+function seenPart(box, inside) {
+  if (!inside) return box;
+  const [x, y] = [Math.max(box.x, inside.x), Math.max(box.y, inside.y)];
+  return { x, y, ancho: Math.min(box.x + box.ancho, inside.x + inside.ancho) - x, alto: Math.min(box.y + box.alto, inside.y + inside.alto) - y };
+}
+
 /** Los nodos que toca un rectángulo, para seleccionar arrastrando por el fondo. */
 export function dentroDe(g0, ctx, r) {
   const g = visibles(g0);
@@ -1992,7 +2021,8 @@ export function dentroDe(g0, ctx, r) {
   const [y0, y1] = [Math.min(r.y0, r.y1), Math.max(r.y0, r.y1)];
   return g.nodos
     .filter((n) => {
-      const k = selectableBox(n, ctx, g0);
+      const whole = selectableBox(n, ctx, g0);
+      const k = seenPart(whole, clippedTo(g, n, whole, ctx));
       // Una estructura se elige rodeándola entera: tocar su interior es seleccionar lo que hay dentro.
       if (esEstructura(n, ctx) || RV.isContextRegion(n)) return k.x >= x0 && k.x + k.ancho <= x1 && k.y >= y0 && k.y + k.alto <= y1;
       return k.x < x1 && k.x + k.ancho > x0 && k.y < y1 && k.y + k.alto > y0;

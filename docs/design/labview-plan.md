@@ -391,7 +391,7 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   - Not seen: the two windows on Windows, and on a desktop with a window manager (staying above, focus, closing).
   3. **START HERE:** Create SubOVI from the selection. Talked over on 2026-12-25: with it comes the Context Region that becomes a SubOVI, and the SubOVI expanded in its place. [DT-164](05-decisions.md#dt-164) (accepted the same day) says how, in
      six stages. Stages 1 and
-     2, measuring it in LabVIEW and Create SubOVI, and stage 3, the regions, are done (2026-12-25); **next stage 4**, the SubOVI expanded in its place, only to look.
+     2, measuring it in LabVIEW and Create SubOVI, and stage 3, the regions, are done (2026-12-25), and with them Auto Grow ([DT-166](05-decisions.md#dt-166), 2026-12-26), which stage 4 needs; **next stage 4**, the SubOVI expanded in its place, only to look.
      *Undo is one history for the two windows, and a Run no step of it, since 2026-12-25 ([DT-165](05-decisions.md#dt-165)).*
   4. Run Continuously without sending the compiled OVI again at each round (215 rounds a second against LabVIEW's 1875, DT-160).
   Measured on the way: where LabVIEW puts the terminal of an object placed on the panel when the diagram has a structure there (now under it).
@@ -2404,7 +2404,7 @@ right-click menus of the panel and the 19 missing Numeric controls.
   the sequence ends (DT-041 §9). **Missing:** Add Sequence Local and wiring in a Stacked with
   the mouse (for now only the wires that come from a Flat or from a file are seen),
   Duplicate Frame, Show Frame and Make This Frame, Remove Sequence, Replace with
-  Timed Sequence or Case, Auto Grow, tunnels on the top and bottom border, and
+  Timed Sequence or Case, tunnels on the top and bottom border, and
   fixing the core.
 - [~] **While Loop** and **For Loop**: iteration terminal, condition, count,
   tunnels and **shift registers**. Compilation with `block`/`loop`/`br_if`.
@@ -2421,7 +2421,7 @@ right-click menus of the panel and the 19 missing Numeric controls.
   with exact round-trip (`test/core/structures.test.mjs`); the example
   `while-loop-suma` gives 45 in the editor and on the command line. **Missing:** the Indexing, Concatenating and
   Conditional tunnel modes (arrays, M6), stacked shift registers, the For's
-  condition terminal, Auto Grow and the fact that LabVIEW pushes aside a loop that overlaps
+  condition terminal and the fact that LabVIEW pushes aside a loop that overlaps
   another; Remove, Replace and Remove and Rewire; Visible Items; tunnels on the
   opposite side; and **unverified in LabVIEW**: stretching a loop over nodes (does it
   enclose them?) and why, when a loop was dropped around a node wired on both
@@ -2433,7 +2433,7 @@ right-click menus of the panel and the 19 missing Numeric controls.
   Case True/False. Verified in LabVIEW: DBL into the selector rounds to even (2.5 → 2,
   1.5 → 2) and For with N = 0 or -1 gives 0 in the tunnel; both match the core.
   **Missing:** string selector, Duplicate, Swap/Shift/Rearrange, Show Case...,
-  Remove Empty Cases, Make This Case True/False, Radix, Auto Grow, unwiring
+  Remove Empty Cases, Make This Case True/False, Radix, unwiring
   the selector.
 - [~] **Run while running**: indicators that update inside a
   loop and the **Abort** button. *(2026-10-01.)* Decided and done outside the

@@ -762,13 +762,17 @@ test("mover y estirar un bucle lleva su contenido y deja los túneles en el bord
   assert.deepEqual([nodoDe(d, w).x, nodoDe(d, w).y, nodoDe(d, w).tam.ancho, nodoDe(d, w).tam.alto], [110, 100, 280, 260]);
   assert.deepEqual([nodoDe(d, add).x, nodoDe(d, add).y], posAdd, "estirar no mueve lo de dentro");
   assert.equal(cajaDe(d, t).x, 110, "pero el túnel sigue al borde");
-  // Nunca por debajo de 48 × 48.
+  // Never smaller than what it holds, 6 px round it (Auto Grow, DT-166), nor than 48 × 48.
   d = estirar(d, w, "se", { x: 389, y: 359 }, { x: 0, y: 0 });
-  assert.deepEqual([nodoDe(d, w).tam.ancho, nodoDe(d, w).tam.alto], [48, 48]);
-  assert.equal(cajaDe(d, hijo(d, w, "loop-condition").id).x, 110 + 48 - 26);
+  const held = cajaDe(d, add);
+  const [width, height] = [held.x + held.ancho + 6 - 110, held.y + held.alto + 6 - 100];
+  assert.deepEqual([nodoDe(d, w).tam.ancho, nodoDe(d, w).tam.alto], [width, height]);
+  assert.equal(cajaDe(d, hijo(d, w, "loop-condition").id).x, 110 + width - 26);
+  const empty = { ...d, g: Gr.borrar(d.g, [add]) };
+  assert.deepEqual(nodoDe(estirar(empty, w, "se", { x: 110 + width - 1, y: 100 + height - 1 }, { x: 0, y: 0 }), w).tam, { ancho: 48, alto: 48 });
 
   // Un túnel resbala por su borde sin salirse de él; con el shift register, su pareja lo sigue.
-  d = estirar(d, w, "se", { x: 158, y: 148 }, { x: 358, y: 348 });
+  d = estirar(d, w, "se", { x: 110 + width, y: 100 + height }, { x: 358, y: 348 });
   const y0 = nodoDe(d, t).y;
   d = arrastrar(d, t, { x: 114, y: y0 + 4 }, { x: 200, y: y0 + 44 });
   assert.deepEqual([cajaDe(d, t).x, cajaDe(d, t).y], [110, y0 + 40], "sólo cambia su altura");
@@ -849,7 +853,7 @@ test("los menús de un bucle añaden un shift register y cambian la condición",
     "replace-with-for-loop", "replace-with-timed-loop", "remove-while-loop", "add-shift-register", "stop-if-true", "continue-if-true", "remove-and-rewire", "properties",
   ]);
   assert.equal((html.match(/separador-menu/g) ?? []).length, 6, "los separadores de la captura");
-  assert.match(html, /class="item-menu hueco marcado" data-id="context\.while-loop\.auto-grow"/, "Auto Grow, marcado de fábrica");
+  assert.match(html, /class="item-menu marcado" data-id="context\.while-loop\.auto-grow"/, "Auto Grow, marcado de fábrica");
   assert.match(html, /class="item-menu marcado" data-id="context\.while-loop\.stop-if-true"/, "Stop if True, marcado de fábrica");
   assert.match(html, /class="item-menu hueco" data-id="context\.while-loop\.replace-with-for-loop"/);
   // Visible Items: Label, Subdiagram Label y, tras un separador, Iteration Terminal con su marca.
@@ -1184,7 +1188,7 @@ test("los menús de un case añaden quitan y marcan el default", () => {
   assert.deepEqual(etiquetas(hacer(uno, "delete-this-case")), ["0, Default"]);
   // Las filas hechas del inventario y las que no.
   for (const fila of ["add-case-after", "add-case-before", "delete-this-case", "make-this-the-default-case", "remove-default", "show-case-other"]) assert.equal(INV.resolver(`context.case-structure.${fila}`).estado, "built", fila);
-  for (const fila of ["duplicate-case", "remove-empty-cases", "swap-diagram-with-case", "rearrange-cases", "radix", "auto-grow"]) assert.equal(INV.resolver(`context.case-structure.${fila}`).estado, "todo", fila);
+  for (const fila of ["duplicate-case", "remove-empty-cases", "swap-diagram-with-case", "rearrange-cases", "radix"]) assert.equal(INV.resolver(`context.case-structure.${fila}`).estado, "todo", fila);
   assert.ok(ED.marcados(menuCase(d)).has("context.case-structure.auto-grow"), "Auto Grow sale marcado");
 });
 
@@ -1420,7 +1424,7 @@ test("los menús de una secuencia añaden y quitan marcos y la cambian de forma"
   // Lo hecho y lo no hecho de los dos menús, en el inventario.
   for (const fila of ["replace-with-stacked-sequence", "add-frame-after", "add-frame-before", "delete-this-frame"]) assert.equal(INV.resolver(`context.flat-sequence.${fila}`).estado, "built", fila);
   for (const fila of ["replace", "replace.replace-with-flat-sequence", "add-frame-after", "add-frame-before", "delete-this-frame"]) assert.equal(INV.resolver(`context.stacked-sequence.${fila}`).estado, "built", fila);
-  for (const fila of ["replace-with-timed-sequence", "remove-sequence", "auto-grow"]) assert.equal(INV.resolver(`context.flat-sequence.${fila}`).estado, "todo", fila);
+  for (const fila of ["replace-with-timed-sequence", "remove-sequence"]) assert.equal(INV.resolver(`context.flat-sequence.${fila}`).estado, "todo", fila);
   for (const fila of ["add-sequence-local", "duplicate-frame", "show-frame", "make-this-frame", "replace.replace-with-case-structure"]) assert.equal(INV.resolver(`context.stacked-sequence.${fila}`).estado, "todo", fila);
   assert.ok(ED.marcados(ED.abrirMenu(d, "context.flat-sequence", s.id, 0, 0)).has("context.flat-sequence.auto-grow"));
 });

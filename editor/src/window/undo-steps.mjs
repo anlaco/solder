@@ -4,6 +4,7 @@
 
 import * as CV from "../../../core/model/control-values.ts";
 import * as H from "../block-diagram/undo-history.mjs";
+import { isHeldByStructure } from "../block-diagram/diagram-view.mjs";
 import { isIndicator, sameValue } from "./run-values.mjs";
 
 const byId = (g) => new Map(g.nodos.map((node) => [node.id, node]));
@@ -35,11 +36,30 @@ export function stepName(before, after) {
   return isOnly(withoutValues) ? "Data Change" : undefined;
 }
 
+const sizeOf = (node) => JSON.stringify(node?.tam);
+
+/**
+ * What changed only because a structure grew to hold what was done in it (Auto Grow, DT-166), or was put back when that was undone: the structure, with its border, and what is beside it, which it had pushed. Selecting that too would make the
+ * next drag take the whole structure along.
+ */
+function movedByGrowth(before, after, changed) {
+  const were = byId(before);
+  const ids = new Set(changed.map((node) => node.id));
+  const isEdited = (node) => ids.has(node.id) && !isHeldByStructure(node);
+  const grown = changed.filter((node) => were.get(node.id)?.tam && sizeOf(node) !== sizeOf(were.get(node.id)) && [...after.nodos, ...before.nodos].some((other) => other.dentro === node.id && (isEdited(other) || !were.has(other.id) || !byId(after).has(other.id))));
+  const isBeside = (node, structure) => node.dentro === structure.dentro && node.marco === structure.marco && were.get(node.id)?.dentro === node.dentro && !node.tam;
+  return new Set(changed.filter((node) => grown.some((structure) => structure.id === node.id || (structure.id === node.dentro && isHeldByStructure(node)) || isBeside(node, structure))).map((node) => node.id));
+}
+
 /** The objects a step has put back or changed, which are selected after an Undo (measured): those of the panel, or those of the diagram. */
-export const touchedBy = (before, after, isPanel) =>
-  changedNodes(before, after)
+export function touchedBy(before, after, isPanel) {
+  const changed = changedNodes(before, after);
+  const along = isPanel ? new Set() : movedByGrowth(before, after, changed);
+  return changed
+    .filter((node) => !along.has(node.id))
     .filter((node) => (isPanel ? node.panel && isPanelChanged(byId(before).get(node.id), node) : isDiagramChanged(byId(before).get(node.id), node)))
     .map((node) => node.id);
+}
 
 const isPanelChanged = (was, is) => !was || !isSame({ ...was, x: 0, y: 0, etiqueta: undefined }, { ...is, x: 0, y: 0, etiqueta: undefined });
 /** What of a node is not seen on the diagram: its place and its value on the panel, and those of the elements of a cluster. */

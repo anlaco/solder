@@ -89,7 +89,8 @@ most specific to most general:
 > pasted, and several objects dragged at once from different scopes, go by their centres (not measured).
 > A structure dropped around nodes takes every one its rectangle touches, grows to hold them whole, and moves away what
 > would end up under it. What is over a structure and is not in it has a black shadow, 4 px right and 4 px down,
-> clipped to the inside of the structure (measured, DT-164). The
+> clipped to the inside of the structure (measured, DT-164). A structure grows by itself to hold what is put, moved or made
+> larger in it, and pushes what is beside it (Auto Grow, DT-166). The
 > membership is still explicit in the file (`dentro`, DT-041): what
 > changes is who decides it.
 
@@ -507,7 +508,7 @@ Front Panel and Block Diagram are two views of the **same** OVI, not two documen
 > *Unverified or not done:* what Add Case Before gives on the first frame, Delete
 > with a single frame, Make This Case True/False, Duplicate Case, Swap/Shift/
 > Rearrange, Show Case..., Radix, the clipping of the selector in a narrow Case,
-> going back to boolean when unwiring, Auto Grow and the exact width of the text (it depends
+> going back to boolean when unwiring, the exact width of the text (it depends
 > on the font).
 
 > **Rule 40g — Flat and Stacked Sequence on the diagram.** Captured in LabVIEW 2026
@@ -548,7 +549,7 @@ Front Panel and Block Diagram are two views of the **same** OVI, not two documen
 > *Unverified or not done:* Add Sequence Local and wiring in a Stacked (only
 > the wires coming from a Flat or from a file exist), Duplicate Frame,
 > Show Frame / Make This Frame, Remove Sequence, Replace with Timed Sequence / Case,
-> Auto Grow (LabVIEW enlarged a frame when creating an indicator inside), tunnels on the
+> tunnels on the
 > top or bottom border (here they go on the sides, as in a loop), the selector's list of
 > a Stacked, Visible Items of the Flat and the size of the Stacked when
 > changing its shape with frames of different widths beyond "the widest".

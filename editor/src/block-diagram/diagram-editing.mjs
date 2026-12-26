@@ -89,6 +89,7 @@ import * as GV from "./global-variable-geometry.mjs";
 import * as GVM from "./global-variable-menus.mjs";
 import * as SM from "./string-menus.mjs";
 import * as VM from "../front-panel/variant-menus.mjs";
+import { growsByItself, heldAtLeast, withStructuresGrown } from "./auto-grow.mjs";
 import * as CRE from "./context-region-editing.mjs";
 import { isPlacedByRectangle } from "./context-region-view.mjs";
 import { CONTEXT_REGION, REGION_MINIMUM, createContextRegion, isContextRegion } from "../../../core/model/context-region.ts";
@@ -716,8 +717,14 @@ function estirarEstructura(accion, p, ctx) {
     alto = Math.max(M.minimo, s0.tam.alto - dy);
     y = s0.y + s0.tam.alto - alto;
   }
-  const g = { ...accion.g0, nodos: accion.g0.nodos.map((n) => (n.id === accion.nodo ? { ...n, x, y, tam: { ancho, alto }, ...(esFlat(s0) ? { config: { ...n.config, marcos } } : {}) } : n)) };
-  return fijarBordes(g, ctx.cat);
+  const stretched = heldAtLeast(accion.g0, { ...s0, x, y, tam: { ancho, alto }, ...(esFlat(s0) ? { config: { ...s0.config, marcos } } : {}) }, accion.lado, ctx);
+  return fijarBordes({ ...accion.g0, nodos: accion.g0.nodos.map((n) => (n.id === accion.nodo ? stretched : n)) }, ctx.cat);
+}
+
+/** The state `d` when an edit of the graph `before` has come to rest: its structures grown to hold what they do (auto-grow.mjs), with their borders in place and the wires of what moved routed again. The same state when none has to. */
+export function withGrownStructures(before, d, ctx) {
+  const grown = withStructuresGrown(before, d.g, ctx);
+  return grown === d.g ? d : { ...d, g: keepEffectiveBends(d.g, fijarBordes(grown, ctx.cat), ctx) };
 }
 
 // ——— Case Structure: los marcos (DT-041, M4) ———
@@ -1877,6 +1884,7 @@ export function orden(d, id, ctx, inv) {
     const y = d.menu.en ? d.menu.en.y - TAM_BORDE["shift-register-left"][1] / 2 : s.y + s.tam.alto / 2 - 6;
     return cerrar(fijarBordes(Gr.crearRegistro(d.g, ctx.cat, nodo, Math.round(y)).g, ctx.cat));
   }
+  if (id.endsWith(".auto-grow")) return cerrar(Gr.cambiarNodo(d.g, nodo, ({ config: { autoGrow, ...config } = {}, ...n }) => ({ ...n, config: autoGrow === false ? config : { ...config, autoGrow: false } })));
   // Los marcos de un Case (structures/case-menu-*.png).
   if (id.endsWith(".add-case-after") || id.endsWith(".add-case-before")) return cerrar(anadirMarco(d.g, ctx, nodo, id.endsWith("after")));
   if (id.endsWith(".delete-this-case") || id.endsWith(".delete-this-event-case")) return cerrar(quitarMarco(d.g, ctx, nodo));
@@ -2317,15 +2325,15 @@ function ownMarks(d, ctx) {
     if (n.config?.["include-upper-limit"]) m.add(`${r}.include-upper-limit`);
     if (n.config?.["include-lower-limit"] ?? true) m.add(`${r}.include-lower-limit`);
   }
-  // Un bucle y su condición: el modo de la condición; en el bucle, Auto Grow y la «i» visibles de fábrica.
+  // Un bucle y su condición: el modo de la condición; en el bucle, la «i» visible de fábrica.
   const cond = condicionDe(d.g, n.id);
   if (cond) m.add(`${r}.${cond.config?.mode ?? "stop-if-true"}`);
   if (n.tipo === "while-loop" || n.tipo === "for-loop") {
-    m.add(`${r}.auto-grow`);
     m.add(`${r}.visible-items.iteration-terminal`);
   }
   if (n.tipo === "for-loop" && Gr.conditionalTerminalOf(d.g, n.id)) m.add(`${r}.visible-items.conditional-terminal`);
-  if (esCase(n) || esSecuencia(n) || isDisableStructure(n)) m.add(`${r}.auto-grow`);
+  const isStructure = n.tipo === "while-loop" || n.tipo === "for-loop" || esCase(n) || esSecuencia(n) || isDisableStructure(n) || EV.isEventStructure(n);
+  if (isStructure && growsByItself(n)) m.add(`${r}.auto-grow`);
   if (esCase(n) && n.config?.caseInsensitive) m.add(`${r}.case-insensitive-match`);
   if (n.tipo === "case-tunnel-out" && n.config?.["use-default"]) m.add(`${r}.use-default-if-unwired`);
   // The name the row shows is checked in Select Item (stage 2, Q4); the index of a name is its place in the cluster.

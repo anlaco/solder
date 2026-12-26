@@ -27,6 +27,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   names of the indicators they go to. In the file what belongs to a region is under it, so moving the region changes one line of places.
 - **A black shadow**, as LabVIEW's, under what is over a structure or a region and does not belong to it.
 - An object dropped goes in the structure or region under the pointer, and a new structure takes everything its rectangle touches, grows to hold it and moves away what would be left under it, as in LabVIEW.
+- **Auto Grow** (DT-166), as in LabVIEW: a structure grows by itself to hold what is put, moved or made larger in it, with its label, and pushes what is beside it. Its menu turns it off.
 - **Fixed:** moving a structure left behind the bends of the wires inside it.
 - **Fixed:** a structure drawn inside a Context Region was not of the region.
 - The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.

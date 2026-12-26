@@ -321,9 +321,6 @@
       "desc": "Web pages that Solder can send the user to: its documentation, downloads and support. There are none yet",
       "ref": "design/05-decisions.md DT-052"
     },
-    "auto-grow": {
-      "desc": "Auto Grow: a structure that grows by itself when an object is brought close to it"
-    },
     "paralelismo-de-bucles": {
       "desc": "splitting the iterations of a For Loop among several threads"
     },
@@ -23376,9 +23373,8 @@
     {
       "id": "context.while-loop.auto-grow",
       "etiqueta": "Auto Grow",
-      "estado": "todo",
-      "labview": "The structure grows by itself when an object is brought close to it. On by default: it appears ticked.",
-      "necesita": "auto-grow",
+      "estado": "built",
+      "prueba": "test/editor/auto-grow.test.mjs::a structure grows on the side that is short of room, 6 px beyond what it holds, and its label",
       "captura": "structures/menu-while-loop.png"
     },
     {
@@ -23553,9 +23549,8 @@
     {
       "id": "context.for-loop.auto-grow",
       "etiqueta": "Auto Grow",
-      "estado": "todo",
-      "labview": "The structure grows by itself when an object is brought close to it. On by default: it appears ticked.",
-      "necesita": "auto-grow",
+      "estado": "built",
+      "prueba": "test/editor/auto-grow.test.mjs::a structure grows on the side that is short of room, 6 px beyond what it holds, and its label",
       "captura": "structures/menu-for-loop.png"
     },
     {
@@ -24103,9 +24098,8 @@
     {
       "id": "context.case-structure.auto-grow",
       "etiqueta": "Auto Grow",
-      "estado": "todo",
-      "labview": "The structure grows by itself when an object is brought close to it. On by default: it appears ticked.",
-      "necesita": "auto-grow",
+      "estado": "built",
+      "prueba": "test/editor/auto-grow.test.mjs::a structure grows on the side that is short of room, 6 px beyond what it holds, and its label",
       "captura": "structures/case-menu-borde.png",
       "separado": true
     },
@@ -24340,9 +24334,8 @@
     {
       "id": "context.flat-sequence.auto-grow",
       "etiqueta": "Auto Grow",
-      "estado": "todo",
-      "labview": "The structure grows by itself when an object is brought close to it. It is on by default: it appears ticked. When an indicator was created next to a node in a frame, the frame grew to make room for it (seen in LabVIEW).",
-      "necesita": "auto-grow",
+      "estado": "built",
+      "prueba": "test/editor/auto-grow.test.mjs::a structure grows on the side that is short of room, 6 px beyond what it holds, and its label",
       "captura": "structures/secuencia-menu-borde.png"
     },
     {
@@ -24491,9 +24484,8 @@
     {
       "id": "context.stacked-sequence.auto-grow",
       "etiqueta": "Auto Grow",
-      "estado": "todo",
-      "labview": "The structure grows by itself when an object is brought close to it. It is on by default: it appears ticked.",
-      "necesita": "auto-grow",
+      "estado": "built",
+      "prueba": "test/editor/auto-grow.test.mjs::a structure grows on the side that is short of room, 6 px beyond what it holds, and its label",
       "captura": "structures/secuencia-menu-stacked.png",
       "separado": true
     },
@@ -24838,9 +24830,8 @@
     {
       "id": "context.diagram-disable-structure.auto-grow",
       "etiqueta": "Auto Grow",
-      "estado": "todo",
-      "labview": "Makes the structure grow with what is put in it.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/auto-grow.test.mjs::a structure grows on the side that is short of room, 6 px beyond what it holds, and its label",
       "captura": "disable-structures/dd-menu-enabled.png"
     },
     {
@@ -25012,9 +25003,8 @@
     {
       "id": "context.conditional-disable-structure.auto-grow",
       "etiqueta": "Auto Grow",
-      "estado": "todo",
-      "labview": "Makes the structure grow with what is put in it.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/auto-grow.test.mjs::a structure grows on the side that is short of room, 6 px beyond what it holds, and its label",
       "captura": "disable-structures/cd-menu.png"
     },
     {
@@ -26385,9 +26375,8 @@
     {
       "id": "context.event-structure.auto-grow",
       "etiqueta": "Auto Grow",
-      "estado": "todo",
-      "labview": "The structure grows by itself when an object is brought close to its border. Ticked from the start.",
-      "necesita": "auto-grow",
+      "estado": "built",
+      "prueba": "test/editor/auto-grow.test.mjs::a structure grows on the side that is short of room, 6 px beyond what it holds, and its label",
       "captura": "event-structure/look/a4-menu-border-3cases.png"
     },
     {

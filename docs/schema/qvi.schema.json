@@ -394,6 +394,7 @@
           "description": "Sólo para case-structure y stacked-sequence: qué marco muestra el editor. No afecta a la ejecución.",
           "type": "integer", "minimum": 0
         },
+        "auto-grow": { "description": "For a structure: false when it does not grow by itself to hold what is in it (DT-166, since version 22).", "const": false },
         "frame-widths": {
           "description": "Sólo para flat-sequence: el ancho de cada marco, con su borde, en el orden de `frames`. No afecta a la ejecución. Sin él, los marcos se reparten el ancho por igual.",
           "type": "array", "items": { "type": "integer", "minimum": 38 }, "minItems": 1

@@ -119,6 +119,7 @@ interface FilePlace {
   "view-as-icon"?: boolean;
   rows?: number;
   "active-frame"?: number;
+  "auto-grow"?: false;
   "frame-widths"?: number[];
   region?: string;
 }
@@ -333,7 +334,7 @@ const withTimeStampsVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 20 });
 /** Version 20 → 21 (DT-159): the Error Ring, with `warning` and `call-chain` in its configuration, and `automatic-errors` in OVI Properties are new: a version 20 file has neither. */
 const withErrorRingVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 21 });
 
-/** Version 21 → 22 (DT-164 §1): what belongs to a Context Region hangs from it, with its places counted from its corner. */
+/** Version 21 → 22 (DT-164 §1): what belongs to a Context Region hangs from it, with its places counted from its corner. A structure's `auto-grow` (DT-166) is new, and optional. */
 const withNestedRegionsVersion = (vi: OviFile): OviFile => ({ ...nestRegions(vi), solder: 22 });
 
 /** The key in `layout.wires` of the wire that enters an output tunnel from one of the frames of a Case. */
@@ -512,7 +513,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
       const activo = (caso || n.tipo === "stacked-sequence") && n.config?.activo ? n.config.activo : undefined;
       const marcos = n.config?.marcos as Frame[];
       const anchos = n.tipo === "flat-sequence" && marcos.every((m) => m.ancho !== undefined) ? marcos.map((m) => m.ancho) : undefined;
-      diagram[n.name!] = limpio({ x: n.x, y: n.y, w: n.tam!.ancho, h: n.tam!.alto, label: etiqueta, "label-offset": n.etiqueta, "active-frame": activo, "frame-widths": anchos });
+      diagram[n.name!] = limpio({ x: n.x, y: n.y, w: n.tam!.ancho, h: n.tam!.alto, label: etiqueta, "label-offset": n.etiqueta, "active-frame": activo, "frame-widths": anchos, "auto-grow": n.config?.autoGrow === false ? false : undefined });
       continue;
     }
     const esPanel = !!b.panel;
@@ -754,6 +755,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
         const caseInsensitive = caso && e["case-insensitive"] ? { caseInsensitive: true } : {};
         cambiar(r.id, (n) => ({ ...n, config: { ...n.config, marcos, ...activo, ...caseInsensitive } }));
       }
+      if (d["auto-grow"] === false) cambiar(r.id, (n) => ({ ...n, config: { ...n.config, autoGrow: false } }));
       const info = { id: r.id, miembros: new Map<string, NodeId | ShiftRegister>() };
       estructuras.set(e.name, info);
       // Sus terminales, con su sitio guardado y el modo de la condición.

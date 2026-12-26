@@ -554,6 +554,10 @@ svg { display: block; overflow: visible; }
 /* The shadow of what is over a frame and is not of it (shadows-view.mjs). */
 .shadows, .shadows * { pointer-events: none !important; }
 .shadows { position: absolute; overflow: hidden; }
+/* What sticks out of a structure that does not grow by itself is cut by its border (auto-grow.mjs). */
+.clipped { position: absolute; overflow: hidden; pointer-events: none; }
+.clipped-content { position: absolute; width: 0; height: 0; }
+.clipped-content > * { pointer-events: auto; }
 .shadows-content, .shadow-box, .shadow-shape { position: absolute; }
 .shadow-box { background: var(--foreign-object-shadow); }
 .shadow-shape { filter: brightness(0); }

@@ -2262,7 +2262,11 @@ function cambiarDiagrama(nuevo, stepName) {
   dia = settleEdit(dia, nuevo);
   // What Create made is a step of undo before its value or label is typed: the typing is another one (REPORT.md §A).
   if (Et.graphAtRest(dia)) {
-    quieto(dia.g, stepName);
+    // What a program writes on the panel moves nothing here. The step is called by what was done, and not by what grew with it.
+    const grown = ejecutando ? dia : ED.withGrownStructures(historial.base, dia, ctx);
+    const name = grown === dia ? stepName : stepName ?? nameOfStep(historial.base, dia.g);
+    dia = grown;
+    quieto(dia.g, name);
     learnPlacedDefinitions();
   }
   pintar();

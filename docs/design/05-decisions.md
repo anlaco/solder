@@ -9866,7 +9866,7 @@ the Error List; a **loop with a panel terminal inside**, its Stop button for one
    place, its size and its size mode, in `layout.context-regions`, by its name. A free label goes on naming its region in `layout`, since all of it is presentation. Create Context Region (`region-from-selection.ts`, `make-room.ts`), the shadow
    (`foreign-objects.ts`, `shadows-view.mjs`), what the pointer decides, a new structure, and Convert to SubOVI (`convert-region.ts`), which until stage 4 leaves the icon. **Decided while building it:** what goes out takes the shortest of the
    four straight ways that is free, not only the shortest; several objects dragged together from different places are each decided by their centre, since one pointer would bring together what was apart; a new structure takes a region only when it
-   is all in its rectangle; the warning about the timing knows of loops, waits, queues, dialogs, VISA and TCP, and not of what a SubOVI inside may take; a free region grows so that no member covers its name; what goes out takes its label into account. Tried by hand on 2026-12-25 (`labview-captures/reports/2026-12-25-regions-trial.md`). **Left:** an object that is not of a region may cover its name when the region grows; the icon of a new SubOVI is the same for all, and its first save is offered in the home folder and not in its caller's; a loop does not grow when what is dropped in it sticks out (LabVIEW's Auto Grow).
+   is all in its rectangle; the warning about the timing knows of loops, waits, queues, dialogs, VISA and TCP, and not of what a SubOVI inside may take; a free region grows so that no member covers its name; what goes out takes its label into account. Tried by hand on 2026-12-25 (`labview-captures/reports/2026-12-25-regions-trial.md`). **Left:** an object that is not of a region may cover its name when the region grows; the icon of a new SubOVI is the same for all, and its first save is offered in the home folder and not in its caller's.
 4. **Expand and collapse**, only to look, with the values while it runs.
 5. **Edit inside**, Make Independent Copy and Replace with SubOVI Contents.
 6. **The wire across the border.**
@@ -9917,3 +9917,36 @@ Moving a window is no step. Undoing a typed value does not open its text.
 | What is done in one window is undone and done again from either | `test/editor/undo-shared-history.test.mjs` | Verified |
 | A Run leaves the history as it was, and Undo what it shows | the same | Verified |
 | The names of the steps, how many are kept and what is selected | the same | Verified |
+
+
+## DT-166
+
+**A structure grows by itself to hold what is in it, and pushes what is beside it (Auto Grow)**
+
+- **Status:** Built on 2026-12-26, agreed with the developer before stage 4 of [DT-164](#dt-164): a SubOVI expanded inside a loop needs it. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-26-auto-grow.md`).
+- **Why:** since what is dropped goes by the pointer ([DT-164](#dt-164)), an object could be of a loop and hang out of it.
+
+1. **One rule, applied when an edit comes to rest** (`auto-grow.mjs` `withStructuresGrown`), over the graph of the last step and the new one: any object that is new, has moved or has changed its size makes its structure be looked at, whatever the edit was (a drop, the arrow
+   keys, a wire's Create, a text just typed). So the growth is of the same step of Undo. *Rejected:* a call from each gesture, which each new one would have to remember.
+2. **It grows only on the side that is short of room**, until what it holds, with its label, is 6 px inside its edge; 7 for a structure in another; in a sequence, 6 at the sides and 10 above and below. It never shrinks back. All the frames of a Case count.
+3. **What would be covered is pushed**: the nearest ends 1 px beyond the new edge, and everything beyond it on that side moves the same, whatever its height. With 1 px clear nothing moves. What already lay over the old edge stays.
+4. **It goes outwards:** the structure round one that has grown, or that has pushed something, is looked at next, and a free Context Region grows with what it holds.
+5. **In a Flat Sequence the frame grows**, and the frames after it, or before it, move with what they hold.
+6. **A handle stops at what the structure holds.**
+7. **Auto Grow, in its menu, turns it off**: then what sticks out is still of the structure and is cut by its border, and ticking it again makes it grow at once. The file says `"auto-grow": false` in its place in `layout` (format version 22).
+
+**Where Solder does not follow LabVIEW.** A structure stretched by its handle inside another leaves 7 px, not 6. What is beside a structure inside a Context Region is only pushed if it is of the same region. The room LabVIEW seems to leave for the terminal of the
+condition in the corner is not left (inferred, not measured).
+
+**Undo selects what was done, and not what grew or was pushed** (`undo-steps.mjs`): with the structure selected too, the next drag took it all along (found trying it by hand, `labview-captures/reports/2026-12-26-auto-grow-trial.md`).
+
+**Found and left**, none of it new: each press of an arrow key is a step of Undo, where LabVIEW takes back a whole run of them with one (measured); a string constant widens to the left while it is typed in, and LabVIEW's to the right (measured); a handle can bring the
+iteration and condition terminals over the shift registers, and growing can leave a wire behind the condition (what LabVIEW does was not measured).
+
+**Unverified:** For Loop, Stacked Sequence, Event Structure and the Disable structures were not measured one by one, and follow the same rule; that a label by itself is in the way of the growth.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| The margins, the sides, the push and the nesting are those measured | `test/editor/auto-grow.test.mjs` | Verified |
+| Undo and Redo select what was moved, and not what grew with it | the same | Verified |
+| The handle stops, and unticked nothing grows, what sticks out is cut, and the program is the same | the same | Verified |
