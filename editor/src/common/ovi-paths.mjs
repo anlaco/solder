@@ -13,8 +13,9 @@ import { OVI_EXTENSIONS, isOviLibPath, oviLibPathFor, resolveOviLibPath } from "
 import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../../core/model/polymorphic.ts";
 import { GLOBAL_VARIABLE } from "../../../core/model/global-variable.ts";
 import { fileJsonText, parseFileJson } from "../../../core/model/file-json.ts";
+import { collapse, isAbsolutePath, joinPath, splitPath, withSlashes, withinReach } from "./path-parts.ts";
 
-const WINDOWS_DRIVE = /^[A-Za-z]:\//;
+export { isAbsolutePath };
 
 /**
  * The extension an OVI is written with (DT-094), and the ones Solder wrote before it (DT-051's `.sdg`, the first
@@ -69,13 +70,8 @@ export const fileNameFrom = (text) => text.replace(/[\\/:*?"<>|\u0000-\u001f]/g,
 /** What Save As proposes: the same name with `.ovi`, so an old `.sdg` or `.qvi` is offered under the new extension. */
 export const saveAsProposal = (currentPath, name) => (currentPath ? `${withoutOVIExtension(currentPath)}${OVI_EXTENSION}` : `${withoutOVIExtension(name)}${OVI_EXTENSION}`);
 
-const withSlashes = (path) => path.replaceAll("\\", "/");
-
 /** The key of a saved OVI: its path with `/` as separator, whatever the system. */
 export const pathKey = withSlashes;
-
-/** Is it a path from the root of a disk, and not one relative to a folder? */
-export const isAbsolutePath = (path) => withSlashes(path).startsWith("/") || WINDOWS_DRIVE.test(withSlashes(path));
 
 /** The key of an OVI that has no file yet. It is not a path: it never contains a folder. */
 export const untitledKey = (id) => `untitled:${id}`;
@@ -92,26 +88,6 @@ export const isSavedKey = (key) => typeof key === "string" && isAbsolutePath(key
 /** The name an OVI goes by: its file name once saved, `untitledName` ("Untitled N") before (spec/04 Rule 21k). */
 export const oviDisplayName = (key, untitledName) => (isSavedKey(key) ? withSlashes(key).split("/").pop() : untitledName);
 
-/** A path split into its root (`/`, `C:/` or nothing) and its folders and file name. */
-function splitPath(path) {
-  const slashed = withSlashes(path);
-  const root = slashed.startsWith("/") ? "/" : WINDOWS_DRIVE.test(slashed) ? slashed.slice(0, 3) : "";
-  return { root, segments: slashed.slice(root.length).split("/").filter((segment) => segment && segment !== ".") };
-}
-
-/** Resolves `.` and `..`; a `..` at the root goes nowhere. */
-function collapse({ root, segments }) {
-  const kept = [];
-  for (const segment of segments) {
-    if (segment !== "..") kept.push(segment);
-    else if (kept.length && kept.at(-1) !== "..") kept.pop();
-    else if (!root) kept.push(segment);
-  }
-  return { root, segments: kept };
-}
-
-const joinPath = ({ root, segments }) => root + segments.join("/");
-
 /** The folder that holds a saved OVI, or nothing for an unsaved one. */
 export function directoryOf(key) {
   if (!isSavedKey(key)) return "";
@@ -119,9 +95,16 @@ export function directoryOf(key) {
   return joinPath({ root, segments: segments.slice(0, -1) });
 }
 
+/** The absolute path a caller (saved or not) names with `storedPath`, which is not one of ovi.lib. */
+function namedPath(callerKey, storedPath) {
+  if (isAbsolutePath(storedPath)) return joinPath(collapse(splitPath(storedPath)));
+  const base = splitPath(directoryOf(callerKey));
+  return joinPath(collapse({ root: base.root, segments: [...base.segments, ...splitPath(storedPath).segments] }));
+}
+
 /**
- * The absolute path of the OVI that a caller (saved or not) refers to with `storedPath`; a `<ovilib>/…` path is
- * resolved against `oviLibRoot`, the ovi.lib folder of this Solder.
+ * Where to look for the OVI that a caller (saved or not) refers to with `storedPath`; a `<ovilib>/…` path is resolved
+ * against `oviLibRoot`, the ovi.lib folder of this Solder. An OVI on a server its caller is not on is not looked for there.
  */
 export function resolveRelative(callerKey, storedPath, oviLibRoot = "") {
   if (isUntitledKey(storedPath)) return storedPath;
@@ -129,9 +112,7 @@ export function resolveRelative(callerKey, storedPath, oviLibRoot = "") {
     const resolved = resolveOviLibPath(storedPath, oviLibRoot);
     return isAbsolutePath(resolved) ? joinPath(collapse(splitPath(resolved))) : resolved;
   }
-  if (isAbsolutePath(storedPath)) return joinPath(collapse(splitPath(storedPath)));
-  const base = splitPath(directoryOf(callerKey));
-  return joinPath(collapse({ root: base.root, segments: [...base.segments, ...splitPath(storedPath).segments] }));
+  return withinReach(namedPath(callerKey, storedPath), callerKey);
 }
 
 /** `target` written relative to the folder `directory`; if they are on different disks, the absolute path. */
@@ -166,8 +147,8 @@ export function rebaseStoredPath(storedPath, fromKey, toKey) {
   if (isOviLibPath(storedPath) || isUntitledKey(storedPath)) return storedPath;
   if (!isSavedKey(fromKey) && !isAbsolutePath(storedPath)) return storedPath;
   // An OVI with no file has no folder to be relative to: it holds the whole path, as one chosen in its dialog.
-  if (!isSavedKey(toKey)) return resolveRelative(fromKey, storedPath);
-  return relativeBetween(directoryOf(toKey), resolveRelative(fromKey, storedPath));
+  if (!isSavedKey(toKey)) return namedPath(fromKey, storedPath);
+  return relativeBetween(directoryOf(toKey), namedPath(fromKey, storedPath));
 }
 
 const isSubOVINode = (node) => node?.tipo === "subvi" && typeof node.config?.vi === "string";

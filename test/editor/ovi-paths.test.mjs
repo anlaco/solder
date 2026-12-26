@@ -183,3 +183,34 @@ test("Global Variables that link an untitled global follow its file once saved, 
   assert.equal(Paths.relinkUntitledFile(graph, "untitled:5", "/home/ana/G.ovi", Paths.untitledKey(1)).nodos[0].config.global, "/home/ana/G.ovi", "an untitled caller stores the file as it is");
   assert.equal(Paths.relinkUntitledFile(graph, "untitled:9", "/x.ovi", "/home/ana/main.ovi"), graph);
 });
+
+// ——— Network shares: `\\server\share\…`, with `/` as separator ———
+
+const ON_SHARE = "//server/bench/ovis/main.ovi";
+
+test("a subOVI beside its caller, or above it, is found on a network share", () => {
+  assert.equal(Paths.directoryOf(ON_SHARE), "//server/bench/ovis");
+  assert.equal(Paths.resolveRelative(ON_SHARE, "sub.ovi"), "//server/bench/ovis/sub.ovi");
+  assert.equal(Paths.resolveRelative("\\\\server\\bench\\main.ovi", "lib\\sub.ovi"), "//server/bench/lib/sub.ovi");
+  assert.equal(Paths.resolveRelative(ON_SHARE, "../sub.ovi"), "//server/bench/sub.ovi");
+  assert.equal(Paths.resolveRelative(ON_SHARE, "//SERVER/other/sub.ovi"), "//SERVER/other/sub.ovi", "another share of the caller's own server");
+  assert.equal(Paths.storedPathFor(ON_SHARE, "//server/bench/lib/sub.ovi"), "../lib/sub.ovi");
+});
+
+// Reaching a server gives it the user's credentials on Windows (NTLM), so opening a file must not be enough for it.
+test("a file cannot have Solder reach a server that is not its caller's", () => {
+  const callers = [ON_SHARE, "C:/ovis/main.ovi", "/home/ana/main.ovi", Paths.untitledKey(1), "//?/UNC/server/bench/main.ovi", "//./pipe/main.ovi"];
+  const stored = ["//evil/share/x.ovi", "\\\\evil\\share\\x.ovi", "/\\evil/share/x.ovi", "///evil/share/x.ovi", "../../../../evil/share/x.ovi", "../../../..//evil/share/x.ovi", "//?/UNC/evil/share/x.ovi", "//./UNC/evil/share/x.ovi", "//server/../evil/share/x.ovi", "//server//evil/share/x.ovi"];
+  for (const caller of callers) for (const path of stored) {
+    const resolved = Paths.resolveRelative(caller, path);
+    assert.ok(!resolved.startsWith("//") || resolved.startsWith("//server/bench/"), `${path} from ${caller} gives ${resolved}`);
+  }
+});
+
+test("the path of an OVI on another server is stored whole, and stays so when its caller is saved elsewhere", () => {
+  const far = "//server/bench/sub.ovi";
+  assert.equal(Paths.storedPathFor("C:/ovis/main.ovi", far), far);
+  assert.equal(Paths.rebaseStoredPath(far, "C:/ovis/main.ovi", "C:/other/main.ovi"), far);
+  assert.equal(Paths.rebaseStoredPath(far, "C:/ovis/main.ovi", "//server/bench/main.ovi"), "sub.ovi");
+  assert.equal(Paths.rebaseStoredPath("sub.ovi", "//server/bench/main.ovi", "C:/ovis/main.ovi"), far);
+});

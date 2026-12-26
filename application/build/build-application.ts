@@ -1,10 +1,9 @@
 // `solder build` (DT-145 §9): the folder of an application from an OVI already loaded with its hierarchy.
 
-import path from "node:path";
-
 import { applicationFiles } from "./application-files.ts";
 import { applicationPrograms, COMPONENTS, LIBRARY_HOST_PROGRAM, SCREEN_PROGRAM } from "./application-programs.ts";
 import { LIBRARIES_FOLDER } from "./application-libraries.ts";
+import { isProgramName } from "./built-application.ts";
 import { pageFiles } from "./page-files.ts";
 import { writeApplication } from "./write-application.ts";
 import type { CompileError } from "../../core/compiler/compiler-shapes.ts";
@@ -30,7 +29,7 @@ const TAKEN_NAMES = new Set(["panel", LIBRARIES_FOLDER, "memory-bridge", "applic
 
 /** Builds the application; the errors that keep its OVI from compiling, or none. What else goes wrong is thrown, said. */
 export function buildApplication({ source, name, libraries, programsFolder, outputFolder, panelStyle, solder, version }: ApplicationBuild): CompileError[] {
-  if (!name || name !== path.basename(name) || TAKEN_NAMES.has(name.toLowerCase())) throw new Error(`An application cannot be named "${name}": choose another name.`);
+  if (!isProgramName(name) || TAKEN_NAMES.has(name.toLowerCase())) throw new Error(`An application cannot be named "${name}": choose another name.`);
   if (libraries.problems.length) throw new Error(libraries.problems.join("\n"));
   const programs = applicationPrograms(programsFolder, name, libraries.used);
   const shared = new Map([...pageFiles(panelStyle), ...libraries.files()]);

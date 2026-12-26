@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import type { ApplicationFiles } from "./application-files.ts";
 
 const WINDOWS = process.platform === "win32";
-const executable = (name: string): string => (WINDOWS ? `${name}.exe` : name);
+/** The file of the program `name` in this system. */
+export const executable = (name: string): string => (WINDOWS ? `${name}.exe` : name);
 
 /** The program that runs the application, which takes the application's name. */
 export const RUN_PROGRAM = executable("solder-run");

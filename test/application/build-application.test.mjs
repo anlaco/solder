@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { HOST_CONTRACT_VERSION } from "../../core/compiler/host-imports.ts";
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { after, before, test } from "node:test";
@@ -146,9 +146,50 @@ test("the old manifest cannot have the builder delete a file outside the folder"
   assert.equal(readFileSync(outside, "utf8"), "kept");
 });
 
+/** The least a build writes: a page, a program and the manifest that names both. */
+function smallBuild() {
+  const bytes = new TextEncoder().encode("built");
+  const manifest = new TextEncoder().encode(JSON.stringify({ files: { "panel/index.html": "" }, programs: { Oven: "" } }));
+  return [new Map([["panel/index.html", bytes], ["application.json", manifest]]), new Map([["Oven", bytes]])];
+}
+
+test("a link to a folder inside the application's stops the build before it deletes or writes anything through it", () => {
+  for (const manifest of [{ files: { "panel/index.html": "", "old.txt": "" } }, { files: { "old.txt": "" } }]) {
+    const root = mkdtempSync(path.join(folders, "linked-folder-"));
+    const [output, outside] = ["output", "outside"].map((name) => path.join(root, name));
+    for (const folder of [output, outside]) mkdirSync(folder);
+    writeFileSync(path.join(outside, "index.html"), "kept");
+    writeFileSync(path.join(output, "old.txt"), "of the last build");
+    writeFileSync(path.join(output, "application.json"), JSON.stringify(manifest));
+    // A junction, which Windows lets anyone make; elsewhere the kind is ignored.
+    symlinkSync(outside, path.join(output, "panel"), "junction");
+    assert.throws(() => writeApplication(output, ...smallBuild()), /panel is a link to another place/);
+    assert.deepEqual([readdirSync(outside), readFileSync(path.join(outside, "index.html"), "utf8")], [["index.html"], "kept"]);
+    assert.ok(existsSync(path.join(output, "old.txt")), "nothing of the last build is gone");
+  }
+});
+
+test("a file of the folder that is a link, or another name of a file outside, is replaced and not written through", { skip: WINDOWS && "a link to a file needs a privilege there" }, () => {
+  for (const link of [symlinkSync, linkSync]) {
+    const root = mkdtempSync(path.join(folders, "linked-file-"));
+    const output = path.join(root, "output");
+    mkdirSync(path.join(output, "panel"), { recursive: true });
+    const outside = ["application.json", "Oven", "panel/index.html"].map((name) => {
+      const file = path.join(root, path.basename(name));
+      writeFileSync(file, JSON.stringify({ files: {} }));
+      link(file, path.join(output, name));
+      return file;
+    });
+    writeApplication(output, ...smallBuild());
+    for (const file of outside) assert.equal(readFileSync(file, "utf8"), JSON.stringify({ files: {} }), file);
+    assert.equal(readFileSync(path.join(output, "Oven"), "utf8"), "built");
+    assert.deepEqual(readdirSync(output).sort(), ["Oven", "application.json", "panel"]);
+  }
+});
+
 test("an application cannot take the name of another file of its folder", () => {
   const ovi = saveOvi(counting(), "Named.ovi");
-  for (const name of ["panel", "solder-screen", "a/b", ""]) assert.throws(() => build(ovi, "--output", path.join(folders, "named"), "--name", name), ({ stderr }) => /cannot be named/.test(stderr), name);
+  for (const name of ["panel", "solder-screen", "a/b", "..", ""]) assert.throws(() => build(ovi, "--output", path.join(folders, "named"), "--name", name), ({ stderr }) => /cannot be named/.test(stderr), name);
 });
 
 /** An OVI whose structure waits for what its screen does: it adds up what `number` becomes, and ends on `stop` (DT-146). */

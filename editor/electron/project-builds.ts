@@ -2,9 +2,10 @@
 // edits the tree (project-explorer-edit.mjs); here a stored path becomes a path of the disk, the dialog is shown, and an
 // application is built, run or found. Electron is given from outside (`host`).
 
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import path from "node:path";
 
+import { builtProgram } from "../../application/build/built-application.ts";
 import { FIRST_VERSION, NEW_TARGET_FILENAME, defaultDestination, newSpecificationName, nextVersion } from "../../core/model/build-specification.ts";
 import { specificationsOf } from "../../core/model/project-specifications.ts";
 import { readProject } from "../../core/model/project.ts";
@@ -35,7 +36,6 @@ export interface ProjectBuildsHost<Owner> {
   say(owner: Owner | undefined, title: string, message: string): void;
 }
 
-const EXECUTABLE_EXTENSION = process.platform === "win32" ? ".exe" : "";
 const NO_STARTUP = "The build specification has no startup OVI. Choose one in Source Files, in its Properties, before building the application.";
 const notBuilt = (missing: string): string => `The application is not built yet: choose Build first. There is no ${missing}`;
 
@@ -79,24 +79,25 @@ export function createProjectBuilds<Owner>(host: ProjectBuildsHost<Owner>) {
     return application.autoIncrement ? nextVersion(application.version) : application.version;
   }
 
-  /** The program and the folder of the specification `name`. */
-  function placeOf(entry: ProjectEntry, name: string) {
-    const application = specificationNamed(entry, name);
-    if (!application) return null;
-    const folder = onDisk(entry, application.destination);
-    return { folder, program: path.join(folder, `${application.targetFilename}${EXECUTABLE_EXTENSION}`) };
-  }
+  // A project may be somebody else's, and so its destination and its target filename any text: Run and Explore open what a
+  // build leaves, and not whatever file they name.
 
   function run(entry: ProjectEntry, name: string, owner?: Owner): void {
-    const place = placeOf(entry, name);
-    if (place && existsSync(place.program)) host.run(place.program);
-    else if (place) host.say(owner, name, notBuilt(place.program));
+    const application = specificationNamed(entry, name);
+    if (!application) return;
+    const folder = onDisk(entry, application.destination);
+    const program = builtProgram(folder, application.targetFilename);
+    if (program) host.run(program);
+    else host.say(owner, name, notBuilt(`application ${application.targetFilename} in ${folder}`));
   }
 
   function explore(entry: ProjectEntry, name: string, owner?: Owner): void {
-    const place = placeOf(entry, name);
-    if (place && existsSync(place.folder)) host.explore(place.folder);
-    else if (place) host.say(owner, name, notBuilt(place.folder));
+    const application = specificationNamed(entry, name);
+    if (!application) return;
+    const folder = onDisk(entry, application.destination);
+    // The system opens a file with its program, or runs it.
+    if (statSync(folder, { throwIfNoEntry: false })?.isDirectory()) host.explore(folder);
+    else host.say(owner, name, notBuilt(`folder ${folder}`));
   }
 
   return { edit, build, run, explore };

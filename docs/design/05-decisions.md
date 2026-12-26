@@ -1483,6 +1483,23 @@ b. The editor's main process stops being "one VI, two windows" and keeps a set o
    open VIs, each with its own windows.
 c. The host keeps a queue per non-reentrant VI and the module instance between Runs.
 
+### Amendment of 2026-12-26: OVIs on a network share
+
+From the security audit of that day (`editor/src/common/path-parts.ts`).
+
+1. **The root of `\\server\share\…` is the server and the share**, as `C:/` is a disk's: a subOVI beside its caller there is found (before, its path lost a
+   slash and named a folder of the current disk), and no `..` climbs out of the share.
+2. **Opening a file never has Solder reach a server that the file itself is not on.** On Windows only looking for a file on a server gives it the
+   user's credentials. The path of an OVI on another server is stored whole, and kept when the caller is saved elsewhere, but it is not looked for there: it is
+   missing, as it was until now.
+3. **Open, for the developer:** an OVI of this computer that calls one on a server, which LabVIEW allows (*unverified here*), needs a way for the user to say
+   that the server is trusted.
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| 1 and 2, as text | the last three tests of `test/editor/ovi-paths.test.mjs` | **Verified** (2026-12-26) |
+| An OVI on a real share opens with its subOVIs in Windows | — | **Unverified** |
+
 ## DT-047
 
 **Debugging: how the compiled VI reports what it does and stops.**
@@ -8783,6 +8800,15 @@ asked for; a broken startup VI, or none, stops the build with an error. *Unverif
 Of the specification: a project never saved is saved, after a question, before its first one; *Duplicate* makes "Copy of" it with the same destination; *Clean* deletes only
 what was built and leaves the folder, without asking.
 
+**Amendment of 2026-12-26: a project may be somebody else's**, and so may the folder it builds in (from the security audit of that day):
+
+- **Explore opens only a folder**, and **Run only a program that the folder's manifest names** as one a build left there, inside the folder and not a link. Its hash is not
+  compared, since an old application is patched by replacing its programs (§5). So Run does not tell an application you built from one that came built with the project: it runs that
+  project's code, as running its OVIs does.
+- **Building writes and deletes only in its folder.** With a link in place of a folder in it the build stops before it touches anything, and says which; a file that is a
+  link, or one of several names of a file, is replaced and not written through. Which folder that is, any one, is still for the specification to say.
+- **The manifest takes the old one's place whole**, by a rename, so an interruption never leaves half of one.
+
 **Left:** Duplicate and Clean, now measured; the eight greyed pages; Windows' Version Information page, which may have more fields; a project's panel style.
 
 ### How it is verified
@@ -8804,6 +8830,7 @@ what was built and leaves the folder, without asking.
 | It closes and opens again as a LabVIEW application does | measured in LabVIEW for Linux (2026-12-22): it ends with no question, and starts afresh; the window's closing is tried by hand | Holds on Linux; LabVIEW on Windows **unverified** |
 | A specification is kept in the project, and its edits follow the tree | `test/core/build-specification.test.mjs`, `test/editor/project-specifications.test.mjs` | Holds (2026-12-22) |
 | The editor builds what `solder build` builds, and says why it cannot | one code; `test/editor/application-builds.test.mjs`, `test/application/build-application.test.mjs` | Holds on Linux and, tried by hand, on Windows in the virtual machine (2026-12-22) |
+| Run and Explore open only what a build leaves, and a build stays in its folder | `test/editor/application-builds.test.mjs`, `test/application/build-application.test.mjs` | Holds on Linux (2026-12-26); Windows, with its junctions, **unverified** |
 | An installed Solder can build | `scripts/check-application-programs.mjs` before packing, and its test; the packed editors built an application (2026-12-22) | Holds on Linux and Windows (virtual machine); a clean computer not tried |
 | Defence customers accept WebView2 | asked of a customer | **Unverified**; a refusal brings the native screen of §4 |
 | A call to the libraries' process on Windows costs ≤ 60 µs | `scripts/bridge-targets.mjs` there | ≈ 60 µs in the virtual machine (2026-12-22); **unverified** on a real one |

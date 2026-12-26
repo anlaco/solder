@@ -152,7 +152,8 @@ When the developer says "keep going":
 
 ## 2. Where we are (2026-10-17, 0.4.0-beta)
 
-*2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends. Next: the build specifications of somebody else's project.*
+*2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends.*
+*The same day, the second: the build specifications of somebody else's project, and OVIs on a network share. Next: signed updates and `capabilities`, each decided first in a DT (§3b).*
 
 *2026-11-23: the whole Functions palette counted from LabVIEW's palette files (`programming-gap.md`): about 2,272
 unique functions, about 198 in Solder. DT-105 orders the work by importance for programming, in seven phases (§3b).
@@ -405,9 +406,11 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   in detail is kept out of this public file until its fix is released.
   1. *Done on 2026-12-26, to go out in a PATCH at once (DT-057 §7):* the VISA client bears any resource name and any answer of a LAN instrument ([DT-084](05-decisions.md#dt-084), amendment of 2026-12-26;
      `resource.rs`, `vxi11.rs`, `onc_rpc.rs`): no Run ends for it, a Read and a Write keep their timeout, and memory grows only with what has arrived.
-  2. **START HERE:** the build specifications of a project somebody else made: Explore opens only a folder, Run only the application that a build left there, and Build neither deletes nor writes outside its folder (`project-builds.ts`,
+  2. *Done on 2026-12-26 ([DT-145](05-decisions.md#dt-145), "The build specification", and [DT-045](05-decisions.md#dt-045), amendments of that day; not tried on Windows):*
+     the build specifications of a project somebody else made: Explore opens only a folder, Run only the application that a build left there, and Build neither deletes nor writes outside its folder (`project-builds.ts`,
      `write-application.ts`). With it, a fault that is not of security: the path of a subOVI beside its caller on a network share loses a slash (`ovi-paths.mjs`).
-  3. **Before the next MINOR, each decided first in a DT:** updates signed with a key kept outside GitHub and checked before they are installed, and a certificate for Windows; and `capabilities`, which spec/01 §8 and
+     **Left, to be decided:** an OVI of this computer that calls one on a server is still not found (DT-045), and a build whose destination is on a server the project is not on goes to a folder of this computer.
+  3. **START HERE. Before the next MINOR, each decided first in a DT:** updates signed with a key kept outside GitHub and checked before they are installed, and a certificate for Windows; and `capabilities`, which spec/01 §8 and
      spec/02 §4.3 promise and nobody enforces: the specification stops promising it now, and real permissions are designed later.
   4. With that same release: Electron's fuses and a handler that refuses the permissions a page asks for, the build tools that `npm audit` names, a `SECURITY.md`, and GitHub's settings (the tests required on `main`,
      releases that cannot be changed, Dependabot and secret scanning), which only the developer can approve.

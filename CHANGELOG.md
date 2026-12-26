@@ -33,6 +33,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Run Continuously is some thirty times faster** (DT-160): the OVI is prepared once, not at every round, and small ones now go round more often than in LabVIEW.
 - **Fixed:** moving a structure left behind the bends of the wires inside it.
 - **Fixed:** a structure drawn inside a Context Region was not of the region.
+- **Fixed (security):** in a project made by somebody else, Explore could open a file with its program and Run could start any program of the computer; and Build could delete and write files outside its folder, through a link left in it.
+- **Fixed:** an OVI on a network share (`\\server\share`) did not find the subOVIs beside it.
 - The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
 
 ## 0.26.1-beta — 2026-12-26

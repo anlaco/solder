@@ -10,6 +10,7 @@ import { MAXIMUM_PAGES } from "../../core/compiler/memory-map.ts";
 import { defaultValue } from "../../core/model/control-values.ts";
 import { createRunStart } from "../../core/runtime/run-start.ts";
 import { emptyRunState, runStartState } from "../../editor/src/front-panel/panel-properties.mjs";
+import { MANIFEST } from "./built-application.ts";
 import { panelDocument } from "./panel-document.ts";
 import type { CompileError } from "../../core/compiler/compiler-shapes.ts";
 import type { CompiledModule } from "../../core/compiler/compiler.ts";
@@ -19,7 +20,6 @@ import type { StartWord } from "../../core/runtime/run-start.ts";
 
 /** The version of the folder's form: `FORMAT` in application.rs. */
 const FORMAT = 1;
-export const MANIFEST = "application.json";
 
 /** Files by their path in the folder. */
 export type ApplicationFiles = Map<string, Uint8Array>;

@@ -984,7 +984,8 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/subvi/`).
 > The other menu rows are placeholders. Tested in `test/editor/subovi-nodes.test.mjs`.
 
 > **Rule 69 — Stored path.** `config.vi` is relative to the caller's file. A caller never saved stores the
-> absolute path, and every save (first save or Save As elsewhere) rebases it relative to the new file.
+> absolute path, and every save (first save or Save As elsewhere) rebases it relative to the new file. An OVI on a
+> server that its caller is not on is not looked for there (DT-045, amendment of 2026-12-26).
 > Tested in `test/editor/ovi-paths.test.mjs`.
 
 > **Rule 70 — Hierarchy in the editor.** An OVI is loaded with its subOVIs (`loadHierarchy`); Run compiles what is on

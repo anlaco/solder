@@ -154,18 +154,49 @@ test("Browse starts in the destination, or in the nearest folder above it that i
   assert.equal(nearestFolder("/a/b", () => false), path.resolve("/"));
 });
 
-test("Run and Explore open what was built, and say so when there is nothing", () => {
-  const entry = entryOf(projectOf({ destination: "built" }), path.join(folder, "Bench.sdproj"));
+const PROGRAM = process.platform === "win32" ? "Oven.exe" : "Oven";
+/** What Run and Explore did on a project in `place`, and the last thing each said. */
+function runAndExplore(place, changes) {
   const host = fakeProjectHost();
   const builds = createProjectBuilds(host);
+  const entry = entryOf(projectOf(changes), path.join(place, "Bench.sdproj"));
   builds.run(entry, "Oven");
   builds.explore(entry, "Oven");
-  const built = path.join(folder, "built");
-  assert.deepEqual(host.calls.splice(0).map(([what, , , message]) => [what, message.includes(built)]), [["say", true], ["say", true]]);
-  mkdirSync(built);
-  const program = path.join(built, process.platform === "win32" ? "Oven.exe" : "Oven");
-  writeFileSync(program, "");
-  builds.run(entry, "Oven");
-  builds.explore(entry, "Oven");
-  assert.deepEqual(host.calls, [["run", program], ["explore", built]]);
+  return host.calls;
+}
+const newPlace = () => mkdtempSync(path.join(folder, "place-"));
+/** What a build leaves in `built`, with a manifest that names `programs`. */
+function leaveBuild(built, programs = { [PROGRAM]: "" }) {
+  mkdirSync(built, { recursive: true });
+  writeFileSync(path.join(built, PROGRAM), "");
+  writeFileSync(path.join(built, "application.json"), JSON.stringify({ files: {}, programs }));
+}
+
+test("Run and Explore open what was built, and say so when there is nothing", () => {
+  const place = newPlace();
+  const built = path.join(place, "built");
+  assert.deepEqual(runAndExplore(place, { destination: "built" }).map(([what, , , message]) => [what, message.includes(built)]), [["say", true], ["say", true]]);
+  leaveBuild(built);
+  assert.deepEqual(runAndExplore(place, { destination: "built" }), [["run", path.join(built, PROGRAM)], ["explore", built]]);
+});
+
+test("Explore opens no file, which the system would open with its program", () => {
+  const place = newPlace();
+  writeFileSync(path.join(place, "readme.desktop"), "[Desktop Entry]");
+  assert.deepEqual(runAndExplore(place, { destination: "readme.desktop" }).map(([what]) => what), ["say", "say"]);
+});
+
+test("Run starts only a program that the folder's manifest says a build left there", () => {
+  const ran = (prepare, changes) => {
+    const place = newPlace();
+    prepare(path.join(place, "built"));
+    return runAndExplore(place, { destination: "built", ...changes }).some(([what]) => what === "run");
+  };
+  assert.ok(ran((built) => leaveBuild(built)));
+  assert.ok(!ran((built) => { leaveBuild(built); rmSync(path.join(built, "application.json")); }), "a program with no application");
+  assert.ok(!ran((built) => leaveBuild(built, { Another: "" })), "a program that is not the application's");
+  assert.ok(!ran((built) => { leaveBuild(built); writeFileSync(path.join(built, "application.json"), "null"); }), "a manifest that is not one");
+  assert.ok(!ran((built) => { leaveBuild(built); rmSync(path.join(built, PROGRAM)); mkdirSync(path.join(built, PROGRAM)); }), "a folder with its name");
+  const outside = (built) => { leaveBuild(built, { [`../${PROGRAM}`]: "" }); writeFileSync(path.join(built, "..", PROGRAM), ""); };
+  assert.ok(!ran(outside, { targetFilename: "../Oven" }), "a program outside the folder, whatever the manifest says");
 });
