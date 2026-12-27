@@ -10852,8 +10852,8 @@
       "id": "palette.functions.programming.synchronization",
       "etiqueta": "Synchronization",
       "estado": "built",
-      "prueba": "test/editor/queue-nodes.test.mjs::the Synchronization palette opens and holds Queue Operations in its first row, second column",
-      "captura": "queues/palette.png"
+      "prueba": "test/editor/notifier-palettes.test.mjs::Synchronization and its folders have LabVIEW's cells",
+      "captura": "synchronization/sync_palette.png"
     },
     {
       "id": "palette.functions.programming.synchronization.thumbtack",
@@ -10862,6 +10862,108 @@
       "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
       "necesita": "paletas-fijas",
       "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations",
+      "etiqueta": "Notifier Operations",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::Synchronization and its folders have LabVIEW's cells",
+      "captura": "synchronization/notifier_palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.thumbtack",
+      "etiqueta": "Thumbtack",
+      "estado": "todo",
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "synchronization/notifier_palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.obtain-notifier",
+      "etiqueta": "Obtain Notifier",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "obtain-notifier",
+      "captura": "synchronization/notifier_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.send-notification",
+      "etiqueta": "Send Notification",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "send-notification",
+      "captura": "synchronization/notifier_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.cancel-notification",
+      "etiqueta": "Cancel Notification",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "cancel-notification",
+      "captura": "synchronization/notifier_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.get-notifier-status",
+      "etiqueta": "Get Notifier Status",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "get-notifier-status",
+      "captura": "synchronization/notifier_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.release-notifier",
+      "etiqueta": "Release Notifier",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "release-notifier",
+      "captura": "synchronization/notifier_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.wait-on-notification",
+      "etiqueta": "Wait on Notification",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "wait-on-notification",
+      "captura": "synchronization/notifier_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.wait-on-notification-from-multiple",
+      "etiqueta": "Wait on Notification from Multiple",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "wait-on-notification-from-multiple",
+      "captura": "synchronization/notifier_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.advanced-notifier-waiting",
+      "etiqueta": "Advanced Notifier Waiting",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::Synchronization and its folders have LabVIEW's cells",
+      "captura": "synchronization/advanced_waiting_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.advanced-notifier-waiting.thumbtack",
+      "etiqueta": "Thumbtack",
+      "estado": "todo",
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "synchronization/advanced_waiting_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.advanced-notifier-waiting.wait-on-notification-with-notifier-history",
+      "etiqueta": "Wait on Notification with Notifier History",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "wait-on-notification-with-notifier-history",
+      "captura": "synchronization/advanced_waiting_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.notifier-operations.advanced-notifier-waiting.wait-on-notification-from-multiple-with-notifier-history",
+      "etiqueta": "Wait on Notification from Multiple with Notifier History",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "wait-on-notification-from-multiple-with-notifier-history",
+      "captura": "synchronization/advanced_waiting_names.png"
     },
     {
       "id": "palette.functions.programming.synchronization.queue-operations",
@@ -10949,6 +11051,77 @@
       "prueba": "test/editor/queue-nodes.test.mjs::the nine queue functions are placed from the Queue Operations palette",
       "bloque": "flush-queue",
       "captura": "queues/palette.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.semaphore",
+      "etiqueta": "Semaphore",
+      "estado": "todo",
+      "labview": "A folder of VIs over a queue that let only so many parts of a program use something at once.",
+      "necesita": "bloques",
+      "captura": "synchronization/subpalettes.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.rendezvous",
+      "etiqueta": "Rendezvous",
+      "estado": "todo",
+      "labview": "A folder of VIs that make several parts of a program wait for each other at one point.",
+      "necesita": "bloques",
+      "captura": "synchronization/subpalettes.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.occurrences",
+      "etiqueta": "Occurrences",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::Synchronization and its folders have LabVIEW's cells",
+      "captura": "synchronization/subpalettes.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.occurrences.thumbtack",
+      "etiqueta": "Thumbtack",
+      "estado": "todo",
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "synchronization/subpalettes.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.occurrences.generate-occurrence",
+      "etiqueta": "Generate Occurrence",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "generate-occurrence",
+      "captura": "synchronization/item_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.occurrences.wait-on-occurrence",
+      "etiqueta": "Wait on Occurrence",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "wait-on-occurrence",
+      "captura": "synchronization/item_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.occurrences.set-occurrence",
+      "etiqueta": "Set Occurrence",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the functions of notifiers and occurrences are placed from their palettes",
+      "bloque": "set-occurrence",
+      "captura": "synchronization/item_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.first-call",
+      "etiqueta": "First Call?",
+      "estado": "todo",
+      "labview": "TRUE the first time it is called in a run.",
+      "necesita": "bloques",
+      "captura": "synchronization/item_names.png"
+    },
+    {
+      "id": "palette.functions.programming.synchronization.synchronize-data-flow-vim",
+      "etiqueta": "Synchronize Data Flow.vim",
+      "estado": "todo",
+      "labview": "Holds its values until all of them have arrived.",
+      "necesita": "bloques",
+      "captura": "synchronization/item_names.png"
     },
     {
       "id": "palette.functions.programming.graphics-and-sound",
@@ -14259,10 +14432,126 @@
     {
       "id": "palette.controls.modern.refnum",
       "etiqueta": "Refnum",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the Occurrence Refnum is placed from Controls Modern Refnum",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.thumbtack",
+      "etiqueta": "Thumbtack",
       "estado": "todo",
-      "labview": "References to files, VIs, connections and other resources.",
-      "necesita": "panel-frontal",
-      "captura": "paletas/controls.png"
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.application-refnum",
+      "etiqueta": "Application Refnum",
+      "estado": "todo",
+      "labview": "A reference to an application, for its properties and methods.",
+      "necesita": "ovi-server",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.ovi-refnum",
+      "etiqueta": "OVI Refnum",
+      "estado": "todo",
+      "labview": "A reference to a VI, for its properties and methods.",
+      "necesita": "ovi-server",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.control-refnum",
+      "etiqueta": "Control Refnum",
+      "estado": "todo",
+      "labview": "A reference to a control of the front panel.",
+      "necesita": "ovi-server",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.occurrence-refnum",
+      "etiqueta": "Occurrence Refnum",
+      "estado": "built",
+      "prueba": "test/editor/notifier-palettes.test.mjs::the Occurrence Refnum is placed from Controls Modern Refnum",
+      "captura": "synchronization/refnum_palette.png",
+      "bloque": "refnum-control",
+      "config": {
+        "type": {
+          "refnum": "Occurrence"
+        }
+      }
+    },
+    {
+      "id": "palette.controls.modern.refnum.menu-refnum",
+      "etiqueta": "Menu Refnum",
+      "estado": "todo",
+      "labview": "A reference to a menu of a VI.",
+      "necesita": "ovi-server",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.tcp-network-connection-refnum",
+      "etiqueta": "TCP Network Connection Refnum",
+      "estado": "todo",
+      "labview": "A reference to a network connection of this kind.",
+      "necesita": "bloques",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.udp-network-connection-refnum",
+      "etiqueta": "UDP Network Connection Refnum",
+      "estado": "todo",
+      "labview": "A reference to a network connection of this kind.",
+      "necesita": "bloques",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.irda-network-connection-refnum",
+      "etiqueta": "IrDA Network Connection Refnum",
+      "estado": "todo",
+      "labview": "A reference to a network connection of this kind.",
+      "necesita": "bloques",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.datasocket-refnum",
+      "etiqueta": "DataSocket Refnum",
+      "estado": "todo",
+      "labview": "A reference to a DataSocket connection.",
+      "necesita": "bloques",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.byte-stream-file-refnum",
+      "etiqueta": "Byte Stream File Refnum",
+      "estado": "todo",
+      "labview": "A reference to an open file of text or bytes.",
+      "necesita": "archivos-binarios-y-carpetas",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.data-log-file-refnum",
+      "etiqueta": "Data Log File Refnum",
+      "estado": "todo",
+      "labview": "A reference to an open datalog file.",
+      "necesita": "formatos-de-archivo",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.automation-refnum",
+      "etiqueta": "Automation Refnum",
+      "estado": "todo",
+      "labview": "A reference to an ActiveX object.",
+      "necesita": "ovi-server",
+      "captura": "synchronization/refnum_palette.png"
+    },
+    {
+      "id": "palette.controls.modern.refnum.event-callback-refnum",
+      "etiqueta": "Event Callback Refnum",
+      "estado": "todo",
+      "labview": "A reference to an event of an ActiveX or .NET object.",
+      "necesita": "estructura-de-eventos",
+      "captura": "synchronization/refnum_palette.png"
     },
     {
       "id": "palette.controls.fuse-design-system",

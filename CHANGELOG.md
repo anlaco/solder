@@ -39,6 +39,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - The specification no longer says that `capabilities` limits what an OVI can do: nothing enforced it. Run only OVIs from someone you trust (DT-168).
 - **Fixed:** a Dequeue Element or an Enqueue Element that waited by one refnum of a named queue went on waiting when that refnum was released and another kept the queue. It now ends with error 1122, as in LabVIEW.
 - **Fixed:** an OVI on a network share (`\\server\share`) did not find the subOVIs beside it.
+- **Notifiers and occurrences** (DT-170): Functions ▸ Programming ▸ Synchronization has Notifier Operations, nine functions, and Occurrences, three, which wait, time out and remember as LabVIEW's do.
+- **The refnum of a queue, a notifier or an occurrence can be a control, an indicator or a constant**, with Create ▸ on its terminal, so a subOVI can take it and give it back. Its wire shows the type of what it carries.
+- **Fixed:** the terminals of the queue functions are where LabVIEW has them; Get Queue Status and Obtain Queue had some on the wrong side.
+- **Fixed:** the refnum of a queue that an uninitialized shift register kept from one run to the next could name another queue of the new run. It is now error 1, as any refnum that is no longer valid.
 - The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
 
 ## 0.26.1-beta — 2026-12-26

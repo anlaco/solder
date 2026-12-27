@@ -117,3 +117,17 @@ fn a_set_of_nothing_does_nothing() {
     let mut table = OccurrenceTable::new();
     assert_eq!(table.set(NOT_A_REFNUM, &mut Recorder::default()), Err(InvalidRefnum));
 }
+
+#[test]
+fn in_the_next_run_a_node_keeps_its_occurrence_not_set_and_remembers_nothing() {
+    let (mut table, mut waits) = (OccurrenceTable::new(), Recorder::default());
+    let kept = table.generate(1);
+    table.set(kept, &mut waits).unwrap();
+    assert_eq!(table.is_news(kept, NODE, false), Ok(true));
+    let mut next = table.of_next_run();
+    assert_eq!(next.is_news(kept, NODE, false), Ok(false), "it begins unset");
+    let other = next.generate(2);
+    assert_eq!((next.generate(1), other != kept), (kept, true));
+    next.set(kept, &mut waits).unwrap();
+    assert_eq!(next.is_news(kept, NODE, false), Ok(true), "the first Set of this Run is not taken for the last one's");
+}

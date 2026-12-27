@@ -107,9 +107,9 @@ export function visaHtml(frame, { valueHtml, extraClass, dropdown = `<span class
   return objectFrame({ ...frame, kind: "visa", classes }, icon + field(frame.id, valueHtml) + (frame.isControl ? dropdown : ""));
 }
 
-/** A control refnum: its page, which shows no value (DT-072 §2). */
-export function refnumHtml(frame) {
-  return objectFrame({ ...frame, kind: "refnum" }, `<span class="sd-refnum-page" aria-hidden="true">${refnumPageGlyph()}</span>`);
+/** A refnum: its page, which shows no value (DT-072 §2); a control reference's unless `page` is another's (DT-170). */
+export function refnumHtml(frame, page = refnumPageGlyph()) {
+  return objectFrame({ ...frame, kind: "refnum" }, `<span class="sd-refnum-page" aria-hidden="true">${page}</span>`);
 }
 
 /**

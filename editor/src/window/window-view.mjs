@@ -206,8 +206,12 @@ const REJILLAS = {
   "palette.functions.programming.file-io.advanced-file-functions": { columnas: 6, celdas: {} },
   "palette.functions.programming.file-io.advanced-file-functions.datalog": { columnas: 3, celdas: { "read-datalog": [1, 0] } },
   "palette.functions.programming.file-io.advanced-file-functions.packed-library": { columnas: 3, celdas: {} },
-  // Synchronization: 5 columns, Queue Operations in row 1, column 2 (reports/2026-12-10-queue-terminals.md §1); its other icons were not read.
-  "palette.functions.programming.synchronization": { columnas: 5, celdas: { "queue-operations": [0, 1] } },
+  // Synchronization and its folders, and Controls ▸ Modern ▸ Refnum (reports/2026-12-27-synchronization-look.md §1, §7).
+  "palette.functions.programming.synchronization": { columnas: 5, celdas: {} },
+  "palette.functions.programming.synchronization.notifier-operations": { columnas: 5, celdas: { "wait-on-notification": [1, 2] } },
+  "palette.functions.programming.synchronization.notifier-operations.advanced-notifier-waiting": { columnas: 2, celdas: {} },
+  "palette.functions.programming.synchronization.occurrences": { columnas: 3, celdas: {} },
+  "palette.controls.modern.refnum": { columnas: 5, celdas: { "datasocket-refnum": [1, 4], "event-callback-refnum": [2, 4] } },
   // Queue Operations: 5 columns, nine functions; the second row has four (the same report).
   "palette.functions.programming.synchronization.queue-operations": { columnas: 5, celdas: {} },
 };

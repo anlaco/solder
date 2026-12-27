@@ -1,5 +1,5 @@
 // The variant functions as nodes of the Block Diagram (DT-147): To Variant, Variant To Data and Set, Get and Delete Variant
-// Attribute, and the Variant Constant. Pure geometry, like queue-nodes.mjs: no DOM.
+// Attribute, and the Variant Constant. Pure geometry, like file-nodes.mjs: no DOM.
 //
 // Measured in LabVIEW 2026 Q3 for Linux (labview-captures/reports/2026-12-24-variant-look-diagram.md Q2, Q3, Q5): To Variant is a flag of
 // 26 x 11 and the other four are 32 x 32, none of them stretched; their terminals sit in rows 8 px apart, 4 px in from the top,

@@ -5,8 +5,9 @@
 
 import { DEFAULT_PATTERN, cellRect } from "../../../core/model/connector.ts";
 import { FILE_NODE_SIZE } from "../block-diagram/file-nodes.mjs";
-import { QUEUE_NODE_SIZE } from "../block-diagram/queue-nodes.mjs";
+import { synchronizationSize } from "../block-diagram/synchronization-nodes.ts";
 import { queueGlyphs } from "./queue-glyphs.mjs";
+import { notifierGlyphs } from "./notifier-glyphs.ts";
 import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nodes.mjs";
 import { SPECIAL_BLOCKS, specialFunctionGlyphs } from "./special-function-glyphs.mjs";
 import { ELEMENTARY_BLOCKS, ELEMENTARY_NODE_SIZE, elementaryGlyphs } from "./elementary-glyphs.mjs";
@@ -2638,6 +2639,15 @@ Object.assign(CONTROLES, {
   "system-configuration": ioBox("Sys", 10),
   "shared-variable-control": ioBox("SV", 10),
 });
+/** Controls ▸ Modern ▸ Refnum, drawn anew: a page with the word of what each one names; an occurrence's with its ring. */
+const refnumIcon = (inside) => svg48(poligono([[12, 7], [29, 7], [37, 15], [37, 41], [12, 41]], "#b3b3b3", "#595959", 1.2) + poligono([[29, 7], [29, 15], [37, 15]], "#d9d9d9", "#595959", 1.2) + inside);
+const REFNUM_WORDS = {
+  application: "APP", ovi: "OVI", control: "CTL", menu: "MENU", "tcp-network-connection": "TCP", "udp-network-connection": "UDP", "irda-network-connection": "IrDA",
+  datasocket: "DS", "byte-stream-file": "FILE", "data-log-file": "LOG", automation: "AUTO", "event-callback": "EVT",
+};
+Object.assign(CONTROLES, Object.fromEntries(Object.entries(REFNUM_WORDS).map(([id, word]) => [`${id}-refnum`, refnumIcon(texto48(24.5, 28, word, word.length > 3 ? 8 : 10, INK, 700))])), {
+  "occurrence-refnum": refnumIcon(`<circle cx="24.5" cy="27" r="5" fill="none" stroke="${INK}" stroke-width="2"/>`),
+});
 Object.assign(CARPETAS_CONTROLES, {
   "daqmx-name-controls": svg(caja(1.5, 3.5, 14.5, 12.5, PAPER, 0.8) + texto(8, 8.2, "DAQ", 3.8)),
 });
@@ -2803,6 +2813,7 @@ const FILE_IO_TILES = {
   "read-datalog": ["READ", "LOG"], "set-datalog-position": ["→POS", "LOG"], "set-number-of-records": ["→N", "LOG"], "write-datalog": ["WRITE", "LOG"],
   "get-datalog-position": ["POS?", "LOG"], "get-number-of-records": ["N?", "LOG"],
   "get-exported-file-list-vi": ["LIST"], "get-exported-file-path-vi": ["PATH"], "packed-library-path-vi": ["LIB"],
+  "first-call": ["1st?"], "synchronize-data-flow-vim": ["SYNC"],
   "create-directory-recursive-vi": ["MKDIR+"], "create-file-and-containing-folders-vi": ["FILE+"],
 };
 for (const [slug, [word, caption]] of Object.entries(FILE_IO_TILES)) {
@@ -2897,12 +2908,15 @@ for (const [block, icon] of Object.entries(FILE_NODE_ICONS)) {
   TAMANOS[block] = [FILE_NODE_SIZE, FILE_NODE_SIZE];
 }
 
-// The Queue Operations functions (DT-130): nine 32 x 32 nodes and their palette's folder, drawn in queue-glyphs.mjs.
-const QUEUE_GLYPHS = queueGlyphs({ svg, linea, caja, poligono, texto, ink: INK, paper: PAPER, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER });
-for (const [block, icon] of Object.entries(QUEUE_GLYPHS.functions)) {
+// The native functions of Synchronization (DT-130, DT-170) and its folders, drawn in queue-glyphs.mjs and notifier-glyphs.ts.
+const SYNCHRONIZATION_DRAWING = { svg, linea, caja, poligono, texto, ink: INK, paper: PAPER, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER };
+const QUEUE_GLYPHS = queueGlyphs(SYNCHRONIZATION_DRAWING);
+const NOTIFIER_GLYPHS = notifierGlyphs(SYNCHRONIZATION_DRAWING);
+for (const [block, icon] of Object.entries({ ...QUEUE_GLYPHS.functions, ...NOTIFIER_GLYPHS.functions })) {
+  const { ancho, alto } = synchronizationSize(block);
   FUNCIONES[block] = icon;
-  CAJAS[block] = [0, 0, QUEUE_NODE_SIZE * 1.5, QUEUE_NODE_SIZE * 1.5];
-  TAMANOS[block] = [QUEUE_NODE_SIZE, QUEUE_NODE_SIZE];
+  CAJAS[block] = [0, 0, ancho * 1.5, alto * 1.5];
+  TAMANOS[block] = [ancho, alto];
 }
 
 // The variant functions (DT-147), the constant and the terminals, drawn in variant-glyphs.mjs.
@@ -2942,7 +2956,7 @@ Object.assign(SUBPALETAS, {
   "tdms-advanced-synchronous-i-o": fileFolder("SYNC"), "tdms-advanced-asynchronous-i-o": fileFolder("ASYNC"), "storage-dataplugin": fileFolder("DATA"),
   "advanced-storage": fileFolder("DATA+"), zip: fileFolder("ZIP"), xml: fileFolder("XML"), "labview-schema": fileFolder("SCHEMA"), "waveform-file-i-o": fileFolder("WFM"),
   "advanced-file-functions": fileFolder("ADV"), datalog: fileFolder("LOG"), "packed-library": fileFolder("PKG"),
-  "queue-operations": QUEUE_GLYPHS.folder, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder, ...ELEMENTARY_GLYPHS.folders,
+  "queue-operations": QUEUE_GLYPHS.folder, ...NOTIFIER_GLYPHS.folders, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder, ...ELEMENTARY_GLYPHS.folders,
 });
 
 // ——— The control refnum (DT-072 §2), drawn anew after reports/2026-11-03-control-references.md Q2 ———
@@ -3000,9 +3014,10 @@ export const refnumPageGlyph = () => {
  * The terminal of a control refnum on the diagram, 38 × 38 (measured, reports/2026-11-03-control-reference-solder-compare.md
  * 3a–3c): a teal double frame, 3 px apart, around a light grey tile with a page on it; on the page, three short lines, a
  * slider (white over blue) and a green dot in a ring; a small page glyph in a notch cut into the bottom frame; the arrow on
- * the side the wire meets: out on the right for a control, in on the left for an indicator.
+ * the side the wire meets: out on the right for a control, in on the left for an indicator. `mark` takes the place of what is on the
+ * page: a queue's, a notifier's or an occurrence's (refnum-glyphs.ts).
  */
-export function terminalRefnum(control) {
+export function terminalRefnum(control, mark) {
   const size = 38;
   const T = REFNUM_TERMINAL;
   const frames = caja(0.5, 0.5, size - 0.5, size - 0.5, PAPER, 1, REFNUM_COLOR) + caja(3.5, 3.5, size - 3.5, size - 3.5, T.tile, 1, REFNUM_COLOR);
@@ -3020,7 +3035,7 @@ export function terminalRefnum(control) {
     lleno(12, 30, 26, size, PAPER) + caja(12.5, 30.5, 25.5, size - 0.5, "none", 1, REFNUM_COLOR) +
     `<path d="M16.5 32.5H20.5L22.5 34.5V35.5H16.5Z M20.5 32.5V34.5H22.5" fill="none" stroke="${REFNUM_COLOR}" stroke-width="1"/>`;
   const arrow = control ? `<path d="M32.5 14.5 V23.5 L36.5 19 Z" fill="#ffffff" stroke="${INK}" stroke-width="1"/>` : `<path d="M1.5 14.5 V23.5 L5.5 19 Z" fill="#ffffff" stroke="${INK}" stroke-width="1"/>`;
-  return svg(`<g shape-rendering="crispEdges">${frames}${page}${lines}${slider}</g>${dot}<g shape-rendering="crispEdges">${notch}</g>${arrow}`, `0 0 ${size} ${size}`);
+  return svg(`<g shape-rendering="crispEdges">${frames}${page}${mark ? "" : lines + slider}</g>${mark ?? dot}<g shape-rendering="crispEdges">${notch}</g>${arrow}`, `0 0 ${size} ${size}`);
 }
 
 // ——— Functions ▸ Connectivity (reports/2026-11-06-connectivity-palette.md, 2026-11-06-clfn.md), drawn anew ———

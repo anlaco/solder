@@ -33,7 +33,9 @@ import { localVariableBody } from "./local-variable-view.mjs";
 import * as GV from "./global-variable-geometry.mjs";
 import { globalVariableBody } from "./global-variable-view.mjs";
 import * as FileNodes from "./file-nodes.mjs";
-import * as QueueNodes from "./queue-nodes.mjs";
+import * as CarriedWire from "./carried-wire.ts";
+import * as RefnumGlyphs from "../common/refnum-glyphs.ts";
+import * as SynchronizationNodes from "./synchronization-nodes.ts";
 import * as VariantNodes from "./variant-nodes.mjs";
 import * as ExpressNodes from "./express-nodes.mjs";
 import * as SpreadsheetNodes from "./spreadsheet-nodes.mjs";
@@ -166,6 +168,8 @@ export const CONSTANTES = {
   "time-stamp-constant": { editable: true, cadena: true, timeStamp: true, texto: (n, ctx) => timeStampText(n.config?.value, ctx.separador) },
   // A variant that holds nothing: an empty box (reports/2026-12-24-variant-look-diagram.md Q5).
   "variant-constant": { variant: true, texto: () => "" },
+  // Not A Refnum of a queue, a notifier or an occurrence (DT-170): the page of its type.
+  "refnum-constant": { refnum: true, texto: () => "" },
   ...Object.fromEntries(Object.entries(G.SIGNOS_CADENA).map(([id, signo]) => [id, { cadena: true, texto: () => signo }])),
   // La constante de error (labview-captures/errores/202.png): tres celdas, status, code y source;
   // un clic en la del status la alterna, y un doble clic en las otras escribe en ellas.
@@ -682,7 +686,7 @@ export function caja(n, ctx, edicion, g) {
   if (CR.isControlReference(n)) return { x: n.x, y: n.y, ...CR.referenceSize(n, ctx.medir) };
   if (VSR.isOviServerReference(n)) return { x: n.x, y: n.y, ...VSR.size(n, ctx.medir) };
   if (FileNodes.isFileNode(n)) return { x: n.x, y: n.y, ...FileNodes.fileNodeSize() };
-  if (QueueNodes.isQueueNode(n)) return { x: n.x, y: n.y, ...QueueNodes.queueNodeSize() };
+  if (SynchronizationNodes.isSynchronizationNode(n)) return { x: n.x, y: n.y, ...SynchronizationNodes.synchronizationSize(n.tipo) };
   if (VariantNodes.isVariantNode(n)) return { x: n.x, y: n.y, ...VariantNodes.variantNodeSize(n) };
   if (SpreadsheetNodes.isSpreadsheetNode(n)) return { x: n.x, y: n.y, ...SpreadsheetNodes.spreadsheetNodeSize() };
   if (esExpresion(n)) {
@@ -711,6 +715,10 @@ export function caja(n, ctx, edicion, g) {
   if (c?.visa) return { x: n.x, y: n.y, ...visaConstantSize(textoConstante(n, ctx, edicion)) };
   // The same for a path: Size To Text, growing to the right.
   if (c?.path) return { x: n.x, y: n.y, ...pathConstantSize(c.fixed, textoConstante(n, ctx, edicion), ctx) };
+  if (c?.refnum) {
+    const { width, height } = RefnumGlyphs.refnumPageSize(n.config.type);
+    return { x: n.x, y: n.y, ancho: width, alto: height };
+  }
   if (c?.variant) return { x: n.x, y: n.y, ...VariantNodes.VARIANT_CONSTANT_SIZE };
   if (c?.timeStamp) return { x: n.x, y: n.y, ancho: Math.max(TIME_STAMP_CONSTANT.width, ...textoConstante(n, ctx, edicion).split("\n").map((line) => anchoTexto(line) + MEDIDAS_CADENA.horizontal)), alto: TIME_STAMP_CONSTANT.height };
   if (c?.cadena) {
@@ -811,7 +819,7 @@ export function terminales(n, ctx, edicion, g) {
   if (CR.isControlReference(n)) return CR.referenceTerminals(n, k);
   if (VSR.isOviServerReference(n)) return VSR.terminals(n, k);
   if (FileNodes.isFileNode(n)) return FileNodes.fileNodeTerminals(n, k, ctx.cat);
-  if (QueueNodes.isQueueNode(n)) return QueueNodes.queueNodeTerminals(n, k, ctx.cat);
+  if (SynchronizationNodes.isSynchronizationNode(n)) return SynchronizationNodes.synchronizationTerminals(n, k, ctx.cat);
   if (VariantNodes.isVariantNode(n)) return VariantNodes.variantNodeTerminals(n, k, ctx.cat, g);
   if (SpreadsheetNodes.isSpreadsheetNode(n)) return SpreadsheetNodes.spreadsheetNodeTerminals(n, k, ctx.cat);
   const { in: ins, out: outs } = ctx.cat.puertos(n);
@@ -1028,7 +1036,8 @@ const checkeredArrayRows = (points, color) =>
  */
 export function wireWidth(type) {
   if (isUndefinedArray(type)) return 2;
-  const { dimension, error, squiggle, dashed, cluster, checkered, speckled } = aspecto(type);
+  const { dimension, error, squiggle, dashed, cluster, checkered, speckled, carried } = aspecto(type);
+  if (carried !== undefined) return CarriedWire.width(carried);
   if (checkered || speckled) return dimension === 0 ? 3 : 4;
   if (squiggle) return 2;
   if (dashed) return PATH_WIRE_ROWS[dimension] ? dimension + 2 : 3;
@@ -1047,7 +1056,8 @@ function trazo(route, tipo) {
   // An array with no element yet: 2 px like any 1D wire, each pixel row dashed 2 on and 2 off in black, the second
   // row one pixel ahead of the first (measured at 1:1 on labview-captures/array-typing/const-wire.png).
   if (isUndefinedArray(tipo)) return UNDEFINED_ARRAY_ROWS.map(([shift, dashOffset]) => `<polyline points="${points}" transform="translate(${shift} ${shift})" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="${dashOffset}" ${crisp}/>`).join("");
-  const { color, dimension, error, squiggle, dashed, cluster, checkered, speckled } = aspecto(tipo);
+  const { color, dimension, error, squiggle, dashed, cluster, checkered, speckled, carried } = aspecto(tipo);
+  if (carried !== undefined) return CarriedWire.strokes(r, puntos(r), carried, squiggleRows);
   if (squiggle) return squiggleRows(r, color);
   if (dashed && PATH_WIRE_ROWS[dimension]) return dashedRows(r, color, PATH_WIRE_ROWS[dimension]);
   // How an array of time stamps is drawn is not measured: as one of variants.
@@ -1102,7 +1112,7 @@ function junctionDots(routesBySource) {
     // Centred on the wire as it is drawn on the pixel grid, not on the raw point.
     for (const point of junctionPoints(routes)) {
       const [x, y] = pixelAlignedPoint(point, wireWidth(type));
-      dots += `<circle class="union" cx="${f2(x)}" cy="${f2(y)}" r="2.2" fill="${aspecto(type).color}"/>`;
+      dots += `<circle class="union" cx="${f2(x)}" cy="${f2(y)}" r="2.2" fill="${CarriedWire.dotColor(type)}"/>`;
     }
   }
   return dots;
@@ -1539,6 +1549,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = visaConstant(n, ctx, d.edicion);
   } else if (c?.path) {
     cuerpo = pathConstant(n, ctx, d.edicion);
+  } else if (c?.refnum) {
+    cuerpo = RefnumGlyphs.refnumConstantPage(n.config.type);
   } else if (c?.variant) {
     cuerpo = `<div class="constante" style="box-sizing:border-box;border:1px solid ${COLORES.variant}"></div>`;
   } else if (c) {
@@ -1556,7 +1568,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
     let hoja = tipo;
     while (esArray(hoja)) hoja = hoja.array;
     const glifo = isRefnumTerminal(n)
-      ? G.terminalRefnum(control)
+      ? G.terminalRefnum(control, RefnumGlyphs.refnumTerminalMark(tipo))
       : isPathTerminal(n)
       ? G.terminalPath(control, !!n.vista?.compacto)
       : isVariantTerminal(n)

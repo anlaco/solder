@@ -30,6 +30,7 @@ import { formulaNode } from "./nodes/formula-node.ts";
 import { MATHEMATICS } from "./nodes/mathematics.ts";
 import { quotientAndRemainder, scaleByPowerOf2 } from "./nodes/integer-arithmetic.ts";
 import { joinNumbers, logicalShift, mantissaAndExponent, rotate, rotateWithCarry, splitNumber, swapBytes, swapWords } from "./nodes/data-manipulation.ts";
+import { NOT_A_REFNUM } from "../model/control-values.ts";
 import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.ts";
 import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.ts";
 import { NOTIFIER_EMITTERS } from "./nodes/notifiers.ts";
@@ -141,6 +142,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   "call-library": (e) => callLibrary(e),
   // A control reference is the refnum its control's state is found by (DT-072 §2).
   "control-reference": (e) => [i32Const(e.registerControlReference(e.nodo.config?.link))],
+  "refnum-constant": () => [i32Const(NOT_A_REFNUM)],
   // This OVI or This Application: a fixed refnum of its class, never Not A Refnum (DT-090).
   "vi-server-reference": (e) => {
     const type = e.nodo.config?.type;

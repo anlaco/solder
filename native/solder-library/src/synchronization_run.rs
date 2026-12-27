@@ -40,6 +40,12 @@ pub struct TablesOfRun {
     pub occurrences: OccurrenceTable,
 }
 
+impl TablesOfRun {
+    fn of_next_run(self, generation: u32) -> Self {
+        Self { generation, queues: self.queues.of_next_run(), notifiers: self.notifiers.of_next_run(), occurrences: self.occurrences.of_next_run() }
+    }
+}
+
 /// Runs `operation` on the Run's tables, under their lock.
 pub fn with_tables<T>(operation: impl FnOnce(&mut TablesOfRun) -> T) -> T {
     unsafe { lock(LOCK as u32) };
@@ -55,10 +61,8 @@ unsafe fn tables_of_this_run() -> &'static mut TablesOfRun {
     if !current.is_null() && unsafe { (*current).generation } == generation {
         return unsafe { &mut *current };
     }
-    if !current.is_null() {
-        drop(unsafe { Box::from_raw(current) });
-    }
-    let fresh = Box::into_raw(Box::new(TablesOfRun { generation, ..TablesOfRun::default() }));
+    let last = if current.is_null() { TablesOfRun::default() } else { *unsafe { Box::from_raw(current) } };
+    let fresh = Box::into_raw(Box::new(last.of_next_run(generation)));
     unsafe { *held = fresh };
     unsafe { &mut *fresh }
 }

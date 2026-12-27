@@ -142,6 +142,11 @@ export const isQueueRefnum = (t: unknown): t is RefnumType => esRefnum(t) && t.r
 /** A notifier refnum (DT-170): as a queue's, with the data type of its notification. */
 export const NOTIFIER_CLASS = "Notifier";
 export const notifierRefnum = (notificationType: DataType): RefnumType => strictRefnum(NOTIFIER_CLASS, notificationType);
+/** An occurrence's refnum (DT-170), which carries no data. */
+export const OCCURRENCE_CLASS = "Occurrence";
+const SYNCHRONIZATION_CLASSES = new Set([QUEUE_CLASS, NOTIFIER_CLASS, OCCURRENCE_CLASS]);
+/** A refnum of what the clumps of a Run wait on: a queue, a notifier or an occurrence. */
+export const isSynchronizationRefnum = (t: unknown): t is RefnumType => esRefnum(t) && SYNCHRONIZATION_CLASSES.has(t.refnum);
 export const isNotifierRefnum = (t: unknown): t is RefnumType => esRefnum(t) && t.refnum === NOTIFIER_CLASS;
 
 /**
@@ -298,8 +303,9 @@ export function nombre(t: DataType | undefined): string {
   // A VI Server reference is named as LabVIEW's Context Help names its wire (measured, DT-090); the rest unverified.
   // A queue's wire is "Queue Refnum" in Context Help, its element's type on the line below (measured, DT-130).
   if (isQueueRefnum(t)) return "Queue Refnum";
-  // Unverified: named as the queue's.
+  // As the queue's, and an occurrence's in small letters (measured, reports/2026-12-27-synchronization-look.md §6).
   if (isNotifierRefnum(t)) return "Notifier Refnum";
+  if (esRefnum(t) && t.refnum === OCCURRENCE_CLASS) return "occurrence";
   if (esRefnum(t)) return oviServerTypeName(t.refnum) ?? `${t.refnum} refnum`;
   if (esArray(t)) return `${dimensionsOf(t) > 1 ? `${dimensionsOf(t)}D ` : ""}array of ${nombre(t.array)}`;
   if (typeof t === "string") return (NUMERICOS as Partial<Record<string, NumericInfo>>)[t]?.abrev ?? t;
@@ -319,6 +325,8 @@ export interface WireLook {
   checkered?: boolean;
   /** Its inner row is white with one pixel of its colour every four (a time stamp's, measured in reports/2026-12-25-time-and-compare.md §2). */
   speckled?: boolean;
+  /** What a queue or a notifier carries: its wire goes inside the refnum's (measured, reports/2026-12-27-synchronization-look.md §5). */
+  carried?: DataType;
 }
 
 /**
@@ -335,6 +343,7 @@ export function aspecto(t: DataType): WireLook {
   if (esError(t)) return { color: COLORES.error, dimension: 0, error: true };
   // A user's cluster: 3 px, brown when it holds only numbers (or nothing) and magenta when mixed (measured, DT-095).
   if (esCluster(t)) return { color: clusterColor(t), dimension: 0, cluster: true };
+  if ((isQueueRefnum(t) || isNotifierRefnum(t)) && t.of !== undefined) return { color: COLORES.path, dimension: 0, carried: t.of };
   const dimension = dimensionsOf(t);
   const base = esArray(t) ? aspecto(t.array).color : colorEscalar(t);
   // A path, alone or in an array, is dashed three on and one off in its colour (measured, reports/2026-10-26-path-type.md §2).

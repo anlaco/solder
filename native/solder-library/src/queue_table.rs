@@ -133,6 +133,11 @@ impl QueueTable {
         Self::default()
     }
 
+    /// The queues of the next Run, which has none of this one's.
+    pub fn of_next_run(&self) -> Self {
+        Self { queues: self.queues.of_next_run() }
+    }
+
     /// Obtain Queue: a new refnum of the named queue, or of a new queue (always for an empty name); and whether the
     /// queue is new.
     pub fn obtain(&mut self, name: &[u8], element_type: u32, max_size: i32, create: bool) -> Result<(u32, bool), ObtainError> {

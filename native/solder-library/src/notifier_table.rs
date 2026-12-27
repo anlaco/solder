@@ -71,6 +71,11 @@ impl NotifierTable {
         Self::default()
     }
 
+    /// The notifiers of the next Run, which has none of this one's; its nodes remember nothing.
+    pub fn of_next_run(&self) -> Self {
+        Self { notifiers: self.notifiers.of_next_run(), ..Self::default() }
+    }
+
     /// Obtain Notifier: a new refnum of the named notifier, or of a new one; and whether the notifier is new.
     pub fn obtain(&mut self, name: &[u8], data_type: u32, create: bool) -> Result<(u32, bool), ObtainError> {
         self.notifiers.obtain(name, data_type, create, Notifier::default)

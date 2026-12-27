@@ -10,8 +10,8 @@ import type { DiagramNode, Graph, NodeId, Value } from "./graph-shapes.ts";
 /** The error cluster with no error: what an unwired `error in` carries. */
 export const NO_ERROR = Object.freeze({ status: false, code: 0, source: "" });
 
-/** Not A Refnum: what a control refnum holds until a reference is passed to it (DT-072 §2). */
-const NOT_A_REFNUM = 0;
+/** Not A Refnum: what a refnum constant holds (DT-170), and a control refnum until a reference is passed to it (DT-072 §2). */
+export const NOT_A_REFNUM = 0;
 
 // A VISA resource name control holds its resource string (DT-066); a path control, a path (DT-067); a control refnum, a refnum; a DAQ name control, the text of its name (DT-076 §5).
 /** The variant that holds nothing, which a variant control starts with (DT-147 §4). */

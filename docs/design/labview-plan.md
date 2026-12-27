@@ -420,8 +420,9 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
 - [ ] **START HERE. After them, what is left of phase 2, and only then libraries and classes (2b), before phase 3** (confirmed by the developer on 2026-12-26: the primitives before the classes, since dynamic dispatch needs
   recursion and shared clones, and references and user events touch the scheduler and the shared memory). In this order:
   1. Notifier Operations, Occurrences, Semaphore, Rendezvous.
-     *Measured in LabVIEW on 2026-12-26 (reports/2026-12-26-synchronization.md); [DT-170](05-decisions.md#dt-170) accepted that day. The shared table and the notifiers are done in the core the same day, and the occurrences on 2026-12-27 (no palette yet: they are not reachable from the editor). Next, in this order: the palettes and the refnums on the panel;
-     then semaphores and rendezvous as OVIs of `ovi.lib`.*
+     *Measured in LabVIEW on 2026-12-26 (reports/2026-12-26-synchronization.md); [DT-170](05-decisions.md#dt-170) accepted that day. The shared table and the notifiers are done in the core the same day, and the occurrences on 2026-12-27 ; their palettes, icons, wires and refnums (control, indicator, constant) the same day.*
+     **Semaphores and rendezvous wait** (the developer, 2026-12-27): what is native in LabVIEW goes first, and the OVIs of `ovi.lib` begin when the native functions are done. The same holds for what the next items
+     have of VIs of `vi.lib`. **Next: item 2, its native functions.**
   2. Map and Set, and what is left of Variant (Data Type Parsing).
   3. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
   4. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, asynchronous calls; recursion and shared clones.

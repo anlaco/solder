@@ -10083,7 +10083,7 @@ What is checked: that the section is written back, and an unknown one refused (`
 for the three; semaphores and rendezvous are OVIs over them**
 
 - **Status:** Accepted on 2026-12-26 by the developer, who changed point 5 (it proposed semaphores and rendezvous as native functions): "what is native in LabVIEW is native in Solder, what is lib stays lib". Points 1 to 3 built in
-  the core that day and point 4 on 2026-12-27, without palette nor icons; the rest not (plan §3b, phase 2, item 1). Extends [DT-130](#dt-130); applies [DT-120](#dt-120) and [DT-121](#dt-121). Measured first (labview-captures/reports/2026-12-26-synchronization.md).
+  the core that day and point 4 on 2026-12-27, and with it their palettes, icons and refnums in the editor; point 5 waits until the native functions are done, as the developer decided on 2026-12-27 (plan §3b, phase 2, item 1). Extends [DT-130](#dt-130); applies [DT-120](#dt-120) and [DT-121](#dt-121). Measured first (labview-captures/reports/2026-12-26-synchronization.md).
 - **Why one mechanism:** the three are the same problem, a clump that waits until another changes something. The scheduler's waits (DT-130 §3: a ticket claimed once, by the other side or by the timeout) know
   nothing of queues already; the refnums and the names are inside `queue_table.rs` and would be written three times over.
 
@@ -10115,6 +10115,16 @@ for the three; semaphores and rendezvous are OVIs over them**
   the first again. Not a Refnum with a timeout of 6000 ms answers in less than 10 ms.
 - What a Wait remembers is in `remembered.rs`, for the notifiers and the occurrences. The refnums are a third table of the same kind, whose objects are never released: there is one for each Generate Occurrence node.
 
+### What building the editor's part added (2026-12-27)
+
+- Measured first (reports/2026-12-27-synchronization-look.md). The place of every terminal is read by VI Scripting; it corrected those of the queues, which had been spread evenly: Obtain Queue's max queue size is on the top edge, and
+  Get Queue Status has two on the top and two on the bottom.
+- **A refnum of the three is the control refnum of [DT-072](#dt-072) with its class and the type of its data**, so the core needed nothing new for controls, indicators and connector panes; what is new is `refnum-constant`, Not A Refnum of its type.
+  The wire of a queue or a notifier goes round the wire of what it carries.
+- LabVIEW's Refnum palette has the Occurrence Refnum but neither the queue's nor the notifier's: these are made with Create ▸ on a terminal, in Solder too.
+- **Found by reading, reproduced and fixed: a refnum kept from one Run to the next** by an uninitialized shift register named whatever the new Run obtained first, since each Run numbered its refnums from the start; with another
+  data type it would have read the bytes of one as the other. Each Run now goes on counting where the last ended, so the old refnum is error 1. An occurrence is always its node's, so there the refnum stays good and only its Set is gone.
+
 ### Differences from LabVIEW
 
 - **An occurrence does not outlive its Run.** In LabVIEW a wait with ignore previous F ends at once if a former run left the occurrence set. In Solder each Run starts with none set (rule 2's exception).
@@ -10132,13 +10142,18 @@ for the three; semaphores and rendezvous are OVIs over them**
 | A wait on several is claimed by one Send, and the others let it go | `notifier_table_tests.rs` and the diagram of a node whose next wait another Send would end (planted: both fail) | In use since 2026-12-26 |
 | The same when two Sends race on the pool | `notifiers.test.mjs`, 500 turns: it found nothing, but it passes with the fault planted too, so it proves nothing. The single claim is `claim_wait`'s, under the timers' lock ([DT-130](#dt-130)) | **Unverified**: argued |
 | What each Wait remembers | the sequences measured, turn by turn, as Rust tests of the table and as diagrams | In use since 2026-12-26 |
+| A subOVI takes and gives each refnum; a constant and a control name nothing; one kept from the Run before is error 1, and an occurrence's is still its node's | `test/core/synchronization-refnums.test.mjs` (the last seen failing before the fix) | In use since 2026-12-27 |
+| Sizes, terminals, palettes, pages, wires and Context Help are the ones measured | `test/editor/synchronization-nodes.test.mjs`, `notifier-palettes.test.mjs`, `synchronization-refnums-look.test.mjs` | In use since 2026-12-27 |
 | A notifier ends with its Run though the memory is kept | `notifiers.test.mjs` (planted: a table that outlives its Run fails) | In use since 2026-12-26 |
 
 ### Open
 
 - A wait on several notifiers whose notification is an array does not compile, as a queue's status does not: its second output would be an array of arrays. What type LabVIEW gives it is not measured.
 - Two refnums of one notifier in the array of a wait on several count as two in # waiting; not measured.
-- The palettes, icons and wires, and the names Context Help gives Multiple's two array outputs: to be captured before the editor's part.
+- The wires of a queue of anything but a number or a string are drawn as a number's in the type's colour; not measured. Nor is what an array of refnums looks like.
+- A refnum's number has 16 bits for its slot and 16 for its use, so after 65,536 Obtains of one kind an old refnum may name a new object: found by reading, not fixed.
+- Change to Indicator and Change to Control on a refnum, and the menus of its terminal: not built.
+- The menu of these nodes, the queues' included, says "Numeric Palette" (greyed), as that of every function without a menu of its own; what LabVIEW says there is not measured.
 - The error source of an OVI of the library: LabVIEW adds its call chain ("Release Semaphore.vi<APPEND> … Complete call chain"); what Solder's OVIs write is settled when they are drawn.
 - LabVIEW's Acquire and Wait at Rendezvous run as clones; whether preallocated ones, which Solder has, are enough, or they wait for shared clones (phase 2, item 4).
 - The order in which waiting acquires are served, and a Wait or a Generate Occurrence inside a reentrant subOVI (Solder gives each instance its own): not measured.

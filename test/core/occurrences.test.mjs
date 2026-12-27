@@ -171,5 +171,6 @@ test("the refnum of another kind breaks its wire to an occurrence", () => {
   });
   const errors = compilar(ovi.g, CAT).errores ?? [];
   assert.equal(errors.length, 1);
-  assert.match(errors[0].motivo, /Occurrence refnum/);
+  // Context Help calls it so, in small letters (measured, reports/2026-12-27-synchronization-look.md §6).
+  assert.match(errors[0].motivo, /expects occurrence and the wire carries Notifier Refnum/);
 });

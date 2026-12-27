@@ -297,6 +297,22 @@ export const FUNCTION_TEXTS: Readonly<Record<string, string>> = Object.freeze({
   "dequeue-element": "Takes the element at the front of a queue. If there is none it waits as long as timeout says; −1 is for ever.",
   "flush-queue": "Takes every element out of a queue and gives them in an array.",
 
+  // ——— Notifiers ———
+  "obtain-notifier": "Gives a notifier for data of the type wired. Another Obtain Notifier with the same name gives the same notifier.",
+  "send-notification": "Puts a notification in a notifier, in place of the one before. Every node that waits on it goes on with it.",
+  "cancel-notification": "Takes the notification out of a notifier and gives it. What waits goes on waiting.",
+  "get-notifier-status": "Gives the name of a notifier, the notification it has and how many are waiting on it.",
+  "release-notifier": "Gives up a refnum of a notifier. The notifier is gone with its last refnum, or at once with force destroy, and what waits on it ends with an error.",
+  "wait-on-notification": "Waits until a notifier has a notification this node has not had, as long as timeout says; −1 is for ever.",
+  "wait-on-notification-from-multiple": "Waits until any of several notifiers has a notification newer than the last this node had, and gives all that are.",
+  "wait-on-notification-with-notifier-history": "Waits as Wait on Notification does, and remembers what it had of each notifier apart, so it can go from one to another.",
+  "wait-on-notification-from-multiple-with-notifier-history": "Waits on several notifiers and remembers what it had of each one apart, so an older notification is not missed.",
+
+  // ——— Occurrences ———
+  "generate-occurrence": "Gives an occurrence, which one part of a diagram sets and others wait for. This node gives the same one each time.",
+  "set-occurrence": "Sets an occurrence: every node that waits on it goes on.",
+  "wait-on-occurrence": "Waits until an occurrence is set, as long as ms timeout says; −1 is for ever. With ignore previous, a set from before does not count.",
+
   // ——— Application Control, Instrument I/O and libraries ———
   "vi-server-reference": "A reference to this OVI or to this application, for a Property Node.",
   "control-reference": "A reference to a control or an indicator of this front panel, for a Property Node or a subOVI.",

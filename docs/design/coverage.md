@@ -31,9 +31,9 @@
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 391 / 692 (57 %) | `██████░░░░` |
-| Controls palette | 37 / 94 (39 %) | `████░░░░░░` |
+| Instruments and communication | 16 / 32 (50 %) | `█████░░░░░` |
+| Functions palette | 403 / 708 (57 %) | `██████░░░░` |
+| Controls palette | 38 / 107 (36 %) | `████░░░░░░` |
 | Windows and dialogs | 283 / 813 (35 %) | `███░░░░░░░` |
 | Right-click menus | 943 / 3168 (30 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
@@ -254,7 +254,8 @@
 - [ ] TCP functions (in the catalog; not compiled yet)
 - [ ] UDP
 - [x] Queue Operations, the nine functions (DT-130, brought forward on 2026-12-10, DT-129)
-- [ ] Notifiers, semaphores, rendezvous and occurrences
+- [x] Notifier Operations, the nine functions, and Occurrences, the three (DT-170, 2026-12-27)
+- [ ] Semaphores and rendezvous
 - [ ] Channel wires
 - [ ] Network streams and shared variables
 - [ ] HTTP client and web services
@@ -288,7 +289,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ File I/O | 19 / 135 (14 %) | `█░░░░░░░░░` |
 | Programming ▸ Timing | 14 / 15 (93 %) | `█████████░` |
 | Programming ▸ Dialog & User Interface | 8 / 23 (35 %) | `███░░░░░░░` |
-| Programming ▸ Synchronization | 9 / 9 (100 %) | `██████████` |
+| Programming ▸ Synchronization | 21 / 25 (84 %) | `████████░░` |
 | Programming ▸ Graphics & Sound | not captured yet | |
 | Programming ▸ Application Control | 1 / 25 (4 %) | `░░░░░░░░░░` |
 | Programming ▸ Report Generation | not captured yet | |
@@ -321,7 +322,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Modern ▸ I/O | 8 / 19 (42 %) | `████░░░░░░` |
 | Modern ▸ Variant & Class | 1 / 2 (50 %) | `█████░░░░░` |
 | Modern ▸ Decorations | not captured yet | |
-| Modern ▸ Refnum | not captured yet | |
+| Modern ▸ Refnum | 1 / 13 (8 %) | `█░░░░░░░░░` |
 | Fuse Design System | not captured yet | |
 | Silver | not captured yet | |
 | System | not captured yet | |

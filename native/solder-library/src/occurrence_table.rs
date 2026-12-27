@@ -39,6 +39,15 @@ impl OccurrenceTable {
         Self::default()
     }
 
+    /// The occurrences of the next Run: each Generate Occurrence keeps the one it has, so a refnum that the program kept still names
+    /// it, but none is set and no node remembers any (DT-170, "Differences from LabVIEW").
+    pub fn of_next_run(mut self) -> Self {
+        for occurrence in self.occurrences.objects_mut() {
+            *occurrence = Occurrence::default();
+        }
+        Self { occurrences: self.occurrences, generated: self.generated, ..Self::default() }
+    }
+
     /// Generate Occurrence: the occurrence of the node of `record`, the same every time it runs (measured in a loop).
     pub fn generate(&mut self, record: u32) -> u32 {
         if let Some((_, refnum)) = self.generated.iter().find(|(node, _)| *node == record) {

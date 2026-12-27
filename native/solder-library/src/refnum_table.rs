@@ -46,6 +46,12 @@ impl<Object> Default for RefnumTable<Object> {
 }
 
 impl<Object> RefnumTable<Object> {
+    /// The table of the Run after this one's: empty, and counting its uses on from here, so a refnum that the program kept (an
+    /// uninitialized shift register's value goes from one Run to the next) names nothing instead of what the new Run obtains.
+    pub fn of_next_run(&self) -> Self {
+        Self { uses: self.uses, ..Self::default() }
+    }
+
     /// A new refnum of the named object, or of the one `new` makes (always for an empty name); and whether it is new.
     pub fn obtain(&mut self, name: &[u8], data_type: u32, create: bool, new: impl FnOnce() -> Object) -> Result<(u32, bool), ObtainError> {
         let existing = if name.is_empty() { None } else { self.named(name) };

@@ -30,6 +30,7 @@ import * as FL from "../common/free-labels.mjs";
 import { FREE_LABEL, isFreeLabel } from "../../../core/model/free-label.ts";
 import { BOOLEANOS } from "../common/glyphs.mjs";
 import { isUndefinedArray } from "../../../core/model/types.ts";
+import { refnumPageSize, refnumPanelPage } from "../common/refnum-glyphs.ts";
 import { ringItems } from "../../../core/model/ring.ts";
 import { arrowRingValue, isPanelRing, ringMenuRoot, shownRingText, withPickedRingItem } from "../common/ring-editing.mjs";
 import { ringLabel, ringListHtml, ringMeasures } from "./panel-rings.mjs";
@@ -45,7 +46,7 @@ import * as TSD from "./time-stamp-dialog.mjs";
 import { timeStampFromText, timeStampText } from "../common/time-stamp-text.mjs";
 import { EMPTY_PATH, hostPathRules, isNotAPath, pathFromText, pathToText } from "../../../core/model/paths.ts";
 import { abbreviatePath } from "../common/path-text.mjs";
-import { PATH, TIME_STAMP, VARIANT, convertirValor, elementoPorDefecto, esEnum, formatear, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.ts";
+import { PATH, TIME_STAMP, VARIANT, convertirValor, elementoPorDefecto, esEnum, formatear, isSynchronizationRefnum, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.ts";
 import { isWideInteger } from "../../../core/model/wide-integers.ts";
 import { GRAPH_MEASURES, LABEL_PLACEMENT, graphSvg } from "./graph-view.mjs";
 import { CLUSTER_MEASURES, interiorBox, isUserCluster, selectsLockedElement, shellBox, withShellBox } from "./cluster-panel.mjs";
@@ -234,8 +235,11 @@ const pathTextWidth = (M = MEDIDAS_PATH_PANEL) => M.ancho - 2 * M.bisel - M.celd
  */
 export const estiloDe = (tipo, config) => (CONTROLES[tipo]?.booleano ? BOOLEANOS[config?.style] ?? BOOLEANOS["push-button"] : null);
 
+/** The labels LabVIEW gives the refnums of synchronization (measured, reports/2026-12-27-synchronization-look.md §7). */
+const REFNUM_LABELS = { Queue: "Queue", Notifier: "Notifier", Occurrence: "Occurrence Refnum" };
+
 /** La etiqueta con que nace un control: la de su clase si es booleano o un enum, o la del bloque. */
-const etiquetaNueva = (tipo, config) => claseError(tipo, config)?.etiqueta ?? ringLabel(tipo, config) ?? estiloDe(tipo, config)?.etiqueta ?? (isDaqName(config?.type) ? daqNameText(config.type) : esEnum(config?.type) ? "Enum" : CONTROLES[tipo]?.etiqueta) ?? "";
+const etiquetaNueva = (tipo, config) => claseError(tipo, config)?.etiqueta ?? ringLabel(tipo, config) ?? estiloDe(tipo, config)?.etiqueta ?? (isDaqName(config?.type) ? daqNameText(config.type) : isSynchronizationRefnum(config?.type) ? REFNUM_LABELS[config.type.refnum] : esEnum(config?.type) ? "Enum" : CONTROLES[tipo]?.etiqueta) ?? "";
 
 /**
  * Medidas de un control numérico, de numeric-panel.png: la casilla mide
@@ -293,6 +297,7 @@ export function cajaObjeto(tipo, x, y, config) {
   if (CONTROLES[tipo]?.path) return { x, y, ancho: MEDIDAS_PATH_PANEL.ancho, alto: MEDIDAS_PATH_PANEL.alto, casilla: 0, separacion: PATH_LABEL_GAP };
   if (CONTROLES[tipo]?.timeStamp) return { x, y, ancho: inicioCasilla(tipo) + TIME_STAMP_FIELD.width, alto: TIME_STAMP_FIELD.height, casilla: inicioCasilla(tipo) };
   if (CONTROLES[tipo]?.isVariant) return { x, y, ancho: VARIANT_PANEL_BOX.width, alto: VARIANT_PANEL_BOX.height, casilla: 0 };
+  if (isSynchronizationRefnum(config?.type)) return { x, y, ancho: refnumPageSize(config.type).width, alto: refnumPageSize(config.type).height, casilla: 0 };
   if (CONTROLES[tipo]?.refnum) return { x, y, ancho: MEDIDAS_REFNUM_PANEL.ancho, alto: MEDIDAS_REFNUM_PANEL.alto, casilla: 0 };
   if (CONTROLES[tipo]?.daq) return { x, y, ancho: tipo === "daq-name-control" ? MEDIDAS_DAQ_NAME_PANEL.anchoControl : MEDIDAS_DAQ_NAME_PANEL.anchoIndicador, alto: MEDIDAS_DAQ_NAME_PANEL.alto, casilla: 0 };
   if (CONTROLES[tipo]?.visa) return { x, y, ancho: MEDIDAS_VISA_PANEL.ancho, alto: MEDIDAS_VISA_PANEL.alto, casilla: 0 };
@@ -596,7 +601,7 @@ function drawObject(n, ctx, selected, p, resolvedTypes, asElement) {
     const value = valorError(n, p.valores);
     return HC.errorClusterHtml(frame, { status: !!value.status, fieldHtml: (field) => typedOrText(editing?.campo === field ? editing : null, value[field]) });
   }
-  if (control?.refnum) return HC.refnumHtml(frame);
+  if (control?.refnum) return HC.refnumHtml(frame, isSynchronizationRefnum(n.config?.type) ? refnumPanelPage(n.config.type) : undefined);
   if (control?.isVariant) return variantObject(n, ctx, frame, p.valores);
   if (control?.booleano) return HC.booleanHtml(frame, { style: n.config?.style ?? "push-button", on: encendido(n, p.valores) });
   const valueHtml = typedOrText(editing, textoValor(n, ctx, p.valores));
