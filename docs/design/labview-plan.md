@@ -720,6 +720,8 @@ one that may come from the architecture is diagnosed first, since later work bui
    loops writing growing arrays on a pool of 4. Cause unverified: the coordinator calls into the module more often since
    the outbox (it already allocated there for VISA's answers before it); the heap and every indicator are under locks.
    If it shows again, keep its trace and run it on `4096af2` (before the outbox).*
+   *2026-12-29: a cause found and fixed that gives this very error, a thread that does not know yet of the memory another has just grown
+   (DT-148, amendment of 2026-12-29); that it was this one is likely, not proven.*
    ***2026-12-08: `feature/rust-engine` merged into `main` (DT-114 §4 amended). Next, on `main`, in this order:***
    1. **The editor on wasmtime by default** (DT-114 §3 amended): try the editor on wasmtime under Xvfb with the
       `labview` skill (Run, Stop, Abort, the debugger and Highlight Execution, the error dialogs, files, Property

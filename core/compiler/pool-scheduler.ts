@@ -21,6 +21,7 @@
 
 import { HEAP_LOCK, SCHEDULER } from "./memory-map.ts";
 import { loopBudgetFunctions } from "./loop-budget.ts";
+import { seeGrownMemory } from "./memory-growth.ts";
 import { queueWaitFunctions } from "./queue-waits.ts";
 import { ins } from "./instructions.ts";
 import { CLUMP, CLUMP_BYTES, DEQUE, DEQUE_HEADER_BYTES, GROUP, GROUP_BYTES, HEADER, LOCK, LOCK_BYTES, PARK_KIND, RUN_STATUS, STATE, TIMER, TIMER_BYTES } from "./scheduler-layout.ts";
@@ -31,7 +32,6 @@ import type { Instruction, ValueType } from "./wasm-encoder.ts";
 const NANOSECONDS_PER_MS = 1e6;
 const WAKE_EVERY_THREAD = 0x7fffffff;
 const NONE = -1;
-
 
 const get = (local: number) => ins("local.get", local);
 const set = (local: number) => ins("local.set", local);
@@ -402,7 +402,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
 
     // run_one(thread, clump): resumes or starts the clump and puts it where it goes next.
     fn("run_one", ["i32", "i32"], [], ["i32", "i32", "f64"], [
-      get(1), ins("global.set", globals.currentClump),
+      ...seeGrownMemory, get(1), ins("global.set", globals.currentClump),
       get(1), call("clump_record"), set(2),
       get(2), k(STATE.running), ins("i32.atomic.store", CLUMP.state),
       ...addHeader("runningClumps", 1), ins("drop"),

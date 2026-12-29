@@ -9,6 +9,10 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.26.2-beta — 2026-12-29
+
+- **Fixed:** once in a great many Runs, an OVI with loops in parallel could end with "memory access out of bounds" when one loop used what another had just made and the memory had grown for it.
+
 ## 0.26.1-beta — 2026-12-26
 
 - **Fixed (security):** a VISA resource name with an accented letter in the wrong place could close Solder with every program running in it.
