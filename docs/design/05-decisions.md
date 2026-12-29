@@ -9380,6 +9380,21 @@ at every Run, the 32 bits) and each was seen by at least one test.
 
 **Unverified:** WAMR; more than 8 threads; a program running for days with it.
 
+### Amendment of 2026-12-29: a thread sees at once the memory another has grown
+
+- **What happened.** GitHub's tests of 2026-12-27 ended once with "memory access out of bounds" in a thread of the pool (`variant-diagrams.test.mjs`). V8 tells the other threads that a shared memory has grown, and each takes note at its next
+  pause, the start of a function or a turn of a loop. Until then its loads and stores work, but its atomic instructions, `memory.copy` and `memory.fill` compare with the size it knew and trap, though the memory is there. Measured in
+  WebAssembly alone, with nothing of Solder, on V8 13.6 (Node 24) and 14.6 (Node 26): 2 to 16 % of the blocks used right after growing, in the ways that trap. That the failure of GitHub was this one is the likely cause, not proven: that test was
+  run 80 times more and did not fail.
+- **Decision.** Who may have just been given a block of another thread looks first (`memory-growth.ts`): when the heap ends past the memory it knows, it grows by zero pages, which brings the size up to date. A block passes to another thread only
+  through a lock or with a clump, so the three locks look once they are in, and `run_one` before it runs the clump. It costs two loads and a comparison.
+- **Not done:** a check at each atomic instruction and copy, which are many and in the runtime library too; and growing all the memory at the start, which does not know how much.
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| A block of the memory another thread has just grown can be used at once | `grown-memory.test.mjs`: two threads, the real lock and heap; without the look it failed 11 times of 83, with it none of 140 | Tested; needs luck to fail |
+| Every way a block passes to another thread looks | the same file, on the emitted code | Tested |
+
 ## DT-149
 
 **Stacked shift registers, and version 16 of the file format**

@@ -50,6 +50,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - The wires of 38 functions end where LabVIEW's do, and nearly every function is drawn at its size.
 - **`node cli/solder.mjs save-as file`** opens a file and saves it as an `.ovi`, such as an old `.sdg`. In a copy of the repository, Solder can also be given readers of other formats, a package of its own; it brings none, and never writes
   over a file that is not an `.ovi`.
+- **Fixed:** once in a great many Runs, an OVI with loops in parallel could end with "memory access out of bounds" when one loop used what another had just made and the memory had grown for it.
 
 ## 0.26.1-beta — 2026-12-26
 

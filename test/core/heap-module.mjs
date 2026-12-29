@@ -15,9 +15,9 @@ export const HEAP_END = 4;
 /** A thread that has not answered by then is stuck, and is ended so that the test fails instead of hanging. */
 const THREAD_DEADLINE_MS = 20_000;
 
-/** The bytes of the module. */
-export function heapModule() {
-  const functions = funcionesMemoria((name) => MEMORY_FUNCTION_NAMES.indexOf(name), THREAD_TABLE_GLOBAL);
+/** The bytes of the module, with `added` functions of a test after the memory's. */
+export function heapModule(added = []) {
+  const functions = [...funcionesMemoria((name) => MEMORY_FUNCTION_NAMES.indexOf(name), THREAD_TABLE_GLOBAL), ...added];
   return codificar({
     tipos: functions.map((f) => ({ params: f.params, results: f.results })),
     importaciones: [],
@@ -52,11 +52,11 @@ export function prepareHeap(memory, threads) {
 
 /**
  * Runs each of `bodies`, `(heap, memory, thread, data) => result`, on a worker thread of its own over `memory`, all let go at once;
- * resolves to their results. A body is sent as its source, so it uses nothing from outside it.
+ * resolves to their results. A body is sent as its source, so it uses nothing from outside it; `added` are functions of the module besides the memory's.
  */
-export function onThreads(memory, bodies, data = {}) {
+export function onThreads(memory, bodies, data = {}, added = []) {
   const start = new Int32Array(new SharedArrayBuffer(4));
-  const bytes = heapModule();
+  const bytes = heapModule(added);
   const runs = bodies.map((body, thread) => {
     const source = `
       const { workerData, parentPort } = require("node:worker_threads");

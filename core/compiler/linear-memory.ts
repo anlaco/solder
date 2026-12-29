@@ -21,6 +21,7 @@ import { arrayCountFunctions } from "./array-counts.ts";
 import { COUNT_FUNCTIONS } from "./counts.ts";
 import { heapFunctions } from "./heap.ts";
 import { LIBRARY_BASE } from "./library-join.ts";
+import { seeGrownMemory } from "./memory-growth.ts";
 import { LIBRARY_END } from "./library/runtime-library.ts";
 import { ins } from "./instructions.ts";
 import { READ_WRITE_LOCK_BYTES, SCHEDULER } from "./memory-map.ts";
@@ -79,7 +80,7 @@ export function funcionesMemoria(llamar: (name: string) => number, threadTable: 
       get(0), k(LOCKED_WITH_WAITERS), ins("i32.atomic.rmw.xchg"), set(1),
       ins("br", 0),
       ins("end"), ins("end"),
-      ins("end"),
+      ins("end"), ...seeGrownMemory,
     ],
   };
   // unlock(address): lets go of the lock at `address` and wakes one waiter, if there is one.
@@ -117,7 +118,7 @@ export function funcionesMemoria(llamar: (name: string) => number, threadTable: 
       get(0), k(READER), ins("i32.atomic.rmw.add", READ_WRITE.readersIn), k(WRITER_BITS), ins("i32.and"), tee(1),
       ins("if"),
       ...waitWhile(READ_WRITE.readersIn, 2, [get(2), k(WRITER_BITS), ins("i32.and"), get(1), ins("i32.eq")]),
-      ins("end"),
+      ins("end"), ...seeGrownMemory,
     ],
   };
   const readUnlock: RuntimeFunction = {
@@ -138,7 +139,7 @@ export function funcionesMemoria(llamar: (name: string) => number, threadTable: 
       get(0), k(1), ins("i32.atomic.rmw.add", READ_WRITE.writersIn), set(1),
       ...waitWhile(READ_WRITE.writersOut, 2, [get(2), get(1), ins("i32.ne")]),
       get(0), k(WRITER_PRESENT), get(1), k(PHASE), ins("i32.and"), ins("i32.or"), ins("i32.atomic.rmw.add", READ_WRITE.readersIn), set(3),
-      ...waitWhile(READ_WRITE.readersOut, 2, [get(2), get(3), ins("i32.ne")]),
+      ...waitWhile(READ_WRITE.readersOut, 2, [get(2), get(3), ins("i32.ne")]), ...seeGrownMemory,
     ],
   };
   const writeUnlock: RuntimeFunction = {
