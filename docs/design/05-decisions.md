@@ -9461,6 +9461,16 @@ at every Run, the 32 bits) and each was seen by at least one test.
 **Known:** a reciprocal (secant, csch…) is rounded twice, so it can miss the last digit: csch(2) does. **Not done:** complex numbers, which Solder has not; whole arrays, as in the other
 numeric functions.
 
+### Amendment of 2026-12-29: the numeric functions at their edges
+
+125 functions were run in LabVIEW with every numeric type and some 21,000 cases (`test/core/labview-results.test.mjs`), and each difference was looked at on its own. The developer's rule: LabVIEW is followed, but not off a cliff; what is right is checked.
+
+- **Corrected:** Sign of NaN is NaN; Swap Bytes and Swap Words leave a float as it is; Logical Shift, Rotate and the two with carry convert a float to U32, so a negative one is 0; Logical Shift and Scale By Power Of 2 by a count of 2^31 or more move every
+  bit out; Scale By Power Of 2 no longer overflows on the way (1e-300·2^1500), and keeps 0 and NaN; Split Number takes a byte's bits as they are; Mantissa & Exponent gives the smallest numbers, −0, the infinities and NaN; a negative number to an infinity is NaN.
+- **Not followed** (rule 2's exception), each group with its reason in `test/fixtures/measured/known-result-differences.json`: 0 to NaN, which LabVIEW gives as 1; (−1) to 1e300, NaN; a 64-bit count, of which it keeps 32 bits, so that 1 shifted by 2^32
+  stays 1; which of 0 and −0 is the greater; 1/y rounded to an SGL; and the digits it does not write past the 17th.
+- **Open:** LabVIEW breaks the wire of Absolute Value and Negate with an unsigned type, and of Split Number and Join Numbers with a float; Solder runs them, and following it would break OVIs that run today.
+
 ## DT-152
 
 **The Formula Node: a language of its own, read and checked by the model and compiled into the diagram's own WebAssembly**

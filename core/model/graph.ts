@@ -1217,13 +1217,12 @@ function tipoDeSalida(declarado: PortType | undefined, vars: TypeVariables, nodo
 }
 
 /**
- * Lleva un tipo a lo que admite la variable que lo declara: `entero` (la coma
- * flotante pasa al entero de sus mismos bits, como en los modos bit a bit),
- * `min` y `max` (los bits, para Split Number y Join Numbers).
+ * Takes a type to what the variable that declares it admits: `entero` (a float goes to `float-as`, or to the integer of
+ * its own bits, as in the bitwise modes), and `min` and `max` (the bits, for Join Numbers).
  */
 function restringir(t: DataType, decl: NumPattern): DataType {
   if (!esNumerico(t)) return t;
-  if (decl.entero && !esEntero(t)) t = t === "sgl" ? "i32" : "i64";
+  if (decl.entero && !esEntero(t)) t = decl["float-as"] ?? (t === "sgl" ? "i32" : "i64");
   const { bits, signo } = NUMERICOS[typeof t === "string" ? t : "u16"];
   const con = (n: number): NumericType => `${signo ? "i" : "u"}${n}` as NumericType;
   if (decl.min && bits < decl.min) return con(decl.min);

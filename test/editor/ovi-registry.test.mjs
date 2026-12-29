@@ -5,7 +5,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { WINDOW_KINDS, createRegistry, isDirty, recordChange, recordSave, oviName, windowTitle } from "../../editor/electron/ovi-registry.mjs";
+import { OVI_FORMAT, WINDOW_KINDS, createRegistry, isDirty, recordChange, recordSave, oviName, windowTitle } from "../../editor/electron/ovi-registry.mjs";
+
+test("an open file of another format keeps it until it is saved as an .ovi", () => {
+  const registry = createRegistry();
+  const { entry } = registry.open({ path: "/files/add.other", initialText: "{}", format: "other" });
+  recordChange(entry, "a");
+  assert.equal(isDirty(entry), false, "just opened, it has no changes");
+  recordChange(entry, "b");
+  assert.equal(windowTitle(entry, "front-panel"), "add.other Front Panel *");
+  assert.equal(entry.format, "other", "editing it does not change what it is");
+  recordSave(entry, "/files/add.ovi", "b");
+  assert.deepEqual([entry.format, oviName(entry)], [OVI_FORMAT, "add.ovi"]);
+  assert.equal(registry.open({ path: "/ovis/other.ovi" }).entry.format, OVI_FORMAT);
+});
 
 test("several VIs can be open, each with its own file, number and unsaved changes", () => {
   const registry = createRegistry();

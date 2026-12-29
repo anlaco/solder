@@ -7,7 +7,7 @@
 
 import type { ConditionalSymbols } from "./conditional-symbols.ts";
 import type { BorderSide, Connection, DiagramNode, Direction, Graph, NodeId, Value, WireId } from "./graph-shapes.ts";
-import type { DataType } from "./types.ts";
+import type { DataType, NumericType } from "./types.ts";
 import type { PropertyCatalog } from "./property-node.ts";
 import type { Polymorphic } from "./polymorphic.ts";
 
@@ -18,6 +18,8 @@ export interface NumPattern {
   num: string;
   flotante?: boolean;
   entero?: boolean;
+  /** With `entero`, the integer a float is converted to, as LabVIEW does; left out, the one of its own bits. */
+  "float-as"?: NumericType;
   min?: number;
   max?: number;
   defecto?: DataType;

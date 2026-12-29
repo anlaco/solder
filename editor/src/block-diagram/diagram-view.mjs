@@ -320,11 +320,11 @@ export const MEDIDAS_COMPUESTO = {
 };
 const esCompuesto = (n, ctx) => ctx.cat.bloque(n.tipo).in === "dynamic:compound-inputs";
 /**
- * Concatenate Strings, que se estira como Compound Arithmetic, mide 31 × 17 px con dos
- * entradas (labview-captures/string/bd-funciones-1.png): 15 de columna de terminales, 16 de
+ * Concatenate Strings, que se estira como Compound Arithmetic, mide 32 × 17 px con dos
+ * entradas (measured on 2026-12-29): 16 de columna de terminales, 16 de
  * símbolo y 8,5 por celda.
  */
-const MEDIDAS_CONCATENAR = { izquierda: 15, derecha: 16, celda: 8.5, asa: 4 };
+const MEDIDAS_CONCATENAR = { izquierda: 16, derecha: 16, celda: 8.5, asa: 4 };
 /** Merge Errors mide 32 × 18 px con dos entradas (labview-captures/errores/71.png, a 1:1). */
 const MEDIDAS_MERGE = { izquierda: 16, derecha: 16, celda: 9, asa: 4 };
 export const medidasCompuesto = (n, ctx) => {
@@ -766,11 +766,11 @@ const isWired = (g, n, port) => !!g?.cables.some((wire) => (wire.de.nodo === n.i
 
 /**
  * Nodes whose terminals are not spread evenly over their edges, measured in LabVIEW 2026 Q3 (path-diagram-compare.md): Path Type's
- * input is at row 9-10 of its left edge and its output at row 10 of the tip, `fromRight` px in from the box's right edge; a
+ * input is at row 9-10 of its left edge and its output at row 10 of the tip; a
  * Path Constant's output leaves at row 8-9. `y` is the wire's centre, from the node's top.
  */
 const FIXED_TERMINAL_ROWS = {
-  "path-type": { in: { y: 10 }, out: { y: 10.5, fromRight: 1 } },
+  "path-type": { in: { y: 10 }, out: { y: 10.5 } },
   "path-constant": { out: { y: MEDIDAS_PATH_CONSTANT.salida } },
 };
 const fixedTerminalRows = (n) => FIXED_TERMINAL_ROWS[n.tipo];
@@ -844,7 +844,7 @@ export function terminales(n, ctx, edicion, g) {
         // Una constante no tiene nombre en su terminal: LabVIEW no enseña tip.
         etiqueta: p.label ?? p.name,
         dir,
-        x: dir === "in" ? k.x : k.x + k.ancho - (rows?.[dir]?.fromRight ?? 0),
+        x: dir === "in" ? k.x : k.x + k.ancho,
         y: rows?.[dir] ? k.y + rows[dir].y : flecha !== null ? k.y + flecha : fija ? k.y + ENTRADAS_DOS_DIMENSIONES[i] : k.y + alto * (i + 0.5),
         zona: borderZones?.[0] ?? faceZone,
         zonas,

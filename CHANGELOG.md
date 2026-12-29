@@ -44,6 +44,12 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Fixed:** the terminals of the queue functions are where LabVIEW has them; Get Queue Status and Obtain Queue had some on the wrong side.
 - **Fixed:** the refnum of a queue that an uninitialized shift register kept from one run to the next could name another queue of the new run. It is now error 1, as any refnum that is no longer valid.
 - The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
+- **Fixed:** wrong results at the edges of some numeric functions, found by running 21,000 cases in LabVIEW and in Solder. Scale By Power Of 2 gave infinity when only 2^n was too large; Logical Shift moved to the right by a very large
+  unsigned count; Mantissa & Exponent gave 0 for the smallest numbers and an exponent for infinity and NaN; Sign of NaN was 0; Rotate of a negative float, Swap Bytes and Swap Words of a float, Split Number of a negative I8 and a
+  negative number to an infinity were not LabVIEW's.
+- The wires of 38 functions end where LabVIEW's do, and nearly every function is drawn at its size.
+- **`node cli/solder.mjs save-as file`** opens a file and saves it as an `.ovi`, such as an old `.sdg`. In a copy of the repository, Solder can also be given readers of other formats, a package of its own; it brings none, and never writes
+  over a file that is not an `.ovi`.
 
 ## 0.26.1-beta — 2026-12-26
 

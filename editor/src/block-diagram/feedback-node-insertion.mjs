@@ -62,10 +62,12 @@ export function insertionPlacement(source, sink, innerTopOfScope) {
   // Leftward: centred between the tips. Forward: the centre is a fraction of the way (unverified).
   const centerX = goesLeft ? (source.x + sink.x) / 2 : source.x + FORWARD_CENTER_FRACTION * (sink.x - source.x);
   const x = Math.ceil(centerX - BASE_WIDTH / 2);
-  if (!goesLeft) return { x, y: sink.y - ARROW_WIRE_Y, direction: DIRECTION_RIGHT };
+  // A terminal of an odd height has its middle between two pixels: the node goes from the upper one, as LabVIEW's (an Increment's is its row 10).
+  const row = Math.floor(sink.y);
+  if (!goesLeft) return { x, y: row - ARROW_WIRE_Y, direction: DIRECTION_RIGHT };
   // Two ends on different rows: the sink's row, where the wire goes on (unverified; every measured scene has one row).
-  const above = sink.y - ARROW_ROW_ABOVE_TERMINALS - ARROW_WIRE_Y;
-  return { x, y: above < innerTopOfScope ? sink.y + TOP_BELOW_TERMINALS : above, direction: DIRECTION_LEFT };
+  const above = row - ARROW_ROW_ABOVE_TERMINALS - ARROW_WIRE_Y;
+  return { x, y: above < innerTopOfScope ? row + TOP_BELOW_TERMINALS : above, direction: DIRECTION_LEFT };
 }
 
 /** The node placed in the sink's structure and frame, with the look the placement says. */

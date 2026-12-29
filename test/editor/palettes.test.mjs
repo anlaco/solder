@@ -192,11 +192,11 @@ test("cada función de comparison se pone en el diagrama con sus terminales", ()
   assert.deepEqual(etiquetas("max-and-min"), ["x", "y", "max(x,y)", "min(x,y)"]);
   assert.deepEqual(etiquetas("in-range-and-coerce"), ["upper limit", "x", "lower limit", "coerced(x)", "In Range?"]);
   assert.deepEqual(etiquetas("not-a-number-path-refnum"), ["number/path/refnum", "NaN/Path/Refnum?"]);
-  // Las medidas del diagrama, a 1:1: un triángulo de 19 × 20 px; Max & Min, 30 × 30; In Range, 30 × 22.
+  // LabVIEW's sizes (measured on 2026-12-29): the triangle, 22 × 21 px; Max & Min, 32 × 32; In Range, 32 × 24. They were 19 × 20, 30 × 30 and 30 × 22.
   const [c, mm, ir] = ["equal", "max-and-min", "in-range-and-coerce"].map((b) => G.CAJAS[b]);
-  assert.deepEqual([(c[2] - c[0]) / 1.5, (c[3] - c[1]) / 1.5], [19, 20]);
-  assert.deepEqual([(mm[2] - mm[0]) / 1.5, (mm[3] - mm[1]) / 1.5], [30, 30]);
-  assert.deepEqual([(ir[2] - ir[0]) / 1.5, (ir[3] - ir[1]) / 1.5], [30, 22]);
+  assert.deepEqual([(c[2] - c[0]) / 1.5, (c[3] - c[1]) / 1.5], [22, 21]);
+  assert.deepEqual([(mm[2] - mm[0]) / 1.5, (mm[3] - mm[1]) / 1.5], [32, 32]);
+  assert.deepEqual([(ir[2] - ir[0]) / 1.5, (ir[3] - ir[1]) / 1.5], [32, 24]);
 });
 
 // Timing, capturada en LabVIEW 2026 Q3 (run/timing-nombres.png): los terminales
@@ -424,20 +424,21 @@ test("cada función de string se pone en el diagrama con sus terminales", () => 
   assert.deepEqual(etiquetas("fract-exp-string-to-number"), ["use system decimal point (T)", "string", "offset", "default (0 DBL)", "offset past number", "number"]);
   assert.deepEqual(etiquetas("array-to-spreadsheet-string"), ["format string", "array", "delimiter (Tab)", "spreadsheet string"]);
   assert.deepEqual(etiquetas("spreadsheet-string-to-array"), ["format string", "spreadsheet string", "array type (2D Dbl)", "delimiter (Tab)", "array"]);
-  // Las medidas del diagrama, a 1:1, en píxeles: String Length, 32 × 17; String Subset, 44 × 32; To Upper Case, 37 × 11.
+  // Las medidas del diagrama, a 1:1, en píxeles: String Length, 32 × 17; String Subset, 32 × 32; To Upper Case, 25 × 11 (measured on 2026-12-29).
   const medida = (b) => {
     const [x0, y0, x1, y1] = G.CAJAS[b];
     return [(x1 - x0) / 1.5, (y1 - y0) / 1.5];
   };
   assert.deepEqual(medida("string-length"), [32, 17]);
-  assert.deepEqual(medida("string-subset"), [44, 32]);
-  assert.deepEqual(medida("to-upper-case"), [37, 11]);
-  assert.deepEqual(medida("number-to-fractional-string"), [44, 38]);
-  assert.deepEqual(G.TAMANOS["string-subset"], [44, 32], "el glifo trae su tamaño: es más ancho que la rejilla de la paleta");
+  assert.deepEqual(medida("string-subset"), [32, 32]);
+  assert.deepEqual(medida("to-upper-case"), [25, 11]);
+  // LabVIEW's own numbers (measured on 2026-12-29); they were 44, 37 and 44 × 38, with the 6 px of the terminals with no wire counted in.
+  assert.deepEqual(medida("number-to-fractional-string"), [32, 32]);
+  assert.deepEqual(G.TAMANOS["string-subset"], [32, 32], "el glifo trae su tamaño");
   // Una caja que el diagrama mide como el glifo.
   const { g, ids } = con("string-subset");
   const k = caja(g.nodos.find((n) => n.id === ids[0]), CTX);
-  assert.deepEqual([k.ancho, k.alto], [44, 32]);
+  assert.deepEqual([k.ancho, k.alto], [32, 32]);
 });
 
 test("las comparaciones y Select toman cadenas y no las mezclan con números", () => {

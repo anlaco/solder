@@ -424,8 +424,9 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
     const vt = valueTypeOf(t);
     const x = e.temporal(vt);
     const s = !isFloat(t) && !isSigned(t) ? "_u" : isFloat(t) ? "" : "_s";
-    // (x > 0) − (x < 0), que da −1, 0 o 1, en el tipo de la entrada.
-    return [...e.entrada(0), ins("local.set", x), ins("local.get", x), ...constantOf(t, 0), ins(opcode(`${vt}.gt${s}`)), ins("local.get", x), ...constantOf(t, 0), ins(opcode(`${vt}.lt${s}`)), ins("i32.sub"), ...coercion("i32", t)];
+    // (x > 0) − (x < 0), which gives −1, 0 or 1, in the input's type; NaN has no sign, and stays (measured).
+    const unlessNaN = isFloat(t) ? [ins("local.get", x), ins("local.get", x), ins("local.get", x), ins(opcode(`${vt}.eq`)), ins("select")] : [];
+    return [...e.entrada(0), ins("local.set", x), ins("local.get", x), ...constantOf(t, 0), ins(opcode(`${vt}.gt${s}`)), ins("local.get", x), ...constantOf(t, 0), ins(opcode(`${vt}.lt${s}`)), ins("i32.sub"), ...coercion("i32", t), ...unlessNaN];
   },
   "quotient-remainder": quotientAndRemainder,
   "scale-by-power-of-2": scaleByPowerOf2,

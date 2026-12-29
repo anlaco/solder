@@ -36,7 +36,7 @@ import { createProjectBuilds } from "./project-builds.ts";
 import { createSpecificationDialog } from "./specification-dialog.ts";
 import { PROGRAMS_FOLDER } from "../../application/build/application-programs.ts";
 import { emptyStartState, nextCarouselPage, parseStartState, rememberFile } from "../src/getting-started/start-state.mjs";
-import { CONTROL_WINDOW_KIND, ENTRY_KINDS, POLYMORPHIC_WINDOW_KIND, WINDOW_KINDS, createRegistry, hasOviWindows, isDirty, primaryWindowKind, recordChange, recordSave, oviName, windowKindsOf, windowTitle } from "./ovi-registry.mjs";
+import { CONTROL_WINDOW_KIND, ENTRY_KINDS, OVI_FORMAT, POLYMORPHIC_WINDOW_KIND, WINDOW_KINDS, createRegistry, hasOviWindows, isDirty, primaryWindowKind, recordChange, recordSave, oviName, windowKindsOf, windowTitle } from "./ovi-registry.mjs";
 import { changesWhatCallersSee, memoryFirstReader } from "./memory-first.mjs";
 import { appliedTextOf, applyControl, editChangesCallers, publishSavedControl } from "./type-definition-publishing.mjs";
 import { FOLLOW } from "../src/common/type-definition-publishing.mjs";
@@ -60,6 +60,7 @@ import { runEngineAskedFor } from "./run-engine.mjs";
 import { guardEveryPage } from "./navigation-guard.mjs";
 import { refuseEveryPermission } from "./page-permissions.ts";
 import { isTypeScript, javascriptOfTypeScriptFile } from "./typescript-source.mjs";
+import { findForeignFormats, goesOnToSaveAs, isForeignFile, readForeignText, saveForeignQuestion } from "./foreign-documents.ts";
 import { NEW_FILES_BUTTONS, createSaveGuard, createTextWaiters, saveUntitledDefinitionsFirst, untitledDefinitionsOf } from "./unsaved-files.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -595,6 +596,8 @@ function forgetDeferred(entry) {
 async function saveDeferred(entry, owner) {
   // An untitled type definition, global or OVI made by Create SubOVI has no file yet: it asks where, as its window's Save does.
   if (!entry.path) return (await (entry.kind === ENTRY_KINDS.CONTROL ? writeControl : writeOVI)({ entry, windows: {} }, owner, entry.current, false)) !== null;
+  // One of another format is not written (foreign-documents.ts): writeOVI says so and offers an `.ovi`.
+  if (entry.format !== OVI_FORMAT) return (await writeOVI({ entry, windows: {} }, owner, entry.current, false)) !== null;
   const following = entry.kind === ENTRY_KINDS.OVI ? await saveDefinitionsItFollows({ entry, windows: {} }, owner, entry.current) : entry.current;
   if (following === null) return false;
   const text = rebaseText(following, keyOf(entry), pathKey(entry.path));
@@ -832,23 +835,32 @@ async function openPathIn(filePath, project, owner) {
   // An OVI closed with Defer Decision opens again as it is in memory, with its unsaved changes.
   if (existing && deferredEntries.delete(existing.id)) return openWindows(Object.assign(existing, { initialText: existing.current }));
   if (existing) return focusPanel(openOVIs.get(existing.id));
-  let text;
+  let document;
   try {
-    text = await readFile(filePath, "utf8");
+    document = await readDocument(filePath);
   } catch (error) {
-    dialog.showMessageBox(owner, { type: "error", message: "The OVI cannot be opened.", detail: error.message });
+    dialog.showMessageBox(owner, cannotOpenBox(error));
     return;
   }
-  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text) });
+  const { text } = document;
+  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text), format: document.format });
   noteControlKind(entry, text);
   if (project) Object.assign(entry, { project: project.id, instance: project.instance, projectFolder: project.folder });
   rememberRecentFile(filePath);
   openWindows(entry);
 }
 
+const cannotOpenBox = (error) => ({ type: "error", message: "The OVI cannot be opened.", detail: error.message });
+
+/** A file's document: the text of its model, which its windows take, and what format the file is. */
+async function readDocument(filePath) {
+  if (isForeignFile(filePath)) return readForeignText(filePath);
+  return { text: await readFile(filePath, "utf8"), format: OVI_FORMAT };
+}
+
 async function openFirstFile(filePath) {
-  const text = await readFile(filePath, "utf8");
-  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text) });
+  const { text, format } = await readDocument(filePath);
+  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text), format });
   noteControlKind(entry, text);
   rememberRecentFile(filePath);
   return openWindows(entry);
@@ -1091,6 +1103,11 @@ function writeOVI(open, owner, text, saveAs) {
 async function askAndWriteOVI(open, owner, text, saveAs) {
   const { entry } = open;
   if (entry.kind === ENTRY_KINDS.CONTROL) return writeControl(open, owner, text, saveAs);
+  if (entry.format !== OVI_FORMAT && !saveAs) {
+    const { response } = await dialog.showMessageBox(owner, saveForeignQuestion(oviName(entry)));
+    if (!goesOnToSaveAs(response)) return null;
+    saveAs = true;
+  }
   const polymorphic = entry.kind === ENTRY_KINDS.POLYMORPHIC;
   if (!polymorphic) {
     const following = await saveDefinitionsItFollows(open, owner, text);
@@ -1099,7 +1116,7 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
   }
   let target = entry.path;
   if (!target || saveAs) {
-    const proposal = polymorphic ? polymorphicSaveProposal(target, oviName(entry)) : saveAsProposal(target, fileNameFrom(entry.proposedName ?? "") || oviName(entry));
+    const proposal = polymorphic ? polymorphicSaveProposal(target, oviName(entry)) : saveAsProposal(entry.format === OVI_FORMAT ? target : withoutExtension(target), fileNameFrom(entry.proposedName ?? "") || oviName(entry));
     // A new OVI of a saved project is first saved in the project's folder (measured: reports/2026-11-19-project-new-vi.md Q3).
     const defaultPath = !target && entry.projectFolder ? path.join(entry.projectFolder, proposal) : proposal;
     const result = await dialog.showSaveDialog(owner, { title: oviSaveTitle(entry, target), defaultPath, filters: polymorphic ? POLYMORPHIC_FILTERS : FILTERS });
@@ -1123,6 +1140,9 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
   projects.filesChanged();
   return rebased;
 }
+
+/** `file` with its extension taken off, whatever it is: a document of another format is offered as an `.ovi` beside it. */
+const withoutExtension = (file) => path.join(path.dirname(file), path.parse(file).name);
 
 /** The title of an OVI's save dialog: LabVIEW's "Name the VI (Global 1)" for an untitled global (behavior report Q1) and for an OVI made by Create SubOVI, else Save As. */
 const oviSaveTitle = (entry, target) => ((entry.kind === ENTRY_KINDS.GLOBAL || entry.isMadeFromSelection) && !target ? `Name the OVI (${oviName(entry)})` : "Save As");
@@ -1588,7 +1608,7 @@ const runHolds = createRunHolds({
 });
 
 /** The OVI (or project) file named on the command line: a double click on a file in the system's file manager starts Solder with it. */
-const oviFileInArguments = (argv) => argv.slice(1).find((argument) => (isOVIFile(argument) || isPolymorphicPath(argument) || isProjectPath(argument)) && !argument.startsWith("-"));
+const oviFileInArguments = (argv) => argv.slice(1).find((argument) => (isOVIFile(argument) || isForeignFile(argument) || isPolymorphicPath(argument) || isProjectPath(argument)) && !argument.startsWith("-"));
 
 // Every window stays on Solder's own pages (DT-133 §4); set before the first window is created.
 guardEveryPage(app);
@@ -1644,6 +1664,7 @@ app.whenReady().then(async () => {
   panelStyles.registerRequests(ipcMain);
   // SOLDER_ABRIR=<file.ovi>: starts with that OVI open instead of a new one (for the comparisons of capturing-labview.md §5).
   await loadStartState();
+  OPEN_FILTERS[0].extensions.push(...(await findForeignFormats()));
   app.on("before-quit", () => {
     quitting = true;
     instrumentIo.stop();
@@ -1653,8 +1674,12 @@ app.whenReady().then(async () => {
   const fileToOpen = process.env.SOLDER_ABRIR ?? oviFileInArguments(process.argv);
   if (fileToOpen && isProjectPath(fileToOpen)) await projects.openPath(path.resolve(fileToOpen));
   else if (fileToOpen) {
-    const first = await openFirstFile(path.resolve(fileToOpen));
-    if (process.env.SOLDER_CAPTURAS) capture(first.windows, process.env.SOLDER_CAPTURAS);
+    const first = await openFirstFile(path.resolve(fileToOpen)).catch(async (error) => {
+      await dialog.showMessageBox(cannotOpenBox(error));
+      return null;
+    });
+    if (!first) showGettingStarted();
+    else if (process.env.SOLDER_CAPTURAS) capture(first.windows, process.env.SOLDER_CAPTURAS);
   } else if (process.env.SOLDER_CAPTURAS) capture(openNewOVI().windows, process.env.SOLDER_CAPTURAS);
   else showGettingStarted();
   offerUpdate();

@@ -1,0 +1,46 @@
+// Where the terminals of the older functions of Numeric, Comparison, Data Manipulation and String are, and their size: [x, y, width, height] of each, the
+// inputs and the outputs in the order of the catalog, from the node's corner. LabVIEW 2026 Q3's own numbers, measured over one of each
+// (test/fixtures/measured/labview-terminals.json); the same in Linux and in Windows. Until then these nodes shared their edges out evenly.
+
+import type { PlacedNode } from "./placed-node.ts";
+
+export const PRIMITIVE_NODES: Readonly<Record<string, PlacedNode>> = {
+  "number-to-exponential-string": { size: [32, 32], in: [[11, 0, 10, 32], [0, 0, 11, 11], [0, 11, 11, 10], [0, 21, 11, 11]], out: [[21, 0, 11, 32]] },
+  "number-to-fractional-string": { size: [32, 32], in: [[11, 0, 10, 32], [0, 0, 11, 11], [0, 11, 11, 10], [0, 21, 11, 11]], out: [[21, 0, 11, 32]] },
+  "number-to-engineering-string": { size: [32, 32], in: [[11, 0, 10, 32], [0, 0, 11, 11], [0, 11, 11, 10], [0, 21, 11, 11]], out: [[21, 0, 11, 32]] },
+  "fract-exp-string-to-number": { size: [32, 32], in: [[11, 0, 10, 32], [0, 0, 11, 11], [0, 11, 11, 10], [0, 21, 11, 11]], out: [[21, 0, 11, 16], [21, 16, 11, 16]] },
+  "reverse-string": { size: [29, 13], in: [[0, 0, 15, 13]], out: [[15, 0, 14, 13]] },
+  "split-number": { size: [18, 18], in: [[0, 0, 9, 18]], out: [[9, 0, 9, 9], [9, 9, 9, 9]] },
+  "path-to-string": { size: [25, 11], in: [[0, 0, 12, 11]], out: [[12, 0, 13, 11]] },
+  "string-to-path": { size: [25, 11], in: [[0, 0, 12, 11]], out: [[12, 0, 13, 11]] },
+  "mantissa-and-exponent": { size: [28, 28], in: [[0, 0, 14, 28]], out: [[14, 0, 14, 14], [14, 14, 14, 14]] },
+  "swap-bytes": { size: [32, 32], in: [[0, 0, 16, 32]], out: [[16, 0, 16, 32]] },
+  "swap-words": { size: [32, 32], in: [[0, 0, 16, 32]], out: [[16, 0, 16, 32]] },
+  "logical-shift": { size: [25, 15], in: [[0, 7, 12, 8], [0, 0, 12, 7]], out: [[12, 0, 13, 15]] },
+  rotate: { size: [25, 15], in: [[0, 7, 12, 8], [0, 0, 12, 7]], out: [[12, 0, 13, 15]] },
+  add: { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  sub: { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  mul: { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  div: { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  "scale-by-power-of-2": { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  "quotient-remainder": { size: [22, 22], in: [[0, 0, 11, 11], [0, 11, 11, 11]], out: [[11, 0, 11, 11], [11, 11, 11, 11]] },
+  "join-numbers": { size: [18, 18], in: [[0, 0, 9, 9], [0, 9, 9, 9]], out: [[9, 0, 9, 18]] },
+  "max-and-min": { size: [32, 32], in: [[0, 0, 16, 16], [0, 16, 16, 16]], out: [[16, 0, 16, 16], [16, 16, 16, 16]] },
+  "in-range-and-coerce": { size: [32, 24], in: [[0, 0, 16, 7], [0, 7, 16, 10], [0, 17, 16, 7]], out: [[16, 0, 16, 12], [16, 12, 16, 12]] },
+  "rotate-left-with-carry": { size: [25, 17], in: [[0, 0, 12, 8], [0, 8, 12, 9]], out: [[12, 0, 13, 8], [12, 8, 13, 9]] },
+  "rotate-right-with-carry": { size: [25, 17], in: [[0, 0, 12, 8], [0, 8, 12, 9]], out: [[12, 0, 13, 8], [12, 8, 13, 9]] },
+  "array-of-strings-to-path": { size: [25, 11], in: [[0, 0, 7, 11], [7, 0, 10, 11]], out: [[17, 0, 8, 11]] },
+  "path-to-array-of-strings": { size: [25, 11], in: [[0, 0, 7, 11]], out: [[17, 0, 8, 11], [7, 0, 10, 11]] },
+  "decimal-string-to-number": { size: [32, 32], in: [[0, 0, 16, 11], [0, 11, 16, 10], [0, 21, 16, 11]], out: [[16, 0, 16, 16], [16, 16, 16, 16]] },
+  "hexadecimal-string-to-number": { size: [32, 32], in: [[0, 0, 16, 11], [0, 11, 16, 10], [0, 21, 16, 11]], out: [[16, 0, 16, 16], [16, 16, 16, 16]] },
+  "octal-string-to-number": { size: [32, 32], in: [[0, 0, 16, 11], [0, 11, 16, 10], [0, 21, 16, 11]], out: [[16, 0, 16, 16], [16, 16, 16, 16]] },
+  "string-subset": { size: [32, 32], in: [[0, 0, 16, 11], [0, 11, 16, 10], [0, 21, 16, 11]], out: [[16, 0, 16, 32]] },
+  "implies-op": { size: [21, 15], in: [[0, 0, 10, 7], [0, 7, 10, 8]], out: [[10, 0, 11, 15]] },
+  equal: { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  "not-equal": { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  greater: { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  less: { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  "greater-or-equal": { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  "less-or-equal": { size: [21, 21], in: [[0, 0, 10, 10], [0, 10, 10, 11]], out: [[10, 0, 11, 21]] },
+  select: { size: [27, 27], in: [[0, 0, 14, 9], [0, 9, 14, 10], [0, 19, 14, 8]], out: [[14, 0, 13, 27]] },
+};

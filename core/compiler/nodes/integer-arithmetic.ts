@@ -8,6 +8,7 @@ import { constantOf } from "../constants.ts";
 import { callRuntimeLibrary } from "../runtime-functions.ts";
 import { ins, opcode } from "../instructions.ts";
 import { coercion, integerConstant, integerValueTypeOf, isFloat, isSigned, narrowInteger, valueTypeOf } from "../wasm-types.ts";
+import { clampedCount } from "./bit-counts.ts";
 import type { IntegerValueType } from "../wasm-types.ts";
 import type { Instruction } from "../wasm-encoder.ts";
 import type { NodeEmission } from "../compiler-shapes.ts";
@@ -79,10 +80,10 @@ function integerQuotientAndRemainder(node: NodeEmission): Instruction[] {
   ];
 }
 
-/** Scale By Power Of 2: x·2^n. */
+/** Scale By Power Of 2: x·2^n. With a float, in one step, for 2^n alone may be out of a DBL's range where x·2^n is not: 1e-300·2^1500 (measured). */
 export function scaleByPowerOf2(node: NodeEmission): Instruction[] {
   const type = node.tOut(0);
-  if (isFloat(type)) return [...node.entrada(1), ins("f64.const", 2), ...node.entrada(0), ins("f64.convert_i32_s"), callRuntimeLibrary("fn_pow"), ...coercion("number", type), ins(opcode(`${valueTypeOf(type)}.mul`))];
+  if (isFloat(type)) return [...node.entrada(1), ...coercion(node.tIn(1), "number"), ...node.entrada(0), ...coercion(node.tIn(0), "number"), callRuntimeLibrary("fn_scale_by_power_of_2"), ...coercion("number", type)];
   return integerScaleByPowerOf2(node, type, integerValueTypeOf(type));
 }
 
@@ -98,7 +99,7 @@ function integerScaleByPowerOf2(node: NodeEmission, type: DataType, wasmType: In
   const get = (local: number) => ins("local.get", local);
   const toWasmType = wasmType === "i64" ? [ins("i64.extend_i32_u")] : [];
   return [
-    ...node.entrada(1), ins("local.set", value), ...node.entrada(0), ins("local.set", power),
+    ...node.entrada(1), ins("local.set", value), ...clampedCount(node, 0), ins("local.set", power),
     // −n, at most one less than the width; compared as unsigned so that −(−2^31), which wraps, counts as large.
     ins("i32.const", 0), get(power), ins("i32.sub"), ins("local.tee", rightCount), ins("i32.const", bits - 1), get(rightCount), ins("i32.const", bits), ins("i32.lt_u"), ins("select"), ins("local.set", rightCount),
     get(value), get(rightCount), ...toWasmType, ins(opcode(`${wasmType}.shr_${isSigned(type) ? "s" : "u"}`)),

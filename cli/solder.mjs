@@ -6,11 +6,16 @@
 //   cli/solder.mjs check file.ovi   says whether it can run and, if not, why
 //   cli/solder.mjs build file.ovi   makes an application of it, a folder that runs with no Solder (DT-145)
 //
+//   cli/solder.mjs save-as file      opens the file and saves it as an .ovi: an old .sdg or .qvi, or one of a format there is a reader for
+//                                   (application/build/document-readers.ts), which run, wat and check open too
+//
 //   --threads N   with run: the threads of the pool (DT-063 §11), by default one per logical processor,
 //                 as each of LabVIEW's execution systems has; 1 runs the clumps in the exact order
 //   --output FOLDER, --name NAME, --panel-style STYLE, --programs FOLDER
 //                 with build: where the application goes (by default `builds/NAME` beside the OVI), what it is called
 //                 (as the OVI), how its panel looks (as Solder's releases draw it) and where Solder's programs are
+//   --output FILE, --replace
+//                 with save-as: where it is saved (by default beside it, with its name), and over what is there
 //
 // Controls take their default value from the panel.
 
@@ -31,7 +36,8 @@ import { loadInstalledAddons } from "../editor/electron/installed-addons.mjs";
 import { defaultPanelStyle } from "../editor/src/front-panel/panel-style.mjs";
 import { PROGRAMS_FOLDER } from "../application/build/application-programs.ts";
 import { buildOvi } from "../application/build/build-ovi.ts";
-import { OviProblems, compileErrorLines, loadOviFiles } from "../application/build/ovi-files.ts";
+import { OviProblems, compileErrorLines } from "../application/build/ovi-files.ts";
+import { besideAsOvi, openDocument, saveAsOvi } from "./documents.ts";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const readJson = (relativePath) => JSON.parse(readFileSync(path.join(AQUI, relativePath), "utf8"));
@@ -58,17 +64,18 @@ function shownValue(value, type) {
 }
 
 const USAGE = `usage: solder.mjs run|wat|check file.ovi (or an old .sdg or .qvi) [--threads N]
-       solder.mjs build file.ovi [--output folder] [--name name] [--panel-style style] [--programs folder]`;
+       solder.mjs build file.ovi [--output folder] [--name name] [--panel-style style] [--programs folder]
+       solder.mjs save-as file [--output file.ovi] [--replace]`;
 let parsed;
 try {
-  parsed = parseArgs({ allowPositionals: true, options: Object.fromEntries(["threads", "output", "name", "panel-style", "programs"].map((option) => [option, { type: "string" }])) });
+  parsed = parseArgs({ allowPositionals: true, options: { ...Object.fromEntries(["threads", "output", "name", "panel-style", "programs"].map((option) => [option, { type: "string" }])), replace: { type: "boolean" } } });
 } catch {
   console.error(USAGE);
   process.exit(2);
 }
 const [orden, fichero] = parsed.positionals;
 const threads = parsed.values.threads === undefined ? availableParallelism() : Number(parsed.values.threads);
-if (!["run", "wat", "check", "build"].includes(orden) || !fichero || !Number.isInteger(threads) || threads < 1) {
+if (!["run", "wat", "check", "build", "save-as"].includes(orden) || !fichero || !Number.isInteger(threads) || threads < 1) {
   console.error(USAGE);
   process.exit(2);
 }
@@ -84,9 +91,14 @@ function orFail(action) {
   try {
     return action();
   } catch (error) {
-    if (error instanceof OviProblems) fail(error.lines);
-    throw error;
+    return failWithProblems(error);
   }
+}
+
+/** Says what could not be loaded, built or saved, and ends; any other error is Solder's own, and goes on. */
+function failWithProblems(error) {
+  if (error instanceof OviProblems) fail(error.lines);
+  throw error;
 }
 
 const OVI_FILES = { catalog: cat, oviLib: OVI_LIB };
@@ -94,7 +106,12 @@ if (orden === "build") {
   buildApplicationOf(fichero);
   process.exit(0);
 }
-const { graph: g, catalog: rootCatalog } = orFail(() => loadOviFiles(fichero, OVI_FILES));
+const document = await openDocument(fichero, OVI_FILES).catch(failWithProblems);
+if (orden === "save-as") {
+  saveAs(document);
+  process.exit(0);
+}
+const { graph: g, catalog: rootCatalog } = document;
 const c = compilar(g, rootCatalog, { name: path.basename(fichero) });
 if (c.errores) fail(compileErrorLines(c.errores, g, fichero));
 
@@ -116,6 +133,13 @@ if (orden === "check") {
     const v = escritos[i.nodo];
     console.log(`${n.label?.text ?? n.name} = ${shownValue(v, i.tipo)}`);
   }
+}
+
+/** Saves the document opened from `fichero` as an `.ovi`, and says where. */
+function saveAs(document) {
+  const target = parsed.values.output ?? besideAsOvi(fichero);
+  orFail(() => saveAsOvi(document, target, { replace: parsed.values.replace }));
+  console.log(`Saved as ${target}`);
 }
 
 /** Makes the application of the OVI of `ovi` and says where it is and what it needs of the system. */

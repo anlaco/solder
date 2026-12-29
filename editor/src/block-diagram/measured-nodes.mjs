@@ -5,11 +5,12 @@ import { canAddRow, canRemoveRow, growingRows, rowCount, rowOfPort, withRowAdded
 import * as CS from "./cluster-size-dialog.mjs";
 import { ERROR_NODES } from "./error-node-places.mjs";
 import { errorRingPlaces, isErrorRing } from "./error-ring-node.mjs";
+import { PRIMITIVE_NODES } from "./primitive-places.ts";
 import { STRING_NODES } from "./string-node-places.mjs";
 import { TIME_NODES } from "./time-node-places.mjs";
 
 /** The nodes whose terminals were measured one by one, each a rectangle. */
-const PLACED_NODES = { ...STRING_NODES, ...TIME_NODES, ...ERROR_NODES };
+const PLACED_NODES = { ...PRIMITIVE_NODES, ...STRING_NODES, ...TIME_NODES, ...ERROR_NODES };
 
 const WIDTH = 32;
 const HALF = WIDTH / 2;
@@ -82,9 +83,12 @@ export function terminalPlaces(node, dir, box, cat) {
   return spans(columns[dir], box.alto).map(([top, height]) => [dir === "in" ? 0 : box.ancho - width, top, width, height]);
 }
 
-/** Where the wire of a terminal ends: at the side of the node it touches, the top or the bottom one only when it touches no other. */
-function wireEnd(dir, [x, y, width, height], box) {
-  const touchesSide = dir === "in" ? x === 0 : x + width >= box.ancho;
+/**
+ * Where the wire of a terminal ends: at the side of the node it touches, the top or the bottom one only when it touches no other. `nodeWidth` is the one the
+ * terminals were measured in; the drawing's may be a pixel more (an Add's triangle), and the wire ends at the drawing.
+ */
+function wireEnd(dir, [x, y, width, height], box, nodeWidth) {
+  const touchesSide = dir === "in" ? x === 0 : x + width >= nodeWidth;
   if (touchesSide) return { x: dir === "in" ? 0 : box.ancho, y: y + height / 2 };
   return y > 0 ? { x: x + width / 2, y: box.alto, side: "bottom" } : { x: x + width / 2, y: 0, side: "top" };
 }
@@ -92,10 +96,15 @@ function wireEnd(dir, [x, y, width, height], box) {
 /** How much of the node's width the terminals of a side take, as in every other node (diagram-view.mjs `terminalZoneWidth`): what is left in the middle is what is grabbed to move it. */
 const PRESSED_WIDTH = 0.36;
 const PRESSED_HEIGHT = 8;
+/** What a terminal over or under a low node leaves of its height, to grab it by. */
+const FREE_HEIGHT = 3;
 
 /** The part of a terminal that starts a wire: the one next to the edge its wire ends at. */
 function pressZone([x, y, width, height], side, box) {
-  if (side) return { x: box.x + x, y: side === "top" ? box.y : box.y + box.alto - PRESSED_HEIGHT, ancho: width, alto: PRESSED_HEIGHT };
+  if (side) {
+    const alto = Math.min(PRESSED_HEIGHT, (box.alto - FREE_HEIGHT) / 2);
+    return { x: box.x + x, y: side === "top" ? box.y : box.y + box.alto - alto, ancho: width, alto };
+  }
   const ancho = Math.min(width, box.ancho * PRESSED_WIDTH);
   return { x: x === 0 ? box.x : box.x + box.ancho - ancho, y: box.y + y, ancho, alto: height };
 }
@@ -103,11 +112,12 @@ function pressZone([x, y, width, height], side, box) {
 /** The terminals as the editor wants them (see `terminales` in diagram-view.mjs). */
 export function measuredTerminals(node, box, cat) {
   const ports = cat.puertos(node);
+  const nodeWidth = (!isGrowing(node) && PLACED_NODES[node.tipo]?.size[0]) || box.ancho;
   return ["in", "out"].flatMap((dir) =>
     terminalPlaces(node, dir, box, cat).map((zone, index) => {
       const { name, label } = ports[dir][index];
       const [x, y, ancho, alto] = zone;
-      const { side, ...end } = wireEnd(dir, zone, box);
+      const { side, ...end } = wireEnd(dir, zone, box, nodeWidth);
       const pressed = pressZone(zone, side, box);
       return { puerto: name, etiqueta: label, dir, ...(side ? { lado: side } : {}), x: box.x + end.x, y: box.y + end.y, zona: pressed, zonas: [pressed], centro: { x: box.x + x + ancho / 2, y: box.y + y + alto / 2 } };
     }),

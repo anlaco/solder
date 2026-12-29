@@ -14,6 +14,8 @@ import { CAT, INV } from "../helpers.mjs";
 
 const CTX = { cat: CAT, glifos: D.glifosPorBloque(INV), medir: (text) => text.length * 6, panelSize: { ancho: 600, alto: 400 } };
 const STRING = "palette.functions.programming.string";
+/** The comparisons LabVIEW draws a pixel wider than what their terminals take: the triangle's tip (measured on 2026-12-29). */
+const TRIANGLES = new Set(["printable", "lexical-class", "empty-array"]);
 const placed = (block, config) => {
   const { g, id } = Gr.crearNodo(Gr.nuevo(), CAT, block, 100, 100);
   return { d: { ...ED.inicial(), g: config ? Gr.fijarConfig(g, id, config) : g }, id };
@@ -29,7 +31,7 @@ test("every new node goes on the diagram with the size and the terminals LabVIEW
     const { d, id } = placed(block);
     const node = nodeOf(d, id);
     const { ancho, alto } = D.caja(node, CTX);
-    assert.deepEqual([[ancho, alto], zonesOf(node, "in"), zonesOf(node, "out")], [places.size, places.in, places.out], block);
+    assert.deepEqual([[ancho, alto], zonesOf(node, "in"), zonesOf(node, "out")], [[places.size[0] + (TRIANGLES.has(block) ? 1 : 0), places.size[1]], places.in, places.out], block);
     assert.match(D.contenido(d, CTX, Gr.tipos(d.g, CAT)), /<div class="glifo-nodo"[^>]*><svg[^>]*><\w/, `${block} has an icon`);
   }
 });

@@ -67,6 +67,8 @@ export function convert(value, from, to) {
 const compute = (type, integer, float) => (isInteger(type) ? (...values) => wrap(type, integer(...values)) : (...values) => asFloat(type, float(...values)));
 
 const signOf = (value) => (value > 0 ? 1 : value < 0 ? -1 : 0);
+/** NaN has no sign, and stays NaN: this evaluator gave 0 too, as Solder did, until LabVIEW was run (2026-12-29, labview-results.json). */
+const floatSignOf = (value) => (Number.isNaN(value) ? value : signOf(value));
 const magnitudeOf = (value) => (value < 0n ? -value : value);
 
 /** floor(x / y) and x − y·floor(x / y) in `type`; an integer divided by zero gives 0 and x. */
@@ -110,7 +112,7 @@ export const FUNCTIONS = {
   decrement: ({ x }, _, { result }) => ({ result: compute(result, (value) => value - 1n, (value) => value - 1)(x) }),
   square: ({ x }, _, { result }) => ({ result: compute(result, (value) => value * value, (value) => value * value)(x) }),
   "absolute-value": ({ x }, _, { result }) => ({ result: compute(result, magnitudeOf, Math.abs)(x) }),
-  sign: ({ number }, _, { result }) => ({ result: compute(result, (value) => BigInt(signOf(value)), signOf)(number) }),
+  sign: ({ number }, _, { result }) => ({ result: compute(result, (value) => BigInt(signOf(value)), floatSignOf)(number) }),
   "round-to-nearest": ({ number }, _, { result }) => ({ result: isInteger(result) ? number : asFloat(result, roundHalfToEven(number)) }),
   "quotient-remainder": ({ x, y }, _, { quotient }) => quotientAndRemainder(quotient, x, y),
   "max-and-min": ({ x, y }, _, { max }) => largerAndSmaller(max, x, y),

@@ -214,9 +214,9 @@ test("stretching: refused for fixed, clamped by the minimum size and by the memb
   const size = (state) => [nodeOf(state, region.id).tam.ancho, nodeOf(state, region.id).tam.alto];
   const bigger = stretch(placed, region.id, "se", { x: 300, y: 250 }, { x: 400, y: 350 });
   assert.deepEqual(size(bigger), [300, 250], "free: it stretches");
-  // Squeezed past its member, it stops at the member plus padding (the Add is 22 × 22 at 120, 120).
+  // Squeezed past its member, it stops at the member plus padding (the Add is 22 × 21 at 120, 120).
   const squeezed = stretch(placed, region.id, "se", { x: 300, y: 250 }, { x: 110, y: 110 });
-  assert.deepEqual([nodeOf(squeezed, region.id).x + size(squeezed)[0], nodeOf(squeezed, region.id).y + size(squeezed)[1]], [120 + 22 + REGION_PADDING, 120 + 22 + REGION_PADDING]);
+  assert.deepEqual([nodeOf(squeezed, region.id).x + size(squeezed)[0], nodeOf(squeezed, region.id).y + size(squeezed)[1]], [120 + 22 + REGION_PADDING, 120 + 21 + REGION_PADDING]);
   assert.equal(nodeOf(squeezed, inside).region, region.id);
   const locked = pickFromMenu(placed, region.id, `${ROOT}.size.fixed`);
   assert.deepEqual(size(stretch(locked, region.id, "se", { x: 300, y: 250 }, { x: 400, y: 350 })), size(locked), "fixed: nothing happens");

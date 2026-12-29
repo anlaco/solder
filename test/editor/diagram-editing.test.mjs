@@ -1514,11 +1514,11 @@ test("una constante de cadena se escribe con varias líneas y mide lo que en Lab
   assert.match(contenido(f, CTX, tipos(f.g, CAT)), /<span>⇥<\/span>/);
 });
 
-test("concatenate strings se estira por sus asas como compound arithmetic y mide 31 × 17 con dos entradas", () => {
+test("concatenate strings se estira por sus asas como compound arithmetic y mide 32 × 17 con dos entradas", () => {
   let d = poner(ED.inicial(), "concatenate-strings", { x: 80, y: 0 });
   const [cs] = ids(d);
   const k = caja(d.g.nodos[0], CTX);
-  assert.deepEqual([k.ancho, k.alto], [31, 17]);
+  assert.deepEqual([k.ancho, k.alto], [32, 17]); // LabVIEW's (measured on 2026-12-29); it was 31
   const celda = D.medidasCompuesto(d.g.nodos[0], CTX).celda;
   assert.equal(celda, 8.5);
   d = ED.pulsar(d, CTX, { tipo: "asa", nodo: cs, lado: "abajo" }, { x: 90, y: 17 });

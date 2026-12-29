@@ -48,6 +48,9 @@ export const primaryWindowKind = (entry) => windowKindsOf(entry)[0];
  */
 export const hasOviWindows = (entry) => entry.kind === ENTRY_KINDS.OVI;
 
+/** The format of a document that is Solder's own; any other is the extension of its file, without the dot. */
+export const OVI_FORMAT = "ovi";
+
 export function createRegistry() {
   const entries = new Map();
   let lastId = 0;
@@ -59,14 +62,15 @@ export function createRegistry() {
     /**
      * Opens an entry. With a path that is already open it gives that entry back, so
      * the caller brings its windows to the front instead of opening a second
-     * copy. `initialText` is what the windows load; none for a new one. `kind` is an `ENTRY_KINDS`.
+     * copy. `initialText` is what the windows load; none for a new one. `kind` is an `ENTRY_KINDS`. `format` is what its
+     * file is, `ovi` or another's extension (foreign-documents.ts): the text is the model's in all.
      */
-    open({ path = null, initialText = null, kind = ENTRY_KINDS.OVI } = {}) {
+    open({ path = null, initialText = null, kind = ENTRY_KINDS.OVI, format = OVI_FORMAT } = {}) {
       const existing = path && [...entries.values()].find((entry) => entry.path === path);
       if (existing) return { entry: existing, alreadyOpen: true };
       const untitledNumber = path ? null : kind === ENTRY_KINDS.CONTROL ? ++lastControl : kind === ENTRY_KINDS.GLOBAL ? ++lastGlobal : ++lastUntitled;
       // `published` and `applied` are a control's: what its instances read, and the text last applied (type-definition-publishing.mjs).
-      const entry = { id: String(++lastId), kind, path, untitledNumber, initialText, saved: null, current: null, published: null, applied: null };
+      const entry = { id: String(++lastId), kind, format, path, untitledNumber, initialText, saved: null, current: null, published: null, applied: null };
       entries.set(entry.id, entry);
       return { entry, alreadyOpen: false };
     },
@@ -119,7 +123,7 @@ export function recordChange(entry, text) {
   if (entry.saved === null) entry.saved = text;
 }
 
-/** The OVI has been written to `path` with `text`: it is saved there, with no changes pending. */
+/** The OVI has been written to `path` with `text`: it is saved there, with no changes pending. One of another format is an `.ovi` from then on. */
 export function recordSave(entry, path, text) {
-  Object.assign(entry, { path, saved: text, current: text });
+  Object.assign(entry, { path, saved: text, current: text, format: OVI_FORMAT });
 }
