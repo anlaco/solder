@@ -11,6 +11,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 - **References to OVIs** (DT-181): Application Control has Static OVI Reference, Open OVI Reference, Close Reference and Call By Reference. A static reference is linked to an OVI from its menu; strictly typed, it can be wired to a Call By Reference, which takes the
   OVI's terminals. Each reference to a reentrant OVI has a clone of its own, as in LabVIEW. Open OVI Reference opens the OVIs that are part of the program. The OVI Refnum is in the Controls palette.
+- **Asynchronous calls** (DT-182): Application Control has Start Asynchronous Call, which starts the OVI of a reference and goes on, and Wait On Asynchronous Call, which gives its outputs when it ends; Timeout... in its menu says how long it waits.
+  Open OVI Reference takes the options 0x80 (call and forget), 0x100 (call and collect) and 0x40 (many calls at once), as in LabVIEW.
 - **Shared clones and recursion** (DT-180): OVI Properties ▸ Execution ▸ Shared clone reentrant execution works, and an OVI that has it can call itself, directly or through others, as in LabVIEW. Such an OVI is not debugged yet: no
   probes nor breakpoints inside it.
 - **Fixed: a program with several loops could stop with "The OVI can no longer go on"** when nothing was wrong, very rarely, in any OVI whose loops call subOVIs or wait on queues. In every beta since 0.10.0.

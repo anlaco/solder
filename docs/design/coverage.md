@@ -31,11 +31,11 @@
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 18 / 34 (53 %) | `█████░░░░░` |
-| Functions palette | 425 / 733 (58 %) | `██████░░░░` |
+| Instruments and communication | 19 / 35 (54 %) | `█████░░░░░` |
+| Functions palette | 427 / 733 (58 %) | `██████░░░░` |
 | Controls palette | 41 / 107 (38 %) | `████░░░░░░` |
-| Windows and dialogs | 284 / 813 (35 %) | `███░░░░░░░` |
-| Right-click menus | 988 / 3346 (30 %) | `███░░░░░░░` |
+| Windows and dialogs | 287 / 816 (35 %) | `████░░░░░░` |
+| Right-click menus | 1003 / 3381 (30 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -263,6 +263,7 @@
 - [x] The Call Library Function Node's parameter terminal menu, with Create greyed on an unwired Adapt to Type parameter (2026-11-15)
 - [ ] .NET and ActiveX
 - [x] Call By Reference, Open and Close OVI Reference, Static OVI Reference, and the OVI Refnum on the panel (DT-181, 2026-12-31)
+- [x] Start and Wait On Asynchronous Call, with the Timeout... dialog (DT-182, 2026-12-31)
 - [ ] OVI Server (Open OVI Reference, the OVI and Application classes)
 - [x] OVI Server Reference constant (This OVI, This Application) and the Application Control palette's layout, DT-090 (2026-11-14)
 - [x] One and Two Button Dialog (DT-176, 2026-12-30)
@@ -293,7 +294,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ Dialog & User Interface | 10 / 23 (43 %) | `████░░░░░░` |
 | Programming ▸ Synchronization | 21 / 25 (84 %) | `████████░░` |
 | Programming ▸ Graphics & Sound | not captured yet | |
-| Programming ▸ Application Control | 5 / 25 (20 %) | `██░░░░░░░░` |
+| Programming ▸ Application Control | 7 / 25 (28 %) | `███░░░░░░░` |
 | Programming ▸ Report Generation | not captured yet | |
 | Measurement I/O | not captured yet | |
 | Instrument I/O ▸ Instrument Drivers | not captured yet | |
@@ -345,6 +346,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Block Diagram | 57 / 162 (35 %) | `████░░░░░░` |
 | Debug Window | 10 / 18 (56 %) | `██████░░░░` |
 | Error list | 7 / 8 (88 %) | `█████████░` |
+| Timeout for Wait On Asynchronous Call | 3 / 3 (100 %) | `██████████` |
 | Configure Condition | 3 / 4 (75 %) | `████████░░` |
 | Cluster Size | 1 / 2 (50 %) | `█████░░░░░` |
 | OVI Properties | 8 / 26 (31 %) | `███░░░░░░░` |
@@ -369,5 +371,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 988 / 3346 (30 %) | `███░░░░░░░` |
+| Every right-click menu captured | 1003 / 3381 (30 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

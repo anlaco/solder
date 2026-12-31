@@ -20,6 +20,8 @@ export const WAIT_ON_ASYNCHRONOUS_CALL = "wait-on-asynchronous-call";
 
 /** The nodes with the terminals of the strict reference wired to them, and which of those each has (DT-181, DT-182). */
 const CONNECTOR_DIRECTIONS: Readonly<Record<string, readonly ("in" | "out")[]>> = { [CALL_BY_REFERENCE]: ["in", "out"], [START_ASYNCHRONOUS_CALL]: ["in"], [WAIT_ON_ASYNCHRONOUS_CALL]: ["out"] };
+/** Whether a node of type `block` has a terminal for each of the connector's in direction `dir`. */
+export const hasConnectorSide = (block: string, dir: "in" | "out"): boolean => CONNECTOR_DIRECTIONS[block]?.includes(dir) ?? false;
 export const callsByConnector = (node: DiagramNode | undefined): boolean => node !== undefined && node.tipo in CONNECTOR_DIRECTIONS;
 
 export const isOviReference = (type: unknown): type is RefnumType => esRefnum(type) && type.refnum === OVI_CLASS;
@@ -52,7 +54,7 @@ export function callByReferencePorts(node: DiagramNode): Ports {
   const type = node.config?.type;
   const reference: DataType = isStrictOviReference(type) ? type : THIS_OVI_TYPE;
   const terminals = isStrictOviReference(type) ? type.connector.terminals : [];
-  const ofConnector = (dir: "in" | "out"): Port[] => terminals.flatMap((terminal, index) => (terminal.dir === dir && CONNECTOR_DIRECTIONS[node.tipo]?.includes(dir) ? [{
+  const ofConnector = (dir: "in" | "out"): Port[] => terminals.flatMap((terminal, index) => (terminal.dir === dir && hasConnectorSide(node.tipo, dir) ? [{
     name: connectorPortName(index), label: terminal.label, type: terminal.type, dir, cell: terminal.cell, connection: terminal.connection,
     ...(dir === "in" && terminal.connection !== "required" && { optional: true }),
   }] : []));
@@ -101,9 +103,11 @@ export const isClosedReference = (type: unknown): type is RefnumType => esRefnum
 
 /** Why a wire of type `arriving` cannot go into the reference of a Call By Reference or an asynchronous call, null when that is not where it goes. */
 export function callByReferenceWireReason(node: DiagramNode | undefined, port: string, arriving: DataType): string | null {
-  return callsByConnector(node) && port === REFERENCE.name && isOviReference(arriving) && !isStrictOviReference(arriving) ? NOT_STRICT_REASON : null;
+  return callsByConnector(node) && port === REFERENCE.name && isOviReference(arriving) && !isStrictOviReference(arriving) ? notStrictReason(node!.tipo) : null;
 }
 
 /** LabVIEW's words in the Error List (measured, with OVI for VI, DT-071). */
 export const UNLINKED_REFERENCE_REASON = "Static OVI Reference is not currently linked to an OVI.";
-export const NOT_STRICT_REASON = "The reference input of Call By Reference must be a strict OVI reference.";
+const CALL_NAMES: Readonly<Record<string, string>> = { [CALL_BY_REFERENCE]: "Call By Reference", [START_ASYNCHRONOUS_CALL]: "Start Asynchronous Call", [WAIT_ON_ASYNCHRONOUS_CALL]: "Wait On Asynchronous Call" };
+/** Measured for Call By Reference; the asynchronous calls' is unverified. */
+const notStrictReason = (block: string): string => `The reference input of ${CALL_NAMES[block]} must be a strict OVI reference.`;

@@ -10595,7 +10595,7 @@ shared by several modules. That is the way to plug-ins, a decision of its own; t
 
 **An asynchronous call is made by an OVI of the compiler's own: Start Asynchronous Call leaves its inputs in a clone of it, and the scheduler runs that clone with nobody waiting. A reference keeps the outputs of the calls that ended, and who waits for them.**
 
-- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core; the editor's part is next.** It is the third part of plan §3b's
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core and in the editor.** It is the third part of plan §3b's
   item 4, on [DT-180](#dt-180)'s clones, [DT-181](#dt-181)'s references and [DT-170](#dt-170)'s waits.
 - **Measured** in LabVIEW 2026 Q3 the same day (`labview-captures/reports/2026-12-31-asynchronous-calls.md`).
 
@@ -10616,6 +10616,7 @@ shared by several modules. That is the way to plug-ins, a decision of its own; t
 4. **The library keeps what a reference is for** (`native/solder-library/src/asynchronous_calls.rs`): its free clones, the outputs that nobody has collected, as flat bytes, and the waits, which are those of a queue. A call leaves its clone and its
    reference and delivers its outputs in one step, so whoever has them finds both free.
 5. **The timeout** is in the node's configuration, `timeout`, as in LabVIEW, where it is in its menu and no terminal has it.
+6. **In the editor** the two are Call By Reference's node, with its adapting ([DT-181](#dt-181), point 8), each with the terminals of its side only; the cells of the other side are white. LabVIEW's scripting lists them all, but its diagram shows no more.
 
 **Alternatives.** Clumps written for the call by hand: they would repeat the parking and the clones, where the faults of DT-180 were. A thread for each call: the pool has as many as cores, and a call that waits would hold one. Ending the Run with the
 top-level OVI and the forgotten calls behind it, as LabVIEW does: here a Run is an instance of the module, with its memory and its panel, and two of the same OVI cannot share them.
@@ -10629,11 +10630,13 @@ top-level OVI and the forgotten calls behind it, as LabVIEW does: here a Run is 
 | Each point of what LabVIEW does, but the speed and what "What is left" says | `test/core/asynchronous-calls.test.mjs`; the times, on the virtual host | In use since 2026-12-31 |
 | Programs of OVIs at random, called directly, by reference or started and waited for, in several loops at once, against a model of the clones | `test/core/hierarchy-properties.test.mjs`; 16,000 more Runs on a pool that day | In use since 2026-12-31 |
 | The scheduler's record of a clone's clumps begins empty: garbage in it took a call that somebody waited for as one that nobody does, about one Run in three thousand | the last test of `asynchronous-calls.test.mjs`, which fails without the fix | In use since 2026-12-31 |
+| The palette, the look, the terminals of each side, the menus, the Timeout... dialog, and a drawn OVI that is saved, read and run | `test/editor/asynchronous-call-nodes.test.mjs` | In use since 2026-12-31 |
 | Speed, start and wait on a counter with a loop: on the pool, 9.5 to 12 µs on V8 and 16 to 19 on wasmtime; with one thread driven from JavaScript, 15 to 18 and 98 | Measured on 2026-12-31, no test | Measured; within twice LabVIEW's on the pool |
 
 ### What is left
 
-- **The editor**: palette, look, menus, the Timeout... dialog, Context Help. It is measured (part 1 of the report).
+- **In the editor**, greyed: the OVI Server ▸ of a call with no reference, as on Call By Reference. Not measured: what Create ▸ makes on these nodes (Call By Reference's), the arrow keys in the Timeout... dialog, a timeout longer than an I32 (the longest
+  one here), a field that is not a number (the timeout it had) and the words for a reference that is not strict.
 - **A call to collect whose reference is closed while it runs goes on to its end**, and its outputs go nowhere; one that had not begun is not made. LabVIEW stops it. Stopping one call and not the Run needs what Abort of one OVI needs, to give back its
   locks, waits and clones; it is to be decided with the Invoke Node, which has that method.
 - **LabVIEW's top-level VI ends before its forgotten calls**; here the Run arrow stays until they end, and Abort stops them all. While they go on, those to collect that nobody collected go on too.

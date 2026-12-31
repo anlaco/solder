@@ -72,9 +72,9 @@ test("the Application Control palette has LabVIEW's 5 x 5 grid and places the OV
   assert.equal(sites.columnas, 5);
   const cells = sites.sitios.filter((site) => ultimo(site.e.id) !== "thumbtack");
   assert.deepEqual(cells.map((site) => [site.fila, site.columna, site.e.etiqueta]), GRID.flatMap((row, r) => row.map((label, c) => [r, c, label])));
-  // The OVI Server Reference is row 3, column 4; with it are done the references to OVIs (DT-181), and the rest are greyed holes that say why.
+  // The OVI Server Reference is row 3, column 4; with it are done the references to OVIs (DT-181, DT-182), and the rest are greyed holes that say why.
   const done = cells.filter((site) => !esHueco(site.e));
-  assert.deepEqual(done.map((site) => [site.fila + 1, site.columna + 1, site.e.bloque]), [[1, 2, "open-ovi-reference"], [1, 3, "static-ovi-reference"], [1, 4, "close-reference"], [2, 3, "call-by-reference"], [3, 4, OVI_SERVER_REFERENCE]]);
+  assert.deepEqual(done.map((site) => [site.fila + 1, site.columna + 1, site.e.bloque]), [[1, 2, "open-ovi-reference"], [1, 3, "static-ovi-reference"], [1, 4, "close-reference"], [2, 3, "call-by-reference"], [2, 4, "start-asynchronous-call"], [2, 5, "wait-on-asynchronous-call"], [3, 4, OVI_SERVER_REFERENCE]]);
   assert.ok(CAT.bloque(OVI_SERVER_REFERENCE));
   for (const { e } of cells.filter((site) => esHueco(site.e))) {
     const { labview, solder } = INV.explicacion(e);

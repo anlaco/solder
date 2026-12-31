@@ -1,9 +1,9 @@
-// The nodes of the references to OVIs (DT-181) on the Block Diagram: Static OVI Reference, Open OVI Reference, Close Reference and Call
-// By Reference. Sizes and places measured in LabVIEW 2026 Q3 for Linux (labview-captures/reports/2026-12-31-ovi-references.md, part 1);
-// the drawings are ours (common/ovi-reference-glyphs.ts).
+// The nodes of the references to OVIs on the Block Diagram: Static OVI Reference, Open OVI Reference, Close Reference and Call By
+// Reference (DT-181), and Start and Wait On Asynchronous Call (DT-182). Sizes and places measured in LabVIEW 2026 Q3 for Linux
+// (labview-captures/reports/2026-12-31-ovi-references.md and 2026-12-31-asynchronous-calls.md, part 1 of each); the drawings are ours (common/ovi-reference-glyphs.ts).
 
 import { cellAnchor, cellRect } from "../../../core/model/connector.ts";
-import { CALL_BY_REFERENCE, STATIC_OVI_REFERENCE, isConnectorPort, isStrictOviReference } from "../../../core/model/ovi-references.ts";
+import { STATIC_OVI_REFERENCE, callsByConnector, isConnectorPort, isStrictOviReference } from "../../../core/model/ovi-references.ts";
 import type { Catalog, Port } from "../../../core/model/catalog-shapes.ts";
 import type { Direction, DiagramNode } from "../../../core/model/graph-shapes.ts";
 import type { PlacedNode, TerminalBox } from "./placed-node.ts";
@@ -11,9 +11,8 @@ import type { PlacedNode, TerminalBox } from "./placed-node.ts";
 interface Box { x: number; y: number; ancho: number; alto: number }
 
 export const isStaticReference = (node: DiagramNode | undefined): boolean => node?.tipo === STATIC_OVI_REFERENCE;
-export const isCallByReference = (node: DiagramNode | undefined): boolean => node?.tipo === CALL_BY_REFERENCE;
-/** The two of them that are not a square of 32 px with fixed terminals. */
-export const isOviReferenceNode = (node: DiagramNode | undefined): boolean => isStaticReference(node) || isCallByReference(node);
+/** Those of them that are not a square of 32 px with fixed terminals. */
+export const isOviReferenceNode = (node: DiagramNode | undefined): boolean => isStaticReference(node) || callsByConnector(node);
 /** A static reference that names an OVI, whose file the OVI it is in needs as a subOVI's. */
 export const isLinkedStaticReference = (node: DiagramNode | undefined): boolean => isStaticReference(node) && typeof node!.config?.vi === "string";
 
@@ -28,7 +27,7 @@ export const REFERENCE_FUNCTION_NODES: Readonly<Record<string, PlacedNode>> = {
   "close-reference": { size: [32, 32], in: [cell(0, 0), cell(0, 3)], out: [cell(3, 3)] },
 };
 
-// ——— The Static OVI Reference and Call By Reference ———
+// ——— The Static OVI Reference, Call By Reference and the asynchronous calls, which have its shape ———
 
 export const STATIC_REFERENCE_SIZE = { ancho: 36, alto: 48 };
 export const CALL_SIZE = { ancho: 43, alto: 61 };

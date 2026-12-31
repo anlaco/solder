@@ -336,6 +336,8 @@ export const FUNCTION_TEXTS: Readonly<Record<string, string>> = Object.freeze({
   "open-ovi-reference": "Gives a reference to the OVI of a path. To call it with Call By Reference, wire to the type specifier a strict reference with the same connector.\nThe OVI has to be part of the program: called by it, named by a Static OVI Reference or by a path constant wired here.",
   "close-reference": "Closes a reference: from then on it names nothing. A static reference is never closed.",
   "call-by-reference": "Calls the OVI of a strict reference. The node takes the terminals of the reference wired to it; a terminal with no wire takes the default of the OVI called.",
+  "start-asynchronous-call": "Starts the OVI of a strict reference and goes on without waiting for it. Open the reference with option 0x80 to forget the call, or with 0x100 to have its outputs from Wait On Asynchronous Call. With 0x40 too, several calls of a reentrant OVI run at once.",
+  "wait-on-asynchronous-call": "Waits until a call that Start Asynchronous Call began on the same reference ends, and gives its outputs. The reference has to be opened with option 0x100. Timeout... in its menu says how long it waits; it is for ever at first.",
   "vi-server-reference": "A reference to this OVI or to this application, for a Property Node.",
   "control-reference": "A reference to a control or an indicator of this front panel, for a Property Node or a subOVI.",
   "property-node": "Reads or writes properties of what it is linked to, from top to bottom. Click a row to choose the property.",
