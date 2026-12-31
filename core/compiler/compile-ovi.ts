@@ -10,7 +10,8 @@ import { formulaFault, formulaHasLoops, isFormulaNode } from "../model/formula/f
 import { EVENT_STRUCTURE, eventStructureProblems } from "../model/event-structure.ts";
 import { activeDiagram, ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
 import { ERROR_HANDLERS, LARGOS } from "./node-kinds.ts";
-import { UNLINKED_REFERENCE_REASON, isUnlinkedReference } from "../model/ovi-references.ts";
+import { asynchronousCallOf } from "./asynchronous-calls.ts";
+import { START_ASYNCHRONOUS_CALL, UNLINKED_REFERENCE_REASON, isUnlinkedReference } from "../model/ovi-references.ts";
 import { ARRAY_HEADER_BYTES, arrayElement, elementByValue, SECOND_SIZE_OFFSET } from "./memory-ops.ts";
 import { scalarBytes, setModulePlaces } from "./constants.ts";
 import { subOVIInstance } from "./subovi-calls.ts";
@@ -39,6 +40,7 @@ import type { ArrayType, DataType } from "../model/types.ts";
 import type { CompileError, ModuleState } from "./compiler-shapes.ts";
 import type { CarriedValue, OviCompilation, OviState, ScopeItem } from "./ovi-compilation.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
+import type { AsynchronousCall } from "./asynchronous-calls.ts";
 import type { CompiledOVI, SubOVIInstance, SubOVISlot } from "./subovi-calls.ts";
 
 /** The resolved types of an OVI with each terminal's type as it is laid out in memory (`inMemory`). */
@@ -83,6 +85,30 @@ function scalarElementBytes(type: DataType, size: number, value: Value): Uint8Ar
   return bytes;
 }
 
+/** What an OVI calls, compiled: the instance of each subOVI node, and what makes the call of each Start Asynchronous Call (DT-182). */
+type CompiledCallees = Pick<OviState, "calls" | "asynchronousCalls">;
+
+/** Compiles what the diagram `g` calls, each into its own instance, before its OVI claims the zero zone (DT-045). */
+function compileCallees(g: Graph, cat: Catalog, module: ModuleState, instanceKey: string): CompiledCallees | { errores: CompileError[] } {
+  const calls = new Map<NodeId, SubOVIInstance>();
+  for (const n of g.nodos.filter((x) => x.tipo === "subvi")) {
+    // A polymorphic OVI is called as the instance the node has chosen (DT-074 §2).
+    const callee = cat.calleeOf ? cat.calleeOf(n) : cat.findSubOVI?.(n.config?.vi);
+    if (!isLoadedOvi(callee)) return { errores: [{ nodo: n.id, motivo: `The subOVI "${n.config?.vi}" is not loaded.` }] };
+    const instance = subOVIInstance(callee, n, module, instanceKey, compileOVI);
+    if ("errores" in instance) return { errores: instance.errores };
+    calls.set(n.id, instance);
+  }
+  const asynchronousCalls = new Map<NodeId, AsynchronousCall>();
+  for (const n of g.nodos.filter((x) => x.tipo === START_ASYNCHRONOUS_CALL)) {
+    const wiredPorts = new Set(g.cables.filter(({ a }) => a.nodo === n.id).map(({ a }) => a.puerto as string));
+    const call = asynchronousCallOf(n, wiredPorts, cat, module, compileOVI);
+    if ("errores" in call) return { errores: call.errores };
+    asynchronousCalls.set(n.id, call);
+  }
+  return { calls, asynchronousCalls };
+}
+
 /**
  * Compiles one OVI into `module`. `asSubOVI` is null for the top-level OVI, whose
  * controls and indicators are the panel's; for a subOVI it maps the name of each
@@ -98,16 +124,9 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   const variableErrors = [...disableStructureErrors(withDecorations), ...localVariableErrors(g, cat, (module.cloneNames.get(chainIndex) ?? module.callChain[chainIndex]?.name) ?? undefined), ...globalVariableErrors(g, cat), ...eventStructureErrors(g)];
   if (variableErrors.length) return { errores: variableErrors };
   if (!ejecutable(g, cat, resueltos)) return { errores: whyNotRunnable(g, cat, resueltos) };
-  // The subOVIs first, each into its own instance, before this OVI claims the zero zone (DT-045).
-  const calls = new Map<NodeId, SubOVIInstance>();
-  for (const n of g.nodos.filter((x) => x.tipo === "subvi")) {
-    // A polymorphic OVI is called as the instance the node has chosen (DT-074 §2).
-    const callee = cat.calleeOf ? cat.calleeOf(n) : cat.findSubOVI?.(n.config?.vi);
-    if (!isLoadedOvi(callee)) return { errores: [{ nodo: n.id, motivo: `The subOVI "${n.config?.vi}" is not loaded.` }] };
-    const instance = subOVIInstance(callee, n, module, instanceKey, compileOVI);
-    if ("errores" in instance) return { errores: instance.errores };
-    calls.set(n.id, instance);
-  }
+  const callees = compileCallees(g, cat, module, instanceKey);
+  if ("errores" in callees) return callees;
+  const { calls, asynchronousCalls } = callees;
   const { orden: ids } = orden(g);
   const porId = new Map(g.nodos.map((n) => [n.id, n]));
   const nodeOf = (id: NodeId): DiagramNode => {
@@ -246,7 +265,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   const indicadores: PanelObjectEntry[] = [];
   const errores: CompileError[] = [];
 
-  const state: OviState = { withDecorations, cat, module, asSubOVI, instanceKey, chainIndex, g, logicalTypes, resueltos, calls, porId, nodeOf, llegaA, esEstructura, deMarco, esFlat, esLargo, marcoEnFlat, representante, raiz, conMarcos, deArriba, arriba, clumpDe, nuevaCelda, tamMax, cadena, arrayConstante, clusterConstante, autoErrores, valor, controles, indicadores, errores, constantes, datosFijos, planes, automaticos, bufer, ids, clumpRaiz, clumps };
+  const state: OviState = { withDecorations, cat, module, asSubOVI, instanceKey, chainIndex, g, logicalTypes, resueltos, calls, asynchronousCalls, porId, nodeOf, llegaA, esEstructura, deMarco, esFlat, esLargo, marcoEnFlat, representante, raiz, conMarcos, deArriba, arriba, clumpDe, nuevaCelda, tamMax, cadena, arrayConstante, clusterConstante, autoErrores, valor, controles, indicadores, errores, constantes, datosFijos, planes, automaticos, bufer, ids, clumpRaiz, clumps };
   // Each part is mixed in below; a part reaches another's functions only when they are called, after all are in.
   const ovi = state as OviCompilation;
   Object.assign(ovi, createPanelRegistry(ovi));

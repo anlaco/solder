@@ -10581,10 +10581,62 @@ shared by several modules. That is the way to plug-ins, a decision of its own; t
 - **In the editor**, greyed: Call Setup..., the OVI Server ▸ of a call with no reference (what each choice does is not measured), and Property and Method for the class. A double click on a static reference does nothing: LabVIEW's is not measured.
   On a call with nothing wired, LabVIEW has Replace ▸ and Create ▸ in each other's place; here the menu is always that of a wired one.
 - **Two OVIs that call each other, one by reference and the other directly, with neither reentrant**, end the Run saying that it can no longer go on, not with error 1000: only the call by reference looks at its callers. LabVIEW's is not measured.
-- **Not measured, since LabVIEW hung** on a VI of the measurement that called itself with no end. Decided by what follows from the rest: two calls at once by one reference take turns; a static reference to a reentrant OVI is as one opened; error 1000;
-  which default an unwired input takes (the called OVI's); that Close Reference closes with an error in.
+- **Measured later that day** (`2026-12-31-asynchronous-calls.md`, part 3), and as it was decided here: two calls at once by one reference take turns, and a static reference to a reentrant OVI has a clone of its own. What is different: opening by a strict
+  reference the top-level OVI that runs, not reentrant, is error 1000 of Open OVI Reference, and so it is here since [DT-182](#dt-182). **A call that would wait for itself** stops LabVIEW's program with a dialog, error 1042; here it is error 1000 of
+  the call, so that the program can answer it.
+- Not measured: which default an unwired input takes (the called OVI's here); that Close Reference closes with an error in; calling by reference a broken OVI, whose Open is error 1003 in LabVIEW and which stops the compilation here.
 - Whether a strict reference wired into one that is not has a coercion dot.
-- Options other than 8 are error 1: those of asynchronous calls come with them.
+- Options 0x40, 0x80 and 0x100 came with [DT-182](#dt-182). Any other is taken as if it were not there, as LabVIEW does; what they do in LabVIEW was not looked at.
 - The application reference and the password are taken and not used: there is one application, and Solder has no passwords.
 - An application built by the App Builder keeps the paths of the computer it was built on: a path worked out from its folder finds nothing.
 - A polymorphic OVI in a Static OVI Reference is an error; LabVIEW's is not measured.
+
+## DT-182
+
+**An asynchronous call is made by an OVI of the compiler's own: Start Asynchronous Call leaves its inputs in a clone of it, and the scheduler runs that clone with nobody waiting. A reference keeps the outputs of the calls that ended, and who waits for them.**
+
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core; the editor's part is next.** It is the third part of plan §3b's
+  item 4, on [DT-180](#dt-180)'s clones, [DT-181](#dt-181)'s references and [DT-170](#dt-170)'s waits.
+- **Measured** in LabVIEW 2026 Q3 the same day (`labview-captures/reports/2026-12-31-asynchronous-calls.md`).
+
+### What LabVIEW does
+
+1. Open's option 0x80 prepares a reference to call and forget, 0x100 to call and collect, and 0x40 lets several calls at once. Their errors are 1576, 1577, 1591, 1592, 1593 and 1603.
+2. Without 0x40, the calls of a reference take turns on its one clone. With it each has one, that the next start of the same reference takes as it was left.
+3. Wait gives the calls in the order in which they end, and waits for ever when there is none, unless its menu has a timeout: error 123.
+4. A forgotten call goes on when its reference is closed and when the program that started it ends. One to collect stops in both cases, and a Wait that was waiting is error 1039.
+5. The call is made by a VI of LabVIEW's own, which an error's source names behind the one called ("ACBRProxyCaller"). Start and wait take 12 to 15 µs.
+
+### Decision
+
+1. **The OVI that makes the call** (`core/compiler/asynchronous-calls.ts`) is a shared-clone one with a single node, compiled for each connector and set of wired inputs. That node is a Call By Reference (`makeCall` is the same code) that delivers its
+   outputs. So the turns, the clones, the parking and the threads are DT-180's, not written again. No file has that node, and no reference can name that OVI.
+2. **A group of clumps that runs on its own** (`start_detached`, pool-scheduler.ts): when it ends it gives its clone back, instead of waking who started it.
+3. **The Run ends when the top-level OVI and every forgotten call have ended.** Those to collect do not hold it, and stop with it.
+4. **The library keeps what a reference is for** (`native/solder-library/src/asynchronous_calls.rs`): its free clones, the outputs that nobody has collected, as flat bytes, and the waits, which are those of a queue. A call leaves its clone and its
+   reference and delivers its outputs in one step, so whoever has them finds both free.
+5. **The timeout** is in the node's configuration, `timeout`, as in LabVIEW, where it is in its menu and no terminal has it.
+
+**Alternatives.** Clumps written for the call by hand: they would repeat the parking and the clones, where the faults of DT-180 were. A thread for each call: the pool has as many as cores, and a call that waits would hold one. Ending the Run with the
+top-level OVI and the forgotten calls behind it, as LabVIEW does: here a Run is an instance of the module, with its memory and its panel, and two of the same OVI cannot share them.
+
+**How to undo it:** revert its commit; an OVI with one of these nodes would no longer open.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| Each point of what LabVIEW does, but the speed and what "What is left" says | `test/core/asynchronous-calls.test.mjs`; the times, on the virtual host | In use since 2026-12-31 |
+| Programs of OVIs at random, called directly, by reference or started and waited for, in several loops at once, against a model of the clones | `test/core/hierarchy-properties.test.mjs`; 16,000 more Runs on a pool that day | In use since 2026-12-31 |
+| The scheduler's record of a clone's clumps begins empty: garbage in it took a call that somebody waited for as one that nobody does, about one Run in three thousand | the last test of `asynchronous-calls.test.mjs`, which fails without the fix | In use since 2026-12-31 |
+| Speed, start and wait on a counter with a loop: on the pool, 9.5 to 12 µs on V8 and 16 to 19 on wasmtime; with one thread driven from JavaScript, 15 to 18 and 98 | Measured on 2026-12-31, no test | Measured; within twice LabVIEW's on the pool |
+
+### What is left
+
+- **The editor**: palette, look, menus, the Timeout... dialog, Context Help. It is measured (part 1 of the report).
+- **A call to collect whose reference is closed while it runs goes on to its end**, and its outputs go nowhere; one that had not begun is not made. LabVIEW stops it. Stopping one call and not the Run needs what Abort of one OVI needs, to give back its
+  locks, waits and clones; it is to be decided with the Invoke Node, which has that method.
+- **LabVIEW's top-level VI ends before its forgotten calls**; here the Run arrow stays until they end, and Abort stops them all. While they go on, those to collect that nobody collected go on too.
+- The source of an error inside a started OVI ends in it: LabVIEW's own VI behind it is not said.
+- The order in which calls wait for their turn is not LabVIEW's, which is not always the starts' either.
+- How many clones the pool of 0x40 has at first (LabVIEW's Populate Asynchronous Call Pool) is a method of the Invoke Node.

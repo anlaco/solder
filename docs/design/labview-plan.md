@@ -155,7 +155,7 @@ When the developer says "keep going":
 *2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends.*
 *The same day, the second: the build specifications of somebody else's project, and OVIs on a network share. And signed updates, `capabilities` and Electron's fuses (DT-167 to DT-169). Next: Notifier, Occurrences, Semaphore and Rendezvous (§3b).*
 *2026-12-30: One and Two Button Dialog are done (DT-176). Next: phase 2's item 2, Map and Set, and what is left of Variant.*
-*2026-12-31: the tree of Map and Set is in the runtime library (DT-179); and the same day its functions run in the core, with file version 23. In the evening, its Block Diagram in the editor, and at night its Front Panel: item 2 of phase 2 is done. Later that night, recursion and shared clones, the first part of item 4 (DT-180), and the references to OVIs in the core (DT-181) and in the editor. Next: the asynchronous calls (§3b).*
+*2026-12-31: the tree of Map and Set is in the runtime library (DT-179); and the same day its functions run in the core, with file version 23. In the evening, its Block Diagram in the editor, and at night its Front Panel: item 2 of phase 2 is done. Later that night, recursion and shared clones, the first part of item 4 (DT-180), and the references to OVIs in the core (DT-181) and in the editor. And the asynchronous calls in the core (DT-182). Next: their editor part (§3b).*
 
 *2026-12-27: notifiers and occurrences are computed in the core (DT-170, stages 1 and 2). Next: stage 3, their palettes, icons and refnums on the panel, which begins with a capture of LabVIEW (§3b).*
 
@@ -437,7 +437,7 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
      Express VIs (not measured) wait, as the semaphores do.*
   4. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, asynchronous calls; recursion and shared clones.
      *2026-12-31: recursion and shared clones, measured and built in the core and in OVI Properties ([DT-180](05-decisions.md#dt-180)); not debugged inside. The same day, Static OVI Reference, Open and
-     Close Reference and Call By Reference in the core ([DT-181](05-decisions.md#dt-181)), measured but for what it lists; and then in the editor. Read again as an adversary at the end of the day: eight faults mended, one of them in every beta since 0.10.0 ([DT-180](05-decisions.md#dt-180)'s amendment). **Next: the asynchronous calls**, which take their clones from the same pool; then the Invoke Node.*
+     Close Reference and Call By Reference in the core ([DT-181](05-decisions.md#dt-181)), measured but for what it lists; and then in the editor. Read again as an adversary at the end of the day: eight faults mended, one of them in every beta since 0.10.0 ([DT-180](05-decisions.md#dt-180)'s amendment). Then the asynchronous calls, Start and Wait On, measured and built in the core ([DT-182](05-decisions.md#dt-182)). **Next: their editor part**, already measured; then the Invoke Node.*
   5. The Event Structure's stage B: dynamic registration and user events.
   6. The panel controls: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
   7. Core 2's lessons 1 to 3 tried in Solder. *Put off by the developer on 2026-12-31, with Core 1's.*

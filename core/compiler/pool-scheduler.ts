@@ -27,7 +27,7 @@ import { ins } from "./instructions.ts";
 import { NONE, addHeader, forEach, get, header, ifThen, k, loadHeader, onVirtualHost, readHeader, set, storeHeader, tee } from "./scheduler-code.ts";
 import { dequeFunctions, slot, slotsOf } from "./scheduler-deques.ts";
 import { cloneFunctions } from "./clone-functions.ts";
-import { groupFunctions } from "./scheduler-groups.ts";
+import { groupEndFunctions, groupFunctions } from "./scheduler-groups.ts";
 import { CLUMP, CLUMP_BYTES, DEQUE, DEQUE_BYTES, GROUP, LOCK, PARK_KIND, RUN_STATUS, STATE, TIMER, TIMER_BYTES, TIMER_HEAP_HEADER_BYTES } from "./scheduler-layout.ts";
 import type { HeaderField } from "./scheduler-layout.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
@@ -61,6 +61,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
 
   return [
     ...groupFunctions({ fn, call }),
+    ...groupEndFunctions({ fn, call }, currentThread),
     ...cloneFunctions({ fn, call }),
     ...dequeFunctions({ fn, call }),
 
@@ -149,13 +150,6 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
         ins("br", 1),
       ]),
       ins("end"), ins("end"),
-    ]),
-
-    // group_ended(thread, group): the top-level OVI ends the Run; a subplan wakes the clump that started it.
-    fn("group_ended", ["i32", "i32"], [], [], [
-      ...ifThen([get(1), ins("i32.eqz")],
-        [...storeHeader("runState", [k(RUN_STATUS.done)]), k(1), call("notify_work")],
-        [get(0), get(1), call("group_record"), ins("i32.load", GROUP.parent), k(0), call("make_ready")]),
     ]),
 
     // group_start(thread, group): every clump of the group waits for its wires again, and those that
@@ -468,6 +462,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       ...forEach(3, [k(0)], [get(4), ins("i32.load", GROUP.count)], [get(4), get(3), call("group_member"), get(1), call("restart_budget")]),
       get(4), ins("i32.load", GROUP.previous), set(4), ins("br", 0),
       ins("end"), ins("end"),
+      k(0), call("group_record"), k(1), ins("i32.store", GROUP.runHolds),
       k(0), k(0), call("group_start"),
     ]),
     fn("request_abort", [], [], [], [...storeHeader("abort", [k(1)]), k(1), call("notify_work")]),

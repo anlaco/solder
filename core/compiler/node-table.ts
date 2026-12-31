@@ -35,6 +35,7 @@ import { NOT_A_REFNUM } from "../model/control-values.ts";
 import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.ts";
 import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.ts";
 import { NOTIFIER_EMITTERS } from "./nodes/notifiers.ts";
+import { ASYNCHRONOUS_CALL_EMITTERS } from "./nodes/asynchronous-calls.ts";
 import { OVI_REFERENCE_EMITTERS } from "./nodes/ovi-references.ts";
 import { OCCURRENCE_EMITTERS } from "./nodes/occurrences.ts";
 import { QUEUE_EMITTERS } from "./nodes/queues.ts";
@@ -174,6 +175,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   ...QUEUE_EMITTERS,
   ...NOTIFIER_EMITTERS,
   ...OVI_REFERENCE_EMITTERS,
+  ...ASYNCHRONOUS_CALL_EMITTERS,
   ...OCCURRENCE_EMITTERS,
   "get-file-size": (e) => fileFunction(e, "size", [...e.entrada(0), i32Const(e.logicalTIn(0) === PATH ? 1 : 0)], ["refnum", "size", "error"]),
   "write-delimited-spreadsheet-vi": writeDelimitedSpreadsheet,

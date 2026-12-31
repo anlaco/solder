@@ -6,7 +6,8 @@ import type { DiagramNode, Graph, NodeId, Value } from "../model/graph-shapes.ts
 import type { ArrayType, DataType } from "../model/types.ts";
 import type { CloneData } from "./clone-data.ts";
 import type { EventCells, OperatorEventEntry } from "./event-raising.ts";
-import type { OviReferences } from "./ovi-targets.ts";
+import type { AsynchronousCall } from "./asynchronous-calls.ts";
+import type { AsynchronousCallPlaces, OviReferences } from "./ovi-targets.ts";
 import type { PanelData } from "./panel-data.ts";
 import type { PanelSlot, PanelValueAccess, PanelValueTarget } from "./panel-registry.ts";
 import type { PanelObjectState } from "./panel-state.ts";
@@ -89,7 +90,13 @@ export interface NodeEmission {
   };
   registerControlReference(linkName: string | null | undefined): number;
   /** The references to OVIs of the module (DT-181): where their table is, a refnum for this node's static one, and that this node opens others. */
-  oviReferences: { table: number; staticRefnum(ovi: LoadedOvi): number; opensOthers(): void };
+  oviReferences: {
+    table: number; staticRefnum(ovi: LoadedOvi): number; opensOthers(): void;
+    /** Of the OVI that makes an asynchronous call: the places where it takes what it is given (DT-182). */
+    takesCallAt(places: AsynchronousCallPlaces): void;
+    /** Of a Start Asynchronous Call: the OVI that will make its call. */
+    asynchronousCall(): AsynchronousCall;
+  };
   /** A control of the top-level OVI: its record in the panel's memory. */
   controlRecord?: number;
 }

@@ -90,6 +90,8 @@ pub mod file_common;
 #[cfg(target_arch = "wasm32")]
 pub mod file_size_close;
 #[cfg(target_arch = "wasm32")]
+pub mod asynchronous_calls;
+#[cfg(target_arch = "wasm32")]
 pub mod ovi_references;
 #[cfg(target_arch = "wasm32")]
 pub mod file_open_delete;

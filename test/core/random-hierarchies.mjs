@@ -1,5 +1,5 @@
-// Random programs of OVIs that call one another, each with any reentrancy, directly or by a Static OVI Reference, and what DT-180 and
-// DT-181 say that they give: a model that keeps every clone and its state apart, and lives only in the tests.
+// Random programs of OVIs that call one another, each with any reentrancy, directly, by a Static OVI Reference or started and waited for, and what
+// DT-180, DT-181 and DT-182 say that they give: a model that keeps every clone and its state apart, and lives only in the tests.
 
 import { loadHierarchy } from "../../core/model/hierarchy.ts";
 import { escribir, leer } from "../../core/model/ovi-format.ts";
@@ -18,19 +18,51 @@ const TURNS = 5;
  */
 export function randomProgram(random, { branches }) {
   const count = 2 + random.below(4);
-  const callsAfter = (index, most) => Array.from({ length: index + 1 < count ? random.below(most + 1) : 0 }, () => ({ callee: index + 1 + random.below(count - index - 1), byReference: random.chance(0.3) }));
+  const callsAfter = (index, most) => Array.from({ length: index + 1 < count ? random.below(most + 1) : 0 }, () => randomCall(random, index + 1 + random.below(count - index - 1)));
   const ovis = Array.from({ length: count }, (_, index) => ({
     name: `/program/o${index}.ovi`, reentrancy: random.pick(REENTRANCIES), waits: random.chance(0.5), counts: branches === 1 && random.chance(0.6), calls: callsAfter(index, 3),
   }));
-  const topCalls = Array.from({ length: branches }, () => Array.from({ length: 1 + random.below(4) }, () => ({ callee: random.below(count), byReference: random.chance(0.3) })));
+  const topCalls = Array.from({ length: branches }, () => Array.from({ length: 1 + random.below(4) }, () => randomCall(random, random.below(count))));
   return { ovis, topCalls };
+}
+
+/** How a call is made: by a subOVI node, by a static reference, or started by a reference opened for it, waited for and closed. */
+export const CALL = { direct: "direct", byReference: "by reference", started: "started" };
+const randomCall = (random, callee) => ({ callee, how: random.pick([CALL.direct, CALL.direct, CALL.byReference, CALL.started]) });
+const COLLECTED = 0x100;
+const COLLECTED_MANY_AT_ONCE = 0x140;
+
+/** Draws a call that is started: its reference is opened and closed around it. */
+function drawStartedCall(b, id, source, { name, reentrancy }, type, inside) {
+  const wire = (from, to) => b.wire(`${id} ${from}`, `${id} ${to}`);
+  b.node(`${id} path`, "path-constant", { value: { kind: 0, components: name.split("/").filter(Boolean) } }, inside);
+  b.node(`${id} type`, "refnum-constant", { type }, inside);
+  b.node(`${id} options`, "num-const", { value: reentrancy ? COLLECTED_MANY_AT_ONCE : COLLECTED, ...I32 }, inside);
+  b.node(`${id} open`, "open-ovi-reference", null, inside);
+  b.node(`${id} start`, "start-asynchronous-call", { type }, inside);
+  b.node(`${id} wait`, "wait-on-asynchronous-call", { type }, inside);
+  b.node(`${id} close`, "close-reference", null, inside);
+  wire("path.result", "open.ovi-path");
+  wire("type.result", "open.type-specifier");
+  wire("options.result", "open.options");
+  for (const to of ["start", "wait", "close"]) wire("open.ovi-reference", `${to}.reference`);
+  for (const [from, to] of [["open", "start"], ["start", "wait"], ["wait", "close"]]) wire(`${from}.error-out`, `${to}.error-in`);
+  b.wire(source, `${id} start.terminal-0`);
+  // The error's code, 0, is added to what the call gives, so that what follows waits until the reference is closed and its clone free.
+  b.node(`${id} code`, "unbundle-by-name", { items: ["code"] }, inside);
+  b.node(`${id} given`, "add", null, inside);
+  wire("close.error-out", "code.cluster");
+  wire("code.element-0", "given.a");
+  wire("wait.terminal-1", "given.b");
+  return `${id} given.result`;
 }
 
 /** Draws `calls` one after another, in the structure `inside` when given, the first with what `from` leaves; the source of what the last one gives. */
 function drawCalls(b, calls, from, { ovis, prefix, type, inside }) {
-  return calls.reduce((source, { callee, byReference }, index) => {
+  return calls.reduce((source, { callee, how }, index) => {
     const id = `${prefix}${index}`;
-    if (!byReference) {
+    if (how === CALL.started) return drawStartedCall(b, id, source, ovis[callee], type, inside);
+    if (how === CALL.direct) {
       b.node(id, "subvi", { vi: ovis[callee].name }, inside);
       b.wire(source, `${id}.control_1`);
       return `${id}.indicator_1`;
@@ -132,6 +164,16 @@ export function modelOf({ ovis, topCalls }) {
     }
     return run(ovi, instance, references.get(place).counts, a);
   }
+  /** By a reference opened for this call alone: its clone begins with no count, and is free when the reference is closed. */
+  function start(ovi, a) {
+    if (!ovi.reentrancy) return run(ovi, ovi.name, moduleData, a);
+    const instance = ovi.reentrancy === "preallocated" ? `${ovi.name}@references` : ovi.name;
+    const clone = acquire(instance);
+    clone.counts.clear();
+    const given = run(ovi, instance, clone.counts, a);
+    poolOf(instance).free.push(clone);
+    return given;
+  }
   function callDirectly(ovi, place, data, a) {
     if (!ovi.reentrancy) return run(ovi, ovi.name, moduleData, a);
     if (ovi.reentrancy === "preallocated") return run(ovi, `${ovi.name}@${place}`, data, a);
@@ -141,9 +183,10 @@ export function modelOf({ ovis, topCalls }) {
     return given;
   }
   function follow(calls, instance, data, a, prefix) {
-    return calls.reduce((value, { callee, byReference }, index) => {
+    return calls.reduce((value, { callee, how }, index) => {
       const place = `${instance}/${prefix}${index}`;
-      return byReference ? callByReference(ovis[callee], place, value) : callDirectly(ovis[callee], place, data, value);
+      if (how === CALL.started) return start(ovis[callee], value);
+      return how === CALL.byReference ? callByReference(ovis[callee], place, value) : callDirectly(ovis[callee], place, data, value);
     }, a);
   }
   return () => {

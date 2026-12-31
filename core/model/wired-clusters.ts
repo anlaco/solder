@@ -15,7 +15,7 @@ import { tipos } from "./graph.ts";
 import { areSameWithNames, esCluster } from "./types.ts";
 import { bundleRowCount, rowOfPort } from "./cluster-node-ports.ts";
 import { withCallAdapted } from "./call-by-reference-adaptation.ts";
-import { CALL_BY_REFERENCE } from "./ovi-references.ts";
+import { callsByConnector } from "./ovi-references.ts";
 import type { Catalog, ResolvedTypes } from "./catalog-shapes.ts";
 import type { PlaceOf } from "./call-by-reference-adaptation.ts";
 import type { DiagramNode, Graph, NodeConfig, Wire } from "./graph-shapes.ts";
@@ -65,7 +65,7 @@ function refreshOnce(g: Graph, cat: Catalog, placeOf: PlaceOf | undefined): Grap
       cables: changed.cables.filter((wire) => !onVanishedRow(wire, node, count)),
     };
   }
-  for (const call of g.nodos.filter((candidate) => candidate.tipo === CALL_BY_REFERENCE)) changed = withCallAdapted(changed, call, resolved, placeOf);
+  for (const call of g.nodos.filter((candidate) => callsByConnector(candidate))) changed = withCallAdapted(changed, call, resolved, placeOf);
   return changed;
 }
 

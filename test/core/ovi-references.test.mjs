@@ -6,155 +6,13 @@ import { after, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutable, tipos } from "../../core/model/graph.ts";
-import { loadHierarchy } from "../../core/model/hierarchy.ts";
-import { escribir, leer } from "../../core/model/ovi-format.ts";
-import { strictOviReference } from "../../core/model/ovi-references.ts";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
+import { FOLDER, I32, NO_ERROR, REENTRANT, callee, collector, connectorOf, counter, load, numbers, pathOf, program, sequence } from "./ovi-reference-programs.mjs";
 
 const pool = createNodePool(4);
 after(() => pool.close());
-
-const FOLDER = "/program/";
-const REENTRANT = { shared: { reentrancy: "shared-clone" }, preallocated: { reentrancy: "preallocated" } };
-const connectorOf = (callee) => strictOviReference(callerCatalog({ callee }).puertos({ tipo: "subvi", config: { vi: "callee" } }));
-
-/** An OVI of a panel's controls and indicators, `build` its diagram. */
-const callee = (inputs, outputs, build, execution) =>
-  buildOVI(CAT, (b) => {
-    build(b);
-    b.connector(inputs, outputs);
-    if (execution) b.execution(execution);
-  });
-
-/** Adds `a` to what the last call left in an uninitialized register, and gives the sum. Its control's default is 1. */
-const counter = (execution, wait = null) =>
-  callee(["a"], ["count"], (b) => {
-    b.node("a", "control", { type: "i32", value: 1 });
-    b.loop("w", "while-loop");
-    b.shiftRegister("sr", "w");
-    b.node("next", "add", null, "w");
-    b.node("true", "bool-const", { value: true }, "w");
-    b.node("count", "indicator", { type: "i32" });
-    if (wait !== null) {
-      b.node("ms", "const", { value: wait, type: "u32" }, "w");
-      b.node("wait", "wait-ms", null, "w");
-      b.wire("ms.result", "wait.ms");
-    }
-    b.wire("sr.left.value", "next.a");
-    b.wire("a.result", "next.b");
-    b.wire("next.result", "sr.right.value");
-    b.wire("true.result", "w:stop.stop");
-    b.wire("sr.right.result", "count.value");
-  }, execution);
-
-/** Adds `text` behind what the last call left in an uninitialized register. */
-const collector = (execution) =>
-  callee(["text"], ["all"], (b) => {
-    b.node("text", "str-control");
-    b.loop("w", "while-loop");
-    b.shiftRegister("sr", "w");
-    b.node("joined", "concatenate-strings", null, "w");
-    b.node("true", "bool-const", { value: true }, "w");
-    b.node("all", "str-indicator");
-    b.wire("sr.left.value", "joined.string-0");
-    b.wire("text.result", "joined.string-1");
-    b.wire("joined.concatenated-string", "sr.right.value");
-    b.wire("true.result", "w:stop.stop");
-    b.wire("sr.right.result", "all.value");
-  }, execution);
-
-/** The hierarchy under `root` of `files`, path → OVI, read from their text. */
-function load(root, files) {
-  const catalog = callerCatalog(files);
-  const texts = new Map(Object.entries(files).map(([path, ovi]) => [path, JSON.stringify(escribir(ovi.g, catalog))]));
-  const hierarchy = loadHierarchy(root, CAT, { resolvePath: (_caller, stored) => stored, loadOVI: (key, cat) => (texts.has(key) ? leer(texts.get(key), cat) : null) });
-  assert.deepEqual(hierarchy.errors, []);
-  return hierarchy.ovis.get(root);
-}
-
-/** Compiles the program whose top level is `build(b)` and that has `files`; `run(options)` gives its indicators by name. */
-function program(files, build) {
-  const top = `${FOLDER}top.ovi`;
-  const ovis = { ...Object.fromEntries(Object.entries(files).map(([name, ovi]) => [FOLDER + name, ovi])) };
-  const built = buildOVI(callerCatalog(ovis), build);
-  const shownNames = new Map(Object.entries(built.id).map(([name, id]) => [built.g.nodos.find((node) => node.id === id)?.name, name]));
-  const { g, cat } = load(top, { ...ovis, [top]: built });
-  const compiled = compilar(g, cat, { name: "top.ovi", key: top });
-  assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
-  new WebAssembly.Module(compiled.bytes); // throws, with the reason, when it is not valid
-  const estado = {};
-  return async (options = {}) => {
-    const results = await ejecutar(compiled, {}, { estado, ...options });
-    return Object.fromEntries(g.nodos.filter((node) => node.id in results).map((node) => [shownNames.get(node.name), results[node.id]]));
-  };
-}
-
-const pathOf = (name) => ({ value: { kind: 0, components: [...FOLDER.split("/").filter(Boolean), name] } });
-const I32 = { type: "i32" };
-
-/** Builds rows of references and calls joined by their error wires, so that they run in order. */
-function sequence(b, type) {
-  let lastError = null;
-  let made = 0;
-  const chained = (id) => {
-    if (lastError) b.wire(lastError, `${id}.error-in`);
-    lastError = `${id}.error-out`;
-  };
-  return {
-    /** A strict static reference to `name`: its wire's source. */
-    static: (name) => {
-      const id = `static${made++}`;
-      b.node(id, "static-ovi-reference", { vi: FOLDER + name, strict: true });
-      return `${id}.reference`;
-    },
-    open: (name, { options, byName = false, specifier } = {}) => {
-      const id = `open${made++}`;
-      b.node(`${id}path`, ...(byName ? ["str-const", { value: name }] : ["path-constant", pathOf(name)]));
-      b.node(id, "open-ovi-reference");
-      b.node(`${id}type`, "refnum-constant", { type: specifier ?? type });
-      b.wire(`${id}type.result`, `${id}.type-specifier`);
-      b.wire(`${id}path.result`, `${id}.ovi-path`);
-      if (options !== undefined) {
-        b.node(`${id}options`, "const", { value: options, ...I32 });
-        b.wire(`${id}options.result`, `${id}.options`);
-      }
-      chained(id);
-      return `${id}.ovi-reference`;
-    },
-    /** A call of `reference` with `value` in its only input, and an indicator named `shown` for its only output. */
-    call: (reference, value, shown) => {
-      const id = `call${made++}`;
-      b.node(id, "call-by-reference", { type });
-      b.wire(reference, `${id}.reference`);
-      const isText = type.connector.terminals[1].type === "string";
-      if (value !== null) {
-        b.node(`${id}value`, isText ? "str-const" : "const", isText ? { value } : { value, ...I32 });
-        b.wire(`${id}value.result`, `${id}.terminal-0`);
-      }
-      b.node(shown, isText ? "str-indicator" : "indicator", isText ? undefined : I32);
-      b.wire(`${id}.terminal-1`, `${shown}.value`);
-      chained(id);
-    },
-    close: (reference) => {
-      const id = `close${made++}`;
-      b.node(id, "close-reference");
-      b.wire(reference, `${id}.reference`);
-      chained(id);
-    },
-    /** Shows the error of all of it. */
-    end: (shown = "error") => {
-      b.node(shown, "cluster-indicator", { type: ERROR_TYPE });
-      b.wire(lastError, `${shown}.value`);
-      lastError = null;
-    },
-  };
-}
-const ERROR_TYPE = { cluster: [{ name: "status", type: "boolean" }, { name: "code", type: "i32" }, { name: "source", type: "string" }] };
-
-const NO_ERROR = { status: false, code: 0, source: "" };
-const numbers = (results, names) => names.map((name) => results[name]);
 
 test("a strict static reference is called, and an input left unwired takes the OVI's default", async () => {
   // Which default an unwired input takes when the type's differs is not measured in LabVIEW.
@@ -299,8 +157,8 @@ test("Open OVI Reference's errors", async () => {
   assert.deepEqual(await failed("counter.ovi", { options: 8 }), [1096, about("OVI Path", "/program/counter.ovi")]);
   assert.equal((await failed("nothing.ovi", { byName: true }))[0], 1004);
   assert.deepEqual((await opened("counter.ovi", { byName: true })).error, NO_ERROR);
-  // Unverified in LabVIEW: the code of an option Solder does not do yet.
-  assert.equal((await failed("counter.ovi", { options: 0x80 }))[0], 1);
+  // LabVIEW takes an option it does not know as if it were not there.
+  assert.deepEqual((await opened("counter.ovi", { options: 0x237 })).error, NO_ERROR);
 });
 
 test("a reference that is closed names nothing; a static one goes on", async () => {

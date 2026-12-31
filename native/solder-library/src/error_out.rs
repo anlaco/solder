@@ -19,7 +19,7 @@ const SOURCE: usize = 8;
 const CALL_CHAIN_ADDRESS: usize = 144 + 124;
 const ENTRY_BYTES: usize = 8;
 const CALLER_CELL: usize = 4;
-/// The caller cell of the top level: it has none.
+/// The caller cell of the top level, and what is in that of an OVI that runs on its own: it has none.
 const NO_CALLER: u32 = u32::MAX;
 const STRING_HEADER_BYTES: usize = 4;
 
@@ -105,11 +105,10 @@ unsafe fn callers_from(index: usize) -> impl Iterator<Item = Chained> {
     // An OVI in a clone (DT-180) is named by the address of an entry of its own, always beyond the table.
     let chained = move |at: usize| Chained { at, entry: if at >= table { at } else { table + at * ENTRY_BYTES }, in_clone: at >= table };
     core::iter::successors(Some(chained(index)), move |called| {
-        let caller = unsafe { word(called.entry + CALLER_CELL) };
-        if called.in_clone {
-            return Some(chained(caller as usize));
-        }
-        (caller != NO_CALLER).then(|| chained(unsafe { word(caller as usize) } as usize))
+        let caller_cell = if called.in_clone { (called.entry + CALLER_CELL) as u32 } else { unsafe { word(called.entry + CALLER_CELL) } };
+        let caller = if caller_cell == NO_CALLER { NO_CALLER } else { unsafe { word(caller_cell as usize) } };
+        // The OVI of an asynchronous call (DT-182) has a cell, with no caller in it.
+        (caller != NO_CALLER).then(|| chained(caller as usize))
     })
 }
 

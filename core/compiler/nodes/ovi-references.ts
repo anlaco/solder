@@ -8,7 +8,7 @@ import { PATH, esCluster, inMemory } from "../../model/types.ts";
 import { constantOf } from "../constants.ts";
 import { i32Const, ins, opcode } from "../instructions.ts";
 import { copyValueTo, isByReference } from "../memory-ops.ts";
-import { NO_FUNCTION, REFERENCE, TARGET, connectorSignature } from "../ovi-targets.ts";
+import { NO_FUNCTION, NO_LOCK, REFERENCE, TARGET, connectorSignature } from "../ovi-targets.ts";
 import { CLUMP_TYPE, callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
 import { onDataAt } from "../subovi-calls.ts";
 import { clusterLayout, valueTypeOf } from "../wasm-types.ts";
@@ -24,7 +24,7 @@ const WORD_BYTES = 4;
 /** Open OVI Reference's inputs, in the catalog's order. */
 const OPEN_INPUTS = { typeSpecifier: 1, path: 2, options: 3, errorIn: 5 };
 
-const signatureOf = (type: DataType): number => (isStrictOviReference(type) ? connectorSignature(type) : NO_SIGNATURE);
+export const signatureOf = (type: DataType): number => (isStrictOviReference(type) ? connectorSignature(type) : NO_SIGNATURE);
 const get = (local: number) => ins("local.get", local);
 
 function staticReference(node: NodeEmission): Instruction[] {
@@ -52,22 +52,22 @@ function closeReference(node: NodeEmission): Instruction[] {
 }
 
 /** The locals of a call while it is made: the library's reference, its target, and where the data of the clone it calls begin. */
-interface CallInProgress {
+export interface CallInProgress {
   reference: number;
   target: number;
   base: number;
 }
 
 /** A terminal of the connector as the call moves its value: its in-memory type and its place among the target's slots. */
-interface MovedTerminal {
+export interface MovedTerminal {
   type: DataType;
   slotIndex: number;
 }
 
-const movedTerminal = (port: Port): MovedTerminal => ({ type: inMemory(port.type as DataType), slotIndex: connectorIndexOf(port.name) });
-const field = (record: number, offset: number): Instruction[] => [get(record), ins("i32.load", offset)];
+export const movedTerminal = (port: Port): MovedTerminal => ({ type: inMemory(port.type as DataType), slotIndex: connectorIndexOf(port.name) });
+export const field = (record: number, offset: number): Instruction[] => [get(record), ins("i32.load", offset)];
 /** The address of the slot of a terminal in the OVI called. */
-const slotAddress = ({ target, base }: CallInProgress, { slotIndex }: MovedTerminal): Instruction[] => [...field(target, TARGET.slots), ins("i32.load", slotIndex * WORD_BYTES), get(base), ins("i32.add")];
+export const slotAddress = ({ target, base }: CallInProgress, { slotIndex }: MovedTerminal): Instruction[] => [...field(target, TARGET.slots), ins("i32.load", slotIndex * WORD_BYTES), get(base), ins("i32.add")];
 
 /** What to do when a target has a function at the place `offset` of its record, on the data of the clone called, and otherwise. */
 function whenTargetHas(target: number, offset: number, body: Instruction[], otherwise: Instruction[] = []): Instruction[] {
@@ -87,33 +87,67 @@ function runTarget(node: NodeEmission, { target, base }: CallInProgress): Instru
   return whenTargetHas(target, TARGET.direct, [call], [...field(target, TARGET.group), get(base), ins("i32.add"), ins("i32.load"), callScheduler("run_group"), ins("drop")]);
 }
 
-function writeInput(node: NodeEmission, call: CallInProgress, terminal: MovedTerminal, value: Instruction[]): Instruction[] {
+export function writeInput(node: NodeEmission, call: CallInProgress, terminal: MovedTerminal, value: Instruction[]): Instruction[] {
   if (isByReference(terminal.type)) return copyValueTo(terminal.type, value, slotAddress(call, terminal), node.temporal);
   return [...slotAddress(call, terminal), ...value, ins(opcode(`${valueTypeOf(terminal.type)}.store`))];
 }
+
+/** Which node calls (native/solder-library/src/ovi_references.rs STARTED). */
+export const CALL_KIND = { byReference: 0, started: 1 } as const;
+type CallKind = (typeof CALL_KIND)[keyof typeof CALL_KIND];
+/** What stands for the caller of an OVI that nobody waits for (error_out.rs NO_CALLER). */
+const NO_CALLER = -1;
+/** What the library gives instead of a clone to a call that is not to be made (NO_CALL). */
+const NO_CALL = -1;
+
+/** The library's first step of a call by the refnum that `refnum` leaves: its `Reference`, 0 when no call is made. */
+export const beginCall = (node: NodeEmission, refnum: Instruction[], kind: CallKind, errorOut: number): Instruction[] => [
+  i32Const(node.oviReferences.table), ...refnum, i32Const(signatureOf(node.logicalTIn(0))), i32Const(kind), ...node.entrada(1), i32Const(errorOut), i32Const(node.chainIndex),
+  callRuntimeLibrary("ovi_reference_begin"),
+];
+
+/** What differs between the calls made through a reference: the wired inputs, whether the others take their defaults, and what is done with the outputs. */
+interface CallContents {
+  wired: Instruction[];
+  takesDefaults: boolean;
+  outputs: Instruction[];
+  /** The cell where `outputs` leaves their flat bytes, of a call that was started; 0 for one that is waited for. */
+  delivered: number;
+}
+
+/** Makes the call that `call.reference` lets: waits for its turn, takes a clone, writes the inputs, runs the OVI and takes the outputs. */
+export function makeCall(node: NodeEmission, call: CallInProgress, kind: CallKind, { wired, takesDefaults, outputs, delivered }: CallContents): Instruction[] {
+  const [lock, isNew] = [node.temporal("i32"), node.bufer(WORD_BYTES, WORD_BYTES)];
+  const whenLocked = (body: Instruction[]) => [get(lock), i32Const(NO_LOCK), ins("i32.ne"), ins("if"), ...body, ins("end")];
+  return [
+    ...field(call.reference, kind === CALL_KIND.started ? REFERENCE.startedLock : REFERENCE.lock), ins("local.set", lock), ...whenLocked([get(lock), callScheduler("enter_subvi"), ins("drop")]),
+    ...field(call.reference, REFERENCE.target), ins("local.set", call.target),
+    get(call.reference), i32Const(kind), i32Const(isNew), callRuntimeLibrary("ovi_reference_enter"), ins("local.set", call.base),
+    get(call.base), i32Const(NO_CALL), ins("i32.ne"), ins("if"),
+    i32Const(isNew), ins("i32.load"), ins("if"), ...prepareTarget(node, call, TARGET.freshClone), ins("end"),
+    ...field(call.target, TARGET.callerCell), get(call.base), ins("i32.add"), i32Const(kind === CALL_KIND.started ? NO_CALLER : node.chainIndex), ins("i32.store"),
+    ...(takesDefaults ? prepareTarget(node, call, TARGET.inputDefaults) : []), ...wired,
+    ...runTarget(node, call),
+    ...outputs, ins("end"),
+    ...whenLocked([get(lock), callScheduler("leave_subvi")]), get(call.reference), i32Const(kind), get(call.base), i32Const(delivered), callRuntimeLibrary("ovi_reference_end"),
+  ];
+}
+
+export const newCall = (node: NodeEmission): CallInProgress => ({ reference: node.temporal("i32"), target: node.temporal("i32"), base: node.temporal("i32") });
 
 /** Call By Reference: inputs reference, error in and the connector's; outputs reference out, error out and the connector's. */
 function callByReference(node: NodeEmission): Instruction[] {
   const [connectorInputs, connectorOutputs] = [node.cat.puertos(node.nodo).in.slice(2), node.cat.puertos(node.nodo).out.slice(2)];
   const [refnum, errorOut] = [node.temporal("i32"), errorPlace(node)];
-  const call: CallInProgress = { reference: node.temporal("i32"), target: node.temporal("i32"), base: node.temporal("i32") };
+  const call = newCall(node);
   const wired = connectorInputs.flatMap((port, index) => (node.cableada(index + 2) ? writeInput(node, call, movedTerminal(port), node.entrada(index + 2)) : []));
   const takesDefaults = connectorInputs.some((_, index) => !node.cableada(index + 2));
   const outputs = connectorOutputs.map((port) => outputOf(node, movedTerminal(port)));
   return [
     ...node.entrada(0), ins("local.set", refnum),
-    i32Const(node.oviReferences.table), get(refnum), i32Const(signatureOf(node.logicalTIn(0))), ...node.entrada(1), i32Const(errorOut), i32Const(node.chainIndex),
-    callRuntimeLibrary("ovi_reference_begin"), ins("local.set", call.reference),
+    ...beginCall(node, [get(refnum)], CALL_KIND.byReference, errorOut), ins("local.set", call.reference),
     get(call.reference), ins("if"),
-    ...field(call.reference, REFERENCE.lock), callScheduler("enter_subvi"), ins("drop"),
-    ...field(call.reference, REFERENCE.target), ins("local.set", call.target),
-    get(call.reference), callRuntimeLibrary("ovi_reference_enter"), ins("local.set", call.base),
-    ...field(call.reference, REFERENCE.isNew), ins("if"), ...prepareTarget(node, call, TARGET.freshClone), get(call.reference), i32Const(0), ins("i32.store", REFERENCE.isNew), ins("end"),
-    ...field(call.target, TARGET.callerCell), get(call.base), ins("i32.add"), i32Const(node.chainIndex), ins("i32.store"),
-    ...(takesDefaults ? prepareTarget(node, call, TARGET.inputDefaults) : []), ...wired,
-    ...runTarget(node, call),
-    ...outputs.flatMap(({ read }) => read(call)),
-    ...field(call.reference, REFERENCE.lock), callScheduler("leave_subvi"), get(call.reference), callRuntimeLibrary("ovi_reference_end"),
+    ...makeCall(node, call, CALL_KIND.byReference, { wired, takesDefaults, outputs: outputs.flatMap(({ read }) => read(call)), delivered: 0 }),
     ins("else"), ...outputs.flatMap(({ clear }) => clear), ins("end"),
     get(refnum), i32Const(errorOut), ...outputs.map(({ value }) => value),
   ];

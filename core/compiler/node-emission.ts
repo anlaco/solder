@@ -28,6 +28,7 @@ import type { Port } from "../model/catalog-shapes.ts";
 import type { DiagramNode, NodeId } from "../model/graph-shapes.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
 import type { FunctionBody, NodeEmission, NodeEmitter, Temporal } from "./compiler-shapes.ts";
+import type { AsynchronousCall } from "./asynchronous-calls.ts";
 import type { CarriedValue, OviCompilation } from "./ovi-compilation.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
@@ -67,7 +68,7 @@ const emitterFor = (e: NodeEmission, emit: NodeEmitter): NodeEmitter => (compare
 const INDICATOR_BLOCKS = new Set(["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "variant-indicator", "map-indicator", "set-indicator", "time-stamp-indicator", "waveform-chart", "waveform-graph", "xy-graph"]);
 
 export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
-  const { cat, module, asSubOVI, chainIndex, g, logicalTypes, resueltos, calls, nodeOf, llegaA, clumpDe, nuevaCelda, cadena, arrayConstante, clusterConstante, autoErrores, valor, errores, automaticos, bufer } = ovi;
+  const { cat, module, asSubOVI, instanceKey, asynchronousCalls, chainIndex, g, logicalTypes, resueltos, calls, nodeOf, llegaA, clumpDe, nuevaCelda, cadena, arrayConstante, clusterConstante, autoErrores, valor, errores, automaticos, bufer } = ovi;
   // The other parts' functions are looked up when they are called: those parts are added to `ovi` after this one.
   const debugHook: OviCompilation["debugHook"] = (...args) => ovi.debugHook(...args);
   const registerControlReference: OviCompilation["registerControlReference"] = (...args) => ovi.registerControlReference(...args);
@@ -76,9 +77,17 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
   // What a Property Node needs to read and write Value inside the module (DT-126 §6).
   const panelValue: NodeEmission["panelValue"] = { target: (...args) => ovi.panelValueTarget(...args), register: (...args) => ovi.registerPanelValue(...args), valueChange: ({ node }) => ovi.valueChangeOf(node.id) };
 
-  const oviReferences: NodeEmission["oviReferences"] = {
+  /** The OVI that makes the call of a Start Asynchronous Call: compileOVI compiled each before it emits anything. */
+  function asynchronousCallOf(id: NodeId): AsynchronousCall {
+    const call = asynchronousCalls.get(id);
+    if (!call) throw new Error(`What makes the asynchronous call of node ${id} has not been compiled.`);
+    return call;
+  }
+
+  const oviReferences: Omit<NodeEmission["oviReferences"], "asynchronousCall"> = {
     table: module.references.table, staticRefnum: (callee) => staticRefnum(module, callee),
     opensOthers: () => { module.references.opens = true; },
+    takesCallAt: (places) => { module.references.asynchronousCalls.set(instanceKey, places); },
   };
 
   // The outputs another clump reads need a crossing cell.
@@ -209,7 +218,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
       renewedWith(module, () => [ins("i32.const", flag), ins("i32.const", 0), ins("i32.store")]);
       return flag;
     };
-    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, groupReference: (plan) => groupReference(module, plan), firstCallFlag, linkPanelObject, panelValue, registerControlReference, oviReferences };
+    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, groupReference: (plan) => groupReference(module, plan), firstCallFlag, linkPanelObject, panelValue, registerControlReference, oviReferences: { ...oviReferences, asynchronousCall: () => asynchronousCallOf(n.id) } };
   }
 
   /** The emitter of node `n`: its own part's for a subOVI call, a Feedback Node, a variable or a subOVI's control; else the table's. */

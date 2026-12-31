@@ -6,6 +6,7 @@
 import type { Catalog, ResolvedTypes } from "../model/catalog-shapes.ts";
 import type { DiagramNode, Graph, NodeId, Value, Wire } from "../model/graph-shapes.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
+import type { AsynchronousCall } from "./asynchronous-calls.ts";
 import type { CaseStructure } from "./case-structure.ts";
 import type { Clump, CompileError, FunctionBody, ModuleState, Reserve } from "./compiler-shapes.ts";
 import type { DebugHooks } from "./debug-hooks.ts";
@@ -51,6 +52,8 @@ export interface OviState {
   /** The types as they are laid out in memory (a path as a string's handle). */
   resueltos: ResolvedTypes;
   calls: Map<NodeId, SubOVIInstance>;
+  /** What makes the call of each Start Asynchronous Call (DT-182). */
+  asynchronousCalls: Map<NodeId, AsynchronousCall>;
   porId: Map<NodeId, DiagramNode>;
   /** The node of `id`, which the graph has. */
   nodeOf(id: NodeId): DiagramNode;

@@ -1,5 +1,5 @@
 // Properties of the calls between OVIs, over programs drawn at random (random-hierarchies.mjs): whatever the reentrancy of each OVI, whoever
-// calls it and whether directly or by reference, it gives what the model of DT-180 and DT-181 says, in every Run, on one thread and on a pool.
+// calls it and whether directly, by reference or started and waited for, it gives what the model of DT-180, DT-181 and DT-182 says, in every Run, on one thread and on a pool.
 // The variables of compiler-properties.test.mjs ask for a longer hunt here too; a failure names its seed.
 
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import { compilar } from "../../core/compiler/compiler.ts";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { randomSource } from "./random-diagrams.mjs";
-import { drawProgram, modelOf, randomProgram } from "./random-hierarchies.mjs";
+import { CALL, drawProgram, modelOf, randomProgram } from "./random-hierarchies.mjs";
 
 const FIRST_SEED = Number(process.env.SOLDER_PROPERTY_FIRST_SEED ?? 1);
 const PROGRAMS = Number(process.env.SOLDER_PROPERTY_DIAGRAMS ?? 40);
@@ -66,8 +66,8 @@ test("a Run that the debugger stops at every node gives the same", async () => {
   }
 });
 
-const direct = (callee) => ({ callee, byReference: false });
-const byReference = (callee) => ({ callee, byReference: true });
+const direct = (callee) => ({ callee, how: CALL.direct });
+const byReference = (callee) => ({ callee, how: CALL.byReference });
 const ovi = (index, calls, reentrancy) => ({ name: `/program/o${index}.ovi`, reentrancy, waits: false, counts: false, calls });
 
 /** Programs of OVIs that never wait but for their turn at another one, which is what was forgotten: until 2026-12-31 one Run in six went wrong. */

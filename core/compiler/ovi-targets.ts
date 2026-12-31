@@ -9,6 +9,7 @@ import { compiledInstance } from "./subovi-calls.ts";
 import { elementTypeId } from "./nodes/synchronization-emission.ts";
 import { connectorPorts } from "../model/graph.ts";
 import { hasClonePerReference, strictOviReference } from "../model/ovi-references.ts";
+import { SHARED_CLONE } from "../model/recursion.ts";
 import { offsetIn, planCell } from "./clone-data.ts";
 import { bloqueCadena, i32 } from "./linear-memory.ts";
 import { groupOfPlan } from "./scheduler-layout.ts";
@@ -27,19 +28,29 @@ export interface OviReferences {
   opens: boolean;
   /** The OVI of each Static OVI Reference, in the order of their refnums. */
   statics: LoadedOvi[];
+  /** Where a clone of the OVI that makes each kind of asynchronous call takes what it is given, by that OVI's key (asynchronous-calls.ts). */
+  asynchronousCalls: Map<string, AsynchronousCallPlaces>;
+}
+
+/** The places, in the clone that makes an asynchronous call, of the reference it is made by and of each wired input of the connector. */
+export interface AsynchronousCallPlaces {
+  reference: number;
+  inputs: number[];
 }
 
 /** The library's Table, Target and Reference (ovi_references.rs), by word. */
 const TABLE_WORDS = 5;
-const REFERENCE_WORDS = 10;
-/** A target's words: the first six are the library's, the rest the calling node's (nodes/ovi-references.ts). */
+const REFERENCE_WORDS = 12;
+/** A target's words: the first seven are the library's, the rest the calling node's (nodes/ovi-references.ts). */
 export const TARGET = {
-  signature: 0, cloneClass: 4, lock: 8, chainEntry: 12, name: 16, path: 20,
-  callerCell: 24, slots: 28, direct: 32, group: 36, inputDefaults: 40, freshClone: 44, ownGroup: 48,
+  signature: 0, cloneClass: 4, lock: 8, chainEntry: 12, name: 16, path: 20, sharesClones: 24,
+  callerCell: 28, slots: 32, direct: 36, group: 40, inputDefaults: 44, freshClone: 48, ownGroup: 52,
 };
-const TARGET_BYTES = 52;
+const TARGET_BYTES = 56;
 /** The words of a `Reference` the node reads. */
-export const REFERENCE = { target: 0, lock: 4, isNew: 12 };
+export const REFERENCE = { target: 0, lock: 4, startedLock: 8, holdsRun: 16 };
+/** Of a reference whose calls take no lock. */
+export const NO_LOCK = -1;
 /** A place of the table of functions that is of none. */
 export const NO_FUNCTION = -1;
 
@@ -48,7 +59,7 @@ const STATIC_NUMBER_SHIFT = 16;
 const TOP_LEVEL_CHAIN_INDEX = 0;
 
 /** Those of a new module; its table is reserved once it has its data space. */
-export const newOviReferences = (): OviReferences => ({ table: 0, known: new Map(), opens: false, statics: [] });
+export const newOviReferences = (): OviReferences => ({ table: 0, known: new Map(), opens: false, statics: [], asynchronousCalls: new Map() });
 export const OVI_TABLE_BYTES = TABLE_WORDS * WORD_BYTES;
 
 /** The refnum of one more Static OVI Reference, to `ovi`: its number over the bits that the refnums of those opened use for their slot. */
@@ -82,7 +93,7 @@ function compileTargets(module: ModuleState, compileCallee: CompileCallee): Comp
 /** The words of an OVI's target. `clumpCount` is how many places of the module's table are the clumps', before its direct functions. */
 function targetWords(module: ModuleState, { ovi, instance }: CompiledTarget, text: (text: string) => number): (clumpCount: number) => Record<keyof typeof TARGET, number> {
   const ports = connectorPorts(ovi);
-  const names = { signature: connectorSignature(strictOviReference(ports)), name: text((ovi.key ?? "").split(/[\\/]/).pop() ?? ""), path: text(ovi.key ?? "") };
+  const names = { signature: connectorSignature(strictOviReference(ports)), name: text((ovi.key ?? "").split(/[\\/]/).pop() ?? ""), path: text(ovi.key ?? ""), sharesClones: ovi.g.vi?.execution?.reentrancy === SHARED_CLONE ? 1 : 0 };
   const none = { cloneClass: 0, lock: 0, chainEntry: TOP_LEVEL_CHAIN_INDEX, callerCell: 0, slots: 0, direct: NO_FUNCTION, group: 0, inputDefaults: NO_FUNCTION, freshClone: NO_FUNCTION, ownGroup: 0 };
   if (!instance) return () => ({ ...names, ...none });
   const { clone } = instance;

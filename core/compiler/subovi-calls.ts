@@ -84,10 +84,15 @@ export function subOVIInstance(callee: LoadedOvi, node: DiagramNode, module: Mod
  * OVI that is one with clones, since each reference has its own and how many there will be is not known.
  */
 export function compiledInstance(callee: LoadedOvi, callSite: string | null, module: ModuleState, compileCallee: CompileCallee): SubOVIInstance | { errores: CompileError[] } {
+  module.references.known.set(callee.key ?? "", callee);
+  bringOpened(callee.g, callee.cat, module);
+  return instanceOf(callee, callSite, module, compileCallee);
+}
+
+/** `compiledInstance`, of an OVI that no reference can name: one of the program that is, or one the compiler makes (asynchronous-calls.ts). */
+export function instanceOf(callee: LoadedOvi, callSite: string | null, module: ModuleState, compileCallee: CompileCallee): SubOVIInstance | { errores: CompileError[] } {
   const reentrancy = callee.g.vi?.execution?.reentrancy;
   const calleeKey = callee.key ?? "";
-  module.references.known.set(calleeKey, callee);
-  bringOpened(callee.g, callee.cat, module);
   const isOneForEachCall = reentrancy === PREALLOCATED && callSite !== null;
   const key = reentrancy === PREALLOCATED ? `${calleeKey}@${callSite ?? "references"}` : calleeKey;
   const existing = module.instances.get(key);

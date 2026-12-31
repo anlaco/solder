@@ -338,7 +338,14 @@ A `subvi` node calls another OVI; its ports are the connector of that OVI (spec/
 > - References to a non-reentrant OVI share its data space with every other call to it. Each reference to a reentrant one has its own, new in each Run.
 > - A reference closed names nothing. A static one cannot be closed, and closing it is no error.
 > - Only an OVI of the program can be opened: one that it calls, that a Static OVI Reference is linked to, or that a Path Constant wired to Open OVI Reference names. Any other path is error 7, and any other name 1004.
-> - Unverified: two calls at once by one reference take turns, and one that would wait for itself is error 1000.
+> - Two calls at once by one reference take turns (measured). One that would wait for itself is error 1000 here; LabVIEW stops the program with a dialog, error 1042.
+
+> **Rule 19f — Asynchronous calls** (DT-182, `test/core/asynchronous-calls.test.mjs`).
+>
+> - Start Asynchronous Call starts the OVI of a reference opened with option 0x80 (call and forget) or 0x100 (call and collect) and goes on at once. The calls of one reference take turns, unless it was opened with 0x40 too: then each runs at once, in a clone of its own.
+> - Wait On Asynchronous Call gives the outputs of a call that has ended, the first to end first, or waits for one; with a timeout, error 123 when none ends in time.
+> - The Run ends when the top-level OVI and every forgotten call have ended. A call to be collected stops with the Run.
+> - Closing the reference lets go of its waits, error 1039. A call to be collected that has not begun is not made; a forgotten one is.
 
 ## 6. Observable behavior in the edge cases
 

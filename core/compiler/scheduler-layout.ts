@@ -73,11 +73,14 @@ export const CLUMP = {
   nextWaiter: 80, // the clump behind it in a subOVI lock's queue, or -1
 };
 
-export const GROUP_BYTES = 24;
+export const GROUP_BYTES = 32;
 export const GROUP = {
   remaining: 0, parent: 4, first: 8, count: 12,
   templateFirst: 16, // the first clump of the plan a clone's group was made from: its dependents are told as that plan's
   previous: 20, // the dynamic group made before it, 0 for none
+  // Of one that runs on its own (DT-182): the class of the clone it runs on, which it gives back when it ends (0 for a group that a clump waits for),
+  // and whether the Run waits for it. In group 0, which is the Run's, how many groups the Run waits for, itself included.
+  detachedClass: 24, runHolds: 28,
 };
 
 /**

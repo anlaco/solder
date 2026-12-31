@@ -15,6 +15,12 @@ export const STATIC_OVI_REFERENCE = "static-ovi-reference";
 export const OPEN_OVI_REFERENCE = "open-ovi-reference";
 export const CLOSE_REFERENCE = "close-reference";
 export const CALL_BY_REFERENCE = "call-by-reference";
+export const START_ASYNCHRONOUS_CALL = "start-asynchronous-call";
+export const WAIT_ON_ASYNCHRONOUS_CALL = "wait-on-asynchronous-call";
+
+/** The nodes with the terminals of the strict reference wired to them, and which of those each has (DT-181, DT-182). */
+const CONNECTOR_DIRECTIONS: Readonly<Record<string, readonly ("in" | "out")[]>> = { [CALL_BY_REFERENCE]: ["in", "out"], [START_ASYNCHRONOUS_CALL]: ["in"], [WAIT_ON_ASYNCHRONOUS_CALL]: ["out"] };
+export const callsByConnector = (node: DiagramNode | undefined): boolean => node !== undefined && node.tipo in CONNECTOR_DIRECTIONS;
 
 export const isOviReference = (type: unknown): type is RefnumType => esRefnum(type) && type.refnum === OVI_CLASS;
 /** A strict one: the only kind that Call By Reference takes (measured). */
@@ -38,7 +44,7 @@ const ERROR_IN: Port = { name: "error-in", label: "error in (no error)", type: "
 const ERROR_OUT: Port = { name: "error-out", label: "error out", type: "error", dir: "out" };
 
 /**
- * The ports of a Call By Reference: the refnum's and the error's, then a terminal for each of the connector it has adapted to
+ * The ports of a Call By Reference, or of a Start or a Wait On Asynchronous Call: the refnum's and the error's, then a terminal for each of the connector it has adapted to
  * (`config.type`), named after its cell so that a control's name is never one of the node's own. An input left unwired takes the
  * called OVI's default.
  */
@@ -46,7 +52,7 @@ export function callByReferencePorts(node: DiagramNode): Ports {
   const type = node.config?.type;
   const reference: DataType = isStrictOviReference(type) ? type : THIS_OVI_TYPE;
   const terminals = isStrictOviReference(type) ? type.connector.terminals : [];
-  const ofConnector = (dir: "in" | "out"): Port[] => terminals.flatMap((terminal, index) => (terminal.dir === dir ? [{
+  const ofConnector = (dir: "in" | "out"): Port[] => terminals.flatMap((terminal, index) => (terminal.dir === dir && CONNECTOR_DIRECTIONS[node.tipo]?.includes(dir) ? [{
     name: connectorPortName(index), label: terminal.label, type: terminal.type, dir, cell: terminal.cell, connection: terminal.connection,
     ...(dir === "in" && terminal.connection !== "required" && { optional: true }),
   }] : []));
@@ -93,9 +99,9 @@ export const isUnlinkedReference = (node: DiagramNode): boolean => node.tipo ===
 /** What Close Reference closes: a reference of LabVIEW's VI Server; a queue, a notifier or an occurrence is released by its own function. */
 export const isClosedReference = (type: unknown): type is RefnumType => esRefnum(type) && !isSynchronizationRefnum(type);
 
-/** Why a wire of type `arriving` cannot go into the reference of a Call By Reference, null when that is not where it goes. */
+/** Why a wire of type `arriving` cannot go into the reference of a Call By Reference or an asynchronous call, null when that is not where it goes. */
 export function callByReferenceWireReason(node: DiagramNode | undefined, port: string, arriving: DataType): string | null {
-  return node?.tipo === CALL_BY_REFERENCE && port === REFERENCE.name && isOviReference(arriving) && !isStrictOviReference(arriving) ? NOT_STRICT_REASON : null;
+  return callsByConnector(node) && port === REFERENCE.name && isOviReference(arriving) && !isStrictOviReference(arriving) ? NOT_STRICT_REASON : null;
 }
 
 /** LabVIEW's words in the Error List (measured, with OVI for VI, DT-071). */
