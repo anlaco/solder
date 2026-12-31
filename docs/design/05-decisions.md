@@ -10380,7 +10380,17 @@ Measured first (labview-captures/reports/2026-12-31-collections-look.md).
 - **Build Map and Build Set grow** from both edges, by a row; their menu has no Add Input, as LabVIEW's has none.
 
 **A number's order is made in no block of the heap when it is looked for** (`NumberOrder`): 0.67 µs a look before and 0.58 after, on wasmtime with 100 000 I32 keys, and 0.48 and 0.42 on V8. It is still 2.3 times LabVIEW's 0.25. What is left is the
-walk itself: comparing only the first 4 bytes, tried, gave 0.53. The next step would be to keep the flat key and a small value in the slot, which makes every node bigger: not done.
+walk itself: comparing only the first 4 bytes, tried, gave 0.53.
+
+**Measured again on 2026-12-31, and it is not only the walk**: ns for a look of an I32, wasmtime (V8), a million looks, the loop taken away.
+
+| keys in the map | 1 | 100 | 1000 | 10 000, at random | 100 000, at random |
+|---|---|---|---|---|---|
+| ns | 230–300 (140) | 330 (200) | 380 (250) | 500 (340) | 580 (460) |
+
+**Some 200 ns are spent before there is a tree to walk**, as much as LabVIEW takes in all. Cutting the function short by stages, in a set with one key: the call 12, reading the types from their bytes some 40, the key's `Element` and its order
+some 75 (40 for a DBL), the tree some 50; and giving the value back, in a map, some 30. The remainder of 128 bits in `wrapped` was suspected and is not it: without it, the same. So the next step is a way of its own for a key and a value that
+are numbers, which reads no type and makes no `Element`; and after it the nodes, whose slots are a block apart from the node, two reads out of the cache for each level. The step after those would be to keep the flat key and a small value in the slot, which makes every node bigger: not done.
 
 ### The editor's part: the Front Panel (2026-12-31)
 
@@ -10418,7 +10428,7 @@ it is kept in the module as the flat bytes a panel would send, and read there ea
 
 | Piece | State |
 |---|---|
-| Looking a number up within twice LabVIEW's time | 2.3 times it (3.2 before `NumberOrder`): the walk of the tree is what is left |
+| Looking a number up within twice LabVIEW's time | 2.3 times it (3.2 before `NumberOrder`): 200 ns of the 580 are spent before the tree, on the types and the key |
 | A constant with something inside; a probe | not begun |
 | On the panel: dragging the thumb of the bar; hiding the size, the bar or the arrow (Visible Items); Auto Arrange Key Value; Copy and Paste Data; a control that is already on the panel dragged into a place; the menu of a place that holds neither a number nor a string (the frame's opens) | not begun |
 | A map or a set as an element of a cluster on the panel | not begun, as an array or a variant: a user's cluster takes numbers, Booleans and strings |
