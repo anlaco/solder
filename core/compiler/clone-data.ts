@@ -70,10 +70,12 @@ export function planCell(clone: CloneData, plan: number): number {
   return cell;
 }
 
-/** Marks the functions compiled since there were `plans` plans and `direct` direct functions, and not marked, as the clone's. */
+/**
+ * Marks the functions compiled since there were `plans` plans and `direct` direct functions, and not marked, as the clone's, or as the
+ * module's own for null: an OVI that is not reentrant may be compiled while a clone that calls it is, and its frames are not in that clone.
+ */
 export function claimFunctions(module: ModuleState, clone: CloneData | null, { plans, direct }: { plans: number; direct: number }): void {
-  if (!clone) return;
-  for (const body of [...module.planes.slice(plans).flat(), ...module.directFunctions.slice(direct)]) body.clone ??= clone;
+  for (const body of [...module.planes.slice(plans).flat(), ...module.directFunctions.slice(direct)]) if (body.clone === undefined) body.clone = clone;
 }
 
 /** The body of a function with each place of its clone as the running clone's base plus an offset. */

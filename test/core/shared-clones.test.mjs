@@ -160,3 +160,71 @@ test("a recursion that branches has more calls waiting at once than the module h
   assert.equal(await run(tree, LEVELS), expected);
   for (let turn = 0; turn < 5; turn++) assert.equal(await run(tree, LEVELS, { poolPorts: pool.connect() }), expected);
 });
+
+/** Gives its input a millisecond later: one for all its callers. */
+const slow = buildOVI(CAT, (b) => {
+  b.node("n", "control", { type: "i32" });
+  b.node("one", "const", { value: 1, type: "u32" });
+  b.node("wait", "wait-ms");
+  b.node("out", "indicator", { type: "i32" });
+  b.wire("one.result", "wait.ms");
+  b.wire("n.result", "out.value");
+  b.connector(["n"], ["out"]);
+});
+
+/** Calls the OVI `callee` and adds to what it gives its own input, which was there before the wait. */
+const through = (callee) =>
+  buildOVI(callerCatalog({ [callee]: slow }), (b) => {
+    b.node("n", "control", { type: "i32" });
+    b.node("call", "subvi", { vi: callee });
+    b.node("plus", "add");
+    b.node("out", "indicator", { type: "i32" });
+    b.wire("n.result", "call.control_1");
+    b.wire("call.indicator_1", "plus.a");
+    b.wire("n.result", "plus.b");
+    b.wire("plus.result", "out.value");
+    b.connector(["n"], ["out"]);
+    b.execution(SHARED);
+  });
+
+/** An OVI that calls each of `callees` in turn, the first with 1 and each with what the one before gave. */
+const chain = (callees, library) =>
+  buildOVI(callerCatalog(library), (b) => {
+    b.node("n", "const", { value: 1, type: "i32" });
+    callees.forEach((callee, index) => {
+      b.node(`call${index}`, "subvi", { vi: callee });
+      b.wire(index ? `call${index - 1}.indicator_1` : "n.result", `call${index}.control_1`);
+    });
+    b.node("last", "indicator", { type: "i32" });
+    b.wire(`call${callees.length - 1}.indicator_1`, "last.value");
+  });
+
+test("a non-reentrant OVI that a clone calls runs on the module's own data, not on that clone's", async () => {
+  const library = { "slow.ovi": slow, "through.ovi": through("slow.ovi") };
+  const files = Object.fromEntries(Object.entries(library).map(([name, ovi]) => [name, { ovi, callee: name === "through.ovi" ? "slow.ovi" : undefined }]));
+  const compiledChain = (callees) => {
+    const top = chain(callees, library);
+    const texts = new Map([...Object.entries(files).map(([name, { ovi }]) => [name, JSON.stringify(escribir(ovi.g, callerCatalog(library)))]), ["top.ovi", JSON.stringify(escribir(top.g, callerCatalog(library)))]]);
+    const { ovis } = loadHierarchy("top.ovi", CAT, { resolvePath: (_caller, relative) => relative, loadOVI: (key, cat) => (texts.has(key) ? leer(texts.get(key), cat) : null) });
+    return compilar(ovis.get("top.ovi").g, ovis.get("top.ovi").cat);
+  };
+  // The frames that are the module's: the caller's, which waits twice, and slow.ovi's, whoever its first caller is. With slow.ovi's in the clone, a call from
+  // outside it wrote over the first words of the memory, the scheduler's.
+  const directly = compiledChain(["slow.ovi", "slow.ovi"]);
+  const both = compiledChain(["through.ovi", "slow.ovi"]);
+  assert.equal(both.frames.length, directly.frames.length);
+  for (const options of [{}, { poolPorts: pool.connect() }]) assert.deepEqual(Object.values(await ejecutar(both, {}, options)), [2]);
+});
+
+test("a Run aborted while clones wait leaves them free for the next one", async () => {
+  const WAIT_MS = 200; // each level waits it at the same time as the next, so all of them are waiting when the Run is aborted
+  const sum = self(SHARED, WAIT_MS);
+  const compiled = compilar(sum.top.g, sum.top.cat);
+  const control = sum.top.g.nodos.find((node) => node.tipo === "control");
+  for (const onPool of [false, true]) {
+    const estado = {};
+    const options = () => ({ estado, ...(onPool && { poolPorts: pool.connect() }) });
+    await assert.rejects(ejecutar(compiled, { [control.id]: 50 }, { ...options(), senal: AbortSignal.timeout(WAIT_MS / 2) }), (error) => error.abortado);
+    for (let turn = 0; turn < 2; turn++) assert.deepEqual(Object.values(await ejecutar(compiled, { [control.id]: 6 }, options())), [21]);
+  }
+});

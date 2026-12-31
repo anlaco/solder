@@ -10439,13 +10439,13 @@ it is kept in the module as the flat bytes a panel would send, and read there ea
 | Bytes that a viewer writes with keys out of order or twice change nothing | `collections.test.mjs` | In use since 2026-12-31 |
 | A map through a subOVI, a local and a queue, and in a file | `collections.test.mjs` | In use since 2026-12-31 |
 | A map through a notifier and a global | `collections.test.mjs` | In use since 2026-12-31 |
-| A map or a set in an event | — | **Unverified** |
+| A map or a set in an event, OldVal and NewVal; a While Loop's indexed tunnel, past the last element too; Build Map with a number and a variant | `test/core/collection-events-and-tunnels.test.mjs`, on one thread and on a pool | In use since 2026-12-31 |
 | Palettes, sizes, terminals, rows, wire, constants, types by dropping, menus of the diagram | `test/editor/collection-nodes.test.mjs` | In use since 2026-12-31 |
 | Where the wire's pattern begins; the key's place; the menu of a set's terminal (read on a map's) | — | **Unverified** in LabVIEW |
 | The panel's boxes, places, bar, handles, types by dropping, menus, and the file | `test/editor/collection-panel.test.mjs`; in the five panel styles, `panel-styles.test.mjs` | In use since 2026-12-31 |
 | A default with something inside, in a subOVI, by a local, on an unwired terminal and in a global, of a path, a variant, a resource name, a task, a set, a map and what holds them; many calls leave as many blocks as few | `test/core/unset-control-defaults.test.mjs`, on one thread and on a pool, through a file (without `held-default.ts`: garbage for a path, nothing for the others) | In use since 2026-12-31 |
 | A press on the track of the bar; the height and the width of a place of any type but a number and a string | — | **Unverified** in LabVIEW |
-| LabVIEW: numbers and a variant together in Build Map; a While Loop's indexed tunnel | — | **Unverified** |
+| LabVIEW: numbers and a variant together in Build Map (here, variants), a While Loop's indexed tunnel (here, as an array's) | — | **Unverified** in LabVIEW |
 | The order of refnums, enums inside variants, SGL, paths and clusters inside variants | — | **Unverified** in LabVIEW: by the codes of its types |
 
 **Found on the way, not fixed:** Sort 1D Array and the like compare a 2D array inside a cluster by its elements in a row and not by rows (`compare_arrays`), which is not how a set orders them; what LabVIEW does there is not measured.
@@ -10487,8 +10487,23 @@ it is kept in the module as the flat bytes a panel would send, and read there ea
 | The cycles that run and those that do not | the same | In use since 2026-12-31 |
 | The clone a call takes, and its state in the next Run | the same | In use since 2026-12-31 |
 | Two clones at once never mix values | `test/core/compiler-properties.test.mjs`, "in two shared clones at once"; 900 more diagrams that day, on V8 and wasmtime | In use since 2026-12-31 |
+| Programs of OVIs drawn at random, each non-reentrant, shared or preallocated, called directly or by reference, in several loops at once, with counts and waits, and stopped by the debugger at every node, against a model of the clones | `test/core/hierarchy-properties.test.mjs`; 5000 more programs on 2026-12-31, V8 and wasmtime | In use since 2026-12-31 |
+| The races of the scheduler | `test/core/scheduler-races.test.mjs`, on the code it emits. With the window of the third point above made longer by hand, 848 Runs of 848 failed; 0 of 112 with the fix | In use since 2026-12-31 |
 | Every kind of node inside a clone | The core's 24 files of tests with subOVIs run once with every subOVI made a shared clone: only the three that check that calls take turns failed | Done by hand on 2026-12-31, not kept |
 | Speed, wasmtime: 61 ns a call; 10 000 levels, 0.19 s on the pool (0.28 the first time), 0.83 with one thread driven from JavaScript | Measured on 2026-12-31, no test | Measured |
+
+### Amendment of 2026-12-31: read again as an adversary
+
+The same day the core of this DT and of [DT-181](#dt-181) was read again looking for wrong results, and tried with programs drawn at random. What was wrong, each now with a test that fails without its fix:
+
+1. **A direct OVI may park too**: it waits its turn at a non-reentrant OVI it calls, or the debugger stops in one. The call of a clone left the thread on the clone's data when its caller parked, and the caller went on later on its own: from
+   parallel loops, one Run in six ended with a false deadlock. Such a call now says what goes `around` it (`stackless.ts`): the change of data is undone before the caller looks whether it parked, and done again when it goes on. The compiler
+   refuses a function that may park where nobody looks at it (`neverParks`). Contrasted with running those OVIs always by a plan, tried first: 44 µs a call with one thread driven from JavaScript, against 0.2.
+2. **A non-reentrant OVI first called by a clone kept its frames in that clone's data**, so a call from outside it wrote over the first words of the memory, the scheduler's: the pool stopped. What is compiled for an OVI with no clone is now
+   marked so, and its group of clumps is the module's, whoever calls it.
+3. **The scheduler, from before (0.10.0)**: a thread read why a clump had parked after marking it parked. In between another thread could wake it, run it and see it park for another reason, and it went twice into a queue: "The OVI can no longer
+   go on", rarely, in any program whose loops call subOVIs. It is read before.
+4. **The scheduler, from before**: the count of the clumps alive was read and written in two steps by the threads that start groups at once; a count lost would hide a real deadlock. One step now.
 
 ### What is left
 
@@ -10529,6 +10544,14 @@ it is kept in the module as the flat bytes a panel would send, and read there ea
 8. **In the editor**, a Call By Reference adapts where every edit is settled, with the Bundle that follows its cluster (DT-098), and when the OVI it names is saved with another connector: there is never a node left behind what is wired to it, so Adapt
    to Reference Input is always greyed. A wire follows its cell of the pane, and one whose cell has nothing left is broken with a loose end (DT-046), so nothing that was drawn is lost. What LabVIEW does with it is not measured.
 
+**Amendment of 2026-12-31**, from the same reading as [DT-180](#dt-180)'s:
+
+- **A call by the table may park inside the OVI it calls** (DT-180's amendment, point 1). It did not look at that, so it read the outputs and left while the OVI was still waiting: two calls at once by reference to a non-reentrant OVI that calls
+  another gave each other's values, about one Run in a hundred.
+- **A clone that another reference used begins with its controls as they were saved** too, not with what a Local Variable left in them. It follows, as with the registers, from each reference having a clone of its own; not measured.
+- **The top-level OVI, when it is reentrant, can be called by reference**: it gave error 1000. It follows from point 2 of what LabVIEW does; not measured.
+- **The signature of a type does not depend on the order of the keys in the file**: a connector written in another order was error 1031. The same number compares the types of queues and notifiers.
+
 **Alternatives.** An adapter compiled for each OVI and each call site: it grows with their product, and a reference does not know its OVI. Compiling an OVI when it is opened: the Runtime has no compiler, and the module's memory and table would have to be
 shared by several modules. That is the way to plug-ins, a decision of its own; the target record is what such a module would register.
 
@@ -10547,6 +10570,7 @@ shared by several modules. That is the way to plug-ins, a decision of its own; t
 
 - **In the editor**, greyed: Call Setup..., the OVI Server ▸ of a call with no reference (what each choice does is not measured), and Property and Method for the class. A double click on a static reference does nothing: LabVIEW's is not measured.
   On a call with nothing wired, LabVIEW has Replace ▸ and Create ▸ in each other's place; here the menu is always that of a wired one.
+- **Two OVIs that call each other, one by reference and the other directly, with neither reentrant**, end the Run saying that it can no longer go on, not with error 1000: only the call by reference looks at its callers. LabVIEW's is not measured.
 - **Not measured, since LabVIEW hung** on a VI of the measurement that called itself with no end. Decided by what follows from the rest: two calls at once by one reference take turns; a static reference to a reentrant OVI is as one opened; error 1000;
   which default an unwired input takes (the called OVI's); that Close Reference closes with an error in.
 - Whether a strict reference wired into one that is not has a coercion dot.

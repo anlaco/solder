@@ -112,6 +112,10 @@ class Liveness {
     if (op === "return" || op === "unreachable") live.clear();
     else if (op === "local.get") live.add(Number(arg));
     else if (op === "local.set" || op === "local.tee") live.delete(Number(arg));
-    else if (this.isParkCall(instruction)) this.afterCall.set(instruction, live.copy());
+    else if (this.isParkCall(instruction)) {
+      // The call is made again when the function goes on, with the same locals.
+      for (const { op: before, arg: local } of instruction.around?.before ?? []) if (before === "local.get") live.add(Number(local));
+      this.afterCall.set(instruction, live.copy());
+    }
   }
 }

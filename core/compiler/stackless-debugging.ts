@@ -82,23 +82,34 @@ export function withoutHooks(tree: Root, debugFlagAddress: number): Root {
   });
 }
 
-/**
- * `tree` with each local of `types` read and written in the frame at `frame`. A store takes its address under the
- * value, so the value waits in the scratch local `scratchOf(type)`.
- */
-export function homedInFrame(tree: Root, types: ValueType[], frame: number, scratchOf: (type: ValueType) => number): Root {
-  const inFrame = (item: Item): Item[] => {
-    if (isStructure(item) || isBranch(item) || !item.op.startsWith("local.")) return [item];
-    const local = Number(item.arg);
-    const type = types[local];
-    const slot = localSlot(frame, local);
-    if (item.op === "local.get") return [ins("i32.const", 0), ins(opcode(`${type}.load`), slot)];
-    const scratch = scratchOf(type);
-    const store = [ins("local.set", scratch), ins("i32.const", 0), ins("local.get", scratch), ins(opcode(`${type}.store`), slot)];
-    return item.op === "local.tee" ? [...store, ins("local.get", scratch)] : store;
+/** A local of each type, made by `newLocal` when it is first asked for. */
+export function onePerType(newLocal: (type: ValueType) => number): (type: ValueType) => number {
+  const locals = new Map<ValueType, number>();
+  return (type) => {
+    const local = locals.get(type) ?? newLocal(type);
+    locals.set(type, local);
+    return local;
   };
-  return rebuild(tree, (items) => items.flatMap(inFrame));
 }
+
+/**
+ * What makes an instruction on a local of `types` one on its place in the frame at `frame`; any other is left as the same object. A store takes
+ * its address under the value, so the value waits in the scratch local `scratchOf(type)`.
+ */
+export const homingInFrame = (types: ValueType[], frame: number, scratchOf: (type: ValueType) => number) => (instruction: Instruction): Instruction[] => {
+  if (!instruction.op.startsWith("local.")) return [instruction];
+  const local = Number(instruction.arg);
+  const type = types[local];
+  const slot = localSlot(frame, local);
+  if (instruction.op === "local.get") return [ins("i32.const", 0), ins(opcode(`${type}.load`), slot)];
+  const scratch = scratchOf(type);
+  const store = [ins("local.set", scratch), ins("i32.const", 0), ins("local.get", scratch), ins(opcode(`${type}.store`), slot)];
+  return instruction.op === "local.tee" ? [...store, ins("local.get", scratch)] : store;
+};
+
+/** `tree` with its instructions changed by `home` (homingInFrame). */
+export const homedInFrame = (tree: Root, home: (instruction: Instruction) => Instruction[]): Root =>
+  rebuild(tree, (items) => items.flatMap((item): Item[] => (isStructure(item) || isBranch(item) ? [item] : home(item))));
 
 /** When the function resumes, its own locals as they were: one that was not saved was dead where it parked. */
 export function restoreLocals({ ownLocals, frame, frameBase, resumeAt }: { ownLocals: ValueType[]; frame: number; frameBase: Instruction; resumeAt: number }): Instruction[] {

@@ -15,6 +15,7 @@
 // - A call to another function that may park (a synchronous subOVI, which parks only for the
 //   debugger) is a park point too: when the callee returns parked, the caller parks as well, and on
 //   resume it calls the callee again, which rewinds itself.
+//   What goes `around` a call that runs on a clone's data (DT-180) is done again then, and undone before the caller looks whether it parked.
 //
 // WebAssembly has no goto, so rewinding cannot jump into a loop. Each function therefore has more
 // than one copy of its code:
@@ -40,9 +41,9 @@
 import { ins, opcode } from "./instructions.ts";
 import { offsetIn } from "./clone-data.ts";
 import type { CloneData } from "./clone-data.ts";
-import { AT_HOOK, clearFrame, frameBytes, hasHooks, homedInFrame, hookCalls, localSlot, restoreLocals, withoutHooks } from "./stackless-debugging.ts";
+import { AT_HOOK, clearFrame, frameBytes, hasHooks, homedInFrame, homingInFrame, hookCalls, localSlot, onePerType, restoreLocals, withoutHooks } from "./stackless-debugging.ts";
 import { liveAfterParkCalls } from "./stackless-liveness.ts";
-import { calleeOf, isBranch, isStructure, numberParkPoints, parkRanges, parse, stackEffect, TERMINATORS } from "./stackless-tree.ts";
+import { calleeOf, isBranch, isStructure, numberParkPoints, parkRanges, parse, stackEffect, TERMINATORS, withSurroundings } from "./stackless-tree.ts";
 import type { Item, Label, ParkRange, Root, Structure } from "./stackless-tree.ts";
 import type { FunctionType, Instruction, Opcode, ValueType } from "./wasm-encoder.ts";
 
@@ -50,7 +51,9 @@ import type { FunctionType, Instruction, Opcode, ValueType } from "./wasm-encode
 export interface StacklessFunction extends Partial<FunctionType> {
   locales: ValueType[];
   cuerpo: Instruction[];
-  clone?: CloneData;
+  clone?: CloneData | null;
+  /** Its caller changed the data the thread is on, or found it in the table: neither goes on from a park. */
+  neverParks?: true;
 }
 
 /** What makeStackless needs of the module (see makeStackless). */
@@ -58,7 +61,7 @@ export interface StacklessContext {
   importCount: number;
   parkPrimitives: Set<number>;
   typeOfCall(index: number): FunctionType;
-  allocateFrame(bytes: number, clone?: CloneData): number;
+  allocateFrame(bytes: number, clone?: CloneData | null): number;
   dataBaseGlobal?: number; // the base of the running clone's data, where the frame of a clone's function is (DT-180)
   parkingGlobal: number;
   resumeValueGlobal: number;
@@ -72,6 +75,7 @@ interface RewriteContext extends Omit<StacklessContext, "importCount" | "debugFl
 }
 
 const NOT_PARKED = 0;
+const NO_VALUES: FunctionType = { params: [], results: [] };
 
 /**
  * Rewrites the functions of a module that may park. `functions` are `{ locales, cuerpo }` in module
@@ -86,7 +90,7 @@ export function makeStackless<F extends StacklessFunction>(functions: F[], { imp
   // A function parks if it calls an import that parks or a function that parks: to a fixed point.
   const parks = new Set<number>();
   const isParkCall = (instruction: Instruction) =>
-    instruction.op === "call" && (parkPrimitives.has(calleeOf(instruction)) || parks.has(calleeOf(instruction) - importCount));
+    instruction.around !== undefined || instruction.op === "call" && (parkPrimitives.has(calleeOf(instruction)) || parks.has(calleeOf(instruction) - importCount));
   const containsParkCall = (items: Item[]): boolean =>
     items.some((item) => (isStructure(item) ? containsParkCall(item.body) || containsParkCall(item.elseBody ?? []) : !isBranch(item) && isParkCall(item)));
   for (let changed = true; changed; ) {
@@ -101,6 +105,7 @@ export function makeStackless<F extends StacklessFunction>(functions: F[], { imp
   const frames: number[] = [];
   const rewritten = functions.map((f, index) => {
     if (!parks.has(index)) return f;
+    if (f.neverParks) throw new Error("Stackless: a function that may park is called where that is not looked at.");
     const result = rewriteFunction(f, trees[index], { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, resumeValueGlobal, allocateFrame, debugFlagAddress, dataBaseGlobal });
     frames.push(result.frame);
     return result.f;
@@ -112,18 +117,10 @@ export function makeStackless<F extends StacklessFunction>(functions: F[], { imp
 interface Version {
   tree: Root;
   localsInFrame: boolean;
+  /** What puts an instruction on a local where the locals of this version are: what goes around a call is not in the tree. */
+  home(instruction: Instruction): Instruction[];
   /** The structures open around it in the output. */
   nesting: number;
-}
-
-/** A local of each type, made by `newLocal` when it is first asked for. */
-function onePerType(newLocal: (type: ValueType) => number): (type: ValueType) => number {
-  const locals = new Map<ValueType, number>();
-  return (type) => {
-    const local = locals.get(type) ?? newLocal(type);
-    locals.set(type, local);
-    return local;
-  };
 }
 
 /** What the versions of one function share. */
@@ -143,7 +140,6 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
   const { isParkCall, debugFlagAddress } = context;
   const locales = [...f.locales];
   const newLocal = (type: ValueType) => locales.push(type) - 1;
-  const scratchOf = onePerType(newLocal);
   const place = context.allocateFrame(frameBytes(f.locales.length), f.clone);
   const [frame, frameBase] = f.clone ? [offsetIn(f.clone, place), ins("global.get", context.dataBaseGlobal)] : [place, ins("i32.const", 0)];
   const resumeAt = newLocal("i32");
@@ -153,7 +149,8 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
     liveAfter: liveAfterParkCalls(tree, f.locales.length, isParkCall), // from the whole body, hooks included: what one version saves, the other may go on with
     atHook: flag === null ? new Set() : hookCalls(tree, flag),
   };
-  const inRegisters = (body: Root, nesting: number) => [...restoreLocals(parts), ...emitVersion({ tree: body, localsInFrame: false, nesting }, parts, context)];
+  const inRegisters = (body: Root, nesting: number) => [...restoreLocals(parts), ...emitVersion({ tree: body, localsInFrame: false, home: (instruction) => [instruction], nesting }, parts, context)];
+  const home = homingInFrame(f.locales, frame, onePerType(newLocal));
   const readPoint = [frameBase, ins("i32.load", frame), ins("local.set", resumeAt)];
   if (flag === null) return { f: { ...f, locales, cuerpo: [...readPoint, ...inRegisters(tree, 0)] }, frame: place };
   const cuerpo = [
@@ -162,7 +159,7 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
     ins("if"),
     ins("local.get", resumeAt), ins("i32.const", ~AT_HOOK), ins("i32.and"), ins("local.tee", resumeAt), ins("i32.eqz"),
     ins("if"), ...clearFrame(frame, f.locales.length), ins("end"),
-    ...emitVersion({ tree: homedInFrame(tree, f.locales, frame, scratchOf), localsInFrame: true, nesting: 1 }, parts, context),
+    ...emitVersion({ tree: homedInFrame(tree, home), localsInFrame: true, home, nesting: 1 }, parts, context),
     ins("else"),
     ...inRegisters(withoutHooks(tree, flag), 1),
     ins("end"),
@@ -173,7 +170,7 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
 /** The rewinding and the running copy of `version`, and the exit of the running one; the function returns in all of them. */
 function emitVersion(version: Version, parts: FunctionParts, context: RewriteContext): Instruction[] {
   const { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, resumeValueGlobal } = context;
-  const { tree, localsInFrame } = version;
+  const { tree, localsInFrame, home } = version;
   const { ownLocals, newLocal, frame, frameBase, resumeAt, pointOf, liveAfter, atHook } = parts;
   // The running copy leaves through one exit outside every loop, where the locals of the point it
   // parked at are saved: an exit from inside a loop, even one never taken, makes the engine compile
@@ -223,7 +220,7 @@ function emitVersion(version: Version, parts: FunctionParts, context: RewriteCon
         }
         close();
       } else if (isBranch(item)) out.push(ins(item.op, depthOf(item.target)));
-      else out.push(item);
+      else out.push(...withSurroundings(item, home));
     }
   }
 
@@ -240,7 +237,7 @@ function emitVersion(version: Version, parts: FunctionParts, context: RewriteCon
         close();
       } else if (isBranch(item)) out.push(ins(item.op, depthOf(item.target)));
       else {
-        out.push(item);
+        out.push(...withSurroundings(item, home));
         if (isParkCall(item)) emitRunningExit(item);
       }
     }
@@ -330,7 +327,7 @@ function emitVersion(version: Version, parts: FunctionParts, context: RewriteCon
    * the rest of the statement reads, or null when it answers nothing (then nothing may follow it).
    */
   function emitParkStatement(call: Instruction, statement: { items: Item[]; heights: number[] }, position: number): number | null {
-    const { params, results } = typeOfCall(calleeOf(call));
+    const { params, results } = call.around ? NO_VALUES : typeOfCall(calleeOf(call));
     if (statement.heights[position] !== params.length) throw new Error("Stackless: values under the arguments of a park point.");
     const answer = results.length ? shared(results[0]) : null;
     emitParkCall(call, statement.items.slice(0, position), answer);
@@ -347,11 +344,11 @@ function emitVersion(version: Version, parts: FunctionParts, context: RewriteCon
   }
 
   function emitParkCall(call: Instruction, args: Item[], answer: number | null) {
-    const answersThroughResumeValue = parkPrimitives.has(calleeOf(call));
+    const answersThroughResumeValue = !call.around && parkPrimitives.has(calleeOf(call));
     out.push(...notRewinding());
     open("if");
     emitItems(args);
-    out.push(call);
+    out.push(...withSurroundings(call, home));
     if (answer !== null) out.push(ins("local.set", answer));
     emitParkCheck(call);
     out.push(ins("else"));
@@ -363,7 +360,7 @@ function emitVersion(version: Version, parts: FunctionParts, context: RewriteCon
     } else {
       // The callee rewinds itself; it takes no arguments (a subOVI's inputs are in its slots).
       if (args.length) throw new Error("Stackless: a function that parks is called with arguments.");
-      out.push(call);
+      out.push(...withSurroundings(call, home));
       emitParkCheck(call);
     }
     close();

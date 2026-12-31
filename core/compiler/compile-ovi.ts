@@ -259,7 +259,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   ovi.prepareEvents();
   for (const id of arriba) ovi.emitirEn(id, clumps[clumpIndexOf(clumpRaiz, id)]);
   if (errores.length) return { errores };
-  return { clumps, controles, indicadores, places: { cadena, arrayConstante, clusterConstante, bufer, celda: nuevaCelda } };
+  return { clumps, controles, indicadores, places: { cadena, arrayConstante, clusterConstante, bufer, celda: nuevaCelda }, calls: [...calls.values()] };
 }
 
 /**

@@ -217,6 +217,61 @@ test("a direct call and the references to a non-reentrant OVI are to the same on
   assert.deepEqual(await run(), { byReference: 5, shown: 10, error: NO_ERROR });
 });
 
+/** Adds `a` to the control `memory` (7 as saved), which is not on the connector, and leaves the sum in it by a local. */
+const localCounter = (execution) =>
+  callee(["a"], ["count"], (b) => {
+    b.node("a", "control", I32);
+    b.node("memory", "control", { type: "i32", value: 7 });
+    b.node("next", "add");
+    b.node("count", "indicator", I32);
+    b.node("write", "local-variable", { link: b.nodeName("memory"), write: true });
+    b.wire("memory.result", "next.a");
+    b.wire("a.result", "next.b");
+    b.wire("next.result", "count.value");
+    b.wire("next.result", "write.value");
+  }, execution);
+
+/** The same with a string, "-" as saved. */
+const localCollector = (execution) =>
+  callee(["text"], ["all"], (b) => {
+    b.node("text", "str-control");
+    b.node("memory", "str-control", { value: "-" });
+    b.node("joined", "concatenate-strings");
+    b.node("all", "str-indicator");
+    b.node("write", "local-variable", { link: b.nodeName("memory"), write: true });
+    b.wire("memory.result", "joined.string-0");
+    b.wire("text.result", "joined.string-1");
+    b.wire("joined.concatenated-string", "all.value");
+    b.wire("joined.concatenated-string", "write.value");
+  }, execution);
+
+test("a clone that another reference used has its controls as they were saved, whatever a local left in them", async () => {
+  // Unverified in LabVIEW, as the test of the registers above.
+  for (const [make, values, expected] of [[localCounter, [1, 1, 1], [8, 9, 8]], [localCollector, ["a", "b", "c"], ["-a", "-ab", "-c"]]]) {
+    const run = program({ "local.ovi": make(REENTRANT.shared) }, (b) => {
+      const s = sequence(b, connectorOf(make()));
+      const one = s.open("local.ovi");
+      s.call(one, values[0], "r1");
+      s.call(one, values[1], "r2");
+      s.close(one);
+      s.call(s.open("local.ovi"), values[2], "r3");
+      s.end();
+    });
+    for (let turn = 0; turn < 2; turn++) assert.deepEqual(numbers(await run(), ["r1", "r2", "r3"]), expected);
+  }
+});
+
+test("a connector whose keys a file has in another order is the same connector", async () => {
+  const { refnum, connector: { pattern, terminals } } = connectorOf(counter());
+  const reordered = { connector: { terminals: terminals.map(({ type, ...rest }) => ({ type, ...rest })), pattern }, refnum };
+  const run = program({ "counter.ovi": counter() }, (b) => {
+    const s = sequence(b, reordered);
+    s.call(s.static("counter.ovi"), 5, "r");
+    s.end();
+  });
+  assert.deepEqual(await run(), { r: 5, error: NO_ERROR });
+});
+
 /** The error of a program whose sequence is `steps(s)`. */
 async function errorOf(files, steps) {
   const run = program(files, (b) => {
@@ -308,6 +363,17 @@ test("a reentrant OVI calls itself by references that it opens and closes", asyn
     });
     assert.deepEqual(await run(), { sum: 5050, error: NO_ERROR });
     assert.deepEqual(await run({ poolPorts: pool.connect() }), { sum: 5050, error: NO_ERROR });
+  }
+});
+
+test("the OVI that runs calls itself by reference when it is reentrant", async () => {
+  // Unverified in LabVIEW: it follows from each reference to a reentrant OVI having its own clone (measured).
+  for (const [execution, expected] of [[REENTRANT.shared, 10], [REENTRANT.preallocated, 10], [undefined, 4]]) {
+    const top = `${FOLDER}sum.ovi`;
+    const { g, cat } = load(top, { [top]: sumByReference(execution) });
+    const compiled = compilar(g, cat, { name: "sum.ovi", key: top });
+    const control = g.nodos.find((node) => node.tipo === "control");
+    assert.deepEqual(Object.values(await ejecutar(compiled, { [control.id]: 4 })), [expected]); // 4 alone: the inner call is error 1000
   }
 });
 

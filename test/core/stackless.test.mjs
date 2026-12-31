@@ -266,3 +266,10 @@ test("a diagram that allows debugging compiles to code in proportion to its node
   const localsPerNode = (chain.locals - half.locals) / 100;
   assert.equal(localsPerNode, 1, "a node adds the local of its output, and its stop none");
 });
+
+test("a function whose caller does not look whether it parked is refused when it could", () => {
+  // The call of a clone in its own data and a call by the module's table (DT-181): each went on as if the callee had ended (2026-12-31).
+  const callsTheOne = { params: [], results: [], locales: [], cuerpo: [ins("call", 1)] };
+  assert.throws(() => transform([loopThatParks(), { ...callsTheOne, neverParks: true }]), /may park/);
+  assert.equal(transform([loopThatParks(), callsTheOne]).frames.length, 2);
+});

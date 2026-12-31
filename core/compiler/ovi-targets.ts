@@ -8,7 +8,7 @@ import { FIRST_COMPILED_FUNCTION } from "./runtime-functions.ts";
 import { compiledInstance } from "./subovi-calls.ts";
 import { elementTypeId } from "./nodes/synchronization-emission.ts";
 import { connectorPorts } from "../model/graph.ts";
-import { strictOviReference } from "../model/ovi-references.ts";
+import { hasClonePerReference, strictOviReference } from "../model/ovi-references.ts";
 import { offsetIn, planCell } from "./clone-data.ts";
 import { bloqueCadena, i32 } from "./linear-memory.ts";
 import { groupOfPlan } from "./scheduler-layout.ts";
@@ -59,7 +59,7 @@ export function staticRefnum(module: ModuleState, ovi: LoadedOvi): number {
 /** The number that tells one connector from another: only equality matters. */
 export const connectorSignature = (type: Parameters<typeof elementTypeId>[0]): number => elementTypeId(type);
 
-/** An OVI and the instance that a reference to it calls; the top-level OVI has none, since it is never called. */
+/** An OVI and the instance that a reference to it calls; the top-level OVI has none when it is not reentrant: it is running, so it cannot be called. */
 interface CompiledTarget {
   ovi: LoadedOvi;
   instance: SubOVIInstance | null;
@@ -71,8 +71,8 @@ function compileTargets(module: ModuleState, compileCallee: CompileCallee): Comp
   const compiled = new Map<string, CompiledTarget>();
   const pending = (): LoadedOvi | undefined => [...references.statics, ...(references.opens ? references.known.values() : [])].find((ovi) => !compiled.has(ovi.key ?? ""));
   for (let ovi = pending(); ovi; ovi = pending()) {
-    const isTopLevel = ovi.g === module.topLevel;
-    const instance = isTopLevel ? null : compiledInstance(ovi, null, module, compileCallee);
+    const isRunning = ovi.g === module.topLevel && !hasClonePerReference(ovi);
+    const instance = isRunning ? null : compiledInstance(ovi, null, module, compileCallee);
     if (instance && "errores" in instance) return instance;
     compiled.set(ovi.key ?? "", { ovi, instance });
   }

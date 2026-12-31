@@ -9,7 +9,8 @@ import { constantOf } from "../constants.ts";
 import { i32Const, ins, opcode } from "../instructions.ts";
 import { copyValueTo, isByReference } from "../memory-ops.ts";
 import { NO_FUNCTION, REFERENCE, TARGET, connectorSignature } from "../ovi-targets.ts";
-import { CLUMP_TYPE, THREAD_GLOBALS, callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
+import { CLUMP_TYPE, callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
+import { onDataAt } from "../subovi-calls.ts";
 import { clusterLayout, valueTypeOf } from "../wasm-types.ts";
 import { errorPlace } from "./synchronization-emission.ts";
 import type { Port } from "../../model/catalog-shapes.ts";
@@ -68,16 +69,22 @@ const field = (record: number, offset: number): Instruction[] => [get(record), i
 /** The address of the slot of a terminal in the OVI called. */
 const slotAddress = ({ target, base }: CallInProgress, { slotIndex }: MovedTerminal): Instruction[] => [...field(target, TARGET.slots), ins("i32.load", slotIndex * WORD_BYTES), get(base), ins("i32.add")];
 
-/** Calls the function at the place of the module's table that the target has at `offset`, on the data of the clone called; nothing when it has none. */
-function callOfTarget(node: NodeEmission, { target, base }: CallInProgress, offset: number, otherwise: Instruction[] = []): Instruction[] {
-  const callersBase = node.temporal("i32");
-  return [
-    ...field(target, offset), i32Const(NO_FUNCTION), ins("i32.ne"), ins("if"),
-    ins("global.get", THREAD_GLOBALS.dataBase), ins("local.set", callersBase), get(base), ins("global.set", THREAD_GLOBALS.dataBase),
-    ...field(target, offset), ins("call_indirect", CLUMP_TYPE),
-    get(callersBase), ins("global.set", THREAD_GLOBALS.dataBase),
-    ...(otherwise.length ? [ins("else"), ...otherwise] : []), ins("end"),
-  ];
+/** What to do when a target has a function at the place `offset` of its record, on the data of the clone called, and otherwise. */
+function whenTargetHas(target: number, offset: number, body: Instruction[], otherwise: Instruction[] = []): Instruction[] {
+  return [...field(target, offset), i32Const(NO_FUNCTION), ins("i32.ne"), ins("if"), ...body, ...(otherwise.length ? [ins("else"), ...otherwise] : []), ins("end")];
+}
+
+/** Calls a function of the target's that prepares its clone, and never parks; nothing when it has none. */
+function prepareTarget(node: NodeEmission, { target, base }: CallInProgress, offset: number): Instruction[] {
+  const { before, after } = onDataAt(base, node.temporal("i32"));
+  return whenTargetHas(target, offset, [...before, ...field(target, offset), ins("call_indirect", CLUMP_TYPE), ...after]);
+}
+
+/** Runs the OVI: its function by the module's table, or its group of clumps. Which OVI it is is not known here, so its function is called as one that may park. */
+function runTarget(node: NodeEmission, { target, base }: CallInProgress): Instruction[] {
+  const { before, after } = onDataAt(base, node.temporal("i32"));
+  const call: Instruction = { ...ins("call_indirect", CLUMP_TYPE), around: { before: [...before, ...field(target, TARGET.direct)], after } };
+  return whenTargetHas(target, TARGET.direct, [call], [...field(target, TARGET.group), get(base), ins("i32.add"), ins("i32.load"), callScheduler("run_group"), ins("drop")]);
 }
 
 function writeInput(node: NodeEmission, call: CallInProgress, terminal: MovedTerminal, value: Instruction[]): Instruction[] {
@@ -101,10 +108,10 @@ function callByReference(node: NodeEmission): Instruction[] {
     ...field(call.reference, REFERENCE.lock), callScheduler("enter_subvi"), ins("drop"),
     ...field(call.reference, REFERENCE.target), ins("local.set", call.target),
     get(call.reference), callRuntimeLibrary("ovi_reference_enter"), ins("local.set", call.base),
-    ...field(call.reference, REFERENCE.isNew), ins("if"), ...callOfTarget(node, call, TARGET.freshClone), get(call.reference), i32Const(0), ins("i32.store", REFERENCE.isNew), ins("end"),
+    ...field(call.reference, REFERENCE.isNew), ins("if"), ...prepareTarget(node, call, TARGET.freshClone), get(call.reference), i32Const(0), ins("i32.store", REFERENCE.isNew), ins("end"),
     ...field(call.target, TARGET.callerCell), get(call.base), ins("i32.add"), i32Const(node.chainIndex), ins("i32.store"),
-    ...(takesDefaults ? callOfTarget(node, call, TARGET.inputDefaults) : []), ...wired,
-    ...callOfTarget(node, call, TARGET.direct, [...field(call.target, TARGET.group), get(call.base), ins("i32.add"), ins("i32.load"), callScheduler("run_group"), ins("drop")]),
+    ...(takesDefaults ? prepareTarget(node, call, TARGET.inputDefaults) : []), ...wired,
+    ...runTarget(node, call),
     ...outputs.flatMap(({ read }) => read(call)),
     ...field(call.reference, REFERENCE.lock), callScheduler("leave_subvi"), get(call.reference), callRuntimeLibrary("ovi_reference_end"),
     ins("else"), ...outputs.flatMap(({ clear }) => clear), ins("end"),

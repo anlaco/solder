@@ -34,6 +34,14 @@ export interface LibraryCallTarget {
 export interface Instruction {
   op: Opcode;
   arg?: number | bigint | LibraryCallTarget;
+  /** Of a call that may park and runs on other data than its caller's: stackless.ts writes it whole, so that no code has it when it is encoded. */
+  around?: CallSurroundings;
+}
+
+/** What goes before and after such a call, when it is first made and again when its caller goes on from where it parked. */
+export interface CallSurroundings {
+  before: Instruction[];
+  after: Instruction[];
 }
 
 /** A function's signature, an entry of the module's table of types. */

@@ -22,8 +22,9 @@ export interface WasmFunction extends FunctionType {
   nombre?: string;
   locales: ValueType[];
   cuerpo: Instruction[];
-  /** The shared-clone OVI whose data it runs on, if any (DT-180). */
-  clone?: CloneData;
+  /** The shared-clone OVI whose data it runs on, if any (DT-180); null when it is known to run on the module's. */
+  clone?: CloneData | null;
+  neverParks?: true;
   rawBody?: number[] | Uint8Array;
 }
 
@@ -105,11 +106,13 @@ export interface Clump {
   deps: Set<number>;
   locales: ValueType[];
   cuerpo: Instruction[];
-  clone?: CloneData;
+  clone?: CloneData | null;
+  /** Whoever calls it does not look whether it parked, so it may not: the compiler refuses one that could (stackless.ts). */
+  neverParks?: true;
 }
 
 /** A function body with its locals: a clump, or a synchronous subOVI's single one. */
-export type FunctionBody = Pick<Clump, "locales" | "cuerpo" | "clone">;
+export type FunctionBody = Pick<Clump, "locales" | "cuerpo" | "clone" | "neverParks">;
 
 /** Why an OVI cannot compile: the node or the wire at fault, the OVI it is in when it is a subOVI, and the reason. */
 export interface CompileError {

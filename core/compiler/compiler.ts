@@ -233,7 +233,7 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
   globales.push(...Object.keys(THREAD_GLOBALS).map((): ValueType => "i32"));
   // Every clump that may park saves its state and returns instead (DT-063 §8): its frame is in the
   // data space, so it is reserved before the static zone is placed behind it.
-  const bodies: WasmFunction[] = [...directFunctions, ...clumps, ...planes.flat()].map((k) => ({ params: [], results: [], locales: k.locales, cuerpo: relocated(k, THREAD_GLOBALS.dataBase), clone: k.clone }));
+  const bodies: WasmFunction[] = [...directFunctions, ...clumps, ...planes.flat()].map((k) => ({ params: [], results: [], locales: k.locales, cuerpo: relocated(k, THREAD_GLOBALS.dataBase), clone: k.clone, neverParks: k.neverParks }));
   const allFunctions: WasmFunction[] = [...RUNTIME_FUNCTIONS, ...bodies];
   const panelBoxes = panelInOutboxes(indicadores, controles, { state: module.panelState, objects: module.panelObjects }, { cells: module.eventCells, lockPanel: module.eventsLockPanel, operatorEvents: module.operatorEvents }, module.bufer);
   // The runtime library's functions the OVI calls go after its own (DT-121); the panel's inbox raises events through it.

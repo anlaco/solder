@@ -6,12 +6,13 @@
 // reader-writer lock: a read never hands on the place itself, which a later write would change under it.
 
 import { esCluster } from "../model/types.ts";
+import { renewedWith } from "./clone-data.ts";
 import { READ_WRITE_LOCK_BYTES } from "./memory-map.ts";
-import { ins } from "./instructions.ts";
+import { ins, opcode } from "./instructions.ts";
 import { atomicLoad, atomicStore, copyValueTo, isByReference } from "./memory-ops.ts";
 import { callMemory } from "./runtime-functions.ts";
 import { defaultValueCode } from "./subovi-calls.ts";
-import { scalarBytes } from "./constants.ts";
+import { constantOf, scalarBytes } from "./constants.ts";
 import { clusterLayout, valueTypeOf } from "./wasm-types.ts";
 import type { DiagramNode, NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
@@ -47,7 +48,7 @@ const SCALAR_BYTES = 8;
 const CELL_BYTES = 4;
 const INITIALIZED_FLAG_BYTES = 4;
 
-export function createSubOVIPanel({ bufer, datosFijos }: Pick<OviCompilation, "bufer" | "datosFijos">): SubOVIPanel {
+export function createSubOVIPanel({ bufer, datosFijos, module }: Pick<OviCompilation, "bufer" | "datosFijos" | "module">): SubOVIPanel {
   const places = new Map<NodeId, SharedStorage>();
 
   /**
@@ -68,11 +69,18 @@ export function createSubOVIPanel({ bufer, datosFijos }: Pick<OviCompilation, "b
       initialized: slot || !byReference ? null : bufer(INITIALIZED_FLAG_BYTES, INITIALIZED_FLAG_BYTES),
     };
     if (!slot && !byReference) datosFijos.push({ desde: storage.address, bytes: scalarBytes(type, object.config?.value) });
+    if (!slot) renewedWith(module, () => defaultAgain(storage));
     places.set(object.id, storage);
     return storage;
   }
 
   return { storageOf };
+}
+
+/** What makes a place of its own hold the object's default again, in a clone that a new reference takes (DT-181): nobody else is in it. */
+function defaultAgain({ type, address, initialized, object }: SharedStorage): Instruction[] {
+  if (initialized !== null) return [ins("i32.const", initialized), ins("i32.const", 0), ins("i32.store")];
+  return [ins("i32.const", address), ...constantOf(type, object.config?.value === true ? 1 : (object.config?.value ?? 0)), ins(opcode(`${valueTypeOf(type)}.store`))];
 }
 
 /**

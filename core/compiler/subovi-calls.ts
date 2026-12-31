@@ -13,6 +13,7 @@ import { bloqueCadena } from "./linear-memory.ts";
 import { NULL_HANDLE, copyValueTo, isByReference, isHandle } from "./memory-ops.ts";
 import { FIRST_COMPILED_FUNCTION, THREAD_GLOBALS, callScheduler } from "./runtime-functions.ts";
 import { claimFunctions, newCloneData, offsetIn, planCell, reserveInClone } from "./clone-data.ts";
+import { groupOfPlan } from "./scheduler-layout.ts";
 import { clusterLayout, valueTypeOf } from "./wasm-types.ts";
 import type { Catalog, LoadedOvi, Port } from "../model/catalog-shapes.ts";
 import type { DiagramNode, Graph, Value } from "../model/graph-shapes.ts";
@@ -20,7 +21,7 @@ import type { DataType } from "../model/types.ts";
 import type { CloneData } from "./clone-data.ts";
 import type { Clump, CompileError, FunctionBody, ModuleState, NodeEmission, Temporal } from "./compiler-shapes.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
-import type { Instruction, ValueType } from "./wasm-encoder.ts";
+import type { CallSurroundings, Instruction, ValueType } from "./wasm-encoder.ts";
 
 /** A connector terminal's slot in a subOVI instance's data space, and the in-memory type of what it holds. */
 export interface SubOVISlot {
@@ -40,6 +41,11 @@ export interface SubOVIInstance {
   direct: number | null;
   /** The index of its plan, when it waits. */
   plan: number | null;
+  /**
+   * A call to it may park even when it is direct: it waits its turn at an OVI that serves one call at a time, or the debugger stops in one. The
+   * call of a clone has to know, since its caller goes on from the park on data of its own (stackless.ts).
+   */
+  mayPark: boolean;
   /** The data of its clones, when it is a shared-clone OVI (DT-180): a call takes one, and its slots are places of it. */
   clone: CloneData | null;
   /**
@@ -50,11 +56,14 @@ export interface SubOVIInstance {
   freshClone(): number | null;
 }
 
+/** Whether a call to the instance may leave the caller's clump waiting: for its turn, for its clumps or for what is inside it. */
+const callMayPark = ({ lock, plan, mayPark }: SubOVIInstance): boolean => lock !== null || plan !== null || mayPark;
+
 /** What a constant of a node needs of the OVI it is in. */
 export type ConstantPlaces = Pick<NodeEmission, "cadena" | "arrayConstante" | "clusterConstante" | "bufer" | "celda">;
 
 /** What compiling one OVI gives: its clumps and panel objects, or why it cannot be compiled. */
-export type CompiledOVI = { errores: CompileError[] } | { errores?: undefined; clumps: Clump[]; controles: PanelObjectEntry[]; indicadores: PanelObjectEntry[]; places: ConstantPlaces };
+export type CompiledOVI = { errores: CompileError[] } | { errores?: undefined; clumps: Clump[]; controles: PanelObjectEntry[]; indicadores: PanelObjectEntry[]; places: ConstantPlaces; calls: SubOVIInstance[] };
 
 /** compileOVI, as subOVIInstance is given it. */
 export type CompileCallee = (graph: Graph, cat: Catalog, module: ModuleState, asSubOVI: Map<string, SubOVISlot> | null, instanceKey: string, chainIndex: number) => CompiledOVI;
@@ -93,6 +102,7 @@ export function compiledInstance(callee: LoadedOvi, callSite: string | null, mod
     module.instances.set(key, instance);
     const compiled = compileCallee(callee.g, callee.cat, module, instance.slots, key, instance.chainIndex);
     if (compiled.errores) return { errores: compiled.errores.map((error) => ({ ...error, vi: calleeKey })) };
+    instance.mayPark = compiled.calls.some(callMayPark);
     placeFunctions(instance, compiled.clumps, module, { serializes: reentrancy !== PREALLOCATED && !ownClone });
     claimFunctions(module, module.clone, compiledBefore);
     Object.assign(instance, functionsForReferences(callee, instance, compiled.places, module));
@@ -123,7 +133,7 @@ function newInstance(callee: LoadedOvi, key: string, clone: CloneData | null, mo
   // thread's stack, however deep it goes (DT-180).
   const plan = isRecursive(callee) ? module.planes.push([]) - 1 : null;
   if (plan !== null && clone) planCell(clone, plan);
-  return { key, slots, ...chainEntry(oviNameOf(callee.key ?? ""), module), lock: null, direct: null, plan, clone, inputDefaults: () => null, freshClone: () => null };
+  return { key, slots, ...chainEntry(oviNameOf(callee.key ?? ""), module), lock: null, direct: null, plan, mayPark: true, clone, inputDefaults: () => null, freshClone: () => null };
 }
 
 /** The functions that only a reference to the OVI uses, compiled when they are first asked for. */
@@ -137,7 +147,7 @@ function functionsForReferences(callee: LoadedOvi, instance: SubOVIInstance, pla
       module.clone = clone;
       const body = compile();
       module.clone = compiledFor;
-      index = body.cuerpo.length === 0 ? null : module.directFunctions.push({ ...body, ...(clone && { clone }) }) - 1;
+      index = body.cuerpo.length === 0 ? null : module.directFunctions.push({ ...body, ...(clone && { clone }), neverParks: true }) - 1;
       return index;
     };
   };
@@ -174,7 +184,7 @@ function placeFunctions(instance: SubOVIInstance, clumps: Clump[], module: Modul
   if (!module.clone && (waits || serializes)) instance.lock = module.lockCount++;
   if (instance.plan !== null) module.planes[instance.plan].push(...clumps);
   else if (waits) instance.plan = module.planes.push(clumps) - 1;
-  else instance.direct = module.directFunctions.push(clumps[0] ?? { locales: [], cuerpo: [] }) - 1;
+  else instance.direct = module.directFunctions.push({ ...(clumps[0] ?? { locales: [], cuerpo: [] }), ...(instance.clone && !instance.mayPark && { neverParks: true }) }) - 1;
 }
 
 /** The name of an OVI as an error source gives it: its file name, without the folders of its key. */
@@ -280,20 +290,33 @@ export function callSubOVI(node: NodeEmission, instance: SubOVIInstance): Instru
   return code;
 }
 
+/**
+ * Leaves the group of clumps of an instance that waits: the one its clone has, or its caller's clone when its data are there. One with a lock runs on the
+ * module's own data, so its group is the module's, whoever calls it.
+ */
+function groupOfInstance(node: NodeEmission, { plan, lock }: SubOVIInstance, taken: CalledClone | null): Instruction[] {
+  if (plan === null) throw new Error("A subOVI that is not called directly has no plan.");
+  if (taken) return [...addressOf(planCell(taken.data, plan), taken), ins("i32.load")];
+  return lock === null ? node.groupReference(plan) : [ins("i32.const", groupOfPlan(plan))];
+}
+
 /** Runs the instance: a direct call, or its group of clumps, that the caller waits for. A direct call to a clone changes whose data the thread is on, and back. */
-function runInstance(node: NodeEmission, { direct, plan }: SubOVIInstance, taken: CalledClone | null): Instruction[] {
+function runInstance(node: NodeEmission, instance: SubOVIInstance, taken: CalledClone | null): Instruction[] {
+  const { direct } = instance;
   if (direct === null) {
-    const group = taken ? [...addressOf(planCell(taken.data, plan ?? 0), taken), ins("i32.load")] : node.groupReference(plan ?? 0);
-    return [...group, callScheduler("run_group"), ins("drop")];
+    return [...groupOfInstance(node, instance, taken), callScheduler("run_group"), ins("drop")];
   }
   const call = ins("call", FIRST_COMPILED_FUNCTION + direct);
   if (!taken) return [call];
-  const callersBase = node.temporal("i32");
-  return [
-    ins("global.get", THREAD_GLOBALS.dataBase), ins("local.set", callersBase), ins("local.get", taken.base), ins("global.set", THREAD_GLOBALS.dataBase),
-    call, ins("local.get", callersBase), ins("global.set", THREAD_GLOBALS.dataBase),
-  ];
+  const around = onDataAt(taken.base, node.temporal("i32"));
+  return instance.mayPark ? [{ ...call, around }] : [...around.before, call, ...around.after];
 }
+
+/** What a call needs around it to run on the data that begin where the local `base` says; the caller's own wait in the local `callersBase`. */
+export const onDataAt = (base: number, callersBase: number): CallSurroundings => ({
+  before: [ins("global.get", THREAD_GLOBALS.dataBase), ins("local.set", callersBase), ins("local.get", base), ins("global.set", THREAD_GLOBALS.dataBase)],
+  after: [ins("local.get", callersBase), ins("global.set", THREAD_GLOBALS.dataBase)],
+});
 
 /** An output of the subOVI read from its slot: a scalar left on the stack, else copied into a place of the node's own. */
 function readOutput(node: NodeEmission, type: DataType, slot: SubOVISlot, taken: CalledClone | null): Instruction[] {

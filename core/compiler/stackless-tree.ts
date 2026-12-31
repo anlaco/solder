@@ -46,6 +46,7 @@ const BINARY = /\.(eq|ne|lt|gt|le|ge|lt_[su]|gt_[su]|le_[su]|ge_[su]|add|sub|mul
 /** How many values an instruction takes from the stack and leaves on it; a call, by its callee's type. */
 export function stackEffect(instruction: Instruction, typeOfCall: (index: number) => FunctionType): [number, number] {
   const { op } = instruction;
+  if (instruction.around) return [0, 0];
   if (op === "call") {
     const { params, results } = typeOfCall(calleeOf(instruction));
     return [params.length, results.length];
@@ -66,6 +67,12 @@ export function stackEffect(instruction: Instruction, typeOfCall: (index: number
   if (op.includes(".load")) return [1, 1];
   if (BINARY.test(op)) return [2, 1];
   return [1, 1]; // the unary operations and conversions
+}
+
+/** An instruction as it is encoded: a call with what goes around it, whose locals `home` puts where they are (stackless-debugging.ts). */
+export function withSurroundings(instruction: Instruction, home: (instruction: Instruction) => Instruction[]): Instruction[] {
+  const { around, ...bare } = instruction;
+  return around ? [...around.before.flatMap(home), bare, ...around.after.flatMap(home)] : [instruction];
 }
 
 /**

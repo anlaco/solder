@@ -29,6 +29,10 @@ export function carriedType(type: DataType | undefined, holder: string): DataTyp
   return inMemory(type);
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+/** For JSON.stringify: a type read from a file may have its keys in another order than the same one made here. */
+const keysInOrder = (_key: string, value: unknown): unknown => (isRecord(value) ? Object.fromEntries(Object.entries(value).sort(([one], [other]) => (one < other ? -1 : 1))) : value);
+
 /**
  * A number for an element type, the same for the same type: Obtain Queue and Obtain Notifier of an existing name compare
  * it (FNV-1a over the type's description without its elements' names, which wires do not compare either; only equality
@@ -36,7 +40,7 @@ export function carriedType(type: DataType | undefined, holder: string): DataTyp
  */
 export function elementTypeId(type: DataType): number {
   let hash = FNV_OFFSET;
-  for (const byte of new TextEncoder().encode(JSON.stringify(withoutElementNames(type)))) hash = Math.imul(hash ^ byte, FNV_PRIME) >>> 0;
+  for (const byte of new TextEncoder().encode(JSON.stringify(withoutElementNames(type), keysInOrder))) hash = Math.imul(hash ^ byte, FNV_PRIME) >>> 0;
   return hash | 0;
 }
 
