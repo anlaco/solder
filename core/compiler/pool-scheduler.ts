@@ -164,7 +164,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       get(1), call("group_record"), set(2),
       get(2), ins("i32.load", GROUP.count), set(4),
       get(2), get(4), ins("i32.atomic.store", GROUP.remaining),
-      k(0), k(0), ins("i32.atomic.load", header("liveClumps")), get(4), ins("i32.add"), ins("i32.atomic.store", header("liveClumps")),
+      k(0), get(4), ins("i32.atomic.rmw.add", header("liveClumps")), ins("drop"), // in one step: a count lost to another thread would hide a deadlock (`stuck`)
       ...forEach(5, [k(0)], [get(4)], [
         get(2), get(5), call("group_member"), call("clump_record"), set(6),
         get(6), get(6), ins("i32.load", CLUMP.initialDependencies), ins("i32.atomic.store", CLUMP.waitingFor),
@@ -331,11 +331,12 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     // after_park(thread, clump): the clump has returned parked; it goes where its reason says.
     fn("after_park", ["i32", "i32"], [], ["i32", "i32", "i32"], [
       get(1), call("clump_record"), set(2),
+      // Read before the clump is parked: from then on another thread may wake it, run it and see it park for another reason.
+      get(2), ins("i32.load", CLUMP.parkKind), set(4),
       ...ifThen([get(2), k(STATE.running), k(STATE.parked), ins("i32.atomic.rmw.cmpxchg", CLUMP.state), k(STATE.running), ins("i32.ne")], [
         // Woken while it was returning.
         get(2), k(STATE.ready), ins("i32.atomic.store", CLUMP.state), get(0), get(1), call("push"), ins("return"),
       ]),
-      get(2), ins("i32.load", CLUMP.parkKind), set(4),
       ...ifThen([get(4), k(PARK_KIND.yield), ins("i32.eq")], [get(0), get(1), k(0), call("make_ready"), ins("return")]),
       ...ifThen([get(4), k(PARK_KIND.timer), ins("i32.eq")], [get(1), call("timer_insert"), ins("return")]),
       ...ifThen([get(4), k(PARK_KIND.lock), ins("i32.eq")], [
