@@ -252,7 +252,7 @@ export function listHtml(frame, { kind, drawn: { content, cells, dividers, bars,
 /** A Tab Control (DT-188): its tabs and the page it shows, `page`, over which the panel draws what is on it. `tabs`: from tab-panel.ts. */
 export function tabHtml(frame, { tabs, page, nameHtml }) {
   const tabOf = (tab) => `<span class="sd-tab${tab.isShown ? " sd-chosen" : ""}" role="tab" data-tab="${tab.index}" aria-selected="${tab.isShown}" style="${placeStyle(tab.box)}"><span class="sd-value">${nameHtml(tab)}</span></span>`;
-  return objectFrame({ ...frame, kind: "tab-control" }, `<span class="sd-page" style="${placeStyle(page)}"></span>${tabs.map(tabOf).join("")}`);
+  return objectFrame({ ...frame, kind: "tab-control" }, `<span class="sd-page" style="${placeStyle(page)}"><span class="sd-page-interior" data-page></span></span>${tabs.map(tabOf).join("")}`);
 }
 
 /**

@@ -85,27 +85,19 @@ function withPageNames(g: Graph, tabId: NodeId, names: string[], shown: number, 
 
 const tabOf = (g: Graph, tabId: NodeId): DiagramNode => g.nodos.find((node) => node.id === tabId)!;
 
-/** The first "Page n" that the Tab Control does not have. */
+/** The first "Page n" that the Tab Control does not have (measured). */
 export function freePageName(names: readonly string[]): string {
-  let number = names.length + 1;
+  let number = 1;
   while (names.includes(`Page ${number}`)) number++;
   return `Page ${number}`;
 }
 
-/** `g` with a new page at `index` of the Tab Control, which it shows. */
-export function withPageAdded(g: Graph, tabId: NodeId, index: number): Graph {
+/** `g` with a new page at `index` of the Tab Control, which then shows it or `shown`. */
+export function withPageAdded(g: Graph, tabId: NodeId, index: number, shown = index): Graph {
   const names = [...pagesOf(tabOf(g, tabId))];
   names.splice(index, 0, freePageName(names));
   const renumbered = (page: number): number => (page >= index ? page + 1 : page);
-  return withPageNames(withPagesRenumbered(g, tabId, renumbered), tabId, names, index, renumbered);
-}
-
-/** `g` with the pages `one` and `other` of the Tab Control in each other's place, each with what it holds; it shows the first where it went. */
-export function withPagesSwapped(g: Graph, tabId: NodeId, one: number, other: number): Graph {
-  const names = [...pagesOf(tabOf(g, tabId))];
-  [names[one], names[other]] = [names[other]!, names[one]!];
-  const renumbered = (page: number): number => (page === one ? other : page === other ? one : page);
-  return withPageNames(withPagesRenumbered(g, tabId, renumbered), tabId, names, other, renumbered);
+  return withPageNames(withPagesRenumbered(g, tabId, renumbered), tabId, names, shown, renumbered);
 }
 
 /** The ids of what the page `index` of the Tab Control holds, with what its own Tab Controls hold. */

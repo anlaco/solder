@@ -2103,3 +2103,10 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 > to the pixel. **While it runs**, a press selects in a listbox at once: in the modes of one item that row, with Ctrl none in "0 or 1 Item"; in those of several that row alone, with Ctrl one more or one less, with Shift the rows from the last press without it. Rows come in
 > their order. A disabled item is not selected, and a press past the last item clears the selection where the mode lets it. Then the arrows, Home, End and the pages move the selection, with Shift a range; Ctrl moves alone, and the space bar adds the row; letters find the item that begins so; Escape and Tab
 > leave the list. In a Table a press types in the cell, never in a header, and the value changes when the text is taken; Tab and Shift+Tab go beside. The wheel goes three rows a notch.
+
+## The Tab Control
+
+> **Rule 188 — The Tab Control (DT-188).** Measured in `labview-captures/reports/2026-12-31-tab-control.md`; tests: `test/editor/tab-control.test.mjs`.
+> An object let go with the mouse over a page is on that page, and let go outside it is on the panel; its terminal and its wires do not change. Only what is on the page shown is drawn, selected or pressed. A press on a tab shows its page and selects nothing; a
+> double click types its name, which no other page may have. The page's inside answers as the free panel, and its edge as the object. The rows of the menu that add, copy or take away a page are for the page shown. Moving, copying or deleting the Tab Control
+> takes what is on all its pages; resizing it moves none of it. While the OVI runs, a press on a tab of a control changes the page, and one on an indicator does nothing.

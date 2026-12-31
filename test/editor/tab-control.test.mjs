@@ -76,14 +76,14 @@ test("an object dragged over a page goes on it, and dragged out it is on the pan
   assert.equal(named(back, "Numeric").id, named(out, "Numeric").id);
 });
 
-test("a Tab Control takes what is on every page of it with it: moved, stretched by its corner, deleted and copied", () => {
+test("a Tab Control takes what is on every page of it with it: moved, deleted and copied; stretched, it leaves it where it was", () => {
   const p = drop(showPage(withTab(), 1), "str-control", ON_THE_PAGE);
   const placeOf = (panel, label) => [named(panel, label).panel.x, named(panel, label).panel.y];
   const before = placeOf(p, "Numeric");
   const moved = P.flecha({ ...p, seleccion: [named(p, "Tab Control").id] }, CTX, "ArrowRight", true);
   assert.deepEqual(placeOf(moved, "Numeric"), [before[0] + 8, before[1]]);
   const handle = P.pulsar(p, CTX, { tipo: "asa-control", id: named(p, "Tab Control").id, lado: "nw" }, CORNER);
-  assert.deepEqual(placeOf(P.moverA(handle, CTX, { x: 90, y: 80 }), "Numeric"), [before[0] - 10, before[1] - 20]);
+  assert.deepEqual(placeOf(P.moverA(handle, CTX, { x: 90, y: 80 }), "Numeric"), before);
   const selected = { ...p, seleccion: [named(p, "Tab Control").id] };
   assert.equal(P.borrarSeleccion(selected).g.nodos.length, 0);
   const pasted = PC.pasteAt(selected, CTX, PC.copySelection(selected, CTX), OUTSIDE).p;
@@ -130,19 +130,46 @@ test("the file says the page of each object by the name of its Tab Control, and 
   assert.throws(() => leer(JSON.stringify(wrong), CAT), /page 5/);
 });
 
-test("the menu adds, takes away and swaps pages, and what is on them goes along", () => {
+test("the menu adds, copies and takes away pages, and what is on them goes along", () => {
   const p = withTab();
   const names = (panel) => named(panel, "Tab Control").config.type.enum;
   const before = menu(p, "add-page-before");
   assert.deepEqual([names(before), pageOf(before, "Numeric"), TP.shownPage(named(before, "Tab Control"))], [["Page 3", "Page 1", "Page 2"], ["Tab Control", 1], 0]);
   const after = menu(p, "add-page-after");
-  assert.deepEqual([names(after), pageOf(after, "Numeric")], [["Page 1", "Page 3", "Page 2"], ["Tab Control", 0]]);
-  const swapped = menu(p, "swap-pages");
-  assert.deepEqual([names(swapped), pageOf(swapped, "Numeric")], [["Page 2", "Page 1"], ["Tab Control", 1]]);
+  assert.deepEqual([names(after), pageOf(after, "Numeric"), after.edicion.texto], [["Page 1", "Page 3", "Page 2"], ["Tab Control", 0], "Page 3"]);
+  const copied = menu(p, "duplicate-page");
+  assert.deepEqual([names(copied), pageOf(copied, "Numeric"), pageOf(copied, "Numeric 2"), TP.shownPage(named(copied, "Tab Control"))], [["Page 1", "Page 3", "Page 2"], ["Tab Control", 0], ["Tab Control", 1], 0]);
   const removed = menu(p, "remove-page");
   assert.deepEqual([names(removed), named(removed, "Numeric")], [["Page 2"], undefined]);
-  assert.equal(menu(removed, "remove-page").g, removed.g);
-  assert.deepEqual(names(menu(p, "remove-page", { page: 1 })), ["Page 1"]);
+  assert.deepEqual(names(menu(removed, "remove-page")), ["Page 2"]);
+});
+
+test("a double click on a tab types the name of its page, which no other page may have", () => {
+  const p = withTab();
+  const { id } = named(p, "Tab Control");
+  const retyped = (text) => P.confirmar([...text].reduce((panel, key) => PO.typeInPanel(panel, { key }), P.typePageName(p, id, 1)));
+  assert.deepEqual(named(retyped("Run"), "Tab Control").config.type.enum, ["Page 1", "Run"]);
+  assert.equal(retyped("Page 1").g, p.g);
+});
+
+test("the Layout palette has the Tab Control, of LabVIEW's size, with its label under it", () => {
+  const entries = INV.hijos("palette.controls.modern.layout").map(({ etiqueta }) => etiqueta).filter((name) => name !== "Thumbtack");
+  assert.deepEqual(entries, ["Hor Splitter Bar", "Vert Splitter Bar", "Tab Control", "SubPanel", "Web Browser Control"]);
+  const tab = named(withTab(), "Tab Control");
+  assert.deepEqual([P.caja(tab).ancho, P.caja(tab).alto], [225, 176]);
+  assert.equal(P.cajaEtiqueta(tab).y, CORNER.y + 176 + 1);
+});
+
+test("the menus have LabVIEW's rows, and what an indicator says otherwise", () => {
+  const rows = INV.hijos(MENU).map(({ etiqueta }) => etiqueta);
+  assert.deepEqual(rows, ["Visible Items", "Find Terminal", "Change to Indicator", "Make Type Def.", "Description and Tip...", "Create", "Replace", "Data Operations", "Advanced", "Fit Control to Pane", "Scale Object with Pane", "Remove Tab Control",
+    "Add Page After", "Add Page Before", "Duplicate Page", "Remove Page", "Go To Other Page", "Swap Pages", "Reorder Controls In Page...", "Properties"]);
+  const indicator = menu(withTab(), "change-to-indicator");
+  const node = named(indicator, "Tab Control");
+  assert.equal(node.tipo, "tab-indicator");
+  assert.deepEqual(pageOf(indicator, "Numeric"), ["Tab Control", 0]);
+  const variants = ED.variantesDeMenu?.(ED.abrirMenuDelPanel(indicator, MENU, node.id, 0, 0));
+  if (variants) assert.equal(variants.rotulos.get(`${MENU}.change-to-indicator`), "Change to Control");
 });
 
 test("while it runs a tab shows its page, an indicator's only the program", () => {

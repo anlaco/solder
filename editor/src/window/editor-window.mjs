@@ -2672,6 +2672,7 @@ function pulsarPanel(ev) {
   if (ev.detail >= 2 && sobre.tipo === "objeto" && !pan.edicion && isFreeLabel(pan.g.nodos.find((n) => n.id === sobre.id))) return cambiarPanel(P.editFreeLabel(pan, sobre.id));
   // Doble clic en la casilla de un control: todo el valor seleccionado.
   if (ev.detail >= 2 && sobre.tipo === "casilla" && (pan.edicion?.valor || P.doubleClickTypes(pan, sobre, punto(ev)))) return cambiarPanel(P.editarValor(pan, ctx, sobre.id, true));
+  if (ev.detail >= 2 && sobre.tipo === "pestana" && !pan.edicion) return cambiarPanel(P.typePageName(pan, sobre.id, sobre.k));
   if (ev.detail >= 2 && sobre.tipo === "celda-lista" && pan.edicion?.listCell) return cambiarPanel(P.seleccionarTodoTexto(pan));
   if (ev.detail >= 2 && sobre.tipo === "elem" && pan.edicion?.elem === sobre.k) return cambiarPanel(P.editarElemento(pan, ctx, sobre.id, sobre.k, true));
   if (ev.detail >= 2 && sobre.tipo === "campo" && pan.edicion?.campo === sobre.campo) return cambiarPanel(P.editarValor(pan, ctx, sobre.id, true, sobre.campo));
@@ -3044,7 +3045,7 @@ addEventListener("contextmenu", (ev) => {
       const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : menuRootWithError(pan.g, sobrePanel.id, P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem", sobrePanel.lugar));
       if (raizPanel) {
         estado = { ...estado, paleta: null, abierta: null };
-        return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY, sobrePanel.lugar ?? sobrePanel.cell ?? (sobrePanel.tipo === "pestana" ? { page: sobrePanel.k } : undefined)));
+        return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY, sobrePanel.lugar ?? sobrePanel.cell));
       }
     }
     // The free panel and a cluster's empty interior open the Controls palette (measured, Q6).

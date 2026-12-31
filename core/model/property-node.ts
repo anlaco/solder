@@ -79,6 +79,8 @@ const CLASS_OF_PANEL_BLOCK: Readonly<Record<string, string>> = Object.freeze({
   "bool-indicator": "Boolean",
   "str-control": "String",
   "str-indicator": "String",
+  "tab-control": "TabControl",
+  "tab-indicator": "TabControl",
 });
 
 /** The class of the implicit Property Node made from a panel block, or undefined if it cannot have one yet. */

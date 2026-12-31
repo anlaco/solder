@@ -10793,14 +10793,21 @@ The items as part of the value: LabVIEW's wire carries the row, not the text.
 pages.**
 
 - **Status:** Accepted on 2026-12-31 by the session of the Tree and the Tab Control, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. It is of plan §3b's phase 2, item 6.
-- **Not measured yet** in LabVIEW: another session had it. What rests on that is in "What is left", and its menu and its palette entry wait for it, since they are copied and never made up.
+- **Measured** in LabVIEW 2026 Q3 for Linux that day (`labview-captures/reports/2026-12-31-tab-control.md`): the data by script, the look, the menus and the operation on the screen.
+
+### What LabVIEW does
+
+1. **The value** is an enum of 32 bits with the names of the pages. A value out of them is brought to the first or the last.
+2. **The position of what is on a page is the panel's**, when a program reads it and when the Tab Control is resized from its top left corner: what it holds stays where it was.
+3. **While editing**, a press on a tab shows its page, selects nothing and is no change to the VI: it opens again on its default page. A double click types the name. The page's inside is as the free panel; its edge is the object.
+4. **A page added** takes the lowest free "Page n", is shown, and its name is being typed. A copied one goes after the original, which stays shown. Remove Page asks nothing and takes what is on the page.
 
 ### Decision
 
 1. **Two blocks**, `tab-control` and `tab-indicator`. Their type is an enum with the names of the pages, so a Case Structure wired to one has them in its selector, and a constant of it is an enum constant.
 2. **Membership is of the object, not of the Tab Control**: `layout.panel.<name>.page` is `{ "tab": "<name of the Tab Control>", "index": 0 }`, and a free label has it too. In the graph it is `panel.page`, with the Tab Control's id. The module compiled is the
    same with pages and without them, and a test says so.
-3. **An object's place is still the panel's**, not the page's. Moving the Tab Control, or stretching it by its left or its top, moves what is on every page of it.
+3. **An object's place is still the panel's**, not the page's. Moving the Tab Control moves what is on every page of it; stretching it moves nothing.
 4. **Where the mouse lets an object go says its page**, as with a cluster ([DT-106](#dt-106)): from the palette, dragged or pasted, over a page it is on that page, and outside it is on the panel. Nothing of it changes but `page`: its terminal and its
    wires stay. A Tab Control goes on a page of another one, never of its own.
 5. **Of a page that is not shown nothing is drawn**, and so nothing of it can be pressed or selected. Its controls keep their values and a program reads and writes them as ever; while it runs, a value that comes for one of them paints nothing.
@@ -10820,3 +10827,16 @@ to the page: every function that measures, moves or selects on the panel would h
 | The value in a Run; the same module with pages and without; copying, cutting and deleting | `test/core/tab-control.test.mjs` | In use since 2026-12-31 |
 | Dropping, dragging in and out, drawing, nesting, clusters on a page, the clipboard, the file, the menu, operating it | `test/editor/tab-control.test.mjs` | In use since 2026-12-31 |
 | A built application shows the page's objects alone, and keeps what comes for the others | `test/application/application-panel.test.mjs` | In use since 2026-12-31 |
+
+### What is left
+
+- **The enum has 16 bits**, as every enum of Solder, and LabVIEW's 32: seen in what Flatten To String gives and in the type of a sum.
+- **A value past the last page** that a program writes shows the last page but is kept as it was written; LabVIEW keeps the last one.
+- **The page does not grow** to hold what is let go half out of it (LabVIEW's Auto Grow, on in a new one); it is cut by the edge.
+- **Tabs that do not fit get narrower**; LabVIEW starts a second row above.
+- **Greyed in the menu:** Go To Other Page, Swap Pages (a dialog to put the pages in order), Reorder Controls In Page, Remove Tab Control, hiding and disabling a page, the size, layout and place of the tabs, the images, Tabs and Page Labels Display.
+- **The properties of its own class are greyed**, Pages among them, whose references are of a class (Page) that Solder does not have: a program cannot hide or disable a page yet. Value, Visible, Disabled, Position and the rest of every control work.
+- **The arrows on a tab with the key focus** do not change the page.
+- Not measured: the Replace submenu, the terminal's submenus, the Silver, System and Classic looks.
+
+**The Tree (DT-187) is not made.** Its data are measured (`2026-12-31-tree-data.md`): a string, the tag, and an item added goes first among its siblings with its tag made unique. Its look, menus and operation are not.

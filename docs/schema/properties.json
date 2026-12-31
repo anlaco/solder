@@ -845,6 +845,59 @@
    ],
    "color": "#0000ff"
   },
+  "TabControl": {
+   "parent": "Control",
+   "groups": [
+    [
+     {
+      "name": "Allow Multiple Colors"
+     },
+     {
+      "name": "Allow Multiple Rows"
+     },
+     {
+      "name": "Auto Grow?"
+     },
+     {
+      "name": "Colors"
+     },
+     {
+      "name": "Fixed Tab Dimension"
+     },
+     {
+      "name": "Justify Tabs"
+     },
+     {
+      "name": "Page Labels Display Visible?"
+     },
+     {
+      "name": "Page Selector Visible"
+     },
+     {
+      "name": "Pages"
+     },
+     {
+      "name": "Tab Control Pane Dimension"
+     },
+     {
+      "name": "Tab Into"
+     },
+     {
+      "name": "Tab Layout"
+     },
+     {
+      "name": "Tab Location"
+     },
+     {
+      "name": "Tab Size"
+     },
+     {
+      "name": "Tabs Visible?"
+     }
+    ]
+   ],
+   "color": "#0000ff"
+  },
   "Table": {
    "parent": "Control",
    "groups": [

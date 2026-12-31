@@ -16,8 +16,13 @@ interface PanelPoint { x: number; y: number }
 type Values = Readonly<Record<string, Value>> | undefined;
 type Measure = (text: string) => number;
 
-/** A new one, the height of its tabs, what goes round a tab's text and the edge round the page. */
-export const TAB_MEASURES = { width: 200, height: 200, tabHeight: 22, textRoom: 14, edge: 3 };
+/**
+ * Measured at 1:1 in LabVIEW 2026 Q3 (reports/2026-12-31-tab-control.md): a new one, the row of its tabs, what goes round a
+ * tab's text, the edge round the page, where the first hidden tab starts and how much the tab shown grows on each side and up.
+ */
+export const TAB_MEASURES = { width: 225, height: 176, tabHeight: 26, textRoom: 16, edge: 4, indent: 2, growth: 2 };
+/** Its label goes under it (measured). */
+export const TAB_LABEL_GAP = 1;
 
 export const tabSize = () => ({ ancho: TAB_MEASURES.width, alto: TAB_MEASURES.height });
 
@@ -37,15 +42,18 @@ export const shownPage = (tab: DiagramNode, values?: Values): number => pageShow
 export function drawnTabs(tab: DiagramNode, values: Values, measure: Measure = medirAproximado) {
   const names = pagesOf(tab);
   const wanted = names.map((name) => Math.round(measure(name)) + TAB_MEASURES.textRoom);
-  const room = boxOf(tab).ancho;
+  const { indent, growth, tabHeight } = TAB_MEASURES;
+  const room = boxOf(tab).ancho - 2 * indent;
   const needed = wanted.reduce((sum, width) => sum + width, 0);
   const scale = Math.min(1, room / needed);
   const shown = shownPage(tab, values);
-  let x = 0;
+  let x = indent;
   return names.map((name, index) => {
-    const box = { x: Math.round(x), y: 0, width: Math.round(x + wanted[index] * scale) - Math.round(x), height: TAB_MEASURES.tabHeight };
+    const [left, right] = [Math.round(x), Math.round(x + wanted[index] * scale)];
     x += wanted[index] * scale;
-    return { index, name, box, isShown: index === shown };
+    const isShown = index === shown;
+    const box = isShown ? { x: left - growth, y: 0, width: right - left + 2 * growth, height: tabHeight } : { x: left, y: growth, width: right - left, height: tabHeight - growth };
+    return { index, name, box, isShown };
   });
 }
 
@@ -119,3 +127,9 @@ export const notOnTheirPages = (g: Graph, ids: readonly NodeId[]): NodeId[] => i
 
 /** `g` with the Tab Control showing the page `index`. */
 export const showingPage = (g: Graph, id: NodeId, index: number): Graph => setCurrentValue(g, id, index);
+
+/** The state of typing the name of the page `index`, with all of it selected. */
+export function typedPageName(tab: DiagramNode, index: number) {
+  const name = pagesOf(tab)[index]!;
+  return { nodo: tab.id, valor: true, tab: index, texto: name, shown: name, todo: true };
+}

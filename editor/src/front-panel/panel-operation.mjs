@@ -60,7 +60,8 @@ export function panelTarget(el) {
   const ringRow = el.closest(".item-ring");
   if (ringRow) return { tipo: "fila-ring", id: ringRow.dataset.nodo, k: ringRow.dataset.ringItem === undefined ? undefined : Number(ringRow.dataset.ringItem) };
   // A cluster's empty interior answers as the free panel does, apart from the cluster's own frame (DT-106, measured Q1-Q2).
-  const interior = el.closest(".sd-cluster-interior");
+  // So does a page of a Tab Control, inside its edge (measured, DT-188).
+  const interior = el.closest(".sd-cluster-interior, .sd-page-interior");
   if (interior) return { tipo: "interior", id: interior.closest(".objeto-panel").dataset.nodo };
   const o = el.closest(".objeto-panel");
   if (o) return { tipo: "objeto", id: o.dataset.nodo };

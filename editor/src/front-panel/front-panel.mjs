@@ -63,6 +63,7 @@ import * as LP from "./list-panel.ts";
 import * as LE from "./list-editing.ts";
 import * as LM from "./list-menus.ts";
 import * as TP from "./tab-panel.ts";
+import { withPageNamed } from "../../../core/model/tab-control.ts";
 import * as TM from "./tab-menus.ts";
 import { isCollectionObject, typeGivenBy, typeOf as collectionTypeOf, typedCollection } from "../common/collection-typing.ts";
 import { valueText } from "../common/value-text.ts";
@@ -323,7 +324,7 @@ export function cajaObjeto(tipo, x, y, config) {
   if (CONTROLES[tipo]?.timeStamp) return { x, y, ancho: inicioCasilla(tipo) + TIME_STAMP_FIELD.width, alto: TIME_STAMP_FIELD.height, casilla: inicioCasilla(tipo) };
   if (CONTROLES[tipo]?.collection) return { x, y, ...COL.collectionSize({ tipo, config }), casilla: 0 };
   if (CONTROLES[tipo]?.list) return { x, y, ...LP.listSize(tipo), casilla: 0 };
-  if (CONTROLES[tipo]?.tab) return { x, y, ...TP.tabSize(), casilla: 0 };
+  if (CONTROLES[tipo]?.tab) return { x, y, ...TP.tabSize(), casilla: 0, labelBelow: TP.TAB_LABEL_GAP };
   if (CONTROLES[tipo]?.isVariant) return { x, y, ancho: VARIANT_PANEL_BOX.width, alto: VARIANT_PANEL_BOX.height, casilla: 0 };
   if (hasPageOfItsOwn(config?.type)) return { x, y, ancho: refnumPageSize(config.type).width, alto: refnumPageSize(config.type).height, casilla: 0 };
   if (CONTROLES[tipo]?.refnum) return { x, y, ancho: MEDIDAS_REFNUM_PANEL.ancho, alto: MEDIDAS_REFNUM_PANEL.alto, casilla: 0 };
@@ -407,7 +408,7 @@ export function doubleClickTypes(p, sobre, pt) {
 }
 
 /** Una etiqueta que nunca se ha movido va encima de la casilla, alineada con ella. */
-const etiquetaPorDefecto = (k, tam) => [k.casilla, -(tam.alto + (k.separacion ?? MEDIDAS_PANEL.separacion))];
+const etiquetaPorDefecto = (k, tam) => [k.casilla, k.labelBelow !== undefined ? k.alto + k.labelBelow : -(tam.alto + (k.separacion ?? MEDIDAS_PANEL.separacion))];
 
 /**
  * The element of a typed panel array can be selected on its own, apart from the array
@@ -840,11 +841,10 @@ export function pulsar(p, ctx, sobre, pt, shift = false, duplicate = false) {
     if (!grabsElement) return editarElemento(p, ctx, sobre.id, sobre.k, false);
     return { ...p, seleccion: [elementSelectionId(nodo.id)], accion: { tipo: "sacar-elemento", nodo: nodo.id, k: sobre.k, x0: pt.x, y0: pt.y, x: pt.x, y: pt.y, movido: false } };
   }
-  // A tab shows its page and selects the Tab Control, which its press drags too (DT-188).
+  // A tab shows its page and selects nothing (measured, DT-188): the edge of the page is what selects and drags the object.
   if (sobre.tipo === "pestana") {
-    const tab = p.g.nodos.find((m) => m.id === sobre.id);
-    const { [tab.id]: _shown, ...valores } = p.valores ?? {};
-    return pulsar({ ...p, g: TP.showingPage(p.g, tab.id, sobre.k), valores }, ctx, { tipo: "objeto", id: sobre.id }, pt, shift, duplicate);
+    const { [sobre.id]: _shown, ...valores } = p.valores ?? {};
+    return { ...p, g: TP.showingPage(p.g, sobre.id, sobre.k), valores };
   }
   // A handle of a free label resizes it (DT-085).
   if (sobre.tipo === "asa-libre") {
@@ -896,12 +896,6 @@ function startControlStretch(g, ctx, handle, pt) {
   return { tipo: "estirar-control", nodo: handle.id, lado: handle.lado, x0: pt.x, y0: pt.y, g0: g, start };
 }
 
-/** `g` with what is on the pages of a stretched Tab Control moved with its corner, so that it keeps its place on the page. */
-function withContentsCarried(g, before, after) {
-  const [dx, dy] = [after.panel.x - before.panel.x, after.panel.y - before.panel.y];
-  return TP.isTab(before) && (dx || dy) ? Gr.moverEnPanel(g, withDescendants(g, [before.id]).filter((id) => id !== before.id), dx, dy) : g;
-}
-
 /** El ratón se mueve por el lienzo con el botón pulsado o con algo a medias. */
 export function moverA(p, ctx, pt) {
   const { accion } = p;
@@ -944,8 +938,7 @@ export function moverA(p, ctx, pt) {
       const node = accion.g0.nodos.find((m) => m.id === accion.nodo);
       const [dx, dy] = [Math.round(pt.x - accion.x0), Math.round(pt.y - accion.y0)];
       const stretched = isCollectionObject(node) ? COL.stretchedCollection(node, accion.start.box, accion.lado, dx, dy) : stretchedControl(node, resizeRuleOf(node), accion.start, accion.lado, dx, dy);
-      const carried = withContentsCarried(accion.g0, node, stretched);
-      return { ...p, g: { ...carried, nodos: carried.nodos.map((m) => (m.id === node.id ? stretched : m)) } };
+      return { ...p, g: { ...accion.g0, nodos: accion.g0.nodos.map((m) => (m.id === node.id ? stretched : m)) } };
     }
     case "estirar-libre": {
       const node = accion.g0.nodos.find((m) => m.id === accion.nodo);
@@ -1071,6 +1064,9 @@ export function elementFragment(p, ctx, copyOf) {
   const loose = array && looseElement(p.g, ctx, array, array.panel.x, array.panel.y);
   return loose ? copyOf(loose.g, [loose.id]) : null;
 }
+
+/** A double click on a tab types the name of its page, with all of it selected (measured, DT-188). */
+export const typePageName = (p, id, index) => ({ ...p, accion: null, menu: null, edicion: TP.typedPageName(p.g.nodos.find((n) => n.id === id), index) });
 
 /** El valor de un control booleano pasa de TRUE a FALSE y al revés. */
 const alternar = (g, n) => CV.setCurrentValue(g, n.id, !valorActual(n));
@@ -1270,6 +1266,7 @@ export function confirmar(p) {
   if (e.libre && e.texto === "") return { ...p, g: e.graphBefore ?? Gr.borrar(p.g, [e.nodo]), edicion: null, seleccion: [] };
   if (!e.valor) return { ...p, g: withLabelText(p.g, e.nodo, e.texto), edicion: null };
   if (e.listCell) return LE.takeTypedCell(p);
+  if (e.tab !== undefined) return { ...p, g: withPageNamed(p.g, e.nodo, e.tab, e.texto), edicion: null };
   // A control shows 6 significant digits: reading back the text it showed would round its value.
   if (e.texto === e.shown) return { ...p, edicion: null };
   // Un elemento de un array: se lleva a su tipo; lo que no vale lo deja como estaba.

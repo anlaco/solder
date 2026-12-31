@@ -409,6 +409,20 @@
     inset 4px 4px 0 var(--panel-array-greyed-bevel-dark-4), inset -4px -4px 0 var(--panel-array-greyed-bevel-light-4);
 }
 
+/* ——— Tab Control ———
+   Measured at 1:1 (labview-captures/reports/2026-12-31-tab-control.md): one grey, and an edge of 4 px in as many shades. */
+.sd-panel .sd-tab-control .sd-page, .sd-panel .sd-tab-control .sd-tab, .sd-panel .sd-tab-control .sd-tab.sd-chosen { background: #afafaf; color: #000000; border-radius: 0; }
+.sd-panel .sd-tab-control .sd-page {
+  box-shadow:
+    inset 1px 1px 0 #bcbcbc, inset -1px -1px 0 #636363, inset 2px 2px 0 #c0c0c0, inset -2px -2px 0 #888888,
+    inset 3px 3px 0 #bebebe, inset -3px -3px 0 #959595, inset 4px 4px 0 #b8b8b8, inset -4px -4px 0 #a2a2a2;
+}
+.sd-panel .sd-tab-control .sd-tab, .sd-panel .sd-tab-control .sd-tab.sd-chosen {
+  box-shadow:
+    inset 1px 1px 0 #bcbcbc, inset -1px 0 0 #6b6b6b, inset 2px 2px 0 #c0c0c0, inset -2px 0 0 #8b8b8b,
+    inset 3px 3px 0 #bebebe, inset -3px 0 0 #989898, inset 4px 4px 0 #b8b8b8, inset -4px 0 0 #a4a4a4;
+}
+
 /* ——— Listbox, Multicolumn Listbox and Table ———
    Measured at 1:1 (labview-captures/reports/2026-12-31-panel-lists.md, part 1): a frame sunk in four shades, white cells with grey lines, a
    Multicolumn Listbox's column headers raised and a Table's flat, with a second line under them. */

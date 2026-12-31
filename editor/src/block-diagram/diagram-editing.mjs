@@ -2147,7 +2147,7 @@ function nodeVariants(d, ctx) {
   if (n && r === COLLECTION_TERMINAL_MENU) return collectionTerminalVariants(n);
   if (n && PATH_INDICATOR_ROOTS.has(r) && n.tipo === "path-indicator") return pathIndicatorVariants(r);
   if (n && COM.isCollectionMenu(r)) return COM.menuVariants(r, n);
-  if (n && isTab(n) && (TabMenus.isTabMenu(r) || r === TabMenus.TAB_TERMINAL_MENU)) return TabMenus.menuVariants(d, n, !TabMenus.isTabMenu(r));
+  if (n && isTab(n) && (TabMenus.isTabMenu(r) || r === TabMenus.TAB_TERMINAL_MENU)) return TabMenus.menuVariants(n, !TabMenus.isTabMenu(r));
   if (n && r === LM.LIST_TERMINAL_MENU) return LM.terminalMenuVariants(n);
   if (n && LM.isListMenu(r)) return LM.menuVariants(d, n);
   if (n && (r === VM.PANEL_MENU || r === VM.TIME_STAMP_MENU)) return VM.menuVariants(n);
