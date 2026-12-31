@@ -63,7 +63,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Fixed:** a structure drawn inside a Context Region was not of the region.
 - **Fixed (security):** in a project made by somebody else, Explore could open a file with its program and Run could start any program of the computer; and Build could delete and write files outside its folder, through a link left in it.
 - **Updates are signed** (DT-167): Solder offers one only if its developer signed it, and says so when a release is not. This version still arrives without that check.
-- **Security:** the installed Solder cannot be used as Node nor debugged from outside, loads its code only from its own archive, and refuses every permission a page could ask for (DT-169). `SECURITY.md` says how to report a fault.
+- **Security:** the installed Solder cannot be used as Node and takes none of its debugging options, loads its code only from its own archive, and refuses every permission a page could ask for (DT-169). `SECURITY.md` says how to report a fault.
 - The specification no longer says that `capabilities` limits what an OVI can do: nothing enforced it. Run only OVIs from someone you trust (DT-168).
 - **Fixed:** a Dequeue Element or an Enqueue Element that waited by one refnum of a named queue went on waiting when that refnum was released and another kept the queue. It now ends with error 1122, as in LabVIEW.
 - **Fixed:** an OVI on a network share (`\\server\share`) did not find the subOVIs beside it.

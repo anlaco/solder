@@ -10106,7 +10106,7 @@ What is checked: that the section is written back, and an unknown one refused (`
 |---|---|---|
 | The permissions are refused, before the first session | `test/editor/page-permissions.test.mjs` | Verified |
 | The fuses are set in the package, and it starts | `electron-fuses read` on a Linux package, which opened an OVI (by hand); the settings, by the same test | Verified (2026-12-26); a Run in it, **unverified** |
-| The same in Windows, its archive's hash included | — | **Unverified**: to be tried before the release |
+| The same in Windows | the installer of 0.27.0-beta, by hand: it starts, runs an OVI and builds an application | Verified (2026-12-31); that a changed archive is refused, **unverified** |
 
 ## DT-170
 
