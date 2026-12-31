@@ -19,12 +19,25 @@ const ON_WINDOWS = process.platform === "win32";
 const CHECK_TIME_LIMIT_MS = 60_000;
 const hasDisplay = process.platform !== "linux" || !!process.env.DISPLAY || !!process.env.WAYLAND_DISPLAY;
 
+/**
+ * The command that starts Electron on the check. Where there are core dumps, they are turned off for it and the
+ * processes it starts: the crashed I/O process would otherwise stay alive while the system's dump handler copies its
+ * gigabytes of reserved memory (minutes on GitHub's runners, which pipe it to systemd-coredump), and the check would
+ * wait on the machine's setting instead of on Solder.
+ */
+function checkCommand() {
+  const electronArguments = ["--no-sandbox", CHECK];
+  if (ON_WINDOWS) return [ELECTRON, electronArguments];
+  return ["/bin/sh", ["-c", 'ulimit -c 0 && exec "$0" "$@"', ELECTRON, ...electronArguments]];
+}
+
 /** Runs the check in Electron and gives the report it prints. */
 function runCheck(resource) {
   return new Promise((resolve, reject) => {
     // The tests may themselves run under Electron as Node (scripts/run-tests.mjs): this child is a real Electron app.
     const { ELECTRON_RUN_AS_NODE, ...environment } = process.env;
-    const electron = spawn(ELECTRON, ["--no-sandbox", CHECK], { env: { ...environment, SOLDER_TEST_RESOURCE: resource } });
+    const [command, commandArguments] = checkCommand();
+    const electron = spawn(command, commandArguments, { env: { ...environment, SOLDER_TEST_RESOURCE: resource } });
     let output = "";
     electron.stdout.on("data", (chunk) => (output += chunk));
     electron.stderr.on("data", (chunk) => (output += chunk));
