@@ -1,0 +1,91 @@
+# The licence and copyright of every file, in the REUSE specification's form (https://reuse.software), checked by
+# `reuse lint` in .github/workflows/licenses.yml. Decision DT-178. Pending review by an intellectual property lawyer.
+# Annotations later in this file take precedence over earlier ones.
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Angel Laforga Olabarria (ANLACO)"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+# The specification of the .ovi format: an open standard (docs/spec/LICENSE.md).
+[[annotations]]
+path = "docs/spec/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Angel Laforga Olabarria (ANLACO)"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = [
+    "docs/schema/qvi.schema.json",
+    "docs/schema/octl.schema.json",
+    "docs/schema/sdp.schema.json",
+    "docs/schema/sdproj.schema.json",
+    "docs/schema/examples/**",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Angel Laforga Olabarria (ANLACO)"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Third-party works, with their own licences.
+[[annotations]]
+path = ["native/solder-library/core-math/binary64/**", "native/solder-library/core-math/LICENSE"]
+precedence = "closest"
+SPDX-FileCopyrightText = "The CORE-MATH authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["editor/src/fonts/LiberationSans-*"]
+precedence = "override"
+SPDX-FileCopyrightText = "2012 Red Hat, Inc."
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["editor/src/panel-styles/gummy/Fredoka*"]
+precedence = "override"
+SPDX-FileCopyrightText = "2016 The Fredoka Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["editor/src/panel-styles/gummy/Nunito*"]
+precedence = "override"
+SPDX-FileCopyrightText = "2014 The Nunito Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["native/solder-library/pcre2/src/**", "native/solder-library/pcre2/LICENCE.md"]
+precedence = "override"
+SPDX-FileCopyrightText = ["1997-2007 University of Cambridge", "2007-2024 Philip Hazel", "2010-2024 Zoltan Herczeg"]
+SPDX-License-Identifier = "BSD-3-Clause WITH PCRE2-exception"
+
+# SciPy's xsf and what it bundles (native/solder-library/xsf/LICENSES_bundled.txt).
+[[annotations]]
+path = ["native/solder-library/xsf/include/**", "native/solder-library/xsf/LICENSE", "native/solder-library/xsf/LICENSES_bundled.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2024 SciPy"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["native/solder-library/xsf/include/xsf/cephes/**"]
+precedence = "override"
+SPDX-FileCopyrightText = ["1984, 1995, 2000 Stephen L. Moshier", "2024 SciPy"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["native/solder-library/xsf/include/xsf/cephes/dd_real.h"]
+precedence = "override"
+SPDX-FileCopyrightText = "2003-2009 The Regents of the University of California"
+SPDX-License-Identifier = "BSD-3-Clause-LBNL"
+
+[[annotations]]
+path = ["native/solder-library/xsf/include/xsf/faddeeva.h"]
+precedence = "override"
+SPDX-FileCopyrightText = "2012 Massachusetts Institute of Technology"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["native/solder-library/xsf/include/xsf/cephes/lanczos.h", "native/solder-library/xsf/include/xsf/cephes/psi.h", "native/solder-library/xsf/include/xsf/cephes/scipy_iv.h"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2006 John Maddock", "2024 SciPy"]
+SPDX-License-Identifier = "BSL-1.0"
