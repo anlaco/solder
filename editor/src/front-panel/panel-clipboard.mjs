@@ -10,6 +10,7 @@
 import { ALTO_LINEA } from "../common/labels.mjs";
 import { copyFragment } from "../../../core/model/clipboard.ts";
 import { MEDIDAS_PANEL, borrarSeleccion, caja, elementFragment, objetos, selectedElementArray } from "./front-panel.mjs";
+import { notOnTheirPages, settledOnPages, shownObjects } from "./tab-panel.ts";
 import { REPEATED_PASTE_STEP, remember, repeatCount } from "../common/paste-memory.mjs";
 import { selectsLockedElement } from "./cluster-panel.mjs";
 import { clusterForPaste, fragmentOf, pastedFragment, withoutObjects } from "./cluster-element-clipboard.mjs";
@@ -47,7 +48,7 @@ export function cutSelection(p, ctx) {
 }
 
 /** Ctrl+A on the panel: every object. */
-export const selectAll = (p) => ({ ...p, seleccion: objetos(p.g).map((n) => n.id), accion: null, menu: null });
+export const selectAll = (p) => ({ ...p, seleccion: shownObjects(p.g, p.valores).map((n) => n.id), accion: null, menu: null });
 
 /** The middle of the boxes of the panel objects of a fragment, each with the label above it. */
 function fragmentCentre(nodes) {
@@ -75,5 +76,7 @@ export function pasteAt(p, ctx, fragment, pointer, memory) {
   const diagramShift = REPEATED_PASTE_STEP * (count + 1);
   const cluster = clusterForPaste(p.g, { nodes }, pointer);
   const pasted = pastedFragment(p.g, { nodes, wires: [] }, { dx: diagramShift, dy: diagramShift, panelDx, panelDy }, cluster);
-  return { p: { ...p, g: pasted.g, seleccion: pasted.ids, accion: null, edicion: null, menu: null }, memory: remember(pointer, count) };
+  // Over the page of a Tab Control, what is pasted is on it, but for what comes on a page of its own (DT-188).
+  const own = notOnTheirPages(pasted.g, pasted.ids);
+  return { p: { ...p, g: settledOnPages(pasted.g, own, pointer, p.valores), seleccion: own, accion: null, edicion: null, menu: null }, memory: remember(pointer, count) };
 }

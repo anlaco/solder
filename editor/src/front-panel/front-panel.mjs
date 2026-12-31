@@ -62,6 +62,8 @@ import * as COM from "./collection-menus.ts";
 import * as LP from "./list-panel.ts";
 import * as LE from "./list-editing.ts";
 import * as LM from "./list-menus.ts";
+import * as TP from "./tab-panel.ts";
+import * as TM from "./tab-menus.ts";
 import { isCollectionObject, typeGivenBy, typeOf as collectionTypeOf, typedCollection } from "../common/collection-typing.ts";
 import { valueText } from "../common/value-text.ts";
 import { variantLines } from "./variant-text.mjs";
@@ -116,6 +118,9 @@ export const CONTROLES = {
   "multicolumn-listbox-indicator": { etiqueta: "Multicolumn Listbox", incrementador: false, list: "multicolumn-listbox" },
   "table-control": { etiqueta: "Table Control", incrementador: false, list: "table" },
   "table-indicator": { etiqueta: "Table Control", incrementador: false, list: "table" },
+  // A Tab Control (DT-188), whose pages hold other objects.
+  "tab-control": { etiqueta: "Tab Control", incrementador: false, tab: true },
+  "tab-indicator": { etiqueta: "Tab Control", incrementador: false, tab: true },
   // A cluster: the error ones (Error In and Error Out, told apart by `config.style`) and a user's (DT-095), which has `config.elements`.
   "cluster-control": { etiqueta: "Cluster", incrementador: false, cluster: true },
   "cluster-indicator": { etiqueta: "Cluster", incrementador: false, cluster: true },
@@ -259,7 +264,7 @@ export const estiloDe = (tipo, config) => (CONTROLES[tipo]?.booleano ? BOOLEANOS
 const REFNUM_LABELS = { Queue: "Queue", Notifier: "Notifier", Occurrence: "Occurrence Refnum", OVI: "OVI Refnum" };
 
 /** La etiqueta con que nace un control: la de su clase si es booleano o un enum, o la del bloque. */
-const etiquetaNueva = (tipo, config) => claseError(tipo, config)?.etiqueta ?? ringLabel(tipo, config) ?? estiloDe(tipo, config)?.etiqueta ?? (isDaqName(config?.type) ? daqNameText(config.type) : hasPageOfItsOwn(config?.type) ? REFNUM_LABELS[config.type.refnum] : esEnum(config?.type) ? "Enum" : CONTROLES[tipo]?.etiqueta) ?? "";
+const etiquetaNueva = (tipo, config) => claseError(tipo, config)?.etiqueta ?? (CONTROLES[tipo]?.tab ? CONTROLES[tipo].etiqueta : undefined) ?? ringLabel(tipo, config) ?? estiloDe(tipo, config)?.etiqueta ?? (isDaqName(config?.type) ? daqNameText(config.type) : hasPageOfItsOwn(config?.type) ? REFNUM_LABELS[config.type.refnum] : esEnum(config?.type) ? "Enum" : CONTROLES[tipo]?.etiqueta) ?? "";
 
 /**
  * Medidas de un control numérico, de numeric-panel.png: la casilla mide
@@ -318,6 +323,7 @@ export function cajaObjeto(tipo, x, y, config) {
   if (CONTROLES[tipo]?.timeStamp) return { x, y, ancho: inicioCasilla(tipo) + TIME_STAMP_FIELD.width, alto: TIME_STAMP_FIELD.height, casilla: inicioCasilla(tipo) };
   if (CONTROLES[tipo]?.collection) return { x, y, ...COL.collectionSize({ tipo, config }), casilla: 0 };
   if (CONTROLES[tipo]?.list) return { x, y, ...LP.listSize(tipo), casilla: 0 };
+  if (CONTROLES[tipo]?.tab) return { x, y, ...TP.tabSize(), casilla: 0 };
   if (CONTROLES[tipo]?.isVariant) return { x, y, ancho: VARIANT_PANEL_BOX.width, alto: VARIANT_PANEL_BOX.height, casilla: 0 };
   if (hasPageOfItsOwn(config?.type)) return { x, y, ancho: refnumPageSize(config.type).width, alto: refnumPageSize(config.type).height, casilla: 0 };
   if (CONTROLES[tipo]?.refnum) return { x, y, ancho: MEDIDAS_REFNUM_PANEL.ancho, alto: MEDIDAS_REFNUM_PANEL.alto, casilla: 0 };
@@ -345,6 +351,7 @@ export function caja(n, measure, edicion) {
 
 /** How a node resizes by its handles (control-resize.mjs), or null. Enums, rings and error clusters are blocks drawn otherwise. */
 function resizeRuleOf(n) {
+  if (TP.isTab(n)) return resizeRule(n.tipo);
   if (esEnum(n?.config?.type)) return resizeRule("enum");
   if (isPanelRing(n)) return resizeRule(n.tipo === "indicator" && n.config.style === "text-ring" ? "text-ring-indicator" : n.config.style);
   if (claseError(n?.tipo, n?.config)) return resizeRule("error-cluster");
@@ -572,8 +579,9 @@ function arrayObject(n, ctx, frame, editing, valores, elementSelected) {
 function freeLabelObject(n, ctx, selected, p) {
   const box = caja(n, ctx.medir, p.edicion);
   const classes = `objeto-panel etiqueta-libre${selected ? " seleccionado" : ""}`;
+  const clip = clipOf(p.g, n, box);
   const handles = FL.handlesHtml(n, box, { shown: selected, attribute: "data-asa-libre" });
-  return `<div class="${classes}" data-nodo="${FL.esc(n.id)}" style="left:${FL.px(box.x)};top:${FL.px(box.y)};width:${FL.px(box.ancho)};height:${FL.px(box.alto)}"><div class="${FL.textClass(n, p.edicion)}">${FL.contentHtml(n, p.edicion)}</div>${handles}</div>`;
+  return `<div class="${classes}" data-nodo="${FL.esc(n.id)}" style="left:${FL.px(box.x)};top:${FL.px(box.y)};width:${FL.px(box.ancho)};height:${FL.px(box.alto)}${clip ? `;${clip}` : ""}"><div class="${FL.textClass(n, p.edicion)}">${FL.contentHtml(n, p.edicion)}</div>${handles}</div>`;
 }
 
 /**
@@ -594,14 +602,15 @@ function elementHoldingValue(cluster, node, index, valores) {
  */
 function panelObject(n, ctx, selected, p, resolvedTypes, asElement = false) {
   const html = drawObject(n, ctx, selected, p, resolvedTypes, asElement);
-  if (n.inside === undefined || asElement) return html;
+  if ((n.inside === undefined && !n.panel?.page) || asElement) return html;
   return html + handlesHost(caja(n), selected ? resizeParts(n, true, caja(n)).handles : "");
 }
 
 /** The CSS clip of an unfolded element: what lies outside its cluster's interior is not drawn. */
 function clipOf(g, n, box) {
   const holder = n.inside === undefined ? undefined : g.nodos.find((candidate) => candidate.id === n.inside);
-  const clip = holder && clipPathOf(box, interiorBox(shellBox(holder)));
+  const interior = holder ? interiorBox(shellBox(holder)) : TP.clipOfPage(g, n);
+  const clip = interior && clipPathOf(box, interior);
   return clip ? `clip-path:${clip}` : undefined;
 }
 
@@ -610,7 +619,7 @@ function drawObject(n, ctx, selected, p, resolvedTypes, asElement) {
   const editing = p.edicion?.valor && p.edicion.nodo === n.id ? p.edicion : null;
   const box = caja(n);
   const resize = asElement ? { handles: "", classes: [] } : resizeParts(n, selected, box);
-  const frame = { id: asElement ? "" : n.id, box, label: n.label?.text ?? "", selected, editing: !!editing, isControl: isControlNode(n), classes: [...disabledClasses(p.runProps, n.id), ...resize.classes], handles: n.inside === undefined ? resize.handles : "", style: clipOf(p.g, n, box), element: asElement };
+  const frame = { id: asElement ? "" : n.id, box, label: n.label?.text ?? "", selected, editing: !!editing, isControl: isControlNode(n), classes: [...disabledClasses(p.runProps, n.id), ...resize.classes], handles: n.inside === undefined && !n.panel?.page ? resize.handles : "", style: clipOf(p.g, n, box), element: asElement };
   const control = CONTROLES[n.tipo];
   if (isUserCluster(n)) {
     const tools = { drawElement: (node) => panelObject(node, ctx, false, p, resolvedTypes, true), boxOf: (node) => caja(node), measure: ctx.medir, value: (cluster, node, index) => elementHoldingValue(cluster, node, index, p.valores), reorder: p.reorder };
@@ -628,6 +637,7 @@ function drawObject(n, ctx, selected, p, resolvedTypes, asElement) {
   if (control?.refnum) return HC.refnumHtml(frame, hasPageOfItsOwn(n.config?.type) ? refnumPanelPage(n.config.type) : undefined);
   if (control?.collection) return HC.collectionHtml(frame, { isMap: isMap(collectionTypeOf(n)), countBox: COL.COUNT_BOX, drawn: COL.drawnCollection(n, p.valores, ctx) });
   if (control?.list) return HC.listHtml(frame, { kind: control.list, drawn: LP.drawnList(n, box, p.valores, p.listCursor?.nodo === n.id ? p.listCursor.row : undefined), cellHtml: (cell) => typedOrText(LE.isTypedCell(editing, cell) ? editing : null, cell.text) });
+  if (control?.tab) return HC.tabHtml(frame, { tabs: TP.drawnTabs(n, p.valores, ctx.medir), page: { x: 0, y: TP.TAB_MEASURES.tabHeight, width: box.ancho, height: box.alto - TP.TAB_MEASURES.tabHeight }, nameHtml: (tab) => typedOrText(editing?.tab === tab.index ? editing : null, tab.name) });
   if (control?.isVariant) return variantObject(n, ctx, frame, p.valores);
   if (control?.booleano) return HC.booleanHtml(frame, { style: n.config?.style ?? "push-button", on: encendido(n, p.valores) });
   const valueHtml = typedOrText(editing, textoValor(n, ctx, p.valores));
@@ -652,7 +662,7 @@ function disabledClasses(runProps, nodeId) {
  */
 export function objectHtml(p, ctx, nodeId, resueltos) {
   const node = objetos(p.g).find((candidate) => candidate.id === nodeId);
-  if (!node || !isVisible(p.runProps, node.id)) return null;
+  if (!node || !isVisible(p.runProps, node.id) || !TP.isShown(p.g, node, p.valores)) return null;
   return panelObject(node, ctx, p.seleccion.includes(node.id), p, resueltos);
 }
 
@@ -665,7 +675,8 @@ export function contenido(p, ctx, resueltos) {
   const elegidos = new Set(p.seleccion);
   const tipos = resueltos ?? (objetos(p.g).some(isGraph) ? Gr.tipos(p.g, ctx.cat) : undefined);
   let html = "";
-  for (const n of objetos(p.g)) {
+  // Of a Tab Control only the page it shows is drawn (DT-188), over it.
+  for (const n of TP.shownObjects(p.g, p.valores)) {
     // A Property Node's Visible FALSE hides the object and its label (DT-072 §6, measured).
     if (!isVisible(p.runProps, n.id)) continue;
     const selected = elegidos.has(n.id);
@@ -699,7 +710,8 @@ export function contenido(p, ctx, resueltos) {
 function labelOf(n, ctx, p, { selected, publicClass }) {
   const box = cajaEtiqueta(n, ctx.medir, p.edicion);
   const holder = n.inside === undefined ? undefined : p.g.nodos.find((candidate) => candidate.id === n.inside);
-  const clipPath = holder && clipPathOf(box, interiorBox(shellBox(holder)));
+  const interior = holder ? interiorBox(shellBox(holder)) : TP.clipOfPage(p.g, n);
+  const clipPath = interior && clipPathOf(box, interior);
   return Et.pintar(n, box, { edicion: p.edicion, elegida: selected, publicClass, clipPath });
 }
 
@@ -770,7 +782,9 @@ function colocar(p, ctx, pt) {
   const created = Gr.crearEnPanel(top, ctx.cat, bloque, x, y, label, config);
   // A user's cluster has its type and value derived from its elements, none yet.
   const derived = isUserCluster({ config }) ? setClusterElements(created.g, ctx.cat, created.id, config.elements) : created.g;
-  const g = graftedOnto(p.g, top, size ? withPanelSize(derived, created.id, size) : derived);
+  const grafted = graftedOnto(p.g, top, size ? withPanelSize(derived, created.id, size) : derived);
+  // Dropped on the page of a Tab Control, it is on that page (DT-188).
+  const g = TP.settledOnPages(grafted, [created.id], pt, p.valores);
   const n = g.nodos.find((m) => m.id === created.id);
   return { ...p, g, seleccion: [], accion: null, edicion: { ...Et.editar(n), nuevo: true } };
 }
@@ -826,6 +840,12 @@ export function pulsar(p, ctx, sobre, pt, shift = false, duplicate = false) {
     if (!grabsElement) return editarElemento(p, ctx, sobre.id, sobre.k, false);
     return { ...p, seleccion: [elementSelectionId(nodo.id)], accion: { tipo: "sacar-elemento", nodo: nodo.id, k: sobre.k, x0: pt.x, y0: pt.y, x: pt.x, y: pt.y, movido: false } };
   }
+  // A tab shows its page and selects the Tab Control, which its press drags too (DT-188).
+  if (sobre.tipo === "pestana") {
+    const tab = p.g.nodos.find((m) => m.id === sobre.id);
+    const { [tab.id]: _shown, ...valores } = p.valores ?? {};
+    return pulsar({ ...p, g: TP.showingPage(p.g, tab.id, sobre.k), valores }, ctx, { tipo: "objeto", id: sobre.id }, pt, shift, duplicate);
+  }
   // A handle of a free label resizes it (DT-085).
   if (sobre.tipo === "asa-libre") {
     const node = p.g.nodos.find((m) => m.id === sobre.id);
@@ -876,6 +896,12 @@ function startControlStretch(g, ctx, handle, pt) {
   return { tipo: "estirar-control", nodo: handle.id, lado: handle.lado, x0: pt.x, y0: pt.y, g0: g, start };
 }
 
+/** `g` with what is on the pages of a stretched Tab Control moved with its corner, so that it keeps its place on the page. */
+function withContentsCarried(g, before, after) {
+  const [dx, dy] = [after.panel.x - before.panel.x, after.panel.y - before.panel.y];
+  return TP.isTab(before) && (dx || dy) ? Gr.moverEnPanel(g, withDescendants(g, [before.id]).filter((id) => id !== before.id), dx, dy) : g;
+}
+
 /** El ratón se mueve por el lienzo con el botón pulsado o con algo a medias. */
 export function moverA(p, ctx, pt) {
   const { accion } = p;
@@ -918,7 +944,8 @@ export function moverA(p, ctx, pt) {
       const node = accion.g0.nodos.find((m) => m.id === accion.nodo);
       const [dx, dy] = [Math.round(pt.x - accion.x0), Math.round(pt.y - accion.y0)];
       const stretched = isCollectionObject(node) ? COL.stretchedCollection(node, accion.start.box, accion.lado, dx, dy) : stretchedControl(node, resizeRuleOf(node), accion.start, accion.lado, dx, dy);
-      return { ...p, g: { ...accion.g0, nodos: accion.g0.nodos.map((m) => (m.id === node.id ? stretched : m)) } };
+      const carried = withContentsCarried(accion.g0, node, stretched);
+      return { ...p, g: { ...carried, nodos: carried.nodos.map((m) => (m.id === node.id ? stretched : m)) } };
     }
     case "estirar-libre": {
       const node = accion.g0.nodos.find((m) => m.id === accion.nodo);
@@ -954,7 +981,7 @@ function dentroDe(p, ctx, r) {
   const [y0, y1] = [Math.min(r.y0, r.y1), Math.max(r.y0, r.y1)];
   const toca = (k) => k.x < x1 && k.x + k.ancho > x0 && k.y < y1 && k.y + k.alto > y0;
   const ids = [];
-  for (const n of objetos(p.g)) {
+  for (const n of TP.shownObjects(p.g, p.valores)) {
     if (toca(caja(n))) ids.push(n.id);
     else if (labelShown(n) && toca(cajaEtiqueta(n, ctx.medir))) ids.push(idEtiqueta(n.id));
   }
@@ -996,7 +1023,8 @@ export function soltar(p, ctx, sobre, pt) {
 function settleMove(p, pt) {
   const settled = settleDrop(p.g, p.seleccion.filter((id) => !esEtiqueta(id)), pt);
   const follow = (id) => (esEtiqueta(id) ? idEtiqueta(settled.renamed.get(nodoDeEtiqueta(id)) ?? nodoDeEtiqueta(id)) : settled.renamed.get(id) ?? id);
-  return { ...p, g: settled.g, seleccion: p.seleccion.map(follow) };
+  const moved = p.seleccion.filter((id) => !esEtiqueta(id)).map(follow);
+  return { ...p, g: TP.settledOnPages(settled.g, moved, pt, p.valores), seleccion: p.seleccion.map(follow) };
 }
 
 /**
@@ -1053,6 +1081,7 @@ export function menuDe(n, onElement = false, place) {
   // A map or a set, and the place of its elements that was clicked (collection-menus.ts).
   if (isCollectionObject(n)) return COM.panelMenuRoot(n, place);
   if (LM.panelMenuRoot(n)) return LM.panelMenuRoot(n);
+  if (TP.isTab(n)) return TM.TAB_MENU;
   // An array control (labview-captures/array-2d/panel-array-menu-index.png), the same for the indicator (measured, array-typing/). Its typed
   // ELEMENT has a menu of its own; the index and the margin of the shell keep the array's.
   // A user's cluster: its measured menu (cluster-menus.mjs). An element's own menu is not built yet; the shell's opens instead.
@@ -1095,7 +1124,8 @@ export function startFreeLabel(p, ctx, point) {
   const created = Gr.crearNodo(p.g, ctx.cat, FREE_LABEL, undefined, undefined);
   // A free label of the panel has no place on the diagram.
   const onThePanel = ({ x: _x, y: _y, ...rest }) => ({ ...rest, panel: { x: corner.x, y: corner.y }, label: { text: "" } });
-  const g = { ...created.g, nodos: created.g.nodos.map((n) => (n.id === created.id ? onThePanel(n) : n)) };
+  const placed = { ...created.g, nodos: created.g.nodos.map((n) => (n.id === created.id ? onThePanel(n) : n)) };
+  const g = TP.settledOnPages(placed, [created.id], point, p.valores);
   return { ...p, g, seleccion: [], accion: null, menu: null, edicion: { nodo: created.id, etiqueta: true, libre: true, texto: "", todo: false, graphBefore: p.g } };
 }
 

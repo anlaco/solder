@@ -387,6 +387,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   "listbox-control": (e) => readControl(e),
   "multicolumn-listbox-control": (e) => readControl(e),
   "table-control": (e) => readControl(e),
+  "tab-control": (e) => readControl(e),
   "time-stamp-control": (e) => readControl(e),
   "refnum-control": (e) => readControl(e),
   // Timing: el reloj de milisegundos de LabVIEW es un U32 que da la vuelta.

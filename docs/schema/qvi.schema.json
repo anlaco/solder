@@ -173,7 +173,19 @@
         "frame": { "type": "integer", "minimum": 0, "description": "The frame of that structure, for a Case or a sequence." },
         "width": { "type": "number", "exclusiveMinimum": 0 },
         "height": { "type": "number", "exclusiveMinimum": 0 },
-        "region": { "$ref": "#/$defs/name", "description": "The Context Region it belongs to, by name (DT-131): Solder's own, presentation only." }
+        "region": { "$ref": "#/$defs/name", "description": "The Context Region it belongs to, by name (DT-131): Solder's own, presentation only." },
+        "page": { "$ref": "#/$defs/page" }
+      }
+    },
+
+    "page": {
+      "description": "The page of a Tab Control an object of the panel is on (DT-188, since version 23): the Tab Control's name and which page, from 0. The object's place is still the panel's, not the page's.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tab", "index"],
+      "properties": {
+        "tab": { "$ref": "#/$defs/name" },
+        "index": { "type": "integer", "minimum": 0 }
       }
     },
 
@@ -477,6 +489,7 @@
         },
         "auto-grow": { "description": "For a structure: false when it does not grow by itself to hold what is in it (DT-166, since version 22).", "const": false },
         "widens": { "description": "For a constant: left when it keeps its right edge as its text gets longer, as one that Create makes on a terminal does (since version 22). Absent, it keeps its left edge.", "const": "left" },
+        "page": { "$ref": "#/$defs/page" },
         "frame-widths": {
           "description": "Sólo para flat-sequence: el ancho de cada marco, con su borde, en el orden de `frames`. No afecta a la ejecución. Sin él, los marcos se reparten el ancho por igual.",
           "type": "array", "items": { "type": "integer", "minimum": 38 }, "minItems": 1

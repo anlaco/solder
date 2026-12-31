@@ -53,6 +53,14 @@ export interface PanelPlace {
   w?: number;
   h?: number;
   etiqueta?: Point;
+  /** The page of a Tab Control it is on (DT-188); its place is the panel's all the same. */
+  page?: PagePlace;
+}
+
+/** A page of a Tab Control: whose it is and which one, from 0. */
+export interface PagePlace {
+  tab: NodeId;
+  index: number;
 }
 
 /** How a node is drawn: as an icon or a compact box, with its terminals shown, and an Express OVI's rows. */

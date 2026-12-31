@@ -10,13 +10,14 @@
 // Pure functions over the unfolded graph.
 
 import * as Gr from "../../../core/model/graph.ts";
+import { withPage, withPageContents } from "../../../core/model/tab-control.ts";
 import { canBeElement, clusterAt, elementBlock, elementConfig, freshLabel, interiorBox, isLinkedCluster, shellBox } from "./cluster-panel.mjs";
 
 const nodeOf = (g, id) => g.nodos.find((node) => node.id === id);
 
-/** The ids asked for and, of each cluster among them, everything inside it at any depth, in the graph's order. */
+/** The ids asked for and, of each cluster and Tab Control among them, everything inside it at any depth, in the graph's order. */
 export function withDescendants(g, ids) {
-  const all = new Set(ids);
+  const all = withPageContents(g, ids);
   for (let grew = true; grew; ) {
     grew = false;
     for (const node of g.nodos) {
@@ -108,7 +109,7 @@ function afterLastInside(nodos, clusterId) {
 
 /** The object as an element of `cluster`: an element's block (all the elements of a cluster are controls or all indicators), no terminal, pushed inside the interior's left edge (measured). */
 function asElement(cluster, node, label) {
-  const { x: _x, y: _y, name: _name, vista: _view, etiqueta: _place, ...kept } = node;
+  const { x: _x, y: _y, name: _name, vista: _view, etiqueta: _place, ...kept } = withPage(node, undefined);
   const block = elementBlock(node.tipo, cluster.tipo);
   const interior = interiorBox(shellBox(cluster));
   const panel = { ...node.panel, x: Math.max(interior.x, node.panel.x) };

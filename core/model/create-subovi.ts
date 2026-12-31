@@ -5,6 +5,7 @@ import { boundaryOf, boundaryOfWires, hasCycle, isReferenceOfThisOvi, terminalKe
 import { MOST_TERMINALS, connectorFor, panelPlaces } from "./create-subovi-connector.ts";
 import { blockForTerminal } from "./create-on-terminal.ts";
 import { withoutEventsOf } from "./event-structure.ts";
+import { withPage } from "./tab-control.ts";
 import { conectado, crearEnPanel, crearNodo, shiftedBends, tipos } from "./graph.ts";
 import { linkedObject, writesItsObject } from "./local-variable.ts";
 import { PROPERTY_NODE, classOfPanelBlock, isImplicit } from "./property-node.ts";
@@ -230,7 +231,7 @@ class SubOviMaker {
     for (const [index, terminal] of terminals.entries()) {
       const { object, type, place, isInput, scope } = terminal;
       if (object) {
-        g = { ...g, nodos: g.nodos.map((node) => (node.id === object.id ? { ...node, panel: { ...node.panel, ...places[index] } } : node)) };
+        g = { ...g, nodos: g.nodos.map((node) => (node.id === object.id ? withPage({ ...node, panel: { ...node.panel, ...places[index] } }, undefined) : node)) };
         names.push(object.name!);
         continue;
       }

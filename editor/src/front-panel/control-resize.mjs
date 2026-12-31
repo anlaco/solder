@@ -32,6 +32,8 @@ const RULES = {
   "multicolumn-listbox-indicator": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
   "table-control": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
   "table-indicator": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
+  "tab-control": { sides: BOTH_AXES, smallest: { width: 40, height: 40 } },
+  "tab-indicator": { sides: BOTH_AXES, smallest: { width: 40, height: 40 } },
   // A numeric never grows taller; its narrowest is counted after a control's incrementer (Solder's box holds it, LabVIEW's does not).
   control: { sides: HORIZONTAL_ONLY, smallest: { width: 13, height: DEFAULT }, afterIncrementer: true },
   indicator: { sides: HORIZONTAL_ONLY, smallest: { width: 18, height: DEFAULT } },

@@ -8,6 +8,7 @@ import { listOperations } from "../../editor/src/front-panel/list-reports.ts";
 import { operationsBlock, valuesBlock } from "../../core/runtime/panel-inbox-writer.mjs";
 import { bytesToText } from "../../core/model/string-bytes.ts";
 import { TO_RUN, TO_SCREEN, jsonBody, messageBytes, readMessage } from "../../core/runtime/panel-link.ts";
+import { changesWhatIsShown } from "../../editor/src/front-panel/tab-panel.ts";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as GS from "../../editor/src/front-panel/graph-state.mjs";
 import * as PO from "../../editor/src/front-panel/panel-operation.mjs";
@@ -206,7 +207,7 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
     },
     /** The HTML of each object whose value changed since the last paint, or null when the whole panel has to be painted. */
     changedHtml(): [string, string][] | null {
-      if (paintWhole) return null;
+      if (paintWhole || changesWhatIsShown(state.g, toPaint)) return null;
       const objects = [...toPaint].filter((nodo) => isVisible(state.runProps, nodo)).map((nodo): [string, string | null] => [nodo, P.objectHtml(state, drawing, nodo, types as any)]);
       toPaint.clear();
       return objects.filter((object): object is [string, string] => object[1] !== null);

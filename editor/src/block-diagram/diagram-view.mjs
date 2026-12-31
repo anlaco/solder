@@ -37,6 +37,8 @@ import { isCollectionObject } from "../common/collection-typing.ts";
 import * as CollectionView from "./collection-view.ts";
 import { isListPanelObject } from "../../../core/model/list-controls.ts";
 import { LIST_TERMINAL_MENU } from "../front-panel/list-menus.ts";
+import { TAB_TERMINAL_MENU } from "../front-panel/tab-menus.ts";
+import { isTab } from "../../../core/model/tab-control.ts";
 import { listTerminalDrawing } from "../common/list-glyphs.ts";
 import * as CarriedWire from "./carried-wire.ts";
 import * as RefnumGlyphs from "../common/refnum-glyphs.ts";
@@ -2115,6 +2117,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (CONSTANTES[n.tipo]?.collection) return `context.${n.tipo}`;
   if (isCollectionObject(n)) return COLLECTION_TERMINAL_MENU;
   if (isListPanelObject(n)) return LIST_TERMINAL_MENU;
+  if (isTab(n)) return TAB_TERMINAL_MENU;
   if (n.tipo === "control") return "context.numeric-control";
   if (n.tipo === "bool-control") return "context.boolean-control-terminal";
   // El menú de la constante booleana no está capturado.

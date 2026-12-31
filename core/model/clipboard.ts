@@ -3,15 +3,16 @@
 //
 // A pure module: every operation returns new data.
 
-import { borrar, conContenido, etiquetaLibre } from "./graph.ts";
+import { borrar, etiquetaLibre, withAllItHolds } from "./graph.ts";
 import { isFreeLabel } from "./free-label.ts";
 import { EVENT_STRUCTURE, eventControl, eventFrames, handledEvents } from "./event-structure.ts";
 import { PROPERTY_NODE } from "./property-node.ts";
-import type { DiagramNode, Graph, NodeId, Wire } from "./graph-shapes.ts";
+import { pagePlaceOf, withPage } from "./tab-control.ts";
+import type { DiagramNode, Graph, NodeId, PagePlace, Wire } from "./graph-shapes.ts";
 
 /**
  * The fragment that copying `ids` takes: those nodes with everything inside
- * the structures among them, and the wires whose two ends are in it. Wires to
+ * the structures among them, what is on the pages of the Tab Controls among them, and the wires whose two ends are in it. Wires to
  * nodes left out are not copied, so a pasted fragment never has dangling wires.
  */
 /** A piece of a diagram on the clipboard: nodes and the wires between them. */
@@ -30,7 +31,7 @@ export interface PasteOptions {
 }
 
 export function copyFragment(g: Graph, ids: Iterable<NodeId>): Fragment {
-  const taken = conContenido(g, ids);
+  const taken = withAllItHolds(g, ids);
   const nodes = g.nodos.filter((n) => taken.has(n.id)).map((n) => structuredClone(n));
   const wires = g.cables.filter((c) => taken.has(c.de.nodo!) && taken.has(c.a.nodo!)).map((c) => structuredClone(c));
   return { nodes, wires };
@@ -76,6 +77,7 @@ export function pasteFragment(g: Graph, fragment: Fragment, { dx = 0, dy = 0, pa
     else delete node.region;
     if (node.panel) {
       node.panel = { ...node.panel, x: node.panel.x + panelDx, y: node.panel.y + panelDy };
+      node.panel = withPage(node, pageOfCopy(g, n, newId)).panel!;
       // A free label keeps its text: only a control's label is numbered to stay unique.
       if (node.label?.text !== undefined && !isFreeLabel(node)) {
         node.label = { ...node.label, text: etiquetaLibre(labelled, baseLabel(node.label.text)) };
@@ -96,6 +98,19 @@ export function pasteFragment(g: Graph, fragment: Fragment, { dx = 0, dy = 0, pa
     g: { ...g, nodos: [...g.nodos, ...pastedNodes], cables: [...g.cables, ...pastedWires], siguiente: next },
     ids: fragment.nodes.filter(isTop).map((n) => newId.get(n.id)!),
   };
+}
+
+/**
+ * The page of the copy of `original` (DT-188): of the copy of its Tab Control when that is copied too, and its own when the
+ * original is still there. Pasted in another OVI, it is on the panel itself.
+ */
+function pageOfCopy(g: Graph, original: DiagramNode, newId: ReadonlyMap<NodeId, NodeId>): PagePlace | undefined {
+  const page = pagePlaceOf(original);
+  if (!page) return undefined;
+  const copiedTab = newId.get(page.tab);
+  if (copiedTab !== undefined) return { ...page, tab: copiedTab };
+  const isStillThere = g.nodos.some((node) => node.id === original.id && node.tipo === original.tipo && pagePlaceOf(node)?.tab === page.tab);
+  return isStillThere ? page : undefined;
 }
 
 /** The blocks linked to a panel control by its node name: the Property Node and the control reference (DT-072). */

@@ -107,6 +107,7 @@ import { panelStyleFromQuery } from "../front-panel/panel-style.mjs";
 import { followPanelStyle } from "../front-panel/panel-style-live.mjs";
 import { applyWindowStyle } from "../front-panel/window-stylesheet.mjs";
 import { buildHierarchy } from "./hierarchy-client.mjs";
+import { changesWhatIsShown, isShown } from "../front-panel/tab-panel.ts";
 import * as PP from "../front-panel/panel-properties.mjs";
 import { compilar, runnableOVI } from "../../../core/compiler/compiler.ts";
 import { patternOf, pruneConnector } from "../../../core/model/connector.ts";
@@ -614,9 +615,11 @@ let lastResolvedTypes;
  * window first (requestRunPaint).
  */
 function paintChangedValues() {
-  if (!lastResolvedTypes) return false;
+  if (!lastResolvedTypes || changesWhatIsShown(pan.g, valuesToRepaint)) return false;
   for (const nodeId of valuesToRepaint) {
-    if (!PP.isVisible(pan.runProps, nodeId)) continue;
+    // Nor has one on a page of a Tab Control that is not shown (DT-188).
+    const node = pan.g.nodos.find((candidate) => candidate.id === nodeId);
+    if (!PP.isVisible(pan.runProps, nodeId) || (node && !isShown(pan.g, node, pan.valores))) continue;
     const element = document.querySelector(`.lienzo [data-nodo="${CSS.escape(nodeId)}"]`);
     const html = element && P.objectHtml(pan, ctx, nodeId, lastResolvedTypes);
     if (!html || !morphOuterHtml(element, html)) return false;
@@ -2396,7 +2399,7 @@ function settleFormulaTexts() {
 }
 
 /** What `objetivoPanel` calls the parts of a panel object, where its right-click menu opens. */
-const PANEL_OBJECT_TARGETS = new Set(["objeto", "casilla", "paso", "elem", "lugar", "celda-lista", "divisor-lista", "barra", "campo", "asa-array"]);
+const PANEL_OBJECT_TARGETS = new Set(["objeto", "casilla", "paso", "elem", "lugar", "pestana", "celda-lista", "divisor-lista", "barra", "campo", "asa-array"]);
 
 /** The wire under the pointer: see `ED.wireForMenu`. */
 const cableBajoElRaton = (sobreElRaton) => ED.wireForMenu(dia.g, sobreElRaton);
@@ -2631,7 +2634,7 @@ function soltarEnRun(ev) {
 const isClusterElement = (id) => pan.g.nodos.find((node) => node.id === id)?.inside !== undefined;
 
 /** What can be clicked on a panel object to give it a cell of the connector pane. */
-const CONECTABLES = ["objeto", "casilla", "campo", "elem", "lugar", "celda-lista", "divisor-lista", "barra", "paso", "asa-array"];
+const CONECTABLES = ["objeto", "casilla", "campo", "elem", "lugar", "pestana", "celda-lista", "divisor-lista", "barra", "paso", "asa-array"];
 
 /**
  * The edit-mode pointer over the panel (styles.css): worked out again on every move and every repaint, since
@@ -3040,7 +3043,7 @@ addEventListener("contextmenu", (ev) => {
       const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : menuRootWithError(pan.g, sobrePanel.id, P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem", sobrePanel.lugar));
       if (raizPanel) {
         estado = { ...estado, paleta: null, abierta: null };
-        return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY, sobrePanel.lugar ?? sobrePanel.cell));
+        return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY, sobrePanel.lugar ?? sobrePanel.cell ?? (sobrePanel.tipo === "pestana" ? { page: sobrePanel.k } : undefined)));
       }
     }
     // The free panel and a cluster's empty interior open the Controls palette (measured, Q6).

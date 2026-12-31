@@ -8,6 +8,7 @@ import { isCollectionObject } from "../common/collection-typing.ts";
 import { NEW_ITEM_KEY, TAKE_KEY, isBeingTyped as isTypedCellTarget } from "./list-editing.ts";
 import { keyOnList, pressListWhileRunning, tabbedCell, wheeledList } from "./list-operation.ts";
 import { isListPanelObject } from "./list-panel.ts";
+import { showingPage } from "./tab-panel.ts";
 import * as P from "./front-panel.mjs";
 import { isOperable } from "./panel-properties.mjs";
 
@@ -38,6 +39,9 @@ export function panelTarget(el) {
     const [row, column] = cell.dataset.listCell.split(",").map(Number);
     return { tipo: "celda-lista", id: objectOf(cell), cell: { row, column } };
   }
+  // A tab of a Tab Control (DT-188).
+  const tab = el.closest("[data-tab]");
+  if (tab) return { tipo: "pestana", id: objectOf(tab), k: Number(tab.dataset.tab) };
   const elem = el.closest("[data-k]");
   if (elem) return { tipo: "elem", id: objectOf(elem), k: addressFromText(elem.dataset.k) };
   // A place of a map's or a set's element, and the bar that goes through them (its arrows are steps, as an array's).
@@ -137,6 +141,8 @@ export function pressWhileRunning(p, ctx, target, point, modifiers = {}) {
   if (!isOperable(p.runProps, target.id)) return only(p);
   const node = p.g.nodos.find((candidate) => candidate.id === target.id);
   if (isListPanelObject(node)) return only(pressListWhileRunning(p, target, point, P.caja, modifiers) ?? p);
+  // A tab shows its page at once, of a control only (DT-188).
+  if (target.tipo === "pestana") return only(node.tipo === "tab-control" ? { ...p, g: showingPage(p.g, node.id, target.k) } : p);
   // A press on a ring control's box opens the list of its items (the arrows step as for any numeric).
   if (P.opensRingList(p, target)) return only(P.openRingList(p, target.id));
   const operated = operatePart(p, ctx, target, node, point);

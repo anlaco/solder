@@ -200,3 +200,29 @@ test("the page is JavaScript a web engine runs, complete, with nothing of the co
   assert.match(page, /class="lienzo lienzo-front-panel sd-panel sd-style-solder"/, "the panel is dressed in its style");
   for (const [, named] of page.matchAll(/(?:href|src)="([^"]+)"/g)) assert.ok(files.has(`panel/${named}`), named);
 });
+
+test("a Tab Control shows what is on its page alone, and what the Run writes on another page is there when it is shown (DT-188)", () => {
+  const vi = buildOVI(CAT, (b) => {
+    b.node("tab", "tab-indicator");
+    b.node("page", "control", { type: "u16" });
+    b.wire("page.result", "tab.value");
+    b.node("first", "str-indicator");
+    b.node("text", "str-control", { value: "a" });
+    b.wire("text.result", "first.value");
+  });
+  const page = (index) => ({ page: { tab: vi.id.tab, index } });
+  const onPages = { [vi.id.tab]: { x: 20, y: 20 }, [vi.id.page]: { x: 400, y: 20 }, [vi.id.first]: { x: 40, y: 80, ...page(0) }, [vi.id.text]: { x: 40, y: 80, ...page(1) } };
+  const document = documentOf({ ...vi, g: { ...vi.g, nodos: vi.g.nodos.map((node) => ({ ...node, panel: onPages[node.id] })) } });
+  const panel = createApplicationPanel(document, HOW_IT_DRAWS);
+  const isDrawn = (html, id) => html.includes(`data-nodo="${id}"`);
+  const start = panel.html();
+  assert.deepEqual([vi.id.first, vi.id.text].map((id) => isDrawn(start, id)), [true, false]);
+  const indexOf = (id) => document.indicators.findIndex(({ nodo }) => nodo === id);
+  panel.receive(messageBytes(TO_SCREEN.PANEL, record(indexOf(vi.id.tab), document.indicators[indexOf(vi.id.tab)].tipo, 1)));
+  assert.equal(panel.changedHtml(), null, "another page is shown, so all of it is painted");
+  assert.deepEqual([vi.id.first, vi.id.text].map((id) => isDrawn(panel.html(), id)), [false, true]);
+  panel.receive(messageBytes(TO_SCREEN.PANEL, record(indexOf(vi.id.first), "string", "hidden")));
+  assert.deepEqual(panel.changedHtml(), []);
+  panel.receive(messageBytes(TO_SCREEN.PANEL, record(indexOf(vi.id.tab), document.indicators[indexOf(vi.id.tab)].tipo, 0)));
+  assert.match(panel.html(), /hidden/);
+});

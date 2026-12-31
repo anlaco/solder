@@ -25,6 +25,7 @@ import { isFormulaNode } from "./formula/formula-node.ts";
 import { elementOfPort, initialPort, registerElements, valuePort, withRegisterElements } from "./shift-register.ts";
 import { DEFAULT_PATTERN } from "./connector-patterns.ts";
 import { FREE_LABEL, isFreeLabel } from "./free-label.ts";
+import { contentsOfPages, isTab, pagesOf, withPage, withPageContents } from "./tab-control.ts";
 import { isContextRegion } from "./context-region.ts";
 import { flattenRegions, nestRegions } from "./context-region-nesting.ts";
 import { joinedTo, membershipFromLayout, regionsFromFile, regionsToFile, withMembershipInLayout } from "./context-region-file.ts";
@@ -107,6 +108,12 @@ interface FileScope {
   structures?: FileStructure[];
 }
 
+/** The page of a Tab Control an object of the panel is on (DT-188): the Tab Control's name and which page, from 0. */
+interface FilePage {
+  tab: string;
+  index: number;
+}
+
 /** Where an object sits on a canvas, in `layout`. */
 interface FilePlace {
   x?: number;
@@ -121,6 +128,7 @@ interface FilePlace {
   "active-frame"?: number;
   "auto-grow"?: false;
   widens?: "left";
+  page?: FilePage;
   "frame-widths"?: number[];
   region?: string;
 }
@@ -135,6 +143,7 @@ interface FileFreeLabel {
   width?: number;
   height?: number;
   region?: string;
+  page?: FilePage;
 }
 
 /** The file's `layout`: where everything sits, the wires' bends, the regions, the free labels and the windows. */
@@ -455,6 +464,22 @@ const TERMINAL_MEMBERS: Record<string, string> = { "loop-iteration": "i", "loop-
 /** An event of a case in the file (DT-146): what is not set is left out. */
 const eventToFile = ({ event, source, lock, limit }: HandledEvent): FileObject => limpio({ source, event, lock: lock || undefined, limit });
 
+/** `g` with each of `pages`' objects on the page its file says. A page that is not there is an error of the file. */
+function onTheirPages(g: Graph, pages: ReadonlyMap<NodeId, FilePage>, byName: ReadonlyMap<string, DiagramNode>): Graph {
+  if (!pages.size) return g;
+  const placed = (node: DiagramNode): DiagramNode => {
+    const page = pages.get(node.id);
+    if (!page) return node;
+    const tab = byName.get(page.tab);
+    if (!tab || !isTab(tab)) throw new ErrorOvi(`an object of the panel is on a page of "${page.tab}", which is not a Tab Control of the OVI`);
+    if (page.index >= pagesOf(tab).length) throw new ErrorOvi(`an object of the panel is on page ${page.index} of "${page.tab}", which has ${pagesOf(tab).length}`);
+    return withPage(node, { tab: tab.id, index: page.index });
+  };
+  const all = { ...g, nodos: g.nodos.map(placed) };
+  if (all.nodos.some((node) => isTab(node) && withPageContents(all, contentsOfPages(all, node.id)).has(node.id))) throw new ErrorOvi("a Tab Control is on a page of its own");
+  return all;
+}
+
 /**
  * The OVI as an object conforming to qvi.schema.json. `cat` is the block
  * catalog (graph.ts): it tells whether a panel item is a control or an
@@ -475,9 +500,10 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
   };
   const TERMINAL: Record<string, string> = TERMINAL_MEMBERS;
   const freeLabels: { diagram: FileObject[]; panel: FileObject[] } = { diagram: [], panel: [] };
+  const pageToFile = ({ panel: place }: DiagramNode): FileObject | undefined => place?.page && { tab: porId.get(place.page.tab)?.name, index: place.page.index };
   for (const n of g.nodos) {
     if (isFreeLabel(n)) {
-      if (n.panel) freeLabels.panel.push(freeLabelToFile(n, n.panel));
+      if (n.panel) freeLabels.panel.push(limpio({ ...freeLabelToFile(n, n.panel), page: pageToFile(n) }));
       else freeLabels.diagram.push(freeLabelToFile(n, n, porId.get(n.dentro!)?.name, n.marco, porId.get(n.region!)?.name));
       continue;
     }
@@ -545,7 +571,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
       const tipoBase = b.config?.default?.type ?? "number";
       const elements = n.config?.elements?.map(elementToFile);
       panel.push(limpio({ name: n.name, role: salida ? "control" : "indicator", type: elements ? undefined : n.config?.type ?? tipoBase, default: elements ? undefined : valueToFile(n.config?.value, n.config?.type ?? tipoBase), elements, style: n.config?.style, "ring-items": n.config?.items, "allow-undefined": n.config?.["allow-undefined"], "visible-elements": n.config?.visibles, list: n.config?.list, index: n.config?.indice || undefined, "mechanical-action": n.config?.mechanical, display: n.config?.display, "show-type": n.config?.["show-type"], "show-data": n.config?.["show-data"], graph: graphToFile(n.config), typedef: n.config?.typedef }));
-      if (n.panel) placPanel[n.name!] = limpio({ x: n.panel.x, y: n.panel.y, w: n.panel.w, h: n.panel.h, label: etiqueta, "label-offset": n.panel.etiqueta });
+      if (n.panel) placPanel[n.name!] = limpio({ x: n.panel.x, y: n.panel.y, w: n.panel.w, h: n.panel.h, label: etiqueta, "label-offset": n.panel.etiqueta, page: pageToFile(n) });
     }
   }
   withMembershipInLayout(g, diagram, (id) => porId.get(id)!.name);
@@ -705,6 +731,8 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
   // Las estructuras por nombre: su id, el de sus terminales, túneles y shift registers.
   const estructuras = new Map<string, { id: NodeId; miembros: Map<string, NodeId | ShiftRegister> }>();
   const registros = new Map<string, ShiftRegister>();
+  /** The pages of what the panel holds in a Tab Control, which may come after what is on it. */
+  const pagesToPlace = new Map<NodeId, FilePage>();
   const cablesPendientes: (FileWire & { marco?: number })[] = [];
 
   function leerAmbito(a: FileScope, dentro: NodeId | undefined, marco?: number): void {
@@ -742,6 +770,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
           n.vista = limpio({ terminales: d["show-terminals"] || undefined, compacto: d["view-as-icon"] === Boolean(cat.bloque(nodo.type).express) || undefined, rows: d.rows || undefined, widensLeft: d.widens === "left" || undefined });
         }
         if (p) n.panel = limpio({ x: p.x, y: p.y, w: p.w, h: p.h, etiqueta: p["label-offset"] }) as unknown as PanelPlace;
+        if (p?.page) pagesToPlace.set(n.id, p.page);
         return n;
       });
       porNombre.set(nodo.name, n);
@@ -815,7 +844,9 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
   for (const label of lay["free-labels"]?.panel ?? []) {
     g = crearNodo(g, cat, FREE_LABEL, undefined, undefined).g;
     retocar((n) => limpio({ ...n, name: undefined, x: undefined, y: undefined, label: { text: label.text }, panel: { x: label.x, y: label.y }, tam: freeLabelSize(label) }) as unknown as DiagramNode);
+    if (label.page) pagesToPlace.set(g.nodos.at(-1)!.id, label.page);
   }
+  g = onTheirPages(g, pagesToPlace, porNombre);
 
   const porId = new Map(g.nodos.map((n) => [n.id, n]));
   /** De una referencia del fichero al puerto del grafo, según vaya de salida (`from`) o de entrada (`to`). */

@@ -12,6 +12,7 @@
 // A pure module with no mutation: every operation returns a new diagram.
 
 import { growingPorts } from "./growing-rows.ts";
+import { withPageContents } from "./tab-control.ts";
 import { timeStampTypes } from "./time-stamp-functions.ts";
 import { ValueNames, elementNamed } from "./value-names.ts";
 import { areComparedWhole, isContainer, liftedTypes } from "./lifted-types.ts";
@@ -325,7 +326,7 @@ export const conectado = (c: Wire): c is ConnectedWire => !esSuelto(c.de) && !es
  * knows where each terminal is drawn); by default, the node's position.
  */
 export function borrarDejandoCables(g: Graph, ids: Iterable<NodeId>, placeOf: PlaceOf = (n) => [n.x ?? 0, n.y ?? 0]): Graph {
-  const fuera = conContenido(g, ids);
+  const fuera = withAllItHolds(g, ids);
   const loosen = (extremo: WireEnd): WireEnd => (fuera.has(extremo.nodo!) ? { suelto: placeOf(nodoDe(g, extremo.nodo)!, extremo.puerto) } : extremo);
   // An input tunnel's wire to a node that goes disappears with it; the tunnel stays, unwired (measured in
   // LabVIEW 2026 Q3, 2026-11-15-delete-replace.md §B). The wire from a node to an output tunnel stays broken.
@@ -482,7 +483,7 @@ export function mover(g: Graph, ids: Iterable<NodeId>, dx: number, dy: number): 
  * regla 28). Una estructura se va con todo lo suyo, como Delete en LabVIEW.
  */
 export function borrar(g: Graph, ids: Iterable<NodeId>): Graph {
-  const fuera = conContenido(g, ids);
+  const fuera = withAllItHolds(g, ids);
   const nodos = g.nodos.filter((n) => !fuera.has(n.id));
   const cables = g.cables.filter((c) => !fuera.has(c.id) && !fuera.has(c.de.nodo!) && !fuera.has(c.a.nodo!));
   return withoutEventsOf({ ...g, nodos, cables }, namesOf(g, fuera));
@@ -501,6 +502,9 @@ const nodoDe = (g: Graph, id: NodeId | undefined): DiagramNode | undefined => g.
  * of each Context Region among them (DT-131 §4).
  */
 export const conContenido = (g: Graph, ids: Iterable<NodeId>): Set<NodeId> => closure(g, ids, (node, taken) => (!!node.dentro && taken.has(node.dentro)) || (!!node.region && taken.has(node.region)));
+
+/** What copying or deleting `ids` takes: what they hold on the diagram and, of a Tab Control, what is on its pages (DT-188). */
+export const withAllItHolds = (g: Graph, ids: Iterable<NodeId>): Set<NodeId> => withPageContents(g, conContenido(g, ids));
 
 /** The ids asked for and the members of each Context Region among them, at any depth, but not what structures hold. */
 export const withRegionMembers = (g: Graph, ids: Iterable<NodeId>): Set<NodeId> => closure(g, ids, (node, taken) => !!node.region && taken.has(node.region));

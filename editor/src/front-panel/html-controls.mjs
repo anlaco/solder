@@ -249,6 +249,12 @@ export function listHtml(frame, { kind, drawn: { content, cells, dividers, bars,
   return objectFrame({ ...frame, kind: "list", classes }, inside + bars.map((bar) => scrollBar(bar, bar.isVertical ? "fila" : "columna")).join(""));
 }
 
+/** A Tab Control (DT-188): its tabs and the page it shows, `page`, over which the panel draws what is on it. `tabs`: from tab-panel.ts. */
+export function tabHtml(frame, { tabs, page, nameHtml }) {
+  const tabOf = (tab) => `<span class="sd-tab${tab.isShown ? " sd-chosen" : ""}" role="tab" data-tab="${tab.index}" aria-selected="${tab.isShown}" style="${placeStyle(tab.box)}"><span class="sd-value">${nameHtml(tab)}</span></span>`;
+  return objectFrame({ ...frame, kind: "tab-control" }, `<span class="sd-page" style="${placeStyle(page)}"></span>${tabs.map(tabOf).join("")}`);
+}
+
 /**
  * A user's cluster (DT-095): its shell, an interior that clips its elements, and the handles that resize it while it is
  * selected. `interior`: the interior's box inside the shell; `elementsHtml`: the elements, already drawn, each in its
