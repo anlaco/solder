@@ -25,6 +25,13 @@ const RULES = {
   // Measured (reports/2026-12-24-variant-look-panel.md Q5).
   "variant-control": { sides: BOTH_AXES, smallest: { width: 16, height: 22 } },
   "variant-indicator": { sides: BOTH_AXES, smallest: { width: 16, height: 22 } },
+  // Measured (reports/2026-12-31-panel-lists.md) but for the smallest: a row and the bars.
+  "listbox-control": { sides: BOTH_AXES, smallest: { width: 40, height: 44 } },
+  "listbox-indicator": { sides: BOTH_AXES, smallest: { width: 40, height: 44 } },
+  "multicolumn-listbox-control": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
+  "multicolumn-listbox-indicator": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
+  "table-control": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
+  "table-indicator": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
   // A numeric never grows taller; its narrowest is counted after a control's incrementer (Solder's box holds it, LabVIEW's does not).
   control: { sides: HORIZONTAL_ONLY, smallest: { width: 13, height: DEFAULT }, afterIncrementer: true },
   indicator: { sides: HORIZONTAL_ONLY, smallest: { width: 18, height: DEFAULT } },

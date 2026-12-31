@@ -66,6 +66,7 @@ import * as FT from "./formula-typing.mjs";
 import { morphInnerHtml, morphOuterHtml } from "./dom-morph.mjs";
 import { createFramePainter } from "./frame-painter.mjs";
 import { applyPanelChange } from "./panel-changes.mjs";
+import { listOperations } from "../front-panel/list-reports.ts";
 import * as P from "../front-panel/front-panel.mjs";
 import * as PC from "../front-panel/panel-clipboard.mjs";
 import { customizableNode, customizedObject } from "../front-panel/customize-control.mjs";
@@ -714,6 +715,8 @@ function mandarControles(g, retyped = null) {
 const panelLock = createPanelLock();
 /** The controls whose changes lock the panel in this Run. */
 let lockingControls = new Set();
+/** What of the lists this Run keeps, by the names an operator's change of it goes under (list-reports.ts). */
+let heardOfLists = new Set();
 
 /** The window asked to close while the OVI runs (close-question.mjs); the main process closes it. */
 const closeQuestion = createCloseQuestion({
@@ -740,6 +743,8 @@ function operarPanel(step, { cancels = false, raises = () => [], replaces = null
     const events = raises(before);
     events.forEach((event) => run?.raiseOperatorEvent(event));
     const after = step(before);
+    // Before the values: a program that hears of one may ask what the list shows.
+    for (const { nodo, value } of listOperations(before.g.nodos, after.g.nodos)) if (heardOfLists.has(nodo)) run?.writeControl(nodo, value);
     const changed = cambiarPanel(after, cancels ? null : PO.typedControl(before, after));
     return operatorEvents.lock(events) || changed.some((nodo) => lockingControls.has(nodo));
   }, { replaces });
@@ -873,6 +878,7 @@ async function ejecutarOVI({ stepFirst = false, continuous = false } = {}) {
   if (!run) return window.solder?.avisar("The OVI cannot run.", "There is no run service: Solder runs OVIs only in its own application.");
   // Both windows go into Run mode when the service says the Run started (`runStarted`), this one included; a Run
   // asked for while another is in progress is refused there.
+  heardOfLists = new Set(c.operatedSlots.map(({ nodo }) => nodo));
   run.run({ continuous, compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores, c), estadoPanel: PP.runStartState(g, pan.runProps, c.panelObjects.map(({ nodo }) => nodo)), separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id) });
 }
 
@@ -2390,7 +2396,7 @@ function settleFormulaTexts() {
 }
 
 /** What `objetivoPanel` calls the parts of a panel object, where its right-click menu opens. */
-const PANEL_OBJECT_TARGETS = new Set(["objeto", "casilla", "paso", "elem", "lugar", "barra", "campo", "asa-array"]);
+const PANEL_OBJECT_TARGETS = new Set(["objeto", "casilla", "paso", "elem", "lugar", "celda-lista", "divisor-lista", "barra", "campo", "asa-array"]);
 
 /** The wire under the pointer: see `ED.wireForMenu`. */
 const cableBajoElRaton = (sobreElRaton) => ED.wireForMenu(dia.g, sobreElRaton);
@@ -2625,7 +2631,7 @@ function soltarEnRun(ev) {
 const isClusterElement = (id) => pan.g.nodos.find((node) => node.id === id)?.inside !== undefined;
 
 /** What can be clicked on a panel object to give it a cell of the connector pane. */
-const CONECTABLES = ["objeto", "casilla", "campo", "elem", "lugar", "barra", "paso", "asa-array"];
+const CONECTABLES = ["objeto", "casilla", "campo", "elem", "lugar", "celda-lista", "divisor-lista", "barra", "paso", "asa-array"];
 
 /**
  * The edit-mode pointer over the panel (styles.css): worked out again on every move and every repaint, since
@@ -2662,6 +2668,7 @@ function pulsarPanel(ev) {
   if (ev.detail >= 2 && sobre.tipo === "objeto" && !pan.edicion && isFreeLabel(pan.g.nodos.find((n) => n.id === sobre.id))) return cambiarPanel(P.editFreeLabel(pan, sobre.id));
   // Doble clic en la casilla de un control: todo el valor seleccionado.
   if (ev.detail >= 2 && sobre.tipo === "casilla" && (pan.edicion?.valor || P.doubleClickTypes(pan, sobre, punto(ev)))) return cambiarPanel(P.editarValor(pan, ctx, sobre.id, true));
+  if (ev.detail >= 2 && sobre.tipo === "celda-lista" && pan.edicion?.listCell) return cambiarPanel(P.seleccionarTodoTexto(pan));
   if (ev.detail >= 2 && sobre.tipo === "elem" && pan.edicion?.elem === sobre.k) return cambiarPanel(P.editarElemento(pan, ctx, sobre.id, sobre.k, true));
   if (ev.detail >= 2 && sobre.tipo === "campo" && pan.edicion?.campo === sobre.campo) return cambiarPanel(P.editarValor(pan, ctx, sobre.id, true, sobre.campo));
   cambiarPanel(P.pulsar(pan, ctx, sobre, punto(ev), ev.shiftKey, ev.ctrlKey || ev.metaKey));
@@ -3026,7 +3033,7 @@ addEventListener("contextmenu", (ev) => {
       const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : menuRootWithError(pan.g, sobrePanel.id, P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem", sobrePanel.lugar));
       if (raizPanel) {
         estado = { ...estado, paleta: null, abierta: null };
-        return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY, sobrePanel.lugar));
+        return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY, sobrePanel.lugar ?? sobrePanel.cell));
       }
     }
     // The free panel and a cluster's empty interior open the Controls palette (measured, Q6).
@@ -3102,7 +3109,7 @@ addEventListener("keydown", (ev) => {
   if (waits || (conPanel && PO.typeInPanel(pan, ev))) {
     ev.preventDefault();
     if (!ejecutando) return cambiarPanel(PO.typeInPanel(pan, ev));
-    const pressedKey = { key: ev.key, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey, altKey: ev.altKey };
+    const pressedKey = { key: ev.key, code: ev.code, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey, altKey: ev.altKey };
     return operarPanel((current) => PO.typeInPanel(current, pressedKey) ?? current, { cancels: ev.key === "Escape", raises: keyEvents(ev) });
   }
   // The OVI hears the shortcuts too, before they do what they do (measured).

@@ -167,6 +167,9 @@
 .sd-panel .sd-collection { border-radius: var(--sd-big-radius); background: var(--sd-card); box-shadow: var(--sd-ring); }
 .sd-panel .sd-collection .sd-place { padding: 2px; }
 .sd-panel .sd-collection .sd-empty > .sd-field { background: var(--sd-empty); box-shadow: var(--sd-ring); }
+.sd-panel .sd-list { border-radius: var(--sd-big-radius); background: var(--sd-card); box-shadow: var(--sd-ring); }
+.sd-panel .sd-list .sd-cells { border-radius: var(--sd-radius); }
+.sd-panel .sd-list .sd-chosen > .sd-value { border-radius: 3px; }
 .sd-panel .sd-bar { padding: 5px 0; align-items: center; }
 .sd-panel .sd-bar.sd-vertical { padding: 0 5px; }
 .sd-panel .sd-bar-track { align-self: stretch; background: var(--sd-track); }

@@ -298,19 +298,17 @@
     },
 
     "listState": {
-      "description": "What a Listbox, a Multicolumn Listbox or a Table shows besides its value (DT-186): its items and headers, how many rows it takes, what of it is visible. Only what differs from a new control's is written.",
+      "description": "What a Listbox, a Multicolumn Listbox or a Table shows besides its value (DT-186): its items and headers, how many rows it selects, what of it is visible. Only what differs from a new control's is written.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "items": { "description": "The items: a text each, or a row of texts each in a Multicolumn Listbox.", "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }] },
         "symbols": { "type": "array", "items": { "type": "integer" } },
         "disabled-items": { "type": "array", "items": { "type": "integer" } },
-        "selection-mode": { "description": "0 or 1 item, 1 item, 0 or more, 1 or more: with the last two the value is an array, and `type` says so.", "enum": [0, 1, 2, 3] },
+        "selection-mode": { "description": "0 or 1 item, 1 item, 0 or more, 1 or more: the last two only when the value is an array.", "enum": [0, 1, 2, 3] },
         "top-row": { "type": "integer", "minimum": 0 },
         "top-left": { "description": "The first row and column shown.", "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
-        "rows": { "type": "integer", "minimum": 1 },
-        "columns": { "type": "integer", "minimum": 1 },
-        "column-widths": { "description": "The width in pixels of each column whose width was changed; null for one that was not.", "type": "array", "items": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] } },
+        "column-widths": { "description": "The width in pixels of each column whose width was changed, the row headers' the first; null for one that was not.", "type": "array", "items": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] } },
         "column-headers": { "type": "array", "items": { "type": "string" } },
         "row-headers": { "type": "array", "items": { "type": "string" } },
         "column-header": { "description": "A Listbox's only header.", "type": "string" },
@@ -319,6 +317,7 @@
         "vertical-scrollbar-visible": { "type": "boolean" },
         "horizontal-scrollbar-visible": { "type": "boolean" },
         "symbols-visible": { "type": "boolean" },
+        "entire-rows": { "description": "Highlight Entire Row: the selection covers the whole row, not only the text.", "type": "boolean" },
         "horizontal-lines-visible": { "type": "boolean" },
         "vertical-lines-visible": { "type": "boolean" }
       }

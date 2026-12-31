@@ -308,6 +308,12 @@
   box-shadow: 0 2px 0 var(--sd-gummy-blueberry-base), inset 0 2px 3px rgba(255, 255, 255, 0.75); color: var(--sd-accent-ink);
 }
 
+/* ——— Listbox, Multicolumn Listbox and Table ——— */
+
+.sd-panel .sd-list { border-radius: 12px; background: var(--sd-gummy-milk-hollow); box-shadow: var(--sd-gummy-hollow); }
+.sd-panel .sd-list .sd-cells { border-radius: 8px; }
+.sd-panel .sd-list .sd-chosen > .sd-value { border-radius: 6px; }
+
 /* ——— Map and Set ——— */
 
 .sd-panel .sd-collection { border-radius: 12px; background: var(--sd-gummy-milk-hollow); box-shadow: var(--sd-gummy-hollow); }

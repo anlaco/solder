@@ -59,6 +59,9 @@ import * as SM from "../block-diagram/string-menus.mjs";
 import * as VM from "./variant-menus.mjs";
 import * as COL from "./collection-panel.ts";
 import * as COM from "./collection-menus.ts";
+import * as LP from "./list-panel.ts";
+import * as LE from "./list-editing.ts";
+import * as LM from "./list-menus.ts";
 import { isCollectionObject, typeGivenBy, typeOf as collectionTypeOf, typedCollection } from "../common/collection-typing.ts";
 import { valueText } from "../common/value-text.ts";
 import { variantLines } from "./variant-text.mjs";
@@ -106,6 +109,13 @@ export const CONTROLES = {
   "map-indicator": { etiqueta: "Map", incrementador: false, collection: true },
   "set-control": { etiqueta: "Set", incrementador: false, collection: true },
   "set-indicator": { etiqueta: "Set", incrementador: false, collection: true },
+  // The lists and the table (reports/2026-12-31-panel-lists.md, part 1): LabVIEW calls a new Table "Table Control".
+  "listbox-control": { etiqueta: "Listbox", incrementador: false, list: "listbox" },
+  "listbox-indicator": { etiqueta: "Listbox", incrementador: false, list: "listbox" },
+  "multicolumn-listbox-control": { etiqueta: "Multicolumn Listbox", incrementador: false, list: "multicolumn-listbox" },
+  "multicolumn-listbox-indicator": { etiqueta: "Multicolumn Listbox", incrementador: false, list: "multicolumn-listbox" },
+  "table-control": { etiqueta: "Table Control", incrementador: false, list: "table" },
+  "table-indicator": { etiqueta: "Table Control", incrementador: false, list: "table" },
   // A cluster: the error ones (Error In and Error Out, told apart by `config.style`) and a user's (DT-095), which has `config.elements`.
   "cluster-control": { etiqueta: "Cluster", incrementador: false, cluster: true },
   "cluster-indicator": { etiqueta: "Cluster", incrementador: false, cluster: true },
@@ -307,6 +317,7 @@ export function cajaObjeto(tipo, x, y, config) {
   if (CONTROLES[tipo]?.path) return { x, y, ancho: MEDIDAS_PATH_PANEL.ancho, alto: MEDIDAS_PATH_PANEL.alto, casilla: 0, separacion: PATH_LABEL_GAP };
   if (CONTROLES[tipo]?.timeStamp) return { x, y, ancho: inicioCasilla(tipo) + TIME_STAMP_FIELD.width, alto: TIME_STAMP_FIELD.height, casilla: inicioCasilla(tipo) };
   if (CONTROLES[tipo]?.collection) return { x, y, ...COL.collectionSize({ tipo, config }), casilla: 0 };
+  if (CONTROLES[tipo]?.list) return { x, y, ...LP.listSize(tipo), casilla: 0 };
   if (CONTROLES[tipo]?.isVariant) return { x, y, ancho: VARIANT_PANEL_BOX.width, alto: VARIANT_PANEL_BOX.height, casilla: 0 };
   if (hasPageOfItsOwn(config?.type)) return { x, y, ancho: refnumPageSize(config.type).width, alto: refnumPageSize(config.type).height, casilla: 0 };
   if (CONTROLES[tipo]?.refnum) return { x, y, ancho: MEDIDAS_REFNUM_PANEL.ancho, alto: MEDIDAS_REFNUM_PANEL.alto, casilla: 0 };
@@ -616,6 +627,7 @@ function drawObject(n, ctx, selected, p, resolvedTypes, asElement) {
   }
   if (control?.refnum) return HC.refnumHtml(frame, hasPageOfItsOwn(n.config?.type) ? refnumPanelPage(n.config.type) : undefined);
   if (control?.collection) return HC.collectionHtml(frame, { isMap: isMap(collectionTypeOf(n)), countBox: COL.COUNT_BOX, drawn: COL.drawnCollection(n, p.valores, ctx) });
+  if (control?.list) return HC.listHtml(frame, { kind: control.list, drawn: LP.drawnList(n, box, p.valores), cellHtml: (cell) => typedOrText(LE.isTypedCell(editing, cell) ? editing : null, cell.text) });
   if (control?.isVariant) return variantObject(n, ctx, frame, p.valores);
   if (control?.booleano) return HC.booleanHtml(frame, { style: n.config?.style ?? "push-button", on: encendido(n, p.valores) });
   const valueHtml = typedOrText(editing, textoValor(n, ctx, p.valores));
@@ -721,7 +733,7 @@ function givingCollectionItsType(p, block, config, pt) {
 function esquina(bloque, pt, config) {
   const k = cajaObjeto(bloque, 0, 0, config);
   // Un booleano cuelga por el centro de su dibujo.
-  const mitad = estiloDe(bloque, config) || ringMeasures(bloque, config) || CONTROLES[bloque]?.cadena || CONTROLES[bloque]?.array || CONTROLES[bloque]?.collection || CONTROLES[bloque]?.grafico || claseError(bloque, config) || isUserCluster({ config }) ? k.ancho / 2 : k.casilla + MEDIDAS_PANEL.casilla / 2;
+  const mitad = estiloDe(bloque, config) || ringMeasures(bloque, config) || CONTROLES[bloque]?.cadena || CONTROLES[bloque]?.array || CONTROLES[bloque]?.collection || CONTROLES[bloque]?.list || CONTROLES[bloque]?.grafico || claseError(bloque, config) || isUserCluster({ config }) ? k.ancho / 2 : k.casilla + MEDIDAS_PANEL.casilla / 2;
   return { x: Math.round(pt.x - mitad), y: Math.round(pt.y - k.alto / 2) };
 }
 
@@ -771,6 +783,7 @@ export function pulsar(p, ctx, sobre, pt, shift = false, duplicate = false) {
   // Pulsar fuera de la etiqueta en la que se escribe confirma lo escrito, y
   // nada más.
   const enLoQueSeEscribe = sobre.id === p.edicion?.nodo && (p.edicion?.libre ? sobre.tipo === "objeto" : p.edicion?.valor ? (sobre.tipo === "elem" && sobre.k === p.edicion.elem) || (sobre.tipo === "casilla" && !p.edicion.campo && p.edicion.elem === undefined) || (sobre.tipo === "campo" && sobre.campo === p.edicion.campo) : sobre.tipo === "etiqueta");
+  if (p.edicion?.listCell && LE.isBeingTyped(p.edicion, sobre)) return p;
   // Pulsar fuera de lo que se escribe lo confirma, y nada más, como en el vídeo.
   if (p.edicion && !enLoQueSeEscribe) return confirmar(p);
   if (p.edicion) return p;
@@ -788,6 +801,12 @@ export function pulsar(p, ctx, sobre, pt, shift = false, duplicate = false) {
     if (!claseError(nodo?.tipo, nodo?.config)?.control) return pulsar(p, ctx, { tipo: "objeto", id: sobre.id }, pt, shift);
     if (sobre.campo === "status") return { ...p, g: CV.setCurrentValue(p.g, nodo.id, { ...valorError(nodo, p.valores), status: !valorError(nodo, p.valores).status }) };
     return editarValor(p, ctx, sobre.id, false, sobre.campo);
+  }
+  // The cells of a list or a table are typed into (reports/2026-12-31-panel-lists.md): once it is selected, a press moves it, as a numeric's box.
+  if (LP.isListPanelObject(p.g.nodos.find((m) => m.id === sobre.id))) {
+    const pressed = LE.pressInList(p, sobre, pt, caja);
+    if (pressed) return pressed;
+    if (sobre.tipo === "celda-lista" || sobre.tipo === "barra") return pulsar(p, ctx, { tipo: "objeto", id: sobre.id }, pt, shift, duplicate);
   }
   // A place of a map or a set is not typed into (measured): a press there is one on the object. Its bar goes through its elements.
   if (sobre.tipo === "lugar") return pulsar(p, ctx, { tipo: "objeto", id: sobre.id }, pt, shift, duplicate);
@@ -889,6 +908,8 @@ export function moverA(p, ctx, pt) {
       return pt.x === accion.x && pt.y === accion.y ? p : { ...p, accion: { ...accion, x: pt.x, y: pt.y, movido: true } };
     case "estirar-array":
       return { ...p, g: Gr.fijarConfig(p.g, accion.nodo, estirarArray(p.g.nodos.find((m) => m.id === accion.nodo), accion, pt)) };
+    case "estirar-columna":
+      return LE.columnDragged(p, pt);
     case "estirar-cluster": {
       const smallest = { ancho: CLUSTER_MEASURES.smallest, alto: CLUSTER_MEASURES.smallest };
       return { ...p, g: withShellAndElements(accion.g0, accion.nodo, FL.stretchedBox(accion.box0, accion.lado, pt.x - accion.x0, pt.y - accion.y0, smallest)) };
@@ -1031,6 +1052,7 @@ export function menuDe(n, onElement = false, place) {
   if (isFreeLabel(n)) return FL.PANEL_MENU_ROOT;
   // A map or a set, and the place of its elements that was clicked (collection-menus.ts).
   if (isCollectionObject(n)) return COM.panelMenuRoot(n, place);
+  if (LM.panelMenuRoot(n)) return LM.panelMenuRoot(n);
   // An array control (labview-captures/array-2d/panel-array-menu-index.png), the same for the indicator (measured, array-typing/). Its typed
   // ELEMENT has a menu of its own; the index and the margin of the shell keep the array's.
   // A user's cluster: its measured menu (cluster-menus.mjs). An element's own menu is not built yet; the shell's opens instead.
@@ -1093,6 +1115,7 @@ export const seleccionarTodoTexto = (p) => (p.edicion ? { ...p, edicion: Et.sele
 
 export const teclear = (p, tecla) => {
   if (!p.edicion) return p;
+  if (p.edicion.listCell && LE.NAVIGATING_KEYS.has(tecla)) return LE.navigate(p, tecla, caja);
   // En la casilla de un control numérico Intro no baja de línea: confirma. En la de
   // uno de cadena sí baja, y se confirma con Enter Text o con un clic fuera.
   if (p.edicion.valor && !p.edicion.cadena && tecla === "Enter") return confirmar(p);
@@ -1216,6 +1239,7 @@ export function confirmar(p) {
   // A free label confirmed empty vanishes (measured).
   if (e.libre && e.texto === "") return { ...p, g: e.graphBefore ?? Gr.borrar(p.g, [e.nodo]), edicion: null, seleccion: [] };
   if (!e.valor) return { ...p, g: withLabelText(p.g, e.nodo, e.texto), edicion: null };
+  if (e.listCell) return LE.takeTypedCell(p);
   // A control shows 6 significant digits: reading back the text it showed would round its value.
   if (e.texto === e.shown) return { ...p, edicion: null };
   // Un elemento de un array: se lleva a su tipo; lo que no vale lo deja como estaba.

@@ -256,6 +256,22 @@
 .sd-panel .sd-bar:not(.sd-vertical) .sd-bar-thumb { top: 0; bottom: 0; }
 .sd-panel .sd-vertical .sd-bar-thumb { left: 0; right: 0; }
 
+/* ——— Listbox, Multicolumn Listbox and Table (DT-186) ———
+   A cell's text starts 6 px from its column's edge, and what is selected covers only the text unless the whole row is highlighted
+   (measured, labview-captures/reports/2026-12-31-panel-lists.md, part 1). */
+.sd-panel .sd-list { border-radius: var(--sd-radius); background: var(--sd-recess); box-shadow: inset 0 0 0 1px var(--sd-line); }
+.sd-panel .sd-list .sd-cells { position: absolute; overflow: hidden; background: var(--sd-surface); }
+.sd-panel .sd-indicator.sd-list .sd-cells { background: var(--sd-recess); }
+.sd-panel .sd-list .sd-cell { position: absolute; box-sizing: border-box; display: flex; align-items: center; padding: 0 2px; overflow: hidden; white-space: pre; cursor: default; }
+.sd-panel .sd-list .sd-cell > .sd-value { flex: none; padding: 0 4px; line-height: 17px; }
+.sd-panel .sd-list .sd-horizontal-lines .sd-cell { box-shadow: 0 1px 0 var(--sd-line-soft); }
+.sd-panel .sd-list .sd-vertical-lines .sd-cell { box-shadow: 1px 0 0 var(--sd-line-soft); }
+.sd-panel .sd-list .sd-horizontal-lines.sd-vertical-lines .sd-cell { box-shadow: 1px 0 0 var(--sd-line-soft), 0 1px 0 var(--sd-line-soft), 1px 1px 0 var(--sd-line-soft); }
+.sd-panel .sd-list .sd-column-header, .sd-panel .sd-list .sd-row-header { background: color-mix(in srgb, var(--sd-ink) 9%, var(--sd-surface)); font-weight: 600; }
+.sd-panel .sd-list .sd-chosen > .sd-value, .sd-panel .sd-entire-rows .sd-chosen { background: var(--sd-accent); color: var(--sd-accent-ink); }
+.sd-panel .sd-list .sd-cell.sd-off { color: var(--sd-muted); opacity: 0.6; }
+.sd-panel .sd-list .sd-divider { position: absolute; top: 0; width: 5px; margin-left: -2px; cursor: col-resize; }
+
 /* ——— Waveform Chart, Waveform Graph and XY Graph ——— */
 
 .sd-panel .sd-waveform-chart svg,

@@ -5,6 +5,7 @@
 import * as CV from "../../../core/model/control-values.ts";
 import { addressFromText } from "../common/array-grid.mjs";
 import { isCollectionObject } from "../common/collection-typing.ts";
+import { NEW_ITEM_KEY, TAKE_KEY } from "./list-editing.ts";
 import * as P from "./front-panel.mjs";
 import { isOperable } from "./panel-properties.mjs";
 
@@ -27,6 +28,14 @@ export function panelTarget(el) {
   if (clusterHandle) return { tipo: "asa-cluster", id: clusterHandle.dataset.nodo, lado: clusterHandle.dataset.asaCluster };
   const asaArray = el.closest("[data-asa-array]");
   if (asaArray) return { tipo: "asa-array", id: objectOf(asaArray), lado: asaArray.dataset.lado };
+  // A cell of a list or of a table, and the divider that ends a column (DT-186).
+  const divider = el.closest("[data-divider]");
+  if (divider) return { tipo: "divisor-lista", id: objectOf(divider), column: Number(divider.dataset.divider) };
+  const cell = el.closest("[data-list-cell]");
+  if (cell) {
+    const [row, column] = cell.dataset.listCell.split(",").map(Number);
+    return { tipo: "celda-lista", id: objectOf(cell), cell: { row, column } };
+  }
   const elem = el.closest("[data-k]");
   if (elem) return { tipo: "elem", id: objectOf(elem), k: addressFromText(elem.dataset.k) };
   // A place of a map's or a set's element, and the bar that goes through them (its arrows are steps, as an array's).
@@ -35,7 +44,7 @@ export function panelTarget(el) {
   const flecha = el.closest("[data-paso]");
   if (flecha) return { tipo: "paso", id: objectOf(flecha), paso: Number(flecha.dataset.paso), eje: flecha.closest("[data-eje]")?.dataset.eje };
   const bar = el.closest("[data-barra]");
-  if (bar) return { tipo: "barra", id: objectOf(bar) };
+  if (bar) return { tipo: "barra", id: objectOf(bar), eje: bar.dataset.eje };
   const casilla = el.closest("[data-casilla]");
   if (casilla) return { tipo: "casilla", id: casilla.dataset.casilla };
   // The legend of a graph and the swatch of a plot are parts of it, with menus of their own.
@@ -155,7 +164,7 @@ const ERASING_KEYS = new Set(["Backspace", "Delete"]);
 const withTouchedText = (panel, key) => (panel.edicion && (key.length === 1 || ERASING_KEYS.has(key)) ? { ...panel, edicion: { ...panel.edicion, touched: true } } : panel);
 
 /** What a key does to the text being typed into the panel, or null when nothing is typed or the key is not for it. */
-export function typeInPanel(p, { key, ctrlKey, metaKey, shiftKey, altKey }) {
+export function typeInPanel(p, { key, code, ctrlKey, metaKey, shiftKey, altKey }) {
   if (!p.edicion) return null;
   if (ctrlKey || metaKey) {
     // Ctrl+Enter confirms the source of an error control (labview-captures/errores/35.png).
@@ -163,5 +172,7 @@ export function typeInPanel(p, { key, ctrlKey, metaKey, shiftKey, altKey }) {
     // Ctrl+A selects all the text (LabVIEW: click in the box, then Ctrl+A).
     return key.toLowerCase() === "a" && !shiftKey && !altKey ? P.seleccionarTodoTexto(p) : null;
   }
+  // In a cell of a list Return goes to the next one, with Shift in a new item, and the numeric keypad's Enter ends (DT-186).
+  if (key === "Enter" && p.edicion.listCell) return withTouchedText(P.teclear(p, code === "NumpadEnter" ? TAKE_KEY : shiftKey ? NEW_ITEM_KEY : key), key);
   return key === "Escape" ? P.escape(p) : withTouchedText(P.teclear(p, key), key);
 }

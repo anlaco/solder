@@ -7,6 +7,7 @@
 // `hm-pane`) and 2026-10-26-visa-property-node.md (§1, §3, §4). Pure functions over the diagram state of
 // diagram-editing.mjs.
 
+import { LIST_MENUS } from "../front-panel/list-menus.ts";
 import { classOfPanelBlock, isImplicit } from "../../../core/model/property-node.ts";
 import { crearNodo, fijarConfig, tipos } from "../../../core/model/graph.ts";
 import { caja } from "./diagram-view.mjs";
@@ -20,7 +21,7 @@ const nodeOf = (graph, id) => graph.nodos.find((node) => node.id === id);
 // ——— Create ▸ Property Node ▸ and Create ▸ Property for Instr Class ▸ ———
 
 /** The panel objects' menus (their Create ▸ makes the node on the diagram) and the terminals' menus. */
-export const PANEL_OBJECT_ROOTS = new Set(["context.numeric-panel-control", "context.boolean-control", "context.boolean-indicator", RING_MENUS.control, RING_MENUS.indicator]);
+export const PANEL_OBJECT_ROOTS = new Set(["context.numeric-panel-control", "context.boolean-control", "context.boolean-indicator", RING_MENUS.control, RING_MENUS.indicator, ...LIST_MENUS]);
 const CREATE_PROPERTY_NODE = "create.property-node";
 const CREATE_INSTR_PROPERTY = "create.property-for-instr-class";
 /** The control reference constant's menu, whose Create ▸ Property for <class> Class ▸ makes an explicit node (Q3, Q4). */

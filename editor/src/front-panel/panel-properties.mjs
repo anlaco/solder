@@ -9,6 +9,8 @@
 // Label.Text and Position written while running do; here the label and the place change as an edit would.
 
 import { caja } from "./front-panel.mjs";
+import { listClassOf, listProperty } from "../../../core/model/list-controls.ts";
+import { shownListProperties, withListProperty } from "./list-panel.ts";
 import * as Gr from "../../../core/model/graph.ts";
 
 /** The values of Disabled, in the order of its enum (measured). */
@@ -27,7 +29,8 @@ const objectState = (runState, nodeId) => runState.objects[nodeId] ?? {};
  */
 export function runStartState(g, runState, nodeIds) {
   const state = runState ?? emptyRunState();
-  const measured = nodeIds.map((nodeId) => [nodeId, { ...objectState(state, nodeId), bounds: readProperty(g, state, nodeId, "Bounds") }]);
+  const listOf = (node) => (listClassOf(node?.tipo) ? { list: { ...objectState(state, node.id).list, ...shownListProperties(node, caja(node)) } } : {});
+  const measured = nodeIds.map((nodeId) => [nodeId, { ...objectState(state, nodeId), bounds: readProperty(g, state, nodeId, "Bounds"), ...listOf(nodeOf(g, nodeId)) }]);
   return { ...state, objects: { ...state.objects, ...Object.fromEntries(measured) } };
 }
 
@@ -68,6 +71,8 @@ export function readProperty(g, runState, nodeId, property) {
   }
 }
 
+const withPanelNode = (g, node) => ({ ...g, nodos: g.nodos.map((candidate) => (candidate.id === node.id ? node : candidate)) });
+
 /**
  * A property written: `{ runState, graph, answer }`, where `graph` is the graph changed (a label or a place), or
  * the same one, and `answer` is nothing or `{ error }`.
@@ -75,6 +80,13 @@ export function readProperty(g, runState, nodeId, property) {
 export function writeProperty(g, runState, nodeId, property, value) {
   const withObject = (changes) => ({ ...runState, objects: { ...runState.objects, [nodeId]: { ...objectState(runState, nodeId), ...changes } } });
   const unchanged = { runState, graph: g, answer: undefined };
+  const node = nodeOf(g, nodeId);
+  const ofList = listProperty(listClassOf(node?.tipo), property);
+  // What a list shows is part of the object, as its label is; what has no place in it is the Run's.
+  if (ofList) {
+    const changed = withListProperty(node, property, value, caja(node));
+    return changed !== node ? { ...unchanged, graph: withPanelNode(g, changed) } : { ...unchanged, runState: withObject({ list: { ...objectState(runState, nodeId).list, [property]: value } }) };
+  }
   switch (property) {
     case "Visible":
       return { ...unchanged, runState: withObject({ visible: !!value }) };
@@ -86,7 +98,6 @@ export function writeProperty(g, runState, nodeId, property, value) {
     case "Label:Text":
       return { ...unchanged, graph: Gr.fijarEtiqueta(g, nodeId, String(value)) };
     case "Position": {
-      const node = nodeOf(g, nodeId);
       return { ...unchanged, graph: Gr.moverEnPanel(g, [nodeId], value.Left - node.panel.x, value.Top - node.panel.y) };
     }
     default:

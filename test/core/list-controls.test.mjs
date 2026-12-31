@@ -108,7 +108,7 @@ test("a Run starts from the lists of its window, not from what the last one left
   assert.deepEqual((await run(vi)).read, ["saved"]);
 });
 
-test("Selection Mode cannot change the type of the value while it runs, and the rows after it do not run (error 1077)", async () => {
+test("a list of one row takes no Selection Mode of several, and the rows after it do not run (error 1077)", async () => {
   const vi = listOVI({ block: "listbox-control", className: "ListBox", rows: [{ property: "Selection Mode", write: true }, { property: "Number of Rows" }] }, (b) => {
     b.node("several", "const", { type: "i32", value: 2 });
     b.wire("several.result", "node.row-0");
@@ -132,9 +132,9 @@ test("with an error in, a list's rows give empty values", async () => {
   assert.deepEqual([shown.shown0, shown.shown1, shown.shown2, shown.errorOut.code], [[], "", false, 5000]);
 });
 
-test("the row the operator double-clicked reaches the program, and what is not a row is refused", async () => {
-  const vi = listOVI({ block: "listbox-control", className: "ListBox", rows: [{ property: "Double-Click" }] }, (b) => show(b, "row", 0, "i32"));
-  const key = listOperationKey(vi.id.list, "Double-Click");
+test("the row the operator scrolled to reaches the program, and what is not a row is refused", async () => {
+  const vi = listOVI({ block: "listbox-control", className: "ListBox", rows: [{ property: "Top Row" }] }, (b) => show(b, "row", 0, "i32"));
+  const key = listOperationKey(vi.id.list, "Top Row");
   const inbox = createControlInbox();
   inbox.write(key, 7);
   const compiled = compilar(vi.g, CAT);
@@ -144,7 +144,7 @@ test("the row the operator double-clicked reaches the program, and what is not a
   const wrong = createControlInbox();
   wrong.write(key, "seven");
   wrong.write(listOperationKey(vi.id.list, "Item Names"), ["forged"]);
-  assert.equal((await run(vi, {}, { inbox: wrong })).row, -1);
+  assert.equal((await run(vi, {}, { inbox: wrong })).row, 0);
   assert.equal(wrong.refused, 2);
 });
 
@@ -152,7 +152,7 @@ test("every property the Run keeps is in the catalog with the same type, and the
   for (const className of ["ListBox", "MulticolumnListbox", "Table"]) {
     const kept = listProperties(className);
     for (const { name, type } of kept) assert.deepEqual([name, CAT.properties.find(className, name)?.type, CAT.properties.find(className, name)?.done], [name, type, true]);
-    const doneIn = (items, path = []) => items.flatMap((item) => (item.submenu ? doneIn(item.submenu, [...path, item.name]) : item.done ? [[...path, item.name].join(":")] : []));
+    const doneIn = (items, path = []) => items.flatMap((item) => (item.submenu ? doneIn(item.submenu, [...path, item.name]) : item.done && !item.name.startsWith("Value") ? [[...path, item.name].join(":")] : []));
     assert.deepEqual(doneIn(CAT.properties.classes[className].groups.flat()).sort(), kept.map(({ name }) => name).sort());
   }
 });

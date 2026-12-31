@@ -35,6 +35,9 @@ import { globalVariableBody } from "./global-variable-view.mjs";
 import * as FileNodes from "./file-nodes.mjs";
 import { isCollectionObject } from "../common/collection-typing.ts";
 import * as CollectionView from "./collection-view.ts";
+import { isListPanelObject } from "../../../core/model/list-controls.ts";
+import { LIST_TERMINAL_MENU } from "../front-panel/list-menus.ts";
+import { listTerminalDrawing } from "../common/list-glyphs.ts";
 import * as CarriedWire from "./carried-wire.ts";
 import * as RefnumGlyphs from "../common/refnum-glyphs.ts";
 import * as SynchronizationNodes from "./synchronization-nodes.ts";
@@ -1599,6 +1602,9 @@ function nodo(n, d, ctx, resueltos, elegido) {
       ? G.terminalVisa(control, !!n.vista?.compacto, "DAQ")
       : GRAPH_KINDS.includes(n.tipo)
       ? G.graphTerminal(n.tipo, n.tipo === "xy-graph" || esCluster(tipo), !!n.vista?.compacto)
+      // A list's icon says I32 even when its value is an array; only the small one tells them apart (measured).
+      : isListPanelObject(n) && !n.vista?.compacto
+      ? G.terminalPanelIcono(control, aspecto(tipo).color, hoja === "string" ? "abc" : nombre(hoja), listTerminalDrawing(n.tipo))
       : isUndefinedArray(tipo)
       ? (n.vista?.compacto ? G.terminalArrayCompacto(control, COLOR_UNDEFINED_ARRAY, "") : G.terminalArrayIndefinido(control))
       : esArray(tipo)
@@ -2108,6 +2114,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (CONSTANTES[n.tipo]?.variant) return "context.variant-constant";
   if (CONSTANTES[n.tipo]?.collection) return `context.${n.tipo}`;
   if (isCollectionObject(n)) return COLLECTION_TERMINAL_MENU;
+  if (isListPanelObject(n)) return LIST_TERMINAL_MENU;
   if (n.tipo === "control") return "context.numeric-control";
   if (n.tipo === "bool-control") return "context.boolean-control-terminal";
   // El menú de la constante booleana no está capturado.

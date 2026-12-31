@@ -19,7 +19,7 @@ import { PATH, VARIANT } from "../../../core/model/types.ts";
 import { browseFolderGlyph, calendarGlyph, pathCellGlyph, refnumPageGlyph, visaIoGlyph } from "../common/glyphs.mjs";
 
 /** Every kind of object an HTML panel draws: each one has rules in plain.css (DT-058 §3, a test checks it). */
-export const PLAIN_KINDS = ["numeric", "enum", "ring", "string", "visa", "path", "variant", "boolean", "error-cluster", "cluster", "array", "collection", "waveform-chart", "waveform-graph", "xy-graph"];
+export const PLAIN_KINDS = ["numeric", "enum", "ring", "string", "visa", "path", "variant", "boolean", "error-cluster", "cluster", "array", "collection", "list", "waveform-chart", "waveform-graph", "xy-graph"];
 
 /** The parts that are only ornament in Plain: hidden by plain.css, shown by the style that draws them (a test checks it). */
 export const ORNAMENT_CLASSES = ["sd-art", "sd-visa-glyph", "sd-path-glyph", "sd-radix", "sd-code-arrows", "sd-scrollbar", "sd-frame", "sd-plot-frame", "sd-swatch-frame"];
@@ -206,11 +206,11 @@ export function arrayHtml(frame, { indices, elementsBox, elementsHtml, handles, 
 
 const barArrow = (step, moves) => `<span class="sd-bar-arrow sd-bar-${step < 0 ? "back" : "on"}${moves ? "" : " sd-off"}"${moves ? ` role="button" data-paso="${step}"` : ""}></span>`;
 
-/** The scroll bar of a collection: an arrow at each end, off when it moves nothing, and the thumb between them (`data-barra`: a press there takes it there). */
-function collectionBar({ box, isVertical, thumb, canGoBack, canGoOn }) {
+/** The scroll bar of a collection or a list: an arrow at each end, off when it moves nothing, and the thumb between them (`data-barra`: a press there takes it there). `axis` tells the two of a table apart. */
+function scrollBar({ box, isVertical, thumb, canGoBack, canGoOn }, axis) {
   const [start, length] = isVertical ? ["top", "height"] : ["left", "width"];
   const track = `<span class="sd-bar-track">${thumb ? `<span class="sd-bar-thumb" style="${start}:${px(thumb.at)};${length}:${px(thumb.length)}"></span>` : ""}</span>`;
-  return `<span class="sd-bar${isVertical ? " sd-vertical" : ""}" data-barra style="${placeStyle(box)}">${barArrow(-1, canGoBack)}${track}${barArrow(1, canGoOn)}</span>`;
+  return `<span class="sd-bar${isVertical ? " sd-vertical" : ""}" data-barra${axis ? ` data-eje="${axis}"` : ""} style="${placeStyle(box)}">${barArrow(-1, canGoBack)}${track}${barArrow(1, canGoOn)}</span>`;
 }
 
 const placeStyle = ({ x, y, width, height }) => `left:${px(x)};top:${px(y)};width:${px(width)};height:${px(height)}`;
@@ -227,7 +227,26 @@ export function collectionHtml(frame, { isMap, countBox, drawn: { count, element
   };
   const size = `<span class="sd-count" style="left:${px(countBox.side)};right:${px(countBox.side)};top:${px(countBox.top)};height:${px(countBox.height)}">Size: ${count}</span>`;
   const inside = `<span class="sd-elements" style="${placeStyle(elements)}">${places.map(placeHtml).join("")}</span>`;
-  return objectFrame({ ...frame, kind: "collection", classes: [...(frame.classes ?? []), isMap ? "sd-map" : "sd-set"] }, size + inside + collectionBar(bar));
+  return objectFrame({ ...frame, kind: "collection", classes: [...(frame.classes ?? []), isMap ? "sd-map" : "sd-set"] }, size + inside + scrollBar(bar));
+}
+
+const LIST_CELL_CLASS = { "cell": "sd-cell", "column-header": "sd-cell sd-column-header", "row-header": "sd-cell sd-row-header", "corner": "sd-cell sd-column-header sd-row-header" };
+
+/**
+ * A Listbox, a Multicolumn Listbox or a Table (DT-186): its cells and headers, the dividers that change a column's width and its bars.
+ * `drawn` is list-panel.ts's `drawnList`; `cellHtml(cell)` gives a cell's text, or the caret of the one being typed. `data-list-cell` says which one a click is on.
+ */
+export function listHtml(frame, { kind, drawn: { content, cells, dividers, bars, parts, entireRows }, cellHtml }) {
+  const cellOf = (cell) => {
+    const { row, column, box, isSelected, isDisabled } = cell;
+    const classes = [LIST_CELL_CLASS[cell.kind], ...(isSelected ? ["sd-chosen"] : []), ...(isDisabled ? ["sd-off"] : [])];
+    return `<span class="${classes.join(" ")}" data-list-cell="${row},${column}"${isSelected ? ` aria-selected="true"` : ""} style="${placeStyle(box)}"><span class="sd-value">${cellHtml(cell)}</span></span>`;
+  };
+  const dividerOf = ({ column, x, height }) => `<span class="sd-divider" data-divider="${column}" style="left:${px(x)};height:${px(height)}"></span>`;
+  const lines = [...(parts.horizontalLines ? ["sd-horizontal-lines"] : []), ...(parts.verticalLines ? ["sd-vertical-lines"] : [])];
+  const inside = `<span class="sd-cells ${lines.join(" ")}" style="${placeStyle(content)}">${cells.map(cellOf).join("")}${dividers.map(dividerOf).join("")}</span>`;
+  const classes = [...(frame.classes ?? []), `sd-${kind}`, ...(entireRows ? ["sd-entire-rows"] : [])];
+  return objectFrame({ ...frame, kind: "list", classes }, inside + bars.map((bar) => scrollBar(bar, bar.isVertical ? "fila" : "columna")).join(""));
 }
 
 /**

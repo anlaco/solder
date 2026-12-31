@@ -16,6 +16,7 @@ import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nod
 import { SPECIAL_BLOCKS, specialFunctionGlyphs } from "./special-function-glyphs.mjs";
 import { ELEMENTARY_BLOCKS, ELEMENTARY_NODE_SIZE, elementaryGlyphs } from "./elementary-glyphs.mjs";
 import { variantGlyphs } from "./variant-glyphs.mjs";
+import { listDrawing } from "./list-glyphs.ts";
 import { COLORES } from "../../../core/model/types.ts";
 import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.ts";
 import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
@@ -2229,6 +2230,11 @@ Object.assign(CONTROLES, {
   "real-matrix": svg48(ampliar(1.15, matriz("DBL", "#ff6633"))),
   "complex-matrix": svg48(ampliar(1.15, matriz("CDB", "#ff6633"))),
   set: svg48(ampliar(1.15, `<circle cx="19" cy="24" r="10" fill="none" stroke="#6a6a6a" stroke-width="1.4"/><circle cx="29" cy="24" r="10" fill="none" stroke="#6a6a6a" stroke-width="1.4"/>`)),
+  listbox: svg48(ampliar(1.15, listDrawing("listbox-control"))),
+  "multicolumn-listbox": svg48(ampliar(1.15, listDrawing("multicolumn-listbox-control"))),
+  table: svg48(ampliar(1.15, listDrawing("table-control"))),
+  tree: svg48(ampliar(1.15, caja(8, 9, 40, 39, PAPER, 1.2, "#6a6a6a") + linea(13, 14, 13, 33, 1) + [14, 20, 27, 33].map((y, row) => linea(13, y, 17, y, 1) + lleno(19, y - 1.5, row % 3 ? 34 : 29, y + 1.5, "#8a8a8a")).join(""))),
+  "ex-table": svg48(ampliar(1.15, listDrawing("table-control") + lleno(28, 28, 40, 39, "#2850be") + texto48(34, 33.7, "Ex", 7, PAPER, 700))),
   map: svg48(ampliar(1.15, caja(7, 13, 21, 35, PAPER, 1.2, "#6a6a6a") + caja(27, 13, 41, 35, PAPER, 1.2, "#6a6a6a") + linea(21, 24, 27, 24, 1.4) + poligono([[27, 24], [24, 21.5], [24, 26.5]], INK))),
 });
 

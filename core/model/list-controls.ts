@@ -1,5 +1,5 @@
 // The panel's lists and its table (DT-186): Listbox, Multicolumn Listbox and Table. A Listbox's value is the row its
-// operator selected, or the rows when its selection mode takes several; a Table's is its cells. Everything else they
+// operator selected, or the rows when its data type is an array; a Table's is its cells. Everything else they
 // show —the items, the headers, which row is at the top— is state of the panel that a Property Node reads and writes:
 // `config.list` holds what an OVI starts with, and what is left out is LabVIEW's default.
 //
@@ -32,8 +32,9 @@ export type SelectionMode = 0 | 1 | 2 | 3;
 
 export const takesSeveralRows = (mode: number): boolean => mode >= SELECTION_MODE.zeroOrMore;
 
-/** The type of a list's value: the row selected, or every row selected (measured: I32 and an array of I32). */
-export const listValueType = (mode: number): DataType => (takesSeveralRows(mode) ? { array: "i32" } : "i32");
+/** The types a list's value may have: the row selected, or every row selected. The mode does not say which, but a scalar takes only one row (measured). */
+export const SCALAR_SELECTION: DataType = "i32";
+export const ARRAY_SELECTION: DataType = { array: "i32" };
 
 /** The rows of a Table: an array of strings of two dimensions. */
 export const TABLE_TYPE: DataType = { array: "string", dims: 2 };
@@ -52,7 +53,7 @@ export interface ListProperty {
   name: string;
   /** Its number in the module (native/solder-library/src/panel_list.rs), after the ones every object has. */
   number: number;
-  /** Its key in `config.list`; none for what an operator does, which is not saved. */
+  /** Its key in `config.list`; none for what an operator does, which is not saved, and for how many rows and columns show, which the size says. */
   key?: string;
   type: DataType;
   initial: Value;
@@ -69,9 +70,8 @@ const PROPERTIES: readonly Omit<ListProperty, "number">[] = [
   { name: "Disabled Items", key: "disabled-items", type: NUMBERS, initial: [] },
   { name: "Selection Mode", key: "selection-mode", type: "i32", initial: SELECTION_MODE.one },
   { name: "Top Row", key: "top-row", type: "i32", initial: 0, operated: true },
-  { name: "Number of Rows", key: "rows", type: "i32", initial: 0 },
-  { name: "Number of Columns", key: "columns", type: "i32", initial: 0 },
-  { name: "Double-Click", type: "i32", initial: NO_ROW, operated: true },
+  { name: "Number of Rows", type: "i32", initial: 0 },
+  { name: "Number of Columns", type: "i32", initial: 0 },
   { name: "Column Header Strings[]", key: "column-headers", type: STRINGS, initial: [] },
   { name: "Row Header Strings[]", key: "row-headers", type: STRINGS, initial: [] },
   { name: "Column Header String", key: "column-header", type: "string", initial: "" },
@@ -94,7 +94,7 @@ const NUMBERED: readonly ListProperty[] = PROPERTIES.map((property, place) => ({
 /** What a class has of its own: its properties by name, with what differs from the table above. */
 const OF_CLASS: Readonly<Record<ListClass, Readonly<Record<string, Partial<ListProperty>>>>> = Object.freeze({
   ListBox: {
-    "Item Names": {}, "Item Symbols": {}, "Disabled Items": {}, "Selection Mode": {}, "Top Row": {}, "Number of Rows": { initial: 9 }, "Double-Click": {}, "Column Header String": {},
+    "Item Names": {}, "Item Symbols": {}, "Disabled Items": {}, "Selection Mode": {}, "Top Row": {}, "Number of Rows": { initial: 9 }, "Column Header String": {},
     "Visible Items:Column Header Visible": {}, "Visible Items:Vertical Scrollbar Visible": {}, "Visible Items:Symbols Visible": {}, "Visible Items:Horizontal Lines Visible": { initial: false },
   },
   MulticolumnListbox: {

@@ -158,6 +158,8 @@ interface FilePanelItem {
   "ring-items"?: unknown[];
   "allow-undefined"?: boolean;
   "visible-elements"?: unknown;
+  /** What a list or a table shows besides its value (DT-186). */
+  list?: FileObject;
   index?: unknown;
   "mechanical-action"?: string;
   display?: string;
@@ -542,7 +544,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
       const salida = cat.puertos(n).out.length > 0;
       const tipoBase = b.config?.default?.type ?? "number";
       const elements = n.config?.elements?.map(elementToFile);
-      panel.push(limpio({ name: n.name, role: salida ? "control" : "indicator", type: elements ? undefined : n.config?.type ?? tipoBase, default: elements ? undefined : valueToFile(n.config?.value, n.config?.type ?? tipoBase), elements, style: n.config?.style, "ring-items": n.config?.items, "allow-undefined": n.config?.["allow-undefined"], "visible-elements": n.config?.visibles, index: n.config?.indice || undefined, "mechanical-action": n.config?.mechanical, display: n.config?.display, "show-type": n.config?.["show-type"], "show-data": n.config?.["show-data"], graph: graphToFile(n.config), typedef: n.config?.typedef }));
+      panel.push(limpio({ name: n.name, role: salida ? "control" : "indicator", type: elements ? undefined : n.config?.type ?? tipoBase, default: elements ? undefined : valueToFile(n.config?.value, n.config?.type ?? tipoBase), elements, style: n.config?.style, "ring-items": n.config?.items, "allow-undefined": n.config?.["allow-undefined"], "visible-elements": n.config?.visibles, list: n.config?.list, index: n.config?.indice || undefined, "mechanical-action": n.config?.mechanical, display: n.config?.display, "show-type": n.config?.["show-type"], "show-data": n.config?.["show-data"], graph: graphToFile(n.config), typedef: n.config?.typedef }));
       if (n.panel) placPanel[n.name!] = limpio({ x: n.panel.x, y: n.panel.y, w: n.panel.w, h: n.panel.h, label: etiqueta, "label-offset": n.panel.etiqueta });
     }
   }
@@ -719,7 +721,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
           const item = fp.get(nodo.name);
           const tipoBase = cat.bloque(nodo.type).config?.default?.type ?? "number";
           // Lo que no es de fábrica del bloque se conserva; lo demás lo pone el bloque al crearse.
-          const config = limpio({ type: item && item.type !== tipoBase ? item.type : undefined, value: storedValue(nodo.name, item?.type ?? tipoBase, item?.default), style: item?.style, items: item?.["ring-items"], "allow-undefined": item?.["allow-undefined"], visibles: item?.["visible-elements"], indice: item?.index, mechanical: item?.["mechanical-action"], display: item?.display, "show-type": item?.["show-type"], "show-data": item?.["show-data"], typedef: item?.typedef, ...graphFromFile(item?.graph) });
+          const config = limpio({ type: item && item.type !== tipoBase ? item.type : undefined, value: storedValue(nodo.name, item?.type ?? tipoBase, item?.default), style: item?.style, items: item?.["ring-items"], "allow-undefined": item?.["allow-undefined"], visibles: item?.["visible-elements"], list: item?.list, indice: item?.index, mechanical: item?.["mechanical-action"], display: item?.display, "show-type": item?.["show-type"], "show-data": item?.["show-data"], typedef: item?.typedef, ...graphFromFile(item?.graph) });
           const elements = item?.elements?.map((element) => elementFromFile(element, cat));
           n.config = { ...n.config, ...(config as NodeConfig), ...(elements && { elements }) };
           if (!Object.keys(n.config).length) delete n.config;

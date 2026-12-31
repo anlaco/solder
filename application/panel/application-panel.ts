@@ -4,6 +4,7 @@
 
 import * as CV from "../../core/model/control-values.ts";
 import { createPanelReports } from "../../core/runtime/panel-reports.ts";
+import { listOperations } from "../../editor/src/front-panel/list-reports.ts";
 import { operationsBlock, valuesBlock } from "../../core/runtime/panel-inbox-writer.mjs";
 import { bytesToText } from "../../core/model/string-bytes.ts";
 import { TO_RUN, TO_SCREEN, jsonBody, messageBytes, readMessage } from "../../core/runtime/panel-link.ts";
@@ -114,6 +115,7 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
   const operated = (next: any, { cancels = false } = {}): Uint8Array[] => {
     if (next === state) return [];
     const retyped = cancels ? null : PO.typedControl(state, next);
+    const ofLists = listOperations(state.g.nodos, next.g.nodos).filter(({ nodo }) => document.operatedSlots.some((slot) => slot.nodo === nodo));
     state = next;
     paintWhole = true;
     const values: Record<string, unknown> = controlValues(state.g);
@@ -121,7 +123,10 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
     tookLock ||= changed.some((nodo) => locking.has(nodo));
     known = values;
     const written = document.controls.filter(({ nodo }) => changed.includes(nodo));
-    return written.length ? [messageBytes(TO_RUN.WRITE, valuesBlock(written, values, document.controls))] : [];
+    return [
+      ...(ofLists.length ? [messageBytes(TO_RUN.WRITE, operationsBlock(ofLists, document.controls, document.operatorEvents, document.operatedSlots))] : []),
+      ...(written.length ? [messageBytes(TO_RUN.WRITE, valuesBlock(written, values, document.controls))] : []),
+    ];
   };
 
   return {

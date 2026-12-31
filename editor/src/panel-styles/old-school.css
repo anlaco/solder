@@ -409,6 +409,24 @@
     inset 4px 4px 0 var(--panel-array-greyed-bevel-dark-4), inset -4px -4px 0 var(--panel-array-greyed-bevel-light-4);
 }
 
+/* ——— Listbox, Multicolumn Listbox and Table ———
+   Measured at 1:1 (labview-captures/reports/2026-12-31-panel-lists.md, part 1): a frame sunk in four shades, white cells with grey lines, a
+   Multicolumn Listbox's column headers raised and a Table's flat, with a second line under them. */
+.sd-panel .sd-list {
+  border-radius: 0; background: #bababa;
+  box-shadow:
+    inset 1px 1px 0 #d2d2d2, inset -1px -1px 0 #ededed, inset 2px 2px 0 #c4c4c4, inset -2px -2px 0 #f1f1f1,
+    inset 3px 3px 0 #bbbbbb, inset -3px -3px 0 #e7e7e7, inset 4px 4px 0 #b4b4b4, inset -4px -4px 0 #d9d9d9;
+}
+.sd-panel .sd-list .sd-cells, .sd-panel .sd-indicator.sd-list .sd-cells { background: #ffffff; color: #000000; }
+.sd-panel .sd-list .sd-horizontal-lines .sd-cell { box-shadow: 0 1px 0 #7f7f7f; }
+.sd-panel .sd-list .sd-vertical-lines .sd-cell { box-shadow: 1px 0 0 #7f7f7f; }
+.sd-panel .sd-list .sd-horizontal-lines.sd-vertical-lines .sd-cell { box-shadow: 1px 0 0 #7f7f7f, 0 1px 0 #7f7f7f, 1px 1px 0 #7f7f7f; }
+.sd-panel .sd-list .sd-column-header, .sd-panel .sd-list .sd-row-header { background: #ffffff; font-weight: 400; }
+.sd-panel .sd-multicolumn-listbox .sd-column-header, .sd-panel .sd-listbox .sd-column-header { background: linear-gradient(#cccccc, #b0b0b0); }
+.sd-panel .sd-list .sd-chosen > .sd-value, .sd-panel .sd-entire-rows .sd-chosen { background: #0000ff; color: #ffffff; border-radius: 0; }
+.sd-panel .sd-list .sd-cell.sd-off { opacity: 1; color: #a0a0a0; }
+
 /* ——— Map and Set ———
    Measured at 1:1 (labview-captures/reports/2026-12-31-collections-panel.md §1 and §2): a frame sunk in three shades with the box of the
    count, white on a control and grey on an indicator, and under it the places, sunk in shades of their own, and the bar. */

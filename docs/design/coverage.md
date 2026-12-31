@@ -33,9 +33,9 @@
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 18 / 34 (53 %) | `█████░░░░░` |
 | Functions palette | 425 / 733 (58 %) | `██████░░░░` |
-| Controls palette | 41 / 107 (38 %) | `████░░░░░░` |
+| Controls palette | 44 / 112 (39 %) | `████░░░░░░` |
 | Windows and dialogs | 284 / 813 (35 %) | `███░░░░░░░` |
-| Right-click menus | 988 / 3346 (30 %) | `███░░░░░░░` |
+| Right-click menus | 1061 / 3511 (30 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -317,7 +317,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Modern ▸ Boolean | 10 / 13 (77 %) | `████████░░` |
 | Modern ▸ String & Path | 4 / 5 (80 %) | `████████░░` |
 | Modern ▸ Data Containers | 6 / 8 (75 %) | `████████░░` |
-| Modern ▸ List, Table & Tree | not captured yet | |
+| Modern ▸ List, Table & Tree | 3 / 5 (60 %) | `██████░░░░` |
 | Modern ▸ Graph | 3 / 21 (14 %) | `█░░░░░░░░░` |
 | Modern ▸ Ring & Enum | 3 / 5 (60 %) | `██████░░░░` |
 | Modern ▸ Layout | not captured yet | |
@@ -369,5 +369,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 988 / 3346 (30 %) | `███░░░░░░░` |
+| Every right-click menu captured | 1061 / 3511 (30 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

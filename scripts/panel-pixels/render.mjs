@@ -85,6 +85,21 @@ const SCENES = {
       ],
       4,
     ),
+  // The lists and the table (DT-186): with items, headers, a chosen row, a disabled one and a cell being typed.
+  list: () => {
+    const items = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa"];
+    const rows = items.map((name, row) => [name, `${row * 12} KB`, row % 2 ? "file" : "folder"]);
+    const lists = [
+      ["listbox-control", { type: "i32", value: 2, list: { items, "disabled-items": [1] } }],
+      ["multicolumn-listbox-control", { type: "i32", value: 3, list: { items: rows, "column-headers": ["Name", "Size", "Kind"], "entire-rows": true } }],
+      ["table-control", { list: { "column-headers": ["X", "Y", "Z"], "row-headers": ["first", "second"], "column-headers-visible": true, "row-headers-visible": true }, value: [["a", "b", "c"], ["d", "e", "f"]] }],
+      ["listbox-indicator", { type: "i32", value: 0, list: { items: items.slice(0, 3), "column-header": "Names", "column-headers-visible": true } }],
+      ["multicolumn-listbox-indicator", { type: "i32", value: 1, list: { items: rows } }],
+      ["table-indicator", { value: [["1", "2"], ["3", "4"]] }],
+    ];
+    const p = placeAll(lists, 3, 300, 210, { x: 140, y: 120 });
+    return P.pulsar({ ...p, seleccion: [] }, CONTEXT, { tipo: "celda-lista", id: nodeIds(p)[2], cell: { row: 1, column: 1 } }, { x: 0, y: 0 });
+  },
   // Typing into a field: with the caret at the end, and with all its text selected.
   "numeric-typing": () => {
     const p = placeAll([["control", { value: 2.5 }]], 1);

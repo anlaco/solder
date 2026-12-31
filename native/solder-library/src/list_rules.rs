@@ -11,7 +11,7 @@ const NUMBER_OF_COLUMNS: u32 = FIRST_NUMBER + 6;
 
 /// "LabVIEW cannot set the property": the value is out of its range (measured).
 pub const VALUE_REFUSED: i32 = 1077;
-/// The modes from this one on select several rows, and the control's value is an array.
+/// The modes from this one on select several rows, which only a control whose value is an array can hold.
 const FIRST_MODE_OF_SEVERAL: i32 = 2;
 const LAST_MODE: i32 = 3;
 
@@ -25,10 +25,10 @@ pub fn number_of(bytes: &[u8]) -> i32 {
 }
 
 /// The number that `property` keeps for the `written` one, none when the bytes go as they come, or the error (measured).
-pub fn allowed(property: u32, written: i32, held: i32) -> Result<Option<i32>, i32> {
+/// `is_scalar`: the control's value is one row, not an array of them.
+pub fn allowed(property: u32, written: i32, is_scalar: bool) -> Result<Option<i32>, i32> {
     match property {
-        // The control's value would change its type, which no running program can do.
-        SELECTION_MODE if !(0..=LAST_MODE).contains(&written) || (written >= FIRST_MODE_OF_SEVERAL) != (held >= FIRST_MODE_OF_SEVERAL) => Err(VALUE_REFUSED),
+        SELECTION_MODE if !(0..=LAST_MODE).contains(&written) || (is_scalar && written >= FIRST_MODE_OF_SEVERAL) => Err(VALUE_REFUSED),
         TOP_ROW if written < 0 => Err(VALUE_REFUSED),
         NUMBER_OF_ROWS | NUMBER_OF_COLUMNS => Ok(Some(written.max(1))),
         _ => Ok(None),
@@ -40,17 +40,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_selection_mode_keeps_the_type_of_the_value() {
-        assert_eq!(allowed(SELECTION_MODE, 0, 1), Ok(None));
-        assert_eq!(allowed(SELECTION_MODE, 3, 2), Ok(None));
-        assert_eq!(allowed(SELECTION_MODE, 2, 1), Err(VALUE_REFUSED));
-        assert_eq!(allowed(SELECTION_MODE, 4, 2), Err(VALUE_REFUSED));
+    fn a_list_whose_value_is_one_row_takes_no_mode_of_several() {
+        assert_eq!(allowed(SELECTION_MODE, 0, true), Ok(None));
+        assert_eq!(allowed(SELECTION_MODE, 3, false), Ok(None));
+        assert_eq!(allowed(SELECTION_MODE, 2, true), Err(VALUE_REFUSED));
+        assert_eq!(allowed(SELECTION_MODE, 4, false), Err(VALUE_REFUSED));
     }
 
     #[test]
     fn at_least_one_row_shows_and_none_is_before_the_first() {
-        assert_eq!(allowed(NUMBER_OF_ROWS, 0, 9), Ok(Some(1)));
-        assert_eq!(allowed(TOP_ROW, 50, 0), Ok(None));
-        assert_eq!(allowed(TOP_ROW, -1, 0), Err(VALUE_REFUSED));
+        assert_eq!(allowed(NUMBER_OF_ROWS, 0, false), Ok(Some(1)));
+        assert_eq!(allowed(TOP_ROW, 50, true), Ok(None));
+        assert_eq!(allowed(TOP_ROW, -1, true), Err(VALUE_REFUSED));
     }
 }

@@ -14166,10 +14166,57 @@
     {
       "id": "palette.controls.modern.list-table-and-tree",
       "etiqueta": "List, Table & Tree",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::List, Table & Tree has the three, with LabVIEW's names, sizes and terminals",
+      "captura": "lists/pal_modern_lists.png"
+    },
+    {
+      "id": "palette.controls.modern.list-table-and-tree.thumbtack",
+      "etiqueta": "Thumbtack",
       "estado": "todo",
-      "labview": "Lists, tables and trees.",
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "lists/pal_modern_lists.png"
+    },
+    {
+      "id": "palette.controls.modern.list-table-and-tree.listbox",
+      "etiqueta": "Listbox",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::List, Table & Tree has the three, with LabVIEW's names, sizes and terminals",
+      "bloque": "listbox-control",
+      "captura": "lists/pal_modern_lists.png"
+    },
+    {
+      "id": "palette.controls.modern.list-table-and-tree.multicolumn-listbox",
+      "etiqueta": "Multicolumn Listbox",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::List, Table & Tree has the three, with LabVIEW's names, sizes and terminals",
+      "bloque": "multicolumn-listbox-control",
+      "captura": "lists/pal_modern_lists.png"
+    },
+    {
+      "id": "palette.controls.modern.list-table-and-tree.table",
+      "etiqueta": "Table",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::List, Table & Tree has the three, with LabVIEW's names, sizes and terminals",
+      "bloque": "table-control",
+      "captura": "lists/pal_modern_lists.png"
+    },
+    {
+      "id": "palette.controls.modern.list-table-and-tree.tree",
+      "etiqueta": "Tree",
+      "estado": "todo",
+      "labview": "A list of items with items inside.",
       "necesita": "panel-frontal",
-      "captura": "paletas/controls.png"
+      "captura": "lists/pal_modern_lists.png"
+    },
+    {
+      "id": "palette.controls.modern.list-table-and-tree.ex-table",
+      "etiqueta": "Ex Table",
+      "estado": "todo",
+      "labview": "An Express table that gathers the values it is given.",
+      "necesita": "express-vis",
+      "captura": "lists/pal_modern_lists.png"
     },
     {
       "id": "palette.controls.modern.graph",
@@ -40755,6 +40802,1439 @@
       "necesita": "propiedades",
       "separado": true,
       "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.listbox",
+      "etiqueta": "Listbox",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::the menus have LabVIEW's rows, each list its own",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the label.",
+      "necesita": "etiquetas",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.visible-items.caption",
+      "etiqueta": "Caption",
+      "estado": "todo",
+      "labview": "Shows or hides the caption.",
+      "necesita": "etiquetas",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.visible-items.vertical-scrollbar",
+      "etiqueta": "Vertical Scrollbar",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.visible-items.column-header",
+      "etiqueta": "Column Header",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.visible-items.horizontal-lines",
+      "etiqueta": "Horizontal Lines",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.visible-items.symbols",
+      "etiqueta": "Symbols",
+      "estado": "todo",
+      "labview": "Shows a symbol before each item.",
+      "necesita": "etiquetas",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.find-terminal",
+      "etiqueta": "Find Terminal",
+      "estado": "todo",
+      "labview": "Points out the control's terminal on the diagram.",
+      "necesita": "resaltar-terminal",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Change to Control turns an indicator into a control and back",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the control into an array of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.create.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.create.reference",
+      "etiqueta": "Reference",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Create ▸ Property Node lists the properties of each class and makes the node",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.create.property-node",
+      "etiqueta": "Property Node",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Create ▸ Property Node lists the properties of each class and makes the node",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.create.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "todo",
+      "labview": "Creates an Invoke Node linked to the control.",
+      "necesita": "nodos-de-metodos",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.create.cluster-from-selection",
+      "etiqueta": "Cluster from Selection",
+      "estado": "todo",
+      "labview": "Bundles the selected controls into a cluster.",
+      "necesita": "tipo-cluster",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.replace",
+      "etiqueta": "Replace",
+      "estado": "built",
+      "prueba": "test/editor/panel-replace.test.mjs::replacing_keeps_the_node_and_its_wire,_the_label,_the_representation_and_the_value;_a_Text_Ring_shows_<n>_when_no_item_has_it",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.data-operations.reinitialize-to-default-value",
+      "etiqueta": "Reinitialize to Default Value",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.data-operations.make-current-value-default",
+      "etiqueta": "Make Current Value Default",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.data-operations.cut-data",
+      "etiqueta": "Cut Data",
+      "estado": "todo",
+      "labview": "Cuts the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.data-operations.copy-data",
+      "etiqueta": "Copy Data",
+      "estado": "todo",
+      "labview": "Copies the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.data-operations.paste-data",
+      "etiqueta": "Paste Data",
+      "estado": "todo",
+      "labview": "Pastes a value from the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.advanced",
+      "etiqueta": "Advanced",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.advanced.key-navigation",
+      "etiqueta": "Key Navigation...",
+      "estado": "todo",
+      "labview": "Chooses how the keyboard reaches the control.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.advanced.synchronous-display",
+      "etiqueta": "Synchronous Display",
+      "estado": "todo",
+      "labview": "Makes the panel redraw the control each time its value changes.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.advanced.customize",
+      "etiqueta": "Customize...",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.advanced.run-time-shortcut-menu",
+      "etiqueta": "Run-Time Shortcut Menu",
+      "estado": "todo",
+      "labview": "Chooses the menu the control shows when the VI runs.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.advanced.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the control on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.advanced.enabled-state",
+      "etiqueta": "Enabled State",
+      "estado": "todo",
+      "labview": "Enables, disables or greys the control.",
+      "necesita": "panel-frontal",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "Makes the control as big as its pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "Makes the control grow with its pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.row-options",
+      "etiqueta": "Row Options",
+      "estado": "todo",
+      "labview": "How tall the rows are, their colors and whether their text wraps.",
+      "necesita": "formato-de-texto",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.editable-cells",
+      "etiqueta": "Editable Cells",
+      "estado": "todo",
+      "labview": "Lets the operator type in the items.",
+      "necesita": "panel-frontal",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.selection-mode",
+      "etiqueta": "Selection Mode",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.selection-mode.0-or-1-item",
+      "etiqueta": "0 or 1 Item",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.selection-mode.1-item",
+      "etiqueta": "1 Item",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.selection-mode.0-or-more-items",
+      "etiqueta": "0 or More Items",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.selection-mode.1-or-more-items",
+      "etiqueta": "1 or More Items",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.selection-mode.highlight-entire-row",
+      "etiqueta": "Highlight Entire Row",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.selection-mode.data-type",
+      "etiqueta": "Data Type",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.selection-mode.data-type.scalar",
+      "etiqueta": "Scalar",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.selection-mode.data-type.array",
+      "etiqueta": "Array",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.drag-and-drop",
+      "etiqueta": "Drag and Drop",
+      "estado": "todo",
+      "labview": "Lets the operator drag the items.",
+      "necesita": "panel-frontal",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.keyboard-mode",
+      "etiqueta": "Keyboard Mode",
+      "estado": "todo",
+      "labview": "Whether finding an item by typing tells capitals apart.",
+      "necesita": "panel-frontal",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.disable-item",
+      "etiqueta": "Disable Item",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.item-symbol",
+      "etiqueta": "Item Symbol",
+      "estado": "todo",
+      "labview": "Picks the symbol before the item.",
+      "necesita": "etiquetas",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.insert-row-before",
+      "etiqueta": "Insert Row Before",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.listbox.delete-row",
+      "etiqueta": "Delete Row",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.delete-all-rows",
+      "etiqueta": "Delete All Rows",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/m_one.png"
+    },
+    {
+      "id": "context.listbox.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "lists/m_one.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox",
+      "etiqueta": "Multicolumn Listbox",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::the menus have LabVIEW's rows, each list its own",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the label.",
+      "necesita": "etiquetas",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items.caption",
+      "etiqueta": "Caption",
+      "estado": "todo",
+      "labview": "Shows or hides the caption.",
+      "necesita": "etiquetas",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items.vertical-scrollbar",
+      "etiqueta": "Vertical Scrollbar",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items.horizontal-scrollbar",
+      "etiqueta": "Horizontal Scrollbar",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items.row-headers",
+      "etiqueta": "Row Headers",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items.column-headers",
+      "etiqueta": "Column Headers",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items.vertical-lines",
+      "etiqueta": "Vertical Lines",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items.horizontal-lines",
+      "etiqueta": "Horizontal Lines",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.visible-items.symbols",
+      "etiqueta": "Symbols",
+      "estado": "todo",
+      "labview": "Shows a symbol before each item.",
+      "necesita": "etiquetas",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.find-terminal",
+      "etiqueta": "Find Terminal",
+      "estado": "todo",
+      "labview": "Points out the control's terminal on the diagram.",
+      "necesita": "resaltar-terminal",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Change to Control turns an indicator into a control and back",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the control into an array of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.create.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.create.reference",
+      "etiqueta": "Reference",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Create ▸ Property Node lists the properties of each class and makes the node",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.create.property-node",
+      "etiqueta": "Property Node",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Create ▸ Property Node lists the properties of each class and makes the node",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.create.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "todo",
+      "labview": "Creates an Invoke Node linked to the control.",
+      "necesita": "nodos-de-metodos",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.create.cluster-from-selection",
+      "etiqueta": "Cluster from Selection",
+      "estado": "todo",
+      "labview": "Bundles the selected controls into a cluster.",
+      "necesita": "tipo-cluster",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.replace",
+      "etiqueta": "Replace",
+      "estado": "built",
+      "prueba": "test/editor/panel-replace.test.mjs::replacing_keeps_the_node_and_its_wire,_the_label,_the_representation_and_the_value;_a_Text_Ring_shows_<n>_when_no_item_has_it",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.data-operations.reinitialize-to-default-value",
+      "etiqueta": "Reinitialize to Default Value",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.data-operations.make-current-value-default",
+      "etiqueta": "Make Current Value Default",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.data-operations.cut-data",
+      "etiqueta": "Cut Data",
+      "estado": "todo",
+      "labview": "Cuts the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.data-operations.copy-data",
+      "etiqueta": "Copy Data",
+      "estado": "todo",
+      "labview": "Copies the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.data-operations.paste-data",
+      "etiqueta": "Paste Data",
+      "estado": "todo",
+      "labview": "Pastes a value from the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.advanced",
+      "etiqueta": "Advanced",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.advanced.key-navigation",
+      "etiqueta": "Key Navigation...",
+      "estado": "todo",
+      "labview": "Chooses how the keyboard reaches the control.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.advanced.synchronous-display",
+      "etiqueta": "Synchronous Display",
+      "estado": "todo",
+      "labview": "Makes the panel redraw the control each time its value changes.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.advanced.customize",
+      "etiqueta": "Customize...",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.advanced.run-time-shortcut-menu",
+      "etiqueta": "Run-Time Shortcut Menu",
+      "estado": "todo",
+      "labview": "Chooses the menu the control shows when the VI runs.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.advanced.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the control on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.advanced.enabled-state",
+      "etiqueta": "Enabled State",
+      "estado": "todo",
+      "labview": "Enables, disables or greys the control.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "Makes the control as big as its pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "Makes the control grow with its pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.moveable-column-separators",
+      "etiqueta": "Moveable Column Separators",
+      "estado": "todo",
+      "labview": "Lets the operator widen the columns.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.row-options",
+      "etiqueta": "Row Options",
+      "estado": "todo",
+      "labview": "How tall the rows are, their colors and whether their text wraps.",
+      "necesita": "formato-de-texto",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.smooth-scrolling",
+      "etiqueta": "Smooth Scrolling",
+      "estado": "todo",
+      "labview": "Scrolls the columns by pixels, not whole.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.editable-cells",
+      "etiqueta": "Editable Cells",
+      "estado": "todo",
+      "labview": "Lets the operator type in the items.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.selection-mode",
+      "etiqueta": "Selection Mode",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.selection-mode.0-or-1-item",
+      "etiqueta": "0 or 1 Item",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.selection-mode.1-item",
+      "etiqueta": "1 Item",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.selection-mode.0-or-more-items",
+      "etiqueta": "0 or More Items",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.selection-mode.1-or-more-items",
+      "etiqueta": "1 or More Items",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.selection-mode.highlight-entire-row",
+      "etiqueta": "Highlight Entire Row",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.selection-mode.data-type",
+      "etiqueta": "Data Type",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.selection-mode.data-type.scalar",
+      "etiqueta": "Scalar",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.selection-mode.data-type.array",
+      "etiqueta": "Array",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Selection Mode and Data Type change how many rows are selected and the type of the value",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.drag-and-drop",
+      "etiqueta": "Drag and Drop",
+      "estado": "todo",
+      "labview": "Lets the operator drag the items.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.keyboard-mode",
+      "etiqueta": "Keyboard Mode",
+      "estado": "todo",
+      "labview": "Whether finding an item by typing tells capitals apart.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.disable-item",
+      "etiqueta": "Disable Item",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.item-symbol",
+      "etiqueta": "Item Symbol",
+      "estado": "todo",
+      "labview": "Picks the symbol before the item.",
+      "necesita": "etiquetas",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.insert-row-before",
+      "etiqueta": "Insert Row Before",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.multicolumn-listbox.insert-column-before",
+      "etiqueta": "Insert Column Before",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.delete-row",
+      "etiqueta": "Delete Row",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.delete-column",
+      "etiqueta": "Delete Column",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.delete-all-rows",
+      "etiqueta": "Delete All Rows",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_mu.png"
+    },
+    {
+      "id": "context.multicolumn-listbox.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.table",
+      "etiqueta": "Table",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::the menus have LabVIEW's rows, each list its own",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the label.",
+      "necesita": "etiquetas",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items.caption",
+      "etiqueta": "Caption",
+      "estado": "todo",
+      "labview": "Shows or hides the caption.",
+      "necesita": "etiquetas",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items.index-display",
+      "etiqueta": "Index Display",
+      "estado": "todo",
+      "labview": "Shows the indices of the first cell shown.",
+      "necesita": "etiquetas",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items.vertical-scrollbar",
+      "etiqueta": "Vertical Scrollbar",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items.horizontal-scrollbar",
+      "etiqueta": "Horizontal Scrollbar",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items.row-headers",
+      "etiqueta": "Row Headers",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items.column-headers",
+      "etiqueta": "Column Headers",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items.vertical-lines",
+      "etiqueta": "Vertical Lines",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.visible-items.horizontal-lines",
+      "etiqueta": "Horizontal Lines",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Visible Items shows and hides the parts of a list",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.find-terminal",
+      "etiqueta": "Find Terminal",
+      "estado": "todo",
+      "labview": "Points out the control's terminal on the diagram.",
+      "necesita": "resaltar-terminal",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Change to Control turns an indicator into a control and back",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.create.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.create.reference",
+      "etiqueta": "Reference",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Create ▸ Property Node lists the properties of each class and makes the node",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.create.property-node",
+      "etiqueta": "Property Node",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Create ▸ Property Node lists the properties of each class and makes the node",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.create.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "todo",
+      "labview": "Creates an Invoke Node linked to the control.",
+      "necesita": "nodos-de-metodos",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.create.cluster-from-selection",
+      "etiqueta": "Cluster from Selection",
+      "estado": "todo",
+      "labview": "Bundles the selected controls into a cluster.",
+      "necesita": "tipo-cluster",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.replace",
+      "etiqueta": "Replace",
+      "estado": "built",
+      "prueba": "test/editor/panel-replace.test.mjs::replacing_keeps_the_node_and_its_wire,_the_label,_the_representation_and_the_value;_a_Text_Ring_shows_<n>_when_no_item_has_it",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.data-operations.reinitialize-to-default-value",
+      "etiqueta": "Reinitialize to Default Value",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.data-operations.make-current-value-default",
+      "etiqueta": "Make Current Value Default",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.data-operations.cut-data",
+      "etiqueta": "Cut Data",
+      "estado": "todo",
+      "labview": "Cuts the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.data-operations.copy-data",
+      "etiqueta": "Copy Data",
+      "estado": "todo",
+      "labview": "Copies the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.data-operations.paste-data",
+      "etiqueta": "Paste Data",
+      "estado": "todo",
+      "labview": "Pastes a value from the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.data-operations.empty-table",
+      "etiqueta": "Empty Table",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Data Operations keeps the cells of a table as the default, goes back to them and empties it",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.data-operations.insert-row-before",
+      "etiqueta": "Insert Row Before",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.data-operations.insert-column-before",
+      "etiqueta": "Insert Column Before",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.data-operations.delete-row",
+      "etiqueta": "Delete Row",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.data-operations.delete-column",
+      "etiqueta": "Delete Column",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::rows and columns are put in and taken away from the menu",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.advanced",
+      "etiqueta": "Advanced",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.advanced.key-navigation",
+      "etiqueta": "Key Navigation...",
+      "estado": "todo",
+      "labview": "Chooses how the keyboard reaches the control.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.advanced.synchronous-display",
+      "etiqueta": "Synchronous Display",
+      "estado": "todo",
+      "labview": "Makes the panel redraw the control each time its value changes.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.advanced.customize",
+      "etiqueta": "Customize...",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.advanced.run-time-shortcut-menu",
+      "etiqueta": "Run-Time Shortcut Menu",
+      "estado": "todo",
+      "labview": "Chooses the menu the control shows when the VI runs.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.advanced.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the control on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.advanced.enabled-state",
+      "etiqueta": "Enabled State",
+      "estado": "todo",
+      "labview": "Enables, disables or greys the control.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.advanced.show-selection",
+      "etiqueta": "Show Selection",
+      "estado": "todo",
+      "labview": "Whether the cells its operator selects are shown.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "Makes the control as big as its pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "Makes the control grow with its pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.representation",
+      "etiqueta": "Representation",
+      "estado": "todo",
+      "labview": "How the text of the cells is encoded.",
+      "necesita": "utf8",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.selection-scrolling",
+      "etiqueta": "Selection Scrolling",
+      "estado": "todo",
+      "labview": "Scrolls the table while its cells are being selected.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.editable-headers",
+      "etiqueta": "Editable Headers",
+      "estado": "todo",
+      "labview": "Lets the operator type in the headers.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.moveable-column-separators",
+      "etiqueta": "Moveable Column Separators",
+      "estado": "todo",
+      "labview": "Lets the operator widen the columns.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.row-options",
+      "etiqueta": "Row Options",
+      "estado": "todo",
+      "labview": "How tall the rows are, their colors and whether their text wraps.",
+      "necesita": "formato-de-texto",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.smooth-scrolling",
+      "etiqueta": "Smooth Scrolling",
+      "estado": "todo",
+      "labview": "Scrolls the columns by pixels, not whole.",
+      "necesita": "panel-frontal",
+      "captura": "lists/mont_ce.png"
+    },
+    {
+      "id": "context.table.export",
+      "etiqueta": "Export",
+      "estado": "todo",
+      "labview": "Takes the cells to the clipboard or a picture of the table.",
+      "necesita": "exportar-graficas",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.table.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "lists/mont_ce.png",
+      "separado": true
+    },
+    {
+      "id": "context.list-terminal",
+      "etiqueta": "List or Table Terminal",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::the menus have LabVIEW's rows, each list its own",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts of the terminal are shown: its label.",
+      "necesita": "etiquetas",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.find-control",
+      "etiqueta": "Find Control",
+      "estado": "todo",
+      "labview": "Shows the object on the panel, selected.",
+      "necesita": "panel-frontal",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Makes a type definition of it.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "lists/bd_icons.png",
+      "separado": true
+    },
+    {
+      "id": "context.list-terminal.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the object on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "lists/bd_icons.png",
+      "separado": true
+    },
+    {
+      "id": "context.list-terminal.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Change to Control turns an indicator into a control and back",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Makes it an array of them.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.change-to-constant",
+      "etiqueta": "Change to Constant",
+      "estado": "todo",
+      "labview": "Makes it a constant of the diagram.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Opens the dialog of the description and the tip.",
+      "necesita": "descripciones",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.numeric-palette",
+      "etiqueta": "Numeric Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Numeric palette.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/bd_icons.png",
+      "separado": true
+    },
+    {
+      "id": "context.list-terminal.array-palette",
+      "etiqueta": "Array Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Array palette.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Create ▸ Property Node lists the properties of each class and makes the node",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.create.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.create.reference",
+      "etiqueta": "Reference",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Create ▸ Property Node lists the properties of each class and makes the node",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.create.property-node",
+      "etiqueta": "Property Node",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::Create ▸ Property Node lists the properties of each class and makes the node",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.create.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "todo",
+      "labview": "Creates an Invoke Node linked to the control.",
+      "necesita": "nodos-de-metodos",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "todo",
+      "labview": "Submenu to copy, paste and empty its data.",
+      "necesita": "copiar-datos",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Submenu of advanced options.",
+      "necesita": "menus-contextuales",
+      "captura": "lists/bd_icons.png"
+    },
+    {
+      "id": "context.list-terminal.view-as-icon",
+      "etiqueta": "View As Icon",
+      "estado": "built",
+      "prueba": "test/editor/list-panel.test.mjs::List, Table & Tree has the three, with LabVIEW's names, sizes and terminals",
+      "captura": "lists/bd_icons.png",
+      "separado": true
+    },
+    {
+      "id": "context.list-terminal.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "lists/bd_icons.png",
+      "separado": true
     },
     {
       "id": "context.collection-terminal",

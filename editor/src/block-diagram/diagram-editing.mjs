@@ -92,6 +92,7 @@ import * as GVM from "./global-variable-menus.mjs";
 import * as SM from "./string-menus.mjs";
 import * as VM from "../front-panel/variant-menus.mjs";
 import * as COM from "../front-panel/collection-menus.ts";
+import * as LM from "../front-panel/list-menus.ts";
 import { growsByItself, heldAtLeast, withStructuresGrown } from "./auto-grow.mjs";
 import * as CRE from "./context-region-editing.mjs";
 import { isPlacedByRectangle } from "./context-region-view.mjs";
@@ -1721,7 +1722,7 @@ export const VISA_DROPDOWN_MENU = "context.visa-dropdown";
  */
 export const abrirMenu = (d, raiz, nodo, x, y, puerto = null, en = null) => ({ ...d, menu: { raiz, nodo, puerto, x, y, en, abierto: null }, accion: null, edicion: null });
 
-/** The menu of a front-panel object: the same, marked as the panel's, because only it has Replace ▸ (DT-092). `place`: the place of a map or a set it was opened on. */
+/** The menu of a front-panel object: the same, marked as the panel's, because only it has Replace ▸ (DT-092). `place`: the place of a map or a set, or the cell of a list, it was opened on. */
 export const abrirMenuDelPanel = (d, raiz, nodo, x, y, place) => {
   const opened = abrirMenu(d, raiz, nodo, x, y);
   return { ...opened, menu: { ...opened.menu, canvas: "panel", ...(place && { place }) } };
@@ -1804,6 +1805,8 @@ export function orden(d, id, ctx, inv) {
   if (ringSet) return { ...d, g: ringSet, menu: null };
   const collectionResult = COM.menuCommand(d, id);
   if (collectionResult) return collectionResult;
+  const listResult = LM.menuCommand(d, id);
+  if (listResult) return listResult;
   const variantResult = VM.menuCommand(d, id);
   if (variantResult) return variantResult;
   const { nodo, puerto } = d.menu;
@@ -1970,7 +1973,7 @@ const condicionDe = (g, id) => {
 
 const PANEL_ARRAY_KINDS = ["arr-control", "arr-indicator"];
 /** The panel objects whose terminal Change to Control and Change to Indicator flip: the arrays and the DAQ names (DT-076 §5). */
-const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "variant-indicator", "time-stamp-control", "time-stamp-indicator", "map-control", "map-indicator", "set-control", "set-indicator"];
+const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "variant-indicator", "time-stamp-control", "time-stamp-indicator", "map-control", "map-indicator", "set-control", "set-indicator", "listbox-control", "listbox-indicator", "multicolumn-listbox-control", "multicolumn-listbox-indicator", "table-control", "table-indicator"];
 const NUMERIC_ELEMENT_ROOT = "context.panel-array-element";
 const hasMeasuredTerminals = (node) => node?.tipo === "arr-const" || PANEL_ARRAY_KINDS.includes(node?.tipo);
 
@@ -2140,6 +2143,8 @@ function nodeVariants(d, ctx) {
   if (n && r === COLLECTION_TERMINAL_MENU) return collectionTerminalVariants(n);
   if (n && PATH_INDICATOR_ROOTS.has(r) && n.tipo === "path-indicator") return pathIndicatorVariants(r);
   if (n && COM.isCollectionMenu(r)) return COM.menuVariants(r, n);
+  if (n && r === LM.LIST_TERMINAL_MENU) return LM.terminalMenuVariants(n);
+  if (n && LM.isListMenu(r)) return LM.menuVariants(d, n);
   if (n && (r === VM.PANEL_MENU || r === VM.TIME_STAMP_MENU)) return VM.menuVariants(n);
   if (n && isDaqNamePanelMenu(r)) return daqNameMenuVariants(n, r);
   if (n && r === CLT.TERMINAL_MENU_ROOT && ctx) return CLT.menuVariants(d.g, ctx, n, d.menu.puerto);
@@ -2347,6 +2352,7 @@ function ownMarks(d, ctx) {
   for (const mark of SM.menuMarks(r, n)) m.add(mark);
   for (const mark of VM.menuMarks(r, n)) m.add(mark);
   for (const mark of COM.menuMarks(d.menu, n)) m.add(mark);
+  for (const mark of LM.menuMarks(d.menu, n)) m.add(mark);
   for (const mark of ER.menuMarks(r, n)) m.add(mark);
   if (n.config?.mode) m.add(`${r}.change-mode.${n.config.mode}`);
   if (n.config?.mechanical) m.add(`${r}.mechanical-action.${n.config.mechanical}`);
