@@ -95,11 +95,11 @@ test("Timeout... says how long the node waits, and -1 is for ever", () => {
   const timeoutAfter = (...inputs) => nodeOf({ g: accepted(after(inputs), d.g) }, call).config.timeout;
   assert.equal(timeoutAfter("2", "0", "0"), 200, "the first key replaces what was there");
   assert.equal(timeoutAfter("0"), 0);
-  assert.equal(timeoutAfter("-", "5"), undefined, "less than -1 is -1, which the file does not keep");
-  assert.equal(timeoutAfter("-"), undefined, "what is not a number changes nothing (ours: not measured)");
+  assert.equal(timeoutAfter("-", "5"), -1, "less than -1 is -1");
+  assert.equal(timeoutAfter("-"), -1, "what is not a number changes nothing (ours: not measured)");
   assert.equal(timeoutAfter(..."99999999999"), 2 ** 31 - 1, "no longer than an I32 (ours: not measured)");
   assert.equal(timeoutAfter("7", "Backspace", "8"), 8);
-  assert.deepEqual([timeoutAfter("increment"), timeoutAfter("5", "increment"), timeoutAfter("5", "decrement"), timeoutAfter("decrement")], [0, 6, 4, undefined]);
+  assert.deepEqual([timeoutAfter("increment"), timeoutAfter("5", "increment"), timeoutAfter("5", "decrement"), timeoutAfter("decrement")], [0, 6, 4, -1]);
   assert.deepEqual([keyIntent(dialogOf(opened), { key: "Enter" }), clickIntent(dialogOf(opened), `${TimeoutDialog.DIALOG_ID}.ok`)], [{ accept: true }, { accept: true }]);
   assert.deepEqual([keyIntent(dialogOf(opened), { key: "Escape" }), clickIntent(dialogOf(opened), `${TimeoutDialog.DIALOG_ID}.cancel`)], [{ cancel: true }, { cancel: true }]);
   // It opens again with what it was given.

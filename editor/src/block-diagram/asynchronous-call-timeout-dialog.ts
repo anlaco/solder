@@ -67,11 +67,8 @@ const PARTS: Readonly<Record<string, (dialog: TimeoutDialog) => Intent>> = {
 export const key = (dialog: TimeoutDialog, event: { key: string }): Intent => KEYS[event.key]?.(dialog) ?? { dialog: typed(dialog, event.key) };
 export const click = (dialog: TimeoutDialog, id: string): Intent => PARTS[id]?.(dialog) ?? null;
 
-/** The OVI with the timeout of the dialog; the one a node is placed with is not kept in the file. */
-export function apply(g: Graph, dialog: TimeoutDialog): Graph {
-  const timeout = timeoutOf(dialog);
-  return fijarConfig(g, dialog.nodo, { timeout: timeout === WAITS_FOR_EVER ? undefined : timeout });
-}
+/** The OVI with the timeout of the dialog. */
+export const apply = (g: Graph, dialog: TimeoutDialog): Graph => fijarConfig(g, dialog.nodo, { timeout: timeoutOf(dialog) });
 
 export function view(_inventory: unknown, dialog: TimeoutDialog): string {
   const text = dialog.isAllSelected ? `<span class="texto-elegido">${escapeHtml(dialog.text)}</span>` : `<span>${escapeHtml(dialog.text)}</span><span class="caret"></span>`;
