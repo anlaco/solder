@@ -13,9 +13,13 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   how many rows can be selected. A Property Node reads and writes the items, the headers, the first row shown and the rest.
 - **References to OVIs** (DT-181): Application Control has Static OVI Reference, Open OVI Reference, Close Reference and Call By Reference. A static reference is linked to an OVI from its menu; strictly typed, it can be wired to a Call By Reference, which takes the
   OVI's terminals. Each reference to a reentrant OVI has a clone of its own, as in LabVIEW. Open OVI Reference opens the OVIs that are part of the program. The OVI Refnum is in the Controls palette.
+- **Asynchronous calls** (DT-182): Application Control has Start Asynchronous Call, which starts the OVI of a reference and goes on, and Wait On Asynchronous Call, which gives its outputs when it ends; Timeout... in its menu says how long it waits.
+  Open OVI Reference takes the options 0x80 (call and forget), 0x100 (call and collect) and 0x40 (many calls at once), as in LabVIEW.
 - **Shared clones and recursion** (DT-180): OVI Properties ▸ Execution ▸ Shared clone reentrant execution works, and an OVI that has it can call itself, directly or through others, as in LabVIEW. Such an OVI is not debugged yet: no
   probes nor breakpoints inside it.
 - **Fixed: a program with several loops could stop with "The OVI can no longer go on"** when nothing was wrong, very rarely, in any OVI whose loops call subOVIs or wait on queues. In every beta since 0.10.0.
+- **Fixed: the same false stop in two more cases** (DT-183), just as rare: a wait that ended, or an event that arrived, at the very moment the last thread had nothing left to do. The first, in every beta since 0.10.0.
+- **Fixed: a loop could be left without running** beside as many loops without a wait as the computer has processors, and so could the answer of a dialog or a file (DT-183). Every loop has its turn now, as in LabVIEW. In every beta since 0.10.0.
 - **Fixed:** a shift register whose initial value and next value were numbers of different types, such as a DBL and an I32, stopped the OVI from running. It now takes the wider type, as in LabVIEW.
 - **Maps and sets** (DT-179): Programming ▸ Collection has LabVIEW's Map and Set, with their native functions, the constants, the wire and Build Map and Build Set that grow. A constant dropped into a map or a set gives it its type. A For Loop indexes one. On the panel, Data Containers has the Set and the Map: they show how many elements they have and
   go through them with their bar, a handle shows more, and a control dropped on a place gives it its type; as in LabVIEW, nothing is typed into them. What is of `vi.lib` is greyed.
@@ -63,7 +67,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   branches are open at once, as in LabVIEW. A message taller than the screen has a scroll bar, where LabVIEW cuts it. In the command line, with nobody to ask, they answer as if closed.
 - **Fixed:** an Expression Node with a very long formula, of thousands of terms, did not compile ("Maximum call stack size exceeded"). One with more than 256 parentheses, signs or powers one inside another now says it is nested too deep.
 - **Large block diagrams compile faster and with less memory**: 100 loops one inside another take 0.8 s, from 2.9 s, and give the same program.
-- The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
+- The `.ovi` and `.octl` go to version 23: older files open as they were, and an older Solder does not open one saved by this version.
 - **Fixed:** wrong results at the edges of some numeric functions, found by running 21,000 cases in LabVIEW and in Solder. Scale By Power Of 2 gave infinity when only 2^n was too large; Logical Shift moved to the right by a very large
   unsigned count; Mantissa & Exponent gave 0 for the smallest numbers and an exponent for infinity and NaN; Sign of NaN was 0; Rotate of a negative float, Swap Bytes and Swap Words of a float, Split Number of a negative I8 and a
   negative number to an infinity were not LabVIEW's.

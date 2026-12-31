@@ -19,8 +19,7 @@ export const HEADER = {
   dequesAllocated: 36,
   abort: 40,
   runState: 44,
-  liveClumps: 48,
-  externalWaits: 52, // clumps waiting for an answer from outside the Run
+  ableToGoOn: 48, // how many clumps can still go on without another clump's help; with none left the Run is stuck (DT-183)
   workEpoch: 56, // raised whenever there is new work or a new earliest deadline; threads sleep on it
   idleThreads: 60,
   timerLock: 64, timerCount: 68,
@@ -29,13 +28,12 @@ export const HEADER = {
   subOVILockLock: 80, // guards every subOVI lock's waiters
   subOVILocks: 84, // address of the lock records, one for each subOVI instance that serves one call at a time
   oneClumpAtATime: 88,
-  runningClumps: 92,
   lockCount: 96, pathRules: 100, decimalSeparator: 120, // for the runtime library (DT-120 §3): Windows' path rules 1, POSIX's 0; a code point
   clockOrigin: 104, virtualNow: 112, // F64s: the clock of Rust's `tiempo` (DT-116 §10, run-clock.mjs, clocks.rs)
   callChain: 124, // the call chain's table, for the sources of errors raised inside the module (call-chain.ts)
   randomState: 128, // I64: Random Number's state, seeded by the host (DT-120 §3, numeric-functions.ts)
-  // The Run's queues, notifiers and occurrences (DT-130, DT-170, synchronization_run.rs, queue-waits.ts): their lock and tables, the Run's number, tickets, waits.
-  synchronizationLock: 136, synchronizationTables: 140, runGeneration: 144, waitTicket: 148, queueWaits: 152,
+  // The Run's queues, notifiers and occurrences (DT-130, DT-170, synchronization_run.rs, queue-waits.ts): their lock and tables, the Run's number, tickets.
+  synchronizationLock: 136, synchronizationTables: 140, runGeneration: 144, waitTicket: 148,
   // The Run's events (DT-146, event_run.rs): their lock and table, whether a change of a control raises them yet (not while
   // the Run is being prepared), and the word of the panel's lock:
   // how many events hold it in its low bits (PANEL_LOCKS_HELD), whether the window may close (PANEL_MAY_CLOSE), and how
@@ -51,11 +49,11 @@ export const HEADER_BYTES = 176;
 
 
 // ——— A clump's record ———
-export const CLUMP_BYTES = 88;
+export const CLUMP_BYTES = 80;
 export const CLUMP = {
   waitingFor: 0, // the wires it still waits for
-  state: 4,
-  parkKind: 8,
+  state: 4, // its phase (STATE) and, over it, why it parked (PARK_KIND): one word, so that nobody sees one without the other (DT-183)
+  nextWaiter: 8, // the clump behind it in a subOVI lock's queue, or -1
   wakeValue: 12, // what it resumes with
   deadline: 16, // F64, while it waits for a timer
   group: 24,
@@ -70,7 +68,6 @@ export const CLUMP = {
   ticket: 68, // the ticket of the wait on a queue, a notifier, an occurrence or an event it is parked in, 0 when none (queue-waits.ts)
   code: 72, // its function's place in the module's table
   dataBase: 76, // where its clone's data begins (DT-180), 0 for a clump of the module's own data space
-  nextWaiter: 80, // the clump behind it in a subOVI lock's queue, or -1
 };
 
 export const GROUP_BYTES = 32;
@@ -97,13 +94,23 @@ export const TIMER_BYTES = 16;
 export const TIMER = { deadline: 0, sequence: 8, clump: 12 };
 /** A deque's record, a cache line of its own; its clump ids are in a block apart, [mask][ids], which its owner changes for a bigger one when it is full. */
 export const DEQUE_BYTES = 64;
-export const DEQUE = { top: 0, bottom: 8, slots: 16 };
+export const DEQUE = {
+  top: 0, bottom: 8, slots: 16,
+  // Its owner's alone: how many clumps it still takes before it looks at who has waited longest, and at which thread it looks first (DT-183).
+  takesLeft: 20, nextLook: 24,
+};
+/** A thread takes this many clumps between two looks at who has waited longest: Go's 61, a prime (runtime/proc.go, `schedtick%61`). */
+export const TAKES_BETWEEN_LOOKS = 61;
 export const DEQUE_SLOTS_HEADER_BYTES = 8;
 /** The word before the timers' heap: how many entries it has room for. */
 export const TIMER_HEAP_HEADER_BYTES = 8;
 
 export const STATE = { idle: 0, ready: 1, running: 2, parked: 3, wakePending: 4, ended: 5 };
 export const PARK_KIND = { none: 0, yield: 1, timer: 2, lock: 3, join: 4, external: 5, queue: 6 };
+/** A clump's state word: its phase in the low byte, why it parked over it. */
+export const PARK_KIND_SHIFT = 8;
+export const PHASE_MASK = (1 << PARK_KIND_SHIFT) - 1;
+export const parkedFor = (kind: number): number => STATE.parked | (kind << PARK_KIND_SHIFT);
 /** What `run_thread` returns: the state of the Run when it is over, or how the call ended. */
 export const RUN_STATUS = { running: 0, done: 1, aborted: 2, deadlock: 3, stepped: 4, idle: 5 };
 

@@ -7,7 +7,7 @@
 // Exactly once: a waiting clump holds a ticket in its record, never 0. The other side claims it by exchanging the
 // ticket for 0 (`claim_wait`); a timeout claims it when its timer is taken out of the heap (`claim_timed_out`). Both
 // happen under the timers' lock, and a claim takes the clump's timer out of the heap, so a timer that is still in the
-// heap belongs to a wait nobody has claimed, and a ticket that is gone was claimed by the other.
+// heap belongs to a wait nobody has claimed, and a ticket that is gone was claimed by the other. Whoever claims a wait must wake its clump.
 
 import { ins, localGet } from "./instructions.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
@@ -32,7 +32,6 @@ export interface QueueWaitTools {
 /** The scheduler's pieces with the code the functions below share. */
 interface QueueWaitContext extends QueueWaitTools {
   timersLocked(body: Instruction[]): Instruction[];
-  addToHeader(field: HeaderField, delta: number): Instruction[];
   record(clumpCode: Instruction[]): Instruction[];
   timerCount: Instruction[];
   timerClump(index: Instruction[]): Instruction[];
@@ -64,7 +63,6 @@ function withHelpers(scheduler: QueueWaitTools): QueueWaitContext {
   return {
     ...scheduler,
     timersLocked: (body) => [k(header("timerLock")), call("lock"), ...body, k(header("timerLock")), call("unlock")],
-    addToHeader: (field, delta) => [k(header(field)), k(delta), ins("i32.atomic.rmw.add"), ins("drop")],
     record: (clumpCode) => [...clumpCode, call("clump_record")],
     timerCount: [k(header("timerCount")), ins("i32.load")],
     timerClump: (index) => [...index, call("timer_entry"), ins("i32.load", timer.clump)],
@@ -79,11 +77,10 @@ const nextTicket = ({ header }: QueueWaitContext, local: number): Instruction[] 
 
 /** begin_wait(timeout) → the ticket of the calling clump's wait; with a timeout (not -1) its timer is in the heap. */
 const beginWait = (context: QueueWaitContext): RuntimeFunction => {
-  const { fn, call, clump, record, addToHeader, currentClump: clumpCode } = context;
+  const { fn, call, clump, record, currentClump: clumpCode } = context;
   return fn("begin_wait", ["i32"], ["i32"], ["i32"], [
     ...nextTicket(context, 1),
     ...record(clumpCode), localGet(1), ins("i32.atomic.store", clump.ticket),
-    ...addToHeader("queueWaits", 1),
     localGet(0), k(NO_TIMEOUT), ins("i32.ne"), ins("if"),
     ...record(clumpCode), call("ahora"), localGet(0), ins("f64.convert_i32_s"), ins("f64.add"), ins("f64.store", clump.deadline),
     ...clumpCode, call("timer_insert"),
@@ -96,11 +93,11 @@ const beginWait = (context: QueueWaitContext): RuntimeFunction => {
 const currentClump = ({ fn, currentClump: clumpCode }: QueueWaitContext): RuntimeFunction => fn("current_clump", [], ["i32"], [], [...clumpCode]);
 
 /** claim_wait(clump, ticket) → 1 if this caller won the wait `ticket` of `clump`, which it then must wake. */
-const claimWait = ({ fn, call, clump, record, addToHeader, timersLocked }: QueueWaitContext): RuntimeFunction =>
+const claimWait = ({ fn, call, clump, record, timersLocked }: QueueWaitContext): RuntimeFunction =>
   fn("claim_wait", ["i32", "i32"], ["i32"], ["i32"], [
     ...timersLocked([
       ...record([localGet(0)]), localGet(1), k(NO_TICKET), ins("i32.atomic.rmw.cmpxchg", clump.ticket), localGet(1), ins("i32.eq"), tee(2),
-      ins("if"), localGet(0), call("timer_remove"), ...addToHeader("queueWaits", -1), ins("end"),
+      ins("if"), localGet(0), call("timer_remove"), ins("end"),
     ]),
     localGet(2),
   ]);
@@ -115,13 +112,12 @@ const parkQueue = ({ fn, park, parkKind }: QueueWaitContext): RuntimeFunction =>
  * claim_timed_out(clump), under the timers' lock: the clump's timer was taken out of the heap; if it timed a queue
  * wait, the wait is claimed and the clump will resume timed out.
  */
-const claimTimedOut = ({ fn, clump, record, addToHeader }: QueueWaitContext): RuntimeFunction =>
+const claimTimedOut = ({ fn, clump, record }: QueueWaitContext): RuntimeFunction =>
   fn("claim_timed_out", ["i32"], [], ["i32"], [
     ...record([localGet(0)]), tee(1), ins("i32.atomic.load", clump.ticket),
     ins("if"),
     localGet(1), k(NO_TICKET), ins("i32.atomic.store", clump.ticket),
     localGet(1), k(QUEUE_WAKE.timedOut), ins("i32.store", clump.wakeValue),
-    ...addToHeader("queueWaits", -1),
     ins("end"),
   ]);
 

@@ -10595,7 +10595,7 @@ shared by several modules. That is the way to plug-ins, a decision of its own; t
 
 **An asynchronous call is made by an OVI of the compiler's own: Start Asynchronous Call leaves its inputs in a clone of it, and the scheduler runs that clone with nobody waiting. A reference keeps the outputs of the calls that ended, and who waits for them.**
 
-- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core; the editor's part is next.** It is the third part of plan §3b's
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core and in the editor.** It is the third part of plan §3b's
   item 4, on [DT-180](#dt-180)'s clones, [DT-181](#dt-181)'s references and [DT-170](#dt-170)'s waits.
 - **Measured** in LabVIEW 2026 Q3 the same day (`labview-captures/reports/2026-12-31-asynchronous-calls.md`).
 
@@ -10616,6 +10616,7 @@ shared by several modules. That is the way to plug-ins, a decision of its own; t
 4. **The library keeps what a reference is for** (`native/solder-library/src/asynchronous_calls.rs`): its free clones, the outputs that nobody has collected, as flat bytes, and the waits, which are those of a queue. A call leaves its clone and its
    reference and delivers its outputs in one step, so whoever has them finds both free.
 5. **The timeout** is in the node's configuration, `timeout`, as in LabVIEW, where it is in its menu and no terminal has it.
+6. **In the editor** the two are Call By Reference's node, with its adapting ([DT-181](#dt-181), point 8), each with the terminals of its side only; the cells of the other side are white. LabVIEW's scripting lists them all, but its diagram shows no more.
 
 **Alternatives.** Clumps written for the call by hand: they would repeat the parking and the clones, where the faults of DT-180 were. A thread for each call: the pool has as many as cores, and a call that waits would hold one. Ending the Run with the
 top-level OVI and the forgotten calls behind it, as LabVIEW does: here a Run is an instance of the module, with its memory and its panel, and two of the same OVI cannot share them.
@@ -10629,17 +10630,107 @@ top-level OVI and the forgotten calls behind it, as LabVIEW does: here a Run is 
 | Each point of what LabVIEW does, but the speed and what "What is left" says | `test/core/asynchronous-calls.test.mjs`; the times, on the virtual host | In use since 2026-12-31 |
 | Programs of OVIs at random, called directly, by reference or started and waited for, in several loops at once, against a model of the clones | `test/core/hierarchy-properties.test.mjs`; 16,000 more Runs on a pool that day | In use since 2026-12-31 |
 | The scheduler's record of a clone's clumps begins empty: garbage in it took a call that somebody waited for as one that nobody does, about one Run in three thousand | the last test of `asynchronous-calls.test.mjs`, which fails without the fix | In use since 2026-12-31 |
+| The palette, the look, the terminals of each side, the menus, the Timeout... dialog, and a drawn OVI that is saved, read and run | `test/editor/asynchronous-call-nodes.test.mjs` | In use since 2026-12-31 |
 | Speed, start and wait on a counter with a loop: on the pool, 9.5 to 12 µs on V8 and 16 to 19 on wasmtime; with one thread driven from JavaScript, 15 to 18 and 98 | Measured on 2026-12-31, no test | Measured; within twice LabVIEW's on the pool |
 
 ### What is left
 
-- **The editor**: palette, look, menus, the Timeout... dialog, Context Help. It is measured (part 1 of the report).
+- **In the editor**, greyed: the OVI Server ▸ of a call with no reference, as on Call By Reference. Not measured: what Create ▸ makes on these nodes (Call By Reference's), the arrow keys in the Timeout... dialog, a timeout longer than an I32 (the longest
+  one here), a field that is not a number (the timeout it had) and the words for a reference that is not strict.
 - **A call to collect whose reference is closed while it runs goes on to its end**, and its outputs go nowhere; one that had not begun is not made. LabVIEW stops it. Stopping one call and not the Run needs what Abort of one OVI needs, to give back its
   locks, waits and clones; it is to be decided with the Invoke Node, which has that method.
 - **LabVIEW's top-level VI ends before its forgotten calls**; here the Run arrow stays until they end, and Abort stops them all. While they go on, those to collect that nobody collected go on too.
 - The source of an error inside a started OVI ends in it: LabVIEW's own VI behind it is not said.
 - The order in which calls wait for their turn is not LabVIEW's, which is not always the starts' either.
 - How many clones the pool of 0x40 has at first (LabVIEW's Populate Asynchronous Call Pool) is a method of the Invoke Node.
+
+## DT-183
+
+**The scheduler's protocol, whole: a clump's state and why it parked are one word, one count says whether anybody can go on, and a thread looks now and then at who has waited longest. A model checker runs the emitted code in every order.**
+
+- **Status:** Accepted on 2026-12-31, decided by Claude as the developer asked, after a race of every beta since 0.10.0 (commit `23dc79cf`): "this seems serious to me, time should be given to it and it should be mended well". Amends [DT-061](#dt-061) §5 and [DT-063](#dt-063) §9.
+
+### The protocol
+
+**The phases of a clump** (`CLUMP.state`, the low byte), and who changes each:
+
+| From | To | Who | How |
+|---|---|---|---|
+| ended, or none | idle | the thread that starts its group | store, before any clump of the group is ready |
+| idle | ready | the thread that takes `waitingFor` to 0, or that starts the group | store, count + 1, push |
+| ready | running | the thread that took it from a deque | exchange, which also gives why it had parked |
+| running | parked | its thread, once the clump has returned | compare and exchange, with why in the same word |
+| running | wake pending | whoever wakes it while it is returning | compare and exchange |
+| wake pending | ready | its thread | store, push |
+| running | ready | its thread, when the clump gives up its turn: nobody else knows of it | store, push |
+| parked | ready | the one that wakes it | compare and exchange, count + 1 if it needed another clump, push |
+| running | ended | its thread | store |
+
+**Whose the record is.** From ready to parked, the thread's that has the clump. From parked on, whoever's wakes it: the thread that parked it reads nothing more of it but what nobody can touch until it has put the clump where it waits (its deadline, the subOVI it waits for).
+`wakeValue` is the waker's, and each wait has one: a timer, by who takes it from the heap; a subOVI's turn, by who takes it from the queue; a subplan, by who takes `remaining` to 0; an answer, by the coordinator; a queue, a notifier, an occurrence or an
+event, by who exchanges the ticket for 0, under the timers' lock (queue-waits.ts). Why the clump parks is in a global of the thread (`parking`) until the exchange that parks it.
+
+**Sleep.** A thread reads `workEpoch`, looks for work, adds itself to `idleThreads` and sleeps if the epoch is the same. Who pushes raises the epoch and then looks at `idleThreads`. One of the two sees the other.
+
+**The end.** `runState` is written once, by compare and exchange: done (the last group the Run waits for), aborted (the first thread that sees the flag between two clumps) or deadlock.
+
+### What was wrong
+
+The search below, on the code of `d7cf3417`, that is, with the race already patched, and a reading:
+
+1. **"The OVI can no longer go on" when it could, in two more ways, in every beta since 0.10.0.** `stuck` read six counts one after another. (a) A thread that slept on a timer woke between the count of the idle threads and the others, and had the clump in its
+   hands where no count looked. (b) From the Event Structure on, the coordinator claimed a wait for an event, and until it had pushed the clump this was in no count.
+2. **A deadlock never told**: an answer from outside was discounted after its clump was pushed; if the Run got stuck in between, everybody slept.
+3. **Loops that never ran.** A thread takes its newest clump, and a loop that gives up its turn is its newest: as many loops that never wait as threads left out for ever any other loop. It happens every time (`scheduler-races.test.mjs`). The answers from outside too, by reading: they wait in the coordinator's deque, looked at last.
+4. A thief that lost a clump to another took the deque for empty and slept beside the rest: less parallel, never stuck.
+5. A clump kept from one Run to the next the ticket of the wait it was aborted in, and a later timer took that wait as won. Found by reading; not made to show itself.
+
+**Were they a symptom?** Yes. The race, of a reason kept in the clump and not in the thread that parks it; 1 and 2, of a conclusion ("nobody can go on") put together from counts that are never all true at once.
+
+### Established designs
+
+- **Go** (`runtime/proc.go`, 1.25): `gopark` leaves what is to be done after parking in the M, the thread (`mp.waitunlockf`), and `park_m` runs it after the change to `_Gwaiting`, warning that the goroutine is no longer its own. `ready` throws on a state that is not waiting. The
+  global queue is looked at every 61 turns "to ensure fairness", and `Gosched` puts what yields there. `checkdead` looks at the counts under the scheduler's lock.
+- **Tokio** (`task/state.rs`, `worker.rs`, 1.48): the task's whole state is one word, and `NOTIFIED` set while running is our wake pending. Its injection queue is looked at every so many turns.
+- **Chase and Lev; crossbeam-deque**: `Retry` is not `Empty`.
+- **Termination by credit** (Mattern, 1989): who gives back the last one knows that it is over. It needs no picture of all the threads at once, which 1 and 2 lacked. (From memory, not read again.)
+
+### Decision
+
+1. **State and reason in one word**; before that exchange the reason is the thread's. `CLUMP.parkKind` is gone.
+2. **One count, `ableToGoOn`**: the clumps that need no other clump to go on (ready, running, or waiting for a timer, an answer, a queue). Who parks for a subOVI's turn or for its subplan, or ends, gives its place up last of all; who wakes it gives it back. The one that takes it to 0
+   says the Run is stuck. `liveClumps`, `runningClumps`, `externalWaits`, `queueWaits` and `stuck` are gone. As before, a Run whose clumps wait on a queue is not called stuck: LabVIEW's waits too.
+3. **Whose turn**: after a clump gives up its turn, and every 61 clumps, a thread takes the oldest: the coordinator's deque first, then the threads', beginning each time at the next. With one thread nothing changes: the order of the reference traces is the same.
+4. **`steal` looks again** when it loses.
+
+**Alternatives.** Reading the counts twice, with the epoch and the idle threads again at the end: it mends 1 and not the design, and each new kind of wait would have to be thought of again. A lock around the scheduler, as Go's for `checkdead`: a lock on each park. TLA+, loom or shuttle: they check a
+copy of the protocol written in their language, which could drift from the code without a word.
+
+**How to undo it:** revert its commit; no file changes.
+
+### How it is checked: the emitted code, in every order
+
+`test/core/scheduler-model/` has a machine that runs the instructions of `RUNTIME_FUNCTIONS` themselves, on 1 to 3 threads and the coordinator, and a search that takes every order of their accesses to the shared memory, each state once. **So the model cannot drift from the code: it is the code.** It demands
+that no clump is put in a deque twice, taken twice or run by two threads; that no two accesses race; that a clump goes on only when what it waited for has happened; that the count is exact at the end; that a Run is called stuck only if nobody can go on; and that it never falls asleep otherwise, unless it waits for an
+element or an answer that does not come.
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| All the above for yield, wait, subOVI's turn, subplan, answer from outside, queue with and without time, dependencies, a group of its own and Abort, in small programs on 1 and 2 threads | `test/core/scheduler-model.test.mjs`, each searched whole | In use since 2026-12-31 |
+| With three threads: a clump that waits for another, and a subOVI called twice at once; with two: a wait beside a clump that ends, and a subplan called twice | the same, `SOLDER_SCHEDULER_SEARCH=long`, each whole | Run on 2026-12-31, not by `npm test` |
+| Two waits that end together, on two threads, and a wait beside a clump that ends, on three | the same: **not whole**, more than 16 million states each, no fault in those seen | Run in part on 2026-12-31 |
+| The search finds the old race and seven other faults when they are put back | the same, one test each | In use since 2026-12-31 |
+| Every loop has its turn on the pool | `test/core/scheduler-races.test.mjs`, which never ends without 3 | In use since 2026-12-31 |
+| Speed on a pool of 4, medians of 9: loops of subplans on V8, 207 to 234 ms against 221 to 265; on wasmtime, 333 to 404 against 382 to 431; a queue, the same | Measured on 2026-12-31, no test | Measured |
+| Random programs on a pool of 3: 31,440 Runs with no failure | Measured on 2026-12-31; also 30,540 of 0.26.2 and 31,380 of the code before, with none | Measured: **the old faults are rarer than this can see**, so it proves nothing by itself |
+
+**Not checked by the search**: programs larger than those; a deque and a heap of timers that grow; clones taken and given back (`acquire_clone` and the making of a clone); three threads with every access without an atomic as a step; the mutex, the memory's own functions and the runtime library's tables, which the
+model does in one step; the 61, which no small program reaches; memory weaker than sequential consistency, which WebAssembly's atomics do not have.
+
+### What is left
+
+- An answer from outside (a dialog, a file) that arrives in a later round of Run Continuously, for a call that nobody collected, would wake a clump that did not ask: `wake_external` has no number of the wait. Seen by reading, not tried.
+- A wake that comes to a clump in no phase to be woken is ignored in silence, where Go throws. The search shows that the scheduler makes none.
 
 ## DT-186
 

@@ -1839,9 +1839,9 @@ function subOVIIcon(node, cat) {
   return cat.findSubOVI?.(node.config?.vi) ? G.iconoOVI() : G.ICONO_OVI_FALTA;
 }
 
-/** The picture of a Static OVI Reference, with the icon of the OVI it is linked to, or of a Call By Reference. */
+/** The picture of a Static OVI Reference, with the icon of the OVI it is linked to, or of a node with the terminals of its reference. */
 function oviReferenceBody(node, cat) {
-  if (OviReferences.isCallByReference(node)) return G.callByReferenceGlyph(node.config?.type);
+  if (!OviReferences.isStaticReference(node)) return G.connectorCallGlyph(node.tipo, node.config?.type);
   return G.staticReferenceGlyph(OviReferences.isLinkedStaticReference(node) ? subOVIIcon(node, cat) : null, !!node.config?.strict);
 }
 

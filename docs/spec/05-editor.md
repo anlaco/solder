@@ -2091,6 +2091,8 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 > type and an orange star on the node. Both are one step of undo. Linked to nothing it shows a "?", breaks the OVI, and its Strictly Typed and Open Front Panel are greyed. **Adapting:** a Call By Reference takes the connector of the strict reference
 > wired to it as the edit is settled (rule 144), and keeps it when the wire goes or brings one that is not strict, whose wire is broken. When the connector changes, a wire stays on its cell of the pane, if there is a terminal of the same direction
 > there; if not, it is left broken with a loose end (**unverified**: LabVIEW's was not measured). **On the panel**, the refnum of an OVI is a page with the connector pane of a strict one, or with an icon.
+> **Start and Wait On Asynchronous Call (DT-182)**, measured in `2026-12-31-asynchronous-calls.md`, part 1, adapt in the same way: Start has the connector's inputs and Wait its outputs. Timeout..., only in Wait's menu, asks for the milliseconds it
+> waits; −1, the first one, is for ever, and a lower one becomes −1. Neither the node nor its help shows it. Tests: `test/editor/asynchronous-call-nodes.test.mjs`.
 > **Unverified:** the menu of Close Reference (Open OVI Reference's), how the nodes hang from the cursor, what Create ▸ Constant makes (a refnum constant of the same type), and the wire's end at a cell of the middle columns.
 
 ## The lists and the table

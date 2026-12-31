@@ -1,27 +1,45 @@
-// Races of the scheduler that runs on several threads (core/compiler/pool-scheduler.ts), pinned in the code it emits: each was a window of a
-// few instructions, that a Run on the pool hits once in thousands of times and a test of a Run would hit only under load.
+// Whose turn it is on the pool (core/compiler/scheduler-deques.ts, `take_in_turn`, DT-183). The orders in which the threads can meet are
+// scheduler-model.test.mjs's; this is what no order may do: leave a clump without its turn for ever.
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { after, test } from "node:test";
 
-import { SCHEDULER } from "../../core/compiler/memory-map.ts";
-import { RUNTIME_FUNCTIONS } from "../../core/compiler/runtime-functions.ts";
-import { CLUMP, HEADER } from "../../core/compiler/scheduler-layout.ts";
+import { compilar } from "../../core/compiler/compiler.ts";
+import { createNodePool } from "../../core/runtime/node-pool.mjs";
+import { ejecutar } from "../../core/runtime/runtime.mjs";
+import { CAT, buildOVI } from "../helpers.mjs";
 
-const codeOf = (name) => RUNTIME_FUNCTIONS.find(({ nombre }) => nombre === name).cuerpo;
+const THREADS = 2;
+const LONGEST_RUN_MS = 20_000;
+const TURNS = 2_000_000; // of the loop that ends: enough for it to give up its turn many times
+const pool = createNodePool(THREADS);
+after(() => pool.close());
 
-test("the count of the clumps alive is changed in one step, since several threads start groups at once", () => {
-  // A count lost hides a deadlock: `stuck` takes 0 alive for a Run that ends.
-  const address = SCHEDULER + HEADER.liveClumps;
-  const storing = RUNTIME_FUNCTIONS.filter(({ cuerpo }) => cuerpo.some(({ op, arg }) => op === "i32.atomic.store" && arg === address)).map(({ nombre }) => nombre);
-  assert.deepEqual(storing, ["prepare_run"]); // where no other thread is running yet
-});
+/** A While Loop for each thread that never waits and reads the local of `stop`, and between them the loop that writes it at its last turn. */
+const loopsThatNeverWait = () =>
+  buildOVI(CAT, (b) => {
+    b.node("stop", "bool-control", { value: false });
+    const local = (name, write, loop) => b.node(name, "local-variable", { link: b.nodeName("stop"), write }, loop);
+    const greedy = (loop) => {
+      b.loop(loop, "while-loop");
+      local(`${loop} reads`, false, loop);
+      b.wire(`${loop} reads.value`, `${loop}:stop.stop`);
+    };
+    greedy("first");
+    b.loop("last", "while-loop");
+    b.node("end", "const", { value: TURNS, type: "i32" }, "last");
+    b.node("ends", "equal", null, "last");
+    b.wire("last:i.i", "ends.x");
+    b.wire("end.result", "ends.y");
+    b.wire("ends.result", "last:stop.stop");
+    local("last writes", true, "last");
+    b.wire("ends.result", "last writes.value");
+    greedy("second");
+  });
 
-test("why a clump parked is read before it is parked, since another thread may then wake it, run it and see it park again", () => {
-  // Read after, a clump that had waited for a subOVI and by then waited for the turn of another was put in that one's queue twice, and
-  // those behind it were lost: "The OVI can no longer go on". Found on 2026-12-31; with the window made longer, every Run ended so.
-  const code = codeOf("after_park");
-  const parks = code.findIndex(({ op }) => op === "i32.atomic.rmw.cmpxchg");
-  const reads = code.findIndex(({ op, arg }) => op === "i32.load" && arg === CLUMP.parkKind);
-  assert.ok(reads >= 0 && reads < parks);
+test("a loop has its turn beside as many loops that never wait as there are threads", async () => {
+  // Each thread took back the loop that had just given up its turn, the newest of its deque: the Run never ended, in every beta since 0.10.0.
+  const compiled = compilar(loopsThatNeverWait().g, CAT);
+  assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
+  await ejecutar(compiled, {}, { poolPorts: pool.connect(), senal: AbortSignal.timeout(LONGEST_RUN_MS) });
 });
