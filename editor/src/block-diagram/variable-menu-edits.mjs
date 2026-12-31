@@ -3,8 +3,8 @@
 // Remove and Rewire and palette row of the item's type (labview-captures/reports/2026-11-28-local-variable-menus.md;
 // -2026-11-29-global-variable-behavior.md Q8). Pure functions over a graph.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { esArray, esCluster } from "../../../core/model/types.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { esArray, esCluster } from "../../../core/model/types.ts";
 
 const nodeOf = (graph, id) => graph.nodos.find((candidate) => candidate.id === id);
 

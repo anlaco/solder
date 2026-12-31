@@ -9,11 +9,319 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
-- Licensing (DT-132, DT-133, pending review by an intellectual property lawyer): the copyright holder is Angel Laforga
+- Licensing (DT-177, DT-178, pending review by an intellectual property lawyer): the copyright holder is Angel Laforga
   Olabarria (ANLACO); the Contributor License Agreement 1.1 keeps Solder under the AGPL for ever and gives contributors
   their rights back if that promise is broken; the `.ovi` format's specification is under CC-BY-4.0 and its schemas
   under Apache-2.0, free for anyone to implement; `TRADEMARKS.md`, `NOTICE`, `REUSE.toml`, and a licence check of
   every file and dependency in CI.
+- **Create SubOVI** (DT-164), as in LabVIEW: Edit ▸ Create SubOVI makes an OVI of what is selected on the block diagram and puts a call to it in its place, with its controls, its indicators and its connector; and Create ▸ Create SubOVI from
+  Selected Wires, one that wires pass through. It warns of a loop with its Stop button and of an Event Structure, and offers an OVI apart when the call would wait for itself.
+- **Undo and Redo as in LabVIEW** (DT-165): one history for the Front Panel and the Block Diagram, so that what is done in one is undone or done again from the other; a Run is no longer a step, and leaves what could be done again; the Edit menu
+  names each step, and what is undone is selected.
+- **The elements of a Bundle have names** (DT-161), as in LabVIEW: the labels of what is wired to it, through tunnels, shift registers, Case Structures and Select. So Flatten To JSON takes what a Bundle makes, and Unbundle By Name
+  can name its elements.
+- **Context Help** (DT-162): Help ▸ Show Context Help, Ctrl+H or the yellow question mark of the toolbar open a window that says what is under the pointer: a function with its terminals and what it does, the type a wire carries, why a
+  wire is broken, a structure, a control. Ctrl+Shift+L locks it.
+- **Explain Error is a window that stays open** (DT-163) while you work, and the menu of an error cluster of the front panel opens it on its error, or on its warning.
+- **Fixed:** an indicator of a cluster you made with the names and types of an error (status, code and source) did not show what the program gave it once the run ended.
+- **Fixed:** opening or saving another OVI could leave an empty step in Undo and take away what could be done again.
+- **Fixed:** a subOVI copied from a saved OVI and pasted into one with no file was not found.
+- **Fixed:** Build Array drew the word "undefined" on the block diagram.
+- Clusters whose elements have the same types and other names are wired to each other, as in LabVIEW; before, the wire was broken.
+- **Context Regions** (DT-164, Experimental): Edit ▸ Create Context Region puts one round what is selected, and what was in between goes out of it; Convert to SubOVI, in the menu of a region, makes an OVI of what it holds, whose outputs take the
+  names of the indicators they go to. In the file what belongs to a region is under it, so moving the region changes one line of places.
+- **A black shadow**, as LabVIEW's, under what is over a structure or a region and does not belong to it.
+- An object dropped goes in the structure or region under the pointer, and a new structure takes everything its rectangle touches, grows to hold it and moves away what would be left under it, as in LabVIEW.
+- **Auto Grow** (DT-166), as in LabVIEW: a structure grows by itself to hold what is put, moved or made larger in it, with its label, and pushes what is beside it. Its menu turns it off.
+- **One Undo takes back a whole run of arrow presses** (DT-165), with the drag before it, as in LabVIEW; before, each press was a step.
+- **A constant widens to the right as you type in it**, and one made by Create ▸ Constant to the left, away from its node, as in LabVIEW; before, all of them went to the left.
+- **Run Continuously is some thirty times faster** (DT-160): the OVI is prepared once, not at every round, and small ones now go round more often than in LabVIEW.
+- **Fixed:** moving a structure left behind the bends of the wires inside it.
+- **Fixed:** a structure drawn inside a Context Region was not of the region.
+- **Fixed (security):** in a project made by somebody else, Explore could open a file with its program and Run could start any program of the computer; and Build could delete and write files outside its folder, through a link left in it.
+- **Updates are signed** (DT-167): Solder offers one only if its developer signed it, and says so when a release is not. This version still arrives without that check.
+- **Security:** the installed Solder cannot be used as Node nor debugged from outside, loads its code only from its own archive, and refuses every permission a page could ask for (DT-169). `SECURITY.md` says how to report a fault.
+- The specification no longer says that `capabilities` limits what an OVI can do: nothing enforced it. Run only OVIs from someone you trust (DT-168).
+- **Fixed:** a Dequeue Element or an Enqueue Element that waited by one refnum of a named queue went on waiting when that refnum was released and another kept the queue. It now ends with error 1122, as in LabVIEW.
+- **Fixed:** an OVI on a network share (`\\server\share`) did not find the subOVIs beside it.
+- **Notifiers and occurrences** (DT-170): Functions ▸ Programming ▸ Synchronization has Notifier Operations, nine functions, and Occurrences, three, which wait, time out and remember as LabVIEW's do.
+- **The refnum of a queue, a notifier or an occurrence can be a control, an indicator or a constant**, with Create ▸ on its terminal, so a subOVI can take it and give it back. Its wire shows the type of what it carries.
+- **Fixed:** the terminals of the queue functions are where LabVIEW has them; Get Queue Status and Obtain Queue had some on the wrong side.
+- **Fixed:** the refnum of a queue that an uninitialized shift register kept from one run to the next could name another queue of the new run. It is now error 1, as any refnum that is no longer valid.
+- The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
+- **Fixed:** wrong results at the edges of some numeric functions, found by running 21,000 cases in LabVIEW and in Solder. Scale By Power Of 2 gave infinity when only 2^n was too large; Logical Shift moved to the right by a very large
+  unsigned count; Mantissa & Exponent gave 0 for the smallest numbers and an exponent for infinity and NaN; Sign of NaN was 0; Rotate of a negative float, Swap Bytes and Swap Words of a float, Split Number of a negative I8 and a
+  negative number to an infinity were not LabVIEW's.
+- The wires of 38 functions end where LabVIEW's do, and nearly every function is drawn at its size.
+- **`node cli/solder.mjs save-as file`** opens a file and saves it as an `.ovi`, such as an old `.sdg`. In a copy of the repository, Solder can also be given readers of other formats, a package of its own; it brings none, and never writes
+  over a file that is not an `.ovi`.
+
+## 0.26.2-beta — 2026-12-29
+
+- **Fixed:** once in a great many Runs, an OVI with loops in parallel could end with "memory access out of bounds" when one loop used what another had just made and the memory had grown for it.
+
+## 0.26.1-beta — 2026-12-26
+
+- **Fixed (security):** a VISA resource name with an accented letter in the wrong place could close Solder with every program running in it.
+- **Fixed (security):** a LAN instrument (`TCPIP::host::INSTR`) that broke the protocol, by fault or on purpose, could hold a VISA Read or Write for ever or take gigabytes of memory. They now end by their timeout.
+- **Fixed:** after a VISA Read of a LAN instrument timed out in the middle of an answer, the next ones read it out of step.
+
+## 0.26.0-beta — 2026-12-25
+
+- **Errors** (DT-159), measured in LabVIEW: General Error Handler, with your own codes and descriptions, exceptions and its five types of dialog, now in the Simple Error Handler too; Find First Error; and the Error Ring,
+  with its dialog Select Error, the call chain and descriptions with inputs. A dialog with Stop ends the program.
+- **Run Continuously** (DT-160), in the toolbar: the OVI runs again and again until the button is pressed, Abort or an error.
+- **Help ▸ Explain Error...** says what a code means, and OVI Properties ▸ Execution ▸ Enable automatic error handling can be turned off.
+- Merge Errors takes arrays of errors. Clear Errors and Error Cluster From Error Code give what LabVIEW gives: the source says where the node is, with its message and, if asked for, the call chain.
+- **Fixed:** the Allow debugging box of OVI Properties did nothing when it was pressed.
+- The `.ovi` and `.octl` go to version 21: older files open as they were, and an older Solder does not open one saved by this version.
+
+## 0.25.0-beta — 2026-12-25
+
+- **Dates and times** (DT-158): the time stamp, a moment kept to the last bit, with its control, its indicator, its constant, a calendar to choose the day and exact arithmetic. With it, the rest of the Timing
+  palette, measured in LabVIEW: Get Date/Time In Seconds, Get Date/Time String, Format Date/Time String with its codes, Seconds To Date/Time, Date/Time To Seconds, To Time Stamp, Elapsed Time with its dialog, High
+  Resolution Relative Seconds and High Resolution Polling Wait. Dates are written in the language of the system and by the clock of its zone.
+- **Fixed:** an object placed on the front panel where the diagram had a loop left its terminal drawn over the loop but outside it, so it was not read at each turn. It goes under the loop now.
+- The `.ovi` and `.octl` go to version 20: older files open as they were, and an older Solder does not open one saved by this version.
+
+## 0.24.0-beta — 2026-12-25
+
+- **The rest of the String palette** (DT-156, DT-157), measured in LabVIEW with some 50,000 cases: Match Pattern, Match Regular Expression with its submatches (PCRE2), Normalize End Of Line, Format Value, Scan Value, the
+  Additional String Functions, the conversions to bytes and UTF-8, and the folder Flatten/Unflatten String: bytes, JSON, XML and variants, with LabVIEW's texts and error codes.
+- **Comparison:** Printable?, Lexical Class, Empty Array?, Is Value Changed and Is Path and Not Empty?.
+- **Whole arrays and clusters** in 121 numeric, Boolean, comparison, conversion, character and number-to-string functions (DT-155): an array wired into Add, Sine or Greater? gives an array, element by element, and a cluster a
+  cluster, field by field. Comparison Mode ▸ Compare Aggregates compares two arrays or two clusters whole. Select takes arrays, and Max & Min and In Range and Coerce strings.
+- **Fixed:** a path inside a cluster of the front panel reached the program empty, and an indicator showed it empty (only in files made outside the editor, which does not put a path in a cluster yet).
+- **Fixed:** the menus of the array functions that grow offered Numeric Palette instead of Array Palette; the greyed functions of Matrix had no icon; the label of Cluster Size... broke in two lines; an unwired input of
+  Interleave 1D Arrays had no type, so Create ▸ Constant could not be used.
+- The `.ovi` and `.octl` go to version 19: older files open as they were, and an older Solder does not open one saved by this version.
+
+## 0.23.0-beta — 2026-12-25
+
+- **The rest of the Array palette** (DT-154): Reshape, Transpose 2D, Sort 2D, Shuffle 1D and 2D, Interpolate, Threshold, Interleave, Decimate, Array To Cluster, Cluster To Array, Remove Duplicates, and
+  the folders Unsorted and Sorted Array with Search Unsorted, Search Sorted and Insert Into Sorted Array. They were measured in LabVIEW, with empty arrays, NaN and indices out of range.
+- **Arrays of strings and of clusters** in Replace Array Subset, Insert Into Array, Delete From Array, Sort 1D Array, Rotate 1D Array and Split 1D Array, which gave an error, and of clusters in Search 1D Array.
+- **Fixed:** the engine ran out of memory after running about five different OVIs in one session. Each open OVI took over 1.2 GB on a computer with 28 processors and now takes 24 MB, and its first run
+  starts in a quarter of a second instead of over two.
+- **Fixed:** a function that the runtime library computes (paths, files, arrays, variants, special functions...) could give a wrong result with no error: its stack did not start at a multiple of 16, as
+  compiled code counts on. No case of it is known in the functions of earlier versions; one of the next release showed it.
+- **Fixed:** the wire of a constant made with Create on an input close to it was drawn as a loop.
+- The `.ovi` and `.octl` go to version 18: older files open as they were, and an older Solder does not open one saved by this version.
+
+## 0.22.1-beta — 2026-12-25
+
+- **Fixed:** the extra input of (Incomplete) Gamma, (Incomplete) Beta and the two Elliptic Integrals can be wired as they are placed: the wire changes the function to the incomplete one, and deleting it goes
+  back, as in LabVIEW. The same for any polymorphic OVI whose instances have different inputs.
+- **Fixed:** the block diagram of the OVIs those four call did not draw its node.
+- **Fixed:** those four had a generic icon in the palette, and the five greyed functions none.
+- **Fixed:** What is new in Getting Started told of an old release, and Don't Add did not fit its button in Create Project.
+
+## 0.22.0-beta — 2026-12-24
+
+- **The special functions** (DT-153), in Functions ▸ Mathematics ▸ Elementary & Special Functions: 46 functions of LabVIEW's nine palettes, from Bessel, gamma, beta and the error functions to the
+  elliptic integrals, primes and combinations. Compared with LabVIEW on 13,000 values: each gives LabVIEW's value, or the exact one where LabVIEW loses digits. The five whose value is a
+  complex number (Zeta, Hankel and Kelvin) are greyed.
+
+## 0.21.0-beta — 2026-12-24
+
+- **The Formula Node** (DT-152), in Functions ▸ Programming ▸ Structures: formulas and small programs written as text, in LabVIEW's language: `if`, `for`, `while`, `do`, `switch`, arrays,
+  `int32` to `float64` and its 39 functions. Its results were compared with LabVIEW's in 670 formulas. It is compiled to WebAssembly like the rest of the diagram, and Abort
+  stops a loop with no end. The Error List says the line of a fault and marks where it is.
+- The `.ovi` and `.octl` go to version 17, for the Formula Node: older files open as they were, and an older Solder does not open one saved by this version.
+
+## 0.20.0-beta — 2026-12-24
+
+The first step of the language's core after the App Builder: stacked shift registers, the Disable structures and the elementary functions of mathematics.
+
+- **Stacked shift registers** (DT-149): the left terminal of a shift register takes several elements, for the values of two, three or more turns ago. Drag
+  either edge of it, or use Add Element and Remove Element in its menu. All its elements have an initial value or none has: a mix breaks the OVI and the
+  Error List says so.
+- **Diagram Disable and Conditional Disable** (DT-150), in Functions ▸ Programming ▸ Structures. The first keeps code on the diagram without running it: only its enabled
+  subdiagram is compiled, and an unfinished one in the others breaks nothing. The second chooses by what the OVI is compiled for (`OS==Linux`, `RUN_TIME_ENGINE==True` in a built
+  application…), with the Configure Condition dialog.
+- **Mathematics ▸ Elementary & Special Functions** (DT-151): the 38 functions of Trigonometric, Exponential and Hyperbolic, from Sine to Inverse Hyperbolic Cotangent, with Sine & Cosine,
+  Sinc, the two-input arctangent, Power Of X, Y-th Root of X and Logarithm Base X. Each gives the value LabVIEW gives, or the exact one where LabVIEW loses digits.
+- **Fixed:** what is wrong with the cases of a Case Structure (a value in two of them, one with no value, no Default) breaks the Run arrow while editing, not only at Run, and the
+  Error List no longer calls the structure by its name in the file.
+- **Fixed:** the examples Burst Bench and Settings Bench were marked modified by a Run with no edit, and saving them then changed them.
+- **Fixed:** a menu taller than its window looked cut, as File in the Project Explorer: an arrow now says that it goes on. The wheel scrolls it, as before.
+- **Fixed:** a cycle was reported with the nodes that come after it, and their wires were broken too. Only the cycle is marked now (issue #17).
+- **Fixed:** the bends of the wires that go from different frames into one tunnel of a Case or an Event Structure overwrote each other in the file (issue #18).
+- The `.ovi` and `.octl` go to version 16: older files open as they were, and an older Solder does not open one saved by this version.
+
+## 0.19.1-beta — 2026-12-24
+
+Fixes of wrong results in huge arrays and in the Case Structure, and of faults that a file written by hand could hide.
+
+- **Fixed:** Initialize Array with sizes whose product does not fit in 32 bits (65536 × 65536) gave an array that read the memory after it. It
+  now ends the Run saying that it ran out of memory, as do a 2D array and a Build Array of more than 2,147,483,647 elements (issue #2).
+- **Fixed:** a file whose integer control or constant holds a value outside its type (1000 in an I8, -1 in a U8) ran with it, and a U8 could be
+  4294967295. It is read rounded and at the end of the range, as LabVIEW does with one typed in a control (issue #8).
+- **Fixed:** three faults that a hand-written file can hold ran instead of breaking the OVI: two wires into one input, where the last one won
+  (issue #4); a wire that crosses a structure's border without a tunnel, or goes from one frame of a Case to another (issue #13); and a Case with a value
+  also inside another frame's range, or with a fraction as a value (issue #6). The file opens with the fault marked.
+- **Fixed:** a Case Structure compared its selector in 32 bits with a sign: 4294967301 in an I64 ran the frame `5`, and 4294967295 in a U32 the
+  frame `-1`. It is compared in its own type, as LabVIEW does, its labels keep every digit of a 64-bit value, and a value that the type does not hold
+  (-1 for a U32) breaks the Case.
+- **Fixed:** the editor hung on Add Case After a frame with an open range (`0..`). The new frame has no value then.
+- **Fixed:** a frame of a numeric or enum Case with no value, and not the Default, was never run and nothing said so. It breaks the OVI, as in a string Case.
+- `solder run` says why a Run failed in one line, not with a JavaScript stack (issue #3), and a file that holds no object is refused with words (issue #14).
+
+## 0.19.0-beta — 2026-12-24
+
+- **The Event Structure** (DT-146), in Functions ▸ Programming ▸ Structures: the diagram sleeps until an operator changes a control, and
+  each case handles its events in the order they happened, with none lost. It has Timeout, Value Change and the mouse's and the keyboard's
+  events of a control, the pane and the OVI (down, up, move, enter, leave, wheel; key down, repeat, up), the event data node (OldVal, NewVal,
+  Coords, Button, VKey…), the Edit Events dialog, the panel's lock and the limit of instances, in the editor and in a built application.
+  With **Panel Close?** the program decides whether its window closes: a case that gives TRUE to Discard? keeps it open.
+  The other events (menus, dragging, resizing) are greyed. Value (Signaling) now raises its event.
+- A new example, `examples/burst-bench`: a producer/consumer with events, a queue and Panel Close?, the same in Solder and in LabVIEW.
+- Another, `examples/settings-bench`: the same shape with variants, one event case for three controls of different types and settings that
+  travel as attributes.
+- **Variants** (DT-147): a wire that carries a value of any type, with its attributes. To Variant, Variant To Data and Set, Get and Delete
+  Variant Attribute, the constant, and the control and the indicator, which show the data, the attributes and, with Show Type, the type.
+  Select, Equal? and Not Equal? take them, and a case that handles controls of different types gives OldVal and NewVal as variants.
+- While an OVI runs, typing in a control the value it already had counts as a change, and clicking a latched Boolean that the diagram has
+  not read yet takes it back to FALSE, both as in LabVIEW.
+- The `.ovi` and `.octl` go to version 15, for the Event Structure: older files open as they were, and an older Solder does not
+  open one saved by this version.
+- **Fixed:** an OVI that Solder had saved could not be opened again ("must match the pattern", "must be array", "must have a match"),
+  since 0.17.0, when it held a cluster type with an element whose label has spaces, signs or accents, or no label (an Unbundle wired to
+  it, an indicator made from it), a Bundle with nothing wired to its top, a case with its selector still empty, or a wire to the
+  data of Write Delimited Spreadsheet. The files were whole: this version opens them.
+- What a built application needs of its programs changed (host contract 8): today's programs run the applications built before too.
+
+## 0.18.1-beta — 2026-12-24
+
+Applications built with 0.18.0 carry the first two of these faults inside: build them again with this version.
+
+- Fixed: an OVI lost memory each time an array of strings, of clusters with strings or of rows was filled again: a For Loop that builds one inside
+  another loop took more on every turn, until a program that runs for days had none left.
+- Fixed: an OVI that stays open lost 64 kB for each thread at every Run.
+- Fixed: on wasmtime, Solder kept the memory of every Run after it was over, and so grew each time an OVI ran. Built applications did not.
+- Fixed: a Run that needs more memory than there is ends saying so, not with "memory access out of bounds".
+- Loops that run at once no longer wait for each other to take memory (DT-148): eight that turn numbers into text go some 40 times faster than before.
+
+## 0.18.0-beta — 2026-12-22
+
+- **An OVI can be built into an application** (DT-145), on Linux and Windows: a folder with its program, its panel and its
+  libraries, which needs no Solder, Node or Electron. In a project, Build Specifications ▸ New ▸ **Application (EXE)** opens its
+  Properties (Information, Source Files and Version Information; the other pages are greyed and say why), and its menu has Build, Run and
+  Explore. Each build raises the version unless told not to. Solder's installers carry what the applications need, so nothing
+  is downloaded. From the command line, inside the repository: `node cli/solder.mjs build file.ovi`.
+  It is new and on trial: an application has not been left running for days yet, and on Windows it was tried in a virtual machine only.
+- The `.sdproj` goes to version 3, for the build specifications: older projects open as they were, and an older Solder does
+  not open one saved by this version.
+- The libraries a built application calls run in a process of their own (DT-145): one that crashes gives error 1097 at its
+  node and the application goes on. The editor still calls them inside its Run's process.
+- On Windows, a library called in the UI thread that makes windows or timers is now attended to between calls.
+- **Fixed:** running an OVI again without closing it drew the points of its earlier Runs once more in its Waveform Charts, and an
+  indicator the new Run did not write went back to the last Run's value.
+- **Fixed:** while an OVI runs, a click within 4 pixels of the edge of a control's box selected the control, as while
+  editing, instead of letting the user type.
+- **Fixed:** a control that a Property Node had left disabled when a Run ended ignored the value it was given before the
+  next Run, which started with the old one.
+- **Fixed:** on wasmtime, a large diagram took very long to start running, more so the more wires it had alive at once
+  (2000 additions in 40 branches: over 20 s, now about 1 s). The code that lets the debugger stop at each node was the
+  cause; how fast an OVI runs has not changed.
+- **Fixed:** a Property Node that read an indicator's Value before anything wrote it in that Run got 0, or what the last
+  Run had left, instead of the value the panel was showing.
+- Inside the repository, the core's compiler is now TypeScript too (DT-135 step 4.3), checked strict by `npm test`;
+  the code it emits is the same, so nothing a user sees changes.
+- Inside the repository, the error dialogs (automatic error handling and the Simple Error Handler) now decide their
+  error and compose their message inside the compiled OVI, and only ask the host to show the window (DT-141); the
+  error texts have one source. The messages and dialogs are the same as before, on both engines.
+- Inside the repository, on wasmtime the file functions now read and write the disk in Rust, without going through
+  JavaScript, and a Run's files left open are closed by the engine, Abort included (DT-142). What a user sees is the
+  same on both engines.
+- Inside the repository, the Property Node (DT-143) and the Call Library Function Node (DT-144) are now computed inside the
+  compiled OVI. A library call takes about 20 µs on wasmtime where it took about 200. When a diagram writes a property
+  of a control several times between two frames, the window now gets only the newest value.
+
+## 0.17.1-beta — 2026-12-20
+
+- Solder now describes itself as **inspired by LabVIEW**: the README, the roadmap and the package's description say
+  so, and the README states that LabVIEW is a trademark of National Instruments and that Solder is not affiliated with
+  NI (DT-139).
+- **Fixed:** a Run pressed on the Block Diagram that stopped on an error showed its error dialog inside the Front Panel,
+  hidden behind the diagram, so the Run looked hung. The error dialogs (automatic error handling and Simple Error
+  Handler) are now windows of their own, as in LabVIEW (DT-137): centred on the screen, modal over the OVI's windows;
+  the automatic one brings the Block Diagram forward. Closing one with its ×, Esc or Alt+F4 answers Stop for the
+  automatic dialog and Continue for Simple Error Handler's, as LabVIEW does.
+
+## 0.17.0-beta — 2026-12-19
+
+- A release that nobody has chosen a panel style for opens in **Solder** again: Gummy's run as the default, the joke of
+  0.16, ends (DT-058 §6). Gummy stays in Tools ▸ Options, and a style chosen there is always kept.
+- An enum wired to Split Number or Join Numbers no longer throws an error each time the diagram works out its types: the
+  enum counts as its U16, as in every conversion, and the outputs are U8 (Split) or U32 (Join).
+- Inside the repository, Solder's code can be written in TypeScript (DT-135): only syntax that can be deleted, run
+  with no build step (Node strips the types; the editor's scheme strips them for its windows), and checked strict by
+  `npm test`. Files move from JavaScript one at a time, starting with the core's model; nothing a user sees changes.
+- **Security:** the engine's wasmtime goes from 48.0.0 to 48.0.12, the latest patch of the same long-term-support
+  release; 48.0.0 lacked twelve patch releases with fixes for a critical fault in Cranelift (jump offsets that could
+  overflow at the extremes of their range, fixed in 48.0.11) and high ones (Cranelift's loop-invariant code motion,
+  Winch's table instructions). The editor runs on **Electron 45.8.2 (Chromium 156.0.8078.159, Node 24.24.0)**, the
+  latest patch of its major (DT-133 §1). The `semver` that the update check carries (DT-082) goes to 7.8.6, which
+  fixes a regular-expression denial of service. The Rust crates (napi, libffi, libloading and others) take their latest
+  compatible patches, and Solder's native code is built with **Rust 1.100.1** instead of 1.97.1 (DT-114 §1).
+- Every Run now executes in the run process, on V8 as on wasmtime, and both windows of an OVI are viewers of it
+  (DT-134 stage c1): Run, Abort, controls, the debugger and the Run's dialogs work the same from either window, a Run
+  no longer dies or is orphaned with the page that pressed Run, and an OVI's state between Runs survives its first
+  Save. If that process ends, its Runs end with a message and the next Run starts a new one.
+- While an OVI runs, its Front Panel's title drops "Front Panel" and the asterisk, in the window and in the Window
+  menu, as in LabVIEW (DT-134 stage c2). Closing the Front Panel of a modified running OVI asks to save while the Run
+  goes on; Don't Save aborts it.
+- File ▸ Exit with OVIs running first asks "Abort Running OVIs" with the list of the running top-level OVIs (Quit /
+  Cancel), then the save questions, as in LabVIEW (DT-134 stage c3); a Cancel at any of them leaves every Run going on,
+  and nothing is aborted until every question is answered. Exit now asks about every modified OVI, subOVI kept in
+  memory and project in one "Save changes? (Exit)" dialog that can answer for the rest (Save - All / Don't Save - All).
+- The "Apply same action to the remaining N affected items" box of Close All, Close Project and Exit counts every
+  modified item, as LabVIEW does (it said one fewer), lists the affected items, and is shown only on the first question.
+- Inside the editor, a run service in the engine process holds the OVIs in memory and their Runs, on V8 or
+  wasmtime, apart from any window (DT-134, not yet wired to the windows): an OVI lives while a window or a reference holds it, the last one to let go of a running OVI
+  aborts it and takes it out of memory as LabVIEW does, and every window sees the same Run, one opened in mid-Run
+  included.
+- Inside the editor, a Run now goes through one engine interface over V8 and wasmtime (DT-126 §8): an Abort pressed
+  while a Run still waits for its instrument port now stops it, and a Run after the engine process restarted while
+  idle starts a new session instead of leaving the windows stuck in Run mode. A contract test runs one OVI on both
+  engines and expects the same events.
+- The editor runs on **Electron 45.7.0 (Chromium 156, Node 24.23)** instead of Electron 40.10.6 (Chromium 144),
+  which Electron stopped patching on 2026-07-01; 40 carried high-severity faults in sandboxing, popups and protocol
+  handlers. From now on every release takes the latest patch of its Electron major, and the major is jumped before it
+  falls out of support (DT-133). The development tools behind `npm run dist` were brought up to their patched
+  versions too (electron-builder 26.18).
+- **No window of the editor leaves Solder's own pages** (DT-133 §4). Before, a page could send its window to any web
+  address, where that page found the editor's bridge to files, Runs and instruments, or open windows of its own; now
+  any navigation outside `solder://editor/` is cancelled and every window a page asks for is refused.
+- `npm test` runs as many test files at once as the cores **and the free memory** allow, about half a gibibyte each,
+  instead of one per core. On a machine with many cores and little memory (28 and 14 GB) the suite rose to 12.8 GB and
+  Ubuntu's `systemd-oomd` killed it with the session that ran it; with the limit it also runs faster. Set it by hand
+  with `SOLDER_TEST_CONCURRENCY=N` or `npm test -- --test-concurrency=N`.
+- Every file the core reads (`.ovi`, `.octl`, `.sdp`, `.sdproj`) is validated against its JSON schema when it is
+  read, after its version is migrated, by a validator generated from the schema ahead of time (`npm run schemas`,
+  kept in `core/model/schema/`; DT-132, issue #14). A file that does not validate is refused with a message that
+  names the object — the item, node, structure, frame or wire that holds the failing rule — and the connector's
+  own rules are checked beside the schema: a terminal that names no panel element, an element named twice, two
+  terminals in one cell, and an output that is `required` (spec/02 §4.5). Before, names like `a b` or `1x`, a Case
+  frame with neither `match` nor `default`, two Default frames, an empty cluster and an unknown capability
+  section all read without a word.
+- The negative corpus `docs/schema/examples/casos-no-validos.json` now runs in `npm test`, case by case
+  (DT-132 §6).
+- An `.ovi` with a **repeated name** is refused when opened, with a message that names it: the namespace is flat,
+  every name unique across the whole OVI — nodes, structures, tunnels, shift registers and panel items alike
+  (spec/02 §3.1, spec/03 Rule 6; issue #5). Before, `check` accepted two nodes named `k` and `run` used the last one,
+  and a shift register repeated in two loops failed with a nameless "The type of one of the ends cannot be
+  determined."
+- Every error `cli/solder.mjs check` reports now says what it is about: `the wire b.result → r.value: …` or
+  `the node "Add": …`, instead of the reason alone (issue #5).
+- A hand-written `.ovi` that gets past the reader no longer crashes with a JavaScript stack: it is refused with a
+  message that names the object (issue #12, spec/03 §1). A node whose type is a name of `Object.prototype`
+  (`toString`, `constructor`) is refused by the reader as a block that is not in the catalog; a Case frame that
+  matches a value of another kind on an integer selector, a panel or constant type that is an array of arrays
+  (spec/03 §3.3) and a tunnel wired on the wrong side of its structure (spec/03 Rule 5c) are refused too. Before,
+  the first two died in the compiler with a `TypeError`, the third in the encoder with a `RangeError`, and the last
+  two gave wrong results or a nameless "Stackless: a sequence ends with values left on the stack."
 
 ## 0.16.1-beta — 2026-12-11
 

@@ -5,7 +5,7 @@
 
 use wasmtime::{AsContextMut, Error, SharedMemory, TypedFunc};
 
-/// A string block's first 4 bytes hold its byte count (`core/compiler/linear-memory.mjs`).
+/// A string block's first 4 bytes hold its byte count (`core/compiler/linear-memory.ts`).
 pub const BLOCK_HEADER_BYTES: usize = 4;
 /// The module's export that makes a cell's block hold a number of bytes and gives its address.
 pub const RESIZE_EXPORT: &str = "redimensionar";

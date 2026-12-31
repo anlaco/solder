@@ -1,14 +1,15 @@
 //! The imports the engine answers in Rust (DT-113 §3), defined in the linker in place of a bridge. Each one reaches the
 //! Run's memory directly and, where it needs a block of the module's own, asks the module for it through the exported
-//! `redimensionar` (`core/compiler/linear-memory.mjs`), as the JavaScript host does. An import that waits for the outside
-//! (VISA) parks its clump and finishes through the Run's queue (DT-128 §2). The `tiempo` module's dialogs stay bridged:
-//! they need the editor.
+//! `redimensionar` (`core/compiler/linear-memory.ts`), as the JavaScript host does. An import that waits for the outside
+//! (VISA, the disk) parks its clump and finishes through the Run's queue (DT-128 §2). The dialogs stay bridged: they
+//! need the editor's windows (DT-141, DT-142).
 
 use wasmtime::{Caller, Error, Linker, SharedMemory};
 
-use crate::{clocks, globals, memory_cells, native_visa};
+use crate::{clocks, globals, memory_cells, native_files, native_library, native_visa, wall_clock};
 
-/// The imports answered here, by module and name: the store of globals (DT-116 §4), the clocks (§10) and VISA (DT-128).
+/// The imports answered here, by module and name: the store of globals (DT-116 §4), the clocks (§10), VISA (DT-128),
+/// the disk requests of the file functions (DT-142) and the Call Library Function Node's calls (DT-144).
 pub const NATIVE_IMPORTS: &[(&str, &str)] = &[
     ("glb", "global_read"),
     ("glb", "global_write"),
@@ -16,10 +17,15 @@ pub const NATIVE_IMPORTS: &[(&str, &str)] = &[
     ("tiempo", "reloj"),
     ("tiempo", "ahora"),
     ("tiempo", "reloj_real"),
+    ("tiempo", "wall_clock"),
+    ("tiempo", "time_zone"),
+    ("tiempo", "locale_words"),
     ("io", "visa_request"),
+    ("io", "file_request"),
+    ("io", "library_request"),
 ];
 
-/// What a store-of-globals import answers when it is done (`core/compiler/global-variables.mjs`).
+/// What a store-of-globals import answers when it is done (`core/compiler/global-variables.ts`).
 const ANSWERED: i32 = 0;
 /// What `global_read` answers while the item has no value: the module then gives it the default.
 const GLOBAL_ABSENT: i32 = 1;
@@ -44,7 +50,12 @@ pub fn define<H: 'static>(linker: &mut Linker<H>, module: &str, name: &str, run:
         "reloj" => linker.func_wrap(module, name, move || clocks::millisecond_timer(&memory))?,
         "ahora" => linker.func_wrap(module, name, move || clocks::now(&memory))?,
         "reloj_real" => linker.func_wrap(module, name, move || clocks::real_clock(&memory))?,
+        "wall_clock" => linker.func_wrap(module, name, wall_clock::nanoseconds_since_1970)?,
+        "time_zone" => linker.func_wrap(module, name, move |seconds: i64, place: i32| wall_clock::write_zone(&memory, seconds, place))?,
+        "locale_words" => linker.func_wrap(module, name, move |place: i32, capacity: i32| wall_clock::write_words(&memory, place, capacity))?,
         "visa_request" => linker.func_wrap(module, name, move |mut caller: Caller<'_, H>, record: i32| native_visa::visa_request(&mut caller, &memory, run, record))?,
+        "file_request" => linker.func_wrap(module, name, move |mut caller: Caller<'_, H>, record: i32| native_files::file_request(&mut caller, &memory, run, record))?,
+        "library_request" => linker.func_wrap(module, name, move |mut caller: Caller<'_, H>, record: i32| native_library::library_request(&mut caller, &memory, run, record))?,
         _ => return Err(Error::msg(format!("{module}.{name} is not an import the engine answers in Rust"))),
     };
     Ok(())

@@ -155,12 +155,6 @@ test("the menus of the array constant and of the panel array declare Add and Rem
     assert.equal(INV.entrada(`${raiz}.remove-dimension`).estado, "built");
     assert.ok(esHueco(INV.entrada(`${raiz}.add-element-gap`)));
   }
-  // The functions of 2D arrays that are not compiled yet stay greyed out with their reason.
-  for (const funcion of ["transpose-2d-array", "reshape-array"]) {
-    const entrada = INV.entrada(`palette.functions.programming.array.${funcion}`);
-    assert.equal(entrada.estado, "todo");
-    assert.equal(entrada.necesita, "arrays-2d");
-  }
   assert.match(INV.explicacion(INV.entrada("context.array-dimensions-limit")).solder, /three or more dimensions/);
 });
 

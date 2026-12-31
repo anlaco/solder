@@ -7,11 +7,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { setClusterElements } from "../../core/model/user-cluster.mjs";
-import { followWiredClusters } from "../../core/model/wired-clusters.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { setClusterElements } from "../../core/model/user-cluster.ts";
+import { followWiredClusters } from "../../core/model/wired-clusters.ts";
 import { CAT } from "../helpers.mjs";
 
 const NUMBER_3 = { tipo: "num-const", config: { type: "i32", value: 3 }, x: 5, y: 5 };

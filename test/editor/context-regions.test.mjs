@@ -15,9 +15,9 @@ import { paletteElements } from "../../editor/src/common/palette-elements.mjs";
 import { CONTEXT_REGION_PALETTE_ID, inventoryWithExtensions, isExperimentalOn } from "../../editor/src/common/solder-extensions.mjs";
 import { cargarInventario } from "../../editor/src/common/labview-inventory.mjs";
 import { idsPintados } from "../../editor/src/window/window-view.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, SIZE_MODE, sizeModeOf } from "../../core/model/context-region.mjs";
-import { copyFragment } from "../../core/model/clipboard.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { CONTEXT_REGION, REGION_MINIMUM, REGION_PADDING, SIZE_MODE, sizeModeOf } from "../../core/model/context-region.ts";
+import { copyFragment } from "../../core/model/clipboard.ts";
 import { CAT, DATOS, INV } from "../helpers.mjs";
 
 const CTX = D.contexto(CAT, D.glifosPorBloque(INV), ",");
@@ -148,7 +148,7 @@ test("an inner region is drawn over its parent, and a click inside a region is a
   assert.ok(html.indexOf(`data-nodo="${outer.id}"`) < html.indexOf(`data-nodo="${inner.id}"`));
   const emptySpace = ED.pulsar(d, CTX, FONDO, { x: 250, y: 200 });
   assert.equal(emptySpace.accion.tipo, "rectangulo", "a marquee starts inside a region, as inside a structure");
-  const selected = D.dentroDe(d.g, CTX, { x0: 90, y0: 90, x1: 310, y1: 260 });
+  const selected = D.dentroDe(d.g, CTX, { x0: 90, y0: 70, x1: 310, y1: 260 });
   assert.ok(selected.includes(outer.id) && selected.includes(inner.id), "surrounding a region selects it");
   assert.ok(!D.dentroDe(d.g, CTX, { x0: 150, y0: 140, x1: 160, y1: 150 }).includes(outer.id), "touching its inside does not");
 });
@@ -214,9 +214,9 @@ test("stretching: refused for fixed, clamped by the minimum size and by the memb
   const size = (state) => [nodeOf(state, region.id).tam.ancho, nodeOf(state, region.id).tam.alto];
   const bigger = stretch(placed, region.id, "se", { x: 300, y: 250 }, { x: 400, y: 350 });
   assert.deepEqual(size(bigger), [300, 250], "free: it stretches");
-  // Squeezed past its member, it stops at the member plus padding (the Add is 22 × 22 at 120, 120).
+  // Squeezed past its member, it stops at the member plus padding (the Add is 22 × 21 at 120, 120).
   const squeezed = stretch(placed, region.id, "se", { x: 300, y: 250 }, { x: 110, y: 110 });
-  assert.deepEqual([nodeOf(squeezed, region.id).x + size(squeezed)[0], nodeOf(squeezed, region.id).y + size(squeezed)[1]], [120 + 22 + REGION_PADDING, 120 + 22 + REGION_PADDING]);
+  assert.deepEqual([nodeOf(squeezed, region.id).x + size(squeezed)[0], nodeOf(squeezed, region.id).y + size(squeezed)[1]], [120 + 22 + REGION_PADDING, 120 + 21 + REGION_PADDING]);
   assert.equal(nodeOf(squeezed, inside).region, region.id);
   const locked = pickFromMenu(placed, region.id, `${ROOT}.size.fixed`);
   assert.deepEqual(size(stretch(locked, region.id, "se", { x: 300, y: 250 }, { x: 400, y: 350 })), size(locked), "fixed: nothing happens");

@@ -9,6 +9,7 @@ import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 
 const VI_SUCCESS_MAX_CNT = 1073676294;
 const VI_ERROR_TMO = -1073807339;
+const VI_ERROR_RSRC_NFOUND = -1073807343;
 const VI_ERROR_INV_OBJECT = -1073807346;
 const TEST_TIMEOUT_MS = 200;
 const TICK_MS = 10;
@@ -50,4 +51,11 @@ test("solder-io waits for a timeout without blocking the JavaScript thread", asy
   } finally {
     instrument.stop();
   }
+});
+
+test("solder-io answers a name cut inside a letter of several bytes as any other that is not found", async () => {
+  const io = loadSolderIo();
+  const notAResource = "TCPIé::host::INSTR";
+  assert.equal((await io.open(notAResource)).status, VI_ERROR_RSRC_NFOUND);
+  assert.equal(io.sessionNamed(notAResource), 0);
 });

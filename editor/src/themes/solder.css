@@ -177,6 +177,11 @@
   --format-node-border: #2b2f36;
   --path-node-border: #2b2f36;
   --structure-terminal-fill: #ffffff;
+  --event-structure-stripe-light: #f6f3e2;
+  --event-structure-stripe-dark: #d9d5bd;
+  --event-data-node-line: #5a5f68;
+  --event-data-node-grip-light: #d5d8dd;
+  --event-data-node-grip-dark: #7d838c;
   --tunnel-border: #2b2f36;
   --terminal-direction-arrow: #2b2f36;
   --connector-selected-cell: #ff7a1a;
@@ -192,6 +197,9 @@
   --free-label-border: #2b2f36;
   --free-label-text: #2b2f36;
   --free-label-typing-fill: #fff;
+  --formula-frame: #7f7f7f;
+  --disable-frame-line: #999999;
+  --disable-frame-active-line: #7f7f7f;
   --structure-handle: #ff7a1a;
   --structure-placement-border: #2b2f36;
   --while-frame: #2b2f36;
@@ -231,6 +239,7 @@
 /* Context Regions (DT-131), Solder's own and behind Experimental: a pale frame with a title bar, and the red tag that marks
    what is not LabVIEW's. */
 :root {
+  --foreign-object-shadow: #000000;
   --context-region-fill: rgba(60, 100, 168, 0.06);
   --context-region-border: rgba(60, 100, 168, 0.6);
   --context-region-title-fill: rgba(60, 100, 168, 0.16);

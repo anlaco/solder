@@ -1,0 +1,15 @@
+/* A build's windows (DT-145 step 9). LabVIEW's are 450 x 218, "Build status", and 309 x 230, "Build Errors"
+   (labview-captures/reports/2026-12-22-build-specification-dialog.md Q8). */
+
+body.build-status { box-sizing: border-box; height: 100vh; margin: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; background: var(--polymorphic-window-background); color: var(--polymorphic-window-text); font-size: var(--fuente); }
+.build-status p { margin: 0; }
+.build-status button { font: inherit; }
+.st-text { margin: 0; padding: 4px; overflow: auto; box-sizing: border-box; border: 1px solid var(--polymorphic-window-list-border); background: var(--polymorphic-window-list-background); font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.st-message, .st-reasons { flex: 1; min-height: 0; }
+.st-warnings { flex: 1; min-height: 0; }
+.st-progress { height: 14px; flex: none; overflow: hidden; border: 1px solid var(--polymorphic-window-list-border); background: var(--polymorphic-window-list-background); }
+.st-progress > div { width: 30%; height: 100%; background: var(--polymorphic-window-selected-background); animation: st-advance 1.2s linear infinite; }
+.st-progress.completo > div { width: 100%; animation: none; }
+@keyframes st-advance { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.st-buttons { flex: none; display: flex; justify-content: flex-end; gap: 10px; }
+.st-buttons .od-button { min-width: 67px; height: 21px; padding: 0 8px; }

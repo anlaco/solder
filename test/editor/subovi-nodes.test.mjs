@@ -8,11 +8,11 @@ import { test } from "node:test";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as Paths from "../../editor/src/common/ovi-paths.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
+import * as Q from "../../core/model/ovi-format.ts";
 import * as SN from "../../editor/src/block-diagram/subovi-nodes.mjs";
-import { assignPanelElement } from "../../core/model/connector.mjs";
+import { assignPanelElement } from "../../core/model/connector.ts";
 import { buildHierarchy } from "../../editor/src/window/hierarchy-client.mjs";
 import { CAT, INV, buildAdder } from "../helpers.mjs";
 

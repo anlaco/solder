@@ -47,7 +47,7 @@ const ALLOW_DEBUGGING_OFF = "Allow debugging is off (OVI Properties ▸ Executio
  * buttons while the OVI runs, "Step out of <OVI>" at the top level, and those of a subOVI node.
  *
  * `info`: { phase, broken, allowDebugging, highlight, retain, oviName, nodeName, nodeIsSubOVI, container, stop, parentName }
- * where `container` is "loop", "structure" or null for the node the OVI is stopped at, `stop` is the
+ * and `continuous`, while it runs continuously, where `container` is "loop", "structure" or null for the node the OVI is stopped at, `stop` is the
  * `{ kind, phase }` of the stop and `parentName` the name of the structure holding it, if any.
  */
 export function toolbarState(info) {
@@ -70,6 +70,8 @@ export function toolbarState(info) {
 
   return {
     run: { enabled: true, tooltip: phase === "running" || paused ? "Running" : broken ? "List Errors" : "Run", glyph: phase !== "edit" ? "run-en-marcha" : broken ? "run-roto" : "run" },
+    // Run Continuously shows its two arrows filled while it is on, and pressing it then ends after the round in progress (measured, DT-160).
+    "run-continuously": { enabled: phase === "edit" || !!info.continuous, tooltip: "Run Continuously", glyph: info.continuous ? "run-continuously-on" : "run-continuously" },
     "abort-execution": { enabled: phase !== "edit", tooltip: phase === "edit" ? "Abort Execution" : `Abort execution of "${oviName}"` },
     pause: allowDebugging
       ? { enabled: true, tooltip: paused ? "Continue" : "Pause", glyph: paused ? "pause-continue" : "pause" }

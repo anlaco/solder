@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { pathToText } from "../../core/model/paths.mjs";
-import { aTexto, escribir, leer } from "../../core/model/qvi-format.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { pathToText } from "../../core/model/paths.ts";
+import { aTexto, escribir, leer } from "../../core/model/ovi-format.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as XD from "../../editor/src/block-diagram/express-dialog.mjs";

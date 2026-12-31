@@ -6,8 +6,9 @@
 //
 // Pure functions over a graph.
 
-import * as CV from "../../../core/model/control-values.mjs";
-import { hasElements, setClusterElements, withDerivedCluster } from "../../../core/model/user-cluster.mjs";
+import * as CV from "../../../core/model/control-values.ts";
+import { elementValueIn } from "../../../core/model/cluster-values.ts";
+import { hasElements, setClusterElements, withDerivedCluster } from "../../../core/model/user-cluster.ts";
 import { interiorBox, shellBox } from "./cluster-panel.mjs";
 
 /** The id an element takes while unfolded: where it was when the panel was unfolded, kept until the next unfolding. */
@@ -25,7 +26,8 @@ function onPanel(cluster, place) {
 /** An element as a panel object inside `cluster`, with its current value from the cluster's at `index`. */
 function elementAsObject(cluster, element, index) {
   const { x, y, w, h, ...rest } = element;
-  const currentValue = cluster.currentValue?.[index];
+  // A Run gives a cluster of an error's names and types as a record (cluster-values.ts).
+  const currentValue = elementValueIn(cluster.currentValue, index, element.label?.text ?? "");
   return {
     ...rest,
     id: unfoldedElementId(cluster.id, index),

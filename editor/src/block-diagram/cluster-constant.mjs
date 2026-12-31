@@ -9,9 +9,9 @@
 // Pure functions over the diagram's state `d` (see diagram-editing.mjs, which only calls them). The geometry is
 // cluster-constant-geometry.mjs and the drawing cluster-constant-view.mjs.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { setClusterElements } from "../../../core/model/user-cluster.mjs";
-import { leerNumero } from "../../../core/model/types.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { setClusterElements } from "../../../core/model/user-cluster.ts";
+import { leerNumero } from "../../../core/model/types.ts";
 import { CONSTANTES, caja, terminales } from "./diagram-view.mjs";
 import {
   boxHolds,

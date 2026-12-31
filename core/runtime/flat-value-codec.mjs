@@ -1,18 +1,17 @@
-// The flat form of a value (core/compiler/flat-values.mjs) read and written in JavaScript, for a client that shows a
+// The flat form of a value (core/compiler/flat-values.ts) read and written in JavaScript, for a client that shows a
 // global's items: the open front panel of a global reads and writes the engine's store of globals with it (DT-116 §6).
 // The compiled flattening stays the reference; a property test (test/core/flat-value-codec.test.mjs) runs random types
 // through both and fails when they differ. Values are as a panel holds them: a number or a Boolean, a string's text,
 // an array as nested JavaScript arrays, a cluster as a list, or a record by name for Solder's own clusters.
 //
-// Little-endian; a scalar as its WebAssembly type's width; a string as its byte count (I32) and its bytes; an array as
+// Little-endian; a scalar as its WebAssembly type's width; a string or a variant as its byte count (I32) and its bytes; an array as
 // the size of each dimension (I32) and its elements, a scalar element packed as the array holds it; a cluster as its
 // fields in order.
 
-import { dimensionsOf, esArray, flattenArrayValue, nestArrayValue } from "../model/types.mjs";
-import { elementValueIn, isNamedCluster } from "../model/cluster-values.mjs";
-import { bytesToText, textToBytes } from "../model/string-bytes.mjs";
-import { arrayElement, isByReference } from "../compiler/memory-ops.mjs";
-import { clusterLayout, wasmTypeOf } from "../compiler/wasm-types.mjs";
+import { VARIANT, dimensionsOf, esArray, flattenArrayValue, nestArrayValue } from "../model/types.ts";
+import { elementValueIn, isNamedCluster } from "../model/cluster-values.ts";
+import { bytesToText, textToBytes } from "../model/string-bytes.ts";
+import { arrayElement, clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
 import { fromWasm, toWasm } from "./wasm-values.mjs";
 
 const SIZE_BYTES = 4;
@@ -41,7 +40,7 @@ export function decodeFlatValue(type, bytes) {
 
 /**
  * A reader of the flat values that follow one another in `bytes`, as the panel's outbox holds them
- * (core/compiler/panel-outbox.mjs): `value(type)` reads the next one, and with `stringsAsBytes` gives each string as its
+ * (core/compiler/panel-outbox.ts): `value(type)` reads the next one, and with `stringsAsBytes` gives each string as its
  * bytes (a path's block is laid out as a string, DT-067); `done()` tells whether all were read. A class, not closures:
  * the outbox makes one at every pass over the panel.
  */
@@ -79,6 +78,8 @@ export function encodeFlatValue(type, value) {
 function readValue(type, reader) {
   if (!isByReference(type)) return readScalar(type, wasmTypeOf(type), reader);
   if (type === "string") return readString(reader);
+  // A variant is its bytes, which whoever shows it takes apart (variant-value.mjs).
+  if (type === VARIANT) return readBytes(reader);
   if (esArray(type)) return readArray(type, reader);
   return readCluster(type, reader);
 }
@@ -90,11 +91,16 @@ function readScalar(type, wasmType, reader) {
   return fromWasm(value, type);
 }
 
-function readString(reader) {
+/** A byte count and that many bytes. */
+function readBytes(reader) {
   const count = reader.view.getInt32(reader.at, LITTLE_ENDIAN);
   const start = reader.at + SIZE_BYTES;
   reader.at = start + count;
-  const stringBytes = reader.bytes.slice(start, start + count);
+  return reader.bytes.slice(start, start + count);
+}
+
+function readString(reader) {
+  const stringBytes = readBytes(reader);
   return reader.stringsAsBytes ? stringBytes : bytesToText(stringBytes);
 }
 
@@ -126,7 +132,7 @@ function readCluster(type, reader) {
 
 function writeValue(type, value, writer) {
   if (!isByReference(type)) return writeScalar(type, value, writer);
-  if (type === "string") return writeString(value, writer);
+  if (type === "string" || type === VARIANT) return writeString(value, writer);
   if (esArray(type)) return writeArray(type, value, writer);
   clusterLayout(type).campos.forEach((field, index) => writeValue(field.tipo, elementValueIn(value, index, field.nombre), writer));
 }
@@ -157,7 +163,7 @@ function writeArray(type, value, writer) {
   append(writer, sizes.length * SIZE_BYTES, (view) => sizes.forEach((size, dimension) => view.setInt32(dimension * SIZE_BYTES, size, LITTLE_ENDIAN)));
   const element = arrayElement(type.array);
   for (const item of elements) {
-    if (element.ref) writeValue(type.array, item, writer);
+    if (!("guarda" in element)) writeValue(type.array, item, writer);
     else append(writer, element.tam, (view) => view[ELEMENT_SETTERS[element.guarda]](0, toWasm(item, type.array), LITTLE_ENDIAN));
   }
 }

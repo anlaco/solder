@@ -16,6 +16,13 @@ Third-party works included:
 
 - CORE-MATH (native/solder-library/core-math/binary64/), MIT licence,
   https://core-math.gitlabpages.inria.fr/
+- PCRE2 (native/solder-library/pcre2/src/), Copyright (c) 1997-2007 University of
+  Cambridge, 2007-2024 Philip Hazel, 2010-2024 Zoltan Herczeg, BSD 3-Clause with
+  the PCRE2 exception. https://www.pcre.org/
+- xsf (native/solder-library/xsf/include/), Copyright (c) 2024 SciPy, BSD
+  3-Clause, with the works it bundles, Cephes, Faddeeva and Boost among them, under the
+  licences in LICENSES_bundled.txt beside it and in REUSE.toml.
+  https://github.com/scipy/xsf
 - Liberation Sans (editor/src/fonts/), Copyright (c) 2012 Red Hat, Inc.,
   SIL Open Font License 1.1.
 - Fredoka (editor/src/panel-styles/gummy/), Copyright 2016 The Fredoka Project

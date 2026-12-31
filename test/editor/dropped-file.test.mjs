@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { ITEM_KINDS } from "../../core/model/project.mjs";
-import { DBL } from "../../core/model/types.mjs";
-import { typeDefinitionText } from "../../core/model/type-definition.mjs";
+import { ITEM_KINDS } from "../../core/model/project.ts";
+import { DBL } from "../../core/model/types.ts";
+import { typeDefinitionText } from "../../core/model/type-definition.ts";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import { FILE_DRAG_TYPE, carriesFile, constantDroppedOnDiagram, controlDroppedOnPanel, draggableFilePath } from "../../editor/src/common/dropped-file.mjs";

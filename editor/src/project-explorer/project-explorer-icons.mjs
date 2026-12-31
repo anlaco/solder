@@ -64,5 +64,7 @@ export const TREE_ICONS = Object.freeze({
   [FILE_ROW_KINDS.DOCUMENT]: DOCUMENT_ICON,
   [FILE_ROW_KINDS.PROJECT]: PROJECT_ICON,
   [FILE_ROW_KINDS.DEPENDENCY]: OVI_ICON,
+  // A window with its title bar: what is built.
+  [ROW_KINDS.EXE]: svg(`<rect class="pe-paper pe-line" x="1.5" y="2.5" width="13" height="11"/><rect class="pe-blue pe-line" x="1.5" y="2.5" width="13" height="3"/>`),
   [ROW_KINDS.BUILD]: svg(`<path class="pe-folder pe-line" d="M2 12.5l6-6 2 2-6 6z"/><path class="pe-grey pe-line" d="M9 2.5l4.5 4.5-2 2L7 4.5z"/>`),
 });

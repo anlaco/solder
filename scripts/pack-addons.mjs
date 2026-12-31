@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:f
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isRunDirectly } from "./entry-point.mjs";
-import { ADDON_RESOURCE_FOLDER } from "../core/model/addons.mjs";
+import { ADDON_RESOURCE_FOLDER } from "../core/model/addons.ts";
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ADDONS_FOLDER = path.join(REPOSITORY_ROOT, "addons");

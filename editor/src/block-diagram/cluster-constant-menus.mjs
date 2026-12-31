@@ -6,8 +6,8 @@
 //
 // Pure functions over the diagram's state `d`; diagram-editing.mjs only calls them.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { DBL, NUMERICOS, POR_ABREVIATURA } from "../../../core/model/types.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { DBL, NUMERICOS, POR_ABREVIATURA } from "../../../core/model/types.ts";
 import * as Et from "../common/labels.mjs";
 import { startReorder } from "../front-panel/cluster-reorder.mjs";
 import { elementNodeAt, withElementChanged } from "./cluster-constant.mjs";

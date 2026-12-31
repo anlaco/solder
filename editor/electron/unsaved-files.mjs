@@ -6,7 +6,7 @@
 //
 // Pure: the main process gives the questions, the saving and the waiting, so the order is tested without Electron.
 
-import { globalPathsInFile, isUntitledKey, typeDefinitionPathsInFile } from "../src/common/ovi-paths.mjs";
+import { globalPathsInFile, isUntitledKey, subOVIPathsInFile, typeDefinitionPathsInFile } from "../src/common/ovi-paths.mjs";
 
 /** A box with no title, Yes (the default) and Cancel (measured). */
 export const NEW_FILES_BUTTONS = ["Yes", "Cancel"];
@@ -18,7 +18,7 @@ export const newUnsavedFilesText = (ownerName) => ({
 
 /**
  * The untitled keys of the type definitions an OVI's text follows and of the globals its Global Variables link (DT-116
- * §8: a caller of an untitled global cannot be saved before it), each once, in the order they appear.
+ * §8: a caller of an untitled global cannot be saved before it) and of the OVIs Create SubOVI made (DT-164), each once, in the order they appear.
  */
 export function untitledDefinitionsOf(text) {
   let file;
@@ -28,7 +28,7 @@ export function untitledDefinitionsOf(text) {
     return [];
   }
   if (!file || typeof file !== "object" || file["solder-polymorphic"] !== undefined) return [];
-  return [...new Set([...typeDefinitionPathsInFile(file), ...globalPathsInFile(file)].filter(isUntitledKey))];
+  return [...new Set([...typeDefinitionPathsInFile(file), ...globalPathsInFile(file), ...subOVIPathsInFile(file)].filter(isUntitledKey))];
 }
 
 /**

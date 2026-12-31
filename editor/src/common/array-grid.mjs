@@ -10,7 +10,7 @@
 //   visibles  how many elements the box shows: a number for 1D, [rows, columns] for 2D
 //   indice    the first position shown:        a number for 1D, [row, column] for 2D
 
-import { arrayOf, dimensionsOf, elementoPorDefecto } from "../../../core/model/types.mjs";
+import { arrayOf, dimensionsOf, elementoPorDefecto } from "../../../core/model/types.ts";
 
 /** The compiler handles two dimensions (DT-044); more would need a decision of their own. */
 export const MAX_EDITOR_DIMENSIONS = 2;

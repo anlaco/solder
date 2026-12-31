@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import * as Project from "../../core/model/project.mjs";
-import { newControlItem, unsavedOviIds, withNewOviSaved } from "../../core/model/project-new-ovis.mjs";
+import * as Project from "../../core/model/project.ts";
+import { newControlItem, unsavedOviIds, withNewOviSaved } from "../../core/model/project-new-ovis.ts";
 import { projectBody } from "../../editor/electron/project-registry.mjs";
 import * as Edit from "../../editor/src/project-explorer/project-explorer-edit.mjs";
 import { ROW_ICONS } from "../../editor/src/project-explorer/disk-rows.mjs";

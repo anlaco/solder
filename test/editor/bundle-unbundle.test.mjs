@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { followWiredClusters } from "../../core/model/wired-clusters.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { followWiredClusters } from "../../core/model/wired-clusters.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import { withElementChanged } from "../../editor/src/block-diagram/cluster-constant.mjs";

@@ -1,6 +1,6 @@
 # Licence of the `.ovi` format
 
-> **Pending review by an intellectual property lawyer.** Not legal advice. Decision DT-133.
+> **Pending review by an intellectual property lawyer.** Not legal advice. Decision DT-178.
 
 The `.ovi` format is an **open standard**. Anyone may read, write and implement it, in any program under any licence,
 free or proprietary, without asking for permission and without paying.

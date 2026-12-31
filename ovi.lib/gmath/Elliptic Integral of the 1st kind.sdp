@@ -1,0 +1,17 @@
+{
+  "solder-polymorphic": 2,
+  "instances": [
+    {
+      "ovi": "Complete Elliptic Integral K.ovi",
+      "menu-name": "Complete K(k)"
+    },
+    {
+      "ovi": "Incomplete Elliptic Integral F.ovi",
+      "menu-name": "Incomplete F(k,a)"
+    }
+  ],
+  "show-selector-by-default": true,
+  "adapt-to-data-type": true,
+  "draw-icon": "polymorphic",
+  "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\" width=\"32\" height=\"32\"><rect x=\"0.5\" y=\"0.5\" width=\"31\" height=\"31\" fill=\"#fff\" stroke=\"#000\" stroke-width=\"1\"/><rect x=\"0.5\" y=\"0.5\" width=\"31\" height=\"10\" fill=\"#e9efe0\" stroke=\"#000\" stroke-width=\"1\"/><text x=\"16\" y=\"5.7\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"7.5\" font-weight=\"700\" fill=\"#000\">ƒ(x)</text><text x=\"16\" y=\"16.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"9\" font-weight=\"600\" fill=\"#1f3b9b\">K(k)</text><text x=\"16\" y=\"25.8\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"6.03448275862069\" font-weight=\"600\" fill=\"#a8231c\">elliptic</text></svg>"
+}

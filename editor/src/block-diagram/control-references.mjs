@@ -8,8 +8,8 @@
 //
 // Pure geometry and drawing, like property-nodes.mjs: no DOM.
 
-import { aspecto } from "../../../core/model/types.mjs";
-import { linkedControlType } from "../../../core/model/graph.mjs";
+import { aspecto } from "../../../core/model/types.ts";
+import { linkedControlType } from "../../../core/model/graph.ts";
 
 export const CONTROL_REFERENCE = "control-reference";
 

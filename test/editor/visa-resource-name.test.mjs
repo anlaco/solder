@@ -7,10 +7,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import * as CV from "../../core/model/control-values.mjs";
-import { COLORES, VISA_RESOURCE, aspecto } from "../../core/model/types.mjs";
-import { blockForTerminal } from "../../core/model/create-on-terminal.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as CV from "../../core/model/control-values.ts";
+import { COLORES, VISA_RESOURCE, aspecto } from "../../core/model/types.ts";
+import { blockForTerminal } from "../../core/model/create-on-terminal.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as RV from "../../editor/src/window/run-values.mjs";

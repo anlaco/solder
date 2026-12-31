@@ -5,10 +5,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar, runnableOVI } from "../../core/compiler/compiler.mjs";
+import { compilar, runnableOVI } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { createVirtualHost } from "../../core/runtime/scheduler.mjs";
-import { loadHierarchy } from "../../core/model/hierarchy.mjs";
+import { loadHierarchy } from "../../core/model/hierarchy.ts";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 
 async function run(vi, cat, values = {}, options = {}, compiled = compilar(vi.g, cat)) {
@@ -305,8 +305,8 @@ test("a subOVI keeps its state from one Run to the next while it stays loaded", 
 // by its control's label, hidden or not, and by nothing when the label is empty. A control a hand-written file gave no
 // label showed its internal name ("control_1") on the caller's node.
 test("a subOVI node's terminal is named by its control's label, and by nothing when it has none", async () => {
-  const { leer } = await import("../../core/model/qvi-format.mjs");
-  const { connectorPorts } = await import("../../core/model/graph.mjs");
+  const { leer } = await import("../../core/model/ovi-format.ts");
+  const { connectorPorts } = await import("../../core/model/graph.ts");
   const subOVI = (label) => ({
     solder: 8,
     connector: { pattern: 4815, inputs: [{ name: "control_1", cell: 10 }], outputs: [] },

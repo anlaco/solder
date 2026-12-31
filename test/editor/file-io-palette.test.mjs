@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as G from "../../editor/src/common/glyphs.mjs";
@@ -186,7 +186,8 @@ test("the path functions and constants are placed from the File I/O palettes and
     const box = D.caja(node, CTX);
     assert.ok(box.ancho > 0 && box.alto > 0, `${id} has a size`);
     for (const side of ["in", "out"]) {
-      const ys = terminals.filter((t) => t.dir === side).map((t) => t.y);
+      // A terminal in the middle of the node, such as relative, has its wire over it, and no place among those of the side.
+      const ys = terminals.filter((t) => t.dir === side && !t.lado).map((t) => t.y);
       assert.deepEqual([...ys].sort((a, b) => a - b), ys, `${id}: the ${side}puts go down in the catalog's order`);
     }
     Gr.tipos(d.g, CAT); // it resolves with nothing wired
@@ -197,8 +198,8 @@ test("the path functions and constants are placed from the File I/O palettes and
   assert.deepEqual(CAT.puertos({ tipo: "strip-path" }).out.map((p) => p.label), ["stripped path", "name"]);
 });
 
-test("the path functions have their own icons: 32 x 32 for Build Path and Strip Path, a 23 x 22 triangle for Path Type", () => {
-  for (const [block, size] of [["build-path", [32, 32]], ["strip-path", [32, 32]], ["path-type", [23, 22]]]) {
+test("the path functions have their own icons: 32 x 32 for Build Path and Strip Path, a 22 x 21 triangle for Path Type", () => {
+  for (const [block, size] of [["build-path", [32, 32]], ["strip-path", [32, 32]], ["path-type", [22, 21]]]) {
     assert.deepEqual(G.TAMANOS[block], size, `${block}: measured size`);
     const { g } = Gr.crearNodo(Gr.nuevo(), CAT, block, 40, 40);
     const html = D.contenido({ ...ED.inicial(), g }, CTX, Gr.tipos(g, CAT));
@@ -210,7 +211,7 @@ test("the path functions have their own icons: 32 x 32 for Build Path and Strip 
   assert.match(G.FUNCIONES["build-path"], /fill="var\(--node-fill\)" stroke="var\(--path-node-border\)" stroke-width="1"/, "the node fill and a 1 px border");
   assert.match(G.FUNCIONES["build-path"], /fill="var\(--paper\)" stroke="var\(--ink\)"/, "the checkerboard boxes and the rectangle");
   assert.ok(G.FUNCIONES["build-path"] !== G.FUNCIONES["strip-path"], "each has its drawing");
-  assert.match(G.FUNCIONES["path-type"], /M0\.5 0\.5L22\.5 10\.5L0\.5 21\.5Z/, "a triangle pointing right");
+  assert.match(G.FUNCIONES["path-type"], /M0\.5 0\.5L21\.5 10\.5L0\.5 20\.5Z/, "a triangle pointing right");
   assert.match(G.FUNCIONES["path-type"], />\?<\/text>/, "with a question mark");
   assert.doesNotMatch(G.FUNCIONES["build-path"] + G.FUNCIONES["strip-path"], /p\+n|p-n/, "no generic label");
 });

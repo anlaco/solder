@@ -17,7 +17,7 @@
 //
 // Pure drawing, like call-library-nodes.mjs: no DOM.
 
-import { aspecto } from "../../../core/model/types.mjs";
+import { aspecto } from "../../../core/model/types.ts";
 import {
   BASE_WIDTH, CELL_HEIGHT, DIRECTION_LEFT, LOOP_TERMINAL, cellStack, feedbackConfig, showsDelayNumber,
 } from "./feedback-node-geometry.mjs";

@@ -144,14 +144,14 @@
 /* ——— Numeric, enum, ring and string ——— */
 
 /* The whole object is the sweet, so a control's incrementer sits inside it, as in Solder. */
-.sd-panel :is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) { border-radius: var(--sd-radius); transition: transform 0.35s var(--sd-gummy-spring); }
-.sd-panel .sd-control:is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) { background: var(--sd-gummy-milk); box-shadow: inset 0 0 0 1.5px var(--sd-line), var(--sd-gummy-raise); }
-.sd-panel .sd-indicator:is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) { background: var(--sd-gummy-milk-hollow); box-shadow: var(--sd-gummy-hollow); }
-.sd-panel :is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) > .sd-field { background: transparent; box-shadow: none; }
+.sd-panel :is(.sd-numeric, .sd-enum, .sd-ring, .sd-string, .sd-variant) { border-radius: var(--sd-radius); transition: transform 0.35s var(--sd-gummy-spring); }
+.sd-panel .sd-control:is(.sd-numeric, .sd-enum, .sd-ring, .sd-string, .sd-variant) { background: var(--sd-gummy-milk); box-shadow: inset 0 0 0 1.5px var(--sd-line), var(--sd-gummy-raise); }
+.sd-panel .sd-indicator:is(.sd-numeric, .sd-enum, .sd-ring, .sd-string, .sd-variant) { background: var(--sd-gummy-milk-hollow); box-shadow: var(--sd-gummy-hollow); }
+.sd-panel :is(.sd-numeric, .sd-enum, .sd-ring, .sd-string, .sd-variant) > .sd-field { background: transparent; box-shadow: none; }
 .sd-panel .sd-control:is(.sd-numeric, .sd-enum, .sd-ring) > .sd-incrementer { padding: 2px 0 2px 2px; }
 .sd-panel .sd-control:is(.sd-numeric, .sd-enum, .sd-ring) > .sd-incrementer + .sd-field { padding-left: 2px; }
 /* Typing into a field squashes it a little, as the kit's text boxes do on focus. */
-.sd-panel .sd-control.sd-editing:is(.sd-numeric, .sd-enum, .sd-ring, .sd-string) {
+.sd-panel .sd-control.sd-editing:is(.sd-numeric, .sd-enum, .sd-ring, .sd-string, .sd-variant) {
   transform: scale(1.03);
   box-shadow: inset 0 0 0 2px #ff5c84, 0 4px 0 #ff99b3, 0 8px 14px -6px var(--sd-gummy-strawberry-glow);
 }

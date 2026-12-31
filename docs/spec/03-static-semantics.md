@@ -224,11 +224,12 @@ that property and how it propagates.
 Two compound types are identical if they are so **structurally**:
 
 - Two `array` if their element types are identical.
-- Two `cluster` if they have **the same fields, with the same name and the same
-  type, in the same order**.
+- Two `cluster` if they have **as many fields, of the same types, in the same
+  order**. Their names do not count, as in LabVIEW 2026 Q3 (measured, DT-161):
+  the wire is whole, with no coercion dot, and the values go by position.
+  *(Verified: `test/core/value-names.test.mjs`.)*
 
-*(Order matters because the compiler emits a WasmGC `struct` with positional
-fields. Relaxing it would require a conversion, which Rule 2 forbids.)*
+*(Order matters because the fields are laid out by position.)*
 
 ### 3.5 `waveform` does not exist yet
 
@@ -476,7 +477,8 @@ different signatures, and the second one overrode the first.)*
 > **Rule 8.** The graph of each scope **MUST** be acyclic.
 
 > **Rule 9.** Cycle detection **MUST** return **the specific cycle** —the list of
-> nodes involved— as data, not as a fatal error.
+> nodes involved— as data, not as a fatal error. A node that only comes after a cycle is not in it, and its wires stay
+> whole (issue #17; `core/model/cycles.ts`, `test/core/broken-wires.test.mjs`).
 
 *(In Red, detection lived inside the topological sorter and aborted with
 `cause-error`. That way the cycle cannot be painted red in the editor, which is
@@ -529,15 +531,15 @@ fails when it is broken.)*
 | 2c forward propagation | Test: `index-array` on `array<string>` returns `string` | Pending |
 | 2d same variable, same type | Test: `build-array(number, string)` is an error | Pending |
 | 2e unbound variable | Test: the error points at the unconnected port | Pending |
-| 5b no direct boundary crossings | Test per row of the §5.1 table | Pending |
+| 5b no direct boundary crossings | `test/core/hand-written-files.test.mjs` (into a loop, out of it, between frames of a Case): the wire is broken; not yet a test per row of the §5.1 table | **Verified in part** |
 | 5c tunnel with exactly one wire on its side | Test | Pending |
 | 5 `can_connect` | Table of cases: one test per row of §5.1 | Pending |
-| 7 fan-in | Test "un cable a una entrada ocupada sustituye al anterior"; the validation on load is missing | **Verified in the editor** |
+| 7 fan-in | Test "un cable a una entrada ocupada sustituye al anterior"; read from a file, "two wires into one input break, both" (`test/core/hand-written-files.test.mjs`) | ✅ **Verified** |
 | 8, 9 cycles | Test "un ciclo se devuelve con sus nodos y rompe sus cables" | **Verified in the editor** |
 | 10 unconnected inputs | Negative `check` case | Pending |
 | All | The 14 files of the repaired corpus **MUST** pass `check` | Pending |
 
-Those marked "in the editor" are so in `core/model/graph.mjs`: since DT-039 it is the
+Those marked "in the editor" are so in `core/model/graph.ts`: since DT-039 it is the
 core, which the editor uses just the same and, when they exist, so will the
 compiler and `check`.
 **The rest is not verified**: it describes rules whose implementation does not

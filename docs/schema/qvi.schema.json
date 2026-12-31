@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 14
+      "maximum": 22
     },
 
     "kind": {
@@ -34,7 +34,7 @@
     },
 
     "capabilities": {
-      "description": "Permisos de acceso a recursos externos. Su ausencia significa: ninguno.",
+      "description": "Reserved, with no effect: nothing enforces it (DT-168).",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -68,7 +68,7 @@
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "pattern": {
-          "description": "The connector pattern by LabVIEW's number, 4800–4835 (DT-075); left out, LabVIEW's default 4815 (4-2-2-4). A terminal's `cell` is LabVIEW's connector index in that pattern (core/model/connector-patterns.mjs). Version 1 wrote \"4-2-2-4\" and numbered its cells its own way: 0–3 the left column down, 4–7 the middle, 8–11 the right column down; reading migrates it.",
+          "description": "The connector pattern by LabVIEW's number, 4800–4835 (DT-075); left out, LabVIEW's default 4815 (4-2-2-4). A terminal's `cell` is LabVIEW's connector index in that pattern (core/model/connector-patterns.ts). Version 1 wrote \"4-2-2-4\" and numbered its cells its own way: 0–3 the left column down, 4–7 the middle, 8–11 the right column down; reading migrates it.",
           "oneOf": [{ "type": "integer", "minimum": 4800, "maximum": 4835 }, { "const": "4-2-2-4" }]
         },
         "inputs": { "type": "array", "items": { "$ref": "#/$defs/connectorTerminal" } },
@@ -83,6 +83,7 @@
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "reentrancy": { "enum": ["non-reentrant", "preallocated"] },
+        "automatic-errors": { "description": "Enable automatic error handling (DT-159). Only written when it is false: an error that nobody wires then goes by in silence.", "const": false },
         "allow-debugging": { "description": "Allow debugging (DT-047). Only written when it is false: the compiler then emits no debug hooks and the debugging buttons are greyed.", "const": false }
       }
     },
@@ -98,9 +99,9 @@
         "diagram": { "$ref": "#/$defs/placements" },
         "panel": { "$ref": "#/$defs/placements" },
         "wires": {
-          "description": "Por dónde va cada wire en el diagrama. Se indexa por su destino (`to`), que es único porque una entrada recibe un solo wire.",
+          "description": "The way of each wire on the diagram, by its destination (`to`), since an input takes one wire. Every frame of a Case or an Event Structure has its own wire into an output tunnel, so those say the frame too, counted from 0: `case_1.out@1` (since version 16).",
           "type": "object",
-          "propertyNames": { "anyOf": [{ "$ref": "#/$defs/endpoint" }, { "const": "comment" }] },
+          "propertyNames": { "anyOf": [{ "$ref": "#/$defs/endpoint" }, { "pattern": "^[A-Za-z_][A-Za-z0-9_-]*\\.[A-Za-z0-9_][A-Za-z0-9_-]*@[0-9]+$" }, { "const": "comment" }] },
           "properties": { "comment": { "$ref": "#/$defs/comment" } },
           "additionalProperties": {
             "type": "object",
@@ -120,7 +121,9 @@
         },
         "context-regions": {
           "description": "Context Regions (DT-131): Solder's own, behind Experimental. Presentation only: the compiler does not read them.",
-          "type": "array", "items": { "$ref": "#/$defs/contextRegion" }
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "$ref": "#/$defs/contextRegionPlace" }
         },
         "free-labels": {
           "description": "Free labels (DT-085): text comments on the panel and the diagram, as LabVIEW's. Presentation only: the compiler does not read them.",
@@ -175,14 +178,28 @@
     },
 
     "contextRegion": {
-      "description": "A Context Region (DT-131): Solder's own named frame that groups part of the diagram, never compiled. Its top-left corner and size, the label its title shows, its size mode (free when absent), the structure and frame it sits in, and the region it belongs to.",
+      "description": "A Context Region (DT-131): Solder's own named frame that groups part of the diagram, never compiled. The label its title shows, and what belongs to it. A wire hangs from the innermost region that holds its two ends.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "label", "x", "y", "width", "height"],
+      "required": ["name", "label"],
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "name": { "$ref": "#/$defs/name" },
         "label": { "type": "string" },
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "wires": { "type": "array", "items": { "$ref": "#/$defs/wire" } },
+        "structures": { "type": "array", "items": { "$ref": "#/$defs/structure" } },
+        "regions": { "type": "array", "items": { "$ref": "#/$defs/contextRegion" } }
+      }
+    },
+
+    "contextRegionPlace": {
+      "description": "Where a Context Region is, from the corner of the region it is in or of the diagram, its size, and its size mode (free when absent). What is in it is placed from its own corner, what its structures hold too.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
         "x": { "type": "number" },
         "y": { "type": "number" },
         "width": { "type": "number", "exclusiveMinimum": 0 },
@@ -193,10 +210,7 @@
           "additionalProperties": false,
           "required": ["mode"],
           "properties": { "mode": { "enum": ["free", "fixed"] } }
-        },
-        "inside": { "$ref": "#/$defs/name", "description": "The structure it sits in." },
-        "frame": { "type": "integer", "minimum": 0, "description": "The frame of that structure, for a Case or a sequence." },
-        "region": { "$ref": "#/$defs/name", "description": "The Context Region it belongs to." }
+        }
       }
     },
 
@@ -234,9 +248,9 @@
     },
 
     "endpoint": {
-      "description": "A reference to one port, as name.port; a conditional output tunnel's condition is structure.tunnel.condition (DT-119).",
+      "description": "A reference to one port, as name.port; a conditional output tunnel's condition is structure.tunnel.condition (DT-119), and a stacked shift register's element n is register.left.n or structure.register.n, from 2 on (DT-149).",
       "type": "string",
-      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*\\.[A-Za-z_][A-Za-z0-9_-]*(\\.condition)?$"
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*\\.[A-Za-z0-9_][A-Za-z0-9_-]*(\\.(condition|[2-9]|[1-9][0-9]+))?$"
     },
 
     "connectorTerminal": {
@@ -298,7 +312,7 @@
       "enum": [
         "number", "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "sgl",
         "boolean", "string", "waveform",
-        "error", "tcp-connection", "serial-connection", "visa-resource", "path"
+        "error", "tcp-connection", "serial-connection", "visa-resource", "path", "timestamp", "variant"
       ]
     },
 
@@ -315,7 +329,7 @@
     },
 
     "clusterType": {
-      "description": "Registro de campos con nombre y tipo. El orden es significativo: el compilador emite un struct posicional.",
+      "description": "Registro de campos con nombre y tipo. El orden es significativo: el compilador emite un struct posicional. Un cluster vacío (`{ \"cluster\": [] }`) es el de un control de cluster de usuario que aún no tiene elementos (DT-095): su tipo se deriva de ellos y, sin ninguno, está vacío.",
       "type": "object",
       "required": ["cluster"],
       "additionalProperties": false,
@@ -323,7 +337,6 @@
         "comment": { "$ref": "#/$defs/comment" },
         "cluster": {
           "type": "array",
-          "minItems": 1,
           "items": { "$ref": "#/$defs/field" }
         }
       }
@@ -368,7 +381,6 @@
       "additionalProperties": false,
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
-        "region": { "$ref": "#/$defs/name", "description": "The Context Region it belongs to, by name (DT-131): Solder's own, presentation only." },
         "x": { "type": "number" },
         "y": { "type": "number" },
         "w": { "type": "number", "exclusiveMinimum": 0 },
@@ -382,6 +394,8 @@
           "description": "Sólo para case-structure y stacked-sequence: qué marco muestra el editor. No afecta a la ejecución.",
           "type": "integer", "minimum": 0
         },
+        "auto-grow": { "description": "For a structure: false when it does not grow by itself to hold what is in it (DT-166, since version 22).", "const": false },
+        "widens": { "description": "For a constant: left when it keeps its right edge as its text gets longer, as one that Create makes on a terminal does (since version 22). Absent, it keeps its left edge.", "const": "left" },
         "frame-widths": {
           "description": "Sólo para flat-sequence: el ancho de cada marco, con su borde, en el orden de `frames`. No afecta a la ejecución. Sin él, los marcos se reparten el ancho por igual.",
           "type": "array", "items": { "type": "integer", "minimum": 38 }, "minItems": 1
@@ -498,6 +512,8 @@
           "description": "A string object's display style (DT-110): \"codes\" for '\\' Codes Display; absent for Normal Display, LabVIEW's default. Presentation: it never changes the value.",
           "enum": ["codes"]
         },
+        "show-type": { "description": "A variant's Show Type (DT-147): whether the type of its data is shown; absent, it is not, LabVIEW's default. Presentation.", "type": "boolean" },
+        "show-data": { "description": "A variant's Show Data (DT-147): false hides its data and its attributes; absent, they are shown, LabVIEW's default. Presentation.", "type": "boolean" },
         "mechanical-action": {
           "description": "Cómo cambia el valor de un control booleano al pulsarlo. SEMÁNTICO: define cuándo cambia el valor. Si falta, la de fábrica de su `style`.",
           "enum": ["switch-when-pressed", "switch-when-released", "switch-until-released", "latch-when-pressed", "latch-when-released", "latch-until-released"]
@@ -524,7 +540,7 @@
       "additionalProperties": false,
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
-        "name": { "$ref": "#/$defs/name" },
+        "name": { "description": "An element's name: its label's text as the user wrote it, so any text, empty when it has none and repeated if two labels are the same (spec/02 §3). It is not an identifier: nothing in the file refers to an element by a path.", "type": "string" },
         "type": { "$ref": "#/$defs/dataType" }
       }
     },
@@ -537,12 +553,16 @@
         "comment": { "$ref": "#/$defs/comment" },
         "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
         "wires": { "type": "array", "items": { "$ref": "#/$defs/wire" } },
-        "structures": { "type": "array", "items": { "$ref": "#/$defs/structure" } }
+        "structures": { "type": "array", "items": { "$ref": "#/$defs/structure" } },
+        "regions": { "description": "The Context Regions of this scope, what belongs to each hung from it (DT-164 §1, since version 22). They change nothing of the program: their nodes, wires and structures are those of the scope.", "type": "array", "items": { "$ref": "#/$defs/contextRegion" } }
       }
     },
 
     "node": {
       "type": "object",
+      "if": { "properties": { "type": { "const": "bundle" } }, "required": ["type"] },
+      "then": { "properties": { "config": { "properties": { "rows": { "type": "integer" } } } } },
+      "else": { "properties": { "config": { "properties": { "rows": { "type": "array" } } } } },
       "required": ["name", "type"],
       "additionalProperties": false,
       "properties": {
@@ -561,6 +581,19 @@
             "comment": { "$ref": "#/$defs/comment" },
             "default": { "description": "For constant blocks: their value. An I64 or U64 is a JSON number with all its digits (DT-122)." },
             "typedef": { "$ref": "#/$defs/typeDefinitionLink" },
+            "formula": {
+              "description": "For formula-node (DT-152, version 17): its text and its terminals, variables of the text in the order they were added; `input-0` and `output-0` are their ports.",
+              "type": "object",
+              "required": ["text", "inputs", "outputs"],
+              "additionalProperties": false,
+              "properties": {
+                "comment": { "$ref": "#/$defs/comment" },
+                "text": { "type": "string" },
+                "inputs": { "type": "array", "items": { "$ref": "#/$defs/formulaTerminal" } },
+                "outputs": { "type": "array", "items": { "$ref": "#/$defs/formulaTerminal" } },
+                "scrollbar": { "description": "Visible Items ▸ Scrollbar. Left out when it is off.", "type": "boolean", "const": true }
+              }
+            },
             "elements": {
               "description": "For a Cluster Constant (DT-095): its elements in cluster order, as a user's cluster on the panel holds them.",
               "type": "array", "items": { "$ref": "#/$defs/clusterElement" }
@@ -615,9 +648,18 @@
               "type": "array", "items": { "$ref": "#/$defs/dataType" }
             },
             "dims": {
-              "description": "For index-array and initialize-array: how many dimensions, one index or size input each (DT-044).",
+              "description": "For index-array, initialize-array and reshape-array: how many dimensions, one index or size input each (DT-044, DT-154).",
               "type": "integer", "minimum": 1
             },
+            "code": { "description": "For error-ring: the code it gives (DT-159).", "type": "integer" },
+            "description": { "description": "For error-ring: the text of a custom code, whose format specifiers each add an input (DT-159).", "type": "string" },
+            "warning": { "description": "For error-ring: whether it gives a warning and not an error (DT-159).", "type": "boolean" },
+            "call-chain": { "description": "For error-ring: whether its source carries the place and the call chain, as by default (DT-159).", "type": "boolean" },
+            "target": { "description": "For elapsed-time: its Time Target when it is not wired, in seconds (DT-158).", "type": "number" },
+            "auto-reset": { "description": "For elapsed-time: whether it starts again when the target is reached (DT-158).", "type": "boolean" },
+            "outputs": { "description": "For decimate-1d-array: how many arrays it deals the elements among (DT-154).", "type": "integer", "minimum": 1 },
+            "submatches": { "description": "For match-regular-expression: how many submatches it gives (DT-156).", "type": "integer", "minimum": 0 },
+            "cluster-size": { "description": "For array-to-cluster: how many elements its cluster has (Cluster Size..., DT-154).", "type": "integer", "minimum": 1, "maximum": 256 },
             "visibles": {
               "description": "For arr-const: how many elements the box shows (presentation; 1 by default). A constant with two dimensions stores [rows, columns] (DT-044).",
               "oneOf": [
@@ -640,6 +682,7 @@
               "description": "Para expression-node: la expresión, de una sola variable x.",
               "type": "string"
             },
+            "compare-aggregates": { "description": "For the comparisons, max-and-min and in-range-and-coerce: whether arrays and clusters are compared whole (Comparison Mode ▸ Compare Aggregates, DT-155).", "type": "boolean" },
             "include-upper-limit": {
               "description": "Para in-range-and-coerce: si el límite superior cuenta como dentro del rango (de fábrica, no).",
               "type": "boolean"
@@ -656,6 +699,54 @@
               "description": "For time-delay: the seconds it waits when its Delay Time terminal is unwired (DT-069); never negative.",
               "type": "number", "minimum": 0
             },
+            "initializerLoopsOut": {
+              "description": "For feedback-node: how many loops out its initializer sits (Move Initializer One Loop Out, DT-109); 0, on the node.",
+              "type": "integer", "minimum": 0
+            },
+            "direction": {
+              "description": "For feedback-node: which way the arrow of its icon points.",
+              "type": "string"
+            },
+            "showEnable": {
+              "description": "For feedback-node: whether its Enable terminal is shown.",
+              "type": "boolean"
+            },
+            "header": {
+              "description": "For feedback-node: the icon's header style.",
+              "type": "string"
+            },
+            "selection": {
+              "description": "For file-dialog: what it selects, `file`, `folder` or `file-or-folder`.",
+              "type": "string"
+            },
+            "existence": {
+              "description": "For file-dialog: whether the file must exist, be new, or either.",
+              "type": "string"
+            },
+            "multiple": {
+              "description": "For file-dialog: Multi-select, several items at once.",
+              "type": "boolean"
+            },
+            "llb-files": {
+              "description": "For file-dialog: whether LLB files are listed too.",
+              "type": "boolean"
+            },
+            "convert-eol": {
+              "description": "For read-from-text-file and write-to-text-file: Convert EOL.",
+              "type": "boolean"
+            },
+            "read-lines": {
+              "description": "For read-from-text-file: whether it reads the file as lines.",
+              "type": "boolean"
+            },
+            "global": {
+              "description": "For global-variable: the name of the global it reads or writes; null while none is chosen.",
+              "type": ["string", "null"]
+            },
+            "item": {
+              "description": "For global-variable: the item of the global it reads or writes; null while none is chosen.",
+              "type": ["string", "null"]
+            },
             "class": {
               "description": "For property-node: the class whose properties it offers (DT-072), a class of docs/schema/properties.json.",
               "type": "string"
@@ -669,8 +760,9 @@
               "type": "boolean"
             },
             "rows": {
-              "description": "For property-node: its rows top to bottom, each a property id (LabVIEW's long name, `Label:Text`) read or written; an empty id is a row whose property is not chosen yet (the VISA Property Node fresh from the palette), which keeps the OVI from running.",
-              "type": "array",
+              "description": "For property-node: its rows top to bottom, each a property id (LabVIEW's long name, `Label:Text`) read or written; an empty id is a row whose property is not chosen yet (the VISA Property Node fresh from the palette), which keeps the OVI from running. For bundle: how many element inputs it shows while no cluster is wired to its top (DT-098). Which of the two is said below, by the node's type.",
+              "type": ["array", "integer"],
+              "minimum": 1,
               "items": {
                 "type": "object", "required": ["property"], "additionalProperties": false,
                 "properties": { "comment": { "$ref": "#/$defs/comment" }, "property": { "type": "string" }, "write": { "type": "boolean" } }
@@ -762,6 +854,47 @@
       ]
     },
 
+    "formulaTerminal": {
+      "type": "object",
+      "description": "A variable of a Formula Node's text on the node's border: its side (an input's is the left one and an output's the right one when left out) and how far its middle is along it, in px.",
+      "required": ["name", "at"],
+      "additionalProperties": false,
+      "properties": { "comment": { "$ref": "#/$defs/comment" }, "name": { "type": "string" }, "side": { "enum": ["left", "right", "top", "bottom"] }, "at": { "type": "number", "minimum": 0 } }
+    },
+
+    "symbolCondition": {
+      "description": "A question about a symbol of what the diagram is compiled for (DT-150), and how it joins the ones before it: `and` when left out.",
+      "type": "object",
+      "required": ["symbol", "operator", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
+        "symbol": { "type": "string", "minLength": 1 },
+        "operator": { "enum": ["==", "!="] },
+        "value": { "type": "string", "minLength": 1 },
+        "join": { "enum": ["and", "or"] }
+      }
+    },
+
+    "handledEvent": {
+      "description": "An event a case of an Event Structure handles (DT-146), by its name in Solder. `source` is a control by its node name, or what is not a control; `timeout` has none. `lock`: the panel is locked from the event until its case ends. `limit`: how many of it may wait at once, the newest kept; any number without it.",
+      "type": "object",
+      "required": ["event"],
+      "additionalProperties": false,
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
+        "event": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\??$" },
+        "source": {
+          "oneOf": [
+            { "$ref": "#/$defs/name" },
+            { "type": "object", "required": ["scope"], "additionalProperties": false, "properties": { "scope": { "enum": ["this-ovi", "pane", "application"] } } }
+          ]
+        },
+        "lock": { "type": "boolean", "const": true },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+      }
+    },
+
     "structure": {
       "type": "object",
       "required": ["name", "kind"],
@@ -769,7 +902,7 @@
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "name": { "$ref": "#/$defs/name" },
-        "kind": { "type": "string", "enum": ["while-loop", "for-loop", "case-structure", "flat-sequence", "stacked-sequence"] },
+        "kind": { "type": "string", "enum": ["while-loop", "for-loop", "case-structure", "event-structure", "flat-sequence", "stacked-sequence", "diagram-disable-structure", "conditional-disable-structure"] },
 
         "conditional": {
           "description": "for-loop: it has a conditional terminal, wired as `structure.condition`, which stops it before N (DT-118, version 13). Left out when it has none.",
@@ -798,6 +931,7 @@
             "properties": {
               "comment": { "$ref": "#/$defs/comment" },
               "name": { "$ref": "#/$defs/structureMemberName" },
+              "elements": { "description": "How many elements its left terminal has, stacked (DT-149, since version 16): element n, `register.left.n` inside and `structure.register.n` outside, holds the value of n turns ago. Left out with one, whose references have no number.", "type": "integer", "minimum": 2 },
               "type": { "description": "Opcional: se deduce de los cables.", "$ref": "#/$defs/dataType" }
             }
           }
@@ -833,7 +967,7 @@
           "$ref": "#/$defs/scope"
         },
         "frames": {
-          "description": "Marcos de case-structure o de una secuencia, en el orden de LabVIEW. Los de una secuencia sólo llevan `body`. En un Case, como mucho uno es el Default, y puede tener además valores («0, Default»); un selector booleano no lo necesita. El selector se cablea: `estructura.selector` (DT-041).",
+          "description": "Marcos de case-structure o de una secuencia, en el orden de LabVIEW. Los de una secuencia sólo llevan `body`. En un Case, como mucho uno es el Default, y puede tener además valores («0, Default»); un selector booleano no lo necesita. A frame of a Case declares `match` or `default`; one with neither is a frame whose selector is still empty, as Add Case leaves it: the file is right and the diagram does not run (spec/02 §5.2). El selector se cablea: `estructura.selector` (DT-041).",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -850,6 +984,15 @@
                 "description": "Marca este marco como el por defecto. DEBE ser true; no es un conmutador que se pueda poner a false (para eso se usa `match`).",
                 "type": "boolean",
                 "const": true
+              },
+              "events": {
+                "description": "event-structure: the events this case handles (DT-146, version 15). A case with none is written with an empty list, and breaks the OVI.",
+                "type": "array", "items": { "$ref": "#/$defs/handledEvent" }
+              },
+              "enabled": { "description": "diagram-disable-structure: this is the frame that runs (DT-150, version 16). With none, the OVI is broken.", "type": "boolean", "const": true },
+              "conditions": {
+                "description": "conditional-disable-structure: what this frame asks for (DT-150, version 16), joined in order. One with neither conditions nor `default` breaks the OVI.",
+                "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/symbolCondition" }
               },
               "label": { "type": "string" },
               "body": { "$ref": "#/$defs/scope" }
@@ -872,6 +1015,40 @@
         {
           "if": { "required": ["conditional"] },
           "then": { "properties": { "kind": { "const": "for-loop" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "enum": ["diagram-disable-structure", "conditional-disable-structure"] } }, "required": ["kind"] },
+          "then": {
+            "required": ["frames"],
+            "properties": { "frames": { "items": { "not": { "required": ["match"] } } } },
+            "not": { "anyOf": [
+              { "required": ["condition-mode"] },
+              { "required": ["shift-registers"] },
+              { "required": ["body"] }
+            ] }
+          }
+        },
+        {
+          "if": { "not": { "properties": { "kind": { "const": "diagram-disable-structure" } } } },
+          "then": { "properties": { "frames": { "items": { "not": { "required": ["enabled"] } } } } },
+          "else": { "properties": { "frames": { "items": { "not": { "required": ["default"] } }, "contains": { "required": ["enabled"] }, "minContains": 0, "maxContains": 1 } } }
+        },
+        {
+          "if": { "not": { "properties": { "kind": { "const": "conditional-disable-structure" } } } },
+          "then": { "properties": { "frames": { "items": { "not": { "required": ["conditions"] } } } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "event-structure" } }, "required": ["kind"] },
+          "then": {
+            "required": ["frames"],
+            "properties": { "frames": { "items": { "required": ["events"], "not": { "anyOf": [{ "required": ["match"] }, { "required": ["default"] }] } } } },
+            "not": { "anyOf": [
+              { "required": ["condition-mode"] },
+              { "required": ["shift-registers"] },
+              { "required": ["body"] }
+            ] }
+          },
+          "else": { "properties": { "frames": { "items": { "not": { "required": ["events"] } } } } }
         },
         {
           "if": { "properties": { "kind": { "const": "case-structure" } }, "required": ["kind"] },

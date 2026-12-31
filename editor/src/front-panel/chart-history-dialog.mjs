@@ -7,7 +7,7 @@
 // (`dialog.chart-history-length.*`).
 
 import { esHueco } from "../common/labview-inventory.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 import { DEFAULT_CHART_HISTORY } from "./plot-data.mjs";
 import { graphSettings } from "./graph-state.mjs";
 

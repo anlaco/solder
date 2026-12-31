@@ -1,6 +1,6 @@
 # Documentation
 
-A free visual programming language that clones LabVIEW 2026 Q3: you place
+A free visual programming language inspired by LabVIEW 2026 Q3: you place
 blocks on a canvas, wire them together, and the program is the resulting graph.
 Each program is saved in an `.ovi` file and compiled to WebAssembly.
 
@@ -54,7 +54,7 @@ specification is corrected.
 
 | Doc | Contents |
 |-----|----------|
-| [`design/labview-plan.md`](design/labview-plan.md) | The living plan: cloning LabVIEW module by module |
+| [`design/labview-plan.md`](design/labview-plan.md) | The living plan: LabVIEW's features module by module |
 | [`design/coverage.md`](design/coverage.md) | How much of LabVIEW Solder covers, area by area, updated as each step is finished |
 | [`design/programming-gap.md`](design/programming-gap.md) | Snapshot of 2026-11-23: every programming function and language feature of LabVIEW Solder still misses, counted |
 | [`design/05-decisions.md`](design/05-decisions.md) | The technical decisions (DT-035 on) |

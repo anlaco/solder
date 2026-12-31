@@ -12,7 +12,8 @@ WORK=$2
 AFTER_STYLE=${3:-old-school}
 BEFORE_STYLE=${4:-old-school}
 MEASURE="$REPO/.claude/skills/labview/scripts/measure.py"
-ELECTRON="$REPO/node_modules/electron/dist/electron"
+# From Electron 45 the binary is downloaded the first time its path is asked for, not when npm installs (DT-133).
+ELECTRON=$(cd "$REPO" && node -p 'require("electron")' | tail -n 1)  # the download, if any, prints before the path
 
 pgrep -x Xvfb >/dev/null || { Xvfb :99 -screen 0 1920x1080x24 >/dev/null 2>&1 & sleep 1; }
 rm -rf "$WORK/before" "$WORK/after"

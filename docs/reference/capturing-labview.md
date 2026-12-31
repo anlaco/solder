@@ -1,12 +1,17 @@
-# Capturing LabVIEW — how the data is extracted to clone it
+# Capturing LabVIEW — how the data is extracted from it
 
-> Informative. It describes the method used to clone LabVIEW 2026 Q3 (DT-035)
+> Informative. It describes the method used to follow LabVIEW 2026 Q3 (DT-035, DT-139)
 > since a LabVIEW has been installed on the development machine (2026-09-30).
 > The rules that come out of it go to `spec/`, the inventory and the catalog,
 > not here.
 
 ## 1. The environment
 
+- **Two LabVIEWs since 2026-12-20 (DT-138).** By default, **LabVIEW 2026 Q3 Community for Linux** in an Ubuntu
+  24.04 distrobox built by `scripts/labview-linux.sh` (its header lists the steps), on the virtual display `:77`
+  (Xvfb, 1920 × 1080), driven with `xdotool` and captured with ImageMagick's `import`. The Windows virtual machine
+  below only for what depends on Windows: system-style controls, font metrics, title bars and window borders,
+  ActiveX, .NET, the parts of DAQmx that Linux lacks. Every report says which of the two it measured.
 - **LabVIEW 2026 Q3 Community Edition**, installed in a Windows 11 virtual
   machine (quickemu, in `~/VMs/windows-11`) and activated with an NI account.
   The Community license allows using it for free and open-source projects,

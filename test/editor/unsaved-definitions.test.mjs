@@ -154,7 +154,7 @@ test("an untitled global a Global Variable links is a new unsaved file too, and 
 test("an untitled global saved from its caller after Defer Decision has no windows, so its save restyles nothing (tried in the editor: it threw)", () => {
   const main = readFileSync(new URL("../../editor/electron/main.mjs", import.meta.url), "utf8");
   assert.match(main, /async function restyle\(open\) \{\n(.*\n)*?  if \(!open\.stopWatchingStyle\) return;\n  open\.stopWatchingStyle\(\);/);
-  assert.match(main, /const write = definition\.entry\.kind === ENTRY_KINDS\.GLOBAL \? writeOVI : writeControl;/, "a global is saved as an OVI");
+  assert.match(main, /const write = definition\.entry\.kind === ENTRY_KINDS\.CONTROL \? writeControl : writeOVI;/, "a global is saved as an OVI");
 });
 
 test("an untitled global's edits reach the callers that link it by its key (tried in the editor: Select Item stayed greyed)", () => {

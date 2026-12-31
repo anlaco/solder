@@ -9,8 +9,8 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import * as Project from "../../core/model/project.mjs";
-import * as Tree from "../../core/model/project-tree.mjs";
+import * as Project from "../../core/model/project.ts";
+import * as Tree from "../../core/model/project-tree.ts";
 import { moveOVIFile } from "../../editor/electron/ovi-file-rename.mjs";
 import * as Dialogs from "../../editor/electron/project-dialogs.mjs";
 import * as Paths from "../../editor/electron/project-paths.mjs";
@@ -293,7 +293,7 @@ test("the right-click menus of virtual and auto-populating folders and of the it
   assert.equal(State.openContextMenu(withAuto, INV, "project/0/0", { x: 10, y: 10 }).menuBarra.id, "context.project-explorer.auto-populating-folder");
   assert.equal(State.openContextMenu(withAuto, INV, "project/0/1", { x: 10, y: 10 }).menuBarra.id, "context.project-explorer.virtual-folder");
   const builtCommands = Object.entries(State.CONTEXT_COMMANDS).filter(([id]) => !id.includes(".project."));
-  assert.equal(builtCommands.length, 44, "six on each of My Computer and the virtual folder (New ▸ OVI, 2026-11-19, and New ▸ Type Definition, DT-107), Remove on four menus, Rename on a folder and (stage d) an OVI, an OVI's Open; stage c: Dependencies' Refresh, a dependency's Open, Convert, Stop and an auto-populated OVI's Open; stage d: six Show in Files View and the Files tab's fourteen (project-files-tab.test.mjs)");
+  assert.equal(builtCommands.length, 51, "six on each of My Computer and the virtual folder (New ▸ OVI, 2026-11-19, and New ▸ Type Definition, DT-107), Remove on four menus, Rename on a folder and (stage d) an OVI, an OVI's Open; stage c: Dependencies' Refresh, a dependency's Open, Convert, Stop and an auto-populated OVI's Open; stage d: six Show in Files View and the Files tab's fourteen (project-files-tab.test.mjs); DT-145: New ▸ Application (EXE) twice and an application's five (project-specifications.test.mjs)");
   for (const [id, command] of Object.entries(State.CONTEXT_COMMANDS)) {
     assert.equal(INV.entrada(id).estado, "built", id);
     assert.ok(typeof command === "string");
@@ -328,6 +328,8 @@ test("a menu taller than the explorer scrolls with the wheel, so File ▸ Exit c
   const scrollMax = Number(/data-menu="window\.project-explorer\.menu\.file" data-scroll-max="(\d+)"/.exec(html)?.[1]);
   assert.ok(scrollMax > 0, "the File menu does not fit and scrolls");
   const exitTop = (state) => Number(new RegExp(`data-id="${exitRow.replaceAll(".", "\\.")}" style="top:([\\d.]+)px`).exec(draw(state))[1]);
+  assert.match(html, /menu-scroll-arrow down/, "an arrow says that it goes on below");
+  assert.doesNotMatch(html, /menu-scroll-arrow up/);
   const menuHeight = Number(/class="menu-contextual desplazable"[^>]*height:([\d.]+)px/.exec(html)[1]);
   assert.ok(exitTop(opened) > menuHeight, "unscrolled, Exit is below what shows");
   const scrolled = State.scrollMenu(opened, file, 10_000, scrollMax);

@@ -6,10 +6,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
-import { CAPABILITIES, HOST_CONTRACT_SECTION, HOST_CONTRACT_VERSION, HOST_IMPORTS } from "../../core/compiler/host-imports.mjs";
-import { i32 } from "../../core/compiler/linear-memory.mjs";
-import { codificar } from "../../core/compiler/wasm-encoder.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
+import { CAPABILITIES, HOST_CONTRACT_SECTION, HOST_CONTRACT_VERSION, HOST_IMPORTS } from "../../core/compiler/host-imports.ts";
+import { i32 } from "../../core/compiler/linear-memory.ts";
+import { codificar } from "../../core/compiler/wasm-encoder.ts";
 import { answerContract, checkModuleContract, moduleContractVersion } from "../../core/runtime/host-contract.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { loadEngineAddon } from "../../native/solder-io-node/solder-io.mjs";

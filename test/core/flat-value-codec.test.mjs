@@ -1,5 +1,5 @@
 // The JavaScript codec of flat values (core/runtime/flat-value-codec.mjs, DT-116 §6) against the compiled flattening
-// (core/compiler/flat-values.mjs), over random types and values: a Run writes a control's value into a global and the
+// (core/compiler/flat-values.ts), over random types and values: a Run writes a control's value into a global and the
 // store records the module's bytes, which the codec must encode byte for byte and decode back; and the codec's bytes,
 // given to a Run that reads the global, must show the same value. The seeds are fixed, so a failure names its seed;
 // SOLDER_PROPERTY_DIAGRAMS asks for a longer hunt.
@@ -7,11 +7,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { decodeFlatValue, encodeFlatValue } from "../../core/runtime/flat-value-codec.mjs";
-import { GLOBAL_KIND } from "../../core/model/global-variable.mjs";
-import { NUMERICOS, esArray, esCluster, dimensionsOf } from "../../core/model/types.mjs";
+import { GLOBAL_KIND } from "../../core/model/global-variable.ts";
+import { NUMERICOS, esArray, esCluster, dimensionsOf } from "../../core/model/types.ts";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 import { randomSource } from "./random-diagrams.mjs";
 

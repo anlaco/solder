@@ -24,6 +24,9 @@ impl Waits for Recorder {
     fn wake(&mut self, waiter: Waiter, how: Wake) {
         self.woken.push((waiter.clump, how));
     }
+}
+
+impl ElementWaits for Recorder {
     fn deliver(&mut self, waiter: Waiter, element: &[u8]) {
         self.records.insert(waiter.record, element.to_vec());
     }
@@ -145,4 +148,17 @@ fn no_refnum_is_zero_and_a_refnum_never_obtained_names_nothing() {
     assert_ne!(queue, 0);
     assert_eq!(table.remove(0, false, &mut waits), Err(InvalidRefnum));
     assert_eq!(table.remove(queue + 1, false, &mut waits), Err(InvalidRefnum));
+}
+
+#[test]
+fn releasing_a_refnum_ends_the_waits_by_it_though_another_keeps_the_queue() {
+    let (mut table, mut waits) = (QueueTable::new(), Recorder::default());
+    let (first, _) = table.obtain(b"Q", DBL, 1, true).unwrap();
+    let (second, _) = table.obtain(b"Q", DBL, 1, true).unwrap();
+    table.wait_to_remove(first, waiter(1), false).unwrap();
+    table.wait_to_remove(second, waiter(2), false).unwrap();
+    table.wait_to_insert(first, waiter(3), false).unwrap();
+    table.release(first, false, &mut waits).unwrap();
+    assert_eq!(waits.woken, [(1, Wake::Released), (3, Wake::Released)]);
+    assert_eq!(table.status(second, false).unwrap().0, Status { max_size: 1, count: 0, pending_remove: 1, pending_insert: 0 });
 }

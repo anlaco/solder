@@ -12,10 +12,10 @@
 // where the forward case's centre is, the threshold for going below, and a closing wire between two scopes (it keeps the old
 // behaviour: a wire into a tunnel, which the type resolution reports as a cycle).
 
-import * as Gr from "../../../core/model/graph.mjs";
-import { storeHalfId, withFeedbackHalves } from "../../../core/model/feedback-node.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { storeHalfId, withFeedbackHalves } from "../../../core/model/feedback-node.ts";
 import { ARROW_WIRE_Y, BASE_WIDTH, DIRECTION_LEFT, DIRECTION_RIGHT, FEEDBACK_NODE, isFeedbackNode } from "./feedback-node-geometry.mjs";
-import { MEDIDAS_ESTRUCTURA, MEDIDAS_SECUENCIA, codosPorDefecto, esSecuencia, extremos } from "./diagram-view.mjs";
+import { MEDIDAS_SECUENCIA, codosPorDefecto, esSecuencia, extremos, grosorBorde } from "./diagram-view.mjs";
 
 /** The arrow row of a node placed above is 15 px over the terminals' row (Q1: "arrow row 15 px above the terminals"). */
 const ARROW_ROW_ABOVE_TERMINALS = 15;
@@ -53,7 +53,7 @@ export function closesCycle(g, source, sink) {
 function innerTop(g, scope) {
   const structure = scope && nodeOf(g, scope);
   if (!structure) return -Infinity;
-  return structure.y + (esSecuencia(structure) ? MEDIDAS_SECUENCIA.banda : MEDIDAS_ESTRUCTURA.borde);
+  return structure.y + (esSecuencia(structure) ? MEDIDAS_SECUENCIA.banda : grosorBorde(structure));
 }
 
 /** The node's place: `{ x, y, direction }` for a closing wire from the output tip `source` to the input point `sink` (both `{ x, y }`). */
@@ -62,10 +62,12 @@ export function insertionPlacement(source, sink, innerTopOfScope) {
   // Leftward: centred between the tips. Forward: the centre is a fraction of the way (unverified).
   const centerX = goesLeft ? (source.x + sink.x) / 2 : source.x + FORWARD_CENTER_FRACTION * (sink.x - source.x);
   const x = Math.ceil(centerX - BASE_WIDTH / 2);
-  if (!goesLeft) return { x, y: sink.y - ARROW_WIRE_Y, direction: DIRECTION_RIGHT };
+  // A terminal of an odd height has its middle between two pixels: the node goes from the upper one, as LabVIEW's (an Increment's is its row 10).
+  const row = Math.floor(sink.y);
+  if (!goesLeft) return { x, y: row - ARROW_WIRE_Y, direction: DIRECTION_RIGHT };
   // Two ends on different rows: the sink's row, where the wire goes on (unverified; every measured scene has one row).
-  const above = sink.y - ARROW_ROW_ABOVE_TERMINALS - ARROW_WIRE_Y;
-  return { x, y: above < innerTopOfScope ? sink.y + TOP_BELOW_TERMINALS : above, direction: DIRECTION_LEFT };
+  const above = row - ARROW_ROW_ABOVE_TERMINALS - ARROW_WIRE_Y;
+  return { x, y: above < innerTopOfScope ? row + TOP_BELOW_TERMINALS : above, direction: DIRECTION_LEFT };
 }
 
 /** The node placed in the sink's structure and frame, with the look the placement says. */

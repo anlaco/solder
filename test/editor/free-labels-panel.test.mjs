@@ -7,8 +7,8 @@ import { test } from "node:test";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { FREE_LABEL } from "../../core/model/free-label.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { FREE_LABEL } from "../../core/model/free-label.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 /** Text widths deduced from the measured boxes, as in free-labels-diagram.test.mjs. */

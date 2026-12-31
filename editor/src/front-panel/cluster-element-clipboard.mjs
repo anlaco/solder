@@ -4,10 +4,10 @@
 // numbered if the cluster has it ("Numeric 2"), and with the mouse over the free panel makes a free control that keeps its
 // label, since the name is free at top level.
 //
-// A fragment (core/model/clipboard.mjs) holds folded clusters, as a clipboard that crosses to the Block Diagram or to
+// A fragment (core/model/clipboard.ts) holds folded clusters, as a clipboard that crosses to the Block Diagram or to
 // another OVI must: a copied cluster takes its elements with it, and an element copied without its cluster is a free control.
 
-import { copyFragment, pasteFragment } from "../../../core/model/clipboard.mjs";
+import { copyFragment, pasteFragment } from "../../../core/model/clipboard.ts";
 import { foldClusters, unfoldClusters } from "./cluster-unfolding.mjs";
 import { canBeElement } from "./cluster-panel.mjs";
 import { clusterTaking, graftedOnto, joinedTo, topLevelOf, withDescendants } from "./cluster-elements.mjs";

@@ -15,7 +15,7 @@
 import {
   DATA_TYPES, PARAMETER_TYPES, RETURN_TYPES, callLibraryConfig, callLibraryPorts, callLibraryPrototype, newParameter,
   RUNNABLE_PARAMETER_TYPES,
-} from "../../../core/model/call-library.mjs";
+} from "../../../core/model/call-library.ts";
 import { esHueco } from "../common/labview-inventory.mjs";
 
 export const DIALOG_ID = "dialog.call-library";

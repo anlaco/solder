@@ -1,5 +1,5 @@
 //! Number/String Conversion (the former `cad` imports dec, hex, oct, frac, exp, eng and leer_*,
-//! core/compiler/host-imports.mjs), computed inside the module (DT-120) as JavaScript computed them
+//! core/compiler/host-imports.ts), computed inside the module (DT-120) as JavaScript computed them
 //! (core/runtime/number-text.mjs), measured in LabVIEW 2026 Q3 (labview-captures/string/). Output cells first. The
 //! exports are named for what they do: `exp` would be C's exponential.
 

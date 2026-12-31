@@ -3,9 +3,9 @@
 // object has one, its value and its role of control or indicator. Measured in LabVIEW 2026 Q3:
 // labview-captures/reports/2026-11-15-delete-replace.md §C and 2026-11-15-terminal-hot-zones.md §3.
 
-import * as Gr from "../../../core/model/graph.mjs";
-import * as CV from "../../../core/model/control-values.mjs";
-import { NUMERICOS, convertirValor } from "../../../core/model/types.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import * as CV from "../../../core/model/control-values.ts";
+import { NUMERICOS, convertirValor } from "../../../core/model/types.ts";
 import { paletteElements } from "./palette-elements.mjs";
 import { ultimo } from "./labview-inventory.mjs";
 
@@ -16,6 +16,7 @@ import { ultimo } from "./labview-inventory.mjs";
 export const PANEL_REPLACE_ROOTS = new Set([
   "context.numeric-panel-control", "context.boolean-control", "context.boolean-indicator", "context.enum-control", "context.enum-indicator",
   "context.ring-control", "context.ring-indicator", "context.path-control", "context.visa-control", "context.daq-task-name-control", "context.daq-name-control",
+  "context.variant-control", "context.time-stamp-control",
 ]);
 
 /** The Controls palette, whose folders and items the submenu shows. */

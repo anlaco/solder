@@ -1,11 +1,11 @@
-// Copy, cut and paste of diagram fragments (core/model/clipboard.mjs).
+// Copy, cut and paste of diagram fragments (core/model/clipboard.ts).
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { copyFragment, cutFragment, pasteFragment } from "../../core/model/clipboard.mjs";
-import { compilar } from "../../core/compiler/compiler.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { copyFragment, cutFragment, pasteFragment } from "../../core/model/clipboard.ts";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT } from "../helpers.mjs";
 

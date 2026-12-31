@@ -54,7 +54,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [114](#dt-114) | The engine addon: wasmtime LTS inside solder-io-node, bridges on the calling thread, the memory wasmtime's and seen by calls in Electron | Accepted · being built |
 | [115](#dt-115) | The way to a WebApp stays open (its pure crate replaced by DT-120, its host by DT-126's JavaScript host) | Accepted · amended |
 | [116](#dt-116) | A Global Variable is an `.ovi` of kind global, read and written by item label; its values live in the engine's store of globals, in Rust | Accepted · built |
-| [117](#dt-117) | Contributors sign a CLA: they keep their copyright and give anlaco a licence to use and relicense their code | Accepted · amended by DT-132 |
+| [117](#dt-117) | Contributors sign a CLA: they keep their copyright and give anlaco a licence to use and relicense their code | Accepted · amended by DT-177 |
 | [118](#dt-118) | The For Loop may have a conditional terminal: it stops at N, at an indexed input's end or when its condition stops it, read after each iteration | Accepted · built |
 | [119](#dt-119) | A loop's output tunnel: Last Value, Indexing or Concatenating, and Conditional on top of any of them | Accepted · built |
 | [120](#dt-120) | A compiled OVI leaves its module only for hardware, the computer and the user; everything else is computed inside, in WebAssembly | Accepted · being built |
@@ -62,8 +62,30 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [126](#dt-126) | Six build targets, one compiler, one host contract with capabilities, three engines (browser, wasmtime, WAMR) and two hosts (JavaScript, Rust); the editor uses the same engine interface | Accepted · being built |
 | [127](#dt-127) | The running OVI owns its panel; windows are viewers that pull changes and write through a checked inbox; Value never waits for a screen | Accepted · being built |
 | [128](#dt-128) | A host import only does its I/O; the module composes the error cluster; every external wait parks and completes through one queue of finished operations, answered in Rust | Accepted · being built |
-| [132](#dt-132) | The copyright holder is Angel Laforga Olabarria (ANLACO); CLA v1.1: additional licences only, the AGPL for ever, reversion to the authors | Accepted · legal review pending |
-| [133](#dt-133) | The `.ovi` format is an open standard (CC-BY-4.0 text, Apache-2.0 schema); trademarks, REUSE and a licence audit in CI | Accepted · legal review pending |
+| [133](#dt-133) | The editor ships an Electron major that is still patched: patches every release, the major jumped late to the newest; for defence installations that never update, the editor shows only its own pages | Accepted · being applied |
+| [134](#dt-134) | A Run lives in a run service of its own process, not in a window; its session lives while its OVI is held, as a VI in LabVIEW: closing the last window of a running OVI that nothing else holds aborts it. Amended 2026-12-18: the run process holds the service, the engines and Solder's own native code; foreign libraries go to a host of their own, a Rust executable reached by one connection per calling thread, with requests back for VISA (amendment of 2026-12-21) | Accepted · partly built |
+| [135](#dt-135) | The code is TypeScript in its erasable subset, run with no build (Node strips types; `solder://` strips them for the windows), checked strict in `npm test`; files move one by one, `core/model` first | Accepted · infrastructure built |
+| [136](#dt-136) | The next work, in order: the hidden dialog of 0.17 (0.17.1), DT-135's step 4.3, the bridges to JavaScript removed (§3b's parked Rust steps), the Event Structure (phase 2, step 2) brought forward in two stages, then the Application Builder's basics (1b). Amended 2026-12-21: the imports an application needs, then 1b before the 31st, then the Event Structure; the debugger in Rust and the library host after | Accepted · steps 1–2 done |
+| [137](#dt-137) | A Run's error dialogs are windows of their own, opened by the main process over the OVI's windows as LabVIEW's: centred on the work area, modal; the automatic one brings the Block Diagram forward | Accepted · built |
+| [138](#dt-138) | LabVIEW is measured by default in LabVIEW Community for Linux, in an Ubuntu 24.04 container; the Windows virtual machine only for what depends on Windows (system controls, fonts, window frames, ActiveX, .NET) | Accepted · box built, tools not yet |
+| [139](#dt-139) | Solder is inspired by LabVIEW, not a clone: every public text says so, with NI's trademark and no affiliation | Accepted · public texts reworded |
+| [140](#dt-140) | An OVI written as text will be saved as `.tovi`; `.sdt` is released and `.ovt` kept for OVI templates; the language itself is not decided | Accepted · nothing reads `.tovi` yet |
+| [141](#dt-141) | The error dialogs are computed inside the module; one import, `io.dialog_request`, asks the host to show one; the error texts have one source | Accepted · built 2026-12-21 |
+| [142](#dt-142) | A file function's requests: `io.file_request` for the disk, answered in Rust on wasmtime; `io.file_dialog_request` for the user | Accepted · built 2026-12-21 |
+| [143](#dt-143) | The Property Node runs inside the module: a panel object's properties are state in the Run's memory, with no import; a VISA session's go over `io.visa_request`; `io.panel_draw` is removed | Built 2026-12-21 · not yet reviewed by the developer |
+| [144](#dt-144) | The Call Library Function Node is computed inside the module; one import, `io.library_request`, carries an encoded call to one executor in Rust for both engines | Accepted (DT-134, amendment of 2026-12-21, 1–2) · built 2026-12-21 |
+| [145](#dt-145) | The Application Builder's basics: a folder with three processes in Rust (Run, screen, libraries) around the same WebAssembly module; the system's web engine draws the panel; the editor uses the same Rust host on wasmtime | Accepted 2026-12-21 · not built |
+| [146](#dt-146) | The Event Structure: a panel event is born inside the module, from operations that viewers report in order; a queue per structure, whose wait is a Dequeue's | Accepted · being implemented |
+| [147](#dt-147) | The variant: its type, its data and its attributes in one block; amended to a counted value with a tree of attributes | Base built 2026-12-23 · the tree built 2026-12-24, but for queues and events (step 5) |
+| [148](#dt-148) | The Run's heap for several threads: each thread keeps free blocks of its own and exchanges them in batches with a shared store; the lock is taken once a batch | Built 2026-12-23 |
+| [149](#dt-149) | Stacked shift registers, one node with a pair of ports per element; version 16 of the format, with the bends of a Case tunnel by frame (issue #18) | Built 2026-12-24 |
+| [150](#dt-150) | Diagram Disable and Conditional Disable: only the active frame is compiled, chosen on the graph before the types that run and the compiler | Built 2026-12-24 |
+| [151](#dt-151) | Mathematics ▸ Elementary: 38 functions in the runtime library, the nearest double where LabVIEW misses it | Built 2026-12-24 |
+| [152](#dt-152) | The Formula Node: its language read and checked in the model, compiled to WebAssembly in the clump; LabVIEW's rules measured with 670 formulas | Built 2026-12-24 |
+| [153](#dt-153) | The special functions: SciPy's xsf and two functions of Solder's own in the runtime library; LabVIEW's domain, exact values | Built 2026-12-24 |
+| [154](#dt-154) | The rest of the Array palette, over elements of any type: the runtime library copies and compares them by the bytes of their type | Built 2026-12-25 |
+| [177](#dt-177) | The copyright holder is Angel Laforga Olabarria (ANLACO); CLA v1.1: additional licences only, the AGPL for ever, reversion to the authors | Accepted · legal review pending |
+| [178](#dt-178) | The `.ovi` format is an open standard (CC-BY-4.0 text, Apache-2.0 schema); trademarks, REUSE and a licence audit in CI | Accepted · legal review pending |
 
 ## The 34 Red decisions
 
@@ -99,6 +121,8 @@ its place what it does not do.**
   captures exist (§8). What it says about this repository carries its citation.
 - **Replaces:** the palette hierarchy of
   [`spec/06-visual.md`](../spec/06-visual.md) §6.2.
+- **Amended by** [DT-139](#dt-139) (2026-12-20): Solder is inspired by LabVIEW, not a clone of it; public texts say
+  "inspired by". The way of working described here stays until a DT of its own says otherwise.
 
 ### Context
 
@@ -575,7 +599,8 @@ only for the hardware host.**
 
 *Revisited by [DT-113](#dt-113) (one engine, the Solder Runtime in Rust on wasmtime) and sharpened by
 [DT-120](#dt-120): the compiled OVI computes everything inside its module and leaves it only for hardware, the computer
-and the user.*
+and the user. Amended by [DT-135](#dt-135) (2026-12-19): the core and the editor are written in TypeScript, its erasable
+subset, still run with no build.*
 
 - **Status:** Accepted on 2026-09-30. **Being implemented**: `core/` has the
   graph, the types, reading and writing of the `.qvi`, the compiler to
@@ -1283,6 +1308,8 @@ nobody wires it.**
   developer. Replaces levels 1 and 2 of DT-029 and §8 of spec/04.
 - **Based on:** [DT-042](#dt-042) (clusters in memory) and what was measured in
   LabVIEW 2026 Q3, [`../reference/labview-errors.md`](../reference/labview-errors.md).
+- **Amended by** [DT-137](#dt-137) (2026-12-19): the error dialogs are windows of their own, opened by the main
+  process over the OVI's windows, no longer drawn in the page.
 
 ### Decision
 
@@ -1457,6 +1484,23 @@ a. The compiler receives the hierarchy (a function that loads a `.qvi` by path)
 b. The editor's main process stops being "one VI, two windows" and keeps a set of
    open VIs, each with its own windows.
 c. The host keeps a queue per non-reentrant VI and the module instance between Runs.
+
+### Amendment of 2026-12-26: OVIs on a network share
+
+From the security audit of that day (`editor/src/common/path-parts.ts`).
+
+1. **The root of `\\server\share\…` is the server and the share**, as `C:/` is a disk's: a subOVI beside its caller there is found (before, its path lost a
+   slash and named a folder of the current disk), and no `..` climbs out of the share.
+2. **Opening a file never has Solder reach a server that the file itself is not on.** On Windows only looking for a file on a server gives it the
+   user's credentials. The path of an OVI on another server is stored whole, and kept when the caller is saved elsewhere, but it is not looked for there: it is
+   missing, as it was until now.
+3. **Open, for the developer:** an OVI of this computer that calls one on a server, which LabVIEW allows (*unverified here*), needs a way for the user to say
+   that the server is trusted.
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| 1 and 2, as text | the last three tests of `test/editor/ovi-paths.test.mjs` | **Verified** (2026-12-26) |
+| An OVI on a real share opens with its subOVIs in Windows | — | **Unverified** |
 
 ## DT-047
 
@@ -2075,8 +2119,8 @@ in that order, through companion `.css` files.**
    - **Order:** `SOLDER_PANEL_STYLE` (development) > the preference > the default.
    - **Featured style:** now and then a release shows a sample style to whoever has not chosen one, as a joke that shows
      what styles can do, for one release or a few; then the default goes back to Solder. `FEATURED_PANEL_STYLE` in
-     `front-panel/panel-style.mjs` names it (null when no joke is on). The first is Gummy, from 0.16. A chosen style is
-     always kept, so the joke never overrides anyone.
+     `front-panel/panel-style.mjs` names it (null when no joke is on). The first was Gummy, in 0.16 only; 0.17 is back
+     to Solder. A chosen style is always kept, so the joke never overrides anyone.
 7. **First the editor and window levels.** The project level waits for projects (`.sdproj`) and the executable for
    the application builder; this decision already fixes how they will take part.
 8. **The look follows the pattern of the mockup**: a quiet base with color only for meaning, depth on what is
@@ -2351,11 +2395,16 @@ raises PATCH. There are no release branches.**
    `v0.4.3-beta` keep what was published. There is one line of versions, 0.x, and only the latest beta is supported.
 6. **From 1.0 on** the release branches of DT-057 may come back; that is decided then.
 
+### Amendment of 2026-12-26: a serious fix while `main` has features not tried yet
+
+A serious fix that cannot wait (DT-057 §7) when `main` already has features since the last release goes out as a PATCH from the tag of that release: a worktree on the tag, the fix brought from `main` with
+`git cherry-pick`, the version, and the new tag there. No branch stays, and the fix is on `main` first. Accepted by the developer for 0.26.1-beta, a security fix.
+
 ### How it is verified
 
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
-| Every published beta is a tag on `main` | `git merge-base --is-ancestor v<version> main` before publishing | **Unverified**: process, no automatic check |
+| Every published beta is a tag on `main`, or follows the amendment above | `git merge-base --is-ancestor v<version> main` before publishing | **Unverified**: process, no automatic check |
 
 ## DT-063
 
@@ -2551,6 +2600,12 @@ DT-061 hands ready clumps to whichever thread is free. Independent Runs keep sep
     round of Run Continuously), and a persistent pool released after a while without Runs (saves the memory while
     nothing runs, but adds creating and destroying it, its races with a Run that arrives then, and the start again
     after a pause).
+    **Amendment of 2026-12-25: one set of threads for the whole editor, lent to each Run.** Since the Runs moved to the run process
+    ([DT-134](#dt-134)) each open OVI had kept a pool of its own, 28 threads here, and each thread loaded the whole compiler for a few constants: 1.2 to 1.6 GB an OVI, and the engine
+    ran out of memory at the fifth one that ran (found trying the 0.23.0 package; in 0.22.1 too). Now (a) what a host needs of the memory map is in `core/compiler/memory-map.ts`, which imports
+    nothing that runs, and `test/core/run-thread-imports.test.mjs` keeps the compiler out of the threads; (b) `core/runtime/thread-lender.mjs` lends a Run as many threads as clumps its
+    module has, up to the processors, each comes back by itself when it is done, and those of a Run that was killed end. An OVI that is open and does not run costs its session, 24 MB, and
+    the first Run takes 0.25 s instead of 2.3. Threads that wait stay for the next Run, as decided above. *Rejected:* a larger limit of memory, which only moves the OVI that fails.
     *Done on 2026-10-25 (plan step 7, part 5).* A thread of the pool (`core/runtime/pool-thread.mjs`, the same in a
     worker of the editor and one of Node) receives, through a new port for each Run, the compiled module and the
     Run's memory, instantiates the module with its own host functions (`createHostFunctions`, over its instance)
@@ -3311,6 +3366,7 @@ editor, as LabVIEW's UI thread does.**
 - **Status:** Accepted on 2026-10-30 by the developer ("as close to LabVIEW as possible"; control references in this
   same step; the error source as LabVIEW's; Value waits for the drawing, as LabVIEW). It is step 4 of
   [DT-064](#dt-064)'s amendment of 2026-10-26 and brings what [DT-070](#dt-070) §7 waits for.
+- **Amended by** [DT-143](#dt-143) (2026-12-21): the rows of §5–6 run inside the module; no editor and no host answers them.
 - **Why:** measured on 2026-10-30 and 2026-10-26: `labview-captures/reports/2026-10-30-panel-property-node.md`
   (menus, look), `2026-10-30-panel-property-node-behavior.md` (run time), `2026-10-26-visa-property-node.md` and
   `-behavior.md` (Instr). Every property's name, short name and direction is in
@@ -3848,6 +3904,7 @@ Function Node and an add-ons folder, both native. DAQ waits for them and becomes
 - **Status:** Accepted on 2026-11-06 by the developer, as proposed the same day after measuring the node
   (`labview-captures/reports/2026-11-06-clfn.md`, `2026-11-06-clfn-run.md`). It is the first of [DT-079](#dt-079) §3's
   two doors.
+- **Amended by** [DT-144](#dt-144) (2026-12-21): computed inside the module, the call made by one executor in Rust.
 - **Why:** LabVIEW's libraries wrap compiled code through this node (`Mean (DBL).vi` over `lvanlys.*`, DAQmx over
   `nicaiu.dll`). Solder compiles to WebAssembly ([DT-039](#dt-039)) and already runs native code in a separate I/O
   process ([DT-065](#dt-065)): a native library goes there, which also keeps a fault in it from closing Solder; code
@@ -3975,7 +4032,8 @@ later.**
 3. **Releases** upload `latest.yml`, `latest-linux.yml` and the AppImage's `.blockmap` next to the packages; without
    them the check finds nothing.
 4. **Not signed:** a download is checked against the SHA-512 in the metadata, which catches a damaged file, not a
-   forged release; signing the Windows executable is its own decision.
+   forged release; signing the Windows executable is its own decision. *Amended by [DT-167](#dt-167) (2026-12-26): the release is signed, and
+   nothing is offered without a good signature.*
 5. **Help ▸ Check for Updates** stays greyed until it is measured in LabVIEW and built.
 
 ### How it is verified
@@ -4077,6 +4135,25 @@ VXI-11 specification in `native/solder-io`, with no NI-VISA and no RPC library.*
 | The user's `.sdg`, unchanged, runs from the command line against a VXI-11 instrument at 192.168.1.36 in a network namespace | By hand (`unshare -rn`), 2026-11-07 | **Verified** once; no automatic test |
 | Against a real instrument | — | **Unverified** |
 | NI-VISA's defaults on a TCPIP INSTR session, its status for each way Open can fail, the code when END and the count come together, how long a refused Open takes | Measurement in the VM against a VXI-11 instrument, pending | **Unverified** |
+
+### Amendment of 2026-12-26: what the instrument sends is not believed
+
+From the security audit of that day. The RPC part is a file of its own, `src/onc_rpc.rs`.
+
+1. **A Read and a Write end by their timeout** (and the second the reply is given past it, §2), whatever the instrument does: says the count is reached with less than it, sends empty fragments or replies
+   to other calls without end, or takes a Write by drops.
+2. **Memory grows with what has arrived**, never with the length a header announces, up to the largest reply a call asked for. A larger one is VI_ERROR_IO, and more data than a Read asked for is
+   VI_ERROR_IO with the bytes asked for.
+3. **A reply cut by the timeout is finished by the next call**, which drops it and stays in step. Where step cannot be kept (a call not sent whole, a reply too large) the session answers
+   VI_ERROR_CONN_LOST from then on, until it is closed and opened again.
+4. **A panic in a VISA, file or library operation of the Node addon fails that operation**, as on wasmtime, and no longer ends the process.
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| 1 to 3 | `native/solder-io/tests/hostile_lan_instrument.rs` | **Verified** (2026-12-26), on Linux and Windows |
+| A name with a letter of several bytes at a cut is a resource not found | `resource.rs` (tests), `test/native/solder-io.test.mjs` | **Verified** (2026-12-26) |
+| 4: a panic is caught with its text | `native/solder-engine/src/completions.rs` (tests); that each operation of the addon goes through it is read, not tested | **Verified** in part (2026-12-26) |
+| NI-VISA's codes for these faults of an instrument | — | **Unverified** |
 
 ## DT-085
 
@@ -4727,7 +4804,8 @@ and `.qvi` files keep opening.**
    (LabVIEW never renamed its extension); it is kept until 1.0 and its removal is decided then.
 4. **The installer** associates `.ovi`, `.sdg` and `.qvi`, and its uninstaller removes all three. The file type's
    name is "Solder OVI" (today "Solder VI", against DT-071).
-5. **The textual twin.** DT-051 reserved `.sdt` as `.sdg`'s pair. The name of a textual OVI's file is decided when that
+5. **The textual twin.** *Amended by [DT-140](#dt-140) (2026-12-21): it is `.tovi`; `.sdt` is released and `.ovt` kept
+   for OVI templates.* DT-051 reserved `.sdt` as `.sdg`'s pair. The name of a textual OVI's file is decided when that
    language is designed; `.ovt` is free and noted here. `.sdt` stays reserved until then.
 6. **Unchanged:** the polymorphic OVI's `.sdp` ([DT-074](#dt-074)), `.sdproj` and `.sdlib`, and each OVI's companion
    stylesheet (`.css`, [DT-058](#dt-058) §2). The words in the living documentation (CLAUDE.md, README, `spec/`, the
@@ -4990,10 +5068,10 @@ and shows a cluster serves them.**
 
 | Statement | Mechanism | Status |
 |-----------|-----------|--------|
-| A Time Stamp is an I64 of seconds since 1904 UTC and a U64 fraction, split by floor | the measured bytes of 0, 1, 1.5, −1, 0.1 and 3786825600 s as a test over the memory | Measured (2026-11-16), not built |
-| Only the functions of §3 take a Time Stamp, with those outputs | a test over `tipos` for each row and each broken case | Measured, not built |
-| Round To Nearest of a Time Stamp rounds a half toward +∞ | the eight measured cases as a test | Measured, not built |
-| A sum of a Time Stamp and a number is exact | a test that adds 2^-30 s to a date of 2026 and reads both integers | Not built |
+| A Time Stamp is an I64 of seconds since 1904 UTC and a U64 fraction, split by floor | `test/core/time-stamps.test.mjs` | Verified ([DT-158](#dt-158)) |
+| Only the functions of §3 take a Time Stamp, with those outputs | `test/core/time-stamps.test.mjs`, for each row and each broken case | Verified |
+| Round To Nearest of a Time Stamp rounds a half toward +∞ | the measured cases, in the same file | Verified |
+| A sum of a Time Stamp and a number is exact | the same file, by both integers | Verified |
 | The Waveform's layout is LabVIEW's flattened order | the measurement of §6, then a test | **Unverified** in LabVIEW |
 
 ## DT-098
@@ -5084,6 +5162,7 @@ is saved as `.sdproj`, LabVIEW's `.lvproj` copied one to one in JSON.**
 4. **Dependencies and Build Specifications** are in the file as in LabVIEW. What Dependencies holds, and when it is
    refreshed, is written after the measurement; Build Specifications is empty and greyed until the Application Builder
    exists (DT-035), its place in the file reserved.
+   *Since 2026-12-22 it holds the build specifications, items of kind `exe` ([DT-145](#dt-145), step 9).*
    *Amended on 2026-11-17 by measurement*
    ([`project-explorer-s1`](../../labview-captures/reports/2026-11-17-project-explorer-s1.md)): LabVIEW never writes
    Dependencies' contents; the element stays empty, and the tree computes it on load as the transitive closure of the
@@ -5284,6 +5363,8 @@ Defer Decision, and, after 0.14, breaking its callers when its connector changes
 wasmtime and is at the same time a web server and a desktop application. Its interface is the same HTML/CSS/JS
 front panel the editor draws, shown in its own window and reachable from any browser with a URL and a key.**
 
+- **Amended by** [DT-145](#dt-145) (2026-12-21): the first version is a folder with three processes and no web server; the
+  system's web engine draws the window.
 - **Status:** Accepted on 2026-11-20 by the developer as the end result to aim at · **not built**. It is written down
   now so that what is built before it does not close the way; the details are decided when the Application Builder is
   built, and much of it will probably be options of its build specifications ("es probable que todo esto vaya como
@@ -5487,6 +5568,10 @@ before the phase's next step.**
   "The language's everyday types" ([DT-093](#dt-093)) and the place of Core 1 and Core 2 in [DT-064](#dt-064) and
   [DT-079](#dt-079) §1; what those decided about how things are built stays. [DT-077](#dt-077) (1.0 is what a
   developer certified on Core 1 and Core 2 does) is unchanged: phases 1 and 2 reach it.
+- **Amended by** [DT-136](#dt-136) (2026-12-19): the hidden dialog of 0.17, DT-135's step 4.3, the bridges removed,
+  the Event Structure's stage A and then 1b go before the rest of this order.
+- **Amended on 2026-12-25** by the developer ("cambia el orden", asked when classes would come): Solder libraries and classes, in that order, leave phase 4 and go right after phase 2, as 2b, before phase 3
+  (measurement data and files). Classes need libraries (a class is one with private data) and, for dynamic dispatch, phase 2's recursion and shared clones; nothing of phase 3. Malleable OVIs stay in phase 4.
 - **Why:** on 2026-11-23 the whole Functions palette was counted from LabVIEW's palette files
   ([`programming-gap.md`](programming-gap.md); labview-captures/reports/2026-11-23-programming-palettes-gap.md,
   -other-palettes-gap.md): about 2,272 unique functions, about 198 in Solder; in Programming 1,007, about 190 done.
@@ -5847,6 +5932,8 @@ Solder stays in beta until it is ready.**
 - **Status:** Accepted on 2026-11-28 by the developer ("vamos a adelantar application builder pero ya sacaremos la
   versión 1 más adelante… freecad ha estado muchos años en fase beta"; "después de la 1, lo básico, una aplicación de
   escritorio"). Amends DT-105's order, which had the Application Builder last, in phase 7.
+- **Amended by** [DT-136](#dt-136) (2026-12-19): the basics come after the bridges are removed and the Event
+  Structure's stage A, brought forward from phase 2.
 - **Why:** the goal is that Solder makes final applications, and an application is delivered as an executable that runs
   without the editor. With phase 1, acquisition and control programs with polling loops can already be applications;
   the Runtime built for them is also the base of ANLACO's own instruments, programmed in Solder.
@@ -5916,7 +6003,9 @@ memory belongs to wasmtime; JavaScript sees it directly in Node and through call
 - **Status:** Accepted on 2026-11-28 by the developer ("si no afecta al rendimiento me parece bien el Acceso por
   llamadas"; "hay que asegurar poder compilar todo a un solo release con .exe .deb y appimage como ahora"; "dale me
   parece bien" to the engine process being the I/O process, one addon, and this DT). It details stage 0 of
-  [DT-113](#dt-113) and builds on [DT-063](#dt-063) §8–11 and [DT-065](#dt-065).
+  [DT-113](#dt-113) and builds on [DT-063](#dt-063) §8–11 and [DT-065](#dt-065). **Amended on 2026-12-19** by the
+  developer ("Sí, añádela"): §1 says how the pinned wasmtime and the Rust toolchain are kept patched, after 48.0.0 had
+  gone four months without twelve patch releases of its LTS, one of them for a critical fault in Cranelift.
 
 ### What was tried first (2026-11-28, a throwaway addon in the scratchpad)
 
@@ -5943,6 +6032,19 @@ memory belongs to wasmtime; JavaScript sees it directly in Node and through call
    `native/solder-io-node` links it and exposes it to Node next to VISA, files and the Call Library Function Node:
    one `.node` per platform, so the release still packs one addon (Linux built here, Windows in the virtual machine,
    `requireReleaseAddons` failing when one is missing or lacks the engine). wasmtime is pinned to an exact LTS version.
+   *Amended 2026-12-19:* an exact pin says which release is built, not that it stays the right one, so it is kept
+   patched as [DT-133](#dt-133) keeps Electron:
+   - **Patches every release.** Every Solder release, MINOR or PATCH, moves the pin of both crates to the latest patch
+     of the LTS in use (`=48.0.N`) and runs `cargo update` for the other crates; a patch that breaks a test is reverted
+     to the previous one, and the release says so. A wasmtime security advisory rated high or critical that touches
+     what Solder uses (Cranelift, threads, shared memory; not WASI, components or Winch) is a serious fix
+     ([DT-057](#dt-057) §7): it goes out at once, without waiting for a release.
+   - **The LTS.** Kept while wasmtime supports it (every twelfth release, for 24 months: 48 until about August 2028).
+     Before it falls out of support it jumps to the newest LTS, skipping the releases between; the jump is a feature
+     ([DT-062](#dt-062)), in a MINOR, after the whole suite passes on both engines.
+   - **The Rust toolchain** (`rust-toolchain.toml`), which Rust patches only in its newest stable release, moves to the
+     newest stable one at least two weeks old in every release, and never below the `rust-version` the LTS in use asks
+     for (1.95 for 48). The CHANGELOG names wasmtime's version and Rust's whenever they change.
 2. **Control passes on one thread.** The JavaScript thread that today instantiates the module (the coordinator, each
    pool worker) asks the addon instead; wasmtime runs on that thread and a bridged import calls its JavaScript
    function synchronously, inside the same native call. No thread hop and no threadsafe function. The pool keeps its
@@ -6045,6 +6147,8 @@ the addon for an external buffer, which Electron refuses (reports/2026-12-09-eng
 | The editor's path is tested where external buffers are refused (amendment of 2026-12-09) | `npm test`'s third pass runs under Electron's binary as Node, the probe choosing calls (`CallsMemory`) | **Verified** (2026-12-09: 930 pass, the 5 buffer cases of the contract skipped there). The old "by calls" pass in Node had not seen the second-Run failure |
 | The three memories keep one contract: grow, past the old end, a snapshot restored, another thread's growth, the maximum | `test/native/memory-contract.test.mjs`; a planted call for a buffer in the calls access fails four of its cases | **Verified** |
 | Every Run after the first of a loaded OVI gives what the first gives | `test/core/second-run.test.mjs` (a memory the first Run grew); `compiler-properties` runs each placement's panels as successive Runs; a restore shifted by 8 bytes fails it | **Verified** |
+| The pinned wasmtime is its LTS's latest patch, and Rust a recent stable one, at each release (amendment of 2026-12-19) | — (a step of the release, in the main session's local `CLAUDE.md`, not a test: patches come out by date) | **Unverified**; 48.0.12 and its advisories checked by hand on 2026-12-19 |
+| A Run that is over leaves nothing behind: the engine holds the imports' functions weakly and the exports keep them alive, so the ring they make with the instance is collected (2026-12-23; before, every Run's memory stayed) | `test/core/run-released.test.mjs`: 20 Runs, no more than 2 instances left | **Verified** on both engines; in a pool's threads by hand (1200 Runs: 342 → 378 MB, where it passed 1600) |
 | The editor runs on wasmtime by default, V8 asked for with `--engine=v8` | `test/editor/run-engine.test.mjs` (fails with the old default); tried under Xvfb (reports/2026-12-09-engine-editor-try-2.md, -3.md) | **Verified** |
 
 ## DT-115
@@ -6231,7 +6335,7 @@ always keeps it available under an OSI-approved licence. A GitHub Action signs a
   the right to contribute under the AGPL and gives no relicensing. The Action keeps the signatures in this repository,
   with no third-party service.
 - **Unverified:** the CLA's wording is our own and has not been reviewed by a lawyer.
-- **Amended by [DT-132](#dt-132)** (2026-12-11): the holder is a person, not "anlaco", and version 1.1 replaces the
+- **Amended by [DT-177](#dt-177)** (2026-12-11): the holder is a person, not "anlaco", and version 1.1 replaces the
   right to license under any terms by additional licences only, with the AGPL for ever and a reversion clause.
 
 ### Decision
@@ -6704,6 +6808,32 @@ runs OVIs through the same swappable engine interface the built applications use
     JavaScript kept as the browser's host instead of deleted; then DT-112's desktop build. The other targets after it,
     each a profile and, where its engine is new, a host adapter.
 
+### Amendment of 2026-12-13: §8 in two layers, the session as the unit
+
+Accepted by the developer on 2026-12-13 ("Sí, así"), after a proposal by a Mistral worker
+(`.claude/mistral/runs/2026-12-13-engine-interface-proposal/report.md`) reviewed by the main session, which changed its
+layering:
+
+1. **Two layers, as a language client over its connection** (LSP's JSON-RPC connection under its client is the pattern).
+   An **engine connection**, one per engine and small: send a message of DT-113 §1's protocol, receive them, kill (each
+   host's own hard stop: a worker's `terminate()`, wasmtime's `engineKillGroup`, a remote channel closed) and close. It
+   owns what is its engine's alone: the browser pool and the instrument I/O port for V8; the session's pool and I/O
+   for wasmtime. A **run client**, written once over any connection: one named operation per message that goes in
+   (run, write a control, answer, the debugger's three, abort), one stream of events for every message that comes
+   out, and the abort of last resort (abort, then kill after 500 ms, today in `editor-window.mjs`) kept there once.
+   No generic `send` beside the named operations, no promise beside the `fin` event: one way for each thing.
+2. **The session is the unit, viewers attach to it.** The client is shaped so that zero, one or several viewers can
+   attach and detach (DT-127 §2, §7), though the editor still has one per Run. Moving the session out of the window that
+   pressed Run, into a service the windows attach to as viewers, is the step after this one, not this one.
+3. **Names:** `createEngine` and the client in `core/runtime/engine-interface.mjs` (not `run-engine.mjs`, which is
+   already `editor/electron/run-engine.mjs`); engines keep the core's names, `v8` and `wasmtime`; a remote target adds
+   its address when one is built.
+4. **Not now:** a remote connection (WebSocket) is designed for, not built, until the Runtime's executable or a board
+   is at its other end. The tests and the command line keep calling `ejecutar`; the interface is for clients that see
+   a Run from outside. A contract test runs one OVI through the interface on both engines and expects the same events.
+5. The protocol of DT-113 §1 is unchanged. The `{ orden: "kill" }` that the wasmtime port carries today is the
+   connection's kill, not a message of the protocol, and is documented as such.
+
 ### Amendments to earlier decisions
 
 - **DT-113:** "one execution engine" becomes one protocol and one contract, with several engines. The JavaScript
@@ -6754,6 +6884,8 @@ pixels waits for a viewer, and with a time limit.**
   window); §5 on 2026-12-09 (the inbox, checked by the module, and Disabled in the record: amendment of 2026-12-09
   below). Amends [DT-072](#dt-072) §6 and
   [DT-126](#dt-126) §6.
+- **Carried on by** [DT-143](#dt-143) (2026-12-21): the properties are in the module's memory too, `io.panel_draw` is gone, and
+  `core/runtime/panel-model.mjs` with it.
 - **Why:** measured on 2026-12-09 (labview-captures/reports/2026-12-09-value-writes-editor.md): once the window
   answered a Value write's draw without waiting a frame (commit `91a1136`), 10 000 writes still took 16–18 s in the
   editor on wasmtime (8–9 s on V8) against ≈ 3.2 s in LabVIEW, because each write is a round trip through three
@@ -7050,6 +7182,7 @@ listed in an index that brings it to the centre of the window. It is a decoratio
   de alguna forma en región contextual"). Being built on `feature/context-region`. §5 amended the same day by the
   developer after trying it: only Free and Fixed, and a Fit to Visible Area command instead of a Screen mode ("lo que
   ves": the visible area changes when the diagram is tiled beside other panels, and between computers).
+- **Amendment accepted on 2026-12-25** ([DT-164](#dt-164)): in the file, what is in a region hangs from it (§7); a region is made from a selection; what is over a region without belonging to it has a shadow (§8); a region becomes a SubOVI.
 - **Why:** a large diagram is written as chapters (a producer loop, a consumer loop, the acquisition, the user
   interface), and the rule of thumb of LabVIEW programmers is that a diagram that leaves the screen is too big. When a
   diagram cannot help being big, a region sized to the screen gives that rule back inside it: each region is one screen.
@@ -7072,7 +7205,7 @@ listed in an index that brings it to the centre of the window. It is a decoratio
 3. **Membership is stored, not seen.** A node, a structure, a free label or another region of the same scope that
    belongs to a region carries `region` (its id in the graph, its name in the file). It is decided when an object is
    dropped, placed or pasted, as the scope of a structure is decided ([DT-041](#dt-041)): the innermost region of the
-   object's scope that holds the centre of its box. A structure's contents belong to the structure, and through it to
+   object's scope that holds the centre of its box (since [DT-164](#dt-164), when it is dropped, the one under the pointer). A structure's contents belong to the structure, and through it to
    the structure's region; a region inside a structure belongs to that structure's scope. The index's tree follows
    from that: a region's parent is the nearest region above it through `region` and `dentro`.
 4. **Moving and deleting** a region take its members with them, as a structure's contents go with the structure.
@@ -7086,7 +7219,7 @@ listed in an index that brings it to the centre of the window. It is a decoratio
 6. **Index.** A panel tiled at the right of the Block Diagram's canvas (the canvas narrows to make room) lists the
    regions of the OVI as a tree; a click selects the region and brings it to the centre of the canvas, or to its
    top-left corner when it is bigger (LabVIEW's diagram has no zoom, so there is none).
-7. **File** (format version 14): `layout.context-regions` lists them, each `{ name, label, x, y, width, height, size,
+7. **File** *(replaced by [DT-164](#dt-164) §1 since format version 22: the members hang from their region)* (format version 14): `layout.context-regions` lists them, each `{ name, label, x, y, width, height, size,
    inside, frame, region }`, `size` being `{ mode: "fixed" }` or absent for free; a member's entry in
    `layout.diagram` (or its free label) says `region` with the region's name. Older files have none, so the migration
    only raises the number.
@@ -7104,6 +7237,2958 @@ listed in an index that brings it to the centre of the window. It is a decoratio
 
 ## DT-132
 
+**Every file the core reads (`.ovi`, `.octl`, `.sdp`, `.sdproj`) is validated against its JSON schema when it is read,
+after its version is migrated, by a validator generated from the schema ahead of time and kept in the repository. A file
+that does not validate is refused with a message that names the object and the rule; the rules a schema cannot say get
+checks of their own beside it.**
+
+- **Status:** Accepted on 2026-12-12 by the developer ("Sí, adelante"), to the main session's proposal; closes issue #14.
+  Builds on spec/02 §1 (a file that does not validate is not a conforming file) and keeps [DT-046](#dt-046): a broken
+  wire is valid, so a file the editor saves always opens again.
+- **Why:** the schemas were normative but applied only in tests, so the reader accepted names, connectors, frames and
+  types the specification forbids, and the compiler met shapes it was never meant to see (issues #12, #14). One validator
+  per format, made from the schema itself, is the only check that cannot drift from it.
+- **Alternatives not taken:** Ajv compiling the schema at run time (a runtime dependency in every package, the schema
+  compiled at each start, and code made with `new Function`, which a strict Content Security Policy and the web target
+  refuse); checks written by hand (they drift from the schema, the fault this DT closes).
+
+### Decision
+
+1. **Generated validators.** `scripts/build-schema-validators.mjs` compiles each schema with Ajv's standalone code
+   generation (draft 2020-12, a development dependency only) into a plain ES module under `core/model/schema/`, one per
+   format, committed. They import nothing at run time but what Ajv's standalone output needs, bundled with them.
+2. **No drift.** A test regenerates every validator and fails if the committed one differs from what its schema gives.
+3. **Where.** Each reader validates the file after `migrar` (or its format's migration) and before reading anything
+   else: the schema describes the current version, and an older file is first brought up to it. A newer version is
+   still refused first, by its own message.
+4. **The message.** The first error is turned into a sentence that names the object (its `name`, or the item, node,
+   structure or frame that holds the failing path), the schema path, and what was expected, in the style of issue #5's
+   messages. Never a JavaScript stack.
+5. **Beyond the schema.** What JSON Schema cannot say is checked beside the validation, in the same reader: a connector
+   names a panel item that exists, no item twice, one terminal per cell (issue #14), plus the checks the reader already
+   has (repeated names, issue #5; wrong-side wires and arrays of arrays, issue #12).
+6. **The negative corpus.** `docs/schema/examples/casos-no-validos.json` runs in `npm test`: every case must be refused.
+7. **Real files win over a wrong schema.** Every file in the repository (examples, test fixtures, files saved by older
+   releases) and every file the editor writes must validate. Where one written by Solder itself does not, the schema
+   is what is corrected, and the correction is listed; a file the editor can save is never refused on reading.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| Each committed validator is what its schema generates | `test/core/schema-validation.test.mjs` (`sdp.schema.json` edited without regenerating, planted by the main session: it fails) | **Verified** (2026-12-12) |
+| Every row of issue #14 is refused, naming the object | `test/core/schema-validation.test.mjs`, one case per row (46 of its cases fail with the validation unwired) | **Verified** (2026-12-12); an empty cluster `{cluster: []}` is not refused, see the amendment |
+| The negative corpus is refused, case by case | the same suite over `casos-no-validos.json` (33 cases, brought to today's format) | **Verified** (2026-12-12) |
+| Every file in the repository and every file the editor writes validates | `test/core/schema-validation.test.mjs` over every such file in the repository, and the round-trip tests | **Verified** (2026-12-12) for the repository and the writers the tests exercise; files saved by users' older releases **unverified** beyond the repository's own |
+| Reading costs little more than before | — | **Measured** once (2026-12-12): 51 `.ovi` files, 983 → 1150 µs a file (+17 %); no test holds it |
+
+### Amendment of 2026-12-12: what the files Solder writes taught the schemas
+
+Built by a Mistral worker (Mistral Large 4) and reviewed by the main session. Applying §7, the schemas were corrected
+where Solder's own writers disagreed with them: an empty user cluster `{"cluster": []}` is valid (the editor saves a
+new cluster control so, and 0.16's files must open; Rule 2b's bare `"cluster"` stays refused); the node `config` keys the
+writer emits from `blocks.json` (Feedback Node, File Dialog, the text-file functions, global variables) are allowed; a
+Case frame needs `match` or `default` (spec/02 §5.2), but a Case needs no Default frame (a Boolean selector's two frames
+cover it, as the repository's examples show); an `.octl` object needs only `kind`; an `.sdproj` item may carry
+`unsaved-ovi` instead of `path`. The generated validators (`core/model/schema/*.mjs`, `npm run schemas`) import
+nothing; the message picks Ajv's deepest error and names its object (`core/model/schema-errors.mjs`). The connector
+rules of §5 and a subOVI output marked `required` are the `.ovi` reader's own checks. Left: the doc example
+`docs/schema/examples/escalar-array.qvi.json` is a stale version-1 file, outside the four formats.
+
+### Amendment of 2026-12-24: a file the editor saves always opens
+
+From 0.17.0 to 0.18.1 the check refused whole files that the editor itself had written, found by trying Settings Bench in the Windows
+virtual machine: saved, it did not open. Four rules of the schema were narrower than the editor:
+
+| What the editor writes | What the schema asked for | Now |
+|------------------------|---------------------------|-----|
+| the type of a cluster names each element by its label: `Target (bar)`, `Presión`, or nothing | an identifier | any text; two may be the same, since a cluster is positional |
+| `rows` of a Bundle with nothing wired to its top, a number (DT-098) | the list of a Property Node | a number for a Bundle, a list for any other node |
+| a case whose selector is still empty has neither `match` nor `default` | one of the two | it reads, and the OVI does not run: unfinished work is saved like any other |
+| a wire to `2d-data` or `1d-data` of Write Delimited Spreadsheet | a terminal's name that begins with a letter | it may begin with a digit |
+
+They were found by saving and reopening every diagram that the editor's tests make (a throwaway copy). What stays is
+`test/core/saved-files-open.test.mjs`: every block of the catalog placed, and again with a cluster of such names wired to each input that
+takes it, is saved, opened and saved again as the same file. A field of the format that a new edit writes needs its case there.
+
+
+## DT-133
+
+**The editor always ships an Electron major that Electron still patches. Each release takes the latest patch of its
+major; the major is changed rarely and in one jump, to the newest stable one that has had a few weeks out, before the
+one in use falls out of support. Because Solder's users include defence installations that update seldom and often
+offline, the editor never relies on its Chromium being recent: it shows only its own pages, and what goes to the field
+is the Solder Runtime (DT-103), whose OVIs run in wasmtime, not in a browser.**
+
+- **Amended by** [DT-145](#dt-145) §4 (2026-12-21): the open point of §4 is closed, with the system's web engine.
+- **Status:** Accepted on 2026-12-15 by the developer ("si dale"), to the main session's proposal, with the remark that
+  Solder works in the defence sector, where it is likely not to be updated often, "es la razón de que appbuilder no
+  funcione con chromium en un futuro". Amends [DT-037](#dt-037) (Electron is the editor's shell) with how its version
+  is kept, and restates the reason behind [DT-103](#dt-103) §1.
+- **Why:** on 2026-12-15 Solder 0.16.1 still shipped Electron 40 (Chromium 144), which Electron stopped patching on
+  2026-07-01, when 43 came out; `npm audit` listed high-severity faults of Electron 40 in sandboxing, popups and
+  protocol handlers, fixed only in 41 to 45. Electron releases a major about every eight weeks and patches the newest
+  three, so a major lives about six months. Pinning a major ships an unpatched Chromium within months; following every
+  major brings a new Chromium and V8 every two months for nothing a user sees.
+- **The pattern:** VS Code's (from `microsoft/vscode`'s history of 2026, read on 2026-12-15): patches of its major every
+  week or two, reverted when one breaks; majors skipped and jumped late (39 until May, then 42 on 27 May, 43 on 16
+  September, still 43 at the end of November while 45 was out), a few weeks to two and a half months after each was
+  released. Solder releases far less often, so it jumps to the newest stable major, which gives the most months of
+  support from one jump.
+- **Alternatives not taken:** following every major as it comes out (churn without a gain); pinning a major until
+  something breaks (what happened with 40); a long-term-support Electron (Electron offers none); the system's webview
+  instead of Electron (WebKitGTK on Linux and WebView2 on Windows behave differently, while DT-037 chose one engine
+  that draws the editor the same everywhere).
+
+### Decision
+
+1. **Patches every release.** Every Solder release, MINOR or PATCH, moves Electron to the latest patch of its major
+   (`npm install electron@<major>`); a patch that breaks a test or the editor is reverted to the previous one, and the
+   release says so.
+2. **The major.** Kept while Electron patches it. Before a release after which the major in use would be out of support,
+   it jumps to the newest stable major released at least three weeks earlier (never an alpha or beta), skipping the
+   ones between. The jump is a feature (DT-062): it goes out in a MINOR, after the whole suite passes under the new
+   binary (the third pass of `npm test`, DT-114 §3) and the editor is tried by hand; the change of Chromium is listed in
+   the CHANGELOG.
+3. **Seen in each release.** The CHANGELOG names the Electron and Chromium versions whenever they change, so a
+   customer's security office can tell what an installed Solder carries without running it.
+4. **Installations that do not update.** A defence installation may keep one Solder, and its Chromium, for years and
+   with no network. So:
+   - the editor shows only its own pages: everything comes from the `solder://` scheme, with `contextIsolation`,
+     `sandbox` and a Content Security Policy on every window, and no window navigates to, or opens, a page that is not
+     Solder's: `editor/electron/navigation-guard.mjs` cancels every `will-frame-navigate` and `will-redirect` that
+     leaves `solder://editor/`, and denies every window a page asks to open, on every web contents from the first one
+     on. The preload gives `window.solder` to whatever page a window shows, so without the guard a foreign page would
+     hold the bridge to files, Runs and instruments;
+   - every package Solder publishes is a whole installer, not one that downloads Solder (the NSIS installer, the
+     `.deb`, the AppImage; whether the `.deb`'s system dependencies are all present on an offline machine is
+     unverified), and the update check of DT-082 only logs a failure offline and can be turned off
+     (`SOLDER_NO_UPDATE_CHECK`);
+   - what is deployed to the field is a compiled application on the Solder Runtime (DT-103), whose OVIs run in
+     wasmtime and whose dependencies are few and pinned (DT-103 §8), so its computing does not age with a browser.
+     **Open:** DT-103 §4 shows the Runtime's own window in a webview (WebView2 on Windows, which is Chromium in a pinned
+     *Fixed Version*, or CEF), while the developer's remark here says the App Builder's applications will not run on
+     Chromium; the developer has not decided it yet (2026-12-15): it is decided when the first App Builder is built,
+     after an exposition of the options with what each brings, and DT-103 §4 is amended to match.
+5. **Install scripts.** npm 11 runs a dependency's install script only when `allowScripts` in `package.json` names it,
+   each with its exact version, so a new version is reviewed when it is installed (`electron-winstaller` today).
+   Electron has no install script since 42: its binary is downloaded the first time `require("electron")` asks for its
+   path, so scripts ask for the path that way and never hard-code `node_modules/electron/dist`.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| The OVIs run the same under the editor's Electron | the third pass of `npm test`, under Electron's binary (DT-114 §3) | **Verified** for 45.7.0 (2026-12-15) |
+| The editor works on the new major | — | 45.7.0 starts on Linux with no visible screen, its start window renders and logs no error (2026-12-15); **unverified** by hand, on Windows, and with OVIs open and running: tried before the release |
+| The major in use is still patched | — (a release checklist item, not a test: support ends by date) | **Unverified** |
+| No window leaves Solder's own pages | `test/editor/navigation-guard.test.mjs` (fails with the cancel, the host check, the denial or the call in `main.mjs` taken out, each tried) | **Verified** (2026-12-15). In the running editor (Electron 45, headless, over the DevTools protocol): unguarded, `location.href = "https://example.com/"` took the Getting Started window there with `window.solder` defined, and `window.open` opened a window; guarded, the window stayed and `window.open` gave `null`. `file://` and `data:` were already stopped by Chromium. A file dropped from the desktop **unverified**: a drop sent over the DevTools protocol navigated neither with nor without the guard |
+
+## DT-134
+
+**A Run lives in a run service of its own process, never in a window. Every window, the editor's included, is a viewer
+that attaches to a Run's session and detaches from it, and the session's life follows LabVIEW's rule for a VI in
+memory: it lives while something holds its OVI. A window is one holder and a reference is another (a remote viewer,
+later a VI Server reference). Closing the Front Panel of a running top-level OVI that nothing else holds aborts it and
+takes it out of memory, as in LabVIEW; held by something else, it runs on with no window and File ▸ Open shows the same
+Run again. No Run is ever left without an owner.**
+
+- **Amended by** [DT-145](#dt-145) §3 (2026-12-21): the foreign library host comes with the first built application.
+- **Status:** Accepted on 2026-12-18 by the developer ("Me parece bien"), to the main session's proposal, with the
+  instruction to find out how LabVIEW lets a user back to a running VI with no window and to copy it. The proposal said
+  a session lives with no viewer, from a first measurement that a held reference had spoiled; the second measurement
+  the developer asked for showed LabVIEW's real rule, and §2 and §3 follow it (CLAUDE.md rule 2: LabVIEW wins). Carries
+  out what [DT-126](#dt-126)'s amendment of 2026-12-13 §2 left as the next step, and [DT-127](#dt-127) §7 (the editor
+  is a viewer like any other). Plan §3b, step 3b.
+- **Why:** measured on 2026-12-18.
+  - **Solder today** (`.claude/mistral/runs/2026-12-18-window-close-trial/report.md`): the Run lives in the window that
+    pressed Run. Closing the Front Panel takes the OVI out of memory: on V8 the Run dies with the page (LabVIEW's
+    result, by accident); on wasmtime the session goes on in the I/O process with no window and no port to abort it
+    through (29 threads, about 340 MB and 5 % of a core each time, adding up). The Block Diagram's close only hides it,
+    so a Run started there survives in a hidden page. The other window learns the Run's state through a
+    `BroadcastChannel` that the launching page relays.
+  - **LabVIEW 2026 Q3** (`labview-captures/reports/2026-12-18-window-close-labview-2.md`, which corrects
+    `…-window-close-labview.md`): with no outside reference, closing the Front Panel of a running top-level VI (X,
+    Ctrl+W or File ▸ Close) closes both windows, aborts the VI and takes it out of memory; Getting Started comes back.
+    With a reference held, the VI runs on with no window, and File ▸ Open or Recent Files shows its panel on the same
+    Run. Closing the Block Diagram closes only it. Exit with a VI running asks "Abort Running VIs" (Quit / Cancel);
+    with unsaved changes, "Save changes? (Exit)" (Save / Don't Save / Cancel).
+- **The pattern:** a server with attached viewers, the shape of the Solder Runtime (DT-103, DT-127): one process owns
+  the sessions; viewers speak one protocol to it over a port. Holders counted as references, as LabVIEW counts the
+  references that keep a VI in memory.
+
+### Decision
+
+1. **A run service in its own process** (an Electron `utilityProcess`), started with the editor. It holds the sessions
+   by OVI and owns every engine connection (DT-126 §8: V8 and wasmtime alike, so V8's Runs leave the page too). Each
+   window attaches over a `MessagePort` it is given by the main process. The protocol is the run client's operations
+   and events (DT-126's amendment of 2026-12-13 §1) plus attach and detach; a remote viewer will speak the same over a
+   WebSocket (not built now).
+2. **A session lives while its OVI is held.** Holders: its windows, and references (a remote viewer, later VI Server's
+   Open VI Reference). When the last holder goes while it runs, the service aborts the Run and the OVI leaves memory,
+   as LabVIEW does. While another holder keeps it, it runs with no window, and opening the OVI (File ▸ Open, Recent
+   Files) attaches its windows to the same session.
+3. **Closing windows as LabVIEW does:** the Front Panel (X, Ctrl+W, File ▸ Close) closes both windows of its OVI; the
+   Block Diagram closes only itself (*amended 2026-12-18, stage c2: it stays hidden, as before; see "How it is built
+   (stage c)"*).
+4. **Quitting as LabVIEW does:** with OVIs running, "Abort Running VIs" with its list and Quit / Cancel (Cancel leaves
+   them running); with unsaved changes, "Save changes? (Exit)" with Save / Don't Save / Cancel. Texts written anew
+   (CLAUDE.md rule 3).
+5. **No Run without an owner:** every session is the service's, so every one can be aborted, and the wasmtime orphan
+   of today cannot happen.
+6. The engines, the protocol of DT-113 §1 and the run client are unchanged; what moves is where the client lives.
+
+### Before building
+
+Tests on the virtual host (DT-061 §6) for: the order of events to every viewer; an Abort in every gap (before the
+first event, while a viewer attaches, after the end); an engine that dies; viewers that attach and detach in mid-Run;
+the last holder leaving mid-Run (the Run aborted, the OVI unloaded) and a reference keeping it alive. Then the hand
+trial of the window cases on both engines, by a Mistral worker (decision 1 of `.claude/mistral/notes.md`).
+
+### How it is built (stage b, 2026-12-18)
+
+- `core/runtime/run-service.mjs`: the OVIs in memory by key, each with its holders, its viewers and one run client
+  (DT-126 §8) created at its first Run. `open(key, { onEvent })` holds an OVI and gives the operations of a Run and
+  `close()`; `inMemory()` lists them (Exit's list of running OVIs); `closeAll()` is Quit. Any viewer may run, abort,
+  answer or debug, not only the one that pressed Run; a second Run while one is in progress is refused.
+- `core/runtime/run-record.mjs`: what a viewer that attaches in mid-Run needs (indicators' last values, controls,
+  Property Node changes, charts' writes, the questions that wait, where the debugger holds it). It outlives the Run,
+  as a VI in memory keeps its indicators, and goes when the OVI leaves memory (reopened, it is idle with i = 0).
+- Besides the engine's messages a viewer gets `{ session }` first, `{ runStarted }` (the BroadcastChannel's
+  `ejecutando`), `{ answered: id }` (the first answer to a question wins; the others take it down) and
+  `{ controlesEscritos }` for a control another viewer changed.
+- `core/runtime/run-service-port.mjs`: one holder per message port, speaking DT-113 §1's messages plus
+  `{ orden: "close" }`; the port's own close lets go too, so a crashed window leaves no Run without an owner.
+- The run process (amendment of 2026-12-18), the same day: `editor/electron/run-host.mjs` holds the service in the
+  engine process (`io-process.mjs`), on the engine the editor was started with (`SOLDER_ENGINE`, given by the main
+  process); the main process's `holdInRunService(key)` (`instrument-io-process.mjs`) gives a port that holds an OVI
+  there. Both engines are reached through `editor/electron/session-thread-connection.mjs`, a session thread of
+  `engine-session.mjs`, which the window's wasmtime relay and the contract test now share; its sessions are numbered
+  from 1 000 000 000 so they never meet the windows' own while both paths live.
+- Not yet: the windows as viewers (stage c); until then no window asks for that port and the editor runs as before.
+
+### How it is built (stage c, decided 2026-12-18)
+
+Accepted by the developer on 2026-12-18 ("Sí, empieza (c1)"), to three points the main session found reading the
+editor before building:
+
+1. **The main process holds every OVI in memory; windows are viewers.** A page that reloads, or moves between the
+   docked view and its own window, closes its port: had it been the only holder, the Run would be aborted. So the main
+   process holds one port per OVI in its registry for as long as the OVI is in memory (LabVIEW's VI in memory, as the
+   registry already is), and lets it go when the OVI leaves memory: closing the Front Panel takes it out of the registry,
+   and that release, not a page's port, aborts a Run nothing else holds. A deferred subOVI (DT-102) stays held while it
+   stays in memory. The main process's port is a holder that does not view (`{ runHolder, view: false }`), so no event
+   is sent to it. Each window attaches its own viewer port; it holds too, which changes nothing while the main process
+   holds. If the run process ends, the main process holds every OVI again in the new one and the windows attach again.
+2. **The service's key is the registry's id of the OVI**, not its path: an untitled OVI's key changes when it is saved,
+   and the state between Runs (run-worker.mjs, by `clave`) would be lost; the id stays while the OVI is in memory and is
+   new when it is opened again, which is the identity of a VI in memory. The main process gives a window the port of
+   its own entry; a window never names the key.
+3. **The Front Panel answers the Run's questions** (`dialogo`, `archivo`, `panel`) and tells the main process the Run's
+   hierarchy for the reservation of subOVIs (DT-102); the Block Diagram only shows the Run. Two windows answering would
+   put two system dialogs up, which no code can take down. With §3 a Block Diagram never lives without its Front Panel,
+   so a window that has questions always answers them. **Open:** a Run held only by a reference (no window) has no one
+   to answer; decided when references are built.
+
+Stages: (c1) the windows as viewers on both engines, the window's own engine and the BroadcastChannel relay of the Run
+removed; (c2) closing as LabVIEW does (§3, the modified running OVI of "Open"); (c3) quitting (§4).
+
+(c1) built on 2026-12-18: `editor/electron/run-holds.mjs` (the main process's holds, `test/editor/run-holds.test.mjs`),
+`run:attach` and `editor/src/window/run-viewer.mjs` (a window's operations reach the engine as the run client's, and
+one attached in mid-Run takes the Run in as the engine's messages: `test/editor/run-viewer.test.mjs`), a holder that
+does not view (`test/core/run-service.test.mjs`). Tried in the editor under Xvfb on both engines by a Mistral worker
+(`.claude/mistral/runs/2026-12-18-run-viewers-trial/`): Run, Stop and Abort from either window, the debugger from the
+Block Diagram seen in both, ten Runs in a row, no engine thread left per Run. **Unverified:** a Run's file dialog
+shown once (no example OVI has one), a window attached in mid-Run in the editor, the run process ending in mid-Run.
+
+(c2) decided and built on 2026-12-18. **§3 amended** (accepted by the developer, "Si", to the main session's
+proposal): the Block Diagram's close keeps hiding it. §3 asked for a real close for two reasons, the BroadcastChannel
+relay and the hidden page that owned a Run, and (c1) removed both: no page owns a Run. Hidden or closed looks the same
+as LabVIEW to the user; hidden, Ctrl+E shows it at once with its scroll, selection and probes, where a new page would
+flash for 100–300 ms and lose them. The cost is the hidden page's memory, tens of MB per OVI whose diagram was closed;
+reopen this if that is ever measured to matter. The rest of §3 already held after (c1): closing the Front Panel of a
+modified running OVI asks "Save changes before closing?" while the Run goes on in the run process; Cancel leaves both;
+Don't Save closes the windows, the main process lets go of the OVI and the service aborts its Run. Added: the run
+service tells a holder that does not view `{ running }` each time the OVI starts or stops running
+(`run-service.mjs` `onRunning`), so the main process knows which OVIs run (`run-holds.mjs` `running()`, for (c3)'s
+"Abort Running VIs" list too), and the Front Panel's title while it runs drops "Front Panel" and the asterisk
+(`ovi-registry.mjs` `windowTitle`), in the window and in the Window menu. **Unverified:** the Block Diagram's title
+while it runs, and an OVI in a project while it runs (both kept as they were); Save in the close dialog of a running
+OVI (never pressed in LabVIEW). Tried under Xvfb on wasmtime by a Mistral worker
+(`.claude/mistral/runs/2026-12-18-run-close-trial/`): the titles, the Block Diagram closed and shown again in Run
+mode, the save dialog with the Run going on, Cancel, Don't Save (the file untouched, the session thread gone), an
+unmodified close. **Unverified:** the same on V8, two OVIs running, the window manager's X button (none under Xvfb).
+
+(c3) built on 2026-12-18, §4 as measured: File ▸ Exit asks "Abort Running OVIs" (the running top-level OVIs as the
+run service last said, `run-holds.mjs` `running()`; Quit / Cancel) before any save question, and Quit is only a step;
+then every modified item that leaves memory, the open OVIs created last first, the deferred subOVIs and the projects,
+in one "Save changes? (Exit)" sequence that can answer for the rest; a Cancel anywhere ends the Exit with every Run
+alive, and the application quits, which ends the run process and its Runs, only after the last answer
+(`editor/electron/exit-flow.mjs`, `test/editor/exit-flow.test.mjs`). The apply-to-all questions of Close All, Close
+Project and Exit are one module now (`save-questions.mjs`, `test/editor/save-questions.test.mjs`), and the box counts
+every affected item as LabVIEW does (it said one fewer) and is shown only on the first question, with the affected
+items listed under its text. **Unverified** (never pressed in LabVIEW): whether Save writes at once or after the last
+answer (here at once, so a later Cancel leaves it saved); whether the Run counts on behind "Save changes? (Exit)" (here
+it does); Quit as the default button; the order of the items (consistent with the one measured).
+Tried under Xvfb on both engines by a Mistral worker (`.claude/mistral/runs/2026-12-18-exit-trial/`): Abort first with
+only the running OVIs listed, the Run going on behind it, Cancel, Quit then the save questions, their Cancel, one
+dialog for two OVIs (the box checked, N = 2, the list), unchecked then Cancel on the second, Don't Save - All quitting
+with the files untouched, no question when nothing is modified or running, one dialog for a repeated Ctrl+Q.
+
+(d) tried by hand on 2026-12-19, under Xvfb on both engines, by three Mistral workers
+(`.claude/mistral/runs/2026-12-19-dt134d-{v8-windows,attach-kill-threads,wasmtime-dialog-exit}/`):
+- (c2)'s cases on V8, as on wasmtime: the titles while running ("A.ovi" in the window and the Window menu, back after
+  STOP), the Block Diagram closed and shown again in Run mode, a modified running OVI's close (the save question with
+  the Run going on behind it; Cancel keeps both; Don't Save closes both, ends the Run, the file's hash unchanged), an
+  unmodified close with no question. Two OVIs running on both engines: closing one ends only its Run, its session's
+  threads go (104 → 75 on wasmtime, 76 → 47 on V8), the other runs on.
+- A window attached in mid-Run: a reload of either page (CDP `Page.reload`) and the docked view switched on and off
+  while it runs; after each the windows show the same Run and Abort or STOP from them ends it, on both engines.
+- The run process killed (`kill -9`) in mid-Run: one warning ("The OVI stopped with an error." / "The process that
+  runs OVIs ended."), both windows out of Run mode, a new run process started; the next Run and a newly opened OVI
+  run, on both engines.
+- Threads over ten open/run/close cycles per engine (STOP then close, and close while running): constant (74 ↔ 103
+  on wasmtime, 47 ↔ 76 on V8). The ~29 extra threads are the `WorkerThread`s of one OVI's engine session, made at its
+  first Run, kept while the OVI is in memory (STOP or Abort leaves them) and gone when it leaves: a pool per OVI in
+  memory, not a leak. The "28 threads left after an OVI left memory" of (c1)'s trial did not reproduce.
+- A Run's file dialog (Open/Create/Replace File unwired, on both engines): one chooser, from either window.
+- File ▸ Exit on V8 with A running and modified and B running: "Abort Running OVIs" lists both; Cancel keeps both
+  Runs; Quit then the save question for A only; its Cancel keeps everything; Don't Save quits with the files untouched.
+- **Found, not fixed:** a Run pressed on the Block Diagram that asks the user something drawn in the page (the
+  automatic error dialog, DT-043 §3: error 43 after the chooser's Cancel) draws it in the Front Panel's page, since
+  only the Front Panel answers (stage c §3); with the Block Diagram in front the user sees no dialog and the Run looks
+  hung until the Front Panel is raised. Before (c1) the window that pressed Run drew it. The developer's choice
+  (2026-12-19): measure first what LabVIEW does (whether the panel comes forward, where its dialog appears) and decide
+  then. The system dialogs (file chooser, save questions) are windows of their own and are seen. *Fixed by [DT-137](#dt-137) the same day:
+  the dialog is a window of its own and the automatic one brings the Block Diagram forward, as LabVIEW does.*
+- Found in passing, not of DT-134: the editor's message boxes with no `buttons` show GTK's "Ok", where LabVIEW says
+  "OK". **Unverified:** the window manager's X button (none under Xvfb); the Electron port's `close` event of a
+  crashed page (a reload closes it cleanly).
+- After the recap (2026-12-19) the developer parked §3b's next steps, the foreign library host in Rust and the bridged
+  imports answered in Rust ("aparcamos el Rust, seguimos el orden de DT-105"); next is DT-105's first item not done,
+  phase 1 step 1, stacked shift registers (plan §3b).
+
+### Alternatives not taken
+
+- The session in Electron's main process: one engine that blocks freezes every window of the application.
+- The session in a hidden window: a page kept only to hold state, and Chromium slows the timers of pages not shown.
+- Keeping the Run in the launching window and only ending the orphan: a patch; the Run's life would stay tied to a
+  page, and DT-127 §7's viewer and the remote viewer would never exist.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| The last holder leaving aborts the Run; a reference keeps it alive with no window | `test/core/run-service.test.mjs` on the virtual host | Verified |
+| Every viewer sees the same events in the same order; one that attaches in mid-Run gets the Run as it stands | `test/core/run-service.test.mjs` | Verified |
+| An Abort in every gap (while the engine is created, after the end), an engine that dies or cannot start, Quit waits for every engine | `test/core/run-service.test.mjs` | Verified |
+| A window whose port closes without a word (a crash) lets go of its OVI | `test/core/run-service.test.mjs`, over a fake port | Verified; the Electron port's `close` event unverified |
+| No engine thread or process is left after a session ends | `test/end-to-end/run-host.test.mjs` counts the session threads on both engines (Node); thread counts over ten cycles per engine in stage (d)'s hand trial (Electron) | Verified under Node; measured by hand in Electron on 2026-12-19 (constant) |
+| A real Run on V8 and on wasmtime: two windows see it, the last one closing aborts it, a reference keeps it going | `test/end-to-end/run-host.test.mjs` | Verified |
+| The window cases in the editor (closing, two OVIs, a page reloaded or the docked view switched in mid-Run, the run process killed, Exit) on both engines | stage (d)'s hand trial, `.claude/mistral/runs/2026-12-19-dt134d-*` | Measured by hand on 2026-12-19; a Block Diagram's Run's in-page dialog hidden in the Front Panel: **open** |
+
+### Open
+
+- Measured on 2026-12-18 with no reference held (`labview-captures/reports/2026-12-18-window-close-labview-3.md`),
+  for stage (c) to build; LabVIEW's behavior, which §3 and §4 follow:
+  - **Closing the Front Panel of a modified running VI** (X or Ctrl+W) does not abort it at once: a modal "save
+    changes before closing" dialog (Save / Don't Save / Cancel) comes up and the Run goes on behind it. Cancel leaves
+    the window and the Run untouched; Don't Save aborts the Run and takes the VI out of memory, the edit lost. The
+    Save / Defer Decision / Cancel dialog of the first measurement belonged to the held reference.
+  - **Exit with a modified running VI:** "Abort Running VIs" first (Quit / Cancel; Cancel leaves it running). Quit is
+    only a step: "Save changes? (Exit)" follows, and its Cancel cancels the whole Exit with the Run still alive.
+    Nothing is aborted or unloaded until every save question is answered; Don't Save then quits.
+  - **Several modified VIs on Exit:** one save dialog with an "apply the same action to the remaining items" checkbox,
+    checked by default (Save - All / Don't Save - All), and the list of affected items; unchecked, one dialog per item,
+    and a Cancel at any of them cancels the Exit with nothing applied.
+  - While a VI runs, its title loses "Front Panel" and the " *"; the modified state stays.
+- Still not measured: the Save answers (never pressed on scratch VIs), whether the Run counts on behind "Save changes?
+  (Exit)", and what "List unsaved changes…" shows.
+
+### Amendment of 2026-12-18: the run process, and foreign libraries in a host of their own
+
+Accepted by the developer on 2026-12-18 ("escribe la enmienda de DT-134"), to be put to the test as soon as there are
+means (the measurements below). §1 said "a run service in its own process" but not which one, nor where native code
+lives. Asked of four advisors with no context and one neutral brief (two Opus subagents, two GLM 5.3 workers,
+`.claude/mistral/runs/2026-12-18-hosting-opinion-glm-{a,b}/`); all four chose this layout. The brief was written by
+the main session and described every option, so the agreement is weighed by the facts below, not by the vote.
+
+**Why.** Solder runs two kinds of native code. Its **own** (wasmtime, its VISA in Rust, files, the globals store) is
+written and tested here, in a memory-safe language. **Foreign** code (the libraries a Call Library Function Node loads
+with `libloading` and `libffi`, `native/solder-io/src/library.rs`, and vendor drivers such as `nicaiu.dll`) can write
+through a bad pointer, which ends the whole process with nothing to catch it, or hang in a call no thread can be taken
+out of. Facts that decide it:
+
+- [DT-080](#dt-080) §2 promised that a fault in a library ends only the I/O process, which is restarted, and the node
+  gives 1097. Since [DT-114](#dt-114) §8 put the wasmtime sessions in that same process, **that promise is not kept
+  today**: a crashing library ends every wasmtime Run with it. Putting the run service there too (option A) would
+  make it end every Run of every engine.
+- A library call that hangs can be ended only by ending its process. In a host of its own, Abort can do it; LabVIEW
+  cannot, and a crashing DLL takes all of LabVIEW down. For a bench left running for days this is the difference
+  between one Run failing and the bench stopping.
+- The globals store is one per process and shared by every Run ([DT-116](#dt-116) §4), and Solder's VISA keeps one
+  resource manager for every Run: the Runs and Solder's own native code belong in one process.
+- A library call already crosses a message port as copied bytes (`core/runtime/io-protocol.mjs`, `callLibrary`;
+  `engine-session.mjs` serves it over a `MessageChannel`), and nothing a library is given points into a module's
+  memory: another process makes that hop longer, not a new kind of boundary. The handle table of [DT-088](#dt-088) §4
+  lives where the libraries are loaded, so it moves with them and no handle crosses processes.
+
+**Decision.**
+
+1. **The run process.** Today's engine process (`editor/electron/io-process.mjs`, DT-065, DT-114 §8) becomes the run
+   process: the run service of §1, both engines (V8 runs there through `engine-session.mjs`, which can already run it),
+   and Solder's own native code (VISA, files, globals). DT-134 §1's "own process" is this one; no relay process is
+   added between the service and its engines.
+2. **The foreign library host.** The Call Library Function Node's libraries, the handle table and memory bridge of
+   DT-088 §4, and any vendor driver go to a separate process: a small **Rust executable**, not an Electron process, so
+   that the standalone Runtime of [DT-103](#dt-103) starts the same host. It is reached over the I/O port protocol. When
+   it dies, every Run waiting on it gets 1097 (DT-080 §2) and so does every later call of a Run that used a library
+   (what the library kept between calls is gone); the next call starts a new host; the other Runs and the editor go
+   on. Abort of a Run whose library call does not return ends the host, as the abort of last resort ends an engine.
+3. **One host shared by every library**, as LabVIEW loads every library into one process and some vendors' libraries
+   share state between them. A host per library (or an "isolate" setting per node) is added only when a real case asks
+   for it: with one host, a faulty library also takes down the state of every other one (a DAQmx task, say).
+4. **Two steps, in this order.** First the run process (this is what is left of stage b); then the library host, as a
+   plan step of its own, after the measurements below. The run process is still a single point of failure for Solder's
+   own code: the windows survive its end, say which Runs ended, and start a new one (stage c).
+
+**Timing in data acquisition** (reasoning, **unverified** until measured). The host adds one hop to each call of a
+foreign library, estimated at tens of microseconds. Hardware-timed acquisition reads many samples per call and its
+timing is the board's clock: not affected. Software-timed single-point reads already carry the operating system's
+jitter, about a millisecond on Windows: not affected in practice. Hardware-timed single-point control loops at 1 to
+10 kHz are the one sensitive case (100 µs a turn at 10 kHz); NI runs them on LabVIEW Real-Time or FPGA, not on desktop
+Windows, and Solder's own drivers in Rust ([DT-076](#dt-076)) live in the run process with no hop (those with nodes of
+their own; `nilvaiu` goes to the host, amendment of 2026-12-21 §8). Should it ever
+matter, the fix is a ring of shared memory between the two processes for the stream of samples, not the library back
+in the run process.
+
+**To measure** before step 2 is built: the round trip of a call to a trivial library in the same process and in
+another, with its jitter, on Windows and Linux; a DAQmx Read of 1000 samples in a loop through each layout; whether the
+`lvrt.dll` bridge of DT-088 §4 behaves the same in a second executable; how an Electron `utilityProcess` reports its
+end on Windows.
+
+*Measured on Linux on 2026-12-21* (Ubuntu 26.04, kernel 7.0, Xeon E5-2683 v3, 28 threads, Node 26.15, idle machine;
+throwaway benches, not kept: a Rust executable over `solder-io`'s `LibraryCaller` calling libc's `abs`, 100 000 calls
+after 2 000 to warm up, three runs; and an OVI whose For Loop calls libm's `cos` through the node, 5 100 calls minus
+100). Times are one call's round trip:
+
+| Layout | p50 | p99 | p99.9 | max |
+|--------|-----|-----|-------|-----|
+| libffi in the calling thread (the floor) | 0.6–0.9 µs | 0.8–1 µs | 1–12 µs | 21–55 µs |
+| another thread of the same process (a channel each way) | 18–21 µs | 24–29 µs | 32–41 µs | 106–307 µs |
+| another process, over a Unix socket | 17–23 µs | 23–34 µs | 30–41 µs | 123–163 µs |
+| another process, 8 000 bytes back (a Read of 1 000 DBL) | 30–36 µs | 54–60 µs | 68–72 µs | 136–146 µs |
+| today: the addon's `callLibrary` from Node (release build) | 134 µs | 167 µs | 2.7 ms | 8.5 ms |
+| today: the same, debug build (what `npm test` and the CLI load) | 214 µs | 258 µs | 2.5–2.8 ms | 7.8–8.9 ms |
+| today: inside a Run, the node in a loop (debug build) | ≈ 200 µs on wasmtime, ≈ 230–270 µs on V8 (mean) | | | |
+
+What it says: **another process costs what another thread costs**, since both are waking a thread that sleeps; the
+call itself is under a microsecond. Every layout here hands the call to an I/O thread already (the clump parks), so
+the host adds a few microseconds over today's hop, not tens. Today's path costs ten times the host's, nearly all of it
+in the bridge to JavaScript (a promise answered from libuv's pool, Buffers made for every argument), with spikes of
+milliseconds; answering `io.call_library` in Rust (step 4 of phase 0) removes it. A Read of 1 000 samples adds the
+copy of its bytes, about 15 µs. The estimate above holds on Linux: **hardware-timed single-point loops at 1 to 10 kHz
+are no worse off with the host than today, and better off.** The `lvrt` bridge of DT-088 §4 works in an executable that
+is not Node: `native/solder-io/tests/handle_library.rs` (18 tests) and `native/nilvaiu/tests/facade.rs` (14) install
+it in a plain Rust test binary, green on 2026-12-21.
+*Measured on Windows on 2026-12-21* (the Windows 11 VM: QEMU, 8 virtual processors of the same Xeon, Rust 1.100.1
+MSVC; the same bench with `msvcrt.dll`'s `abs` and a named pipe, byte mode and synchronous, in place of the socket;
+run by a Mistral worker, `.claude/mistral/runs/2026-12-21-win-library-host-measure/`, and one run repeated by the
+main session with the same result):
+
+| Layout | p50 | p99 | p99.9 | max |
+|--------|-----|-----|-------|-----|
+| libffi in the calling thread | 2.2–3.1 µs | 5–13 µs | 14–16 µs | 34–463 µs |
+| another thread of the same process | 44–51 µs | 117–170 µs | 173–211 µs | 2.8–6.8 ms |
+| another process, over a named pipe | 56–70 µs | 146–171 µs | 213–217 µs | 6.3–6.7 ms |
+| another process, 8 000 bytes back | 67–68 µs | 168–171 µs | 231–237 µs | 6.4–7.5 ms |
+
+The same shape as Linux, about three times slower, in a virtual machine: another process costs a little more than
+another thread (≈ 10–20 µs at the median, nothing at the 99th percentile), and both carry the VM's spikes of ~6–7 ms
+(unverified whether a real Windows machine has them). Today's path through JavaScript was not measured on Windows. The
+`lvrt` bridge works from a plain Rust executable on Windows too: `handle_library.rs` (19 tests) and `facade.rs` (14)
+green in the VM; the bridge is loaded by its full path as `lvrt.dll`, and a library linked against `lvrt.dll`
+resolves its memory functions to that loaded module.
+*How an Electron `utilityProcess` reports its end on Windows* (the same VM and worker, Electron 45.8.2, one child per
+case, headless; the log read in the VM by the main session). This is the run process's end (§1), which the editor
+watches through the child's `exit` event (`editor/electron/instrument-io-process.mjs`); the library host is a Rust
+executable and is watched by the run process instead.
+
+| How the child ends | `exit` event | `app`'s `child-process-gone` |
+|--------------------|--------------|------------------------------|
+| its script returns | **never**: the child stays alive (its ports keep it up) | none |
+| `process.exit(0)` | code 0 | none within 10 s |
+| `process.exit(3)` | code 3 | `reason "crashed"`, `exitCode 3`, 7 ms later |
+| `process.crash()` | code 4294930435 | `reason "crashed"`, `exitCode -36861`, within 1 ms |
+| an access violation in native code | code 4294930435 | the same |
+| `child.kill()` from the parent, running or hung in a loop | code 0, within 5 ms | none within 10 s |
+
+What it means for the design: the `exit` event comes in every case, within milliseconds, so it is enough to know the
+run process ended, as the editor does now; **a kill reads exactly like a clean exit (code 0)**, so the main process must
+remember that it killed the process itself (Abort's last resort) to tell that from a crash; any other nonzero code is a
+crash. The code of a crash, 0xFFFF7003, is what Electron's crash reporter leaves with no crash server running (stderr:
+"not connected"); with one, it may differ (unverified). An access violation in plain Node exits with 0xC0000005.
+**Still to measure:** a DAQmx Read through NI's own
+`nicaiu.dll` (a board or NI's simulated devices; the 8 000-byte row stands for it); the round trip on a real Windows
+machine, not a VM.
+
+**Targets for removing the bridges** (accepted by the developer on 2026-12-21: "vamos a quitar los puentes y a ver si
+mejoramos suficiente"). DT-136's step 3 is done when, on wasmtime, an idle machine:
+
+1. **A Call Library Function Node's call** (through the host, inside a Run): median ≤ 30 µs on Linux and ≤ 60 µs on a
+   real Windows machine; 99.9th percentile ≤ 250 µs; **no call over 1 ms**. The spikes are what spoil a loop, so the
+   last two weigh more than the median. Why these: a software-timed loop at 1 kHz has 1 000 µs a turn, and a Read of
+   many samples is not affected; a 10 kHz single-point loop is out of reach on desktop Windows for LabVIEW too, and its
+   answer would be the ring of shared memory above, not the library back in the run process.
+2. **The panel's writes** (Value, the Property Node): no slower than LabVIEW, measured as 10 000 Value writes, ≈ 3.2 s
+   in LabVIEW (DT-127, "Why"). Solder took 16–18 s on wasmtime and 8–9 s on V8 on 2026-12-09, before DT-127 moved the
+   panel into the Run; not measured since.
+3. **The dialogs, the debugger and the file requests:** the import's own round trip under 1 ms; they wait for a person
+   or a disk, so only a delay a person would notice counts.
+
+They are checked by a bench in `scripts/` (not in `npm test`: a test on the wall clock fails under load, rule 6), run
+when each part of step 3 is closed and before each release, on Linux and on a real Windows machine besides the VM.
+Missing a target leads first to how a waiting thread is woken (a short spin before it sleeps, say), before the
+architecture is reopened. LabVIEW's own cost for the same library call is not measured (asked and put off by the
+developer on 2026-12-21).
+
+**Open.** Callbacks from a library into the diagram and Interface to Data (DT-080 §6) need a way back across
+processes; whether LabVIEW users pass a raw pointer from one library to another (it works within one host, not across
+two) is not known.
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| A crashing library ends only the host; the calling Run gets 1097, the others go on | `native/solder-library-host/tests/host.rs`: a library that writes nowhere, called from two Runs | Holds on Linux and Windows (2026-12-22), where a host is used: not the editor's Runs yet |
+| The extra hop costs tens of microseconds | The round-trip measurement above | **Measured** (2026-12-21: Linux 17–23 µs, the same as a hop between threads; the Windows VM 56–70 µs, 10–20 µs over one) |
+
+### Amendment of 2026-12-21: how the foreign library host is built
+
+Accepted by the developer on 2026-12-21 ("si la dos es la mejor solución y la más segura en cuanto a aislamiento,
+dale"), after the measurements above, an honest comparison with the other layouts, and a measurement in LabVIEW of a
+VISA session handed to a library. It fills in §2 of the amendment of 2026-12-18 and corrects one sentence of it.
+
+**Why this layout and not another.** Three were weighed. (A) The libraries inside the run process, as today and as in
+LabVIEW: the fastest (1–3 µs a call) and the simplest, but a library that faults ends every Run and one that hangs
+cannot be aborted. (B) Inside, catching the fault with signal handlers or SEH: no isolation, since the process is left
+corrupt. (C) A host process of its own: real isolation, Abort works, a bench left running for days survives a bad
+library, at ~20–60 µs a call and a copy of the data; the same answer Windows gives with its COM surrogate
+(`dllhost.exe`) for foreign DLLs. (C) is kept for the desktop. Its limits, accepted: targets without processes
+(WAMR, DT-126) cannot use it, hence point 1; a large array is always copied (a ring of shared memory if a measured case
+asks for it); a library's callbacks into the diagram (DT-080 §6) need a way back, hence point 5.
+
+1. **One request, any executor.** The call is a message that does not depend on how it travels. An **executor**
+   answers it: the **host** (the desktop's, by default) or **in the process** (for targets with no processes, and
+   nowhere else unless a measured case asks for it). The browser has none. The rest of Solder sees only the message. Until the
+   host is built, the desktop uses the in-process executor too ([DT-136](#dt-136), amendment of 2026-12-21).
+2. **The node's computing inside the module** ([DT-120](#dt-120), as VISA in [DT-128](#dt-128) and the files in
+   [DT-125](#dt-125)): reading the parameters, laying them out as C expects (numbers, the four string formats, arrays,
+   handles, DAQ tasks), the error in and out, the empty path, and writing the outputs back move from
+   `core/runtime/call-library.mjs` into the runtime library (`native/solder-library`, compiled to wasm), once for every
+   engine. One import is left, `io.library_request(record)`. The module writes the request **already encoded as it
+   travels**, and reads the answer as it comes:
+
+   ```
+   CALL    library (u16 length, bytes) · function (u16, bytes) · return kind (u8) · flags (u8: UI thread)
+           · argument count (u16) · each argument: kind (u8: i8…f64, buffer, handle, handle pointer, task) · length (u32) · bytes
+   ANSWER  status (i32: 0, or LabVIEW's 7, 12, 15, 1097) · the returned bytes · each argument's bytes after the call
+   ```
+
+   So the run process copies bytes between the memory and the connection and understands nothing of the call.
+3. **The host, `native/solder-library-host`**, a Rust executable (not an Electron process, so the Runtime of
+   [DT-103](#dt-103) starts the same one): `solder-io`'s library caller (libffi), the handle table and `lvrt` bridge of
+   [DT-088](#dt-088) §4, the DAQ task records of [DT-087](#dt-087), all moved out of the run process. A small crate shared
+   by both ends holds the frames: a length first, the kind, the body; a handshake with the protocol's version. The run
+   process's native code starts the host at the first library call (wasmtime's import and V8's, through the addon, use
+   the same Rust client).
+4. **One connection per calling thread, no extra hop.** Each I/O thread of the run process ([DT-128](#dt-128) §2) that
+   calls a library opens its own connection, served in the host by a thread of its own that makes the call itself: one
+   wake each way, the layout measured above. Run in UI thread calls go over one connection served by the host's one UI
+   thread (which pumps the window messages of Windows between calls, for a library that opens a window).
+5. **Requests back, over the same connection** (the developer's choice of 2026-12-21, option (ii)). While a call is out,
+   the I/O thread that made it waits on its connection, so it can answer a request the host sends back before the call's
+   answer and go on waiting. Measured in LabVIEW (`labview-captures/reports/2026-12-21-clfn-visa-session.md`): a VISA
+   wire into a U32 or I32 parameter by value gives the library NI-VISA's real `ViSession`, which `viGetAttribute` of
+   `visa64.dll` accepts. So a vendor's driver may use the diagram's session; Solder's VISA sessions **stay in the run
+   process** and a bridge named `visa64.dll`/`visa32.dll` in the host (as `lvrt.dll` is) would send each of its calls
+   back. A faulting library then never closes an instrument's session. The frame kind for a request back is in the
+   protocol from the start; the VISA bridge is built when a real driver needs it, and until then a VISA wire into a
+   library's parameter is refused with the reason said (DT-035). Callbacks into the diagram use the same way back, later.
+   Rejected: Solder's VISA in the host (a faulting library would close every instrument's session of every Run).
+6. **Nobody else may talk to the host**, since it calls any function it is told to. On Linux a Unix socket in a folder
+   of the user's with mode 0700; on Windows a named pipe whose ACL names only the current user, first instance only,
+   remote clients refused. In both, a random token given to the host on its standard input (never on its command line,
+   which other users can read) and required in the handshake.
+7. **Its life.** The host ends with the run process (Linux `PR_SET_PDEATHSIG`; Windows a job object that kills on
+   close), so none is left behind. Its end is seen as the end of every connection: each call out gets 1097. Every host
+   has a generation; a Run that used a library of a generation that ended gets 1097 on its later calls without calling
+   (what the library kept is gone, §2 of the amendment of 2026-12-18), and the next Run's first call starts a new host.
+   An Abort whose Run has a call that does not return ends the host after the Abort's grace, as the kill of last resort
+   ends an engine; the main process remembers it killed it, since a kill reads as a clean exit (measured above for a
+   `utilityProcess`; for the host's own executable, to be checked).
+8. **Correction.** "Solder's own drivers in Rust live in the run process with no hop" (the amendment of 2026-12-18,
+   timing) holds for the drivers with nodes of their own (VISA, serial). **`nilvaiu`**, Solder's DAQ driver reached
+   through Call Library Function Nodes as `nicaiu` ([DT-087](#dt-087)), **goes to the host like any library**: one rule,
+   the handles and task records in one place, ~20 µs a call that a Read of many samples does not notice.
+
+*As built on 2026-12-22 ([DT-145](#dt-145), "The libraries' process"), where it differs:* (§3) the frames are
+`solder-link`'s, the screen's too. (§5) No request back is defined yet: an unknown kind of message can be added with the
+VISA bridge, and raises the protocol's version. (§7) `PR_SET_PDEATHSIG` is not used: it fires when the *thread* that started
+the host ends, and an I/O thread ends after 30 s idle. The host watches its standard input, whose end is the end of the run
+process on either system; it then lets the libraries close what they hold for half a second, or ends at once if one is in a
+call. There is no generation number: each Run keeps the host it called first. (§4) (§4) Since step 8 of
+DT-145 there is no connection for the UI thread: a call that wants it is handed to it inside the host. (§7) There is no job object: the
+host's own watch over its input is enough, and a job would end it before its libraries close what they hold.
+
+**Stages.** (a) The host, the protocol and the client, with Rust tests of a library that faults, one that hangs, a
+kill, two Runs and the token refused, on Linux and Windows. (b) The node's computing inside the module and
+`io.library_request` answered on wasmtime and through the addon on V8; `core/runtime/call-library.mjs` keeps only the
+forwarding. Today's tests of the node, of handles and of the DAQ wrappers pass unchanged on both engines. (c) The bench
+of the targets above in `scripts/`, and a trial in the editor with the DAQ wrappers over `nilvaiu`.
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| A VISA wire into a U32 by value gives a library NI-VISA's real session | `labview-captures/reports/2026-12-21-clfn-visa-session.md` | **Measured** in LabVIEW (2026-12-21) |
+| Only the user's own processes holding the token reach the host | `native/solder-library-host/tests/host.rs`: a wrong token and a short one | Holds for the token on Linux (2026-12-22); another user and a remote pipe client **unverified** |
+| The host never outlives the run process | `host.rs`: its input closed, idle and in a call that does not return | Holds on Linux (2026-12-22); on Windows tried by hand, with the application closed |
+| A request back is answered while the call is out | A test library that calls back during its call | **Unverified** (not built) |
+
+## DT-135
+
+**Solder's code is written in TypeScript, in its erasable subset only: type annotations that can be deleted, never
+syntax that has to be transformed into other JavaScript (`enum`, `namespace`, parameter properties). Nothing is built
+to run it: Node and Electron's Node run `.ts` as they find it, and the `solder://` scheme deletes the types of what it
+serves to the windows. TypeScript only checks, in strict mode, inside `npm test`. Files move from `.mjs` to `.ts` one
+at a time, the core's model first, and a file that has moved never goes back.**
+
+- **Status:** **Accepted** on 2026-12-19 by the developer ("Sí, acéptalo"), as the main session proposed it the same
+  day at the developer's request ("redacta el DT con .ts erasable"). **Step 4.1 built on 2026-12-19**: from then on
+  new files are `.ts`; **step 4.2 (`core/model`) built the same day**; **step 4.3 (`core/compiler`) built on
+  2026-12-20**; the moves of steps 4.4 and 4.5 are not done. DT-134's messages moved from step 4.3 to step 4.4 on
+  2026-12-20 by the developer ("Si pásalo al punto 4.4"): both their ends are in `core/runtime` and `editor/`. Amends [DT-039](#dt-039) (the core is written in JavaScript:
+  it is written in TypeScript, and still runs with no step between the source and the engine) and extends
+  [DT-093](#dt-093) §2 (`tsc --checkJs` over `core/`, non-strict, with a ratchet).
+- **Why:** DT-093 §2's check finds little, because it has almost nothing to check: measured on 2026-12-19 at `b8871b5`,
+  `core/` carries 27 JSDoc tags for about 20,000 lines and `editor/` 12 for about 36,000, so TypeScript infers `any`
+  nearly everywhere. Turned strict over `core/` it gives about 4,600 errors: 3,704 parameters with no type (TS7006),
+  and 136 properties that do not exist on the type TypeScript inferred (TS2339), some of which may be real faults (not
+  read one by one). `editor/`, not checked today, gives 324 errors without strict mode. Three things make types worth
+  more here than in most projects:
+  1. the compiler's data (nodes, wires, terminals, LabVIEW's types) are tagged shapes; the types DT-093 §3 brings
+     (clusters, type definitions, time stamp, waveform, variant) each widen them, and a discriminated union makes the
+     compiler fail where a case or a renamed property was missed, not an OVI months later;
+  2. the code is written by models ([Mistral workers](../../.claude/mistral/), Sonnet subagents): types are the
+     contract they cannot step around, and a reviewer reads signatures instead of running;
+  3. [DT-134](#dt-134) put the Runs in their own process: the messages between the run process, the engines and the
+     windows are where a shape most easily drifts between its two ends, and one type shared by both ends stops it.
+- **What types do not catch:** the wrong results found in the audit of 2026-11-16 (a value kept by reference and
+  rewritten, state shared between threads of the pool, an `i32` narrower than it should be, an instruction of
+  WebAssembly that traps) are all `number` to TypeScript. The property tests and the adversarial reading stay the net
+  for those; this decision is not one.
+- **Where the platforms go** (measured on 2026-12-19 in this repository's machine; what Node and TypeScript intend is
+  from their documentation, as known by the main session, unverified against releases after mid-2026):
+  - Node runs `.ts` by default by deleting its types, and refuses what would need transforming: on Node 26.15.0, and on
+    Electron 45.7.0's Node 24.23.0, `process.features.typescript` is `"strip"`, a `.ts` with types runs, and one with an
+    `enum` fails with `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`. Electron 45.7.0's main process starts from a `main.ts` that
+    imports another `.ts`. Node never checks types and never reads `tsconfig.json`; imports name the `.ts` file.
+  - TypeScript follows it: `erasableSyntaxOnly` refuses what Node cannot delete, `allowImportingTsExtensions` lets
+    imports name `.ts`. TypeScript 7, the compiler rewritten in Go and already pinned here, only has to check.
+  - A browser runs no TypeScript. TC39's *Type Annotations* proposal (types a JavaScript engine would ignore) has been
+    at stage 1 since 2022; should it ever land, it would accept the erasable subset and nothing more. So the erasable
+    subset is where Node, TypeScript and, if it comes, the language itself meet.
+- **Alternatives not taken:**
+  - *A build* (`tsc`, esbuild, Vite): the whole of TypeScript, but a step between the source and what runs, its
+    configuration and its source maps, and the code that runs is not the code written. Erasable TypeScript gives up only
+    `enum`, `namespace` and parameter properties, which a union of literals, a module and a plain field replace.
+  - *Strict JSDoc over `.mjs`* (DT-093 §2, carried on): no step either, but the types live in comments, where
+    generics, discriminated unions and `satisfies` are awkward, and with almost no JSDoc today they would all have to
+    be written anyway, in the worse notation.
+  - *Node's `--experimental-transform-types`*: the whole syntax, but experimental and not Node's default.
+  - *Bun or Deno*, which run the whole of TypeScript: they are not the engines Solder runs on (DT-114).
+
+### Decision
+
+1. **The language.** New code and every file that moves are `.ts` (`.mts` is not used: the package is `"type":
+   "module"`). Only erasable syntax: no `enum` (a union of string literals, or an object `as const` with its type
+   derived), no `namespace` (a module), no parameter properties, no decorators. Types are imported with
+   `import type`. `any` is written only with a comment saying why (Clean Code: say why, not what).
+2. **The check.** `tsconfig.json` has `strict`, `noEmit`, `erasableSyntaxOnly`, `verbatimModuleSyntax`,
+   `allowImportingTsExtensions` and `module`/`moduleResolution` `nodenext`, over `core/`, `editor/` and `cli/`, with
+   the DOM's types for the windows' code. TypeScript stays pinned in `devDependencies` and runs inside `npm test`
+   (`test/core/typecheck.test.mjs`): every `.ts` file has no error under strict mode; the `.mjs` files keep DT-093 §2's
+   non-strict ratchet until they move.
+3. **Running it, with no build.**
+   - The CLI, the tests, Electron's main process and the run process (an Electron `utilityProcess`, DT-134) load `.ts`
+     through Node's own type stripping. That a `utilityProcess` does is **unverified** and is tried first.
+   - The windows are Chromium: the `solder://` handler (`editor/electron/main.mjs`) deletes the types of every `.ts` it
+     serves and serves it as `text/javascript`. Node's stripping puts spaces where the types were, so every line and
+     column of the code the window runs is the one written and no source map is needed (checked on 2026-12-19: same
+     length, same positions). The same path serves the packaged editor and the development one.
+   - Node 26 still marks `module.stripTypeScriptTypes` experimental (it warns when called). The handler calls it in one
+     function of its own; if Node changes or drops it, that function moves to `amaro`, the package Node uses inside,
+     pinned, and nothing else changes.
+4. **Order of moving**, each step with the whole suite green and the `.wat` of every OVI of the repository the same
+   before and after (as DT-093 §2's split did), since moving a file must change no code that runs:
+   1. the infrastructure: `tsconfig.json`, the handler, the test runner's patterns, a `.ts` loaded in each process;
+      *built 2026-12-19:* DT-093's non-strict check of the `.mjs` moved to `tsconfig.checkjs.json`, its ratchet
+      unchanged (29 errors under TypeScript 7.1.2 as under 7.0.2); the test runner needed no change, since tests stay
+      `.mjs`; `@types/node` 24, the Node of Electron 45, pinned with TypeScript 7.1.2; the editor's packages leave
+      `tsconfig.json` out. A finding on the way: an Electron main process that waits with a top-level `await` for
+      `app.whenReady()` never gets ready, since Electron fires it only after the main module has finished loading,
+      `.ts` or `.mjs` alike; Solder's main process does not, and a new `.ts` one must not either;
+   2. `core/model`, whose types everything else imports; *built 2026-12-19:* every file moved with `git mv`, the
+      model's shapes as types in `core/model/graph-shapes.ts` and `core/model/catalog-shapes.ts`, LabVIEW's types a
+      discriminated union in `types.ts`, `any` only on JSON not yet checked, each with a comment; `qvi-format` renamed
+      `ovi-format.ts`, its `ErrorQvi` and `QviFile` `ErrorOvi` and `OviFile` (DT-094: old `.qvi` files still open). The ratchet of the
+      `.mjs` now counts only `.mjs` files (it also checks, not strict, the `.ts` they import) and imports `.ts`
+      (`allowImportingTsExtensions`); the compiler and the runtime gained 7 errors on it from the model's types being
+      exact (a Case's `marcos` is a list, a Case tunnel's a number; `Value` is wider than what they take), none a wrong
+      result, left to step 4.3. One wrong result found: Split Number and Join Numbers threw on an enum, fixed with a
+      test (the enum is its U16, as `representacion` takes it; unverified in LabVIEW);
+   3. `core/compiler`, taking DT-093 §3's new types as discriminated unions as they come; *built 2026-12-20*: every file moved with `git mv` and typed strict, the shapes of a
+      compilation in `compiler-shapes.ts` and `ovi-compilation.ts` (the parts that `compileOVI` mixes in each export
+      its interface, `OviCompilation` their intersection), a body of WebAssembly in `stackless-tree.ts` a discriminated
+      union of structures, branches and instructions. No new type of LabVIEW came, so none of DT-093 §3's. Where a
+      value could be missing the code now throws a clear error instead of emitting an invalid module or a TypeError
+      (an opcode built from text goes through `opcode()`, a scalar's WebAssembly type through `valueTypeOf`, an array's
+      or a cluster's layout through `arrayTypeOf` and `clusterLayout`); none was reached by a test, and the emitted
+      code is the same. Three files over DT-089's size were split rather than let grow: the scheduler's memory map and
+      tables into `scheduler-layout.ts`, the body's tree and its liveness into `stackless-tree.ts`, the runtime
+      library's shapes into `library-shapes.ts`; `test/core/compiler-limits.test.mjs`'s ratchet was lowered to the
+      sizes left;
+   4. `core/runtime` and `cli/`, and DT-134's messages as one module of types both ends import (moved here from step 3
+      on 2026-12-20: both its ends are in `core/runtime` and `editor/`);
+   5. `editor/`, file by file when a task touches it (the Boy Scout rule, rule 9): no separate move of the whole editor.
+   Tests may stay `.mjs`; they import `.ts` like any other module.
+5. **Words of the repository.** Once accepted, `CLAUDE.md` ("Everything is JavaScript"), `AGENTS.md`, the editor's
+   `CLAUDE.md` and Solder's contract for Mistral workers say TypeScript, erasable, and DT-039 gets a line saying it is
+   amended here.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|-----------|-----------|--------|
+| Node and Electron's Node run `.ts`, a worker thread included | `test/core/typescript-loading.test.mjs`, which `npm test` runs under Node and under Electron's binary as Node | **Verified** (2026-12-19) |
+| Electron's main process, a `utilityProcess` and a Node worker thread start from `.ts`, in a folder and from an `app.asar` as the packages carry them | `test/end-to-end/typescript-processes.test.mjs` (folder); the `app.asar` by hand, packed with `@electron/asar` | **Verified** (2026-12-19) in a folder; from an `app.asar` measured by hand, on Linux; on Windows **unverified** |
+| A window runs a `.ts` served with its types deleted, imports another and starts a Web Worker from one, and an error thrown in it names the line written | `test/end-to-end/typescript-processes.test.mjs` (a scheme serving through `typescript-source.mjs`, as `solder://` does; fails, each tried, with the stripping taken out); `test/editor/typescript-source.test.mjs` (lengths and columns kept) | **Verified** (2026-12-19). `main.mjs`'s own `solder://` branch for `.ts` is **unverified** in the running editor until the first `.ts` of `editor/src` |
+| Every `.ts` file is free of errors under strict mode; `.mjs` files gain none | `test/core/typecheck.test.mjs` (fails, tried, with a wrong assignment in a Node `.ts` and in a window's) | **Verified** (2026-12-19) |
+| Moving a file changes no code that runs | the whole suite, and the `.wat` of every OVI compared before and after | **Verified** for `core/model` (2026-12-19: the `.wat` of the 51 OVIs of the repository identical, the suite green) and `core/compiler` (2026-12-20: the `.wat` of the same 51 OVIs identical on one thread and on a pool of four, the suite green, 2,000 random diagrams of the property test); steps 4.4 and 4.5 to come |
+| No non-erasable syntax enters | `erasableSyntaxOnly` in `test/core/typecheck.test.mjs` (fails, tried, with an `enum`); the stripping refuses such a file with an `ERR_` code (`test/editor/typescript-source.test.mjs`), which `main.mjs` answers with an error, not as missing | **Verified** (2026-12-19); `main.mjs`'s answer **unverified** in the running editor |
+
+## DT-136
+
+**The next work goes in this order: the dialog that 0.17.0-beta shows behind the Block Diagram, fixed in a 0.17.1;
+step 4.3 of [DT-135](#dt-135) (`core/compiler` to TypeScript); the bridges to JavaScript removed, §3b's Rust steps
+parked earlier the same day; the Event Structure, brought forward from phase 2 of [DT-105](#dt-105) in two stages;
+then the Application Builder's basics ([DT-112](#dt-112), phase 1b). Stacked shift registers and the rest of phase 1 fill the gaps, as each release's
+something new ([DT-129](#dt-129)).**
+
+- **Status:** Accepted on 2026-12-19 by the developer ("vale, ese orden: diálogo, 4.3 y luego eventos … quiero los
+  eventos porque me parece básico para desarrollar apps. Y app builder justo después. Por lo menos una opción ya"), on
+  the main session's proposal of the same day; told that 1b needs an engine with no bridge left ([DT-113](#dt-113)),
+  the developer put the bridges first ("primero quitamos los puentes"), after step 4.3 and before the events. Amends [DT-105](#dt-105)'s order (the Event Structure was phase 2,
+  step 2, after phase 1), [DT-112](#dt-112) (the Application Builder's basics came right after phase 1) and the
+  parking of §3b's Rust steps decided earlier the same day ("aparcamos el Rust, seguimos el orden de DT-105").
+- **Step 3 built** on 2026-12-21: [DT-141](#dt-141), [DT-142](#dt-142), [DT-143](#dt-143), [DT-144](#dt-144). Step 4 is [DT-145](#dt-145), which
+  brings step 6's foreign library host forward.
+- **Why:** an application of acquisition and control answers its user through events: an Event Structure that takes
+  the panel's events and a queue that hands the work to another loop (producer/consumer, Core 2's pattern). Queues are
+  done ([DT-130](#dt-130)); without events an interface is a polling loop. The Event Structure's wait is the same
+  machinery as a queue's (the scheduler parks it, [DT-128](#dt-128)), and its events come in through the run service
+  and its viewers built in [DT-134](#dt-134), now tried by hand. An application is what the developer wants to deliver,
+  hence the Application Builder right after. The fault comes first because DT-105 puts a released fault before the
+  next step, and it lives in the same windows the events come through. Step 4.3 comes before the events so the
+  Event Structure's compiler code is written typed from the start, instead of written in `.mjs` and moved again. The
+  bridges come before the events so the Event Structure is built on the engine the applications will carry, with
+  nothing of it answered only by the editor's JavaScript, and 1b follows the events with no engine work left.
+
+### Decision
+
+1. **The hidden dialog (0.17.1).** A Run started from the Block Diagram draws its automatic error dialog in the Front
+   Panel, behind the diagram (DT-134, "(d)"). Which window LabVIEW brings forward is measured first, then fixed with a
+   test that fails without the fix, and released as a PATCH ([DT-062](#dt-062)), with other small fixes if ready.
+2. **Step 4.3 of DT-135**, `core/compiler` to TypeScript, as DT-135 describes it; no new feature touches
+   `core/compiler` meanwhile.
+3. **The bridges removed**, §3b's steps after 3b: foreign libraries (Call Library Function, the DAQ driver) in a Rust
+   host process, once the round trip is measured; then the bridged imports answered in Rust (VISA, the Property Node,
+   the dialogs, the debugger, the file requests), their JavaScript kept as the browser's host ([DT-126](#dt-126)).
+   Done when the wasmtime engine answers every import without the editor.
+4. **The Event Structure, in two stages**, each measured in LabVIEW before it is written (run-time behavior, look, the
+   Edit Events dialog), with an architecture decision of its own before code: how an event travels from a viewer
+   window through the run service to the structure that waits in the module, on wasmtime and V8, with several
+   structures and threads (a test on the pool, property tests).
+   - **Stage A:** static events of the panel's controls and the OVI (Value Change with OldVal and NewVal, the basic
+     mouse and keyboard events, Panel Close?), Timeout, several events per case, the event data node, the Edit Events
+     dialog. Milestone: a producer/consumer with events and enum or string messages, built in Solder and in LabVIEW.
+   - **Stage B:** dynamic registration, user events and Flush Event Queue, after the references they need (phase 2,
+     step 5); Variant (phase 2, step 3) right after stage A, so a queued message handler can carry data.
+5. **Then the Application Builder's basics (1b)**, on the engine with no bridge left ([DT-113](#dt-113)). The
+   developer wants "at least one option" soon: what the first build specification offers is decided in 1b's own DT,
+   proposed to the developer before it is built.
+6. **Stacked shift registers** and the rest of phase 1 go in as each release's something new (DT-129) when they fit.
+
+### Amendment of 2026-12-21: what an application needs first, and 1b before the 31st
+
+Accepted by the developer on 2026-12-21 ("Sí, cambia el orden"), after the host's design (DT-134, amendment of
+2026-12-21) showed step 3 is large. The developer wants the Application Builder **before 2026-12-31**, and keeps the
+bridges before it: "si vamos a tener que poner que muchas cosas necesarias no compilen a app no me vale" (a first
+build that refuses OVIs using files, the Property Node or the error dialogs was proposed and turned down). Steps 3 to 5
+become, in this order:
+
+3. **The bridged imports an application needs, answered in Rust**: the error dialogs (`tiempo.error_automatico`,
+   `tiempo.dialogo_error`), the file requests (`io.file_request`), the Property Node and the panel's draw
+   (`io.property_node`, `io.panel_draw`), and Call Library (`io.call_library`) through DT-134's **in-process executor**,
+   its computing moved into the module (DT-134, amendment of 2026-12-21, points 1 and 2). Each keeps its JavaScript as
+   the browser's host. Done when a built application needs no JavaScript to answer any import its OVIs use, and the
+   targets of DT-134 ("Targets for removing the bridges") hold for what is built.
+4. **The Application Builder's basics (1b), before 2026-12-31**, with everything an application needs: the Solder
+   Runtime's executable ([DT-103](#dt-103)) with its own Run driver in Rust and its window, the build specification, the
+   packages. Its scope is decided in 1b's own DT, proposed to the developer first. The Runtime is the largest and least
+   measured piece: if its DT shows it does not fit before the 31st, the developer is told that same day.
+5. **The Event Structure**, as point 4 above (stage A, then Variant, then stage B).
+6. **Left for after the Event Structure**, nothing an application needs: the debugger's imports (`dep`) answered in
+   Rust (a built application is not debugged; the editor keeps its JavaScript meanwhile), and the foreign library
+   **host** of DT-134 (the isolation). **Debt left until the host:** a library that faults ends every Run of the
+   process, or the application, as it does today since [DT-114](#dt-114) §8.
+
+Rough sizes given to the developer (unverified): the imports 5–7 days, 1b 4–6 days, against ten days to the 31st;
+the parts with no asynchronous code (the builder's window, the packages, the Windows trials) go to Mistral workers
+in parallel.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| The order is followed | The plan's §3b marks each step done in this order | Not checkable by a test; read at each step |
+| A built application answers every import its OVIs use without JavaScript | 1b's tests: a built OVI with files, a Property Node, an error dialog and a library call, run by the Runtime | **Unverified** (not built) |
+
+### Amendment of 2026-12-24: back to phase 1
+
+Decided by the developer ("ya habia un plan que llevamos tiempo saltandonoslo a la torera"; then "sí, apúntalo en el plan"). Steps 1 to 5 are done, but for the 72
+hours of [DT-145](#dt-145)'s step 10, the Event Structure's stage B and the editor on the Rust host. **Point 6 was not kept: nothing of phase 1 went in after
+2026-12-03.** So phase 1 of [DT-105](#dt-105) goes on now, in its order, with nothing in between but a fault reported in an issue. What is left of this decision
+(the editor on the Rust host, the debugger's imports in Rust, the slow loop with unwired error outs, the look of an application's window, building for another
+system) comes after phase 1. The releases it is split into are in the plan, at the top of §3b.
+
+## DT-137
+
+**A Run's error dialogs (the automatic one and Simple Error Handler's) are windows of their own, opened by the main
+process over the OVI's windows, as LabVIEW's are: centred on the work area, modal over the OVI's windows; the
+automatic one brings the Block Diagram forward first. The Front Panel still hears the question and passes the answer
+back to the Run.**
+
+- **Status:** Accepted on 2026-12-19 by the developer ("sí, ventana propia con su DT"), on the main session's proposal
+  of the same day, against a patch that drew the dialog in the Block Diagram's page. Amends [DT-043](#dt-043) §3 (where
+  the dialog is drawn) and closes what [DT-134](#dt-134) left found and not fixed after stage (d). Step 1 of
+  [DT-136](#dt-136); released in 0.17.1-beta.
+- **Why:** 0.17.0-beta drew the dialog as HTML inside the Front Panel's page, the one window that answers a Run's
+  questions since DT-134 stage c §3. A Run pressed on the Block Diagram then waited on a dialog hidden behind it and
+  looked hung. Measured in LabVIEW on 2026-12-19 (labview-captures/reports/2026-12-19-error-dialog-window.md, by window
+  enumeration): the dialog is a top-level window of its own (class `LVDChild`, empty title, the program's icon and ×),
+  owned by the application's hidden frame like the VI's windows, not topmost; centred on the work area (rect
+  466,254,814,499 on a 1280 × 752 work area); modal (clicks on the Front Panel and the Block Diagram are refused). The
+  automatic dialog raises the Block Diagram above the Front Panel, even when Run was pressed on the panel, and the
+  Block Diagram stays in front after Continue or Stop; a minimized Front Panel stays minimized. Simple Error Handler's
+  dialog is the same kind of window but raises nothing.
+- **The pattern:** the one a Run's file dialogs and confirmations already follow ([DT-067](#dt-067)): the page that
+  answers for the Run asks the main process, which owns the windows, and passes the answer back. Drawing it in a page
+  ties a window-manager matter (which window is on top, what is modal) to one page; any page could be hidden or
+  docked behind another. Considered and not taken: drawing it in the Block Diagram's page as a patch (not a window,
+  not centred on the screen, not modal over the other window); the main process as a viewer of each Run, hearing the
+  questions itself instead of the Front Panel. That is the shape a Run with no window at all will need (the Solder
+  Runtime, [DT-103](#dt-103)); when it comes, every question of the Run moves there together, file dialogs included,
+  not this one alone.
+
+### Decision
+
+1. **A window of its own.** `editor/electron/run-error-dialogs.ts` opens `run-error-dialog.html` in a `BrowserWindow`
+   with the system's frame and no title, not resizable, modal over its parent. The page draws the dialog
+   (`editor/src/run-error-dialog/error-dialog-view.ts`, the HTML that was `window-view.mjs`'s `dialogoError`, without
+   the title bar it drew for itself) and tells the main process the size it drew at; the window takes that content
+   size, is centred on the work area of the screen its parent is on, and only then shows.
+2. **What comes forward.** The automatic dialog shows and focuses the Block Diagram first when it is open (not closed,
+   which hides it, and not minimized; docked, its tab is shown even when the Front Panel's was in front, as a window
+   behind is raised) and is modal over it; Simple Error Handler's is over the OVI's window that has the focus, else the Front
+   Panel. The OVI's other window is disabled while the dialog is up (an Electron modal window blocks only its parent);
+   docked, both pages share the dock, which the modal window already blocks. After the answer its parent has the
+   focus, so the Block Diagram stays in front after the automatic dialog.
+3. **The answer.** The Front Panel hears the question as before (DT-134 stage c §3), asks the main process
+   (`run:error-dialog`) and gives the button pressed to the Run. Enter presses the button with the focus, the default
+   one at first. One dialog at a time per OVI: a second question waits for the first. The same question asked again
+   (a Front Panel reloaded in mid-Run hears the pending questions again) gets the window already open. When the Run
+   ends or is aborted (the run service says the OVI stopped), its dialogs close unanswered.
+4. **Closing it.** The title-bar × is enabled; closing the window (×, Esc, Alt+F4) answers Stop for the automatic
+   dialog and Continue for Simple Error Handler's (measured the same day: "Closing it" in the report). The page's
+   client area is 332 px wide, LabVIEW's (348 with its frame); the height follows the text.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| The automatic dialog raises the Block Diagram, is modal over both windows, centred on the work area, and leaves the Block Diagram focused | `test/editor/run-error-dialogs.test.mjs` (shown failing with the raise and the disabling removed) | Tested |
+| Simple Error Handler's raises nothing | the same file | Tested |
+| One dialog at a time per OVI; a repeated question reuses the window; a Run that ended closes it unanswered | the same file | Tested |
+| Closing it answers Stop (automatic) or Continue (Simple Error Handler) | the same file | Tested |
+| The dialog's text and buttons | `test/end-to-end/error-cluster.test.mjs` | Tested |
+| The window on screen, on both engines, floating and docked | hand trial under Xvfb, `.claude/mistral/runs/2026-12-19-dt137-*` | Tried by hand on 2026-12-19 |
+| Multi-monitor placement (the parent's screen; LabVIEW's unmeasured), a hidden or closed Block Diagram, the other OVIs' windows while it is up | — | Unverified |
+
+## DT-138
+
+**LabVIEW is measured by default in LabVIEW 2026 Q3 Community for Linux, in an Ubuntu 24.04 container on the
+development machine; the Windows virtual machine is started only for what depends on Windows.**
+
+- **Status:** Accepted on 2026-12-20 by the developer ("me parece que nos puede valer linux también para esto, se ve
+  muy parecido", then "sí, escríbelo"), on the main session's proposal of the same day. Amends where
+  [`capturing-labview.md`](../reference/capturing-labview.md) and the `labview` skill measure: until now, always in the
+  Windows 11 virtual machine.
+- **Why:** since the development machine lost its SSD, the virtual machine runs from a hard disk and starving the rest
+  of the machine to run it gives trouble; the SSD will take a while to arrive. NI publishes LabVIEW 2026 Q3 Community
+  for Linux (version 26.3.3), and on 2026-12-20 it was installed, activated and run there. Compared the same day (the
+  start window, the Front Panel and Block Diagram of the shipped example `Comparison/Max and Min.vi`, against captures
+  of the virtual machine): what LabVIEW draws itself is the same on both systems (the toolbar's icons, terminals,
+  wires and their colours, nodes, free labels, the panel's grid, the menus, the layout of the windows). What differs is
+  what each system draws: the frame of the system-style numeric controls, the font and its metrics, and the windows'
+  title bars and borders (none at all under Xvfb, which has no window manager).
+- **Why a container:** NI ships packages for Ubuntu 22.04 and 24.04 only; the development machine runs 26.04. A
+  24.04 container measures on a system NI supports, so an odd result is LabVIEW's and not a mix of libraries; it keeps
+  NI's repository, services, Wine and .NET out of the host; it can be rebuilt by a script and frozen in a snapshot, so
+  no host update changes the LabVIEW being measured. Considered and not taken: installing the 24.04 package directly on
+  the 26.04 host (unsupported, and its dependencies may break with an update of the host).
+
+### Decision
+
+1. **Where.** [`scripts/labview-linux.sh`](../../scripts/labview-linux.sh) builds a distrobox `labview` (Ubuntu
+   24.04 with systemd, rootless podman) with its own home in `~/.local/share/labview-box/home`, installs
+   `ni-labview-2026-community` from NI's repository, starts LabVIEW on the desktop or on the virtual display `:77`
+   (Xvfb, 1920 × 1080), and saves snapshots (`snapshot`: the image by podman and the home as a tarball, because the
+   activation is a file of the home, `natinst/.config/LabVIEW-2026/.lvce.2026.lc`). The script carries what NI's
+   packages lack, each measured on 2026-12-20: `desktop-file-utils`, `libglu1-mesa` and `libnss3` are not declared;
+   the box has no browser, so its `xdg-open` asks the desktop's OpenURI portal to open a page, which Community's
+   activation needs (an OAuth sign-in at auth.ni.com that returns to LabVIEW at `127.0.0.1:23520`).
+2. **What is measured in Linux:** everything by default. Behaviour (numeric results, format strings, files, the
+   order of execution, errors), building and running VIs, and the look of what LabVIEW draws itself: icons, terminals,
+   wires, nodes, structures, menus and their items, dialogs and their layout, palettes.
+3. **What is measured in the Windows virtual machine:** what each system draws or only Windows has. The system-style
+   controls and indicators, font metrics (text widths that size labels, controls and nodes), title bars and window
+   borders, and ActiveX, .NET and the parts of DAQmx that Linux lacks.
+4. **Every measurement says where it was taken** (the report's header: Linux or Windows). When a measurement in Linux
+   disagrees with what is already built from Windows, Windows wins, and the case is measured in Windows before
+   anything changes.
+5. **The tools follow.** labview-mcp talks to LabVIEW through ActiveX and its desk server through PowerShell, neither
+   of which exists in Linux. It gains a way that works on both systems: a server VI over TCP that runs its orders
+   through VI Server and VI Scripting, built in that project's own sessions. In Linux the screen is driven with
+   `xdotool` and captured with ImageMagick on `:77`, as Solder's editor already is under Xvfb. The `labview` skill and
+   `capturing-labview.md` say how once the tools exist; until then a capture in Linux is done by hand from the main
+   session's brief.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| The script builds a box where LabVIEW installs, starts and is activated | A run of `scripts/labview-linux.sh` from a clean machine | Tried by hand on 2026-12-20 (install, activation, start on the desktop and on `:77`); the dependencies added after the first run, not yet in one clean run |
+| What LabVIEW draws itself is the same in Linux and Windows; system controls, fonts and window frames differ | Captures compared side by side | Compared on 2026-12-20 on one start window and one example VI, the Windows side from older captures of other VIs; unverified across the rest of LabVIEW |
+
+## DT-139
+
+**Solder is inspired by LabVIEW, not a clone of it. Every public text says so, and says that LabVIEW is a trademark
+of National Instruments and that Solder is not affiliated with NI.**
+
+- **Status:** Accepted on 2026-12-20 by the developer ("ahora es inspirado no clonado por tema legal"). Amends the
+  wording of [DT-035](#dt-035) and of the repository's rule 1 (`CLAUDE.md`).
+- **Why:** a legal matter, the developer's own call: calling Solder a clone of a commercial product invites trouble
+  that "inspired by" does not. [Rule 3](../../CLAUDE.md) already keeps NI's bitmaps and texts out of the repository;
+  this decision is about how Solder describes itself.
+
+### Decision
+
+1. **Public texts** say "inspired by LabVIEW", never "clone", "clones" or "cloned": `README.md`, `ROADMAP.md`,
+   `CONTRIBUTING.md`, `docs/README.md`, `package.json` (the description and the package's synopsis), the site, the
+   release notes, and the program's own texts. `README.md` says that LabVIEW is a trademark of National Instruments
+   and that Solder is not affiliated with or endorsed by NI.
+2. **The rest of the documentation** (specifications, design, plans) is reworded when it is touched, as the code's
+   Spanish is translated (`CLAUDE.md`, "Language"); the CHANGELOG's released entries are history and stay as written.
+3. **The way of working does not change with the word:** a LabVIEW user's habits keep working in Solder, behaviour is
+   measured in LabVIEW and never written from memory (rule 2), and what is not done yet is shown greyed out and says
+   why. How closely the windows, palettes and names follow LabVIEW's from now on, and whether the legal reason asks
+   for more than the word, is not decided here: it is proposed to the developer in a DT of its own when they bring it.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| No public text calls Solder a clone | `grep -i -E '\bclon(e\|es\|ed)\b'` over the files of §1 | Checked by hand on 2026-12-20 |
+
+## DT-140
+
+**An OVI written as text will be saved as `.tovi` (*text OVI*). `.sdt` is no longer reserved, and `.ovt` is kept for
+OVI templates.**
+
+- **Status:** Accepted on 2026-12-21 by the developer, who asked for it ("al igual que cambiamos sdg por ovi hay que
+  buscar algo para sdt como tovi o algo así"). Amends [DT-094](#dt-094) §5 and, through it, [DT-051](#dt-051) §2.
+- **Why:** `.sdt` was the last name left of DT-051's `sd` family after [DT-094](#dt-094) gave the files LabVIEW's names
+  with Solder's letter. `.ovt`, which DT-094 §5 noted as free, is the name that family gives LabVIEW's VI templates
+  (`.vit` → `.ovt`, as `.vi` → `.ovi`), so taking it for text would make it read as "OVI template". LabVIEW has no
+  textual VI, so there is no LabVIEW name to follow; `.tovi` says what the file is and keeps the word OVI
+  ([DT-071](#dt-071)).
+- **Checked:** `.tovi` is not in shared-mime-info (2026-12-21, Ubuntu 26.04); its uses on other systems are
+  unverified. That LabVIEW 2026 Q3 still saves VI templates as `.vit` is from memory and **unverified**: measured
+  before `.ovt` is used.
+
+### Decision
+
+1. **`.tovi`** is the extension of an OVI written as text, the textual twin of `.ovi`. Nothing reads or writes it
+   yet: a `.tovi` is not an OVI file to the editor or the CLI until the language exists.
+2. **`.sdt` is released.** It was never written by any version, so nothing has to keep opening it.
+3. **`.ovt` stays free for OVI templates**, should Solder make them as LabVIEW's `.vit`; that is decided, with a
+   measurement, when templates come.
+4. **The language itself is not decided here**: its semantics, its syntax, its name and when it is made. The
+   candidates compared on 2026-12-21 (Python, a typed subset of Python, a Verilog-like HDL, a synchronous dataflow
+   language such as Lustre) are in [`docs/ideas/textual-language.md`](../ideas/textual-language.md).
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| A `.tovi` or `.sdt` is not taken for an OVI file | "the three extensions name an OVI file…" in `test/editor/ovi-paths.test.mjs` | **Built** (2026-12-21) |
+| `.tovi` collides with no known type | shared-mime-info on Ubuntu 26.04 | Checked by hand on 2026-12-21; other systems unverified |
+| LabVIEW 2026 Q3 names VI templates `.vit` | a measurement in LabVIEW for Linux | **Unverified** |
+
+## DT-141
+
+**The error dialogs are computed inside the module, and the host only shows them: automatic error handling and the
+Simple Error Handler decide the error, compose its message and write their outputs in the runtime library; one import,
+`io.dialog_request`, asks the host to show a dialog and answers which button was pressed. The texts of the error codes
+have one source, from which both the runtime library and the editor are built.**
+
+- **Status:** Accepted on 2026-12-21 by the developer ("Sí, apruébalo"), on the main session's proposal of the same
+  day. First of the imports an application needs ([DT-136](#dt-136), amendment of 2026-12-21, step 3). Built on
+  2026-12-21: `native/solder-library/src/error_message.rs` and `error_dialogs.rs`, `core/compiler/nodes/error-dialogs.ts`,
+  `core/runtime/dialog-requests.mjs`; the texts' one source is `core/model/error-texts.ts`.
+- **Why:** the two imports of today, `tiempo.error_automatico` and `tiempo.dialogo_error` (`core/runtime/runtime.mjs`),
+  do in JavaScript much more than show a window: they read the error cluster, decide which error stands (error in's,
+  or the one of the code and source), compose the message with the table of `core/runtime/error-codes.mjs`, write the
+  Simple Error Handler's outputs, and only then ask the editor for the dialog. A built application runs on the Solder
+  Runtime with no JavaScript ([DT-103](#dt-103)), so that computing would have to be written again in Rust and kept
+  equal to the JavaScript. Inside the module it is written once and gives the same on V8, wasmtime and the Runtime:
+  [DT-120](#dt-120)'s rule, as VISA ([DT-128](#dt-128)) and the files ([DT-125](#dt-125)) did. Rejected: porting the
+  JavaScript to the Runtime as it is (two copies of the same computing).
+
+### Decision
+
+1. **Inside the module** (`native/solder-library`, compiled to wasm): automatic error handling reads the node's error
+   out; the Simple Error Handler decides its error (error in, else its code and source, as today), composes the
+   message, and writes error out, source out and message as today. Their behavior does not change: what DT-043 and
+   [DT-137](#dt-137) measured stays.
+2. **One import, `io.dialog_request(record)`**, parking its clump (DT-128 §2): the record says which dialog
+   (automatic, or the Simple Error Handler's type), the error's code, source and composed message, and where the host
+   writes the button pressed. The host shows the panel's last state before the dialog, as `walkPanel` does today.
+   Automatic error handling's Stop ends the Run, as today.
+3. **Each host answers it with little code**: the editor through today's windows of DT-137 (the run service and its
+   viewers); the Solder Runtime through its own window, in Rust; the command line with no dialog, as today (an
+   automatic error stops the Run; the Simple Error Handler does not wait).
+4. **The texts of the error codes have one source**, a data file (DT-089: a table may pass 400 lines). The runtime
+   library's table is generated from it when the library is built (`scripts/build-library.mjs`), and the editor reads
+   the same file for its dialogs and Explain Error; `core/runtime/error-codes.mjs` keeps only how a message is laid
+   out until that moves inside too. The texts stay Solder's own (rule 3).
+5. The two old imports leave the host contract, whose version rises.
+
+### Verification
+
+| Claim | What fails when it breaks | Status |
+|---|---|---|
+| Automatic error handling and the Simple Error Handler behave as before, on V8 and wasmtime | Today's tests of both, unchanged, on both engines | **Unverified** (not built) |
+| The message composed inside the module is the one of today, code by code | A test over every code of the table and an undefined one, against `error-codes.mjs`'s message | **Unverified** (not built) |
+| The runtime library's table and the editor's never differ | Both read from one file; a test that the generated table matches it | **Unverified** (not built) |
+
+## DT-142
+
+**A file function's requests are of two kinds, and each has its own import: `io.file_request` for the disk, answered
+by the Rust engine on wasmtime, and `io.file_dialog_request` for the questions to the user, answered by whoever has a
+window.**
+
+- **Status:** Accepted on 2026-12-21 by the developer ("si dale"), on the main session's proposal of the same day.
+  Second of the imports an application needs ([DT-136](#dt-136), amendment of 2026-12-21, step 3). Built on 2026-12-21.
+- **Why:** the file functions compute inside the module ([DT-125](#dt-125)) and their disk operations are Rust already
+  (`solder-io`'s `FileManager`), but their one import mixed the disk (open, read, write, close, size, delete, name)
+  with the user (Choose, the confirmations of Replace and Delete, File Dialog). The disk can be answered in Rust as VISA
+  is ([DT-128](#dt-128)); the user needs a window, the editor's today and the Runtime's in 1b. One import for both
+  would make the Rust engine hand half of its requests back to JavaScript, and in the Runtime there is no JavaScript to
+  hand them to. Rejected: the engine answering the disk and passing the questions on through the bridge.
+
+### The decision
+
+1. **Two imports.** `io.file_request(record)`, capability "files", for requests 1–11 of
+   `native/solder-library/src/file_record.rs`; `io.file_dialog_request(record)`, capability "dialogs", for 12–15. A
+   host with no dialogs answers each question Cancel ([DT-067](#dt-067), amendment of 2026-10-29). The record is the
+   same for both.
+2. **A step says what it waits for:** 0 done, 1 the disk, 2 the user. The loop the compiler emits
+   (`core/compiler/nodes/request-steps.ts`) calls the import of each; the functions that never ask the user (VISA, the
+   error dialogs) never answer 2.
+3. **The host writes no arrays.** Read Lines' answer comes as one block in a cell of the record of its own, each line
+   its length (4 bytes, little-endian) and its bytes; the library makes the array of strings from it. So every disk
+   answer is numbers and string blocks, which both hosts write the same way.
+4. **The Rust engine answers `io.file_request`** (`native/solder-engine/src/native_files.rs`): it reads the request on
+   the Run's thread, does it on an I/O thread through the process' one `FileManager` (shared with the addon's file
+   functions, so a refnum names the same file in every Run of the process), and writes the answer through the Run's
+   queue of finished operations ([DT-128](#dt-128) §2).
+5. **A Run's files left open are closed when it ends**, as LabVIEW closes them (measured,
+   labview-captures/reports/2026-10-28-file-io-gaps.md Q6): the engine keeps the refnums each Run opened and closes
+   them when it forgets the Run; an Open that finishes after its Run has ended closes its file at once.
+6. **The contract's version is 5.** V8, the browser and the editor answer both imports in JavaScript
+   (`core/runtime/file-requests.mjs`).
+
+### Verification
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Every file test gives the same on V8 and wasmtime | `test/core/file-io.test.mjs` and the file tests of `test/end-to-end` on both engines | Holds: 76 tests on both engines (2026-12-21) |
+| A Run's open files are closed at its end, Abort included | a test in `test/core/file-io.test.mjs` | Holds: both tests fail on wasmtime with the close taken out (2026-12-21) |
+| Read Lines' packed answer gives the array the editor gave | the Read Lines tests | Holds: the Read Lines tests on both engines (2026-12-21) |
+
+## DT-143
+
+**The Property Node runs inside the module. What it reads and writes of a control or an indicator is state in the Run's
+memory, so its rows need no import at all; the attributes of a VISA session are asked over the import VISA already
+has. `io.property_node` and `io.panel_draw` leave the host contract.**
+
+- **Status:** Built on 2026-12-21 by the main session, under the developer's word to do everything up to the App Builder
+  without stopping ("quiero que hagas todo de seguido del plan hasta poder hacer el appbuilder"). The design below was
+  **not shown to the developer before it was built**: it is theirs to review. Third of the imports an application needs
+  ([DT-136](#dt-136), amendment of 2026-12-21, step 3).
+- **Amends** [DT-072](#dt-072) §5–6 (who runs the rows) and carries [DT-127](#dt-127) §1–2 to its end: the panel's state
+  belongs to the Run, and a viewer gets the newest of each value, never every one.
+- **Why:** the node was 200 lines of JavaScript that walked the rows, gave the defaults, composed the errors and spoke
+  to VISA, over a model of the panel in JavaScript too. Answering the import in Rust would have kept that computing
+  twice ([DT-120](#dt-120) §1), and there was nothing to ask: since DT-127 the Run owns the panel's state, so a row is a
+  read or a write of memory. Rejected: a second copy of the panel's model in the Rust engine, called through the
+  import.
+
+### The decision
+
+1. **The panel's state is in the module's memory** (`core/compiler/panel-state.ts`): for each object a Property Node or
+   a control reference links, Visible, Label:Text, Position and Bounds, beside its record's Value and Disabled; for the
+   panel, which object has the Key Focus and whether a panel is open. The host writes it as each Run starts
+   (`core/runtime/panel-state.mjs`) from what the window hands it, Bounds included, which only the window can measure
+   and nothing a Run does changes.
+2. **The rows run in the runtime library** (`panel_property_node.rs`, `property_rows.rs`), at once and with no wait. A
+   refnum is an index in a table of the module; Not A Refnum and any other number are 1055.
+3. **What changed reaches the viewers through the panel's outbox** ([DT-126](#dt-126) §6), after the values, at each
+   pass over the panel: the newest value of each property that changed, in the order of the properties. A write of what
+   the object already shows is no change. Before, every write was a message, in the order written.
+4. **A VISA session's rows** (`instr_property_node.rs`) run as steps between requests over `io.visa_request`
+   ([DT-128](#dt-128)): the live session once, then one attribute at a time (requests 5 to 7). Both hosts answer them
+   from their session's attributes. Resource Name and Resource Class need no request.
+5. **`io.panel_draw` is removed.** No node has called it since DT-127; Synchronous Display and Get Panel Image will add
+   the wait they need when they are built. The capability "panel" goes with it: the panel is in the memory.
+6. **The contract's version is 6** (with [DT-144](#dt-144), the same day).
+
+### Verification
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| The rows behave as LabVIEW's, measured (errors, defaults, Ignore Errors, Key Focus, latches) | `test/core/property-node-run.test.mjs`, `property-node-value.test.mjs`, `control-reference-run.test.mjs` and the VISA tests | Holds on both engines (2026-12-21) |
+| A Run starts from the window's state, not from what the last one left in memory | a test of two Runs in `property-node-run.test.mjs` | Holds: fails with the label's start taken out |
+| Bounds is the size the window measured | the Position and Bounds test there; `test/editor/panel-changes.test.mjs` | Holds: fails with the width taken out |
+| A value of any numeric type goes through unchanged, at its edges | the ten scalar tests there | Holds |
+| Whether LabVIEW shows every one of several writes to a property in a row | — | **Unverified** |
+
+**Found on the way and fixed:** the editor handed a Run the value an indicator shows only when a Local Variable read it,
+so a Property Node reading an indicator's Value before anything wrote it got 0. The compiler already marked every
+indicator the diagram reads; the editor now follows that mark (`run-values.mjs`).
+
+## DT-144
+
+**The Call Library Function Node is computed inside the module. One import, `io.library_request(record)`, carries the
+call already encoded, and one executor in Rust makes it for both engines.**
+
+- **Status:** Accepted on 2026-12-21 as points 1 and 2 of [DT-134](#dt-134)'s amendment of that day ("how the foreign
+  library host is built"), with the in-process executor of [DT-136](#dt-136)'s; built the same day. This DT records what
+  building it settled. The library **host** (the isolation) is still to be built, after the Event Structure.
+
+### The decision
+
+1. **Inside the module** (`native/solder-library/src/library_call.rs`, and `library_layout.rs` for the bytes alone): the
+   error in, the path from the diagram, each parameter laid out as C expects, the encoded call, and the outputs from the
+   answer. An array's elements are copied as they are, since the memory keeps them as C does.
+2. **The message** (`native/solder-io/src/library_request.rs`) is the amendment's, with every answered value preceded by
+   its length and nothing answered for an argument by value.
+3. **One executor in the process**, shared by wasmtime's import (`native_library.rs`) and Node's addon
+   (`libraryRequest`, forwarded by `core/runtime/library-requests.mjs`): the same loaded libraries, handles, task records
+   and library UI thread.
+4. **The add-ons' library folders are the process'** (`setLibraryFolders`): the search of [DT-087](#dt-087)'s amendment
+   of 2026-11-13 §8 moved to Rust (`library.rs`, `locate`), since wasmtime's calls no longer pass through JavaScript. A
+   name found once is not looked for on the disk again.
+5. **A thread that has just made a call looks for the next one for 50 µs before it sleeps**, and a Run in UI thread call
+   goes straight to that thread, with no I/O thread between. DT-134 asked for this first if a target was missed; it was
+   (median 35 µs, and 65 µs on the UI thread).
+
+### Measured
+
+`scripts/bridge-targets.mjs`, wasmtime, optimized addon, the Linux machine of DT-134's measurements, 98 000 calls inside
+a Run (2026-12-21, a handful of runs, on a machine in normal use):
+
+| | Before (DT-134) | Now | Target |
+|---|---|---|---|
+| Median, any thread · UI thread | ≈ 200 µs (debug build) | 21–22 µs · 18–21 µs | ≤ 30 µs: **met** |
+| 99.9th percentile | 2.7 ms (the addon alone) | 68–151 µs | ≤ 250 µs: **met** |
+| Slowest | 8.5 ms (the addon alone) | 0.5–3.7 ms; 0 to 6 calls over 1 ms | none over 1 ms: **missed** |
+| 10 000 Value writes | 16–18 s (2026-12-09, before DT-127) | 21–24 ms | ≈ 3.2 s: **met** |
+
+**The missed one is JavaScript's garbage collector**, on the thread that still drives a Run's turns: in the run traced with
+`--trace-gc` the four calls over a millisecond match four marks of V8's collector, by their number and spacing. They fall
+on whichever measurement runs first. No bridge is left to remove
+there: they went with the Rust host ([DT-145](#dt-145), "The Rust host", 2026-12-22). On V8, which has no target, the median is 48 µs.
+
+### Verification
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Numbers, the four string formats, arrays, handles, null handles and tasks go and come back as before | the node's tests, `call-library-handles-run.test.mjs`, the DAQ plugin's and tasks' tests, unchanged but for the ones that looked at the compiler's metadata | Holds on both engines (2026-12-21) |
+| The layouts of a string's and an array's block, padding, short and absurd blocks | the Rust tests of `library_layout.rs`, which replace `call-library-handles.test.mjs` | Holds |
+| An empty path calls nothing | the path tests of `call-library-run.test.mjs` | Holds: they fail with the check taken out |
+| A message cut anywhere is refused, never read past its end | the Rust tests of `library_request.rs` | Holds |
+| A fault in a library's code is error 1097 | the test with an I/O process that ends | Holds on V8 in the editor's process layout; **on wasmtime a fault ends the process**, as before, until the host |
+| The same on Windows, and the ≤ 60 µs target there | — | **Unverified**: the Windows addon is not rebuilt |
+
+## DT-145
+
+**The Application Builder's basics (phase 1b): an OVI becomes a folder with an application that runs with no Solder
+editor, Node or Electron installed. The OVI and its runtime stay in WebAssembly; around them, three processes of ours in
+Rust: the one that runs the module on wasmtime, the screen, and the one that loads other makers' libraries.**
+
+- **Status:** Accepted on 2026-12-21 by the developer, choice by choice, after a discussion of the same day: the
+  screen, the processes and the folder chosen among options; the behavior at closing and after a failure, LabVIEW's; the
+  editor on the same Rust host with wasmtime ("sí, apruebo, déjalo escrito en el DT-145"). Steps 1 to 6, 8 and 9 of its
+  "Order" are built (2026-12-22).
+  When the module becomes native code was left open and decided the next day (§5). The whole first version is wanted, not a part ("quiero el
+  appbuilder version uno completo").
+- **Amends** [DT-103](#dt-103) §1 and §4 (one executable that is server and window at once becomes a folder with three
+  processes; the web server stays for later), [DT-133](#dt-133) §4 (its open point: the window is the system's web
+  engine), [DT-134](#dt-134) and [DT-136](#dt-136) (the libraries' process comes with the first application, not after
+  the Event Structure). Makes [DT-112](#dt-112) §1 concrete and applies [DT-126](#dt-126) §3 and §6.
+- **Why:** the application is the main software of a test bench: it runs for days, on machines with no network, for
+  10 to 20 years, and its security office asks what is inside and who patches it. The developer's worry about Chromium
+  is its security and its patches. Asked on 2026-12-21, with the same neutral brief: five studies by Claude subagents
+  with no context, and GLM 5.3 and Mistral Large 4 (`.claude/mistral/runs/2026-12-21-arch-app-builder-*`, two rounds;
+  local). GLM first chose a native screen (Slint) and withdrew it. All ended in the shape below; it is agreement among
+  models, not evidence.
+
+### The decision
+
+1. **What runs is WebAssembly, the same module everywhere.** The diagram, the runtime library, the scheduler and the
+   panel's state are inside it ([DT-120](#dt-120), [DT-126](#dt-126) §6). Outside is only a **host**, as small as it can
+   be: it makes the memory, starts the threads, answers the imports and carries bytes. There is one per world, as DT-126
+   §3 says: JavaScript for the browser's engine, kept for good for the web applications; Rust for wasmtime.
+2. **The host does not open the panel's messages.** The Rust host hands the outbox's block to the screen as the module
+   wrote it, and the screen reads it with the JavaScript that a web application will use (`panel-outbox-reader.mjs`), so
+   that reading is written once. What the operator does goes back the same way, to the inbox the module checks
+   ([DT-127](#dt-127) §5).
+3. **Three processes**, one application to whoever uses it:
+
+   | Process | Holds | When it fails |
+   |---|---|---|
+   | Run | wasmtime, the module, our own I/O in Rust (VISA, files) | the application ends, as a LabVIEW application would |
+   | Screen | the panel, the error and file dialogs | it is opened again and is given the whole state; the Run goes on |
+   | Libraries | the `.dll`/`.so` a Call Library Function Node names | the call is error 1097; the Run goes on |
+
+   The libraries' process is DT-134's foreign library host (amendment of 2026-12-21), brought forward: measured on Linux,
+   a call there costs what one in another thread does (17–23 µs against 18–21).
+4. **The screen is the system's web engine**, showing the editor's own panel ([DT-103](#dt-103) §3): WebView2 on Windows,
+   WebKitGTK on Linux. Microsoft and the distribution patch it, not Solder; on a machine with no network the customer's
+   IT brings the updates in (WebView2 has an offline installer). Only the application's own files, no network, no
+   navigation, no developer tools, a strict Content Security Policy, and a value never becomes HTML. The messages carry
+   data and never HTML, so that a native screen could take its place if a customer forbids web engines.
+   Rejected: Chromium packed inside (its patches would be ours; a CEF long-term branch lives about 9 months), and a
+   native screen now (months, and a second panel to keep equal for ever, since the editor and the web applications draw
+   HTML).
+   On Linux: Ubuntu 24.04 and 26.04 first. Red Hat Enterprise Linux 10 no longer has WebKitGTK.
+5. **The module becomes native code as the application opens.** wasmtime never interprets: it compiles the module before
+   running it, with the sandbox in the code it makes. This was left open on 2026-12-21, since a chain of 500 additions
+   took 2.9 s and 2000 in 40 branches over 20 s, until the cause was found. *Decided 2026-12-22, by the measurement the
+   developer was told would decide it:* the cause was the debugger's hooks ([DT-047](#dt-047)), a stop after every node
+   that saved and restored every live value. An application is compiled without them, with *Allow debugging* off, and
+   then compiles in milliseconds (below), so the folder carries the `.wasm` and no compiled file: nothing in it is
+   native code that wasmtime has not checked, and the engine of an old application is patched by replacing it.
+   In the editor the hooks are needed, and their code was changed (`core/compiler/stackless.ts`,
+   `stackless-debugging.ts`): a function that allows debugging has a version with no trace of them, which runs while
+   nobody debugs, and one with them that keeps its locals in memory, with nothing to save at a stop.
+
+   | wasmtime 48.0.12, optimized, Linux | Before | Now, debugging allowed | An application |
+   |---|---|---|---|
+   | Oven Controller | 0.18 s | 63 ms | 15 ms |
+   | 500 additions in a chain | 2.9 s | 0.24 s | 11 ms |
+   | 2000 additions in 40 branches | over 20 s, stopped | 1 s | 24 ms |
+   | 200 library calls in a chain | 0.24 s | 0.25 s | 0.24 s |
+
+   The speed of a compute loop did not change on either engine. LabVIEW too builds an application with
+   debugging off unless asked (measured 2026-12-22 on Linux).
+6. **What is delivered is a folder**: our executables, the module, the panel, the libraries, and a manifest with its
+   version, the hash of each file and the components inside. The parts can be signed, inspected and replaced one by one.
+   An installer around it comes later.
+7. **What the application does when its window is closed, or when it is opened after a failure, is what LabVIEW's does.**
+   It is not for the language to invent it: a program that wants to ask first, to resume or to keep a log does it in its
+   diagram. Measured so far, in LabVIEW's development environment only: closing the Front Panel of a running top-level VI
+   aborts it ([DT-134](#dt-134)). **To be measured before it is built: a built LabVIEW application**, closed while it
+   runs, and opened again after it was killed. Asking before closing is the Event Structure's (Panel Close?).
+   Proposed on the way and withdrawn: a question at closing, a notice after a failure and an automatic log of the test.
+8. **The editor runs its OVIs on the same Rust host when its engine is wasmtime**, and on the JavaScript host when it is
+   V8: what is tried in the editor is what is delivered, for the desktop as for the web. The same end-to-end programs run
+   on both, value by value ([DT-126](#dt-126) §9). *Amended 2026-12-22 by the developer ("Lo dejamos para después pero apúntalo
+   para que no se nos pase"):* it is done **after the App Builder's first version**, not before. The Rust host has no debugger,
+   which the editor needs and an application does not, and writing it days before the 31st would change the editor
+   at the worst moment. Until then the editor runs on the JavaScript host on both engines, and what keeps the two hosts
+   alike is the pass of `npm test` on the Rust one.
+9. **The builder**: `solder build` from the command line, and the *Application (EXE)* build specification in the project,
+   measured in LabVIEW first, with only the pages it needs and the others greyed (DT-035).
+
+**Not in this version:** the web server and remote viewers, web applications, the installer, shared and packed libraries,
+macOS, signing with a certificate of ours, dynamic loading of OVIs.
+
+### Order
+
+1. Find why wasmtime takes so long to compile large diagrams, fix it, and decide §5. *Done 2026-12-22.*
+2. A short trial of the window, on Windows and Ubuntu: a real panel, a live chart, hostile texts, the screen killed.
+   It is the least measured part, and may change §4. *Done 2026-12-22: §4 stands ("The trial of the window", below).*
+3. The Rust host drives a Run with no window. *Done 2026-12-22, started from Node: "The Rust host", below. The executable
+   that starts it by itself comes with step 4, whose screen it talks to.*
+4. The screen in its own process, with controls and dialogs. *2026-12-22: built, and whole on Windows; on Ubuntu the page and
+   the Run work; the window in Rust compiled there later the same day ("The screen", below).*
+5. The libraries' process. *Done on Linux 2026-12-22 ("The libraries' process", below); and on Windows with step 8.*
+6. `solder build`, and a check that a folder already delivered runs with its engine replaced. *Done on Linux 2026-12-22
+   ("`solder build`", below).*
+7. The editor on the Rust host with wasmtime. *Moved after the first version (2026-12-22, §8); in its place, the editor tried
+   by hand before anything is released: opening, editing, running, debugging, charts and dialogs, since the panel's code
+   was moved for step 4.*
+8. Windows, whole. *Done 2026-12-22 in the virtual machine ("Windows", below); a clean computer and one that is not virtual are still to be tried.*
+9. The build specification in the project. *Done 2026-12-22 ("The build specification", below).*
+10. Each process killed in mid-Run, and 72 hours running.
+
+**The date** (estimated on 2026-12-22, after steps 1 and 2): steps 3 to 6 by the 26th, an application built and running on
+Ubuntu; 8 by the 28th (7 moved after the first version); 9 by the 30th, while the 72 hours of step 10, which must start on the 28th, run. It fits
+before the 31st with no margin. What says so early is step 3: if the Rust host is not done by the 24th, step 9 goes to
+January, and the developer is told that day.
+
+### The trial of the window (2026-12-22)
+
+Throwaway programs, not in the repository: an OVI with a loop of 5 ms, a chart and 100 indicators ran in a process of its
+own; another showed its panel, drawn by the editor's code from the application's files, in WebKitGTK 2.52.6 (4.1) on
+Ubuntu 26.04 and in WebView2 159 (`wry` 0.58, in Rust) in the Windows 11 virtual machine, with no graphics card.
+
+| | Ubuntu | Windows (VM) |
+|---|---|---|
+| Seven objects' places and sizes on the screen | — | the same as on Ubuntu, to 0.1 px |
+| 105 objects and a live chart: a paint · worst gap between frames | 17 ms · 46 ms | 23 ms · 31 ms |
+| Memory of the screen | ≈ 440 MB (the page's process and a host in Python; WebKit's network process not counted) | ≈ 390 MB, all its processes |
+| A text with `<script>`, `<img onerror>` and `<svg onload>`, in a string and in a label | shown as text, nothing ran | the same |
+| Going to another page, opening a window, the network, reading a file, `eval` | all refused | all refused |
+| The page's process killed | the panel back with its values, the Run not stopped | the same |
+| The whole web engine killed | — | the screen's process ends and a new one shows the Run as it is |
+
+What it settles for the steps that follow:
+
+- **The page asks for what is new; the host never writes code into it.** `GET /panel/next` over the application's own
+  scheme is answered with the bytes as the Run gave them, when there are any, and the page asks again after painting. So
+  a slow screen gets fewer and newer values and never a queue, and §2 holds with no code in the host.
+- **The page needs a strict policy with no exception for scripts**: `default-src 'none'; script-src 'self'`; the panel's
+  drawing needs `style-src 'unsafe-inline'`. In WebView2, code the host itself runs in the page is not held by the policy: one more
+  reason for the host to run none.
+- **The panel's code has to come out of the editor's first** (step 4): the page loaded 126 files, the diagram's and the
+  compiler's among them, and drew nothing when `front-panel.mjs` was loaded before `diagram-view.mjs` (a circular import).
+- **The Run's clock on Windows** (step 3): the loop of 5 ms turned about 65 times a second under Node, against 195 on
+  Linux: the system timer's 15.6 ms. The Rust host has to ask Windows for a finer one.
+- WebKitGTK painted twice and stopped on Xvfb with hardware acceleration on; it worked with it off, and in a headless GNOME with it on.
+
+**Not tried:** a real screen and graphics card, Ubuntu 24.04, more than half a minute of running, WebView2 on a machine
+that lacks it, dialogs, and typing into a control.
+
+### The Rust host (2026-12-22)
+
+`native/solder-engine/src/run_host`, about 700 lines: a coordinator thread that runs no clump (the memory, the panel every
+16 ms, Abort, what came from outside) and a pool whose threads stay in the module's scheduler. What it settles:
+
+- **What a Run starts from is prepared next to the compiler** (`core/runtime/run-start.ts`): words, strings and two
+  blocks of values, with their addresses. Neither host knows what they mean; both write the same. An application
+  carries it in its folder.
+- **The module gains an export, `panel_start`**, which applies the shown values of the indicators the diagram reads, as
+  `panel_inbox` applies the controls': no host lays out a value any more. The contract's version is 7.
+- **A question to the user is answered through the queue of finished operations** ([DT-128](#dt-128) §2), as a file or an
+  instrument is. File Dialog's several names come packed, as Read Lines' lines do ([DT-142](#dt-142) §3).
+- **The screen says when it wants the panel** (`Viewer::ready`): until then the module keeps the newest values.
+- **Each block a viewer writes is applied by itself**, so a malformed one never takes another viewer's with it.
+- **It asks Windows for a timer of 1 ms** while a Run goes on (*unverified there until step 8*).
+- **JavaScript starts it through the addon** (`core/runtime/rust-host.ts`), with `SOLDER_RUN_HOST=rust` on wasmtime:
+  `npm test` runs the core's and the end-to-end tests on it, a pass of its own. It does not have the debugger, a
+  clock of the caller's or a store of globals of the caller's; with one of those the Run stays on the JavaScript host.
+  The editor changes to it in step 7.
+
+**The bridges' targets of [DT-134](#dt-134), all met on Linux** (`SOLDER_RUN_HOST=rust node scripts/bridge-targets.mjs`,
+optimized, 98 000 calls inside a Run, two runs each):
+
+| | JavaScript host | Rust host | Target |
+|---|---|---|---|
+| A library call's median, any thread · UI thread | 21 · 18–20 µs | 16–17 · 13–14 µs | ≤ 30 µs |
+| 99.9th percentile | 73–195 µs | 35–41 µs | ≤ 250 µs |
+| Slowest | 2.5–3.5 ms, 1 to 5 calls over 1 ms | 0.24–0.28 ms | none over 1 ms |
+| 10 000 Value writes | 24–25 ms | 22–26 ms | ≈ 3.2 s |
+
+So the calls over a millisecond were the JavaScript that drove the Run, as [DT-144](#dt-144) supposed. A Run that only waits
+takes about 1 % of one processor.
+
+Found on the way and fixed, on both hosts: a control the last Run had left disabled refused the value the next Run
+started with, and kept the old one.
+
+### The screen (2026-12-22)
+
+- **The Run starts the screen and holds its pipes** (`native/solder-runtime`, `native/solder-screen`, the messages in
+  `native/solder-link`): nobody else can be at the other end, and there is no name, port or key. A message is its length,
+  its kind and its body; an unknown kind is skipped. The version is said first, and another one is refused.
+- **The Run starts when the first screen has loaded**, which says the system's decimal separator, and goes on without one.
+  A screen that dies is opened again: the module hands it the whole panel (`panel_outbox(whole)`, every control, indicator
+  and property, and what each chart's history holds) and it is asked again what the user had not answered.
+- **The window's process only carries bytes.** The page asks `/link/next`, says `/link/send` and asks for the system's
+  file dialogs at `/link/dialog`; the rest are the files of the `panel` folder. It runs no code in the page, and the web
+  engine's developer tools cannot be opened, not even by its environment variable.
+- **The page is the editor's own drawing and operating** (`application/panel`), files with their types deleted: 1.3 MB,
+  nothing of the compiler or the diagram. For that, what a value's bytes mean was parted from the compiler
+  (`core/compiler/value-layout.ts`, `panel-layout.ts`), and a running panel's operation from the editor's window
+  (`editor/src/front-panel/panel-operation.mjs`). The diagram is not delivered.
+- **The folder** is `application.json` (what is in it, with each file's SHA-256, and what the Run starts from),
+  `application.wasm`, `panel/`, and the programs (`application/build`). A damaged file or another form is refused, saying which.
+
+Tried in the Windows 11 virtual machine with no Node or Electron in the application: 105 objects and a live chart; a number
+typed, a Boolean pressed; the web engine's page killed and the Run going on; the system's file dialog cancelled and the error
+dialog after it; the window closed, with no process left. 13 MB of programs; 41 MB of memory for both, the web engine's
+processes apart.
+
+Found on the way and fixed, in the editor too: a press within 4 px of the edge of a running control's box selected the
+control, as while editing, instead of typing in it.
+
+**On Linux the programs are built in a container of Ubuntu 24.04** (2026-12-22, distrobox `solder-build`; the recipe is in
+`scripts/build-application-programs.mjs`), since a program asks for the C library of the system it was built on: the script
+refuses one that asks for a newer glibc than 24.04's. The same programs opened an application's window on 26.04 and inside the container.
+
+Found by trying it by hand, and fixed: on Linux the web engine's binding gives the body of the page's requests only with its
+feature `linux-body`, so nothing the page said reached the Run, which never started, and nobody said so. The page now shows
+it when the window refuses a message, and a test opens a real window where the programs are built. And a panel larger than its window is
+now reached with scroll bars, as nothing outside it could be seen. The system's dialogs froze the window for ever: the library that
+showed them (`rfd` 0.18) starts a GTK thread of its own and waits for it on the window's, which is the one that has to attend to it. On
+Linux they are now GTK's own, shown by the window's thread without waiting (`native/solder-screen/src/dialogs/linux.rs`);
+Windows keeps `rfd`, tried there before this change. A window that does not close within 2 s of its Run's end is ended.
+
+Tried by hand on Ubuntu 26.04, on a virtual display with no window manager: a number typed and a Boolean pressed, with the
+panel scrolled too; a chart; the screen killed in mid-Run, back in under 3 s with the value typed and the chart's whole
+history; the file dialog cancelled and the error dialog after it; Stop; the window closed, with no process left. While a
+system's dialog is open its window cannot be closed, as it is modal. The developer opened the Oven Controller on the desktop of Ubuntu 26.04 and saw it well (2026-12-22). *Not tried:* a file accepted in the dialog, and on 24.04 anything but the window opening.
+
+**Left:** the window's size, position and look, configured (after every step, in the plan); the browse button of a path control and a graph's menu in an application; what
+LabVIEW's applications show around the panel and do when the OVI ends (unmeasured: here the panel stays with its last
+values); a screen that hangs without dying.
+
+### The libraries' process (2026-12-22)
+
+`native/solder-library-host`: one crate with both ends, the program that loads the libraries and the client inside the
+Run's process. It is what [DT-134](#dt-134)'s amendment of 2026-12-21 describes, but for the points marked there. What it settles:
+
+- **An application always uses it**; its process starts at the first library call. The folder brings the program
+  (`solder-library-host`), `libraries/`, where a library named with no folder is looked for first, and `memory-bridge/`
+  (DT-088 §4). Step 6 puts them there.
+- **The editor does not use it yet.** Its Runs call the libraries inside their process, as before, and take the host
+  with the Rust host (step 7), for the reason that step was moved. `SOLDER_LIBRARY_HOST`, the program's path, turns it on for
+  the engine's Runs; `npm test`'s pass on the Rust host sets it, so the tests of the node, the handles and the DAQ wrappers
+  run through it. On V8 a call is always made in the process.
+- **A host that fails is ended whole.** A connection that breaks for any reason ends its host. A Run that had called it
+  gets 1097 for as long as it lasts, so an application that runs for weeks has no libraries after a fault until it is
+  opened again. A host that never served a call is a fault of Solder's, and fails the Run saying so.
+
+**A library call's round trip inside a Run on the Rust host** (Linux, optimized, 98 000 calls, four runs with the host):
+
+| | In the Run's process | In the host | Target ([DT-134](#dt-134)) |
+|---|---|---|---|
+| Median, any thread · UI thread | 13 · 13 µs | 24–25 · 21–25 µs | ≤ 30 µs |
+| 99.9th percentile | 34 µs | 50–55 · 48–54 µs | ≤ 250 µs |
+| Slowest | 0.25 ms | 0.38–0.47 · 0.26–0.54 ms | none over 1 ms |
+
+As first built, a call took 41–52 µs. Two things brought it down: each end looks for the other's message for 50 µs before it
+sleeps, and the pool of I/O threads no longer wakes a sleeping thread for a job that one already awake will take (that
+thread called through another connection, whose end was asleep). The second also took 2–3 µs off the calls made in the process.
+
+### `solder build` (2026-12-22)
+
+`node cli/solder.mjs build file.ovi` (`application/build`) writes the folder, by default `builds/<name>` beside the OVI, in
+under a second and 19 MB without the screen's program. `--output`, `--name`, `--panel-style` and `--programs` change where it goes, what
+it is called, how its panel looks (as a release of Solder by default) and where Solder's programs are.
+
+- **Solder's programs are built apart**, once for each system (`scripts/build-application-programs.mjs`, into
+  `application/programs/<system>`, never committed), with `components.json`: the name, version and license of every
+  component of each. They carry no path of the computer that built them. The program that runs the application takes its name.
+- **The libraries.** One named by a path, and one of an add-on, is copied to `libraries/`, and in the application the node names the file
+  alone. One the system has is only listed (`systemLibraries`), and one that is not there stops the build. With no Call Library Function
+  Node in any OVI, the library host and the memory bridge are left out. Not brought: a library whose path is wired on the
+  diagram, which the build says, and the libraries that a library of the user's needs, which **it does not say**.
+- **What is checked at opening is the application's own** (`files`: module, panel, libraries). Solder's programs are only
+  written down (`programs`), since an old application is patched by replacing them (§5).
+- **A newer program runs an old application only if it answers the same host contract**: any other is refused. So a
+  patch for delivered applications keeps their contract, or the program learns to answer both. A folder built with
+  contract 7 is kept in `test/fixtures/applications`, and the test that runs it fails the day today's programs no longer do.
+- **Building again** replaces the files the last build wrote, by its manifest, and leaves the rest; a folder with other
+  files and no application is not touched.
+
+**Left:** saying which libraries a brought one needs. *The folder, the name, the version and the programs in Solder's installer came with step 9.*
+
+### Windows (2026-12-22)
+
+In the Windows 11 virtual machine, over the commit of the same day:
+
+- **The programs need nothing installed but WebView2**: Microsoft's C library goes inside each (`crt-static`), since a clean Windows may
+  not have it. A window that cannot open says why to the program that runs the application (`CANNOT_OPEN`), which tells the
+  user and does not start the Run.
+- **None opens a console**, and what keeps the application from starting is said in a message box, unless whoever started it listens.
+- **The library UI thread attends to its messages between calls**, for the libraries that make windows or timers; in the
+  editor too, whose libraries run on the same thread (`native/solder-io/src/library_ui_thread.rs`).
+- **The host has Windows show no box of its own** when a library faults or needs another that is missing: the call fails at once.
+- **A thread looks for its next message for 200 µs before it sleeps**, against 50 on Linux: waking one takes several times as long.
+
+| A library call inside a Run, virtual machine, 98 000 calls, three runs with the host | In the Run's process | In the host | Target, on a real machine |
+|---|---|---|---|
+| Median | 27 µs | 56–63 µs | ≤ 60 µs |
+| 99.9th percentile | 127–145 µs | 307–367 µs | ≤ 250 µs |
+| Slowest | 0.3–7 ms | 7 ms, 1 to 6 calls over 1 ms | none over 1 ms |
+
+The virtual machine gave the same spikes of 6 to 7 ms before any of this was written ([DT-134](#dt-134), "Measured on Windows"), so whether the
+targets hold is **unverified until it is run on a real computer**.
+
+Tried by hand on its desktop: the Oven Controller to its end; a number typed and followed by its indicator, with the panel scrolled; the screen killed in
+mid-Run, back in under 2 s; Stop; the window closed, with no process left, WebView2's included; the file dialog cancelled and the error dialog after it;
+a damaged file and its box. The first window of all took 8 s to open and up to 15 to draw, and later ones 0.1 s. `test/application`
+runs there too, but for the tests with the real window.
+
+**Left:** after a screen is opened again, a chart's points are all there but its X axis counts them from 0 (on Linux too); the outbox does not say how
+many came before.
+
+### The build specification (step 9)
+
+Decided by the developer, choice by choice, and built on 2026-12-22.
+
+- **It is kept in the `.sdproj`** (2026-12-22, "Sí, en el .sdproj"), as LabVIEW keeps it in the `.lvproj`: an item of kind `exe`, the
+  name [DT-099](#dt-099) §2 reserved, under Build Specifications. Its startup OVI and its destination are paths relative to the project's
+  folder, and only what Solder uses is written. The format's version goes from 2 to 3: older projects open, and an older Solder refuses a new one.
+- **Solder's installer carries the programs of an application** (2026-12-22, "Sí, en el instalador"): 20 MB on Linux, about 4 more to
+  download. The editor takes them from its own installation, or from `application/programs` when it runs from the repository, so building needs no
+  network and the programs are the editor's own version. `npm run dist` refuses to pack without them or with another version's. Each Solder builds for the
+  system it runs on. Rejected: downloading them at the first build, which fails with no network.
+- **The command line's options LabVIEW does not have** are not in the dialog: the panel's style is the editor's own, as [DT-058](#dt-058) §1 says for a
+  project with no style (so two people with different styles build applications that look different, until a project has one), and the folder of the
+  programs is found by the editor.
+- **The pages of this version** (2026-12-22): *Information*, *Source Files* (one startup OVI, since an application runs one; Always Included greyed: no OVI
+  is loaded dynamically yet) and *Version Information* (1.0.0.0, and each build raises the last number unless told not to). The other eight are
+  listed in LabVIEW's order, greyed, with their reason. In the item's menu Build, Run, Explore, Remove from Project and Properties work.
+- **The rest is LabVIEW's**: the destination is `../builds/<project>/<specification>`, beside the project's folder; OK with no startup OVI asks whether to
+  go on; a window shows the build's progress and another its errors. The menu says "Application (EXE)", as LabVIEW for Windows does; for Linux it says "Application".
+- **Left for after this decision's steps** (2026-12-22, asked by the developer): building for another system. The module and the panel are
+  the same on all of them; only Solder's programs change, and they come compiled. Nothing in a specification may tie it to a system.
+
+**As built:**
+
+- **One code builds for the command line and the editor** (`application/build/build-ovi.ts`). In the editor it runs in a process of its own for
+  each build (`editor/electron/build-process.ts`), so no window waits for it and Cancel ends it; two builds never write in one folder at once.
+- **It builds the OVIs as they are in the editor**, unsaved edits included, and saves nothing, as LabVIEW does. A build that raises the version leaves the project changed.
+- **The version is in `application.json`.** An application carries the number shown before the build that made it, and the project keeps the next one: LabVIEW raises the
+  fourth number after each build, but which of the two its application carries is *unverified*.
+- **An interrupted build can be made again**: the manifest is now written before the files it names, not after, so a folder left half-written is known as the builder's.
+- **A specification follows its startup OVI** when the tree renames it, and has none once the OVI leaves the project.
+
+**Measured in LabVIEW 2026 Q3 Community for Linux** (2026-12-22, `labview-captures/reports/2026-12-22-built-application-behaviour.md`,
+`2026-12-22-build-specification-dialog.md`, `2026-12-22-build-specification-cases.md`), on built
+applications: closing the window of a running one ends it within 250 ms with no question; when its VI ends the window stays, with the last values
+and LabVIEW's menu bar and toolbar; killed and opened again, it starts afresh and says nothing; debugging is off unless
+asked for; a broken startup VI, or none, stops the build with an error. *Unverified on Windows.*
+Of the specification: a project never saved is saved, after a question, before its first one; *Duplicate* makes "Copy of" it with the same destination; *Clean* deletes only
+what was built and leaves the folder, without asking.
+
+**Amendment of 2026-12-26: a project may be somebody else's**, and so may the folder it builds in (from the security audit of that day):
+
+- **Explore opens only a folder**, and **Run only a program that the folder's manifest names** as one a build left there, inside the folder and not a link. Its hash is not
+  compared, since an old application is patched by replacing its programs (§5). So Run does not tell an application you built from one that came built with the project: it runs that
+  project's code, as running its OVIs does.
+- **Building writes and deletes only in its folder.** With a link in place of a folder in it the build stops before it touches anything, and says which; a file that is a
+  link, or one of several names of a file, is replaced and not written through. Which folder that is, any one, is still for the specification to say.
+- **The manifest takes the old one's place whole**, by a rename, so an interruption never leaves half of one.
+
+**Left:** Duplicate and Clean, now measured; the eight greyed pages; Windows' Version Information page, which may have more fields; a project's panel style.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| The Rust host gives what the JavaScript host gives | the core's and the end-to-end tests on both (`npm test`), and `test/core/rust-host.test.mjs` | Holds on Linux (2026-12-22) |
+| The Run goes on when the screen dies, and the new screen shows the whole state | `test/application/run-application.test.mjs`, with a screen that has no window | Holds on Linux (2026-12-22); tried on Windows |
+| A library that faults is error 1097 and the Run goes on | `native/solder-library-host/tests/host.rs` and an application whose library writes nowhere (`test/application/run-application.test.mjs`) | Holds on Linux and Windows (2026-12-22) |
+| The window and the Run hear each other | an application with its real window, whose OVI writes a file (`test/application/build-application.test.mjs`; only where the programs are built) | Holds on Ubuntu 26.04 (2026-12-22) |
+| The system's file dialog opens and does not stop the window | the same file, with the real window on a virtual display | Holds on Ubuntu 26.04 (2026-12-22); tried by hand on Windows |
+| No text becomes HTML in the application's panel | hostile texts in a string and a label, drawn whole and by parts (`test/application/application-panel.test.mjs`) | Holds for those (2026-12-22); the other objects not tried |
+| A folder built with an old engine runs after its engine is replaced | a kept folder run on today's programs, and one whose program is replaced (`test/application/build-application.test.mjs`) | Holds on Linux and Windows for contract 7 (2026-12-22) |
+| An application runs away from where it was built, its libraries with it | the folder moved and the first library deleted (the same file) | Holds on Linux and Windows (2026-12-22) |
+| A diagram compiles to code in proportion to its nodes, debugging allowed | `test/core/stackless.test.mjs` (fails with a local for each stop) | Holds (2026-12-22) |
+| A diagram compiled as an application gives what the editor's does | the random diagrams of `compiler-properties.test.mjs`, compiled without debugging | Holds; 2000 diagrams on 2026-12-22 |
+| A clump gives the same in either version, and changing between them at its stops | the debugged diagrams of `compiler-properties.test.mjs` (fail with the hook's mark taken out) | Holds (2026-12-22) |
+| An application runs with nothing of Solder installed | a clean Ubuntu and a clean Windows, with no network | Not built |
+| It closes and opens again as a LabVIEW application does | measured in LabVIEW for Linux (2026-12-22): it ends with no question, and starts afresh; the window's closing is tried by hand | Holds on Linux; LabVIEW on Windows **unverified** |
+| A specification is kept in the project, and its edits follow the tree | `test/core/build-specification.test.mjs`, `test/editor/project-specifications.test.mjs` | Holds (2026-12-22) |
+| The editor builds what `solder build` builds, and says why it cannot | one code; `test/editor/application-builds.test.mjs`, `test/application/build-application.test.mjs` | Holds on Linux and, tried by hand, on Windows in the virtual machine (2026-12-22) |
+| Run and Explore open only what a build leaves, and a build stays in its folder | `test/editor/application-builds.test.mjs`, `test/application/build-application.test.mjs` | Holds on Linux (2026-12-26); Windows, with its junctions, **unverified** |
+| An installed Solder can build | `scripts/check-application-programs.mjs` before packing, and its test; the packed editors built an application (2026-12-22) | Holds on Linux and Windows (virtual machine); a clean computer not tried |
+| Defence customers accept WebView2 | asked of a customer | **Unverified**; a refusal brings the native screen of §4 |
+| A call to the libraries' process on Windows costs ≤ 60 µs | `scripts/bridge-targets.mjs` there | ≈ 60 µs in the virtual machine (2026-12-22); **unverified** on a real one |
+
+**Sources** (2026-12-21): [WebView2's distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
+and [CEF's branches](https://chromiumembedded.github.io/cef/branches_and_building), and
+[Red Hat's bug on WebKitGTK in EL10](https://bugzilla.redhat.com/show_bug.cgi?id=2309509).
+
+## DT-146
+
+**A panel event is born inside the module: a viewer reports what the operator did, in order; the module checks it, changes the
+value and, in the same step, puts the event in the queue of every Event Structure that handles it. A structure that waits is
+parked in the scheduler as a Dequeue is, and is woken once, by an event or by its Timeout. No host computes, merges or drops an
+event.**
+
+- **Status:** Accepted on 2026-12-22 by the developer, choice by choice ("Decisions taken", at the end), on the main session's
+  proposal of the same day, for stage A of the Event Structure ([DT-136](#dt-136) point 4). **The core and the editor are built (2026-12-22), with Timeout, Value Change, the mouse and the keyboard; the other events are not.**
+- **Amends** [DT-126](#dt-126) §6 and [DT-127](#dt-127) §5 (the inbox carries operations in order, not the newest value of
+  each control) and the host contract (version 8). Builds on [DT-061](#dt-061)/[DT-063](#dt-063) (parking, the pool),
+  [DT-120](#dt-120) (nothing leaves the module), [DT-130](#dt-130) (the queues' waits) and [DT-143](#dt-143) (panel state inside).
+- **Why:** without events an interface is a polling loop. The panel's values already belong to the Run (DT-127), so the only place
+  that knows a control's old value, its new one and what the diagram writes meanwhile is the module.
+
+### What was measured in LabVIEW (2026-12-22, for Linux)
+
+Reports `labview-captures/reports/2026-12-22-event-structure-*.md`.
+
+1. **First in, first out**, across controls. Nothing is merged or dropped, and each event has its own OldVal and NewVal.
+2. **Two structures on one event** each get every event, at their own pace.
+3. **Events count from the start of the Run**, before a structure is first reached. Nothing is left for the next Run.
+4. **OldVal is the value just before**, whoever wrote it: a local writes 42, the next event says 42→50. Typing the same value again
+   is an event (5→5).
+5. **Who raises Value Change:** the operator and Value (Signaling). Not a local variable, nor a value set from outside, nor a latch
+   going back to FALSE when it is read. Value (Signaling) on a latch is error 1193.
+6. **When:** a number, when its text is taken (before the click that took it); an arrow, at each step; a switch, at the press; a
+   latch when released, at the release.
+7. **Timeout:** −1 or any negative, never; 0, at once if nothing waits; otherwise counted from zero each time the structure is reached.
+8. **Lock panel**, chosen for each event and ticked from the start: from when the event is queued, not when its case starts, until that
+   case ends, the panel shows no change and answers nothing, Stop included; only Abort does. Value (Signaling) locks too. What the operator did is applied afterwards, one thing at a time, with the Time of that moment. Without it the panel answers at once and
+   the events wait with the Time of the click.
+9. **Limit of instances**, chosen for each event: with 1, of those waiting only the newest stays, with its own values.
+10. **A structure is broken** by a case with no event (its control deleted, for example), or by a filter event beside a notify event in one case. The same event cannot
+    be in two cases.
+
+### Decision
+
+1. **The inbox carries operations in order.** An entry says what the operator did: a kind (1, a control's new value; later kinds: a
+   key, the mouse, a request to close the panel), then what the kind needs. No host merges two of them. The host hands them over as
+   they arrive, not at the next 16 ms pass, so an event reaches its case in microseconds inside the module.
+   *Bounded without losing:* while the operations held back in the module take more than a fixed size, it answers "full" and the
+   host stops reading that viewer. A viewer that floods holds back only itself.
+2. **The module applies an operation and raises its event as one step** (`event_queue.rs`, in the runtime library): under one lock,
+   it checks the operation as today, exchanges the value for the new one, which gives OldVal, and appends the event to the queue of
+   each structure that handles it. Value (Signaling) calls the same function from the diagram's threads. So two changes of a control
+   from two threads give events in the order in which the values changed, and each OldVal is the NewVal before it unless the diagram
+   wrote silently in between.
+3. **A queue per structure**, in the Run's memory, made when the Run starts from a table the compiler writes (who handles what, with
+   its lock and its limit). A subOVI's structure has one per instance. An event is flat bytes: which one, its source, Time, OldVal,
+   NewVal. The limit is applied when appending. Without a limit the queue grows, as LabVIEW's.
+4. **The wait is a queue's wait.** Under the events' lock: something waits, it is taken; nothing, the clump registers its ticket and
+   parks ([DT-130](#dt-130) §3), with its Timeout in the timers' heap. Whoever claims the ticket first wakes it: the event is handed
+   to the waiter in the claim, or the timeout wins and the event stays for the next time. Never lost, never twice. `wake_wait` takes
+   the deque to wake onto, since the coordinator, which runs no clump, will wake structures too.
+5. **The lock of the panel is a count in the module.** It goes up when an event that locks is queued, and down when its case ends.
+   While it is not 0 the module holds back the operations that arrive, and applies them in order as it reaches 0; the first that
+   raises a locking event locks again, which is what was measured. Viewers are told through the outbox, and then hold the operator's
+   presses and keys themselves, unapplied, so the panel does not move. The module's holding covers what was on its way.
+   **Abort never waits for the lock.** Closing the window does, as measured afterwards: see "As built: Panel Close?" (this point first said
+   that it never would).
+6. **Compilation:** `core/compiler/event-structure.ts`. The structure is a Case whose selector is the wait: begin, park, a jump to the
+   frame of what arrived, the frame, the end (which takes the lock down). The event data node reads the event's bytes. Output tunnels
+   as a Case's. Every instruction is in the module; no new import. The exports change (`panel_inbox` takes operations), so the
+   contract goes to 8, and the Rust host answers 7 too, for the applications already delivered ([DT-145](#dt-145), "`solder build`").
+7. **Both hosts and an application** only carry bytes: `panel-inbox-writer.mjs` stops merging, `run_host` applies a block on
+   arrival, and the page of the editor and of an application send the same entries.
+8. **The file:** format 15. A structure of kind `event-structure`; each frame has `events`, a list of
+   `{ "source": …, "event": "value-change", "lock": true, "limit": 1 }`, the source being a control by its id, this OVI, a pane or the
+   application, and `data`, the rows its event data node shows. Events are written by name, never by NI's number. Older files need no
+   change; an older Solder refuses a version 15 file, as always.
+
+### As built: the core (2026-12-22)
+
+- **Where it is:** `core/model/event-structure.ts` (names, what each event carries, what breaks a structure), `core/compiler/event-structure.ts`,
+  `event-raising.ts` (a value changed with its event), `event-layout.ts`; `native/solder-library/src/event_table.rs` (the rules, tested
+  alone) and `event_run.rs`; the inbox and the outbox in `panel-inbox.ts` and `panel-outbox.ts`.
+- **What the lock holds back stays in the inbox's own block**, not in a list apart: `panel_inbox` stops at the first entry it cannot apply and
+  keeps the rest, and a host hands no other block until it is empty. So an operation held back is applied at the next pass (up to 16 ms
+  after the case ends), and what arrives meanwhile waits in the host.
+- **A flood is refused, not stopped at its source** (§1 said the host would stop reading that viewer): past 10 000 operations waiting, the
+  JavaScript host refuses the new ones and counts them. Stopping to read a viewer would hold its Abort too. The Rust host has no such
+  limit yet: its only viewer is the application's own screen. **It is needed before a remote viewer.**
+- **Contract 8** adds no import: a host must not hand a block while the module keeps one. A module of 7 always empties it, so the Rust programs
+  run both.
+- **In the file, the event data node is a node of its case** (`event-data-node`, its rows in `config.items`), and not a `data` key of the frame as §8
+  said: it holds the same, and its wires, its place and its comments are saved as any node's.
+- **Type is an enumeration with LabVIEW's names and order** (measured, U32 there); Solder's enums are U16. Source and Time are U32.
+- **OldVal and NewVal of a case that handles controls of different types** are variants since 2026-12-24 ([DT-147](#dt-147)).
+- **Not built:** CtlRef of controls of different classes, a
+  structure in a subOVI beyond its Timeout (nobody operates a subOVI's panel, and its Value (Signaling) is not built).
+- **Found on the way:** Value (Signaling) of a node with other properties too reads the old value and writes the new one in two steps, so a local
+  variable that writes between them is not seen in OldVal. A node of Value rows alone, and the operator, exchange them in one.
+
+### As built: the editor (2026-12-22)
+
+- **Where it is:** `core/model/event-structure-edits.ts` (what the menus and the dialog do to the diagram) and, in `editor/src/block-diagram/`,
+  `event-structure-view.mjs`, `event-structure-menus.mjs`, `edit-events-dialog.mjs` and `event-trees.mjs`. The events that do not exist yet are
+  in the dialog's tree, greyed.
+- **The viewer's side of the lock is one module**, `editor/src/front-panel/panel-lock.mjs`, for the editor's window and for an application's screen:
+  presses, releases and keys wait there and are done in order. The Run's word of a lock comes up to a pass later, so **a viewer takes its own
+  change of a control whose event locks as the lock itself**; if the Run says nothing in 250 ms, the panel opens. The module is still
+  who decides: this only keeps the panel from moving.
+- **The lock's word in the scheduler's header counts the locks ever taken too** (high half; the low half is how many are held), so
+  a lock taken and given back between two passes of the outbox is told, and no viewer waits for one that is over.
+- **What counts as a change is said by the viewer:** a text typed and taken is sent even when the value is the same, and a latch nobody
+  read goes back to FALSE with the next click (both measured).
+
+### As built: the mouse and the keyboard (2026-12-22)
+
+- **They go through the same inbox as the values**, so they keep their order with them, meet the same checks and wait for the same lock: an index past
+  the controls' names one of the events the module handles (`operatorEvents`), and its value is one cluster with the fields of all of them
+  (`core/model/operator-events.ts`). Neither host changed: the Rust one carries the bytes.
+- **Who gets each, in which order and with which fields is said by the viewer**, in one module for the editor and for an application
+  (`editor/src/front-panel/operator-events.mjs`, `key-codes.mjs`), as measured: the pane gets what happens over a control too, before it (the wheel, after); a
+  release goes to who is under the pointer then; the OVI gets every key, and after it the control being typed into; the event goes before
+  what the same press or key does to a value. A viewer makes only what some structure handles.
+- **A Mouse Move that locks the panel** loses the positions in between, as in LabVIEW; anything else held by the lock is kept, in its order.
+- **Not as LabVIEW for Linux, on purpose:** Menu Key is Ctrl alone, and Opt is never set (there Alt also sets the first, and both keys and the middle
+  button the second); a character of two bytes is one Key Down with its code, not a Key Down and a Key Repeat; a wheel turned sideways is a
+  Mouse Wheel of Orientation Horizontal, not a Mouse Down of button 6 or 7; Shift with the wheel does not multiply Delta.
+- **ScanCode is X11's keycode on every system**, so a program reads the same number anywhere; LabVIEW's on Windows is not measured.
+- **Not built:** FocusObj, PaneRef and VIRef (their refnums do not exist yet).
+- **Unverified:** the names in Mods of Mouse Up, Key Repeat and Key Up, taken as their press's; a right click over the empty pane, which here has its Mouse Up.
+
+### As built: Panel Close? (2026-12-22)
+
+Measured in `labview-captures/reports/2026-12-22-event-structure-panel-close.md`, on LabVIEW for Linux.
+
+- **The window asks and waits; the module answers.** The viewer puts the question in the inbox, behind what the operator did before. The module
+  asks the structures that handle it one after another (`EventTable::ask`): the first Discard? TRUE ends it and the window stays; when the last
+  case ends without one, the word of the panel's lock says that the window may close (`PANEL_MAY_CLOSE`), and the viewer closes it, which aborts the
+  Run as always. No new import, and the Rust host did not change.
+- **It always locks the panel** (the dialog shows the box ticked and greyed), so each click on the X while a case runs is one more event, after it.
+- **An event that locks the panel holds the window's closing too**, whether Panel Close? is handled or not. So a module with any lock has the question,
+  with nobody to answer it, and a window asks its Run only in such a module; in any other it closes at once.
+- **A structure that is never reached again keeps its window open**, with the panel locked, while the OVI runs. It is LabVIEW's behaviour and it was
+  kept. In the editor Abort ends it; **a built application has no Abort button**, and only the system can end it.
+- **The question is not asked again when the Run ends:** the window stays, and the next click on the X closes it. Abort, the end of the Run and Exit raise
+  nothing (measured); neither does Close All here (unverified).
+- **The event filter node** (`event-filter-node`, its rows in `config.items`) is a node of its case, as the event data node is: it comes with
+  the first filter event of a case and goes with the last, and is not deleted by hand. Its answer is read when the case's diagram has run.
+- **In an application** the window's process (`native/solder-screen`) tells the page that the X was pressed, and the page says when it may
+  close; before the page has greeted the Run, or if the OVI has nothing to ask, the window closes at once. An application built before closes as it did.
+- **In the editor** the Run is asked first and then the question about unsaved changes comes; a Cancel there leaves the Run going, and the next X asks
+  the Run again (all measured).
+- **Not built: Panel Close**, the notify event. Closing the window of a top-level OVI aborts it at that moment, so in LabVIEW its case begins and is cut off,
+  unless something else holds a reference to the VI, which Solder does not have yet. VIRef neither.
+- **Unverified:** whether two structures are asked by the order they were made or by their place (here, the order in which they were made).
+
+### Where the later pieces go
+
+| Piece | Its place |
+|---|---|
+| Mouse, keyboard, panel resize | more kinds of operation (1) and more names in `event` (8); the module turns them into events where it turns a value |
+| Filter events (Panel Close?, Key Down?) | the operation is held in the module, not applied; the frame ends with its verdict (Discard?, or changed fields), and only then the module applies it or tells the viewer to go on. The machinery is the lock's, for one operation |
+| Dynamic registration (stage B) | the table of who handles what, written by the compiler, gains rows while running, under the same lock; a registration refnum is a queue of these |
+| User events (stage B) | an append with no operation behind it; they need no viewer |
+
+### Contrasted with
+
+- **Reactor and event loop** (Schmidt, POSA2; the browser's): one queue for the process and handlers called one at a time. Rejected
+  as the shape: LabVIEW has as many consumers as structures, each at its own pace, on several threads.
+- **Publish–subscribe with a queue per subscriber**, each the mailbox of one consumer: this one. The structures are known when
+  compiling, so subscribing costs nothing at run-time.
+- **One shared log and a cursor per structure:** less copying. Rejected: the slowest structure would hold everybody's memory, and the
+  limit of instances, which removes from the middle of one structure's queue, does not fit.
+- **Events computed by the host** (JavaScript and Rust): rejected, two copies of the same rules, and no host can read the old value and
+  write the new one as one step against the diagram's threads.
+- **Events computed by the page**, sending OldVal and NewVal: rejected, it would believe a viewer (DT-127 §5), and its old value is
+  late when the diagram has written.
+- **A patch: keep today's inbox and compare values at each pass.** Rejected: it loses the steps between two passes and the change to
+  the same value, both measured as events.
+
+### How it is verified
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Order, OldVal/NewVal, Time, Timeout, two structures, before the first wait, limit, silent writes | one test for each measured row, on both hosts, on the virtual clock | `test/core/event-structure.test.mjs`, on one thread's virtual clock; on both hosts what does not need it (2026-12-22) |
+| No event is lost or doubled between threads | on a pool, two loops of Value (Signaling) and a viewer on one control: every event once in each structure, and each OldVal equal to the NewVal before | Holds on V8 and both wasmtime hosts, one thread and a pool; fails with the events' lock taken out (2026-12-22) |
+| An event and a timeout that meet wake the structure once | the same with a timeout of 1 ms; and the emitted code: append and claim under one lock | Holds in the same places (2026-12-22); the emitted code is not pinned |
+| The lock holds and gives back everything, and never holds Abort | operations sent during a locked case, by the page's code and by raw bytes | Holds for operations sent as bytes; Abort ends the Run during one. The page's side: `panel-lock.test.mjs`, `application-panel.test.mjs`, and by hand in the editor (2026-12-22); a built application's window is **not tried by hand** |
+| A hostile viewer cannot fill the memory, nor write outside | the malformed blocks of `panel-inbox.test.mjs` with the new form, and a flood | Malformed blocks: `panel-inbox.test.mjs`; a flood, in the JavaScript host only |
+| The mouse and the keyboard as LabVIEW tells them | the measured sequences and the table of keys | `operator-events.test.mjs`; that they keep their order with the values, `event-structure.test.mjs`; by hand in the editor (2026-12-22) |
+| A structure among random diagrams gives what the reference gives | a placement in `random-diagrams.mjs`, with operations fired by the test | Three placements, with Value (Signaling) as the event; 2000 diagrams on 2026-12-22 |
+| Producer/consumer with events | the same program in Solder and in LabVIEW | `examples/burst-bench`: the same log and chart as LabVIEW for Linux (`burst-bench.test.mjs`); by hand in the editor and in a built application (2026-12-22) |
+
+### Decisions taken
+
+1. The event is born in the module and the inbox keeps every operation (points 1 to 4). **Accepted on 2026-12-22** by the developer, as
+   what is closest to LabVIEW.
+2. The lock is held in the module and in the viewer, and is ticked for a new Value Change as in LabVIEW (point 5). **Accepted on
+   2026-12-22** by the developer ("Sí, como LabVIEW").
+3. Stage A offers three groups, each finished before the next: Value Change and Timeout; the mouse's and the keyboard's; Panel Close?,
+   the first filter event. The dialog lists the rest greyed, with the reason. **Accepted on 2026-12-22** by the developer ("Los tres
+   grupos").
+4. The file's form, events by name in format 15 (point 8). **Accepted on 2026-12-22** by the developer ("Sí, por nombre").
+
+## DT-147
+
+**A variant is one block of bytes: the type of what it holds, the value in its flat form, and its attributes. The compiler writes the
+type, the runtime library converts the data by it inside the module, and to everything that only carries a value a variant is a string.**
+
+- **Status:** Accepted on 2026-12-22 by the developer, who left its design to the main session ("Empieza con Variant […] no hace falta
+  que me preguntes, te dejo mano ancha"). **Its base is built (2026-12-23): the type, To Variant, Variant To Data, the Variant Constant,
+  the coercion, the panel's values, and Set, Get and Delete Variant Attribute. The comparisons, the events and the editor are not ("What is left").**
+- **Builds on** [DT-067](#dt-067) (a path, the first value kept as a string's block), [DT-120](#dt-120) (nothing leaves the module),
+  [DT-121](#dt-121) (the runtime library), [DT-127](#dt-127) (panel values as flat bytes). Completes [DT-146](#dt-146)'s row "Variant".
+- **Why:** a queue of orders, an event of several controls or a table of settings needs one wire for values of different types.
+
+### What was measured in LabVIEW (2026-12-22 and 23, for Linux)
+
+Reports `labview-captures/reports/2026-12-22-variant-conversions.md` and `2026-12-23-variant-*.md`. Nothing is measured on Windows.
+
+1. **Variant To Data converts by family.** Numbers always; Booleans, strings and paths into their own kind; enums when their items agree over
+   the shorter list; arrays of the same dimensions and clusters of as many elements, one by one, whatever the names; a cluster of
+   elements alike into a 1D array. Anything else is error 91 with the default of the **type**, not the value wired to `type`.
+2. **A variant inside a variant is reached through every level** for data. Asked for as a variant, one level is taken off, and the
+   attributes of the outer level are lost, even when there is only that one. A variant that holds nothing gives error 1.
+3. **Attributes stay while the wire is a variant**: clusters, arrays, queues, shift registers, locals.
+4. **Where a variant meets another type the result is a variant**, in any order: a Case tunnel, Select, Build Array, a shift register. Where
+   the type is fixed, data goes into a variant and a variant never into data: that wire is broken.
+5. **Set** with the name "" is error 1. **Delete** with the name "" deletes all, as with none. **Get** of a name that is there but does not
+   convert into the default's type is error 91, found? FALSE and the default's **value**. Names are in the order of their bytes.
+6. **Equal?** looks at the type, the data and the attributes; not at labels nor at the names of a cluster's elements, but at an enum's items.
+   NaN equals NaN and -0 equals 0. Less? and Greater? order variants too, by a rule not derived. A variant against plain data is broken.
+7. **An event case for controls of different types** gives OldVal and NewVal as variants, DBL with I32 included, with the control's own type
+   and label and no attributes; two controls of one type keep it.
+
+### Decision
+
+1. **One scalar type, `variant`**, laid out in memory as a string: a cell whose block holds the bytes. Queues, arrays, clusters, locals,
+   subOVIs and copies between threads carry it with the code they have.
+2. **The block** is the type's bytes, the data's and the attributes', each with its length; an attribute is a name and a variant's block.
+   Attributes are kept sorted by the bytes of their names. One that holds nothing and has no attributes is an empty block.
+   The type's bytes are a tag and what it needs (`core/model/variant-type.ts`, `variant_type.rs`): they keep a path a path and an enum its
+   items; a type the library does not convert (a refnum, a resource name) goes as its JSON and its layout, and only into itself.
+3. **The conversion is the library's**, over flat forms, since the type is known only while the program runs. Bytes cut short are a
+   mismatch, never a read past them.
+4. **On the panel** a variant is `{ type, value, attributes }`. The host builds and reads its block; the module takes what a viewer sends as
+   bytes that may be malformed, and reads those as a variant that holds nothing.
+5. **Typing:** any type coerces to `variant`, with its dot; nothing coerces from it. A variable of the type system that meets a variant becomes
+   one, in either order (`joined` in `core/model/graph.ts`).
+6. The file's schema gains `variant` in format 15, which no release has written yet.
+7. **Get Variant Attribute is one node whose outputs follow its `name` input**, as Read from Text File's follow `count`: the port `names` is the
+   array of names, or with `name` wired the Boolean `found`; `values` is the array of variants, or the value in the type of `default value`. In the
+   file the ports keep those two names. `name` is required once `default value` is wired (`required-with` in `blocks.json`).
+
+### Contrasted with
+
+- **A tagged union laid out in the module's memory, with pointers to its parts:** faster to convert one number, but every place that copies,
+  frees or passes a value between threads would have to learn to walk it. The flat form exists and is tested.
+- **The type as an index into a table of the module:** shorter. Rejected: a value that crosses to another module, to a viewer or to a file would need
+  the table too.
+- **Converting in the host**, which has the types as JSON: rejected by DT-120.
+
+### Amendment of 2026-12-23: a counted value with a tree of attributes
+
+**Proposed by the main session and accepted by the developer on 2026-12-23. Step 1 found that the heap had to change first; it has ([DT-148](#dt-148), 0.18.1).** It replaces points 1 to 3 of the decision above; the nodes,
+the diagrams, the `.ovi` file and the panel's bytes do not change.
+
+**A variant is one reference to a value that is never changed while anybody else can see it. A wire that branches counts one more user and
+copies nothing; a change makes a new value that shares with the old one all it did not touch.**
+
+- **Why:** the flat block is written whole on every Set, and copied whole again into every shift register, array and cluster that keeps it. LabVIEW
+  gathers 4000 attributes in 13 ms and Solder in 285; 16000, in 88 ms and in 4.6 s.
+- **How it was chosen:** twelve agents were given the problem, with no answer suggested, each from another field (functional and dynamic languages,
+  databases, dataflow compilers, binary formats, dictionaries, memory management, component systems, editors, real time, scientific data, first
+  principles). Each built a prototype; the main session measured them all again, one at a time, and put them through one examination: random operations
+  against a model, damaged bytes, 100 000 nested variants, blocks left over. Eleven came to this design and one to a trie in place of the tree.
+  They are copies of one model, so their agreement weighs less than the numbers. Reports, prototypes and bench:
+  `labview-captures/variant/architectures/`.
+
+In ms, one thread, on a copy of Solder's heap with atomic counts, V8:
+
+| Work | Flat block (today) | Flat, with an index | **Tree of 32** (prototype 8) |
+|---|---|---|---|
+| gather 1000 / 16000 | 23 / 3842 | 2.9 / 459 | **2.1 / 43** |
+| read 16000 | 1320 | 11.5 | **7.4** |
+| branch and change both, 100 times, 4000 attributes | 99 (27 MB) | 72 (27 MB) | **38 (2 MB)** |
+| 50 labels on 8 MB of data | 121 | 61 | **4.5** |
+| 100 000 numbers in and out | 43 | 21 | **13** |
+| 30 000 numbers with three labels | 86 | **28** | 45 |
+| to bytes and back, 10 / 16000 attributes | **0.002 / 0.33** | 0.001 / 0.68 | 0.011 / 7.4 |
+
+#### Decision
+
+1. **A cell holds the address of a counted body**, 0 for the variant that holds nothing. A body has its count, the type's bytes and the data (inside it when
+   they are short, else in a counted block of their own, so a label on 8 MB does not copy them) and the root of its attributes.
+2. **The attributes are a B+ tree** ordered by the bytes of their names, up to 32 in a node, each a name and a reference to a variant. Three attributes
+   are one sorted node. A change copies the nodes from the root to the leaf, and writes in place the ones whose count is 1. No cycle can be made: a value
+   only holds values that existed before it.
+3. **Counts are two functions of the module**, retain and release, written with our encoder's atomic instructions and imported by the runtime library as
+   `asignar` is, with a pointer type of its own in Rust. Not Rust's `Arc`: the library is built without WebAssembly's atomics, where it would count
+   without them and say nothing, and the compiler flag that adds them warns that it will be refused.
+4. **Who owns what.** A cell owns one reference. Keeping a value (a shift register, a tunnel, a feedback node, a local, a subOVI's terminal, a cluster's field,
+   an array's element) retains the new one and then releases the old one. A node reads its input wires without counting. The elements past the end of an array
+   that shrank keep their references until they are used again, as strings keep their blocks. One function of `memory-ops.ts` does it, by type, and
+   no other code moves the address of a variant.
+5. **A cell that another thread may overwrite** (a local, a global, the panel's) is read and retained under the lock it already has.
+6. **Outside the module it is bytes**, in today's form: the panel, a global of another module, a file. Reading them refuses names out of order or
+   repeated, and a depth or a size past a limit; today's reader does not look at the order. Writing them has a limit too: a value that holds itself
+   twice, again and again, is small in memory and has no end as bytes.
+7. **Queues carry bytes at first and references later** (step 5). Until then a queue of large variants is slower than today.
+8. **No walk is recursive** over how deep variants are nested: dropping, comparing, reading and writing keep their own list.
+9. The compiler need not know which use of a wire is the last. If it learns to some day, gathering takes a quarter of the time.
+
+#### Order, each step with what stops it
+
+1. **Before anything else, what the bench could not say:** the prototype in shared memory with several threads that make, branch and drop variants at once, on V8
+   and on wasmtime. *Stops if* two threads working on variants of their own take longer than one doing the work of both: the heap's single lock would
+   have to change first, in a decision of its own. ***Done on 2026-12-23, and it stopped: see "Step 1" below.***
+2. The tree and its counts in the runtime library, with the common examination as tests. ***Done on 2026-12-24:** `attribute_tree.rs`, `variant_value.rs`,
+   `variant_codec.rs`, `counted.rs` and `core/compiler/counts.ts`.*
+3. Ownership in the compiler (4 and 5), with **a count of the bodies alive** read by the tests: random diagrams with variants
+   (`random-diagrams.mjs`) must end with as many as their cells hold.
+4. The functions already built move to it; their tests do not change. The same diagrams as LabVIEW's are timed again.
+   ***3 and 4 done on 2026-12-24, together: see "Steps 3 and 4" below.***
+5. Queues and events carry references, and release them on flush, overflow and destroy.
+
+**Target:** the diagrams of `2026-12-23-variant-attributes.md` within twice LabVIEW's times, and a variant with three attributes no slower than today.
+
+#### Step 1: several threads (2026-12-23)
+
+Prototype 8 on the module's real memory functions, in shared memory, the same `.wasm` on V8 and on wasmtime 48.0.12 (`architectures/threads`). **Right on both**, with 1 to 8
+threads: variants of their own, one shared by all and changed by each in its branch, and variants handed from one thread to another; no wrong value and no block
+left over. **Not fast enough:** each thread doing the same work, ms, with the heap as it is and with an experiment in which each thread keeps
+up to 256 of the blocks of each size that it frees:
+
+| Work of each thread | Engine | 1 thread | 2 | 4 | 8 | *kept blocks:* 1 | 2 | 4 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| gathers 1000 attributes, 60 times | V8 | 98 | 375 | 975 | 2364 | 101 | 143 | 240 | 509 |
+| | wasmtime | 111 | 428 | 1154 | 2552 | 129 | 164 | 238 | 493 |
+| 60 000 numbers with three labels | V8 | 92 | 502 | 1680 | 4004 | 76 | 126 | 123 | 152 |
+| | wasmtime | 112 | 1307 | 1915 | 3810 | 126 | 171 | 257 | 279 |
+| 40 000 branches of one shared variant | V8 | 83 | 364 | 962 | 2214 | 84 | 244 | 465 | 732 |
+| | wasmtime | 107 | 393 | 1147 | 2355 | 112 | 263 | 354 | 434 |
+
+- With the heap as it is, two threads take 375 ms for what one does in 196: the condition to stop. The cause is the heap's single lock, as the experiment shows:
+  with kept blocks they take 143.
+- **It is not the variant's alone.** Today's flat block, with three labels, goes from 148 ms on one thread to 7768 on eight, and to 194 with kept
+  blocks. In compiled diagrams it is what the runtime library's functions pay, number to text among them; arrays of numbers hardly do ([DT-148](#dt-148)).
+- **So the heap comes first**, in a decision of its own, and step 2 waits for it. The experiment is not its design: it finds the thread by its
+  stack, and says nothing of blocks kept by a thread that has ended.
+
+#### Steps 3 and 4: ownership in the compiler (2026-12-24)
+
+- **The variant is a type of its own in memory** (`inMemory` left it as a string). `copyValueTo` copies one with the library's `variant_copy`, and so does everything
+  that keeps a value: registers, tunnels, arrays, clusters, subOVIs, locals, the panel, events. `flat-values.ts` writes and reads its bytes with
+  `variant_flatten` and `variant_unflatten`. The nodes read their input cells without counting.
+- **The count of what is alive** needed nothing in the module: `test/core/heap-census.mjs` walks the heap of a Run that is over and counts its blocks in use, of
+  any type. One that is given back twice shows as well.
+- **Asked for as a variant**, an attribute or what a variant holds is shared and not turned into bytes: a dictionary inside a dictionary is read
+  as fast as a number.
+- **Lost for now:** a probe does not show a variant (it showed its raw bytes), and the Value property of a variant control cannot run (it ran as a string).
+
+ms, V8 / wasmtime, the diagrams of `2026-12-23-variant-attributes.md`:
+
+| | 100 | 1000 | 4000 | 16000 |
+|---|---|---|---|---|
+| gather: LabVIEW | 0.15 | 1.9 | 13 | 88 |
+| before | 0.26 | 17 | 285 | 4600 |
+| **now** | 0.11 / 0.17 | 2.1 / 2.9 | 21 / 27 | 98 / 105 |
+| gather and read, now | 0.17 / 0.31 | 2.2 / 3.3 | 9.7 / 15 | 50 / 73 |
+
+A turn of a loop that puts three labels on a number takes 1.2 µs on V8 and 2.1 on wasmtime (1.6 and 3.0 before); ten labels, 4.2 and 7.6 (6.4 and 11.8). A queue of
+variants still turns them into bytes and back, and takes no longer than before.
+
+**Found, not the variant's:** a loop with two nodes or more whose error out is not wired takes 40 to 50 µs a turn, against about 1 with the errors wired or automatic error
+handling off: as any of them may stop to ask, the body becomes clumps of its own that are started at every turn.
+
+#### Labels, and events of controls of different types (2026-12-24)
+
+- **The label goes before the type's bytes** (`variant-type.ts`), so whoever reads the type passes over it: a conversion and Equal? do not see it (measured). A panel gets it
+  as `label`. It is the control's, when the control is wired straight into To Variant or into a terminal that takes a variant.
+- **A case that handles controls of different types** gives OldVal and NewVal as variants; an I32 beside a DBL is enough, or two enums with other items (measured). The
+  event stays as it was, flat bytes of its control's own type. What is new is a word in the table of who handles it: the cell of the type and
+  the label of that control, for the cases that need it. So one event is plain in one case and a variant in another.
+- **Unverified:** a variant control among them (here OldVal and NewVal are its own variants, not variants of variants); the label of an attribute's value.
+
+#### What it costs
+
+- **A forgotten release is a leak and a forgotten retain reads freed memory**, in programs that run for months. This is the price of the design, more than the
+  tree; it is why step 3 comes with its count.
+- To bytes and back is some 20 times slower for large variants: a panel that shows one, a global, a queue until step 5.
+- About 100 bytes for each attribute, against 25 to 30.
+- A variant inside a cluster that is itself held by a variant stays as bytes there, and is built again when it is taken out.
+
+#### Contrasted with
+
+- **The flat block with an index of its names:** a tenth of the code, no ownership to keep, and the best with three labels. Rejected: gathering
+  is still quadratic, 10 times slower than the tree at 16000. **It is the way back** if step 1 or step 3 fails.
+- **One sorted array shared by count, copied when it is changed** (Qt, Swift's arrays): in our compiler the shift register still holds the old one, so it copies
+  all each turn: 2.5 s at 16000, without atomics.
+- **A hash trie** (Erlang, Clojure): not in the order of the names, and names chosen to collide make it slow. **A trie on the bits of the name** (prototype 6): as fast,
+  the best at reading, slow with names that are prefixes of each other.
+- **Two forms, flat until the first change** (PostgreSQL, GLib): cheap to send and to change. Rejected for now: two codes for everything and the
+  moment to pass from one to the other. It could be added to this one if sending turns out to matter.
+
+#### Unverified
+
+WAMR; the times inside a compiled diagram; whether LabVIEW's own is a red-black tree, as posts in its forums say.
+
+### What is left
+
+| Piece | State |
+|---|---|
+| Less?, Greater? and the other two that order | LabVIEW runs them and its rule is not derived (§6): the node says it is not measured |
+| Equal? of two arrays of variants | LabVIEW gives an array of Booleans, element by element; no comparison takes arrays yet (M5) |
+| Insert Into Array, Replace Array Subset | not compiled for any element that is not a scalar (M6) |
+| Labels | kept from a control wired straight into a variant and in OldVal and NewVal. How LabVIEW carries one through a tunnel or a function is not measured: there it is lost. A constant's own label is not kept |
+| The control and the indicator on the panel | hiding the scroll bars, and Cut, Copy, Paste and Clear Data, are greyed. Not measured, and shown as the nearest thing that was: a refnum, an index of three digits or more, an array or a cluster in a variant inside another, an array of variants on the panel; whether the wheel scrolls the text. After 1000 elements or attributes Solder writes "…": LabVIEW's limit, if any, is not known |
+| The constant on the diagram | LabVIEW's can be stretched, and Show Type and Show Data say what it holds; its menu is greyed. The menu of the terminals was not read |
+| Data Type Parsing; Flattened String To Variant and back | not begun |
+| A time stamp in a variant | waits for the type (DT-097) |
+
+### How it is verified
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Variant To Data gives LabVIEW's data or its error 91 | every measured pair of types, against the values LabVIEW gave | `test/core/variant-conversions.test.mjs`, on V8; the time stamp's left out |
+| A variant asked for as a variant loses the outer attributes only | one of one level and one of two | `test/core/variants.test.mjs` |
+| Type and attributes cross the panel both ways | values written and read back, on one thread and on a pool | `variants.test.mjs` |
+| Set, Get and Delete give what LabVIEW gave | every measured row, with an error and a warning coming in | `test/core/variant-attributes.test.mjs` |
+| The order of the wires does not change the type | a Case tunnel and Build Array, number first and variant first | `variants.test.mjs` |
+| A variant is what a plain ordered map says after any changes, and none is left over | 60 000 random operations, 100 000 nested ones, 8 threads | `variant_value_tests.rs` |
+| Equal? and Not Equal? answer as LabVIEW, and Select takes a variant with any type | the 35 rows measured or that follow from them, in both orders; the wires that break | `variant-comparison.test.mjs` |
+| OldVal and NewVal of controls of different types are variants with each control's type and label | the pairs measured, in both orders, on one thread and on a pool | `variant-events.test.mjs` |
+| On the panel: the palette (it drops an indicator), the box, the text of each kind of data, Show Type and Show Data, the menu, the smallest size and that nothing is typed are LabVIEW's; how a type is described is worded anew. A default value is kept in the file with its type, its label and its attributes | what was measured of each; a saved default read back equal | `test/editor/variant-panel.test.mjs` |
+| A producer/consumer whose messages carry a variant | the same program in Solder and in LabVIEW | `examples/settings-bench`: the same log, changes and texts as LabVIEW for Linux (`settings-bench.test.mjs`); by hand in the editor and in a built application (2026-12-24) |
+| On the diagram: the palette, the sizes, the places of the terminals, the wires, the coercion dots and Get's names with `name` wired are LabVIEW's | what was measured of each | `test/editor/variant-nodes.test.mjs` |
+| Every place that keeps a variant counts it once, and lets go of the one it had | the blocks in use after few turns and after many, in 16 structures, on a pool and from Run to Run | `variant-ownership.test.mjs` |
+| Diagrams of variants give what copying them whole would | random diagrams against an evaluator, and the blocks in use after each Run | `variant-diagrams.test.mjs` |
+| A wire carries a value | three turns of a loop, indexed and through a shift register | `variants.test.mjs` |
+| Bytes cut short, damaged or out of order are not read past nor believed | short data, a count too large, 50 000 damaged blocks | `variant_convert_tests.rs`, `variant_codec_tests.rs` |
+
+**Unverified:** an empty variant that has attributes, asked for as a variant (here error 1), or with all of them deleted (here found? TRUE); an
+attribute that is an empty variant, asked for with a default (here error 91); an array wired straight into an array of variants (here a
+broken wire); a string and a variant in one tunnel (here a variant, as measured with a number).
+
+## DT-148
+
+**The Run's heap for several threads. Each thread keeps free blocks of its own, by size, and takes and gives them back with no lock. When it has none, or
+too many, it exchanges a whole batch with a store that all share, and only that takes the lock. Written in the module, like today's heap.**
+
+- **Status:** Accepted on 2026-12-23 by the developer ("sí, apruebo la DT-148, empieza por las pruebas"); built the same day. It amends [DT-042](#dt-042) and [DT-063](#dt-063) §2, and
+  step 2 of DT-147's amendment (the variant, on its own branch) waits for it.
+- **Why:** the heap has one lock, taken by every block asked for and every block given back. DT-063 put it there when the pool came, and it is right, but eight
+  loops that ask at once spend their time in the queue.
+
+### Measured (2026-12-23)
+
+Independent For Loops in one diagram, each doing the same work, so the ideal is a constant time. ms with 1 and 8 loops; every column in
+`labview-captures/reports/2026-12-23-parallel-loops-memory.md`.
+
+| Body | LabVIEW | V8 today | V8, prototype | wasmtime today | wasmtime, prototype |
+|---|---|---|---|---|---|
+| square root | 22 → 25 | 20 → 34 | 19 → 33 | 21 → 34 | 25 → 34 |
+| select and join strings | 506 → 3432 | 105 → 450 | 106 → 139 | 141 → 755 | 137 → 142 |
+| number to text | 36 → 154 | 49 → 1999 | 34 → 46 | 76 → 2271 | 78 → 82 |
+| array of 20 numbers | 19 → 27 | 36 → 91 | 39 → 74 | 140 → 341 | 165 → 209 |
+| to variant and back | 41 → 604 | 170 → 5308 | 127 → 183 | 207 → 5566 | 163 → 244 |
+
+- LabVIEW slows down with strings and variants too. Solder today is 9 to 15 times slower than it in the two worst rows; with 8 loops the prototype is faster than it in both, though one loop alone with variants
+  is still 3 times slower (41 against 127).
+- The prototype passes the core's tests on V8 but for ten that do not concern results (six lacked a test program, four look at the module's shape). It is a
+  throwaway, not reviewed.
+
+### Decision
+
+1. **Each thread's blocks.** A table of the thread's own: for each size, its first free block and how many it has. Taking and giving back are an ordinary load
+   and store, with no atomic. The table is in the Run's memory; a global of the module, which each thread has its own of, says where it is.
+   A clump that parks and resumes on another thread carries nothing: a thread's table is used only within one call.
+2. **The shared store** keeps, for each size, batches: chains of a fixed number of blocks, linked through the free blocks themselves. A thread with none of a size
+   takes one batch; one that reaches two gives one back. Under the lock a batch is one link, whatever its length.
+3. **Sizes of a batch:** 16 KB, at most 64 blocks. The first of each size a thread uses is cut from the end of the heap, one piece for one
+   thread, so two threads do not start by writing in neighbouring blocks. From 32 KB up a block goes straight to the store: there the copy costs more than the lock, and
+   threads would keep too much.
+4. **A block given back by another thread** stays with the one that gave it back, and returns to the others in batches. A producer and a consumer therefore pass
+   memory round without growing.
+5. **From one Run to the next** (*corrected while building, 2026-12-23*). The proposal said that a thread's blocks go with the Run's memory. They do not: an OVI that stays
+   loaded keeps its memory for its next Run ([DT-045](#dt-045)), with new instances, and what only an instance knew would be lost at every Run. So the tables stay in
+   the memory: `prepare_run` makes sure there is one for each thread, keeping those there are with their blocks, and `run_thread` takes its own. The
+   coordinator has one more. Within a Run no thread of the pool ends, so nothing else is needed.
+6. **The bound:** a thread keeps less than two batches of each size, so at most about 260 KB in all, and only of the sizes it uses. The batch is a
+   constant of the target, smaller for the embedded one; with one thread a batch of one block is today's heap.
+7. **The blocks do not change:** same sizes, same header, same alignment. Whoever uses the heap (the compiler, the runtime library, the host) is not touched.
+8. **Running out of memory is said.** Today the answer of `memory.grow` is thrown away, so a Run that does not fit fails with "memory access out of bounds" (tried). The new heap checks it, and the Run
+   ends with "The OVI ran out of memory." on every host. Its memory is not kept: the next Run starts afresh. What LabVIEW says and keeps is not measured.
+9. **The library's stack is the thread's too** (*added while building*). Each instance took 64 kB from the heap for the runtime library's stack and never gave it
+   back, so an OVI that stays loaded lost 64 kB a thread at every Run (measured: 262 160 bytes a Run with 4 threads; in 0.18.0). It is kept in the thread's table.
+10. **An array whose bytes do not fit in 32 bits** was given the small block of what was left over (2^29 elements of 8 bytes asked for 8 bytes). It is now out of memory.
+   *2026-12-24 (issue #2):* the count itself wrapped before it got there: 65536 × 65536 is 0 in 32 bits, and so is the sum of enough arrays in a Build Array. Counts are
+   multiplied and added by the heap's `count_of_sizes` and `add_counts`, and past 2^31 − 1 elements, what an I32 holds, it is out of memory.
+
+### Built (2026-12-23)
+
+`core/compiler/heap.ts`. The same diagrams, ms with 1 and 8 loops, on the branch's code (it has no variants yet): V8, square root 22 → 34, strings 103 → 84, number to text 39 → 49,
+array of 20 numbers 38–49 → 51–86; wasmtime, 22 → 34, 138 → 181, 83 → 86, 160 → 166. The small array takes what it took before in alternate runs.
+
+### Contrasted with
+
+- **tcmalloc's per-thread mode** (Google): this design, reduced: a list per size and thread, batches to a central one. Not taken as code: it is C++ over an operating system.
+- **mimalloc** (Microsoft): each thread owns pages, and a block freed elsewhere returns to its owner's page. The best known, and it works in WebAssembly:
+  Emscripten offers it because its default heap has our problem (web.dev, 2025-01-30). Rejected **on reading it, not on trying it**: about 12 000 lines of C and a C compiler in
+  our build; it reserves its memory up front, against the embedded target; its general cases (threads that end, giving memory back to the system) do
+  not occur in a Run. It would replace a heap the compiler emits and the host shares. **It is the way out** if this one proves short.
+- **A lock for each size:** less queue, but loops that do the same work ask for the same size, which is the case measured.
+- **Lists without a lock (compare and swap):** all threads still fight for one word, and a block that comes back at the wrong moment corrupts the list (ABA).
+- **Fewer temporary blocks in the runtime library:** worth doing for its own sake, but each function would have to be right for ever; the variant's tree
+  needs many small blocks anyway.
+
+### What it does not solve
+
+- A block never returns from one size to another, as today: a program that uses many large blocks of one size and then of another keeps both.
+- The square root and the arrays still lose something with 8 loops. It is not the heap; the cause is not known.
+- **Read, not tried:** the abort of last resort can stop a thread in the middle of the heap's work, and that memory is kept for the next Run. It was so before.
+
+### Steps
+
+1. Tests first: threads that take and give back every size; a thread that takes and another that gives back; the bound of point 6; a memory that does not fit.
+2. The heap in a file of its own, on a branch from `main` that has the fix of the leak in arrays of strings.
+3. The whole suite on both engines, one thread and a pool; 2000 random diagrams; the times above again.
+4. A long check of memory in the suite: the heap ends in the same place after few turns and after many, for every kind of data. It would have caught that leak.
+
+### How it is verified
+
+`test/core/heap.test.mjs`. Six faults were planted one by one (no lock, never giving back, a batch not cut from the rest, the tables of former Runs lost, the stack taken
+at every Run, the 32 bits) and each was seen by at least one test.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| No block is in two hands | 4 threads writing their number in blocks of 1 byte to 100 kB and reading it back | Verified on V8 |
+| Memory does not grow with the turns | producer and consumer; 100 Runs over one memory; an OVI's twentieth Run against its third | Verified |
+| A thread keeps no more than its bound | a burst of 10 000 blocks, then as many on another thread | Verified |
+| A thread with blocks of its own takes no lock | it works with the lock held by nobody who will let it go | Verified on V8 |
+| No memory left is an error with its cause | a Run with a maximum of 32 MB, on one thread and on a pool | Verified |
+
+**Unverified:** WAMR; more than 8 threads; a program running for days with it.
+
+### Amendment of 2026-12-29: a thread sees at once the memory another has grown
+
+- **What happened.** GitHub's tests of 2026-12-27 ended once with "memory access out of bounds" in a thread of the pool (`variant-diagrams.test.mjs`). V8 tells the other threads that a shared memory has grown, and each takes note at its next
+  pause, the start of a function or a turn of a loop. Until then its loads and stores work, but its atomic instructions, `memory.copy` and `memory.fill` compare with the size it knew and trap, though the memory is there. Measured in
+  WebAssembly alone, with nothing of Solder, on V8 13.6 (Node 24) and 14.6 (Node 26): 2 to 16 % of the blocks used right after growing, in the ways that trap. That the failure of GitHub was this one is the likely cause, not proven: that test was
+  run 80 times more and did not fail.
+- **Decision.** Who may have just been given a block of another thread looks first (`memory-growth.ts`): when the heap ends past the memory it knows, it grows by zero pages, which brings the size up to date. A block passes to another thread only
+  through a lock or with a clump, so the three locks look once they are in, and `run_one` before it runs the clump. It costs two loads and a comparison.
+- **Not done:** a check at each atomic instruction and copy, which are many and in the runtime library too; and growing all the memory at the start, which does not know how much.
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| A block of the memory another thread has just grown can be used at once | `grown-memory.test.mjs`: two threads, the real lock and heap; without the look it failed 11 times of 83, with it none of 140 | Tested; needs luck to fail |
+| Every way a block passes to another thread looks | the same file, on the emitted code | Tested |
+
+## DT-149
+
+**Stacked shift registers, and version 16 of the file format**
+
+- **Status:** Built on 2026-12-24, in the session in which the developer asked for the whole of 0.20.0. It follows LabVIEW as measured
+  (`labview-captures/reports/2026-12-24-stacked-shift-registers.md`). The key of point 4 is the one issue #18 asked for.
+
+1. **One node, a pair of ports per element.** The left terminal stays one node of the graph, with `config.stack` elements and the ports `init`, `init-1`… and `value`,
+   `value-1`… (`core/model/shift-register.ts`). *Rejected:* a node per element, which every place that knows a pair (deleting, sliding, the file, the compiler) would
+   have to keep together.
+2. **By value, a local per element; by reference, a place per element and one more.** The end of a turn copies the new value into the free place, and the
+   oldest element's place is the next free one. Nothing else is copied, however many elements there are. With one element it is what there was before.
+3. **The edits keep each wire with its element** (`shift-register-elements.ts`): inserting or removing one renumbers the ports of those below it.
+4. **Format 16.** `"elements": 3` on the register, and `register.left.2`, `structure.register.2` for the elements from the second on, numbered by the turns ago their
+   value is from. A wire into a Case's output tunnel keeps its bends under `case_1.out@frame`: before, the frames shared one key and only one set was kept (issue #18).
+   The migration gives each frame the set it was drawn with.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each element gives the value of one more turn ago | `stacked-shift-registers.test.mjs`; random diagrams through 2 and 3 elements | Verified |
+| A string or an array in the stack is not written over | the strings test, where each turn reads the oldest element | Verified |
+| Some initialized and others not breaks the OVI | `stacked-registers.test.mjs` | Verified |
+| Every frame's bends are saved | `structures.test.mjs`, `format-versions.test.mjs` | Verified |
+
+**Not measured in LabVIEW:** the values after closing and opening the VI, shrinking the stack by its top edge.
+
+## DT-150
+
+**The Diagram Disable and the Conditional Disable Structures: what is not active is left out of the graph before the compiler sees it**
+
+- **Status:** Built on 2026-12-24, in the session in which the developer asked for the whole of 0.20.0. It follows LabVIEW as measured
+  (`labview-captures/reports/2026-12-24-disable-structures.md`).
+
+1. **One transformation of the graph** (`withActiveFrames`, `core/model/disable-structure.ts`), before `ejecutable`, the Error List and the compiler: the frames that are not
+   active go with their wires, and the structure becomes a sequence of its one frame. LabVIEW holds the structure's outputs until the frame has finished and starts it when
+   every input is there (2001 ms both ways), which is what a sequence does. *Rejected:* a Case with a constant selector (the code of the other frames would be compiled, with
+   its faults), and splicing the frame into the diagram (outputs would come out early).
+2. **The editor resolves the whole diagram**, since a disabled frame is drawn and edited like any other: its broken wires show, and count for nothing. An output tunnel
+   takes its type from the active frame first.
+3. **A panel object whose terminal is disabled stays on the panel** with its value: its terminal is kept, marked `leftOut`, and nothing is emitted that reads or writes it.
+4. **What is active** is `enabled` in a Diagram Disable. In a Conditional Disable it is the first frame whose conditions hold, or the Default, which it must have. The
+   symbols belong to the catalog (`Catalog.symbols`, `conditional-symbols.ts`), so everything that looks at a diagram sees the same ones: the system it runs on, and
+   `RUN_TIME_ENGINE` True only in a built application.
+5. **An `.ovi` says all its frames** (format 16): `"enabled": true` on one, or `"conditions"` and `"default"`.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Only the active frame runs, and gives its tunnels their type and value | `disable-structures.test.mjs` (core); random diagrams in the enabled frame | Verified |
+| A fault in another frame breaks nothing | the same, with a broken wire and an unwired Add in each frame | Verified |
+| Outputs wait for the whole frame | a Wait of 2000 ms on the virtual host | Verified |
+| Conditions give what LabVIEW answered on Linux | its eight answers | Verified |
+| The menus, the dialog, the dimmed code | `disable-structures.test.mjs` (editor) | Verified |
+
+**Not verified in LabVIEW:** the symbols' values on Windows and macOS (from NI's help); a subOVI that is missing in a disabled frame (here it still breaks the OVI).
+**Not done:** Duplicate, Rearrange and Remove Empty Subdiagrams, a project's own symbols.
+
+## DT-151
+
+**Mathematics ▸ Elementary: the trigonometric, exponential and hyperbolic functions, computed by the runtime library**
+
+- **Status:** Built on 2026-12-24, in the session in which the developer asked for the whole of 0.20.0. It applies [DT-123](#dt-123) to 38 functions of LabVIEW's palettes, as
+  measured (`labview-captures/reports/2026-12-24-elementary-math.md`).
+
+1. **One table, `core/compiler/nodes/elementary-math.ts`**, from block to library function. All are computed in DBL inside the module; an SGL is rounded back at the end and an
+   integer gives a DBL, as in LabVIEW. The two-input ones have `y` on top.
+2. **The Expression Node's functions are the same ones** (`math_exports.rs`); what they lack is in `elementary_exports.rs`: the reciprocals' inverses, the hyperbolic reciprocals,
+   powers, roots and Logarithm Base X. `atan2` is CORE-MATH's, from the upstream commit of the others.
+3. **Where a function has no value, LabVIEW's answer:** Power Of X gives NaN for an infinity to the 0 and for ±1 to an infinity; the hyperbolic cosecant and cotangent and the
+   inverse of the first give NaN at 0, though Cosecant gives an infinity.
+4. **Where LabVIEW misses the exact value, Solder does not follow it**, as DT-123 decided for the Expression Node. LabVIEW for Linux gives asinh(1e-10) = 1.000000082690371e-10 (the
+   eighth digit is wrong) and, with the same formula, 0 for asinh(-0). Solder gives the nearest double. The differences found, with the exact value of each, are listed in the test.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each function gives LabVIEW's value at 11 arguments, or the exact one | `elementary-functions.test.mjs` (core) | Verified |
+| `atan2` is the nearest double | 40 pairs against 400-bit integers | Verified |
+| The palettes, the terminals and the size are LabVIEW's | `elementary-functions.test.mjs` (editor) | Verified |
+
+**Known:** a reciprocal (secant, csch…) is rounded twice, so it can miss the last digit: csch(2) does. **Not done:** complex numbers, which Solder has not; whole arrays, as in the other
+numeric functions.
+
+### Amendment of 2026-12-29: the numeric functions at their edges
+
+125 functions were run in LabVIEW with every numeric type and some 21,000 cases (`test/core/labview-results.test.mjs`), and each difference was looked at on its own. The developer's rule: LabVIEW is followed, but not off a cliff; what is right is checked.
+
+- **Corrected:** Sign of NaN is NaN; Swap Bytes and Swap Words leave a float as it is; Logical Shift, Rotate and the two with carry convert a float to U32, so a negative one is 0; Logical Shift and Scale By Power Of 2 by a count of 2^31 or more move every
+  bit out; Scale By Power Of 2 no longer overflows on the way (1e-300·2^1500), and keeps 0 and NaN; Split Number takes a byte's bits as they are; Mantissa & Exponent gives the smallest numbers, −0, the infinities and NaN; a negative number to an infinity is NaN.
+- **Not followed** (rule 2's exception), each group with its reason in `test/fixtures/measured/known-result-differences.json`: 0 to NaN, which LabVIEW gives as 1; (−1) to 1e300, NaN; a 64-bit count, of which it keeps 32 bits, so that 1 shifted by 2^32
+  stays 1; which of 0 and −0 is the greater; 1/y rounded to an SGL; and the digits it does not write past the 17th.
+- **Open:** LabVIEW breaks the wire of Absolute Value and Negate with an unsigned type, and of Split Number and Join Numbers with a float; Solder runs them, and following it would break OVIs that run today.
+
+## DT-152
+
+**The Formula Node: a language of its own, read and checked by the model and compiled into the diagram's own WebAssembly**
+
+- **Status:** Built on 2026-12-24, the step 0.21.0 of the plan. The language and the look follow LabVIEW as measured
+  (`labview-captures/reports/2026-12-24-formula-node-language.md`, `-look-editing.md`); what it leaves open is below.
+
+1. **Four parts, one door.** `core/model/formula/`: the words (`lexer.ts`), the tree (`parser.ts`), the names and types (`checker.ts`) and a typed program (`program.ts`).
+   `formula.ts` is what the rest asks: the ports and their types, the first fault with its line, the program. The Run arrow, the Error List and the compiler give the same answer
+   because they ask the same function. *Rejected:* widening the Expression Node's parser, which has one variable, no statements and no types; an interpreter in the module
+   ([DT-039](#dt-039)).
+2. **Numbers as LabVIEW has them.** Every expression is computed in DBL and keeps whether it is an integer one. When it is stored in an integer, an integer expression wraps and a
+   floating one is rounded to even and stops at the ends; an initial value always stops. `&&` and `||` compute both sides; `7/2` is 3.5; `1<<32` is 0.
+3. **Compiled in line** (`core/compiler/nodes/formula-node.ts`, `formula-values.ts`): a scalar is a WebAssembly local, `break` and `continue` are branches. A loop spends the diagram's
+   budget ([DT-041](#dt-041)), so it yields and Abort stops it: LabVIEW hangs on `while(1);`. A node with a loop runs in a clump of its own.
+4. **Whole numbers in 64 bits where nothing can tell the difference:** an index, an integer variable's new value and a comparison of integers, while what they are made of fits an f64
+   exactly. The sieve of 5 million went from 184 to 46 ms, and a moving average from 174 to 90.
+5. **Arrays.** One declared in the text keeps its elements between executions and between Runs while the OVI is loaded; one that goes out starts from zeros. One wired in and written is
+   copied first, since a wire carries a value. Out of its range an element reads 0 and is not written.
+6. **The file** (format 17): `config.formula` has the text and the two lists of terminals; a port is the terminal's place in its list, so renaming keeps the wire.
+7. **The text is a `<textarea>` of the page**, always there, so its caret, selection, clipboard and undo while typing are the browser's.
+
+**Where Solder does not follow LabVIEW:** `&`, `|` and `^` with a negative operand, which give −8.99e-95 there and the operation on the bits here; `x++`, whose value there is x + 1 − 1
+(0.10000000000000009 for 0.1); the last digit of some functions ([DT-151](#dt-151) §4); Abort.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| A formula gives what LabVIEW gives, or is refused | `formula-node-labview.test.mjs`: 670 formulas, type and value, to the last bit | Verified |
+| No fault that those formulas miss | `formula-node-properties.test.mjs`: random programs against an evaluator of the tests; 8000 on each change | Verified |
+| Abort stops a loop with no end, and what is beside it runs | `formula-node.test.mjs` | Verified on the virtual host |
+| Placing, terminals, menus, resizing, the file | `test/editor/formula-node.test.mjs` | Verified |
+
+**Not done:** Line Numbers, Remove and Rewire, Properties; arrays of three dimensions through a terminal. **Not measured:** whether `ceil`, `intrz` and `rem` give integers as `floor`,
+`int` and `mod` do (here they do); how an unwired terminal starts a wire (here just outside its box, as a
+tunnel's; a wire in course ends anywhere on the box); terminals that do not fit on a side of a small node.
+
+## DT-153
+
+**Mathematics ▸ Elementary & Special Functions: the nine palettes of special functions, by xsf and by Solder's own code in the runtime library**
+
+- **Status:** Built on 2026-12-24, the step 0.22.0 of the plan: 46 of the 51 functions of LabVIEW's palettes. It extends [DT-151](#dt-151). Measured: 13 000 values of 50 VIs, and the look
+  (`labview-captures/reports/2026-12-24-special-functions-look.md`).
+
+1. **xsf** (`native/solder-library/xsf/`, BSD-3-Clause), SciPy's library of special functions in C++, vendored unchanged and compiled to WebAssembly as CORE-MATH is
+   ([DT-123](#dt-123)), whose functions it calls as its `<math.h>`: the same digits on every machine. An OVI takes into its module only the functions it calls. The packages carry the
+   licences. *Rejected:* porting each function by hand, with its errors to be found again.
+2. **Solder's own, where xsf loses digits** (`native/solder-library/src/special/`): Kummer's M, by its series in 32 digits; Tricomi's U, by its integral with the trapezoidal rule, then by the
+   recurrences in the direction that is stable; the parabolic cylinder function, by those two; and the discrete ones, with primes by Miller and Rabin's test and Pollard's rho, so a large I64
+   does not hold the OVI.
+3. **Where a function has a value is LabVIEW's word; which value, mathematics'.** Outside the domain LabVIEW gives it, NaN (or the infinity it gives); inside it, the exact value, as DT-151 §4 decided.
+   LabVIEW for Linux misses digits in places: Struve's function by up to 30 % for a large x, the inverse error function in the sixth digit near 1, U in the third. It gives NaN inside
+   the domain where its algorithm overflows (I of 1000, U with a whole `a` ≤ 0, D of −25): Solder gives the value. The list of what is not followed, each with its reason, is `NOT_FOLLOWED` in the test.
+4. **`k` is the parameter m, the square of the modulus,** in the elliptic integrals and Jacobi's functions, though LabVIEW calls it `k` (measured: K(0.5) = 1.854).
+5. **The four polymorphic ones are polymorphic OVIs of `ovi.lib/gmath`** ([DT-074](#dt-074)), as in LabVIEW, each instance an OVI around one node: the selector, Select Type and Automatic
+   are those every polymorphic OVI has. The other functions are nodes of the catalog, not OVIs: their panels say nothing that the terminals do not.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each function gives LabVIEW's value, or the exact one, to 2 × 10⁻¹² | `test/core/special-functions.test.mjs`: 6 700 rows | Verified |
+| Solder's own functions hold on arguments nobody chose | 14 000 random arguments against mpmath, by a script that is not in the repository: M exact to the last digits, U and D to 1.3 × 10⁻¹³ | Verified once |
+| Huge orders and counts end within 2 s | the same test | Verified |
+| The palettes, the terminals and the polymorphic ones are LabVIEW's | `test/editor/special-functions.test.mjs` | Verified |
+
+**Not done:** the Zeta, Hankel (two) and Kelvin (two) functions, whose value is a complex number, a type Solder has not: greyed. An application built with Solder carries no copy of the licences yet.
+**Differs:** in LabVIEW the icon of a polymorphic function changes with the instance.
+
+*2026-12-25 (0.22.1): on Automatic a polymorphic node shows the inputs that only another of its instances has, and a wire into one picks that instance; deleting it goes back
+(`offeredInputs` in `core/model/graph.ts`). Measured by hand in LabVIEW (`labview-captures/reports/2026-12-25-polymorphic-wiring.md`), which corrects the first report: it does go back. With an instance
+picked by hand there is no such terminal, where LabVIEW lets a wire end and breaks it.*
+
+## DT-154
+
+**The rest of Programming ▸ Array, and every array function over elements of any type**
+
+- **Status:** Built on 2026-12-25, the step 0.23.0 of the plan: 15 new nodes, and Replace Array Subset, Insert Into, Delete From, Sort, Rotate, Split and Search 1D Array with strings and clusters, which did not
+  compile. Measured first (`labview-captures/reports/2026-12-25-array-rest.md`), several rules by random cases.
+
+1. **An element is described by the bytes of its type**, those a variant has ([DT-147](#dt-147)), written once in the module's static zone. From them the runtime library
+   (`native/solder-library/src/array/element.rs`) knows how to copy, clear and compare one, whatever is inside. *Rejected:* emitting each function for each type in WebAssembly, as the first ones were:
+   15 functions by every kind of element, each with its own chance of a wrong copy.
+2. **A function says which element goes where** (`order.rs`), and one routine moves them. A value is copied, never its address. Numbers and Booleans that are only moved keep the module's own functions, which
+   move whole blocks.
+3. **Two orders.** A sort needs one that orders everything: NaN after every number and equal to another. Search Sorted and Insert Into Sorted Array use Less?, as LabVIEW's halving does, so they give its results on
+   an array that is not sorted or has NaN.
+4. **Types** (`blocks.json`): an array taken whole, with its dimensions (`wholeArray`), its element (`elementOf`), a cluster of as many as the node says (`repeated`) and one whose elements are all alike
+   (`uniformCluster`, `elementsOf`).
+5. **Nodes that grow by rows** are one mechanism (`core/model/growing-rows.ts`, `growing` in the catalog), on either side of the node; Build Array and Compound Arithmetic keep theirs.
+6. **The format goes to version 18**, for `outputs` and `cluster-size` in a node's configuration.
+
+**Where Solder does not follow LabVIEW:** Sort 2D Array with NaN among the keys puts them last, as Sort 1D Array does, where LabVIEW leaves an order that depends on the places; Reshape Array to more than fits ends the
+Run saying that there is no memory, where LabVIEW took all the computer's (it was killed by the system while measuring).
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each new function gives what LabVIEW gives, by the table measured | `test/core/array-library.test.mjs` | Verified |
+| The functions that move elements do it alike with numbers, strings and clusters | the same, against a model in JavaScript | Verified |
+| An element is a copy, and going round takes no more memory | the same | Verified |
+| Every order of a shuffle is as likely | the same: 1200 shuffles of 3, within five standard deviations | Verified |
+| Sizes, terminals, stretching, menus, Cluster Size... | `test/editor/array-nodes.test.mjs` | Verified |
+
+**Not done:** three dimensions or more ([DT-044](#dt-044)), so Reshape Array stops at two; Array To Matrix, Matrix To Array and the Matrix folder, which need the type; the inputs `less function` and
+`equals function` of the malleable VIs, which take a class. **Not measured:** stretching by the mouse.
+
+## DT-155
+
+**Functions of one value over whole arrays and clusters, by one mechanism**
+
+- **Status:** Built on 2026-12-25, for 0.24.0, measured first (`labview-captures/reports/2026-12-25-time-and-compare.md` §1).
+
+1. **A function says that it is of one value** (`elementwise` in `blocks.json`: 121 of them, numeric, Boolean, comparisons, conversions, characters and numbers to strings) and nothing else. `core/model/lifted-types.ts`
+   finds its types over what is wired, and `core/compiler/nodes/lifted-function.ts` puts the function's own emitter inside a loop for an array and once for each field for a cluster, however deep they go. A function
+   added to the catalog gets it by the same word. *Rejected:* arrays function by function, 121 chances of a mistake; and a loop of the diagram's put by the editor, which the file would have to hold.
+2. **What goes together** is LabVIEW's: arrays of as many dimensions, up to the smallest size; clusters of as many fields, whose labels are those of the first; an array of clusters with one cluster; and anything with a
+   scalar. A list with a table, or a cluster with an array of numbers, breaks the last wire.
+3. **Compare Aggregates** (`compare-aggregates` in the node's configuration, Comparison Mode ▸ in its menu) compares both sides whole, in the runtime library, over the flat forms of [DT-157](#dt-157): the first pair that differs
+   decides, then the sizes, a table row by row; a NaN that decides makes only Not Equal? true. Compare Elements is how a node is placed, as in LabVIEW.
+4. **Max & Min and In Range and Coerce take strings** too. In Compare Aggregates, In Range and Coerce coerces nothing: LabVIEW does not either.
+
+**Where Solder does not follow LabVIEW.** To Upper Case and To Lower Case take no numbers, which LabVIEW turns into what their bytes would be; And and Not keep the type rules they had with DBL.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Every function marked gives on an array what it gives on each element | `test/core/over-elements.test.mjs`, all of them | Verified |
+| Comparisons, arithmetic and one-input functions over arrays, clusters and both give what LabVIEW gives, in both modes | `test/core/lifted-functions.test.mjs`, 1,231 cases of `test/fixtures/lifted-functions.json` | Verified |
+| What does not go together breaks a wire | the same | Verified |
+| Comparison Mode in the menus and the file | `test/editor/string-nodes.test.mjs` | Verified |
+
+**Unverified:** which of the two wires LabVIEW breaks; paths, enums and time stamps compared whole.
+
+## DT-156
+
+**The rest of Programming ▸ String, and the character and path tests of Comparison**
+
+- **Status:** Built on 2026-12-25, for 0.24.0: 25 nodes, measured first (`labview-captures/reports/2026-12-25-string-rest.md`).
+
+1. **Match Regular Expression is PCRE2 10.50** (`native/solder-library/pcre2/`, BSD), in C, compiled into the runtime library as CORE-MATH and xsf are ([DT-123](#dt-123), [DT-153](#dt-153)): LabVIEW behaves as
+   PCRE2, its version conditions included, so an expression says the same. A module carries it only if it uses it. *Rejected:* Rust's `regex`, with neither lookaround nor backreferences; an engine of our own;
+   the host's, which a compiled OVI may not call for what it can compute itself ([DT-120](#dt-120)).
+   *Confirmed by the developer on 2026-12-25, with this: every release looks for a newer PCRE2, since a fault of its safety is ours to bring in.*
+2. **Match Pattern is an interpreter of our own** (`match_pattern.rs`): LabVIEW's language is no other's. Its rules were deduced from 48,000 cases measured and it gives all of them but 450 (below).
+3. **The library has a table of functions**, since PCRE2 calls through pointers: a second table of the module, only in one that needs it (`library-join.ts`), with the functions whose address is taken.
+4. **A Solder string is UTF-8 on every system**, so System String to UTF-8 and back only take out what is not, unless an encoding is given: 1252, 28591 and 65001. Any other number is error 1.
+5. **The library's stack starts at a multiple of 16** (in 0.23.0 too): it started where a block of the heap did, a multiple of 4, and compiled code read what it kept there from other bytes. It is the
+   worst kind of fault, a wrong result with no error, and any function of the library could have it.
+6. **The format goes to version 19**, for `submatches`.
+
+**Where Solder does not follow LabVIEW.** Match Pattern: a quantifier in an expression with bytes C0 to FD not written as `\XX` often matches nothing in LabVIEW, with no rule found, and here means what it does with any
+byte (the 450 cases). Match Regular Expression: a NUL in the expression, which LabVIEW cuts there and gives error −4702, is taken as it is; the error's source names the node and the OVIs, as every
+other. Search and Replace Pattern: where offset past match falls after an empty match has no rule to find, and here it is after the last one. Create NI GUID gives 122 random bits (version 4) where LabVIEW's says the
+time and the computer (version 1). Format Value and Scan Value: formats that mean nothing (`%i`, `%$`, `%[a-z]`...) are not followed one by one. UTF-8 String to System String gives a ? for each wrong byte.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each function gives what LabVIEW gives | `test/core/string-functions.test.mjs`, 2,900 cases of `test/fixtures/string-functions.json` | Verified |
+| The library's stack is aligned | `test/core/library-stack.test.mjs`, and a U32 read on both engines in the file above | Verified |
+| Sizes, terminals, submatches | `test/editor/string-nodes.test.mjs` | Verified |
+
+**Not done:** Build Text and the Comparison Express VI (Express VIs, plan phase 3), Assert Type (malleable), Fixed-Point Overflow? (no such type), the encodings 437 and 1250 and others.
+
+## DT-157
+
+**Flatten and Unflatten: bytes, JSON and XML**
+
+- **Status:** Built on 2026-12-25, for 0.24.0: 8 nodes, measured with DT-156.
+
+1. **One way of taking a value apart.** The compiler already flattens any value for a variant, with the bytes of its type beside it ([DT-147](#dt-147)); the runtime library (`flattened/`) writes and reads bytes, JSON and
+   XML from that form, whatever the type. *Rejected:* emitting a writer and a reader for each type in each format.
+2. **JSON is checked whole before any of it is used** (`json_tape.rs`), into a list of its values that knows where each ends, with nothing that calls itself: a text a million levels deep takes no stack.
+3. **What Flatten To JSON does not take breaks the wire**, as in LabVIEW: a scalar, a path, an enum, two elements of one name (`only` in the catalog's type patterns).
+4. **Is Value Changed** keeps the flat form of the last value beside the node, for each Run. A NaN anywhere in it is a change.
+
+**Where Solder does not follow LabVIEW.** Unflatten From JSON keeps what follows a `\u0000` in a string, which LabVIEW drops. XML gives an array's elements no name, since Solder's have none, and the digits of a DBL
+after the 17th as they are. An empty table is 0 by 0. **Unverified:** the kinds of a relative path and of Not A Path flattened; a name of over 255 bytes in a path, cut; at what size a small DBL goes to XML with an exponent
+(under 0.00013 it does and 0.1 does not: here, under 0.001); enums and arrays and clusters in Is Value Changed.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each of the eight gives LabVIEW's bytes, texts, values and errors | `test/core/string-functions.test.mjs`, 417 cases | Verified |
+| A variant goes to its type string and bytes and back | the same | Verified |
+
+*The names of the elements a Bundle makes, left out here, came with [DT-161](#dt-161).*
+
+**Not done:** time stamps (0.25.0), refnums, variants inside what is flattened, and Install JSONtext Add-on, which installs somebody else's.
+
+## DT-158
+
+**Dates and times: what the program asks of the computer, and what it computes itself**
+
+- **Status:** Built on 2026-12-25, for 0.25.0: the time stamp of [DT-097](#dt-097) §1–§4 with its control, its indicator and its constant, and Programming ▸ Timing but Stall Data Flow. Measured in LabVIEW 2026 Q3
+  for Linux the same day (`labview-captures/reports/2026-12-25-time-and-compare.md`).
+
+1. **The computer is asked for three things and nothing else** ([DT-120](#dt-120)): the clock (`wall_clock`), the zone at a moment (`time_zone`) and the words of a date in the system's language (`locale_words`). Turning seconds
+   into a date and back, and writing the text, is done in the module (`native/solder-library/src/time/`). The host contract goes to version 9. *Rejected:* keeping the time of the start and adding the timer to it, which
+   needs no new import and is wrong after a computer sleeps or somebody sets its clock; carrying the table of the zones of the world in every module, which would age.
+2. **The value is exact.** An I64 of seconds and a U64 fraction, added and subtracted with their carry; only the difference of two time stamps is a DBL. In a file, `{ seconds, fraction }` in digits. The format goes to version 20.
+3. **The words are the system's**, as LabVIEW's: `lun`, `diciembre`, and the order of day and month. On wasmtime they come from the C library or from Windows, on V8 from the browser's data: how a word is shortened may differ.
+4. **Elapsed Time is an Express OVI** configured by its dialog and compiled as one node, with its state for each place and each Run.
+5. **The calendar** shows the zone's clock, writes when it is accepted and leaves the control as it was when it is cancelled.
+
+**Where Solder does not follow LabVIEW.** Date/Time To Seconds with a month, a day or a year that is none gives 0: LabVIEW writes nothing, and the output keeps what the last call left. A day of −1 or −2 is one of those, and
+not a date of the year 2205. A year typed with four digits is that year: LabVIEW took 2026 for 2020. The digits of a fraction past the fifteenth are the value's.
+
+**Unverified:** summer time and any zone but UTC, since the box runs in UTC (they are checked against the zone rules of the system); the system's short date in other languages; what the arrows of the control move (here,
+its seconds); picking a day in the calendar with one click or two; the year of two digits, taken as 1970 to 2069; Elapsed Time with an error coming in; how an array of time stamps and its wire are drawn; what the icon of
+the terminal says; which types LabVIEW compares element by element.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Only LabVIEW's functions take a time stamp, and its arithmetic is exact | `test/core/time-stamps.test.mjs`, on both engines | Verified |
+| Each code of Format Date/Time String gives LabVIEW's text | 157 measured cases, `test/fixtures/date-time-texts.tsv` | Verified |
+| Dates go and come back, in the computer's zone too | `test/core/time-stamps.test.mjs` | Verified |
+| The clock is the computer's, on a thread of the pool as well | the same | Verified |
+| Sizes, terminals, dialogs, typing | `test/editor/time-nodes.test.mjs`, `test/editor/time-stamp-object.test.mjs` | Verified |
+
+**Not done:** Stall Data Flow (malleable, plan phase 4); Data Entry... and Display Format...; a time stamp in the functions that flatten and in Is Value Changed, whose wire is broken; typing a time stamp in an array of the
+panel; the calendar's button in a built application, where a time is typed (as the button of a path, it does nothing there).
+
+## DT-159
+
+**Errors: one handler, a message composed in one place, and an Error Ring**
+
+- **Status:** Built on 2026-12-25, for 0.26.0. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-errors-and-run.md`; the cases, in `test/fixtures/errors/error-functions.json`).
+
+1. **The Simple Error Handler is the General one with nothing in the inputs it does not have.** One function of the runtime library (`error_dialogs.rs`) decides the error, applies the exception action, composes the message and
+   says which dialog is shown. Measured: an error at `error in` counts before the code; with none there, a code that is not 0 replaces a warning; an exception compares the code and the source up to its first mark.
+2. **The module writes the whole message and the dialogs only draw it** (editor, built application). They composed it again from the code, so a description given by the user could not have been shown. *Rejected:* sending the
+   descriptions to every host.
+3. **A source carries marks**, as LabVIEW's: `<ERR>` before a reason that counts over the known one, `<APPEND>` before a detail, which a code nobody describes loses.
+4. **Stop ends the Run**, from a handler's dialog too, and closing a dialog that has Stop is Stop.
+5. **An Error Ring is a node with a configuration and a dialog, Select Error.** Each format specifier of a custom description adds an input, and Format Into String writes it. One it does not know breaks the node.
+6. **Enable automatic error handling** is `vi.execution["automatic-errors"]`, written only when it is off, and counts for the OVI whose diagram holds the node (measured).
+7. **Explain Error** was a dialog of the window it is opened from; it is a window of its own since [DT-163](#dt-163). The format goes to version 21.
+
+**Where Solder does not follow LabVIEW.** The texts of the codes are Solder's own, and the lists of codes of other products are not in Select Error. `%t` in the description of a ring is refused, since Format Into String does
+not write times yet. The call chain writes each OVI on a line, the one of the node first: LabVIEW's was seen at the top level only.
+
+**Unverified:** where the inputs of a ring are drawn; whether LabVIEW's ring can be stretched; types of dialog over 4 (here, no dialog).
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| The five functions give LabVIEW's outputs, and the message its form | `test/core/error-functions.test.mjs`, over every measured case | Verified |
+| Each type of dialog shows errors, or warnings too, with Stop or without | the same, and `test/editor/error-nodes.test.mjs` | Verified |
+| Sizes, terminals, the ring, its dialog and its menu | `test/editor/error-nodes.test.mjs`, `test/editor/explain-error.test.mjs` | Verified |
+
+**Not done:** Multiple Errors, whose functions were listed and not measured; the search of a code on a web page; resizing a ring.
+
+## DT-160
+
+**Run Continuously is the engine's: each round is a new Run on the same instance and threads**
+
+- **Status:** Built on 2026-12-25, for 0.26.0; amended on 2026-12-26, when the rounds moved from the run service to the engine. Measured with DT-159: First Call? and Is Value Changed are TRUE in every round, uninitialized shift registers
+  go on, the button pressed again lets the round end, an Abort does not.
+
+1. **The Run's coordinator makes the rounds** (`runtime.mjs`, `goesOn`; `pool-coordinator.ts`). The module, its memory and its threads are prepared once. Between two rounds the files left open are closed, the parked frames and the first
+   calls are cleared (`clearedEachRound`), and `prepare_run` starts the clumps again: a message a thread. The controls, the indicators and the properties are not carried from one round to the next: they are in the memory.
+   *It was the service that started each round, as a Run sent whole. Profiled on 2026-12-26, sending it cost 0.05 ms of 4.8; the time went in making the instance twice, a new memory, two copies of it and comparing the module byte by byte.*
+2. **To the service and its viewers it is one Run**, so a window may close and open meanwhile. The button sends `stop-continuing`, and the round in progress is the last. *Rejected on 2026-12-25 and taken now:* a loop inside the worker,
+   for its threads were lent for one Run; they are lent for all the rounds, which is the same loan. *Rejected:* the window asking for each round, which stops if it is closed; and only keeping the compiled module between Runs, which leaves
+   the memory and the instance of each round.
+3. **An error, an Abort or an engine that dies ends the rounds**, an Abort between two of them too.
+4. **The panel is passed over at the display's pace, not at every round** (16 ms), as in a loop that writes thousands of times a second (DT-063 §10); a chart gets every point its history holds, and the last round is always shown.
+5. **What the operator does between two rounds waits for the next**, where it is an event too, as what is done before a Run begins (DT-146).
+6. **What a node remembers during a Run is told by a flag that every Run clears** (`firstCallFlag`, as Feedback Nodes had, [DT-109](#dt-109)). Is Value Changed and Elapsed Time did not have it and answered wrong from the
+   second Run on of an OVI in memory; it was found by the tests of this decision and by the trial of 0.24.0, before either was published.
+
+**Speed**, rounds a second of `x + 1` in the run service on the development machine, 2026-12-26: wasmtime 210 → about 6,100 (the addon's debug build), V8 204 → about 13,700; LabVIEW about 1,875, with its panel open. The editor with its panel open was not
+measured.
+
+**Left:** the Rust host makes a whole Run of each round (about 55 a second). Nothing uses it so: the editor's Runs are on the JavaScript host, and an application has no such button. It gets its own rounds with the editor on the Rust host (DT-145, step 7).
+
+**Unverified:** pressing the button during a Run that was started once (here it does nothing); events that arrive between two rounds, in LabVIEW; single stepping from one round into the next.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Each round is a new Run that goes on from what the one before left, on one instance; its files are closed; an Abort between two ends them; a control changed between two is an event of the next | `test/core/continuous-rounds.test.mjs`, on one thread and on a pool, on both engines | Verified |
+| The engine is asked once, the viewers see one Run, and the button reaches the engine | `test/core/continuous-run.test.mjs` | Verified |
+| The same through the editor's session threads, and the last round is shown | `test/end-to-end/continuous-run.test.mjs`, on both engines | Verified |
+| A round starts with no value waiting in the debugger | `test/editor/debug-controller.test.mjs` | Verified |
+
+## DT-161
+
+**The names of a cluster's elements: never compared, and carried by the wires**
+
+- **Status:** Built on 2026-12-25. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-bundle-names.md`). Decided by the main session while the developer was away, to be gone over with them.
+
+1. **Two clusters are one type when their elements' types are, in their order; the names do not count** (`iguales`, `types.ts`), as LabVIEW wires them: whole, with no coercion dot, by position. The compiler, a named queue's type and
+   the comparisons use the same rule. Who shows or looks for names compares them too (`areSameWithNames`). *Rejected:* keeping names in the type's identity and converting at each wire: a conversion that moves no byte.
+2. **A value carries a name along its wire, looked for only when a Bundle asks** (`value-names.ts`): its source's label, through tunnels, shift registers, Case tunnels and Select; any other function loses it. *Rejected:* a name beside
+   every type of the diagram, worked out at each edit for the few Bundles that read it.
+3. **Where clusters meet, names are merged one by one and the last that is not empty wins**: Build Array from the top, Select with f after t, a Case by its frames, whatever the order of wiring. What has a type of its own (an indicator, an
+   initialised shift register, the array of Insert Into Array, a queue, a Bundle's top) keeps its names, empty ones too.
+4. **The file does not change.** A By Name node saved when a Bundle's elements had no names holds the name `""`: it still reads the first element.
+
+**Unverified:** the names out of functions of two clusters other than Equal? (here, the name both have, as Equal? gives); a global variable and a Feedback Node; a Case whose frames were reordered.
+
+**Not done:** the label of the element inside an array of the panel, which LabVIEW gives to Index Array's output and to an indexing tunnel's; **a cluster wired to one whose numbers have another representation, which LabVIEW
+converts with a coercion dot (`{DBL}` into `{I32}`, measured) and Solder breaks.**
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| Clusters of other names are wired whole and their values go by position; of other types, or enums of other items, they break | `test/core/value-names.test.mjs` | Verified |
+| A Bundle's elements take the names measured, and merges the last one that is not empty | the same | Verified |
+| A Bundle of labelled controls goes through Flatten To JSON | the same | Verified |
+
+## DT-162
+
+**Context Help: one window of the application, told by the page under the pointer**
+
+- **Status:** Built on 2026-12-25. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-context-help.md`). Decided by the main session while the developer was away, to be gone over with them.
+
+1. **The main process holds the window and what it shows** (`context-help-window.ts`); the page of each OVI works out the help of what the pointer has been over for 650 ms (`editor/src/context-help/`) and sends it. With the window closed or
+   locked, no page works anything out. *Rejected:* the help window asking a page for the graph and working it out itself, with a second catalog, a second hierarchy and the types resolved twice.
+2. **The content is data, but for the drawing of a function**, which the page makes with the code that draws the diagram: the icon and its wires are always those of the diagram.
+3. **The texts are Solder's own** (rule 3), one for each block of the palette (`function-texts.ts`), beside the catalog and not in it: `desc` there is for who develops Solder. A test fails when a function of the palette has none.
+4. **What the content is of** follows LabVIEW: a border node shows its structure, a variable the control it is linked to, a control its label and type, a wire its type under the name it carries ([DT-161](#dt-161)).
+5. **Above Solder's windows only:** it lets go of the top when another application has the keyboard. It takes the keyboard from nobody when it opens, and closes with the last of the others.
+6. **Detailed help** is greyed, link and button: there is no manual to open.
+
+**Where Solder does not follow LabVIEW.** The grey of the secondary text is darker, to be read on white. A function of the palette that is not built says what it will do. The text is one of three widths, by its length: LabVIEW's rule was not found.
+
+**Unverified:** the names of the integer types other than I32 and U32, and of SGL; which terminals of a function LabVIEW calls optional, beyond the few measured (Solder shows them all, but Wait (ms)'s); the look on Windows, and staying above under a real window manager.
+
+**Not done:** the Getting Started and Polymorphic OVI windows, which neither open it nor speak to it; descriptions of controls (Description and Tip); the drawing of Add with nothing pointed at.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| One window, opened and closed by the menu, the toolbar and Ctrl+H; its place, its content and its lock | `test/editor/context-help-window.test.mjs` | Verified |
+| The help follows the pointer after its time, and not over an empty spot nor with a button held | the same | Verified |
+| Every function of the palette that is built has a text and a drawing; what each kind of object says | `test/editor/context-help-texts.test.mjs` | Verified |
+| Labels do not cover each other and wires do not cross | the same | Verified |
+
+## DT-163
+
+**Explain Error is a window of its own, one, that stays while one works**
+
+- **Status:** Built on 2026-12-25; it takes the place of the dialog of [DT-159](#dt-159) §7. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-explain-error-window.md`). Decided by the main
+  session while the developer was away, to be gone over with them.
+
+1. **The main process holds one window** (`explain-error-window.ts`), ordinary: others can cover it, and one goes on working in them. Another error takes the place of the one it shows; Help ▸ Explain Error... brings it forward as it is.
+   Closed, it remembers nothing. *Rejected:* keeping it on top as Context Help, which LabVIEW does not.
+2. **A code is explained when it is entered** (Enter, Tab, a click elsewhere) and not as it is typed; the status, at once. Esc and Enter do not close it.
+3. **Its fields are the browser's**, so its texts are selected and copied like any other. The dialogs of an OVI's window draw theirs because they live inside a canvas that is repainted; this page is not.
+4. **From an error cluster of the panel**, the first row of its menu and of its elements' is Explain Error, or Explain Warning with the status FALSE, greyed with nothing to explain. A constant, a terminal and a wire have none, as in LabVIEW.
+
+**Unverified:** the look on Windows. **Not done:** the search of the code on a web page.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| One window; what replaces its error and what does not; closed, it keeps nothing | `test/editor/explain-error.test.mjs` | Verified |
+| What each code, status and source is explained as | the same | Verified |
+| The row of an error cluster of the panel, its name and when it is greyed | the same | Verified |
+
+## DT-164
+
+**Create SubOVI, and the Context Region that becomes one: a SubOVI is seen closed, as its icon, or open in its place, and seeing it one way or the other changes nothing of what it does**
+
+- **Status:** **Accepted on 2026-12-25** by the developer, after talking it over with them. Stages 1 to 3 done the same day: measured ("What was measured" below), Create SubOVI, and the regions. What they asked for themselves is marked *(developer)*; the rest was proposed here and accepted.
+- **Extends:** [DT-131](#dt-131) (Context Region), [DT-045](#dt-045) (subOVIs), [DT-102](#dt-102) (a subOVI in memory). **Replaces** DT-131 §7 for what belongs to a region.
+- **Why:** Create SubOVI is among the editor's tools that weigh most when programming. LabVIEW stops there: the code goes to another window, and to see it one leaves the diagram. The developer's idea is that a part of a diagram that already has a
+  frame and a name becomes a SubOVI with a right click, and that a SubOVI can be opened where it is, edited and closed again.
+
+### Two things, and how each is seen
+
+| | Open | Closed |
+|---|---|---|
+| **Context Region**: a part of this diagram | as today | later (§8) |
+| **SubOVI**: an OVI of its own, with its file | expanded in its place (new) | its icon, as today |
+
+1. **They are two things** *(developer)*. A region changes nothing of how the program runs: each value leaves it when it is ready. A SubOVI waits for all its inputs and gives all its outputs when it ends. *Rejected:* a region that is a SubOVI
+   from the start: a frame drawn to tidy a diagram could change its result, and each would need a file and a connector.
+2. **Going from one to the other is always asked for** *(developer)*. Opening and closing a SubOVI is only a way of looking, and never touches the program.
+
+### 1. What is in a region belongs to it, in the file too *(developer)*
+
+1. Its members move, are copied and are deleted with it, as today (DT-131 §3 and §4).
+2. **In the file they hang from it**, as those of a loop hang from the loop: each scope may hold `regions`, each with its nodes, its structures, its wires and its own regions. A wire hangs from the innermost region that holds its two ends; one that
+   crosses a border is of the scope outside. So the text of a region is almost the diagram of the SubOVI that would come out of it.
+3. **The place of a member is written from the corner of its region**, so moving a region changes one place in the file and not all of them.
+4. **In memory the graph stays flat** ([DT-041](#dt-041)), with `region` on each member: only the reader and the writer know of the nesting. The compiler goes on without seeing regions, and the same diagram with and without them gives the same module.
+5. The format goes to version 22. Older files, whose members only name their region, open the same.
+
+### 2. A region made from a selection *(developer)*
+
+1. **Create Context Region** wraps what is selected without moving it. All of it has to be of one scope and of one region (or of none): half a loop, or a member of a region with something from outside, is refused with its reason. Selected members of
+   one region make a region inside it.
+2. **What is under the new frame and was not selected goes out of it**, by the shortest way, keeping its wires. **Where it would cover something else, or leave the structure or the fixed region it is in, it stays, with a black shadow.**
+3. **The shadow says: it is over this, and is not of it.** It does not move with the region, nor go into its SubOVI. Any object over a region or a structure that it does not belong to has it, however it came there: a region that is moved or that
+   grows pushes nothing. Its look is LabVIEW's (measured): the shape of the object in solid black, 4 px to the right and 4 px down, only over the inside of what is under it. LabVIEW hides an older object under a structure that is moved over it;
+   Solder draws every node over the structures, so it always has its shadow.
+4. All of it is one step of Undo.
+
+### 3. Create SubOVI
+
+1. **From a selection it does what LabVIEW does** *(developer)*, as measured below, and gives the icon.
+2. **From a region**, the row **Convert to SubOVI** of its menu does the same with its members, and the SubOVI **stays expanded where the region was** *(developer)*. The region's name is the one proposed when it is first saved.
+   **An output takes the name of the indicator it goes to** *(developer)*, the highest of them if it goes to several; one that goes to none is named as LabVIEW names it. From a selection all are named as LabVIEW does, which leaves the
+   indicator's label out: an output wired to `r` is called `Numeric` (measured, `labview-captures/reports/2026-12-25-create-subvi-1-basic.md` §4).
+3. **One operation of the core** serves both: from a graph and some nodes, the graph of the new OVI, its connector and the caller with the call in place of the nodes. A wire that comes in, one input for each source however many branches it has; what
+   goes out, one output for each source.
+4. **The new OVI is untitled and in memory** until it is saved, as those Make Type Def. makes ([DT-104](#dt-104)): no dialog in the middle of the work.
+5. **Refused, saying which wire or object:** more terminals than the 28 of the largest connector pattern; something inside a structure with something outside it. **A wire that leaves what was chosen and comes back into it:** from a selection, LabVIEW's offer
+   to make an OVI apart and leave the caller as it is; from a region, refused.
+6. **From a region, a warning when the timing changes** and one may go on or not: a value that today leaves while something inside is still running (a loop, a wait) will leave at the end. From a selection there are only LabVIEW's two: a panel terminal inside a loop, and an Event Structure.
+
+### 4. A SubOVI expanded in its place
+
+1. **It is a window onto its OVI, never a copy** *(developer: what is edited changes the file for all who call it)*. The page that shows it is one more view of that OVI, as its own Block Diagram is, over the channel its windows share.
+   *Rejected:* bringing a copy and saving it back on closing: two versions at once, and one of them is lost when another caller has changed the file.
+2. **It looks like a region with another border**, which carries its icon, its file's name, `*` with changes not saved, and how many of the OVIs that are open or in the project call it. **Make Independent Copy** gives this call an OVI of its own.
+3. **Its connector is its border:** the terminals of its controls are on the left edge and those of its indicators on the right, where the wires of the caller arrive.
+4. **It makes room and gives it back**, as LabVIEW makes it for a SubVI's contents (measured): what is to its right goes right, and what is below, down; the rest stays. The caller's file keeps the places of the diagram closed, and which calls are open and their size. What is around is drawn further off while it is open, and closing it puts all back exactly; an object moved
+   meanwhile keeps that move.
+5. **Undo and redo are of the diagram last clicked.** Save saves the OVI of the window; an expanded one has Save in its menu, and closing asks about each with changes, as today.
+6. **Only to be read:** while a caller runs (DT-102), in the libraries that come with Solder, and in the instance a polymorphic OVI calls. One whose file is missing does not open.
+7. A SubOVI inside another opens too. Two calls to the same one show the same thing.
+8. **While it runs** it shows the values of this call. A breakpoint is of the SubOVI, and stops in every call.
+
+### 5. A wire across the border makes a terminal
+
+Inside an expanded SubOVI, a wire pulled from outside to a node inside, or the other way, adds a control or an indicator and gives it a free cell of the connector. The new input is Recommended, so the other callers go on running with its default value.
+With no free cell it is refused.
+
+### 6. The way back: Replace with SubOVI Contents
+
+LabVIEW has it (measured), and Solder takes it whole: the row of the node's menu and its dialog, which asks whether to make space and whether to wrap the contents in a Sequence structure. With Experimental on it offers a **Context Region** too, which is
+how a SubOVI becomes a region again; the file stays as it is. An input not wired, and a control that is not on the connector, become constants with their values. It is greyed when the SubOVI holds a local variable of its own panel. It warns when the SubOVI keeps
+a state that its other callers share, since this part stops sharing it (not LabVIEW's).
+
+### 7. What is Experimental
+
+Create SubOVI from a selection is LabVIEW's and is always there, and so are the shadow and Replace with SubOVI Contents. The rest is Solder's own and is offered with the Experimental switch on (DT-131 §1); a file that uses it opens and runs the same with the switch off.
+
+### 8. Not now
+
+A region folded without being a SubOVI: it would look like a node that waits for its inputs, and it is not one, so it needs a look of its own. A SubOVI kept inside its caller, with no file.
+
+### What was measured (LabVIEW 2026 Q3 for Linux, 2026-12-25)
+
+`labview-captures/reports/2026-12-25-create-subvi-1-basic.md`, `-2-hard-cases.md` and `-3-shadow-contents-wires.md`. What the core and the editor follow:
+
+- **The new VI** is `Untitled N (SubVI)`, with no window and no dialog. Its nodes keep their places relative to each other, and the terminals of its panel objects go where the outside ends were. On its panel each object is where its cell of the connector is
+  (108 px a column, 96 a row). It takes from the caller the reentrancy, the priority, debugging and automatic error handling; not the title nor the description.
+- **The call** is centred on the mean of the centres of the selected nodes. Nothing else moves.
+- **Terminals:** one input for each source and one output for each output used, all Recommended (read as a code, not checked in Context Help). An unwired output has none; an unwired input none, and the VI is broken if it needed a wire.
+- **Names:** an input, that of its source's label or of the terminal it leaves; an output, that of the terminal it leaves or of its type, never of its indicator. A repeated name takes a number, and a value that comes in and goes out is `x in` and `x out`.
+- **Types** are the source's, with the coercion dot inside; a type definition stays linked.
+- **Connector:** the inputs have every column but the last, and the pattern is the first of 4815, 4833, 4834 and 4835 where they fit; errors take the bottom corners. *Which* cells are used is known. The order is a walk against the clock, from the
+  top right to the bottom right by the left, with cells skipped and filled at the end by a rule that was not found: beyond five inputs Solder walks them without skipping, which crosses no wires.
+- **Terminals of the panel, control references and the reference to this VI never move** into the new one: they stay in the caller and their value goes through the connector. A **local variable** and a property or invoke node linked to a control become explicit nodes on a
+  reference that comes in from a constant in the caller.
+- **Structures** go whole. An uninitialised shift register keeps its state between runs as before, and starts anew.
+- **Nothing happens** with only a tunnel, an iteration terminal or a wire selected; with nothing selected the row is greyed.
+- **A new structure takes in** every node its rectangle touches, grows to hold it whole, and moves out what would end up under it. **A node dropped** is of the structure where the pointer is, and not where its centre is: Solder goes by the centre
+  ([DT-041](#dt-041)), and it is to be changed for structures and regions alike.
+
+**As near to LabVIEW as can be** *(developer, asked about the cases where LabVIEW's result is poor)*. So an **Event Structure** that handles a control's event is taken out after a warning, its case left with no event and both OVIs broken, with the reasons in
+the Error List; a **loop with a panel terminal inside**, its Stop button for one, is taken out after a warning whose default is No; and **Undo asks** whether to save the new OVI that is about to leave memory. The warnings are in Solder's words (rule 3).
+
+### Stages
+
+1. *Done on 2026-12-25:* Create SubVI, the shadow, Replace with SubVI Contents and Create SubVI from Selected Wires, measured.
+2. *Done on 2026-12-25:* Create SubOVI, of a selection and from selected wires (`core/model/create-subovi*.ts`, `editor/src/window/create-subovi-command.mjs`). Its new OVI is held by the main process as a type definition made by Make Type Def. is,
+   and leaves memory with its Undo. **Left:** a local variable or a node linked to a control that is no number, Boolean or string is refused, since there is no reference to those controls yet; the order of more than five inputs on the connector; Create SubOVI of
+   the Front Panel's Edit menu, not measured; the place of the call, which may cover an object beside it.
+3. *Done on 2026-12-25:* the regions. The file: `core/model/context-region-nesting.ts` turns the nested form into the flat one the reader, the writer and the graph use, and back. The label and the members of a region are in `block-diagram`; its
+   place, its size and its size mode, in `layout.context-regions`, by its name. A free label goes on naming its region in `layout`, since all of it is presentation. Create Context Region (`region-from-selection.ts`, `make-room.ts`), the shadow
+   (`foreign-objects.ts`, `shadows-view.mjs`), what the pointer decides, a new structure, and Convert to SubOVI (`convert-region.ts`), which until stage 4 leaves the icon. **Decided while building it:** what goes out takes the shortest of the
+   four straight ways that is free, not only the shortest; several objects dragged together from different places are each decided by their centre, since one pointer would bring together what was apart; a new structure takes a region only when it
+   is all in its rectangle; the warning about the timing knows of loops, waits, queues, dialogs, VISA and TCP, and not of what a SubOVI inside may take; a free region grows so that no member covers its name; what goes out takes its label into account. Tried by hand on 2026-12-25 (`labview-captures/reports/2026-12-25-regions-trial.md`). **Left:** an object that is not of a region may cover its name when the region grows; the icon of a new SubOVI is the same for all, and its first save is offered in the home folder and not in its caller's.
+4. **Expand and collapse**, only to look, with the values while it runs.
+5. **Edit inside**, Make Independent Copy and Replace with SubOVI Contents.
+6. **The wire across the border.**
+
+Each stage can go out in a release by itself.
+
+### How it will be verified
+
+| Claim | What will fail when it is broken | Status |
+|---|---|---|
+| A caller gives the same after Create SubOVI as before it | random diagrams, wherever they are drawn, with a random part taken out, against the same left whole (`create-subovi-properties.test.mjs`; two bugs planted, both caught) | Verified |
+| The new OVI, the call, the connector, the names and what stays are as measured | `test/core/create-subovi.test.mjs` | Verified |
+| Its warnings, and what Undo, Redo and Save do with the new OVI | `test/editor/create-subovi-command.test.mjs`; tried by hand | Verified |
+| What is refused is named, and the graph is left as it was | `test/core/create-subovi.test.mjs` | Verified |
+| A region round-trips nested; a file of version 21 opens the same; the module does not change with regions | `context-regions.test.mjs` (random diagrams in random regions), `format-versions.test.mjs` | Verified |
+| What was not selected goes out, or has its shadow; what has it does not move with the region | `region-from-selection.test.mjs`, of the core (300 random diagrams) and of the editor | Verified |
+| A converted region gives the same, its outputs take the names of their indicators, and a cycle is refused | `test/core/region-from-selection.test.mjs` | Verified |
+| What is dropped is of what is under the pointer; a new structure takes what it touches | `test/editor/region-from-selection.test.mjs` | Verified |
+| Opening and closing leaves the caller's file as it was, but for which are open, and the module the same | a test over the file and the module | Not built |
+| An edit inside reaches every view of that OVI, and is undone where it was made | tests of the channel, and a trial by hand | Not built |
+
+### Unverified
+
+Several objects dragged at once in LabVIEW, and the bends of a wire whose two ends move: Solder takes them along. In which order LabVIEW gives the cells of the connector to more than five inputs. Everything on Windows: it was measured on Linux. How the drawing behaves with a large SubOVI inside a small loop, to be tried in stage 4.
+
+## DT-165
+
+**Undo is one history for an OVI, whatever window it is done in, and a Run is not a step of it**
+
+- **Status:** Built on 2026-12-25, asked for by the developer before the regions of [DT-164](#dt-164). Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-25-undo-history.md`).
+- **Why:** each window had a history of its own, and what was undone in one came to the other as one more edit: it could not be done again from there. A Run counted as a step, so the first Ctrl+Z after it only put values back, and it took away what could be
+  done again.
+
+1. **Each window holds a copy of the same history, and makes the same moves on it** (`undo-history.mjs` `follow`). The message that carries the diagram from one to the other says what the change is: an edit and its name, an Undo, a Redo, or something read
+   again, which is no step. *Rejected:* the history in the main process, which would send each state whole and lose what they share; the history in the Front Panel's window, which would answer for the other and make Undo wait for a message.
+2. **A Run is no step.** What the program wrote is put into every state of the history, so that Undo leaves it as it is. What the operator did to the controls while it ran is a step, Data Change.
+3. **The steps have LabVIEW's names**, worked out from the two diagrams (`undo-steps.mjs`): Create, Delete, Move and Data Change. One whose name was not read has none.
+4. **99 steps**, kept through a Save. A subOVI's are its own.
+5. **Undo selects what it puts back, and Redo what was selected before**, in the window where the key was pressed. The focus stays there, but the Block Diagram opens if it is closed and the step is only in it.
+
+6. **A run of arrow presses is one step** (added on 2026-12-26, measured the same day: `labview-captures/reports/2026-12-26-arrow-undo-and-constants.md`). A press joins the step before it when that one moved the same objects, by the arrows or dragged, however long
+   ago and whatever was selected in between. A drag is always a step of its own. The step says what it moved, and both windows join by it (`undo-history.mjs` `registrar`, `moveOf`).
+
+**Where Solder does not follow LabVIEW.** What the operator does in a Run is one step, and not one for each control operated; a Stop button that goes back by itself is none, where LabVIEW leaves a step that does nothing and takes away what could be done again.
+Moving a window is no step. Undoing a typed value does not open its text.
+
+**Unverified:** two edits made at once in the two windows, which leave the loser's step in its own copy only; in LabVIEW, arrows with several objects selected, right after an Undo (here a step of its own) or after a drag on the panel.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| What is done in one window is undone and done again from either | `test/editor/undo-shared-history.test.mjs` | Verified |
+| A Run leaves the history as it was, and Undo what it shows | the same | Verified |
+| The names of the steps, how many are kept and what is selected | the same | Verified |
+| One Undo takes back a run of arrow presses, and the drag before it | the same | Verified |
+
+
+## DT-166
+
+**A structure grows by itself to hold what is in it, and pushes what is beside it (Auto Grow)**
+
+- **Status:** Built on 2026-12-26, agreed with the developer before stage 4 of [DT-164](#dt-164): a SubOVI expanded inside a loop needs it. Measured in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2026-12-26-auto-grow.md`).
+- **Why:** since what is dropped goes by the pointer ([DT-164](#dt-164)), an object could be of a loop and hang out of it.
+
+1. **One rule, applied when an edit comes to rest** (`auto-grow.mjs` `withStructuresGrown`), over the graph of the last step and the new one: any object that is new, has moved or has changed its size makes its structure be looked at, whatever the edit was (a drop, the arrow
+   keys, a wire's Create, a text just typed). So the growth is of the same step of Undo. *Rejected:* a call from each gesture, which each new one would have to remember.
+2. **It grows only on the side that is short of room**, until what it holds, with its label, is 6 px inside its edge; 7 for a structure in another; in a sequence, 6 at the sides and 10 above and below. It never shrinks back. All the frames of a Case count.
+3. **What would be covered is pushed**: the nearest ends 1 px beyond the new edge, and everything beyond it on that side moves the same, whatever its height. With 1 px clear nothing moves. What already lay over the old edge stays.
+4. **It goes outwards:** the structure round one that has grown, or that has pushed something, is looked at next, and a free Context Region grows with what it holds.
+5. **In a Flat Sequence the frame grows**, and the frames after it, or before it, move with what they hold.
+6. **A handle stops at what the structure holds.**
+7. **Auto Grow, in its menu, turns it off**: then what sticks out is still of the structure and is cut by its border, and ticking it again makes it grow at once. The file says `"auto-grow": false` in its place in `layout` (format version 22).
+
+**Where Solder does not follow LabVIEW.** A structure stretched by its handle inside another leaves 7 px, not 6. What is beside a structure inside a Context Region is only pushed if it is of the same region. The room LabVIEW seems to leave for the terminal of the
+condition in the corner is not left (inferred, not measured).
+
+**Undo selects what was done, and not what grew or was pushed** (`undo-steps.mjs`): with the structure selected too, the next drag took it all along (found trying it by hand, `labview-captures/reports/2026-12-26-auto-grow-trial.md`).
+
+**A constant widens to the side its making gives it** (2026-12-26, measured: `labview-captures/reports/2026-12-26-arrow-undo-and-constants.md`): to the right, wired or not; one made by Create ▸ Constant, to the left, and still so without its wire. The file
+keeps it (`widens`, in version 22). Before, every one went to the left. A constant of an older file goes to the right, since nothing says how it was made.
+
+**Found and left**, none of it new: a handle can bring the
+iteration and condition terminals over the shift registers, and growing can leave a wire behind the condition (what LabVIEW does was not measured).
+
+**Unverified:** For Loop, Stacked Sequence, Event Structure and the Disable structures were not measured one by one, and follow the same rule; that a label by itself is in the way of the growth.
+
+| Claim | What fails when it is broken | Status |
+|---|---|---|
+| The margins, the sides, the push and the nesting are those measured | `test/editor/auto-grow.test.mjs` | Verified |
+| Undo and Redo select what was moved, and not what grew with it | the same | Verified |
+| The handle stops, and unticked nothing grows, what sticks out is cut, and the program is the same | the same | Verified |
+
+## DT-167
+
+**An update is offered only if the developer signed it, with a key that GitHub never has**
+
+- **Status:** Accepted on 2026-12-26 by the developer, and built the same day. The two keys were made that day.
+- **Amends** [DT-082](#dt-082) §4. **Why:** the trust was the GitHub account's alone: whoever took it could publish a release that every Solder would offer and install, on Linux with the administrator's password.
+
+1. **What is signed is a file of the release**, `solder-update.json`: its version and the SHA-512 of every package. Its signature, Ed25519, is beside it. The pattern is that of Sparkle and Tauri. electron-updater goes on
+   downloading and installing; Solder compares what it announces with what was signed **before asking the user**, and electron-updater checks the package against that same hash.
+2. **The key is made and used on the developer's computer** (`scripts/update-signing.ts`), outside the repository. Its passphrase is made with it and kept in a file beside it, by the
+   developer's wish (2026-12-26): so whoever can read that computer's files can sign, and the passphrase only protects a copy of the key taken alone. It is never a secret of GitHub's workflows: there, taking the account would be taking the key.
+3. **Solder carries more than one public key**: a spare, kept apart, takes the place of the first if it is lost or stolen. With neither, everybody has to install by hand once.
+4. **A release that is not signed by them is refused, and the user is told.** One whose signature cannot be read (no network, a file missing) is only logged, as any failed check: no update either.
+5. **An old release cannot pass for a new one**: the version is signed too. Hiding that there is a new one is not prevented.
+6. **The script signs nothing that an installed Solder would refuse**: it reads back what it wrote with the code and the keys of the editor.
+
+*Rejected:* a signature of each package, which leaves the version unsigned; The Update Framework, whose roles and expiring files are for a team with a server; only a certificate for Windows, which does nothing for the AppImage and the `.deb`.
+
+**Put off by the developer (2026-12-26):** a certificate for Windows, which costs money and takes away the warning at the first installation; it adds to this and does not replace it. The add-ons' packages are not signed.
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| What the script signs is taken, and what is forged, changed, older or of another key is not | `test/editor/update-signature.test.mjs` | Verified |
+| Nothing is offered or downloaded without a good signature | `test/editor/update-check.test.mjs` | Verified |
+| A packed Solder updates itself to a signed release | — | **Unverified** until there are two signed releases |
+
+## DT-168
+
+**`capabilities` is not a permission: an OVI that runs can do what its user can**
+
+- **Status:** Accepted on 2026-12-26, with the steps the developer put in the plan that day ("the specification stops promising it now, and real permissions are designed later").
+- **Why:** spec/01 §8 and spec/02 §4.3 said that an OVI with no `capabilities` could open nothing. Nobody enforced it: the section was only read and written back. A promise of safety that is not kept is worse than none.
+
+1. **The specification says what is so**: the section is reserved and has no effect, and running an OVI is running a program. `SECURITY.md` says it to the users.
+2. **The section stays in the format**, read, checked against its closed set and written back, so no file changes.
+3. **Real permissions are a decision of their own.** They have to cover libraries, which can do anything once loaded, and who grants them: a file cannot grant them to itself.
+
+What is checked: that the section is written back, and an unknown one refused (`test/core/schema-validation.test.mjs`).
+
+## DT-169
+
+**The packed Solder is closed to what it does not use of Electron**
+
+- **Status:** Built on 2026-12-26, from the plan's step of the security audit. Completes [DT-133](#dt-133) §4.
+
+1. **Fuses** (`electronFuses` in package.json): the program is no Node for whoever sets `ELECTRON_RUN_AS_NODE`, takes no `NODE_OPTIONS` nor `--inspect`, loads its code only from `app.asar`, checked in Windows against the hash in the
+   executable, and `file://` has no privileges. They are set when packing; Electron in the repository, which the tests run as Node, keeps them open.
+2. **No page is granted a permission** (`page-permissions.ts`): camera, microphone, location, notifications, devices. Solder uses none; Electron grants what no handler refuses.
+3. **The tools that build have no known fault** (`npm audit`: 0): four `overrides` raise only the versions that had one, and are taken out when electron-builder brings its own.
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| The permissions are refused, before the first session | `test/editor/page-permissions.test.mjs` | Verified |
+| The fuses are set in the package, and it starts | `electron-fuses read` on a Linux package, which opened an OVI (by hand); the settings, by the same test | Verified (2026-12-26); a Run in it, **unverified** |
+| The same in Windows, its archive's hash included | — | **Unverified**: to be tried before the release |
+
+## DT-170
+
+**What is native in LabVIEW is native in Solder, and what is a VI of its library is an OVI of `ovi.lib`: notifiers and occurrences live inside the module as the queues do, with one kind of refnum table and one kind of wait
+for the three; semaphores and rendezvous are OVIs over them**
+
+- **Status:** Accepted on 2026-12-26 by the developer, who changed point 5 (it proposed semaphores and rendezvous as native functions): "what is native in LabVIEW is native in Solder, what is lib stays lib". Points 1 to 3 built in
+  the core that day and point 4 on 2026-12-27, and with it their palettes, icons and refnums in the editor; point 5 waits until the native functions are done, as the developer decided on 2026-12-27 (plan §3b, phase 2, item 1). Extends [DT-130](#dt-130); applies [DT-120](#dt-120) and [DT-121](#dt-121). Measured first (labview-captures/reports/2026-12-26-synchronization.md).
+- **Why one mechanism:** the three are the same problem, a clump that waits until another changes something. The scheduler's waits (DT-130 §3: a ticket claimed once, by the other side or by the timeout) know
+  nothing of queues already; the refnums and the names are inside `queue_table.rs` and would be written three times over.
+
+### Decision
+
+1. **A shared table of refnums and names** (`refnum_table.rs`), taken out of the queues' with no change in what they do: a slot with a count of uses, several refnums of one object, a name found within its own kind (a queue and a
+   notifier may both be called "A"). Each kind keeps its own file, with its rules only, tested without the scheduler. One lock for the three.
+2. **A wait on several notifiers** is one ticket registered in each of them. The first Send claims it, and the others let it go.
+3. **What a Wait node remembers** is a number: every Send of a Run is numbered, and a node answers only a notification newer than the number it keeps. As measured: Wait on Notification keeps one number, that of the notifier
+   it waited on last, even when it timed out, so a node that alternates between two may answer the same notification again; from Multiple keeps the greatest it answered; the two with Notifier History keep one per notifier.
+   It is state of the node in each instance, as a Feedback Node's, and a new Run begins without it. It lives in the Run's table, by the address of the node's record; what the two with History remember of a notifier goes with the notifier,
+   so a long Run that obtains and releases them does not grow.
+4. **An occurrence** is the number of its last Set, without data; the Sets of a Run are numbered as the Sends are. Each Generate Occurrence is one occurrence, the same in every turn of a loop. A wait on Not a Refnum answers timed out at once.
+   A Wait node remembers the occurrence it waited on last and the Set it found there, so it answers any Set but that one, older or newer: unlike a notifier's (point 3), a node that waits on a, on b and on a again is answered three times.
+5. **Semaphores and rendezvous are OVIs of `ovi.lib/Utility`** ([DT-073](#dt-073)), as LabVIEW's are VIs of `vi.lib/Utility` (`semaphor.llb`, `rendezvs.llb`): placed from the palette as subOVIs, opened and read with a double click. Their
+   diagrams are drawn anew from what was measured, never copied (rule 3): a semaphore over a queue, a rendezvous over queues and notifiers. Those that wait are reentrant, so one wait does not hold back another.
+   They need what [DT-130](#dt-130) left open: a queue refnum (and a notifier's) as control, indicator and constant, for their connector panes.
+6. **The rule holds from here on** for every function of a palette: whether LabVIEW has it as a primitive or as a VI is looked up in its palette files before it is designed.
+
+### What building it added (2026-12-26)
+
+- **A wait belongs to the refnum it waits by.** Releasing that refnum ends it with 1122 though another refnum keeps the object. Measured for the queues too, where Solder left the wait waiting for ever: corrected ([DT-130](#dt-130) had not measured it).
+- Measured before writing: a cancelled notifier keeps its number and one never sent counts as 0; an error changes nothing that a node remembers; from Multiple, an empty array is error 1, and a notifier that is twice in the array is one wait.
+- The queues and the notifiers have each a table of refnums of the same kind (`RefnumTable`), so their names are apart, under one lock (`synchronization_run.rs`); what their nodes share is in `wait_record.rs` and `synchronization-emission.ts`.
+
+### What building the occurrences added (2026-12-27)
+
+- Measured before writing: what one Wait on Occurrence node remembers when it takes several in turn (c a a b b a c, all set once: found, found, -, found, -, found, found). One never set, or Not a Refnum, in between makes it answer
+  the first again. Not a Refnum with a timeout of 6000 ms answers in less than 10 ms.
+- What a Wait remembers is in `remembered.rs`, for the notifiers and the occurrences. The refnums are a third table of the same kind, whose objects are never released: there is one for each Generate Occurrence node.
+
+### What building the editor's part added (2026-12-27)
+
+- Measured first (reports/2026-12-27-synchronization-look.md). The place of every terminal is read by VI Scripting; it corrected those of the queues, which had been spread evenly: Obtain Queue's max queue size is on the top edge, and
+  Get Queue Status has two on the top and two on the bottom.
+- **A refnum of the three is the control refnum of [DT-072](#dt-072) with its class and the type of its data**, so the core needed nothing new for controls, indicators and connector panes; what is new is `refnum-constant`, Not A Refnum of its type.
+  The wire of a queue or a notifier goes round the wire of what it carries.
+- LabVIEW's Refnum palette has the Occurrence Refnum but neither the queue's nor the notifier's: these are made with Create ▸ on a terminal, in Solder too.
+- **Found by reading, reproduced and fixed: a refnum kept from one Run to the next** by an uninitialized shift register named whatever the new Run obtained first, since each Run numbered its refnums from the start; with another
+  data type it would have read the bytes of one as the other. Each Run now goes on counting where the last ended, so the old refnum is error 1. An occurrence is always its node's, so there the refnum stays good and only its Set is gone.
+
+### Differences from LabVIEW
+
+- **An occurrence does not outlive its Run.** In LabVIEW a wait with ignore previous F ends at once if a former run left the occurrence set. In Solder each Run starts with none set (rule 2's exception).
+- Cancel Notification's output is "canceled notification"; LabVIEW writes "canceled notifcation".
+
+### Verification (planned)
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| Each notifier function does what the report says, on V8 and wasmtime, one thread and a pool | `test/core/notifiers.test.mjs`, `native/solder-library/src/notifier_table_tests.rs` | In use since 2026-12-26 |
+| Each function of occurrences does, and what its Wait remembers | `test/core/occurrences.test.mjs`, `native/solder-library/src/occurrence_table_tests.rs` (planted: a Wait that answers only newer Sets, a Generate that gives another each time, ignore previous not heeded, a table that outlives its Run; each fails) | In use since 2026-12-27 |
+| Each function of semaphores and rendezvous does, their OVIs of `ovi.lib` run by a caller | their tests | Not built |
+| The queues do the same after the table is taken out | `test/core/queues.test.mjs`, its earlier tests unchanged | In use since 2026-12-26 |
+| A wait by a released refnum ends though another keeps the queue or the notifier | both files (planted in the queues: the test hangs and fails) | In use since 2026-12-26 |
+| A wait on several is claimed by one Send, and the others let it go | `notifier_table_tests.rs` and the diagram of a node whose next wait another Send would end (planted: both fail) | In use since 2026-12-26 |
+| The same when two Sends race on the pool | `notifiers.test.mjs`, 500 turns: it found nothing, but it passes with the fault planted too, so it proves nothing. The single claim is `claim_wait`'s, under the timers' lock ([DT-130](#dt-130)) | **Unverified**: argued |
+| What each Wait remembers | the sequences measured, turn by turn, as Rust tests of the table and as diagrams | In use since 2026-12-26 |
+| A subOVI takes and gives each refnum; a constant and a control name nothing; one kept from the Run before is error 1, and an occurrence's is still its node's | `test/core/synchronization-refnums.test.mjs` (the last seen failing before the fix) | In use since 2026-12-27 |
+| Sizes, terminals, palettes, pages, wires and Context Help are the ones measured | `test/editor/synchronization-nodes.test.mjs`, `notifier-palettes.test.mjs`, `synchronization-refnums-look.test.mjs` | In use since 2026-12-27 |
+| A notifier ends with its Run though the memory is kept | `notifiers.test.mjs` (planted: a table that outlives its Run fails) | In use since 2026-12-26 |
+
+### Open
+
+- A wait on several notifiers whose notification is an array does not compile, as a queue's status does not: its second output would be an array of arrays. What type LabVIEW gives it is not measured.
+- Two refnums of one notifier in the array of a wait on several count as two in # waiting; not measured.
+- The wires of a queue of anything but a number or a string are drawn as a number's in the type's colour; not measured. Nor is what an array of refnums looks like.
+- A refnum's number has 16 bits for its slot and 16 for its use, so after 65,536 Obtains of one kind an old refnum may name a new object: found by reading, not fixed.
+- Change to Indicator and Change to Control on a refnum, and the menus of its terminal: not built.
+- The menu of these nodes, the queues' included, says "Numeric Palette" (greyed), as that of every function without a menu of its own; what LabVIEW says there is not measured.
+- The error source of an OVI of the library: LabVIEW adds its call chain ("Release Semaphore.vi<APPEND> … Complete call chain"); what Solder's OVIs write is settled when they are drawn.
+- LabVIEW's Acquire and Wait at Rendezvous run as clones; whether preallocated ones, which Solder has, are enough, or they wait for shared clones (phase 2, item 4).
+- The order in which waiting acquires are served, and a Wait or a Generate Occurrence inside a reentrant subOVI (Solder gives each instance its own): not measured.
+
+## DT-177
+
 **Solder's copyright holder is Angel Laforga Olabarria, who acts under the name ANLACO: "anlaco" is not a legal person
 and cannot hold rights nor be party to a contract. Contributors sign the CLA version 1.1: they keep their copyright and
 give a licence that allows additional licences, commercial ones included, never instead of the AGPL; the Maintainer is
@@ -7111,9 +10196,8 @@ bound, against its own future too, to publish Solder under the AGPL for ever; an
 position outside ANLACO or abandons Solder, the rights go back to the authors.**
 
 - **Status:** Accepted on 2026-12-11 by the developer (a brief on ordering ANLACO's licences, holder and CLA across its
-  repositories, and in the session: "hazlo, mi nombre es Angel Laforga Olabarria"; merged the same day without waiting
-  for a lawyer: "ya hablaremos con un abogado cuando tengamos más de 10 euros en la cuenta"). **Review by an
-  intellectual property lawyer still pending**; the texts say so. Amends [DT-117](#dt-117).
+  repositories), and merged on 2026-12-31 without waiting for a lawyer, by the developer's decision. **Review by an
+  intellectual property lawyer still pending**; the texts say so. It was DT-132 on its branch. Amends [DT-117](#dt-117).
 - **Why:** DT-117's CLA gave "anlaco" the right to license contributions "under any terms", with only the promise of
   "a licence approved by the Open Source Initiative". That left closing Solder, or moving it to a permissive licence,
   open to its owner or to whoever bought it: the objection usually made to CLAs in AGPL projects, and what let Elastic,
@@ -7151,14 +10235,14 @@ position outside ANLACO or abandons Solder, the rights go back to the authors.**
    so 1.1 replaces it with nobody to tell. A later version is signed again.
 4. **`CONTRIBUTING.md`** and the README's licence section sum version 1.1 up in a few sentences.
 
-## DT-133
+## DT-178
 
 **The `.ovi` format is an open standard: its specification's text is under CC-BY-4.0, its schemas and their examples
 under Apache-2.0, and anyone may read, write and implement it without asking or paying; the normative version is the
 one ANLACO publishes. "ANLACO" and "Solder" are trademarks a fork does not use for its own version. Every file's licence
 is recorded in `REUSE.toml`, and the dependencies' licences are checked in CI.**
 
-- **Status:** Accepted on 2026-12-11 by the developer, in the same brief as [DT-132](#dt-132), and merged with it.
+- **Status:** Accepted on 2026-12-11 by the developer, in the same brief as [DT-177](#dt-177), and merged with it (DT-133 on its branch).
   **Review by an intellectual property lawyer still pending**; the texts say so.
 - **Why:** a format that only an AGPL program can read is not a format others build on: an AI that writes `.ovi`
   files (the goal of 2026-10-09), a viewer, a converter from LabVIEW. CC-BY-4.0 is the usual licence for a
@@ -7179,7 +10263,7 @@ is recorded in `REUSE.toml`, and the dependencies' licences are checked in CI.**
    fork uses the code under its licence but not those names nor the logo for its modified version, and may say "based
    on Solder"; LabVIEW, NI-DAQmx and TestStand are National Instruments' trademarks and Solder is not affiliated.
 3. **`REUSE.toml`** and **`LICENSES/`**: AGPL-3.0-only by default; the exceptions above; the third-party files with
-   their own licences (CORE-MATH, MIT; Liberation Sans, Fredoka, Nunito, OFL-1.1). `NOTICE` says the same for people.
+   their own licences (CORE-MATH, MIT; PCRE2 and SciPy's xsf with what it bundles, BSD, MIT and Boost; Liberation Sans, Fredoka, Nunito, OFL-1.1). `NOTICE` says the same for people.
 4. **Licence audit** in `.github/workflows/licenses.yml`: `cargo deny check licenses` over the Rust workspace
    (`deny.toml`: permissive licences, the weak copyleft MPL-2.0 and LGPL, and GPL-3.0 and AGPL-3.0, which the AGPL
    accepts), `license-checker --production --onlyAllow` over npm, and `reuse lint`. A dependency that fails is listed in

@@ -8,7 +8,7 @@ import { caja, contexto, glifosPorBloque, terminales } from "../../editor/src/bl
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as DC from "../../editor/src/block-diagram/diagram-clipboard.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as PC from "../../editor/src/front-panel/panel-clipboard.mjs";
@@ -135,7 +135,7 @@ test("the wire menu is the one of a wire; its Create wires only the indicator", 
   const rows = INV.hijos(ED.WIRE_MENU_ROOT).map((e) => e.etiqueta).filter((label) => label !== "Disable Breakpoint");
   // List Errors is hidden on a healthy wire (broken-wires.test.mjs); the rest is the menu of the capture.
   assert.deepEqual(rows, ["List Errors", "Clean Up Wire", "Create Wire Branch", "Delete Wire Branch", "Visible Items", "Insert", "Numeric Palette", "Create", "Add Probe", "Custom Probe", "Add Breakpoint", "Description and Tip..."]);
-  assert.deepEqual(INV.hijos(`${ED.WIRE_MENU_ROOT}.create`).map((e) => [e.etiqueta, e.estado]), [["Constant", "built"], ["Control", "built"], ["Indicator", "built"], ["Create SubOVI from Selected Wires", "todo"], ["Channel Writer...", "todo"]]);
+  assert.deepEqual(INV.hijos(`${ED.WIRE_MENU_ROOT}.create`).map((e) => [e.etiqueta, e.estado]), [["Constant", "built"], ["Control", "built"], ["Indicator", "built"], ["Create SubOVI from Selected Wires", "built"], ["Channel Writer...", "todo"]]);
   const menu = ED.abrirMenu(confirmed, ED.WIRE_MENU_ROOT, wire.id, 0, 0, null, { x: 200, y: 300 });
   const control = ED.orden(menu, `${ED.WIRE_MENU_ROOT}.create.control`, CTX);
   assert.equal(control.g.cables.length, 1, "no new wire");
@@ -328,6 +328,29 @@ test("pasting a diagram fragment on the panel takes only its controls and indica
   const fragment = DC.copySelection({ ...d, seleccion: [add, sum] });
   const pasted = PC.pasteAt(P.inicial(), CTX, fragment, { x: 300, y: 200 }, null);
   assert.deepEqual(pasted.p.g.nodos.map((n) => n.tipo), ["indicator"]);
+});
+
+// Measured in labview-captures/reports/2026-12-26-arrow-undo-and-constants.md §B: how it was made decides, and not its wire.
+test("a constant from the palette grows to the right as it is typed into, wired or not, and one made by Create to the left, without its wire too", () => {
+  const typed = (d, id) => [..."123456789"].reduce((state, character) => ED.teclear(state, character), ED.editar(d, CTX, id));
+  const edges = (state, id) => {
+    const k = caja(state.g.nodos.find((n) => n.id === id), CTX, state.edicion);
+    return [k.x, k.x + k.ancho];
+  };
+  const { d, id } = withNode("add");
+  const placed = Gr.crearNodo(d.g, CAT, "num-const", 20, 20);
+  const wired = Gr.conectar(placed.g, CAT, { nodo: placed.id, puerto: CAT.puertos(placed.g.nodos.at(-1)).out[0].name, dir: "out" }, { nodo: id, puerto: "a", dir: "in" });
+  assert.equal(wired.g.cables.length, 1);
+  for (const g of [placed.g, wired.g]) {
+    const before = { ...d, g };
+    const typing = typed(before, placed.id);
+    assert.equal(edges(typing, placed.id)[0], edges(before, placed.id)[0], "while typing");
+    assert.equal(edges(ED.confirmar(typing, CTX), placed.id)[0], edges(before, placed.id)[0], "after committing");
+  }
+  const made = chooseCreate(d, "context.function", id, "constant", "a");
+  const constant = made.g.nodos.find((n) => n.tipo === "num-const");
+  const unwired = { ...made, edicion: null, g: { ...made.g, cables: [] } };
+  assert.equal(edges(ED.confirmar(typed(unwired, constant.id), CTX), constant.id)[1], edges(unwired, constant.id)[1]);
 });
 
 // Measured in labview-captures/reports/2026-10-15-editor-b12-b13-b7.md §1 (finding B12).

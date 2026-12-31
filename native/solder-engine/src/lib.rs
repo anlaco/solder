@@ -13,10 +13,15 @@ pub mod completions;
 pub mod globals;
 mod io_threads;
 mod memory_cells;
+mod native_files;
 mod native_imports;
+mod native_library;
 mod native_visa;
+pub mod run_host;
+mod visa_attributes;
 mod registry;
 mod traps;
+mod wall_clock;
 
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -33,9 +38,13 @@ pub use wasmtime::{Error, Func, SharedMemory, ValType};
 pub use native_imports::NATIVE_IMPORTS;
 
 /// The version of the host contract this engine answers (DT-126 §4): the same number as `HOST_CONTRACT_VERSION` in
-/// `core/compiler/host-imports.mjs`, which every compiled module carries; the JavaScript side refuses to use an engine
+/// `core/compiler/host-imports.ts`, which every compiled module carries; the JavaScript side refuses to use an engine
 /// whose number differs.
-pub const HOST_CONTRACT_VERSION: u32 = 3;
+pub const HOST_CONTRACT_VERSION: u32 = 9;
+
+/// The oldest contract whose modules this engine still runs, for the applications already delivered (DT-145, "`solder build`"):
+/// what 8 adds, a module of 7 never needs, since it always empties its inbox (DT-146 §6), and it does not import what 9 does, the date (DT-158).
+pub const OLDEST_HOST_CONTRACT: u32 = 7;
 
 static ENGINE: LazyLock<Engine> = LazyLock::new(|| {
     let mut config = Config::new();
@@ -84,11 +93,21 @@ impl Default for Killed {
     }
 }
 
-/// Forgets the Run of memory `id` when it ends: its memory (freed once no store uses it) and its queue of finished
-/// operations. The VISA sessions it left open stay open, as LabVIEW leaves them.
+/// Forgets the Run of memory `id` when it ends: its queue of finished operations, the files it left open (closed, as
+/// LabVIEW closes them, DT-142 §5), its library host, if a call of it never returns (DT-134, 2026-12-21 §7), and its
+/// memory (freed once no store uses it). The VISA sessions it left open stay
+/// open, as LabVIEW leaves them.
 pub fn forget_memory(id: u32) {
     completions::close_queue(id);
+    native_files::close_files_left_open(id);
+    solder_library_host::end_run(id);
     registry::forget_memory(id);
+}
+
+/// Ends a round of the Run of memory `id` that another follows (Run Continuously, DT-160): the files it left open are closed, as at the
+/// end of a Run; its queue of finished operations stays.
+pub fn end_round(id: u32) {
+    native_files::close_files_left_open(id);
 }
 
 /// Instantiates `module` in a new store on this thread, its memory imports given the memory of the Run `run` and its

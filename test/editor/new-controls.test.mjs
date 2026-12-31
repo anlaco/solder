@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CONTROL_EDITOR_WINDOW_SIZE, MADE_TYPE_DEFINITION_WINDOW_SIZE, NEW_CONTROL_WAYS, controlEditorPosition, customizedControlEntry, followFirstObject, newControlEntry } from "../../editor/electron/new-controls.mjs";
 import { ENTRY_KINDS, createRegistry, isDirty, recordChange, windowTitle } from "../../editor/electron/ovi-registry.mjs";
-import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.mjs";
+import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.ts";
 import { CAT } from "../helpers.mjs";
 
 const NUMERIC = { tipo: "control", label: { text: "Numeric" }, config: { type: "number" }, x: 31, y: 109 };

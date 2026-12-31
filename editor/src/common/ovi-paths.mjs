@@ -6,15 +6,16 @@
 // Pure and independent of the system: it works on strings, with `/` as the
 // separator (a Windows path is read with its backslashes turned into `/`), so
 // the page and the main process share it. An OVI of ovi.lib is stored by its
-// symbolic `<ovilib>/…` path instead (DT-073, core/model/ovi-lib.mjs), which a
+// symbolic `<ovilib>/…` path instead (DT-073, core/model/ovi-lib.ts), which a
 // rebase leaves alone: it does not depend on where the caller is.
 
-import { OVI_EXTENSIONS, isOviLibPath, oviLibPathFor, resolveOviLibPath } from "../../../core/model/ovi-lib.mjs";
-import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../../core/model/polymorphic.mjs";
-import { GLOBAL_VARIABLE } from "../../../core/model/global-variable.mjs";
-import { fileJsonText, parseFileJson } from "../../../core/model/file-json.mjs";
+import { OVI_EXTENSIONS, isOviLibPath, oviLibPathFor, resolveOviLibPath } from "../../../core/model/ovi-lib.ts";
+import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../../core/model/polymorphic.ts";
+import { GLOBAL_VARIABLE } from "../../../core/model/global-variable.ts";
+import { fileJsonText, parseFileJson } from "../../../core/model/file-json.ts";
+import { collapse, isAbsolutePath, joinPath, splitPath, withSlashes, withinReach } from "./path-parts.ts";
 
-const WINDOWS_DRIVE = /^[A-Za-z]:\//;
+export { isAbsolutePath };
 
 /**
  * The extension an OVI is written with (DT-094), and the ones Solder wrote before it (DT-051's `.sdg`, the first
@@ -63,16 +64,14 @@ export const polymorphicSaveProposal = (currentPath, name) => `${(currentPath ??
 /** The stylesheet that goes with an OVI file (DT-058 §2): the same name with `.css`, next to it. */
 export const companionStylesheetPath = (oviPath) => `${withoutOVIExtension(oviPath)}.css`;
 
+/** `text`, a name given to something in a diagram, as a file's: without what a system does not take in one. */
+export const fileNameFrom = (text) => text.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "");
+
 /** What Save As proposes: the same name with `.ovi`, so an old `.sdg` or `.qvi` is offered under the new extension. */
 export const saveAsProposal = (currentPath, name) => (currentPath ? `${withoutOVIExtension(currentPath)}${OVI_EXTENSION}` : `${withoutOVIExtension(name)}${OVI_EXTENSION}`);
 
-const withSlashes = (path) => path.replaceAll("\\", "/");
-
 /** The key of a saved OVI: its path with `/` as separator, whatever the system. */
 export const pathKey = withSlashes;
-
-/** Is it a path from the root of a disk, and not one relative to a folder? */
-export const isAbsolutePath = (path) => withSlashes(path).startsWith("/") || WINDOWS_DRIVE.test(withSlashes(path));
 
 /** The key of an OVI that has no file yet. It is not a path: it never contains a folder. */
 export const untitledKey = (id) => `untitled:${id}`;
@@ -89,26 +88,6 @@ export const isSavedKey = (key) => typeof key === "string" && isAbsolutePath(key
 /** The name an OVI goes by: its file name once saved, `untitledName` ("Untitled N") before (spec/04 Rule 21k). */
 export const oviDisplayName = (key, untitledName) => (isSavedKey(key) ? withSlashes(key).split("/").pop() : untitledName);
 
-/** A path split into its root (`/`, `C:/` or nothing) and its folders and file name. */
-function splitPath(path) {
-  const slashed = withSlashes(path);
-  const root = slashed.startsWith("/") ? "/" : WINDOWS_DRIVE.test(slashed) ? slashed.slice(0, 3) : "";
-  return { root, segments: slashed.slice(root.length).split("/").filter((segment) => segment && segment !== ".") };
-}
-
-/** Resolves `.` and `..`; a `..` at the root goes nowhere. */
-function collapse({ root, segments }) {
-  const kept = [];
-  for (const segment of segments) {
-    if (segment !== "..") kept.push(segment);
-    else if (kept.length && kept.at(-1) !== "..") kept.pop();
-    else if (!root) kept.push(segment);
-  }
-  return { root, segments: kept };
-}
-
-const joinPath = ({ root, segments }) => root + segments.join("/");
-
 /** The folder that holds a saved OVI, or nothing for an unsaved one. */
 export function directoryOf(key) {
   if (!isSavedKey(key)) return "";
@@ -116,9 +95,16 @@ export function directoryOf(key) {
   return joinPath({ root, segments: segments.slice(0, -1) });
 }
 
+/** The absolute path a caller (saved or not) names with `storedPath`, which is not one of ovi.lib. */
+function namedPath(callerKey, storedPath) {
+  if (isAbsolutePath(storedPath)) return joinPath(collapse(splitPath(storedPath)));
+  const base = splitPath(directoryOf(callerKey));
+  return joinPath(collapse({ root: base.root, segments: [...base.segments, ...splitPath(storedPath).segments] }));
+}
+
 /**
- * The absolute path of the OVI that a caller (saved or not) refers to with `storedPath`; a `<ovilib>/…` path is
- * resolved against `oviLibRoot`, the ovi.lib folder of this Solder.
+ * Where to look for the OVI that a caller (saved or not) refers to with `storedPath`; a `<ovilib>/…` path is resolved
+ * against `oviLibRoot`, the ovi.lib folder of this Solder. An OVI on a server its caller is not on is not looked for there.
  */
 export function resolveRelative(callerKey, storedPath, oviLibRoot = "") {
   if (isUntitledKey(storedPath)) return storedPath;
@@ -126,9 +112,7 @@ export function resolveRelative(callerKey, storedPath, oviLibRoot = "") {
     const resolved = resolveOviLibPath(storedPath, oviLibRoot);
     return isAbsolutePath(resolved) ? joinPath(collapse(splitPath(resolved))) : resolved;
   }
-  if (isAbsolutePath(storedPath)) return joinPath(collapse(splitPath(storedPath)));
-  const base = splitPath(directoryOf(callerKey));
-  return joinPath(collapse({ root: base.root, segments: [...base.segments, ...splitPath(storedPath).segments] }));
+  return withinReach(namedPath(callerKey, storedPath), callerKey);
 }
 
 /** `target` written relative to the folder `directory`; if they are on different disks, the absolute path. */
@@ -160,9 +144,11 @@ export function storedPathFor(callerKey, absolutePath, oviLibRoot = "") {
  * OVI it points to is the same one.
  */
 export function rebaseStoredPath(storedPath, fromKey, toKey) {
-  if (isOviLibPath(storedPath) || isUntitledKey(storedPath) || !isSavedKey(toKey)) return storedPath;
+  if (isOviLibPath(storedPath) || isUntitledKey(storedPath)) return storedPath;
   if (!isSavedKey(fromKey) && !isAbsolutePath(storedPath)) return storedPath;
-  return relativeBetween(directoryOf(toKey), resolveRelative(fromKey, storedPath));
+  // An OVI with no file has no folder to be relative to: it holds the whole path, as one chosen in its dialog.
+  if (!isSavedKey(toKey)) return namedPath(fromKey, storedPath);
+  return relativeBetween(directoryOf(toKey), namedPath(fromKey, storedPath));
 }
 
 const isSubOVINode = (node) => node?.tipo === "subvi" && typeof node.config?.vi === "string";
@@ -229,8 +215,15 @@ export function relinkGlobal(g, fromKey, toKey, oviKey) {
   return changed ? { ...g, nodos } : g;
 }
 
-/** `g` following the file an untitled type definition or global (`fromKey`) was saved as, `toKey`. */
-export const relinkUntitledFile = (g, fromKey, toKey, oviKey) => relinkGlobal(relinkTypeDefinition(g, fromKey, toKey, oviKey), fromKey, toKey, oviKey);
+/** `g` with every call to the untitled OVI `fromKey`, as Create SubOVI makes one (DT-164), a call to its file `toKey`. */
+export function relinkSubOVI(g, fromKey, toKey, oviKey) {
+  if (!g.nodos.some((node) => isSubOVINode(node) && node.config.vi === fromKey)) return g;
+  const stored = isSavedKey(oviKey) && isSavedKey(toKey) ? relativeBetween(directoryOf(oviKey), toKey) : toKey;
+  return { ...g, nodos: g.nodos.map((node) => (isSubOVINode(node) && node.config.vi === fromKey ? { ...node, config: { ...node.config, vi: stored } } : node)) };
+}
+
+/** `g` following the file an untitled type definition, global or subOVI (`fromKey`) was saved as, `toKey`. */
+export const relinkUntitledFile = (g, fromKey, toKey, oviKey) => relinkSubOVI(relinkGlobal(relinkTypeDefinition(g, fromKey, toKey, oviKey), fromKey, toKey, oviKey), fromKey, toKey, oviKey);
 
 /** Calls `visit` with every object of a file that holds a type definition link: front-panel items and node configurations. */
 function eachFileTypeDefinitionHolder(value, visit) {
@@ -277,7 +270,7 @@ export function globalPathsInFile(file) {
   return paths;
 }
 
-/** The text of a `.qvi` with its subOVI paths rebased, formatted as the writer does (core/model/qvi-format.mjs). */
+/** The text of a `.qvi` with its subOVI paths rebased, formatted as the writer does (core/model/ovi-format.ts). */
 export function rebaseText(text, fromKey, toKey) {
   const file = parseFileJson(text);
   if (file["solder-polymorphic"] !== undefined) return rebasePolymorphicText(file, text, fromKey, toKey);
@@ -331,8 +324,20 @@ export function relinkGlobalText(text, fromKey, toKey) {
   return changed ? fileJsonText(file) : text;
 }
 
-/** The text of an `.ovi` that follows the file an untitled type definition or global (`fromKey`) was saved as, `toKey`. */
-export const relinkUntitledFileText = (text, fromKey, toKey) => relinkGlobalText(relinkTypeDefinitionText(text, fromKey, toKey), fromKey, toKey);
+/** The text of an `.ovi` whose calls to the untitled OVI `fromKey` call its file at `toKey` (DT-164). */
+export function relinkSubOVIText(text, fromKey, toKey) {
+  const file = parseFileJson(text);
+  let changed = false;
+  eachFileSubOVINode(file["block-diagram"], (node) => {
+    if (node.config.vi !== fromKey) return;
+    node.config.vi = toKey;
+    changed = true;
+  });
+  return changed ? fileJsonText(file) : text;
+}
+
+/** The text of an `.ovi` that follows the file an untitled type definition, global or subOVI (`fromKey`) was saved as, `toKey`. */
+export const relinkUntitledFileText = (text, fromKey, toKey) => relinkSubOVIText(relinkGlobalText(relinkTypeDefinitionText(text, fromKey, toKey), fromKey, toKey), fromKey, toKey);
 
 /** A `.sdp` with the paths of its instances rebased (they are stored relative to the `.sdp`, like a caller's subOVIs). */
 function rebasePolymorphicText(file, text, fromKey, toKey) {
@@ -361,7 +366,7 @@ export function storedCalleePaths(key, file) {
  * gives the text of a file or `null`; `oviLibRoot` is where `<ovilib>` paths lead. Returns `{ texts, missing }`, with the
  * text of each file that was found by its key (the absolute path) and the keys
  * that could not be read. Whoever opens the hierarchy in the page passes the
- * result to `loadHierarchy`, which cannot read the disk (core/model/hierarchy.mjs).
+ * result to `loadHierarchy`, which cannot read the disk (core/model/hierarchy.ts).
  */
 export async function readHierarchyTexts(rootKey, rootText, readText, oviLibRoot = "") {
   const texts = {};

@@ -3,10 +3,10 @@
 // - Dependencies (labview-captures/reports/2026-11-17-project-explorer-s1.md Q4): the files of the library in one folder
 //   first, as LabVIEW groups `vi.lib`, then the others, each sorted by file name.
 // - An auto-populating folder (2026-11-21-project-explorer-s5.md Q1): its folders, with the same icon and a menu of
-//   their own, then its files, in the order the main process gives (core/model/auto-populating.mjs `inDiskOrder`).
+//   their own, then its files, in the order the main process gives (core/model/auto-populating.ts `inDiskOrder`).
 // Pure.
 
-import { ITEM_KINDS, LIBRARY_FOLDER, fileNameOf, itemKindOf } from "../../../core/model/project.mjs";
+import { ITEM_KINDS, LIBRARY_FOLDER, fileNameOf, itemKindOf } from "../../../core/model/project.ts";
 
 /** The kinds of row read from the disk, each with its measured menu (s2 Q1, s5 Q1). */
 export const DISK_ROW_KINDS = Object.freeze({

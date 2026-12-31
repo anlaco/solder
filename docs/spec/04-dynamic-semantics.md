@@ -180,8 +180,14 @@ number of iterations.
 > **Rule 17b.** The selector is a boolean, an integer, an enum or a string (Rule 17d); a decimal is rounded
 > to the nearest integer, to even on a tie (2.5 → 2). A numeric selector
 > needs a Default frame; a boolean one, its True and False frames. A value cannot
-> be in two frames. *(Verified in LabVIEW 2026 Q3 on 2026-10-01: a DBL at the selector is
-> coerced to an integer with 2.5 → frame 2, 1.5 → 2 and 0.5 → 0.)*
+> be in two frames, a range counting for every value it holds; a fraction is not a value
+> of a frame. *(Verified in LabVIEW 2026 Q3 on 2026-10-01: a DBL at the selector is
+> coerced to an integer with 2.5 → frame 2, 1.5 → 2 and 0.5 → 0. The rest measured on 2026-12-24,
+> `labview-captures/reports/2026-12-24-case-wide-selectors.md`; tests in `test/core/hand-written-files.test.mjs`.)*
+>
+> An integer selector is compared in its own type, with all its bits and its sign: 4294967301 in an I64 is not `5`,
+> and `0..` takes every U32. A value or a bound that the type does not hold (`-1` for a U32) breaks the OVI: "Selector
+> values have wrong type". *(Same report and tests. Unverified: selectors of 8 and 16 bits, and a range that fits only in part.)*
 
 *(Without this rule, the output value would depend on which frame ran, and might
 not exist. LabVIEW requires the same.)*
@@ -218,11 +224,71 @@ not exist. LabVIEW requires the same.)*
 
 ### 5.3b Flat and Stacked Sequence
 
+> **Rule 17f — Event structure.** An event structure waits for the next event that one of its cases handles, or for
+> its timeout, and runs that case; every case but that one does nothing ([DT-146](../design/05-decisions.md#dt-146)).
+> Its events come out in the order they happened, whatever control they come from; none is merged with another or lost,
+> and each carries the value the control had just before (OldVal), its new value and the time it happened. Every
+> structure that handles an event gets it, in a queue of its own that counts from the start of the Run; no event
+> reaches the next Run. An event's `limit` keeps, of those that wait, only that many, the newest.
+>
+> **Rule 17g — What is a Value Change.** What the operator does to a control, and a Property Node's Value (Signaling),
+> even when the value stays the same. A local variable, Value, and a latch going back to FALSE when it is read change
+> the value with no event. Value (Signaling) on a Boolean with a latch is error 1193.
+>
+> **Rule 17h — Timeout.** Its milliseconds count from zero each time the structure is reached: 0 runs the Timeout case
+> at once when no event waits, and a negative number (the default is −1) waits for ever. An event that arrives as the
+> time runs out is not lost: it waits for the next time.
+>
+> **Rule 17i — Locking the panel.** From an event with `lock` until its case ends in every structure that handles it,
+> nothing the operator does is applied. It is applied afterwards, in order and one at a time, and its time is that
+> moment. Abort never waits.
+>
+> **Rule 17j — A broken event structure.** A case with no event or whose control is gone, an event in two cases, a filter
+> event beside one that is not, or a timeout wired that no case handles **MUST** break the VI. An output tunnel gives its
+> type's default from a case that does not wire it, unless it is told not to (Rule 17).
+>
+> **Rule 17k — The mouse and the keyboard.** Their events come in one order with the changes of the controls, each before
+> what the same press or key does to a value. The pane gets the presses, releases and moves over a control too, before the
+> control; the wheel, after it. A release goes to what is under the pointer then. The OVI gets every key, and then the
+> control being typed into, if any. Coords are the panel's, wherever it is scrolled to. A Mouse Move that locks the panel
+> gives, of the moves made meanwhile, only the newest.
+>
+> **Rule 17l — Closing the window.** When the operator closes the window of an OVI that runs and some case handles Panel
+> Close?, the window waits. The structures that handle it are asked one after another; a case that gives TRUE to Discard?
+> keeps the window and ends the question, and when the last one ends without it (FALSE or unwired) the window closes and the
+> OVI is aborted. Panel Close? always locks the panel. While any event locks the panel the window waits as well, handled or
+> not. If no structure can answer any more, the window stays while the OVI runs. Abort raises no event.
+>
+> Rules 17f to 17l were measured in LabVIEW 2026 Q3 for Linux on 2026-12-22 and are checked by
+> `test/core/event-structure.test.mjs`, `test/editor/operator-events.test.mjs` and `test/editor/close-question.test.mjs`.
+>
 > **Rule 17c.** The frames of a sequence run in order, each one when the previous
 > one finishes, and a frame only passes data to the ones after it. In a **Flat
 > Sequence**, what leaves a frame leaves **when that frame finishes** (verified in
 > LabVIEW 2026 Q3); in a **Stacked Sequence**, when the last one finishes (NI
 > help).
+
+### 5.3c Diagram Disable and Conditional Disable
+
+> **Rule 19b bis — Disable structures (DT-150).** Only one frame is compiled: the enabled one of a Diagram Disable; in a Conditional Disable, the first whose conditions
+> hold, or its Default, which it **MUST** have. The others neither run nor break the OVI, whatever they hold. The structure is a node: its frame starts when all its
+> inputs are there, and its outputs are given when the frame ends. An output tunnel that the active frame does not wire gives the default of its type while Use Default If
+> Unwired is ticked, as it is when made. A control or an indicator in another frame keeps its value on the panel. With no enabled frame, or a frame with no condition, the OVI is
+> broken. Measured in LabVIEW 2026 Q3 for Linux (`labview-captures/reports/2026-12-24-disable-structures.md`); tested in `test/core/disable-structures.test.mjs`.
+
+### 5.3d Formula Node
+
+> **Rule 19b ter — The Formula Node's language (DT-152).** C's statements (`if`, `for`, `while`, `do`, `switch`, `break`, `continue`, blocks) and operators, plus `**`, with these differences,
+> all measured (`test/fixtures/formula-node/labview-language.json` holds the 670 formulas and their results):
+>
+> - Every expression is computed in DBL; `/` is never an integer division. Stored in an integer variable, an expression made of integers alone wraps and any other is rounded to
+>   even and stops at the ends; a declaration's initial value always stops.
+> - `&&` and `||` compute both sides. `^` is the exclusive or. Shifts are of 32 bits. `%` has the sign of the dividend.
+> - Indices, shifts and bit operators take integer expressions only. Out of its range an element reads 0 and is not written.
+> - Types: `float`, `float32`, `float64`, `int`, `int8`, `int16`, `int32`, `uInt8`, `uInt16`, `uInt32`. Sizes of arrays and `case` labels are literal. There are no initial values for arrays, no
+>   declaration in a `for`, no empty block, and the last statement needs its semicolon.
+> - An input is a variable with the type wired to it; an output has its variable's declared type, or DBL, and is 0 if nothing is assigned. Scalars and output arrays start again at
+>   each execution; the other arrays keep their elements while the OVI is loaded.
 
 ### 5.4 Shift registers and tunnels
 
@@ -238,6 +304,12 @@ not exist. LabVIEW requires the same.)*
 > each execution of its loop with the value it held when the loop last ended (the type's default the first
 > time), and keeps it while the OVI stays loaded: this is LabVIEW's functional global variable (NI, *Reentrancy*;
 > measured with a subOVI in `labview-captures/subvi/functional-global-*`). Tested in `test/core/subovis.test.mjs`.
+
+> **Rule 19c bis — Stacked shift register (DT-149).** The left terminal may have several elements: the top one gives the
+> value of one turn ago, the next of two, and so on. Each has its own initial value; after a loop that ran no turn the
+> register gives the top one's. **All of them or none** are initialized: a mix breaks the OVI. With none, every element
+> keeps its value between executions of the loop. Measured in LabVIEW 2026 Q3
+> (`labview-captures/reports/2026-12-24-stacked-shift-registers.md`), tested in `test/core/stacked-shift-registers.test.mjs`.
 
 ### 5.5 SubOVIs (DT-045, 2026-10-03)
 
@@ -332,6 +404,17 @@ only work with fixed-size elements (numbers and booleans); with strings or clust
 >   `index` with the type's own wraparound. Unverified: the order of booleans (here, FALSE < TRUE) and an `index`
 >   out of range in Increment/Decrement (here, nothing).
 > - **Tunnels:** in a While, neither the input nor the output one is born indexed (Last Value); in a For, both are.
+
+> **Rule 21h bis — The rest of the array functions (DT-154).** Measured in LabVIEW 2026 Q3 for Linux. Their elements are of any type; an array is compared element by element, a cluster field by field, a string by its bytes.
+>
+> - **Reshape Array:** the elements in their order, rows first; the default value after the last; a size of 0 or less makes every size 0.
+> - **Sort 2D Array:** stable; an index out of range gives the array as it was and TRUE. **Shuffle 2D Array** moves every element, not whole rows.
+> - **Interpolate 1D Array:** before the first (and with NaN) the first value, after the last the last, NaN of an empty array. **Threshold 1D Array:** from `start index`, negative as 0; a first value not under the threshold is
+>   the answer; none that reaches it gives the last index; a start past the end, NaN.
+> - **Interleave 1D Arrays** goes up to the shortest; **Decimate 1D Array** leaves out a last turn that is not whole.
+> - **Array To Cluster:** `cluster-size` elements, 9 unless chosen, 1 to 256; default values for those missing. **Cluster To Array:** elements all of one type, or its wire breaks: an I32 and a DBL do not go together.
+> - **Remove Duplicates From 1D Array** keeps the first of each, and **Search Unsorted 1D Array** finds a NaN: here NaN is NaN and −0 is 0.
+> - **Search Sorted 1D Array** halves by Less?; of several alike it gives the first, but the last of all when they end the array.
 
 **Measured in LabVIEW 2026 Q3:** the indexed tunnel is drawn with a bracket.
 A one-dimensional array is a 2 px wire in the color of the element's type.
@@ -524,6 +607,33 @@ Measured in LabVIEW 2026 Q3 by running each case (`labview-captures/format-scan/
 
 ### 6.6 Call Library Function Node (DT-080, 2026-11-06)
 
+> **Rule 21n — Functions of one value over arrays and clusters (DT-155).** An array gives an array, its size, dimension by dimension, that of the smallest input; a cluster gives a cluster, field by field, with the labels of the
+> first; an input that is neither is the same for all. In Compare Aggregates two arrays or two clusters are compared whole: the first different pair decides and then the sizes, and with a NaN there only Not Equal? is TRUE.
+
+> **Rule 21p — Text functions (DT-156).** Measured in LabVIEW 2026 Q3 for Linux, on bytes.
+>
+> - **Match Pattern:** `^` is an anchor only first and then at the offset, `$` only last; `. * + ? [ ]`, one quantifier an atom, greedy, giving back; `~` first in a class takes every other byte and `^` those that are not
+>   control characters; a range goes between two digits, two small letters or two capitals; `\` and one or two capital hexadecimal digits are that byte. No match gives the whole string before it and −1, and with no anchor
+>   none starts at the end. **Search and Replace Pattern** repeats it; an empty match replaces nothing and the text put is taken as it is.
+> - **Match Regular Expression:** PCRE2, in UTF-8 when both strings are; an empty expression gives nothing at all; an offset outside is error −4600, a wrong expression −4600 less PCRE2's number, too many steps −4701.
+> - **Scan String For Tokens:** the longest operator or delimiter; −1 is a text and −2 none left; offset past token is −1 at the end; a delimiter goes with the token before it.
+> - **Delimited strings:** an empty delimiter is a Tab; one end of line at the end is dropped unless it is the delimiter.
+> - **Lexical Class** and **Printable?** look at the first byte; an empty string is a control character.
+
+> **Rule 21q — Flattened data (DT-157).** Bytes: most significant first unless `byte order` says otherwise, a size as an I32 before each string and dimension, only the outermost of which can be left out; error 74 for data
+> too short and 116 for a size that cannot be. JSON: a cluster is an object by its labels; an item missing is −375006, one of another type −375005, one that does not fit −375012, a text that is not JSON −375003, and what was
+> read before the fault stays. XML: LabVIEW's schema; errors 1102 to 1108 give the type's default.
+
+> **Rule 21r — Time stamps (DT-158).** A moment in whole seconds since 1904-01-01 00:00:00 UTC and a fraction in units of 2^-64 s, split by floor. Its sums and differences carry exactly between the two; Round To Nearest takes
+> a half up. A date's fields out of range roll over (31 June is 1 July), and a month, a day or a year that is none gives 0. Local time is the zone of the computer at that moment, summer time included. A clock read twice
+> may go back, since somebody may set it: High Resolution Relative Seconds does not. Elapsed Time counts from the first call of each Run, or from `Set Start Time (s)`; `Reset` starts it again at that call, and the automatic
+> reset, after the call that says the target was reached.
+
+> **Rule 21s — Error handlers (DT-159).** An error at `error in` counts; else `error code`, when it is not 0, makes one with `error source`; else what came in goes on. The exception action cancels, or makes an error of, what has
+> that code and, unless it is empty, that source. The dialog types show nothing (0), errors (1), errors with Stop (2), and the same with warnings (3, 4); with 1 and 2 a warning's `message` is `No Error`. Stop ends the Run.
+
+> **Rule 21t — Run Continuously (DT-160).** A Run after another, each a new one: what a node remembers from call to call starts again, and what an OVI keeps between Runs goes on. Controls and indicators are not touched between two.
+
 > **Rule 21m — Calling a library.** Measured in LabVIEW 2026 Q3 (`labview-captures/reports/2026-11-06-clfn-run.md`).
 > The node calls its function with each parameter as C takes it: a Numeric by value, or by its address with Pointer
 > to Value; an Array by its data's address; a String as a C string with its ending zero, in a buffer of at least the
@@ -533,8 +643,9 @@ Measured in LabVIEW 2026 Q3 by running each case (`labview-captures/format-scan/
 > wired on the diagram, a library that is not found is error **7**, a file that is not a library **12** and a library
 > without the function **15**, each with the source `Call Library Function Node in <OVI>` and a return value of 0;
 > an empty path calls nothing and gives no error. A fault inside the library's code is error **1097** and the OVI goes
-> on: in LabVIEW with Error Checking at Default or Maximum (Disabled crashes LabVIEW); in Solder always, because the
-> library runs in the I/O process, which the fault ends. With an error in (status TRUE) nothing is called, the return
+> on: in LabVIEW with Error Checking at Default or Maximum (Disabled crashes LabVIEW); in a built
+> application always, because the library runs in a process of its own (DT-145 §3; `test/application/run-application.test.mjs`);
+> in the editor the fault still ends the process of its Runs, and every Run with it, until they use that process too. With an error in (status TRUE) nothing is called, the return
 > is 0, every output is its input and the error passes unchanged; a warning in calls the function and passes too
 > (measured, `labview-captures/reports/2026-11-14-clfn-error-in.md`; `test/core/call-library-run.test.mjs`).
 > An unwired number goes as 0 and an unwired array as an empty one (seen: NI's DAQmx Read (Analog 1D DBL …) leaves its
@@ -560,8 +671,8 @@ The blocks marked `blocking` —today only `tcp-read`— can take seconds.
 
 ### 7.1 Verified — probe T8
 
-The three rules above are not wishes: they were checked by measuring. The spike is
-in `spikes/t8-blocking-io/`, simulates a 3 s `tcp_read` against an instrument
+The three rules above are not wishes: they were checked by measuring. The spike,
+`spikes/t8-blocking-io/` (removed on 2026-12-26, since its old wasmtime had known faults; it is in the history, at `e8bcce5b`), simulates a 3 s `tcp_read` against an instrument
 that does not respond and measures the duration of the worst frame of a 60 fps loop.
 
 | Case | Worst frame | Stop takes | Result |
@@ -637,7 +748,7 @@ The texts of the errors are Solder's own; the codes are LabVIEW's
 | 17 all frames assign | Negative `check` case | Pending |
 | 18 number format | Golden corpus + test with different regional settings | Pending |
 | 19 IEEE 754 | Test: division by zero gives infinity and does not abort | Pending |
-| 20, 20b, 20c do not freeze the interface | **Probe T8** (`spikes/t8-blocking-io/`) | ✅ **Verified** |
+| 20, 20b, 20c do not freeze the interface | **Probe T8** (§7.1, run once; its code is in the history) | ✅ **Verified** |
 | 21 the error names the node | Test | Pending |
 
 ## 10. Pending items

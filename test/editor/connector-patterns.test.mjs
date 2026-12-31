@@ -10,9 +10,9 @@ import * as CP from "../../editor/src/front-panel/connector-pane.mjs";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
-import { cellRect, connectorTerminals } from "../../core/model/connector.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { CONNECTOR_PATTERNS, gridPosition, patternNamed, patternNumbered } from "../../core/model/connector-patterns.mjs";
+import { cellRect, connectorTerminals } from "../../core/model/connector.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { CONNECTOR_PATTERNS, gridPosition, patternNamed, patternNumbered } from "../../core/model/connector-patterns.ts";
 import { INV } from "../helpers.mjs";
 
 const PATTERNS_ROW = `${CP.MENU_ROOT}.patterns`;

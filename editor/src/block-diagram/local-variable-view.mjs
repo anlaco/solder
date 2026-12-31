@@ -12,9 +12,9 @@
 //
 // Pure drawing, like feedback-node-view.mjs: no DOM.
 
-import { aspecto } from "../../../core/model/types.mjs";
-import { localVariableType } from "../../../core/model/graph.mjs";
-import { writesItsObject } from "../../../core/model/local-variable.mjs";
+import { aspecto } from "../../../core/model/types.ts";
+import { localVariableType } from "../../../core/model/graph.ts";
+import { writesItsObject } from "../../../core/model/local-variable.ts";
 import { escapeText } from "./control-references.mjs";
 import { FONT_SIZE, NODE_HEIGHT, UNBOUND_TEXT, localText } from "./local-variable-geometry.mjs";
 

@@ -1,9 +1,9 @@
 // Runs an OVI of Open → Write → Read 100 → Close through Solder's compiler, runtime and own VISA against the bench's
 // strict instrument, for each resource and query. Usage: node tools/visa-bench/query-run.mjs <host>
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import { ERROR } from "../../core/model/types.ts";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { CAT, buildOVI } from "../../test/helpers.mjs";
 import { QUERIES, describeQuery, resourcesOf } from "./queries.mjs";

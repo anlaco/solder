@@ -10,25 +10,33 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { app, BaseWindow, BrowserWindow, dialog, ipcMain, Menu, MessageChannelMain, protocol, screen, utilityProcess, webContents } from "electron";
-import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../core/model/polymorphic.mjs";
-import { CONTROL_FILE_EXTENSION, isControlPath, kindOfText } from "../../core/model/type-definition.mjs";
-import { isGlobalText } from "../../core/model/global-variable.mjs";
-import { OVI_EXTENSIONS, isOVIFile, isUntitledKey, pathKey, polymorphicSavePathFor, polymorphicSaveProposal, readHierarchyTexts, rebaseText, relinkUntitledFileText, saveAsProposal, savePathFor, untitledKey, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
-import { CLOSE_ALL_BUTTONS, CLOSE_ANSWERS, CLOSE_BUTTONS, CLOSE_BUTTON_ANSWERS, closeAllDialogText, closeAllOrder, closeDialogText, confirmCloseAll } from "./close-flow.mjs";
-import { EXIT_ANSWERS, EXIT_BUTTONS, EXIT_BUTTON_ANSWERS, confirmExit, exitDialogText } from "./exit-flow.mjs";
+import { app, BaseWindow, BrowserWindow, dialog, ipcMain, Menu, MessageChannelMain, net, protocol, screen, shell, utilityProcess, webContents } from "electron";
+import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../core/model/polymorphic.ts";
+import { CONTROL_FILE_EXTENSION, isControlPath, kindOfText } from "../../core/model/type-definition.ts";
+import { isGlobalText } from "../../core/model/global-variable.ts";
+import { OVI_EXTENSIONS, fileNameFrom, isOVIFile, isUntitledKey, pathKey, polymorphicSavePathFor, polymorphicSaveProposal, readHierarchyTexts, rebaseText, relinkUntitledFileText, saveAsProposal, savePathFor, untitledKey, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
+import { closeAllDialogText, closeAllOrder, closeDialogText, waitsForRun } from "./close-flow.mjs";
+import { ABORT_BUTTONS, abortRunningDialogText, confirmExit, exitDialogText } from "./exit-flow.mjs";
+import { SAVE_ANSWERS, askAboutEach, saveQuestionBox, saveQuestionReply, SAVE_BUTTONS, SAVE_BUTTON_ANSWERS, leavingMemoryText } from "./save-questions.mjs";
 import { moveOVIFile, rebaserFor } from "./ovi-file-rename.mjs";
 import { createProjectManager } from "./project-manager.mjs";
-import { PROJECT_EXTENSION, isProjectPath } from "../../core/model/project.mjs";
+import { PROJECT_EXTENSION, isProjectPath } from "../../core/model/project.ts";
 import { newOVIBounds, otherWindowKind, tiledBounds } from "./window-layout.mjs";
 import { CONTROL_EDITOR_WINDOW_SIZE, MADE_TYPE_DEFINITION_WINDOW_SIZE, NEW_CONTROL_WAYS, SELECT_CONTROL_DIALOG, controlEditorPosition, customizedControlEntry, followFirstObject, newControlEntry } from "./new-controls.mjs";
 import { restoredBounds, savedWindows, windowRecord, withWindows } from "./saved-windows.mjs";
 import { CHOSEN_THEME_ROUTE, THEMES, chosenThemeName } from "./theme.mjs";
 import { CHOSEN_PANEL_STYLE_ROUTE, PANEL_STYLES } from "../src/front-panel/panel-style.mjs";
 import { createPanelStyleManager } from "./panel-style-manager.mjs";
+import { createContextHelpWindow } from "./context-help-window.ts";
+import { createExplainErrorWindow } from "./explain-error-window.ts";
 import { createOptionsDialog } from "./options-dialog.mjs";
+import { createApplicationBuilds } from "./application-builds.ts";
+import { createElectronBuildHost, runApplication } from "./electron-builds.ts";
+import { createProjectBuilds } from "./project-builds.ts";
+import { createSpecificationDialog } from "./specification-dialog.ts";
+import { PROGRAMS_FOLDER } from "../../application/build/application-programs.ts";
 import { emptyStartState, nextCarouselPage, parseStartState, rememberFile } from "../src/getting-started/start-state.mjs";
-import { CONTROL_WINDOW_KIND, ENTRY_KINDS, POLYMORPHIC_WINDOW_KIND, WINDOW_KINDS, createRegistry, hasOviWindows, isDirty, primaryWindowKind, recordChange, recordSave, oviName, windowKindsOf, windowTitle } from "./ovi-registry.mjs";
+import { CONTROL_WINDOW_KIND, ENTRY_KINDS, OVI_FORMAT, POLYMORPHIC_WINDOW_KIND, WINDOW_KINDS, createRegistry, hasOviWindows, isDirty, primaryWindowKind, recordChange, recordSave, oviName, windowKindsOf, windowTitle } from "./ovi-registry.mjs";
 import { changesWhatCallersSee, memoryFirstReader } from "./memory-first.mjs";
 import { appliedTextOf, applyControl, editChangesCallers, publishSavedControl } from "./type-definition-publishing.mjs";
 import { FOLLOW } from "../src/common/type-definition-publishing.mjs";
@@ -37,14 +45,22 @@ import { createPreferencesFile, preferencesFileIn } from "./preferences-file.mjs
 import { dialogOwner, hostWindowOf } from "./page-window.mjs";
 import { readWindowStyle, watchWindowStyle } from "./window-style.mjs";
 import { createInstrumentIoProcess } from "./instrument-io-process.mjs";
+import { createRunHolds } from "./run-holds.mjs";
+import { createRunErrorDialogs, electronDialogHost } from "./run-error-dialogs.ts";
 import { createGlobalMemory, keysInMemory } from "./global-memory.mjs";
 import { chosenFileOf, chosenFilesOf, confirmationBoxFor, confirmedBy, fileDialogFor, folderAfter, systemDialogFor } from "./file-dialog-options.mjs";
 import { UPDATE_BUTTONS, UPDATE_BUTTON_ANSWERS, checkForUpdatesAtStart, shouldCheckForUpdates } from "./update-check.mjs";
 import { ADDON_LIBRARY_FOLDERS_VARIABLE, loadInstalledAddons } from "./installed-addons.mjs";
-import { mergeAddonPalettes } from "../../core/model/palette.mjs";
+import { mergeAddonPalettes } from "../../core/model/palette.ts";
 import { registerRunReservations } from "./run-reservations.mjs";
-import { DEFER_ANSWERS, DEFER_BUTTONS, DEFER_BUTTON_ANSWERS, canDefer, heldInMemoryText, releasedBy } from "./deferred-close.mjs";
+import { DEFER_ANSWERS, DEFER_BUTTONS, DEFER_BUTTON_ANSWERS, canDefer, heldInMemoryText, releasedBy, isCalledByAnother } from "./deferred-close.mjs";
+import { UPDATE_KEYS } from "./update-keys.ts";
+import { checkUpdateSignature } from "./update-signature.ts";
 import { runEngineAskedFor } from "./run-engine.mjs";
+import { guardEveryPage } from "./navigation-guard.mjs";
+import { refuseEveryPermission } from "./page-permissions.ts";
+import { isTypeScript, javascriptOfTypeScriptFile } from "./typescript-source.mjs";
+import { findForeignFormats, goesOnToSaveAs, isForeignFile, readForeignText, saveForeignQuestion } from "./foreign-documents.ts";
 import { NEW_FILES_BUTTONS, createSaveGuard, createTextWaiters, saveUntitledDefinitionsFirst, untitledDefinitionsOf } from "./unsaved-files.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -81,6 +97,8 @@ const MEDIA_TYPES = {
   ".html": "text/html",
   ".mjs": "text/javascript",
   ".js": "text/javascript",
+  // Served with its types deleted (DT-135 §3, servedBody).
+  ".ts": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
   ".svg": "image/svg+xml",
@@ -116,13 +134,24 @@ function serve() {
     if (!Object.values(OUTSIDE).includes(file) && !file.startsWith(EDITOR + path.sep) && !file.startsWith(CORE + path.sep)) {
       return editorResponse("outside the editor", { status: 403 });
     }
+    let body;
     try {
-      const type = MEDIA_TYPES[path.extname(file)] ?? "application/octet-stream";
-      return editorResponse(route === "/inventario.json" ? await inventoryWithAddonPalettes() : await readFile(file), { type });
-    } catch {
-      return editorResponse("not found", { status: 404 });
+      body = await servedBody(route, file);
+    } catch (error) {
+      // A .ts with syntax that cannot be deleted (DT-135 §1) says so, instead of passing for a missing file: Node's
+      // stripping fails with an ERR_ code, reading a file with a system one (ENOENT, EISDIR...).
+      if (!error.code?.startsWith("ERR_")) return editorResponse("not found", { status: 404 });
+      return editorResponse(`${route}: ${error.message}`, { status: 500 });
     }
+    return editorResponse(body, { type: MEDIA_TYPES[path.extname(file)] ?? "application/octet-stream" });
   });
+}
+
+/** What solder:// serves for `file`: the inventory with the add-ons' palettes, a .ts as JavaScript, else the file. */
+async function servedBody(route, file) {
+  if (route === "/inventario.json") return inventoryWithAddonPalettes();
+  if (isTypeScript(file)) return javascriptOfTypeScriptFile(file);
+  return readFile(file);
 }
 
 /**
@@ -258,6 +287,32 @@ const panelStyles = createPanelStyleManager({
 });
 /** Tools ▸ Options (options-dialog.mjs). */
 const optionsDialog = createOptionsDialog({ BrowserWindow, ipcMain, backgroundColor: THEME.windowBackground.color, icon: APP_ICON, preload: path.join(HERE, "preload.cjs") });
+/** Building applications (DT-145 step 9): the Properties dialog of a build specification, the builds and their windows. */
+const DIALOG_LOOK = { backgroundColor: THEME.windowBackground.color, icon: APP_ICON, preload: path.join(HERE, "preload.cjs") };
+/** Help ▸ Show Context Help (DT-162). */
+const contextHelp = createContextHelpWindow({ BrowserWindow, ipcMain, preferences, broadcast, screenAreaOf: (bounds) => screen.getDisplayMatching(bounds).workArea, ...DIALOG_LOOK });
+/** Help ▸ Explain Error... (DT-163). */
+const explainError = createExplainErrorWindow({ BrowserWindow, ipcMain, ...DIALOG_LOOK });
+const specificationDialog = createSpecificationDialog({ BrowserWindow, dialog, ipcMain, ...DIALOG_LOOK });
+const buildHost = createElectronBuildHost({ BrowserWindow, ipcMain, shell, fork: (modulePath) => utilityProcess.fork(modulePath, [], { serviceName: "Solder application build" }), ...DIALOG_LOOK });
+/** Solder's programs for the applications: the installer leaves them among the resources (package.json `extraResources`). */
+const APPLICATION_PROGRAMS = app.isPackaged ? path.join(process.resourcesPath, "application-programs") : PROGRAMS_FOLDER;
+const projectBuilds = createProjectBuilds({
+  builds: createApplicationBuilds(buildHost),
+  editSpecification: specificationDialog.edit,
+  oviTexts: async (key) => {
+    const text = await readOVIText(key);
+    return text === null ? {} : { [key]: text, ...(await readHierarchyTexts(key, text, readOVIText, OVI_LIB)).texts };
+  },
+  buildSettings: () => ({ programsFolder: APPLICATION_PROGRAMS, panelStyle: panelStyles.current(), solder: app.getVersion(), oviLibRoot: OVI_LIB_ROOT }),
+  run: (program) => runApplication(program, (message) => dialog.showErrorBox("Run", `${program}: ${message}`)),
+  explore: buildHost.explore,
+  say: (owner, title, message) => dialog.showMessageBox(owner, { type: "info", title, message, buttons: ["OK"] }),
+});
+/** A Run's error dialogs, each a window of its own (run-error-dialogs.ts, DT-137). */
+const runErrorDialogs = createRunErrorDialogs(
+  electronDialogHost({ BrowserWindow, screen, hostOf: dialogOwner, icon: APP_ICON, backgroundColor: THEME.windowBackground.color, preload: path.join(HERE, "preload.cjs") }),
+);
 const layouts = createLayoutManager({
   preferences,
   backgroundColor: THEME.windowBackground.color,
@@ -306,6 +361,7 @@ const projects = createProjectManager({
   projectOVIs: (projectId) => projectOVIs(projectId),
   renameOVIFile: (oldPath, newPath) => renameOVIFile(oldPath, newPath),
   windowActivated: (contentsId) => noteWindowActivated(contentsId),
+  builds: projectBuilds,
   oviLib: OVI_LIB,
 });
 /** Whether any window of an OVI or a project is open: when none is, the Getting Started window comes back. */
@@ -352,10 +408,13 @@ async function folderOfStart(startPath) {
 
 const keyOf = (entry) => (entry.path ? pathKey(entry.path) : untitledKey(entry.id));
 
+/** The title of one window of an open entry now: while its OVI runs it is not the same (ovi-registry.mjs). */
+const titleOf = (entry, kind) => windowTitle(entry, kind, { running: runHolds.isRunning(entry.id) });
+
 function setTitles(open) {
   for (const [kind, window] of Object.entries(open.windows)) {
     if (window.isDestroyed()) continue;
-    window.setTitle(windowTitle(open.entry, kind));
+    window.setTitle(titleOf(open.entry, kind));
     // The project rows of its menus and its footer follow the project it is open in (project-menus.mjs), null for none.
     window.webContents.send("ovi:in-project", open.entry.instance ?? null);
   }
@@ -467,6 +526,8 @@ function openOviWindows(entry) {
   const origins = Object.fromEntries(WINDOW_KINDS.map((kind) => [kind, saved?.[kind]?.origin ?? null]));
   const open = { entry, windows: {}, origins, closing: false, activations: {} };
   openOVIs.set(entry.id, open);
+  // In memory from now on, for the run service too (DT-134 stage c §1); before its windows attach to it.
+  if (entry.kind === ENTRY_KINDS.OVI) runHolds.hold(entry.id);
   // The Block Diagram is created first so that the Front Panel is shown over it; a global has only its Front Panel (DT-116 §1).
   for (const kind of [...windowKindsOf(entry)].reverse()) {
     const window = createWindow(entry, kind, bounds[kind]);
@@ -514,6 +575,7 @@ function leaveMemoryOrDefer(open) {
   openOVIs.delete(open.entry.id);
   if (open.deferring) return deferredEntries.set(open.entry.id, open.entry);
   registry.close(open.entry.id);
+  runHolds.release(open.entry.id);
   // A new OVI of a project leaves it with its windows when it was never saved (measured: reports/2026-11-19-project-new-vi.md Q4).
   if (open.entry.project !== undefined && !open.entry.path) projects.newOVISettled(open.entry.project, open.entry.id, null);
   // Its callers go back to the file: closing without saving discards the edits they were showing.
@@ -525,14 +587,17 @@ function leaveMemoryOrDefer(open) {
 function forgetDeferred(entry) {
   deferredEntries.delete(entry.id);
   registry.close(entry.id);
+  runHolds.release(entry.id);
   announceEdit(entry);
   refreshGlobalMemory();
 }
 
 /** Saves a deferred entry, which has no windows: its text as its windows last reported it, where it is saved. */
 async function saveDeferred(entry, owner) {
-  // An untitled type definition or global has no file yet: it asks where, as its window's Save does.
-  if (!entry.path) return (await (entry.kind === ENTRY_KINDS.GLOBAL ? writeOVI : writeControl)({ entry, windows: {} }, owner, entry.current, false)) !== null;
+  // An untitled type definition, global or OVI made by Create SubOVI has no file yet: it asks where, as its window's Save does.
+  if (!entry.path) return (await (entry.kind === ENTRY_KINDS.CONTROL ? writeControl : writeOVI)({ entry, windows: {} }, owner, entry.current, false)) !== null;
+  // One of another format is not written (foreign-documents.ts): writeOVI says so and offers an `.ovi`.
+  if (entry.format !== OVI_FORMAT) return (await writeOVI({ entry, windows: {} }, owner, entry.current, false)) !== null;
   const following = entry.kind === ENTRY_KINDS.OVI ? await saveDefinitionsItFollows({ entry, windows: {} }, owner, entry.current) : entry.current;
   if (following === null) return false;
   const text = rebaseText(following, keyOf(entry), pathKey(entry.path));
@@ -555,15 +620,19 @@ async function saveDeferred(entry, owner) {
 async function releaseDeferred(closingId, owner) {
   for (const entry of releasedBy([...deferredEntries.values()], [...openOVIs.values()], keyOf, closingId)) {
     if (isDirty(entry)) {
-      const { title, message, detail } = closeDialogText(oviName(entry));
-      const { response } = await dialog.showMessageBox(owner, { type: "question", title, message, detail, buttons: CLOSE_BUTTONS, defaultId: 0, cancelId: CLOSE_BUTTONS.length - 1 });
-      const answer = CLOSE_BUTTON_ANSWERS[response] ?? CLOSE_ANSWERS.cancel;
-      if (answer === CLOSE_ANSWERS.cancel) return false;
-      if (answer === CLOSE_ANSWERS.save && !(await saveDeferred(entry, owner))) return false;
+      const answer = await askToClose(entry, owner);
+      if (answer === SAVE_ANSWERS.cancel) return false;
+      if (answer === SAVE_ANSWERS.save && !(await saveDeferred(entry, owner))) return false;
     }
     forgetDeferred(entry);
   }
   return true;
+}
+
+/** LabVIEW's Close dialog for `entry` (Save, Don't Save, Cancel): one of `SAVE_ANSWERS`. */
+async function askToClose(entry, owner) {
+  const text = closeDialogText(oviName(entry));
+  return saveQuestionReply(text, await dialog.showMessageBox(owner, saveQuestionBox(text))).answer;
 }
 
 /** The window that stands for an open entry: the Front Panel of an OVI, the only window of a polymorphic OVI. */
@@ -587,7 +656,7 @@ function showWindow(window) {
 let windowActivations = 0;
 const oviWindowList = () =>
   [...openOVIs.values()]
-    .flatMap((open) => windowKindsOf(open.entry).map((kind) => ({ key: `ovi:${open.entry.id}:${kind}`, title: windowTitle(open.entry, kind), activation: open.activations?.[kind] ?? 0 })))
+    .flatMap((open) => windowKindsOf(open.entry).map((kind) => ({ key: `ovi:${open.entry.id}:${kind}`, title: titleOf(open.entry, kind), activation: open.activations?.[kind] ?? 0 })))
     .sort((first, second) => second.activation - first.activation)
     .map(({ key, title }) => ({ key, title }));
 
@@ -617,25 +686,64 @@ function tileWindows(open) {
   }
 }
 
+/** Whether File ▸ Exit is asking its questions now: a second Ctrl+Q meanwhile does nothing. */
+let exitAsking = false;
+
 /**
- * File ▸ Exit: LabVIEW asks about every VI with unsaved changes (Save, Don't
- * Save, Cancel; Cancel keeps everything open) and then quits, without opening
- * a blank OVI (labview-captures/editor-checks/REPORT.md §3).
+ * File ▸ Exit (Ctrl+Q): "Abort Running VIs" when OVIs run, then the save questions, and only once every one is answered
+ * the application quits, which aborts every Run as the run process ends (exit-flow.mjs, DT-134 §4). A Cancel anywhere
+ * leaves everything as it was, the Runs going on. No blank OVI is opened afterwards (editor-checks/REPORT.md §3).
  */
 async function exitApplication() {
-  const owner = BaseWindow.getFocusedWindow() ?? undefined;
-  const ask = async (open) => {
-    const { title, message, detail } = exitDialogText(oviName(open.entry));
-    const { response } = await dialog.showMessageBox(owner, { type: "question", title, message, detail, buttons: EXIT_BUTTONS, defaultId: 0, cancelId: EXIT_BUTTONS.length - 1 });
-    return EXIT_BUTTON_ANSWERS[response] ?? EXIT_ANSWERS.cancel;
-  };
-  const save = async (open) => (await writeOVI(open, dialogOwner(primaryWindow(open)), open.entry.current, false)) !== null;
-  if (!(await confirmExit([...openOVIs.values()], { isDirty: (open) => isDirty(open.entry), ask, save }))) return;
-  if (!(await releaseDeferred(null, owner))) return;
-  if (!(await projects.confirmQuit(owner))) return;
+  if (exitAsking) return;
+  exitAsking = true;
+  try {
+    const owner = BaseWindow.getFocusedWindow() ?? undefined;
+    if (!(await confirmExit(exitState(owner), exitQuestions(owner)))) return;
+  } finally {
+    exitAsking = false;
+  }
   quitting = true;
   for (const open of openOVIs.values()) open.closing = true;
   app.quit();
+}
+
+/**
+ * What Exit asks about: the top-level OVIs that run, as the run service last said (run-holds.mjs), and what leaves
+ * memory. The open OVIs come created last first, as Close All asks (Exit's order is consistent with the one measured,
+ * Sub.vi before Loop.vi, but not measured on purpose), then the deferred subOVIs (DT-102), then the projects.
+ */
+function exitState(owner) {
+  const runningNames = runHolds.running().map((id) => openOVIs.get(id)?.entry ?? deferredEntries.get(id)).filter(Boolean).map(oviName);
+  const openItems = closeAllOrder(openOVIs.values(), (open) => Number(open.entry.id)).map((open) => ({
+    name: oviName(open.entry),
+    isDirty: () => isDirty(open.entry),
+    save: async () => (await writeOVI(open, dialogOwner(primaryWindow(open)), open.entry.current, false)) !== null,
+  }));
+  const deferredItems = [...deferredEntries.values()].map((entry) => ({
+    name: oviName(entry),
+    isDirty: () => isDirty(entry),
+    save: () => saveDeferred(entry, owner),
+  }));
+  return { runningNames, items: [...openItems, ...deferredItems, ...projects.exitItems()] };
+}
+
+/** The dialogs of Exit over `owner`, as `confirmExit` takes them. Quit as the default button is unverified. */
+function exitQuestions(owner) {
+  const show = (options) => (owner ? dialog.showMessageBox(owner, options) : dialog.showMessageBox(options));
+  return {
+    confirmAbort: async (runningNames) => {
+      const options = { type: "warning", ...abortRunningDialogText(runningNames), buttons: ABORT_BUTTONS, defaultId: 0, cancelId: ABORT_BUTTONS.length - 1 };
+      return (await show(options)).response === 0;
+    },
+    isDirty: (item) => item.isDirty(),
+    nameOf: (item) => item.name,
+    ask: async (item, affected) => {
+      const text = exitDialogText(item.name, affected);
+      return saveQuestionReply(text, await show(saveQuestionBox(text)));
+    },
+    save: (item) => item.save(),
+  };
 }
 
 /**
@@ -681,6 +789,42 @@ function makeTypeDefinition(text) {
   return keyOf(entry);
 }
 
+/** The OVIs of Create SubOVI that left memory when it was undone, by their keys: Redo brings them back. */
+const undoneSubOVIs = new Map();
+
+/** Create SubOVI (DT-164 §3): an untitled OVI with `text`, in memory with no window nor dialog (measured), called by the key returned. `proposedName`: the one its first save offers, a Context Region's. */
+function makeSubOVI(text, proposedName) {
+  const { entry } = registry.open({ initialText: text });
+  Object.assign(entry, { unsavedFromStart: true, isMadeFromSelection: true, proposedName });
+  recordChange(entry, text);
+  deferredEntries.set(entry.id, entry);
+  return keyOf(entry);
+}
+
+/**
+ * Create SubOVI was undone in the OVI `callerId`: the OVI it made, which nothing calls now, is about to leave memory, and is asked about (measured; LabVIEW greys Cancel, since the
+ * code is already back in its place). Saved, it stays as any file. Whether it left memory.
+ */
+async function subOVIUndone(callerId, key, owner) {
+  const made = inMemoryWithKey(key);
+  if (!made || made.entry.path || isCalledByAnother(key, [...openOVIs.values()], callerId)) return false;
+  const { message, detail } = leavingMemoryText(oviName(made.entry));
+  const { response } = await dialog.showMessageBox(owner, { type: "question", title: "", message, detail, buttons: SAVE_BUTTONS.slice(0, 2), defaultId: 0, cancelId: 1, noLink: true });
+  if (SAVE_BUTTON_ANSWERS[response] === SAVE_ANSWERS.save && (await writeOVI(made, owner, made.entry.current, false)) !== null) return false;
+  undoneSubOVIs.set(key, made.entry);
+  if (deferredEntries.has(made.entry.id)) forgetDeferred(made.entry);
+  else await closeOVI(made, { force: true });
+  return true;
+}
+
+/** Redo of Create SubOVI: the OVI `key` is in memory again, as it was when it left. */
+function subOVIReturns(key) {
+  const entry = undoneSubOVIs.get(key);
+  if (!entry || !undoneSubOVIs.delete(key)) return;
+  registry.bringBack(entry);
+  deferredEntries.set(entry.id, entry);
+}
+
 /**
  * Opens the OVI at `filePath` in `project` (`{ id, instance, folder }`, or null for none), whose titles then say where it is:
  * "main1.vi Front Panel on P1.lvproj/My Computer" for a VI opened from the tree (measured: s2 Q4). An OVI already open comes
@@ -691,23 +835,32 @@ async function openPathIn(filePath, project, owner) {
   // An OVI closed with Defer Decision opens again as it is in memory, with its unsaved changes.
   if (existing && deferredEntries.delete(existing.id)) return openWindows(Object.assign(existing, { initialText: existing.current }));
   if (existing) return focusPanel(openOVIs.get(existing.id));
-  let text;
+  let document;
   try {
-    text = await readFile(filePath, "utf8");
+    document = await readDocument(filePath);
   } catch (error) {
-    dialog.showMessageBox(owner, { type: "error", message: "The OVI cannot be opened.", detail: error.message });
+    dialog.showMessageBox(owner, cannotOpenBox(error));
     return;
   }
-  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text) });
+  const { text } = document;
+  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text), format: document.format });
   noteControlKind(entry, text);
   if (project) Object.assign(entry, { project: project.id, instance: project.instance, projectFolder: project.folder });
   rememberRecentFile(filePath);
   openWindows(entry);
 }
 
+const cannotOpenBox = (error) => ({ type: "error", message: "The OVI cannot be opened.", detail: error.message });
+
+/** A file's document: the text of its model, which its windows take, and what format the file is. */
+async function readDocument(filePath) {
+  if (isForeignFile(filePath)) return readForeignText(filePath);
+  return { text: await readFile(filePath, "utf8"), format: OVI_FORMAT };
+}
+
 async function openFirstFile(filePath) {
-  const text = await readFile(filePath, "utf8");
-  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text) });
+  const { text, format } = await readDocument(filePath);
+  const { entry } = registry.open({ path: filePath, initialText: text, kind: kindOfFile(filePath, text), format });
   noteControlKind(entry, text);
   rememberRecentFile(filePath);
   return openWindows(entry);
@@ -880,11 +1033,9 @@ function closeNewDialog() {
 async function canDiscard(open, owner) {
   if (!isDirty(open.entry)) return true;
   if (canDefer(open, [...openOVIs.values()], keyOf)) return askToDefer(open, owner);
-  const { title, message, detail } = closeDialogText(oviName(open.entry));
-  const { response } = await dialog.showMessageBox(owner, { type: "question", title, message, detail, buttons: CLOSE_BUTTONS, defaultId: 0, cancelId: CLOSE_BUTTONS.length - 1 });
-  const answer = CLOSE_BUTTON_ANSWERS[response] ?? CLOSE_ANSWERS.cancel;
-  if (answer === CLOSE_ANSWERS.cancel) return false;
-  if (answer === CLOSE_ANSWERS.dontSave) return true;
+  const answer = await askToClose(open.entry, owner);
+  if (answer === SAVE_ANSWERS.cancel) return false;
+  if (answer === SAVE_ANSWERS.dontSave) return true;
   return (await writeOVI(open, owner, open.entry.current, false)) !== null;
 }
 
@@ -901,8 +1052,16 @@ async function askToDefer(open, owner) {
   return (await writeOVI(open, owner, open.entry.current, false)) !== null;
 }
 
-/** Closes an OVI and its windows, after asking about unsaved changes unless `force`. Returns whether it closed. */
-async function closeOVI(open, { force = false } = {}) {
+/**
+ * Closes an OVI and its windows, after asking its Run, if it handles that (`isAllowed`: it has answered already), and then
+ * about unsaved changes, unless `force`. Returns whether it closed.
+ */
+async function closeOVI(open, { force = false, isAllowed = false } = {}) {
+  const page = primaryWindow(open).webContents;
+  if (!force && waitsForRun({ isRunning: runHolds.isRunning(open.entry.id), asks: open.asksBeforeClosing, isAllowed, isPageAlive: !page.isCrashed() })) {
+    page.send("ovi:close-asked");
+    return false;
+  }
   const owner = dialogOwner(primaryWindow(open));
   if (!force && !(await canDiscard(open, owner))) return false;
   // What it called and nothing else calls, closed with Defer Decision, is about to leave memory now (measured).
@@ -920,19 +1079,13 @@ async function closeOVI(open, { force = false } = {}) {
  * the rest, and then every OVI leaves, those without changes too.
  */
 async function closeAllOVIs(owner) {
-  const ask = async (open, remaining) => {
-    const { title, message, detail, checkboxLabel } = closeAllDialogText(oviName(open.entry), remaining);
-    // The box can only be checked when there are others to apply the answer to; while checked LabVIEW says "Save - All".
-    const buttons = checkboxLabel ? CLOSE_ALL_BUTTONS : CLOSE_BUTTONS;
-    const { response, checkboxChecked } = await dialog.showMessageBox(owner, {
-      type: "question", title, message, detail, buttons, defaultId: 0, cancelId: buttons.length - 1,
-      ...(checkboxLabel && { checkboxLabel, checkboxChecked: true }),
-    });
-    return { answer: CLOSE_BUTTON_ANSWERS[response] ?? CLOSE_ANSWERS.cancel, applyToRemaining: !!checkboxLabel && checkboxChecked };
+  const ask = async (open, affected) => {
+    const text = closeAllDialogText(oviName(open.entry), affected);
+    return saveQuestionReply(text, await dialog.showMessageBox(owner, saveQuestionBox(text)));
   };
   const save = async (open) => (await writeOVI(open, dialogOwner(primaryWindow(open)), open.entry.current, false)) !== null;
   const order = closeAllOrder(openOVIs.values(), (open) => Number(open.entry.id));
-  if (!(await confirmCloseAll(order, { isDirty: (open) => isDirty(open.entry), ask, save }))) return;
+  if (!(await askAboutEach(order, { isDirty: (open) => isDirty(open.entry), nameOf: (open) => oviName(open.entry), ask, save }))) return;
   if (!(await releaseDeferred(null, owner))) return;
   for (const open of order) await closeOVI(open, { force: true });
 }
@@ -950,6 +1103,11 @@ function writeOVI(open, owner, text, saveAs) {
 async function askAndWriteOVI(open, owner, text, saveAs) {
   const { entry } = open;
   if (entry.kind === ENTRY_KINDS.CONTROL) return writeControl(open, owner, text, saveAs);
+  if (entry.format !== OVI_FORMAT && !saveAs) {
+    const { response } = await dialog.showMessageBox(owner, saveForeignQuestion(oviName(entry)));
+    if (!goesOnToSaveAs(response)) return null;
+    saveAs = true;
+  }
   const polymorphic = entry.kind === ENTRY_KINDS.POLYMORPHIC;
   if (!polymorphic) {
     const following = await saveDefinitionsItFollows(open, owner, text);
@@ -958,7 +1116,7 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
   }
   let target = entry.path;
   if (!target || saveAs) {
-    const proposal = polymorphic ? polymorphicSaveProposal(target, oviName(entry)) : saveAsProposal(target, oviName(entry));
+    const proposal = polymorphic ? polymorphicSaveProposal(target, oviName(entry)) : saveAsProposal(entry.format === OVI_FORMAT ? target : withoutExtension(target), fileNameFrom(entry.proposedName ?? "") || oviName(entry));
     // A new OVI of a saved project is first saved in the project's folder (measured: reports/2026-11-19-project-new-vi.md Q3).
     const defaultPath = !target && entry.projectFolder ? path.join(entry.projectFolder, proposal) : proposal;
     const result = await dialog.showSaveDialog(owner, { title: oviSaveTitle(entry, target), defaultPath, filters: polymorphic ? POLYMORPHIC_FILTERS : FILTERS });
@@ -968,8 +1126,8 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
   const rebased = rebaseText(polymorphic ? text : withWindows(text, windowsToSave(open)), keyOf(entry), pathKey(target));
   await writeFile(target, rebased);
   const moved = target !== entry.path;
-  // The nodes that linked an untitled global by its key follow its file (DT-116 §8), as a type definition's objects do.
-  const untitledGlobalKey = entry.kind === ENTRY_KINDS.GLOBAL && !entry.path ? keyOf(entry) : undefined;
+  // The nodes that linked an untitled global (DT-116 §8), or called an OVI made by Create SubOVI, by its key follow its file, as a type definition's objects do.
+  const untitledFileKey = entry.path ? undefined : keyOf(entry);
   const wasNewInProject = entry.project !== undefined && !entry.path;
   recordSave(entry, target, rebased);
   if (wasNewInProject) projects.newOVISettled(entry.project, entry.id, target);
@@ -978,13 +1136,16 @@ async function askAndWriteOVI(open, owner, text, saveAs) {
   rememberRecentFile(target);
   setTitles(open);
   // The callers of this OVI that are open must see its new connector.
-  broadcast("ovi:saved", { id: entry.id, key: pathKey(target), ...(untitledGlobalKey && { from: untitledGlobalKey }) });
+  broadcast("ovi:saved", { id: entry.id, key: pathKey(target), ...(untitledFileKey && { from: untitledFileKey }) });
   projects.filesChanged();
   return rebased;
 }
 
-/** The title of an OVI's save dialog: LabVIEW's "Name the VI (Global 1)" for an untitled global (behavior report Q1), else Save As. */
-const oviSaveTitle = (entry, target) => (entry.kind === ENTRY_KINDS.GLOBAL && !target ? `Name the OVI (${oviName(entry)})` : "Save As");
+/** `file` with its extension taken off, whatever it is: a document of another format is offered as an `.ovi` beside it. */
+const withoutExtension = (file) => path.join(path.dirname(file), path.parse(file).name);
+
+/** The title of an OVI's save dialog: LabVIEW's "Name the VI (Global 1)" for an untitled global (behavior report Q1) and for an OVI made by Create SubOVI, else Save As. */
+const oviSaveTitle = (entry, target) => ((entry.kind === ENTRY_KINDS.GLOBAL || entry.isMadeFromSelection) && !target ? `Name the OVI (${oviName(entry)})` : "Save As");
 
 /** How long an OVI's page may take to follow the type definitions just saved: one edit, reported at once. */
 const FOLLOW_SAVED_TIMEOUT_MS = 5000;
@@ -1010,7 +1171,7 @@ function saveDefinitionsItFollows(open, owner, text) {
   const saveDefinition = async (key) => {
     const definition = inMemoryWithKey(key);
     if (!definition) return null;
-    const write = definition.entry.kind === ENTRY_KINDS.GLOBAL ? writeOVI : writeControl;
+    const write = definition.entry.kind === ENTRY_KINDS.CONTROL ? writeControl : writeOVI;
     return (await write(definition, owner, definition.entry.current, false)) === null ? null : keyOf(definition.entry);
   };
   const followedByPage = async () => {
@@ -1168,6 +1329,10 @@ function handleRequests() {
 
   projects.registerRequests();
   optionsDialog.registerRequests(ownerOf);
+  contextHelp.registerRequests();
+  explainError.registerRequests();
+  specificationDialog.registerRequests();
+  buildHost.registerRequests();
   ipcMain.handle("ovi:init", async (event) => {
     const { entry } = openOf(event);
     return { ...describe(entry), windowStyle: await readWindowStyle(entry.path), oviLibRoot: OVI_LIB };
@@ -1217,6 +1382,17 @@ function handleRequests() {
   ipcMain.handle("global:new-for-node", (_event, text) => {
     const key = openNewGlobal(null, { forNode: true, text });
     return { key, name: oviName(registry.list().find((entry) => keyOf(entry) === key)) };
+  });
+  // Create SubOVI (DT-164): the new OVI's text in, the untitled key it is called by out; and what its Undo and Redo do to it.
+  ipcMain.handle("subovi:make", (_event, text, proposedName) => makeSubOVI(text, proposedName));
+  ipcMain.handle("subovi:undone", (event, key) => subOVIUndone(openOf(event).entry.id, key, ownerOf(event)));
+  ipcMain.handle("subovi:returns", (_event, key) => subOVIReturns(key));
+  // The OVI made apart, when its code would wait for itself: its windows open (measured).
+  ipcMain.on("subovi:open-apart", (_event, text) => {
+    const { entry } = registry.open({ initialText: text });
+    entry.unsavedFromStart = true;
+    recordChange(entry, text);
+    openWindows(entry);
   });
   // File ▸ Apply Changes of the control editor: its text is published and its instances apply it (DT-104 stage b).
   ipcMain.on("typedef:apply", (event, text) => {
@@ -1270,6 +1446,16 @@ function handleRequests() {
   });
   // A Run's confirmation (op 5, Delete with confirm): whether OK was pressed.
   ipcMain.handle("run:confirm", async (event, question) => confirmedBy(await dialog.showMessageBox(ownerOf(event), confirmationBoxFor(question))));
+  // A Run's error dialog (DT-043, DT-137): a window of its own over the OVI's windows; the button pressed, or nothing.
+  ipcMain.handle("run:error-dialog", (event, question) => {
+    const open = openOf(event);
+    if (!open) return null;
+    const windows = { panel: open.windows["front-panel"], diagram: open.windows["block-diagram"] };
+    return runErrorDialogs.ask(open.entry.id, question, windows);
+  });
+  ipcMain.handle("error-dialog:question", (event) => runErrorDialogs.questionOf(event.sender.id));
+  ipcMain.on("error-dialog:shown", (event, size) => runErrorDialogs.shown(event.sender.id, size));
+  ipcMain.on("error-dialog:answer", (event, value) => runErrorDialogs.answer(event.sender.id, value));
   // The text of every OVI that an OVI reaches, as it is in memory: an open subOVI with its unsaved edits (issue #20).
   ipcMain.handle("ovi:subovi-texts", (event, text) => {
     const entry = openOf(event).entry;
@@ -1311,6 +1497,9 @@ function handleRequests() {
     if (open.windows["block-diagram"]?.webContents.id === event.sender.id) return open.windows["block-diagram"].hide();
     closeOVI(open);
   });
+  // An OVI that runs may answer for its window (DT-146): its page says that it has to be asked, and later that it may close.
+  ipcMain.on("ovi:asks-before-closing", (event, asks) => (openOf(event).asksBeforeClosing = asks === true));
+  ipcMain.on("ovi:may-close", (event) => closeOVI(openOf(event), { isAllowed: true }));
   // File ▸ New...: the New dialog; its OK opens what was chosen and Cancel only closes it.
   // The New dialog remembers the project it was opened from, which Add to project adds to (measured: new-custom-control.md Q2).
   ipcMain.on("ovi:new-dialog", (event) => {
@@ -1361,6 +1550,10 @@ function handleRequests() {
     const kind = WINDOW_KINDS.find((candidate) => open.windows[candidate].webContents.id === event.sender.id);
     showWindow(open.windows[otherWindowKind(kind)]);
   });
+  ipcMain.on("ovi:reveal-diagram", (event) => {
+    const diagram = openOf(event)?.windows["block-diagram"];
+    if (diagram && !diagram.isShown()) showWindow(diagram);
+  });
   // Ctrl+T: Window ▸ Tile Left and Right (REPORT.md §4). A control's one window is not tiled: it does nothing (measured).
   ipcMain.on("ovi:tile", (event) => {
     const open = openOf(event);
@@ -1368,13 +1561,14 @@ function handleRequests() {
   });
   // A Run that talks to instruments gets its own port to the I/O process (DT-065 §3).
   ipcMain.on("io:connect", (event) => event.sender.postMessage("io:port", null, [instrumentIo.connect()]));
-  // A window whose Runs go to wasmtime gets one engine session of the I/O process (DT-114 §8).
-  ipcMain.handle("engine:name", () => RUN_ENGINE);
-  ipcMain.on("engine:connect", (event) => event.sender.postMessage("engine:port", null, [instrumentIo.connectEngineSession(++lastEngineSession)]));
+  // A window attaches to the Run of its own OVI in the run service as a viewer (DT-134 stage c); it never names the OVI.
+  ipcMain.on("run:attach", (event) => {
+    const open = openOf(event);
+    if (open?.entry.kind === ENTRY_KINDS.OVI) event.sender.postMessage("run:port", null, [instrumentIo.holdInRunService(open.entry.id)]);
+  });
 }
 
 const RUN_ENGINE = runEngineAskedFor(process.argv, process.env);
-let lastEngineSession = 0;
 
 // Solder's VISA runs in a process of its own, so that a fault of its native code does not end the editor.
 // When it ends, every window is told: a Run waiting for an instrument fails instead of hanging.
@@ -1382,17 +1576,43 @@ const instrumentIo = createInstrumentIoProcess({
   fork: () =>
     utilityProcess.fork(path.join(HERE, "io-process.mjs"), [], {
       serviceName: "Solder instrument I/O",
-      env: { ...process.env, [ADDON_LIBRARY_FOLDERS_VARIABLE]: JSON.stringify(INSTALLED_ADDONS.libraryFolders) },
+      // The run service there runs OVIs on the engine this editor was started with (DT-134, run-engine.mjs).
+      env: { ...process.env, SOLDER_ENGINE: RUN_ENGINE, [ADDON_LIBRARY_FOLDERS_VARIABLE]: JSON.stringify(INSTALLED_ADDONS.libraryFolders) },
     }),
   createChannel: () => new MessageChannelMain(),
   onExit: () => {
     if (quitting) return;
+    // The OVIs in memory are held in a new run process, then the windows attach to it again (DT-134 stage c §1).
+    runHolds.holdAgain();
     broadcast("io:exited");
   },
 });
 
+/**
+ * The main process's hold on every OVI in memory in the run service (DT-134 stage c §1); the service says over it when
+ * each starts or stops running, which its titles follow.
+ */
+const runHolds = createRunHolds({
+  hold: (key, onMessage) => {
+    const port = instrumentIo.holdInRunService(key, { view: false });
+    port.on("message", ({ data }) => onMessage(data));
+    port.start();
+    return port;
+  },
+  onRunningChanged: (key) => {
+    const open = openOVIs.get(key);
+    if (open) setTitles(open);
+    // A Run that ended or was aborted asks nothing any more (DT-137).
+    if (!runHolds.isRunning(key)) runErrorDialogs.closeFor(key);
+  },
+});
+
 /** The OVI (or project) file named on the command line: a double click on a file in the system's file manager starts Solder with it. */
-const oviFileInArguments = (argv) => argv.slice(1).find((argument) => (isOVIFile(argument) || isPolymorphicPath(argument) || isProjectPath(argument)) && !argument.startsWith("-"));
+const oviFileInArguments = (argv) => argv.slice(1).find((argument) => (isOVIFile(argument) || isForeignFile(argument) || isPolymorphicPath(argument) || isProjectPath(argument)) && !argument.startsWith("-"));
+
+// Every window stays on Solder's own pages (DT-133 §4); set before the first window is created.
+guardEveryPage(app);
+refuseEveryPermission(app);
 
 // One Solder at a time: opening an OVI file while it runs opens it in the running one.
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -1407,12 +1627,21 @@ const showMessageBoxInFront = (options) => {
   return owner ? dialog.showMessageBox(owner, options) : dialog.showMessageBox(options);
 };
 
+/** How long a small file of a release may take. */
+const RELEASE_FILE_TIMEOUT_MS = 30_000;
+async function fetchReleaseFile(address) {
+  const response = await net.fetch(address, { signal: AbortSignal.timeout(RELEASE_FILE_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`${address} answered ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 /** The beta's update at start-up (DT-082). electron-updater is loaded only when it is used. */
 async function offerUpdate() {
-  if (!shouldCheckForUpdates({ isPackaged: app.isPackaged, env: process.env })) return;
+  if (!shouldCheckForUpdates({ isPackaged: app.isPackaged, env: process.env, keys: UPDATE_KEYS })) return;
   const { autoUpdater } = (await import("electron-updater")).default;
   await checkForUpdatesAtStart(autoUpdater, {
     currentVersion: app.getVersion(),
+    checkSignature: (updateInfo) => checkUpdateSignature(updateInfo, { keys: UPDATE_KEYS, fetchFile: fetchReleaseFile }),
     ask: async ({ title, message, detail }) => {
       const { response } = await showMessageBoxInFront({ type: "info", title, message, detail, buttons: UPDATE_BUTTONS, defaultId: 0, cancelId: UPDATE_BUTTONS.length - 1 });
       return UPDATE_BUTTON_ANSWERS[response];
@@ -1435,6 +1664,7 @@ app.whenReady().then(async () => {
   panelStyles.registerRequests(ipcMain);
   // SOLDER_ABRIR=<file.ovi>: starts with that OVI open instead of a new one (for the comparisons of capturing-labview.md §5).
   await loadStartState();
+  OPEN_FILTERS[0].extensions.push(...(await findForeignFormats()));
   app.on("before-quit", () => {
     quitting = true;
     instrumentIo.stop();
@@ -1444,11 +1674,26 @@ app.whenReady().then(async () => {
   const fileToOpen = process.env.SOLDER_ABRIR ?? oviFileInArguments(process.argv);
   if (fileToOpen && isProjectPath(fileToOpen)) await projects.openPath(path.resolve(fileToOpen));
   else if (fileToOpen) {
-    const first = await openFirstFile(path.resolve(fileToOpen));
-    if (process.env.SOLDER_CAPTURAS) capture(first.windows, process.env.SOLDER_CAPTURAS);
+    const first = await openFirstFile(path.resolve(fileToOpen)).catch(async (error) => {
+      await dialog.showMessageBox(cannotOpenBox(error));
+      return null;
+    });
+    if (!first) showGettingStarted();
+    else if (process.env.SOLDER_CAPTURAS) capture(first.windows, process.env.SOLDER_CAPTURAS);
   } else if (process.env.SOLDER_CAPTURAS) capture(openNewOVI().windows, process.env.SOLDER_CAPTURAS);
   else showGettingStarted();
   offerUpdate();
 });
 
 app.on("window-all-closed", () => app.quit());
+
+/** A page's window goes a tick after its contents (page-window.mjs); this is long enough for it, and too short to be noticed. */
+const WINDOW_GONE_MS = 50;
+
+/** Which of Solder's pages has the keyboard, to know when the application loses it. */
+app.on("web-contents-created", (_event, contents) => {
+  contents.on("focus", () => contextHelp.applicationHasFocus(true));
+  // The focus of the next page of Solder's, if it goes to one, comes after this.
+  contents.on("blur", () => setTimeout(() => contextHelp.applicationHasFocus(webContents.getAllWebContents().some((other) => !other.isDestroyed() && other.isFocused())), 0));
+  contents.once("destroyed", () => setTimeout(() => contextHelp.closeWithTheLast(BaseWindow.getAllWindows().filter((open) => open !== contextHelp.window()).length), WINDOW_GONE_MS));
+});

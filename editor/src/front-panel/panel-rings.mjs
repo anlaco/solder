@@ -1,9 +1,9 @@
 // The Text Ring and the Menu Ring on the panel (DT-091): their boxes, their default labels and the list a click opens in
 // operate mode. Measured in LabVIEW 2026 Q3 (labview-captures/reports/2026-11-15-rings.md §3, §6).
 
-import { RING_STYLES, holdsValue, ringItems } from "../../../core/model/ring.mjs";
+import { RING_STYLES, holdsValue, ringItems } from "../../../core/model/ring.ts";
 import { allowsUndefined, isPanelRing, ringValue } from "../common/ring-editing.mjs";
-import { dropDownListHtml } from "../block-diagram/diagram-view.mjs";
+import { dropDownListHtml } from "../common/drop-down-list.mjs";
 
 /**
  * The box of a ring without its arrows: a Text Ring is 50 × 25 and a Menu Ring 115 × 21 (measured). A Text Ring

@@ -4,7 +4,7 @@
 //
 // The primitives of glyphs.mjs come in as a parameter, so that this file does not import it back.
 
-import { QUEUE_NODE_SIZE } from "../block-diagram/queue-nodes.mjs";
+import { SYNCHRONIZATION_NODE_SIZE } from "../block-diagram/synchronization-nodes.ts";
 
 const CELL_WIDTH = 6;
 const CELL_HEIGHT = 8;
@@ -15,8 +15,8 @@ const STROKE = 1;
  * @returns {{ functions: Record<string, string>, folder: string }} the icons by block id, and the folder's.
  */
 export function queueGlyphs({ svg, linea, caja, poligono, texto, ink, paper, nodeFill, nodeBorder }) {
-  const frame = caja(0.5, 0.5, QUEUE_NODE_SIZE - 0.5, QUEUE_NODE_SIZE - 0.5, nodeFill, STROKE, nodeBorder);
-  const icon = (body) => svg(frame + body, `0 0 ${QUEUE_NODE_SIZE} ${QUEUE_NODE_SIZE}`);
+  const frame = caja(0.5, 0.5, SYNCHRONIZATION_NODE_SIZE - 0.5, SYNCHRONIZATION_NODE_SIZE - 0.5, nodeFill, STROKE, nodeBorder);
+  const icon = (body) => svg(frame + body, `0 0 ${SYNCHRONIZATION_NODE_SIZE} ${SYNCHRONIZATION_NODE_SIZE}`);
 
   /** `count` cells of a queue in a row, the first at (x, y). */
   const cells = (x, y, count) =>

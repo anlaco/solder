@@ -8,7 +8,7 @@
 // core/runtime/flat-value-codec.mjs.
 
 import { decodeFlatValue, encodeFlatValue } from "../../../core/runtime/flat-value-codec.mjs";
-import { globalItemSignature } from "../../../core/compiler/global-variables.mjs";
+import { globalItemSignature } from "../../../core/compiler/global-variables.ts";
 import { sameValue } from "./run-values.mjs";
 
 /**

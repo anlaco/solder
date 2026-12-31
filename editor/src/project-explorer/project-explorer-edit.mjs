@@ -3,16 +3,17 @@
 // (labview-captures/reports/2026-11-18-project-explorer-s4.md, -s2.md). Pure, as project-explorer-state.mjs: each call
 // takes the window's state and gives the next one, so the page only turns events into calls.
 //
-// The project's own edits are core/model/project-tree.mjs's; what this adds is what the window keeps in step with them:
+// The project's own edits are core/model/project-tree.ts's; what this adds is what the window keeps in step with them:
 // every edit re-sorts a list, so a row's key (its place) may change, and the selection and the expanded rows follow the
 // items, not the keys.
 
-import { ITEM_KINDS, NEW_FOLDER_NAME, withoutWindow, writeProject } from "../../../core/model/project.mjs";
-import { addAutoPopulatingFolderInto, addFilesInto, addInto, addSnapshotFolderInto, addVirtualFolderInto, holdsItems, isEditable, itemAt, moveItem, removeItem, renameFileItem, renameItem } from "../../../core/model/project-tree.mjs";
-import { newControlItem, newOviItem, withNewOviSaved, withoutNewOvi } from "../../../core/model/project-new-ovis.mjs";
+import { ITEM_KINDS, NEW_FOLDER_NAME, withoutWindow, writeProject } from "../../../core/model/project.ts";
+import { addAutoPopulatingFolderInto, addFilesInto, addInto, addSnapshotFolderInto, addVirtualFolderInto, holdsItems, isEditable, itemAt, moveItem, removeItem, renameFileItem, renameItem } from "../../../core/model/project-tree.ts";
+import { newControlItem, newOviItem, withNewOviSaved, withoutNewOvi } from "../../../core/model/project-new-ovis.ts";
+import { followedBySpecifications } from "../../../core/model/project-specifications.ts";
 import { ROOT_KEY, ROW_KINDS, keyOfPlace, nodeAt, placeOfKey, targetKeyOf, visibleRows } from "./project-explorer-state.mjs";
 import { ROW_ICONS } from "./disk-rows.mjs";
-import { autoPopulatingPlaces, convertToAutoPopulating as convertFolder, stopAutoPopulating as stopFolder, withFolderGone } from "../../../core/model/auto-populating.mjs";
+import { autoPopulatingPlaces, convertToAutoPopulating as convertFolder, stopAutoPopulating as stopFolder, withFolderGone } from "../../../core/model/auto-populating.ts";
 
 /**
  * The project as the main process compares it with the saved one (editor/electron/project-registry.mjs `projectBody`: no
@@ -81,7 +82,7 @@ const withPathExpanded = (expanded, place) => [...new Set([...expanded, ...place
  * `select` is the place to select, if the edit decides it; `open` a place to open (the folder that received an item,
  * which LabVIEW's measurements did not say); `alias` as in `placeAfterEdit`.
  */
-function followEdit(state, project, { select, open, alias } = {}) {
+export function followEdit(state, project, { select, open, alias } = {}) {
   const follow = (key) => {
     if (key === ROOT_KEY) return key;
     // A row read from the disk (under Dependencies or in an auto-populating folder) follows the item it hangs from.
@@ -179,7 +180,7 @@ export const cancelDialog = (state) => (state.dialog ? { ...state, dialog: null 
  */
 export function confirmRemove(state) {
   const closed = { ...state, dialog: null };
-  const project = removeItem(state.project, placeOfKey(state.selected));
+  const project = followedBySpecifications(state.project, removeItem(state.project, placeOfKey(state.selected)));
   if (project === state.project) return closed;
   const keys = visibleRows(state).map((row) => row.key);
   const index = keys.indexOf(state.selected);
@@ -206,7 +207,7 @@ export function dropOnto(state, fromKey, targetKey) {
 /** Can the row `fromKey` be dropped on the row `targetKey`? The page allows the drop only then. */
 export const canDrop = (state, fromKey, targetKey) => dropOnto(state, fromKey, targetKey) !== state;
 
-// ——— New ▸ OVI (core/model/project-new-ovis.mjs) ———
+// ——— New ▸ OVI (core/model/project-new-ovis.ts) ———
 
 /**
  * The new OVI `name`, open as `entryId`, as an item of the row `key` when it holds items, else of My Computer (the
@@ -242,7 +243,7 @@ export function renameRequestOf(state, key) {
 /** The OVI item at `key` was renamed on disk to `storedPath`: its name and path follow and it stays selected wherever its new name puts it. */
 export function oviItemRenamed(state, key, storedPath) {
   const place = placeOfKey(key);
-  const project = renameFileItem(state.project, place, storedPath);
+  const project = followedBySpecifications(state.project, renameFileItem(state.project, place, storedPath), { from: itemOf(state, key)?.path, to: storedPath });
   if (project === state.project) return state;
   const renamed = newItemPlace(state.project, project, parentOf(place));
   return followEdit(state, project, { select: renamed, alias: { from: place, to: renamed } });

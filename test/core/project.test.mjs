@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import * as Project from "../../core/model/project.mjs";
+import * as Project from "../../core/model/project.ts";
 import { leer as leerJson } from "../helpers.mjs";
 
 const validate = new Ajv2020({ allErrors: true, strict: false }).compile(leerJson("docs/schema/sdproj.schema.json"));
@@ -21,7 +21,7 @@ const targetOf = (text) => JSON.parse(text).items[0];
 test("a blank project is My Computer holding Dependencies and Build Specifications, as LabVIEW saves one", () => {
   const file = validFile(Project.writeProject(Project.blankProject()));
   assert.deepEqual(file, {
-    "solder-project": 2,
+    "solder-project": 3,
     items: [{ name: "My Computer", kind: "my-computer", items: [{ name: "Dependencies", kind: "dependencies" }, { name: "Build Specifications", kind: "build" }] }],
   });
 });

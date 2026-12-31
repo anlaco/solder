@@ -45,7 +45,7 @@ them physically**:
 
 | Layer | Where it lives | Does it affect the compiled program? |
 |------|-----------|-------------------------------|
-| **Semantic** | `block-diagram`, `capabilities`, and `default`/`type` of the `front-panel` | Yes |
+| **Semantic** | `block-diagram`, and `default`/`type` of the `front-panel` | Yes |
 | **Interface** | `front-panel`, `connector` | Determines how the OVI is invoked |
 | **Presentation** | `layout` | **No** |
 
@@ -118,14 +118,15 @@ entities: they are the two faces of one. That is why `layout` needs to separate 
 
 ### 4.1 `solder` *(required)*
 
-Format version. Its value is `11` (version 1 until DT-075, 2 until DT-078, 3 until DT-085, 4 until DT-091, 5 until DT-095,
+Format version. Its value is `22` (version 1 until DT-075, 2 until DT-078, 3 until DT-085, 4 until DT-091, 5 until DT-095,
 6 until DT-096, 7 until DT-100 §6, which allowed a `comment` on any object: §10; 8 until DT-104 stage b, 9 until DT-107,
-10 until DT-110, which lets a string object say `"display": "codes"` for '\' Codes Display).
+10 until DT-110, which lets a string object say `"display": "codes"` for '\' Codes Display; 11 to 15 are told in
+`core/model/ovi-format.ts`, beside each migration; 16 since DT-149, 17 since DT-152, 18 since DT-154, 19 since DT-156, 20 since DT-158, 21 since DT-159, 22 since DT-164).
 A reader **MUST** reject a value greater than the one it knows, instead of trying to read it halfway.
 
 **The format is frozen from `0.4.0-beta` on** (DT-055). Any later change to it
 raises this number and comes with an **automatic migration** from the version before
-(`MIGRATIONS` in `core/model/qvi-format.mjs`): a reader brings an older file up to its own
+(`MIGRATIONS` in `core/model/ovi-format.ts`): a reader brings an older file up to its own
 version, one migration after another, so every file a released Solder saved still opens.
 The OVIs saved by each release are kept in `test/fixtures/released/<version>/`, and
 `test/end-to-end/format-versions.test.mjs` opens and compiles all of them; a release adds its
@@ -137,7 +138,10 @@ folder. The `.qvi` extension of the alphas still opens (DT-051).
 
 ### 4.3 `capabilities` *(optional)*
 
-The *gates*. **Their absence means no permissions**, not all of them.
+**Reserved, with no effect.** It is read and written back as it was, and nothing enforces it: an OVI can open any
+file, instrument or library that the user can, whatever this section says or if it is missing. So an `.ovi` from
+somebody else is run only if they are trusted, as any program. *(Until 2026-12-26 this section promised that without it an OVI had no
+permissions, which was never so: DT-168.)*
 
 ```json
 "capabilities": {
@@ -146,17 +150,7 @@ The *gates*. **Their absence means no permissions**, not all of them.
 }
 ```
 
-The recognized sections are a closed set; an unknown capability is
-an **error**, not an ignored permission. *(A gate that the host does not know would never
-open, so declaring one is always an author's mistake.)*
-
-The full model will be in `design/03-seguridad.md` *(not yet written)*.
-
-> **Open question.** Fixing an IP inside the program file makes the
-> OVI stop working when the test bench changes, and makes a colleague's `.ovi`
-> useless. A level of indirection is needed —profiles, per-subnet wildcards, or
-> project-level permissions— or everyone will put `["*"]` on the
-> first day. **Unresolved; it is the work of `design/03-seguridad.md`.**
+The recognized sections are a closed set; an unknown one is an **error**.
 
 ### 4.4 `front-panel` *(optional)*
 
@@ -229,7 +223,7 @@ and which as outputs, by their `name`:
 A terminal can also say which cell of the pattern it occupies and how it must
 be wired (DT-045). `pattern` is LabVIEW's pattern number, 4800–4835 (DT-075); left out,
 LabVIEW's default 4815, the 4-2-2-4. A `cell` is LabVIEW's connector index in that pattern,
-as `core/model/connector-patterns.mjs` lists it from NI's table (measured): in 4815 the index
+as `core/model/connector-patterns.ts` lists it from NI's table (measured): in 4815 the index
 runs from the bottom right up each column, right to left, so 11 is the top of the left column
 and 3 the top of the right one:
 
@@ -253,7 +247,7 @@ LabVIEW) or `optional`; an output cannot be `required`.
 
 OVI Properties ▸ Execution. `{ "reentrancy": "preallocated" }` gives each call
 site its own copy of the OVI; without it the OVI is non-reentrant, as a new OVI in
-LabVIEW (DT-045). `{ "allow-debugging": false }` is OVI Properties ▸ Execution ▸ Allow
+LabVIEW (DT-045). `{ "automatic-errors": false }` is Enable automatic error handling (DT-159), and `{ "allow-debugging": false }` is OVI Properties ▸ Execution ▸ Allow
 debugging unchecked: the compiler emits no debug hooks (DT-047) and the editor greys
 the debugging buttons. It is only written when false, because checked is the default.
 
@@ -279,7 +273,10 @@ correct program that the editor will arrange as best it can.
   separately. In the diagram, additionally, `show-terminals` (Visible Items ▸
   Terminals) and `view-as-icon: false` (the terminal of a control, compact).
 - `wires`: by destination (`name.port`, unique because an input receives a single
-  wire), their bends in `bends`: a list that alternates x and y and starts and ends with x.
+  wire; each frame of a Case has its own wire into an output tunnel, so there the frame goes too, counted from 0:
+  `case_1.out@1`, since version 16, issue #18), their bends in `bends`: a list that alternates x and y and starts and ends with x.
+- `context-regions` (DT-131, DT-164): by the region's name, its corner, its size and, if it is fixed, its size mode. Its label and what belongs to it are in `block-diagram`, in the `regions` of its scope, nested as the body of a structure
+  is; they change nothing of the program (since version 22). **The places, the bends and the loose ends of what is in a region are written from the region's corner**, and the region's own from the corner of the one it is in.
 - `windows` (DT-078): for `front-panel` and `block-diagram`, the outer bounds of the window when the OVI was last
   saved (`x`, `y`, `width`, `height`, screen pixels) and, when it was scrolled, its `origin`, the point of the canvas at
   the top left of its visible area. Moving or scrolling a window does not make the OVI modified.
@@ -287,7 +284,7 @@ correct program that the editor will arrange as best it can.
 > **Normative requirement.** Writing an OVI, reading it and writing it again **MUST**
 > give the same text, and what is read **MUST** be drawn the same as what was saved. It is
 > checked by `test/end-to-end/qvi-round-trip.test.mjs` ("lo que se guarda se abre igual"), with
-> the reading and writing of `core/model/qvi-format.mjs`.
+> the reading and writing of `core/model/ovi-format.ts`.
 
 ## 5. Structures
 
@@ -322,6 +319,7 @@ of the earlier format:
 | `while_1.sr_acc` as a destination | **outside** | Initial value of the shift register |
 | `sr_acc.left` | inside the body | Value of the shift register in the previous iteration |
 | `sr_acc.right` | inside the body | Value passed to the next iteration |
+| `while_1.sr_acc.2`, `sr_acc.left.2` | outside and inside | The same two for the second stacked element: element *n* holds the value of *n* turns ago (`"elements"` in the register, DT-149) |
 | `while_1.sr_acc` | **outside** the structure | Final value after the loop ends |
 | `for_1.factor` | on both sides | A *tunnel*: whoever uses it depends on where the other end is |
 
@@ -365,8 +363,11 @@ as the default frame:
 ]
 ```
 
-A frame **MUST** declare `match` or `default`. An unreachable frame is declared
-dead code, and the schema rejects it.
+The frames of a `diagram-disable-structure` say `"enabled": true` on the one that runs, and those of a `conditional-disable-structure` their `"conditions"`
+(`{ "symbol": "OS", "operator": "==", "value": "Linux" }`, joined by `"join": "or"` when it is not AND) and the `"default"` one (DT-150, since version 16).
+
+A frame declares `match` or `default`. One with neither is a frame whose selector is still empty, as Add Case leaves it
+in a string case: the file is valid, since unfinished work is saved like any other, and the OVI does not run.
 
 A value in `match` is a Boolean, an integer (an enum item by its number), a string, or a
 range `{ "min": …, "max": … }` of integers or of strings (spec/04 Rules 17b and 17d). A Case
@@ -407,7 +408,7 @@ violated.)*
 | [`../schema/examples/suma-basica.qvi.json`](../schema/examples/suma-basica.qvi.json) | A real simple OVI validates |
 | [`../schema/examples/while-loop-suma.qvi.json`](../schema/examples/while-loop-suma.qvi.json) | Structures, shift registers and terminals validate |
 | [`../schema/examples/escalar-array.qvi.json`](../schema/examples/escalar-array.qvi.json) | Composite types (`array`, `cluster`) and tunnels validate |
-| [`../schema/examples/casos-no-validos.json`](../schema/examples/casos-no-validos.json) | **22 cases that the schema MUST reject** |
+| [`../schema/examples/casos-no-validos.json`](../schema/examples/casos-no-validos.json) | **33 cases that the reader MUST refuse** (run by `test/core/schema-validation.test.mjs`, DT-132) |
 
 The last one is what keeps the schema from going soft over time: a schema
 that accepts everything would pass the positive examples just as well.
@@ -423,26 +424,32 @@ cases are rejected, against `jsonschema` 0.49.
 |----------|-------------------|
 | Closed catalog of block types (a node's `type`) | `schema/blocks.json`, defined in `04-dynamic-semantics.md` |
 | Format of `.sdlib` | This document, when `03` fixes the dependency model (`.sdproj`: §9) |
-| Indirection of capabilities (§4.3) | `design/03-seguridad.md` |
+| Real permissions, and whether `capabilities` (§4.3) says them | A decision of its own (DT-168) |
 | How the `default` values of array and cluster are represented | `03-static-semantics.md` |
 | Auto-indexing of tunnels (§5.1.1) | Deliberately open; the `mode` field is reserved |
 
 ## 9. Projects: `.sdproj` (DT-099)
 
 A project is LabVIEW's `.lvproj` copied one to one in JSON ([`../schema/sdproj.schema.json`](../schema/sdproj.schema.json),
-`core/model/project.mjs`): `solder-project`, the format's version, and `items`, one tree under the target
+`core/model/project.ts`): `solder-project`, the format's version, and `items`, one tree under the target
 `my-computer`. Each item has a `name` and a `kind` (`ovi` for an OVI, a polymorphic OVI or a control; `document` for
 any other file; `folder`; and the fixed `dependencies` and `build`), and a file or an auto-populating folder its
 `path`, relative to the `.sdproj`'s folder. The user's items are written folders first, then the rest, each by name
 whatever the case; Dependencies and Build Specifications always last. Dependencies and an auto-populating folder are
 written with no contents: the editor reads them again (the callees of the items; the folder on disk).
 
+Build Specifications holds the project's build specifications, items of kind `exe` (version 3, [DT-145](../design/05-decisions.md#dt-145)): each
+has an `application` with the program's `target-filename` (no extension), its `destination` folder and its `startup` OVI, both stored as
+an item's path, its `version` and whether each build raises its last number. Without a `startup` it cannot be built.
+
 ```json
-{ "solder-project": 2, "items": [ { "name": "My Computer", "kind": "my-computer", "items": [
+{ "solder-project": 3, "items": [ { "name": "My Computer", "kind": "my-computer", "items": [
     { "name": "Sub", "kind": "folder", "items": [ { "name": "main1.ovi", "kind": "ovi", "path": "main1.ovi" } ] },
     { "name": "notes.txt", "kind": "document", "path": "notes.txt" },
     { "name": "Dependencies", "kind": "dependencies" },
-    { "name": "Build Specifications", "kind": "build" } ] } ] }
+    { "name": "Build Specifications", "kind": "build", "items": [ { "name": "My Application", "kind": "exe", "application": {
+        "target-filename": "Application", "destination": "../builds/Bench/My Application", "startup": "main1.ovi",
+        "version": "1.0.0.0", "auto-increment-version": true } } ] } ] } ] }
 ```
 
 ## 10. Comments (DT-100 §6)
@@ -460,7 +467,7 @@ unchanged. Where the editor shows a comment is decided when each place is built.
     { "comment": "LabVIEW's Add: wraps on overflow.", "name": "add_1", "type": "add" } ] } }
 ```
 
-The reader keeps each comment by the place of its object (`core/model/file-comments.mjs`): an element of a list is
+The reader keeps each comment by the place of its object (`core/model/file-comments.ts`): an element of a list is
 named by its `name`, an instance by its `ovi`, a wire by its two ends, anything else by its position. In an `.ovi`
 a comment on any object of a node (its entry, its front-panel item, its places in `layout`, its configuration) goes
-with the node in the editor's graph (`core/model/ovi-comments.mjs`); a project item keeps its own.
+with the node in the editor's graph (`core/model/ovi-comments.ts`); a project item keeps its own.

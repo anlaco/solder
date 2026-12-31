@@ -90,9 +90,8 @@ fn parse_serial_interface(interface: &str) -> Result<ResourceAddress, Status> {
 /// `TCPIP` followed by an optional board number.
 fn is_tcpip_interface(interface: &str) -> bool {
     const TCPIP: &str = "TCPIP";
-    interface.len() >= TCPIP.len()
-        && interface[..TCPIP.len()].eq_ignore_ascii_case(TCPIP)
-        && interface[TCPIP.len()..].chars().all(|character| character.is_ascii_digit())
+    // `split_at_checked`: a name with a letter of several bytes across the cut is no resource, and must not panic.
+    interface.split_at_checked(TCPIP.len()).is_some_and(|(prefix, board)| prefix.eq_ignore_ascii_case(TCPIP) && board.chars().all(|character| character.is_ascii_digit()))
 }
 
 #[cfg(test)]
@@ -133,6 +132,8 @@ mod tests {
             "", "TCPIP0::host::SOCKET", "TCPIP0::host::port::SOCKET", "TCPIPX::host::1::SOCKET", "TCPIP0::::1::SOCKET",
             "ASRL1", "ASRL::INSTR", "COM1", "ASRLx::INSTR", "AS::INSTR", "TCPIP0::::INSTR",
             "TCPIP0::host::::INSTR", "TCPIP0::host::hislip0::INSTR",
+            // A letter of two bytes where each prefix is cut.
+            "TCPIé::host::INSTR", "TCPIé::host::1::SOCKET", "TCPIé::host::inst0::INSTR", "ASRé::INSTR", "TCPIP0::host::hislié::INSTRé",
         ];
         for resource in not_resources {
             assert_eq!(ResourceAddress::parse(resource), Err(Status::ERROR_RESOURCE_NOT_FOUND), "{resource}");

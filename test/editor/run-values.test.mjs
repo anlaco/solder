@@ -6,9 +6,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as CV from "../../core/model/control-values.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
+import * as CV from "../../core/model/control-values.ts";
+import * as Gr from "../../core/model/graph.ts";
+import * as Q from "../../core/model/ovi-format.ts";
 import * as RV from "../../editor/src/window/run-values.mjs";
 import { CAT } from "../helpers.mjs";
 

@@ -10,7 +10,7 @@
 // palettes other than String's and Numeric's, and whether Show Initializer exists at all in Solder (it is never shown: the
 // initializer is never hidden here).
 
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 import * as FD from "./feedback-node-dialog.mjs";
 import {
   canMoveInitializerIn, canMoveInitializerOut, enableIsWired, flippedDirection, initializerMovedIn, initializerMovedOut, toggledShowEnable,

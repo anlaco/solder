@@ -5,8 +5,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Project from "../../core/model/project.mjs";
-import * as Tree from "../../core/model/project-tree.mjs";
+import * as Project from "../../core/model/project.ts";
+import * as Tree from "../../core/model/project-tree.ts";
 
 /** My Computer holding the folders "Sub" (with main1.ovi) and "Tools", and the files notes.txt and q1.ovi. */
 function sample() {

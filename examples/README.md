@@ -1,6 +1,6 @@
 # Examples
 
-Three typical acquisition and control programs. They are the yardstick of the road to the maintainable
+Five typical acquisition and control programs. The first three are the yardstick of the road to the maintainable
 version (plan, "Road to a maintainable version", step 3): **nothing else is implemented until each one
 behaves in Solder exactly as in LabVIEW 2026 Q3** (rule decided on 2026-10-10).
 
@@ -83,6 +83,63 @@ wire); `Equal?` (next state, `Done`) OR `Stop` → loop condition; Wait (ms) 100
 | Iterations | 66: Init 1, Heat 27, Hold 20, Cool 18 |
 | Chart | 20, 21.5, 23 … 60.5; twenty times 60.5; 58.5 … 24.5. Y autoscale shows 20 to 70 |
 | At the end | State `Done`, Heater FALSE, Fan TRUE |
+
+## 4. Burst Bench
+
+A producer/consumer with events (DT-146), built on 2026-12-22 in Solder and in LabVIEW for Linux: a bench that raises the pressure in a
+hose until it holds the target or bursts at 75 bar.
+
+**The operator's loop:** a While Loop with an Event Structure, its timeout unwired. Each case puts a command, a cluster of a string and a DBL,
+in a queue. The terminals of `Test`, `Vent` and `Stop` (latch when released) are in the case of their event.
+
+| Case | Command | Besides |
+|------|---------|---------|
+| `Target (bar)`: Value Change | `Target`, NewVal − OldVal | |
+| `Test`: Value Change | `Test`, the value of `Target (bar)` | locks the panel |
+| `Vent`: Value Change | `Vent`, with Enqueue Element At Opposite End: it goes before any other | locks the panel |
+| `Stop`: Value Change | `Exit` | locks the panel; ends the loop |
+| Panel Close? | `Exit` | TRUE to Discard?; ends the loop |
+
+**The bench's loop:** Dequeue Element, whose timeout is a shift register: −1 at rest, 50 ms while the pressure rises. A Dequeue that times out
+gives the default element, so the case `"", Default` is the step: + 5 bar. The commands' cases write a line of the `Log`.
+
+| Done by the operator, in one run | Lines added to `Log` | `Pressure (bar)` |
+|----------------------------------|----------------------|------------------|
+| `Test` (target 60) | Test to 60 bar; Holding 60 bar | 0, 5 … 60 |
+| `Vent`, 90 in `Target (bar)`, `Test` | Vented; Target +30 bar; Test to 90 bar; Burst at 75 bar | 0, 0, 0, 5 … 70, 0; `Burst` TRUE |
+| `Test`, and `Vent` 0.3 s later | Test to 90 bar; Vented | rises from 0 until the click, then 0 |
+| `Test`, and the window's X 0.3 s later | Test to 90 bar; Made safe | rises from 0 until the click, then 0 |
+
+After the last one the window is still open and the program has ended by itself, in both. `test/end-to-end/burst-bench.test.mjs` checks the
+log and the chart. LabVIEW for Windows was not measured.
+
+## 5. Settings Bench
+
+A producer/consumer whose messages carry a variant (DT-147), built on 2026-12-24 in Solder and in LabVIEW for Linux: a bench that is sent
+its settings, whatever their types, and gives back a result that says what it was made with. A message is a cluster of a string, the
+command, and a variant.
+
+**The operator's loop:** a While Loop with an Event Structure, its timeout unwired.
+
+| Case | Command | Data |
+|------|---------|------|
+| `Target (bar)`, `Cycles`, `Operator`: Value Change | `Changed` | NewVal, a variant since the three are a DBL, an I32 and a string |
+| `Test`: Value Change (locks the panel) | `Test` | an empty variant with the attributes `target`, `cycles` and `operator` |
+| `Stop`: Value Change (locks the panel) | `Exit` | an empty variant; ends the loop |
+
+**The bench's loop:** `Changed` shows the data in `Last change` and counts it. `Test` asks for each attribute by its name, with a default of its
+type, takes `cycles` readings (the target plus half a bar more each time) and puts their mean in `Result` with the attributes `cycles` and
+`operator`. Each command writes a line of the `Log`, but `Changed`.
+
+| Done by the operator, in one run | `Last change` | `Changes` | `Result` | Line added to `Log` |
+|----------------------------------|---------------|-----------|----------|---------------------|
+| `Test` (60, 3, Ana) | | 0 | `60.500E+0`, 2 attributes: 3 and "Ana" | Ana: 3 cycles at 60.0 bar, mean 60.500 bar |
+| 42.5 in `Target (bar)` | `42.500E+0` | 1 | | |
+| 4 in `Cycles` | `4` | 2 | | |
+| Eve in `Operator`, `Test` | `"Eve"` | 3 | `43.250E+0`, 2 attributes: 4 and "Eve" | Eve: 4 cycles at 42.5 bar, mean 43.250 bar |
+| `Stop` | | | | Made safe |
+
+`test/end-to-end/settings-bench.test.mjs` checks the table. Not measured: LabVIEW for Windows.
 
 ## ErrorNoError (one to one with a LabVIEW VI)
 

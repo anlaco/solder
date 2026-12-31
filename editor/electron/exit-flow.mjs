@@ -1,37 +1,42 @@
-// File ▸ Exit (Ctrl+Q): what LabVIEW asks and does
-// (labview-captures/editor-checks/REPORT.md §3). Every OVI with unsaved changes
-// is asked about, one after the other: Save saves it, Don't Save lets it go and
-// Cancel keeps everything open. Once all have answered the application quits;
-// there is no new blank OVI afterwards.
+// File ▸ Exit (Ctrl+Q): what LabVIEW asks and does, in this order
+// (labview-captures/reports/2026-12-18-window-close-labview-2.md and -3.md, DT-134 §4):
 //
-// Pure: the dialog and the disk are given by the main process, so the flow is
-// tested without Electron.
+// 1. With OVIs running, "Abort Running VIs" lists the top-level ones, with Quit / Cancel. Cancel ends the Exit and the
+//    Runs go on. Quit is only a step: nothing is aborted yet.
+// 2. With unsaved changes, "Save changes? (Exit)" for every item that has them (save-questions.mjs: one dialog that can
+//    answer for the rest, or one per item). A Cancel at any of them ends the Exit, every Run still alive.
+// 3. Only then the application quits, which aborts every Run; there is no new blank OVI afterwards.
+//
+// Unverified (never pressed in LabVIEW): whether Save writes at once or after the last answer, so a later Cancel may
+// leave an item saved here; whether the Runs go on behind the save questions (here they do, nothing stops them).
+//
+// Pure: the dialogs and the disk are given by the main process, so the flow is tested without Electron.
 
-/** The answers of the dialog. */
-export const EXIT_ANSWERS = { save: "save", dontSave: "dont-save", cancel: "cancel" };
+import { askAboutEach, saveQuestionText } from "./save-questions.mjs";
 
-/** The buttons in LabVIEW's order, with the answer each gives. */
-export const EXIT_BUTTONS = ["Save", "Don't Save", "Cancel"];
-export const EXIT_BUTTON_ANSWERS = [EXIT_ANSWERS.save, EXIT_ANSWERS.dontSave, EXIT_ANSWERS.cancel];
-
-/** The texts of LabVIEW's "Save changes? (Exit)" dialog for the VI called `name`. */
-export const exitDialogText = (name) => ({
-  title: "Save changes? (Exit)",
-  message: `${name} has unsaved changes.`,
-  detail: `${name} is about to leave memory. Its unsaved changes will be lost.`,
-});
+/** The buttons of "Abort Running VIs" in LabVIEW's order; Quit is the default. */
+export const ABORT_BUTTONS = ["Quit", "Cancel"];
 
 /**
- * Asks about each OVI in `openOVIs` that has unsaved changes. `ask(vi)` gives one
- * of `EXIT_ANSWERS`; `save(vi)` saves it and says whether it was (a cancelled
- * Save As is a cancelled Exit). Returns whether the application may quit.
+ * The texts of "Abort Running VIs" (DT-071: OVIs) for the top-level OVIs called `runningNames`. The title and the
+ * name of the list are LabVIEW's; the sentences are written anew (CLAUDE.md rule 3).
  */
-export async function confirmExit(openOVIs, { isDirty, ask, save }) {
-  for (const vi of openOVIs) {
-    if (!isDirty(vi)) continue;
-    const answer = await ask(vi);
-    if (answer === EXIT_ANSWERS.cancel) return false;
-    if (answer === EXIT_ANSWERS.save && !(await save(vi))) return false;
-  }
-  return true;
+export const abortRunningDialogText = (runningNames) => ({
+  title: "Abort Running OVIs",
+  message: "Quitting aborts every OVI that is running.",
+  detail: "An OVI aborted in the middle of its work may leave instruments, files and other outside resources as it "
+    + `had them at that moment.\n\nTop-Level Running OVIs:\n${runningNames.map((name) => `    ${name}`).join("\n")}`,
+});
+
+/** The texts of "Save changes? (Exit)" for the item called `name`; `affected` as `saveQuestionText` takes it. */
+export const exitDialogText = (name, affected = []) => saveQuestionText("Save changes? (Exit)", name, affected);
+
+/**
+ * Whether the application may quit. `runningNames` are the top-level OVIs that run; `confirmAbort(runningNames)` asks
+ * "Abort Running VIs" and says whether Quit was chosen. `items` are what leaves memory, in the order they are asked
+ * about; `isDirty`, `nameOf`, `ask` and `save` as `askAboutEach` takes them.
+ */
+export async function confirmExit({ runningNames, items }, { confirmAbort, ...questions }) {
+  if (runningNames.length > 0 && !(await confirmAbort(runningNames))) return false;
+  return askAboutEach(items, questions);
 }

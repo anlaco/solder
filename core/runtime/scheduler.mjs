@@ -1,5 +1,5 @@
 // The reference model of the scheduler of one Run (DT-061, amended by DT-063 §9). The scheduler that
-// runs OVIs is in the compiled module itself (core/compiler/pool-scheduler.mjs); this one keeps its
+// runs OVIs is in the compiled module itself (core/compiler/pool-scheduler.ts); this one keeps its
 // rules in plain JavaScript, with its own tests, and with one thread the module's must give exactly
 // its order of resumes (test/end-to-end/reference-traces.test.mjs). It starts and resumes clumps in
 // an order of its own, never the host's. It hands ready clumps to a pool of threads, as
@@ -18,6 +18,8 @@
 
 /** The error a Run ends with when it is aborted: not a fault of the OVI. */
 export const abortedError = () => Object.assign(new Error("The OVI was aborted."), { abortado: true });
+/** The error of a Run whose memory could not grow (DT-148 §8), in the same words on every host (coordinator.rs). LabVIEW's own are unverified. */
+export const outOfMemoryError = () => new Error("The OVI ran out of memory.");
 
 /** Why a parked clump waits, for the deadlock message. */
 const PARK_REASONS = {

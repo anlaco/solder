@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import * as Project from "../../core/model/project.mjs";
+import * as Project from "../../core/model/project.ts";
 import { projectItemPath } from "../../editor/electron/project-paths.mjs";
 import * as Edit from "../../editor/src/project-explorer/project-explorer-edit.mjs";
 import * as State from "../../editor/src/project-explorer/project-explorer-state.mjs";

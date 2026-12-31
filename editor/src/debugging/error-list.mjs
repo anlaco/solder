@@ -7,11 +7,16 @@
 // LabVIEW warns about without breaking the VI (labview-captures/reports/2026-10-16-warnings-frame-stops.md §A),
 // shown only with Show Warnings, a setting of the session shared by every OVI.
 
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 import { nodeDisplayName } from "./debug-plan.mjs";
-import { localVariableProblems } from "../../../core/model/local-variable.mjs";
-import { globalVariableProblems } from "../../../core/model/global-variable.mjs";
-import { mechanicalAction } from "../../../core/compiler/panel-io.mjs";
+import { formulaFault, isFormulaNode } from "../../../core/model/formula/formula-node.ts";
+import { caseStructureProblems } from "../../../core/model/case-structure-problems.ts";
+import { disableStructureProblems } from "../../../core/model/disable-structure.ts";
+import { PARTLY_INITIALIZED_REASON, partlyInitializedRegisters } from "../../../core/model/shift-register-elements.ts";
+import { eventStructureProblems } from "../../../core/model/event-structure.ts";
+import { localVariableProblems } from "../../../core/model/local-variable.ts";
+import { globalVariableProblems } from "../../../core/model/global-variable.ts";
+import { mechanicalAction } from "../../../core/compiler/panel-io.ts";
 
 /** The name of an OVI not saved yet, which a local's error quotes as LabVIEW quotes "Untitled 1". */
 const UNTITLED_OVI_NAME = "Untitled 1";
@@ -87,6 +92,25 @@ function localVariableRows(graph, catalog, oviName) {
   return problems.map(({ node, text, details, onPanel }, index) => ({ id: `local.${index}.${node}`, text, details, target: { node }, ...(onPanel && { group: PANEL_GROUP_TITLE }) }));
 }
 
+/** The rows of what an OVI's Event Structures break (DT-146), in our own words: LabVIEW lists an empty case as three errors. */
+const eventStructureRows = (graph) => eventStructureProblems(graph).map(({ node, text }, index) => ({ id: `event.${index}.${node}`, text, details: EVENT_STRUCTURE_DETAILS, target: { node } }));
+/** The rows of the Cases whose frames do not answer for their selector's values. */
+const caseStructureRows = (graph, resolved) => caseStructureProblems(graph, resolved).map(({ node, text }, index) => ({ id: `case.${index}.${node}`, text, details: CASE_STRUCTURE_DETAILS, target: { node } }));
+const CASE_STRUCTURE_DETAILS = "Each value of the selector goes to one case: every case has a value of the selector's type that no other has, or is the Default, which takes the values left. Double-click the selector label to edit the values of the case shown, or right-click the border to make it the Default.";
+/** The rows of the Formula Nodes (DT-152): the first fault of each text, its line in the details with a # where it is, as LabVIEW shows it. */
+const formulaRows = (graph, resolved) =>
+  graph.nodos.filter(isFormulaNode).flatMap((node) => {
+    const fault = formulaFault(node, resolved);
+    if (!fault) return [];
+    const details = fault.line ? `Line ${fault.line}, with a # where the fault is: "${fault.lineText.trim()}"` : "Double-click a terminal to type its name, a variable of the formula.";
+    return [{ id: `formula.${node.id}`, text: `Formula Node: ${fault.message}`, details, target: { node: node.id } }];
+  });
+/** The rows of the Disable structures with nothing to run, or with an empty condition (DT-150). */
+const disableStructureRows = (graph) => disableStructureProblems(graph).map(({ node, text }) => ({ id: `disable.${node}`, text, details: DISABLE_STRUCTURE_DETAILS, target: { node } }));
+const DISABLE_STRUCTURE_DETAILS = "A Disable structure compiles one of its subdiagrams. Right-click its border to enable one, to edit the condition of the one shown, or to make it the Default.";
+const PARTLY_INITIALIZED_DETAILS = "The left side of this shift register has several elements. The loop starts either with a value wired to each of them or with what all of them kept from its last run, never with a mix. Wire the elements that lack an initial value, or remove the wires of the others.";
+const EVENT_STRUCTURE_DETAILS = "Each case of an Event Structure needs an event of its own. Right-click its border and choose Edit Events Handled by This Case to see and change them.";
+
 /**
  * The rows of what an OVI's Global Variables break (DT-116 §8), with LabVIEW's words: unwired, a missing global, an item
  * not found. Like a local's, their nodes are not listed again from the compiler's errors.
@@ -104,13 +128,15 @@ function globalVariableRows(graph, catalog, untitledGlobalName) {
  * The rows of the error list of an OVI: `{ id, text, details, target }`, where `target` is the object
  * Show Error frames: `{ node }`, `{ wire }` or nothing. `untitledGlobalName(key)` names an untitled global ("Global 3").
  */
-export function collect({ graph, catalog, resolved, hierarchyErrors = [], compileErrors = [], inventory, oviName, untitledGlobalName }) {
+export function collect({ graph: diagram, catalog, resolved: resolvedDiagram, hierarchyErrors = [], compileErrors = [], inventory, oviName, untitledGlobalName }) {
+  // What is in a frame of a Disable structure that is not active breaks nothing, and is not listed (DT-150).
+  const { g: graph, resolved } = Gr.activeDiagram(diagram, catalog, resolvedDiagram);
   const rows = [];
   const nameOf = (nodeId) => nodeDisplayName(graph.nodos.find((node) => node.id === nodeId) ?? { tipo: "node" }, inventory);
   const listedNodes = new Set();
 
   for (const problem of hierarchyErrors) rows.push(hierarchyRow(problem, rows.length));
-  for (const row of [...localVariableRows(graph, catalog, oviName), ...globalVariableRows(graph, catalog, untitledGlobalName)]) {
+  for (const row of [...disableStructureRows(diagram), ...eventStructureRows(graph), ...caseStructureRows(graph, resolved), ...formulaRows(graph, resolved), ...localVariableRows(graph, catalog, oviName), ...globalVariableRows(graph, catalog, untitledGlobalName)]) {
     listedNodes.add(row.target.node);
     rows.push(row);
   }
@@ -136,6 +162,10 @@ export function collect({ graph, catalog, resolved, hierarchyErrors = [], compil
     rows.push({ id: `node.${node.id}`, text: `${nameOf(node.id)}: Contains unwired or bad terminal`, details: UNWIRED_DETAILS, target: { node: node.id } });
   }
 
+  for (const register of partlyInitializedRegisters(graph)) {
+    listedNodes.add(register.id);
+    rows.push({ id: `node.${register.id}`, text: PARTLY_INITIALIZED_REASON, details: PARTLY_INITIALIZED_DETAILS, target: { node: register.id } });
+  }
   for (const node of Gr.undefinedArrayNodes(graph)) {
     listedNodes.add(node.id);
     const onPanel = node.tipo !== "arr-const";

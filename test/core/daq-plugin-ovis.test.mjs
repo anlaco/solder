@@ -6,9 +6,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { defaultCallLibraryConfig } from "../../core/model/call-library.mjs";
-import { DAQ_TASK } from "../../core/model/daq-name.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import { defaultCallLibraryConfig } from "../../core/model/call-library.ts";
+import { DAQ_TASK } from "../../core/model/daq-name.ts";
+import { ERROR } from "../../core/model/types.ts";
 import { buildOVI } from "../helpers.mjs";
 import { NO_ERROR, PLUGIN, callPlugin, installAddonForTheseTests, run, showError } from "./daq-plugin-harness.mjs";
 

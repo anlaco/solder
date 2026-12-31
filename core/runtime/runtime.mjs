@@ -1,4 +1,4 @@
-// Running a compiled OVI (core/compiler/compiler.mjs): instantiating its
+// Running a compiled OVI (core/compiler/compiler.ts): instantiating its
 // WebAssembly module and running its clumps by dataflow (DT-040).
 //
 // This is the module's host and the Run's coordinator: it carries what the viewers
@@ -9,30 +9,29 @@
 // gates other than what is imported into it (DT-039, decision 4). The editor's
 // worker and the command line, in Node, use it the same way.
 
-import { flattenArrayValue, nestArrayValue } from "../model/types.mjs";
-import { EMPTY_PATH, decodePath, encodePath, hostPathRules } from "../model/paths.mjs";
-import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
+import { VARIANT, flattenArrayValue, nestArrayValue } from "../model/types.ts";
+import { decodePath, encodePath, hostPathRules } from "../model/paths.ts";
+import { MEMORY_FULL, SCHEDULER, SHARED_MEMORY_IMPORT } from "../compiler/memory-map.ts";
 import { answerContract, checkModuleContract } from "./host-contract.mjs";
-import { readOutbox } from "./panel-outbox-reader.mjs";
+import { createPanelReports } from "./panel-reports.ts";
+import { clearedEachRound, createRunStart } from "./run-start.ts";
+import { createPoolCoordinator } from "./pool-coordinator.ts";
+import { runOnRustHost } from "./rust-host.ts";
 import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
-import { wasmTypeOf } from "../compiler/wasm-types.mjs";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
-import { mensaje as mensajeDeError } from "./error-codes.mjs";
-import { abortedError, createRealHost } from "./scheduler.mjs";
-import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/pool-scheduler.mjs";
-import { elementValueIn } from "../model/cluster-values.mjs";
-import { bytesToText, textToBytes } from "../model/string-bytes.mjs";
-import { SCHEDULER } from "../compiler/linear-memory.mjs";
+import { DIALOG_FUNCTION_NAMES, createDialogRequests } from "./dialog-requests.mjs";
+import { abortedError, createRealHost, outOfMemoryError } from "./scheduler.mjs";
+import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/scheduler-layout.ts";
+import { elementValueIn } from "../model/cluster-values.ts";
+import { bytesToText, textToBytes } from "../model/string-bytes.ts";
 import { publishRunClock } from "./run-clock.mjs";
-import { PANEL_RECORD } from "../compiler/panel-memory.mjs";
+import { wallClock } from "./wall-clock.mjs";
 import { VISA_FUNCTION_NAMES, createVisaFunctions } from "./instrument-io.mjs";
 import { GLOBAL_FUNCTION_NAMES, bindGlobalItems, createGlobalFunctions, globalStoreFor } from "./global-store.mjs";
 import { FILE_FUNCTION_NAMES, createFileRequests } from "./file-requests.mjs";
-import { PROPERTY_NODE_FUNCTION_NAMES, createPropertyNodeFunction } from "./property-node.mjs";
-import { CALL_LIBRARY_FUNCTION_NAMES, createCallLibraryFunction } from "./call-library.mjs";
-import { createPanelModel } from "./panel-model.mjs";
-import { createControlInbox, memoryValueOf } from "./panel-inbox-writer.mjs";
+import { LIBRARY_FUNCTION_NAMES, createLibraryRequests } from "./library-requests.mjs";
+import { createControlInbox } from "./panel-inbox-writer.mjs";
 
 
 /** The bytes before an array's elements in its block: the size of each dimension, up to two (DT-044). */
@@ -65,11 +64,16 @@ function restoreState(estado, bytes, memory) {
 
 function saveState(estado, bytes, memory) {
   if (!estado || !memory) return;
+  // A full memory would leave no room to the next Run, which starts afresh instead.
+  if (ranOutOfMemory(memory)) return void Object.assign(estado, { bytes: undefined, memory: undefined });
   estado.bytes = bytes;
   estado.memory = memorySnapshot(memoryAccess(memory));
 }
 
 const PAGE_BYTES = 65536;
+
+/** Did a thread ask the heap for more than the memory can grow to (DT-148 §8)? */
+const ranOutOfMemory = (memory) => memoryAccess(memory).load32(MEMORY_FULL) !== 0;
 
 /** Is it the same module? The editor recompiles on every Run, so it is compared by content. */
 const sameBytes = (a, b) => !!a && a.length === b.length && a.every((byte, i) => byte === b[i]);
@@ -87,6 +91,8 @@ export function debugValueReader(compilado, { leerCadena, leerCluster, leerArray
     const out = compilado.debugNodes?.[nodo]?.outputs?.[salida];
     if (!out) return NO_DEBUG_VALUE;
     if (out.tipo === "string") return leerCadena(valor);
+    // A variant is a tree in memory, which only the module can write as bytes: a probe does not show it yet.
+    if (out.tipo === VARIANT) return NO_DEBUG_VALUE;
     if (out.disposicion) return leerCluster(valor, out.disposicion);
     if (out.elemento) return leerArray(valor, out.elemento, out.dims);
     return deWasm(valor, out.tipo);
@@ -116,7 +122,7 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
   const readBytes = (handle) => access.handleBytes(handle);
   const ponerCadena = (celda, texto) => putBytes(celda, textToBytes(texto));
   const leerCadena = (handle) => bytesToText(readBytes(handle));
-  // A cluster's value is a list in cluster order, or a record by name for Solder's own clusters (cluster-values.mjs).
+  // A cluster's value is a list in cluster order, or a record by name for Solder's own clusters (cluster-values.ts).
   const ponerCluster = (dir, d, v = []) => {
     for (const [index, c] of d.campos.entries()) {
       const x = elementValueIn(v, index, c.nombre);
@@ -136,6 +142,7 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
     if (c.disposicion) return leerCluster(a, c.disposicion);
     if (c.array) return leerArray(a, c.array.elemento, c.array.dims);
     if (c.tipo === "string") return leerCadena(a);
+    if (c.tipo === VARIANT) return null;
     const m = memoria();
     const w = { i32: () => m.getInt32(a, true), i64: () => m.getBigInt64(a, true), f32: () => m.getFloat32(a, true), f64: () => m.getFloat64(a, true) }[c.wasm]();
     return deWasm(w, c.tipo);
@@ -144,18 +151,14 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
     const values = d.campos.map((c) => readClusterField(dir + c.off, c));
     return d.byName ? Object.fromEntries(d.campos.map((c, index) => [c.nombre, values[index]])) : values;
   };
-  // Los arrays (DT-042): [n][relleno][elementos] en el bloque de la celda; un
-  // valor de array es un array de JavaScript. Lo nuevo de un array de cadenas o
-  // de clusters lo pone a cero `nuevo_array`.
+  // Arrays (DT-042): [n][padding][elements] in the cell's block; an array's value is a JavaScript array. The cells of an
+  // array of strings or clusters are zero, or hold a block to use again, when `nuevo_array` gives them.
   const LEER = { "i32.load8_s": "getInt8", "i32.load8_u": "getUint8", "i32.load16_s": "getInt16", "i32.load16_u": "getUint16", "i32.load": "getInt32", "i64.load": "getBigInt64", "f32.load": "getFloat32", "f64.load": "getFloat64" };
   const ESCRIBIR = { "i32.store8": "setInt8", "i32.store16": "setInt16", "i32.store": "setInt32", "i64.store": "setBigInt64", "f32.store": "setFloat32", "f64.store": "setFloat64" };
   // An array of two dimensions is nested JavaScript arrays, its rows (DT-044):
   // in memory, [rows][columns][elements in row order].
   const ponerArray = (celda, el, valor = [], dims = 1) => {
     const { sizes, elements: lista } = flattenArrayValue(valor, dims, undefined);
-    const p = memoria().getInt32(celda, true);
-    // `nuevo_array` reads the old element count in the first word.
-    if (p && dims > 1) memoria().setInt32(p, memoria().getInt32(p, true) * memoria().getInt32(p + 4, true), true);
     const d = exports().nuevo_array(celda, lista.length, el.tam, el.ref ? 1 : 0);
     sizes.forEach((size, dimension) => memoria().setInt32(d - 8 + 4 * dimension, size, true));
     lista.forEach((v, k) => {
@@ -176,44 +179,13 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
       const a = p + ARRAY_HEADER_BYTES + k * el.tam;
       if (el.path) return decodePath(readBytes(a));
       if (el.tipo === "string") return leerCadena(a);
+      if (el.tipo === VARIANT) return null;
       if (el.disposicion) return leerCluster(a, el.disposicion);
       return deWasm(m[LEER[el.carga]](a, true), el.tipo);
     });
     return nestArrayValue(elements, sizes);
   };
-  /**
-   * The OVIs from the one at `chainIndex` up to the top level, as an error source names them:
-   * "Parse Reply.qvi->Instrument Protocol.qvi" (spec/04 Rule 21k). Each call wrote its caller's
-   * index into the callee's cell; an unnamed top-level OVI ends the chain.
-   */
-  const callChainText = (chainIndex) => {
-    const names = [];
-    for (let index = chainIndex; ; ) {
-      const { name, callerCell } = compilado.callChain[index];
-      if (name) names.push(name);
-      if (callerCell === null) return names.join("->");
-      index = memoria().getInt32(callerCell, true);
-    }
-  };
-  /** The source of an error a function raises: the function, its argument if any, and where it ran. */
-  const functionSource = (functionName, chainIndex, arg) => {
-    const where = compilado.callChain ? callChainText(chainIndex) : "";
-    return `${functionName}${arg ? ` (arg ${arg})` : ""}${where ? ` in ${where}` : ""}`;
-  };
-  /** The value of type `type` at `address` of the memory: a scalar, a string's or array's handle, or a cluster. */
-  const readValue = (address, indicator) => {
-    const { tipo, elemento, dims, disposicion } = indicator;
-    if (indicator.path) return decodePath(readBytes(address));
-    if (tipo === "string") return leerCadena(address);
-    if (disposicion) return leerCluster(address, disposicion);
-    if (elemento) return leerArray(address, elemento, dims);
-    return deWasm(atomicScalar(access, address, wasmTypeOf(tipo)), tipo);
-  };
-  // A path's block, as the panel and the file functions read and write it (DT-067); the path functions themselves are
-  // computed inside the module, by the runtime library (DT-121).
-  const readPath = (handle) => decodePath(readBytes(handle));
-  const writePath = (cell, path) => putBytes(cell, encodePath(path));
-  return { putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue, readPath, writePath, functionSource, callChainOf: (chainIndex) => (compilado.callChain ? callChainText(chainIndex) : ""), textOf: leerCadena };
+  return { putBytes, readBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, textOf: leerCadena };
 }
 
 /** A seed for Random Number from the computer's entropy. */
@@ -232,10 +204,10 @@ const randomSeed = () => crypto.getRandomValues(new BigUint64Array(1))[0];
  *   moment to send what was written to the panel.
  * - `alSoltar(nodo)`: a Latch control that the diagram read as TRUE and that goes back to FALSE by
  *   itself (checked in LabVIEW with the Stop button).
- * - `panel`, `estadoPanel`, `alCambiarPanel(change)` (DT-127 §1): the Run owns the panel's state (panel-model.mjs).
- *   `estadoPanel` is the state the window hands it, `alCambiarPanel` receives each property a Property Node changed,
- *   `{ nodo, property, value }`, in order, and `panel` (a window that shows the panel) answers only the rows that
- *   depend on its drawing.
+ * - `estadoPanel`, `panelOpen`, `alCambiarPanel(change)` (DT-127 §1, DT-143): the Run owns the panel's state, in its
+ *   memory (panel-state.mjs). `estadoPanel` is the state the window hands it, `panelOpen` says whether a window shows
+ *   the panel, and `alCambiarPanel` receives, at each pass over the panel, the newest value of each property a Property
+ *   Node changed since the last, `{ nodo, property, value }`.
  * - `separador`: el separador decimal del sistema, para los números a cadena con
  *   «use system decimal point?» (por defecto, el punto).
  * - `pathRules`: "windows" or "posix", the rules a path is read and written with (DT-067); by default,
@@ -251,121 +223,70 @@ const randomSeed = () => crypto.getRandomValues(new BigUint64Array(1))[0];
  * - `host`: where time and turns come from (scheduler.mjs); by default the real one. The reference traces
  *   run on `createVirtualHost`, whose clock jumps.
  * - `engine`: "v8" or "wasmtime", the engine the module runs on (DT-114 §7); by default `SOLDER_ENGINE` in Node, else V8.
+ * - `goesOn()`: Run Continuously (DT-160). Asked when a round of the diagram ends well, it says, or promises, whether another follows on
+ *   the same instance and threads; without it there is one. What an indicator shows between two rounds goes out at the display's pace.
  * - `senal`: un AbortSignal; el Abort para el OVI aunque esté esperando, y la
  *   promesa se rechaza con un error `abortado`.
+ * - `maximumPages`: how far the Run's memory may grow, in pages of 64 kB; by default all that 32 bits address.
  * - `randomSeed`: a BigInt that fixes Random Number's sequence; by default the computer's entropy.
  */
 export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const { bytes, controles, indicadores, clumps } = compilado;
-  const { alEscribir, alSoltar, senal, separador = ".", pathRules = hostPathRules() } = opciones;
+  const { senal, separador = ".", pathRules = hostPathRules() } = opciones;
   const escritos = {};
 
-  let ex = null;
   const engine = await engineNamed(opciones.engine);
-  const memory = engine.newMemory(compilado.memoryPages);
+  if (runsOnRustHost(engine, opciones)) {
+    checkModuleContract(bytes);
+    for (const port of opciones.poolPorts ?? []) port.close?.();
+    const inbox = opciones.inbox ?? createControlInbox();
+    inbox.everyWrite = !!compilado.handlesEvents;
+    return runRoundsOnRustHost(engine.runAddon, compilado, valores, { ...opciones, estado: opciones.estado ?? (opciones.goesOn && {}), separador, inbox, windowsPaths: pathRules === "windows", threads: opciones.poolPorts?.length || ONE_THREAD });
+  }
+  let ex = null;
+  const memory = engine.newMemory(compilado.memoryPages, opciones.maximumPages);
+  /** What a Run that failed with `error` is rejected with: the engine's own words do not say that the memory was full. */
+  const causeOf = (error) => (ranOutOfMemory(memory) ? outOfMemoryError() : error);
   const hostFunctions = createHostFunctions({ compilado, pathRules, memory, exports: () => ex });
   const { putBytes, ponerCadena, leerCadena, ponerCluster, leerCluster, ponerArray, leerArray, readValue } = hostFunctions;
   const access = memoryAccess(memory);
   const memoria = () => access.view();
-  // A record written by the host for the Run itself (a Property Node row it runs, an indicator a Local Variable reads),
-  // a string, array or cluster under the write lock. What a viewer writes goes through the inbox instead.
-  const writeRecord = (control, shownValue) => {
-    const { record, tipo, elemento, dims, disposicion } = control;
-    const value = control.resourceName || control.task ? memoryValueOf(control, shownValue) : shownValue;
-    const address = record + PANEL_RECORD.value;
-    if (tipo !== "string" && !elemento && !disposicion) return storeAtomicScalar(access, address, wasmTypeOf(tipo), aWasm(value, tipo));
-    ex.write_lock(record + PANEL_RECORD.lock);
-    if (control.path) putBytes(address, encodePath(value ?? EMPTY_PATH));
-    else if (tipo === "string") ponerCadena(address, value);
-    else if (disposicion) ponerCluster(address, disposicion, value);
-    else ponerArray(address, elemento, value, dims);
-    ex.write_unlock(record + PANEL_RECORD.lock);
-  };
-  /** The value in a control's or indicator's record, a string, array or cluster under the read lock. */
-  function readPanelEntry(entry) {
-    const locked = entry.tipo === "string" || entry.disposicion || entry.elemento;
-    if (locked) ex.read_lock(entry.record + PANEL_RECORD.lock);
-    const value = readValue(entry.record + PANEL_RECORD.value, entry);
-    if (locked) ex.read_unlock(entry.record + PANEL_RECORD.lock);
-    return value;
-  }
-  /**
-   * An indicator a Local Variable reads starts the Run holding what its panel shows (DT-111: LabVIEW does not reset it,
-   * Q2), when the caller hands that value with the controls'; a chart's history is not handed, and starts empty.
-   */
-  const fillIndicatorsReadByLocals = () => {
-    for (const indicator of indicadores) {
-      if (indicator.readByLocal && !indicator.historyLength && indicator.nodo in valores) writeRecord(indicator, valores[indicator.nodo]);
-    }
-  };
   // What a viewer wrote to the controls goes into the module's inbox, which checks and applies it (DT-127 §5).
   const inbox = opciones.inbox ?? createControlInbox();
-  const applyInbox = (from = inbox) => {
-    const block = from.take(controles);
-    if (!block) return;
-    putBytes(compilado.panelInbox.cell, block);
-    from.noteRefused(ex.panel_inbox());
+  inbox.everyWrite = !!compilado.handlesEvents;
+  // While an event holds the panel locked the module keeps what it has not applied, and takes no more (DT-146 §5).
+  const inboxHolds = () => access.handleBytes(compilado.panelInbox.cell).length > 0;
+  const applyInbox = () => {
+    if (!inboxHolds()) {
+      const block = inbox.take(controles, compilado.operatorEvents);
+      if (!block) return;
+      putBytes(compilado.panelInbox.cell, block);
+    }
+    inbox.noteRefused(ex.panel_inbox());
   };
   // The panel's records in the memory (DT-063 §10): the diagram writes them and never waits. At the end of each turn
   // and before anything the editor shows (a dialog, the debugger), the module gathers what changed since the last time
   // into its outbox (DT-126 §6), read here in one go. A value written twice in between is reported once, as LabVIEW's
-  // panel skips values; a chart reports every write its history still holds. A control the diagram changed comes after
-  // the indicators: a Latch the diagram read as TRUE went back to FALSE (checked in LabVIEW with the Stop button), and
-  // what a Local Variable or Value wrote is kept as the control's value (LabVIEW's next Run reads it,
-  // reports/2026-11-28-local-variable-behavior.md Q1) and shown.
-  const panelEntries = [...indicadores, ...controles];
-  const shownValue = (entry, value) => (entry.historyLength ? value : entry.resourceName ? value["resource name"] : entry.task ? value.name : value);
-  const showPanelValue = (entry, value, index) => {
-    const { nodo } = entry;
-    if (index < indicadores.length) {
-      escritos[nodo] = shownValue(entry, value);
-      return alEscribir?.(nodo, escritos[nodo]);
-    }
-    valores[nodo] = shownValue(entry, value);
-    if (entry.mecanica?.startsWith("latch")) alSoltar?.(nodo);
-    else opciones.alEscribirControl?.(nodo, valores[nodo]);
-  };
+  // panel skips values; a chart reports every write its history still holds (panel-reports.ts).
+  const readPanel = createPanelReports(compilado, valores, escritos, opciones);
   const walkPanel = () => {
-    if (!panelEntries.length) return;
-    ex.panel_outbox();
+    ex.panel_outbox(ONLY_CHANGES);
     const outbox = access.handleBytes(compilado.panelOutbox.cell);
-    if (outbox.length) readOutbox(outbox, panelEntries, showPanelValue);
+    if (outbox.length) readPanel(outbox);
   };
-  // The panel as a Property Node sees it (DT-072 §6). Value is the control's or indicator's record: a write lands
-  // there and is shown, and never waits for a window (DT-127 §3). The rest of a control's properties are the panel's
-  // state, answered by the caller's `panel` (the editor) or, without one, by a panel with no window.
-  const panelEntryOf = (link) => (link.control ? controles : indicadores).find((entry) => entry.nodo === link.nodo);
-  const readPanelValue = (link) => readPanelEntry(panelEntryOf(link));
-  function writePanelValue(link, value) {
-    const entry = panelEntryOf(link);
-    writeRecord(entry, value);
-    if (link.control) {
-      valores[link.nodo] = value;
-      opciones.alEscribirControl?.(link.nodo, value);
-    } else access.add32(entry.record + PANEL_RECORD.version, 1);
-    walkPanel();
-  }
-  /**
-   * The panel as the Run starts: every control holds the value the caller gives, then each record holds the Disabled the
-   * window hands, so a control disabled before the Run still starts with its value (DT-127's amendment of 2026-12-09).
-   */
-  function startPanel() {
-    const firstValues = createControlInbox();
-    for (const control of controles) firstValues.write(control.nodo, valores[control.nodo]);
-    applyInbox(firstValues);
-    for (const [nodo, record] of recordsByNode) access.store32(record + PANEL_RECORD.disabled, opciones.estadoPanel?.objects?.[nodo]?.disabled ?? 0);
-  }
-  // Every panel object with a record, by node id: Disabled lives in the record, where the inbox checks it.
-  const linkedObjects = [...(compilado.propertyNodes ?? []).map((entry) => entry.link), ...(compilado.controlReferences ?? [])].filter((link) => link?.record !== undefined);
-  const recordsByNode = new Map([...panelEntries, ...linkedObjects].map((entry) => [entry.nodo, entry.record]));
-  const disabledInRecords = {
-    read: (link) => (recordsByNode.has(link.nodo) ? access.load32(recordsByNode.get(link.nodo) + PANEL_RECORD.disabled) : undefined),
-    write: (link, value) => recordsByNode.has(link.nodo) && (access.store32(recordsByNode.get(link.nodo) + PANEL_RECORD.disabled, value), true),
-  };
-  function runPanel() {
-    // The Run owns the panel's state (DT-127 §1): the window only answers what depends on its drawing.
-    const model = createPanelModel({ initial: opciones.estadoPanel, panelOpen: !!opciones.panel, drawn: opciones.panel, disabledStore: disabledInRecords, onChange: (change) => opciones.alCambiarPanel?.(change) });
-    return { readValue: readPanelValue, writeValue: writePanelValue, get: model.get, set: model.set };
+  /** Writes what the Run starts from (run-start.ts), as native/solder-engine/src/run_host/coordinator.rs does. */
+  function writeStart(start) {
+    const writeWords = (words) => words.forEach(([address, value]) => access.store32(address, value));
+    const apply = (block, applyBlock) => {
+      if (!block.length) return;
+      putBytes(compilado.panelInbox.cell, block);
+      applyBlock();
+    };
+    writeWords(start.wordsBefore);
+    apply(start.controlValues, ex.panel_inbox);
+    apply(start.indicatorValues, ex.panel_start);
+    writeWords(start.wordsAfter);
+    for (const [cell, bytes] of start.strings) putBytes(cell, bytes);
   }
   // Every clump runs, parks and is resumed by the module's own scheduler (DT-061, DT-063 §9): the
   // order is ours, never the host's. Here one thread runs the clumps, one per turn, and JavaScript
@@ -395,56 +316,21 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   };
   /** `then(answer)` now, or when `answer` settles if it is a promise. */
   const whenAnswered = (answer, then) => (isPromise(answer) ? answer.then(then) : then(answer));
-  // Manejo automático de errores (DT-043): el diálogo lo saca quien llama
-  // (`alErrorAutomatico`, que resuelve «continuar» o «parar»). Sin él —la línea
-  // de órdenes—, el OVI se detiene con el error.
-  // The dialogs answer at once or with a promise; on one thread the clump parks on it (`parkOn`), on a
-  // pool the coordinator wakes the clump that a thread parked (runOnPool).
-  const automaticErrorDialog = (i, dir) => {
-    walkPanel();
-    const err = leerCluster(dir, compilado.disposicionError);
-    const nodo = compilado.automaticos?.[i];
-    if (!opciones.alErrorAutomatico) throw Object.assign(new Error(`Error ${err.code} occurred at ${err.source}`), { error: err, nodo });
-    return whenAnswered(opciones.alErrorAutomatico({ ...err, nodo }), (answer) => {
-      if (answer === "parar") throw abortado();
-      return 0;
-    });
-  };
-  // Simple Error Handler (DT-043): su diálogo propio (`alDialogoError`, que resuelve cuando el
-  // usuario pulsa OK) y sus salidas. Sin diálogo —la línea de órdenes—, no espera. Sin
-  // comprobar en LabVIEW: «type of dialog» distinto de 1, y un aviso (status FALSE) a la entrada.
-  const errorHandlerDialog = (errIn, code, src, tipo, buf, celdaSrc, celdaMsg) => {
-    const entrada = leerCluster(errIn, compilado.disposicionError);
-    const err = !entrada.status && code !== 0 ? { status: true, code, source: leerCadena(src) } : entrada;
-    const texto = mensajeDeError(err);
-    // The outputs are written once the dialog is closed, before the clump goes on.
-    const writeOutputs = () => {
-      ponerCluster(buf, compilado.disposicionError, err);
-      ponerCadena(celdaSrc, err.source);
-      ponerCadena(celdaMsg, texto);
-      return err.status ? 1 : 0;
-    };
-    if (!err.status) return writeOutputs();
-    walkPanel();
-    return whenAnswered(opciones.alDialogoError?.({ ...err, mensaje: texto }), writeOutputs);
-  };
-  const { instrSession, instrIo, ...visaFunctions } = createVisaFunctions({ io: opciones.io, host: hostFunctions, memory, compilado });
+  // The error dialogs (DT-141): the module decides the error and its message; the host only shows the dialog. They
+  // answer at once or with a promise; on one thread the clump parks on it (`parkOn`), on a pool the coordinator wakes
+  // the clump that a thread parked (pool-coordinator.ts).
+  const dialogFunctions = createDialogRequests({ compilado, memory, options: opciones, showPanel: () => walkPanel(), aborted: abortado });
+  const visaFunctions = createVisaFunctions({ io: opciones.io, host: hostFunctions, memory, compilado });
   const fileFunctions = createFileRequests({ io: opciones.io, dialogs: opciones.dialogs, host: hostFunctions, memory });
-  const propertyNodeFunction = createPropertyNodeFunction({ compilado, host: hostFunctions, memory, panel: runPanel(), instr: { session: instrSession, io: instrIo } });
-  const callLibraryFunction = createCallLibraryFunction({ io: opciones.io, host: hostFunctions, memory, compilado, pathRules });
+  const libraryFunctions = createLibraryRequests({ io: opciones.io, host: hostFunctions });
   const globalStore = compilado.globalItems?.length ? await globalStoreFor(opciones) : null;
   const globalFunctions = globalStore ? createGlobalFunctions({ store: globalStore, host: hostFunctions }) : {};
-  // The debugger's stop at a node, and `panel_draw`, the wait for a viewer that only what needs pixels will make
-  // (Synchronous Display, Get Panel Image: DT-127 §4; no node calls it yet): both show the panel first.
+  // The debugger's stop at a node shows the panel first.
   const debuggerStop = (nodo) => {
     walkPanel();
     return whenAnswered(depurador?.alNodo(nodo), () => 0);
   };
-  const panelDraw = () => {
-    walkPanel();
-    return whenAnswered(opciones.alDibujar?.(), () => 0);
-  };
-  const externalWaits = { error_automatico: automaticErrorDialog, dialogo_error: errorHandlerDialog, ...visaFunctions, file_request: fileFunctions.file_request, ...propertyNodeFunction, ...callLibraryFunction, ...globalFunctions, debugger_node: debuggerStop, panel_draw: panelDraw };
+  const externalWaits = { ...dialogFunctions, ...visaFunctions, file_request: fileFunctions.file_request, file_dialog_request: fileFunctions.file_dialog_request, ...libraryFunctions, ...globalFunctions, debugger_node: debuggerStop };
   // Debugging (DT-047): the hooks the compiled OVI calls while the debug flag is set.
   const readDebugValue = debugValueReader(compilado, { leerCadena, leerCluster, leerArray });
   const valorDepurado = (nodo, salida, valor) => {
@@ -461,10 +347,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     ahora: () => host.now(),
     // The clock of a loop's budget on the real host; on the virtual one the module keeps its own (DT-124).
     reloj_real: () => performance.now(),
-    error_automatico: (...args) => parkOn(automaticErrorDialog(...args)),
-    dialogo_error: (...args) => parkOn(errorHandlerDialog(...args)),
+    ...wallClock(memoryAccess(memory)),
   };
-  const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
+  const io = Object.fromEntries([...DIALOG_FUNCTION_NAMES, ...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   checkModuleContract(bytes);
@@ -479,16 +364,9 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // Random Number's seed, the computer's entropy unless the caller fixes it (DT-120 §3).
   memoria().setBigUint64(SCHEDULER + HEADER.randomState, opciones.randomSeed ?? randomSeed(), true);
   restoreState(opciones.estado, bytes, ex.memoria);
-  // The outbox reports what changed in this Run, from no write seen (DT-126 §6).
-  for (let index = 0; index < panelEntries.length; index++) access.store32(compilado.panelOutbox.seen + 4 * index, 0);
-  startPanel();
-  // A Run that was aborted left its parked clumps' frames behind: every clump starts afresh.
-  for (const frame of compilado.frames ?? []) memoria().setInt32(frame, 0, true);
-  // A Feedback Node with its initializer on the node initializes on the first call of each Run (DT-109).
-  for (const flag of compilado.firstCallFlags ?? []) memoria().setInt32(flag, 0, true);
+  writeStart(createRunStart(compilado, valores, { panel: opciones.estadoPanel, panelOpen: !!opciones.panelOpen }));
   // Each item of a global this Run uses finds its slot in the store of globals, which keeps its value (DT-116 §3).
   await bindGlobalItems(globalStore, compilado.globalItems, memoria);
-  fillIndicatorsReadByLocals();
   if (depurador && compilado.debugFlag !== undefined) {
     depurador.activar = (on) => memoria().setInt32(compilado.debugFlag, on ? 1 : 0, true);
     depurador.alConectar?.();
@@ -497,9 +375,11 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     engine.endRun(memory);
     throw abortado();
   }
+  let betweenRounds = false;
   const passOverPanel = () => {
     walkPanel();
-    applyInbox();
+    // What the operator does between two rounds waits for the next one, where it is an event too, as before the first (DT-146).
+    if (!betweenRounds) applyInbox();
     opciones.alAcabarTurno?.();
   };
   // A Run on a pool (DT-063 §11), unless it starts being debugged: then it runs on this thread, so that
@@ -508,23 +388,43 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const debuggedFromTheStart = depurador && compilado.debugFlag !== undefined && memoria().getInt32(compilado.debugFlag, true) !== 0;
   const onPool = !!opciones.poolPorts?.length && !debuggedFromTheStart;
   const stopClock = publishRunClock({ host, onPool, memoryView: memoria });
-  if (onPool) {
-    try {
-      await runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, senal, setDrainFinished: (drain) => (drainFinished = drain) });
-    } finally {
-      saveState(opciones.estado, bytes, ex.memoria);
-      engine.endRun(memory);
-      await fileFunctions.closeFilesLeftOpen();
-    }
-    return escritos;
-  }
+  /** @type {Awaited<ReturnType<typeof createPoolCoordinator>> | null} */
+  let pool = null;
+  const oneRound = async () => {
+    if (pool) return failUnlessDone(await pool.round(), ex, compilado);
+    await runTurns({ ex, host, compilado, oneClumpAtATime: () => !!depurador?.unoACadaVez?.(), onTurnEnd: passOverPanel, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (inbox.onWrite = requestTurn = request), setDrainFinished: (drain) => (drainFinished = drain) });
+  };
+  /** After a round that ended well, whether another follows; if so the memory is ready for it, and the instance and the threads go on (DT-160). */
+  const startsAnotherRound = async () => {
+    betweenRounds = true;
+    if (!(await opciones.goesOn?.())) return false;
+    engine.endRound(memory);
+    await fileFunctions.closeFilesLeftOpen();
+    // On this thread nothing else lets the messages in: Abort, the button.
+    if (!pool) await new Promise((resolve) => host.soon(() => resolve(undefined)));
+    if (senal?.aborted) throw abortado();
+    for (const address of clearedEachRound(compilado)) access.store32(address, 0);
+    depurador?.alConectar?.();
+    betweenRounds = false;
+    return true;
+  };
   try {
-    await runTurns({ ex, host, compilado, oneClumpAtATime: () => !!depurador?.unoACadaVez?.(), onTurnEnd: () => {
+    if (onPool) {
+      const threadStart = { compilado: { disposicionError: compilado.disposicionError, disposicionVisa: compilado.disposicionVisa, callChain: compilado.callChain, debugNodes: compilado.debugNodes }, pathRules };
+      pool = await createPoolCoordinator({ exports: ex, engine, memory, bytes, threadStart, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, applyInbox: () => betweenRounds || applyInbox(), inbox, signal: senal, setDrainFinished: (drain) => (drainFinished = drain) });
+      // What the operator did before the Run begins waits for it, so that it is an event too (DT-146).
       walkPanel();
-      applyInbox();
-      opciones.alAcabarTurno?.();
-    }, senal, setFail: (fail) => (failRun = fail), setRequestTurn: (request) => (requestTurn = request), setDrainFinished: (drain) => (drainFinished = drain) });
+    }
+    do await oneRound();
+    while (await startsAnotherRound());
+    betweenRounds = false;
+    if (pool) passOverPanel();
+  } catch (error) {
+    if (pool) lastPassOfAFailedRun(passOverPanel);
+    throw causeOf(error);
   } finally {
+    pool?.close();
+    inbox.onWrite = null;
     stopClock();
     saveState(opciones.estado, bytes, ex.memoria);
     engine.endRun(memory);
@@ -534,29 +434,47 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   return escritos;
 }
 
-/** The scalar of WebAssembly type `wasmType` at `address`, read in one atomic load (a thread may be writing it). */
-function atomicScalar(access, address, wasmType) {
-  if (wasmType === "i64" || wasmType === "f64") {
-    const bits = access.load64(address);
-    return wasmType === "i64" ? bits : new Float64Array(new BigInt64Array([bits]).buffer)[0];
+/** Shows what a Run that failed wrote before it did; a Run that was killed traps at every call (DT-114 §5), and its own error is the one told. */
+function lastPassOfAFailedRun(passOverPanel) {
+  try {
+    passOverPanel();
+  } catch {
+    // The Run's error goes on to the caller.
   }
-  const bits = access.load32(address);
-  return wasmType === "i32" ? bits : new Float32Array(new Int32Array([bits]).buffer)[0];
 }
 
-/** Stores the scalar `value` of WebAssembly type `wasmType` at `address`, in one atomic store. */
-function storeAtomicScalar(access, address, wasmType, value) {
-  if (wasmType === "i64" || wasmType === "f64") {
-    const bits = wasmType === "i64" ? BigInt.asIntN(64, BigInt(value)) : new BigInt64Array(new Float64Array([value]).buffer)[0];
-    return access.store64(address, bits);
+/** Throws the error of a round that ended with `status` instead of ending well. */
+function failUnlessDone(status, ex, compilado) {
+  if (status === RUN_STATUS.aborted) throw abortado();
+  if (status === RUN_STATUS.deadlock) throw deadlockError(ex, compilado);
+}
+
+/** The rounds of a Run on the Rust host, which takes one at a time: each starts from the memory the one before left. */
+async function runRoundsOnRustHost(addon, compilado, valores, opciones) {
+  const written = await runOnRustHost(addon, compilado, valores, opciones);
+  while (await opciones.goesOn?.()) {
+    await new Promise((resolve) => setTimeout(resolve));
+    Object.assign(written, await runOnRustHost(addon, compilado, valores, { ...opciones, isLaterRound: true }));
   }
-  const bits = wasmType === "i32" ? value | 0 : new Int32Array(new Float32Array([value]).buffer)[0];
-  access.store32(address, bits);
+  return written;
+}
+
+/**
+ * Whether the Run goes on the Rust host (DT-145 §8) instead of this one: on wasmtime, when `SOLDER_RUN_HOST` or the
+ * caller's `runHost` asks for it, and the caller needs nothing it does not have yet: the debugger, a clock of the
+ * caller's own (the reference traces) or a store of globals of the caller's.
+ * @param {any} engine
+ * @param {{ runHost?: string, depurador?: object, host?: object, globals?: object }} options
+ */
+function runsOnRustHost(engine, { runHost = globalThis.process?.env?.SOLDER_RUN_HOST, depurador, host, globals }) {
+  return runHost === "rust" && !!engine.runAddon && !depurador && !host && !globals;
 }
 
 /** The thread that answers from outside the Run: with one thread, the same one that runs the clumps. */
 const COORDINATOR_THREAD = 0;
 const ONE_THREAD = 1;
+/** What `panel_outbox` gathers: what changed, not the whole panel. */
+const ONLY_CHANGES = 0;
 const NOT_BLOCKING = 0;
 
 /**
@@ -642,92 +560,6 @@ function runTurns({ ex, host, compilado, oneClumpAtATime, onTurnEnd = () => {}, 
     turn();
   });
 }
-
-/** How often the coordinator passes over the panel while a pool runs: about one frame of the display (unverified in LabVIEW). */
-const DISPLAY_PASS_MS = 16;
-
-/**
- * Runs a Run's clumps on a pool of threads (DT-063 §9–11), each behind one of `ports`
- * (pool-thread.mjs): this thread is the coordinator. It prepares the Run, hands every thread the
- * module and the memory, answers the external waits they ask for (a dialog, the debugger, an
- * instrument) and wakes their clumps with the answer,
- * passes over the panel at the display's pace, and turns Abort and failures into the memory's abort
- * flag. Resolves when every thread is done; rejects when the Run is aborted, deadlocks or fails.
- */
-async function runOnPool({ ex, engine, memory, bytes, compilado, pathRules, ports, externalWaits, onDebugValue, passOverPanel, senal, setDrainFinished }) {
-  const forThreads = await engine.forThreads(bytes, memory);
-  // The threads grow the memory while the coordinator reads it (the panel, the answers to their waits).
-  engine.shareWithThreads(memory);
-  const threads = ports.length;
-  const coordinatorThread = threads;
-  let failure = null;
-  const fail = (error) => {
-    failure ??= error;
-    try {
-      ex.request_abort();
-    } catch (trap) {
-      // A Run killed by the abort of last resort (DT-114 §5) traps at every call; its threads were woken by the kill.
-      failure ??= trap;
-    }
-  };
-  const abortRun = () => ex.request_abort();
-  // A pass calls into the module (its outbox, DT-126 §6), which traps once the Run is killed (DT-114 §5): the trap
-  // ends the Run instead of escaping from a timer.
-  const passOrFail = () => {
-    try {
-      passOverPanel();
-    } catch (error) {
-      fail(error);
-    }
-  };
-  passOrFail();
-  ex.prepare_run(threads, sharedClock());
-  // Only after prepare_run, which clears the abort flag; and an Abort pressed while the module compiled has already
-  // fired, so it is read here rather than waited for.
-  if (senal?.aborted) abortRun();
-  else senal?.addEventListener("abort", abortRun, { once: true });
-  const pass = setInterval(passOrFail, DISPLAY_PASS_MS);
-  // An operation finished in Rust for a clump of any thread: woken on the coordinator's deque, as a JavaScript answer is.
-  setDrainFinished(() => {
-    try {
-      ex.drain_finished(coordinatorThread);
-    } catch (error) {
-      fail(error);
-    }
-  });
-  const answerExternalWait = ({ name, clump, args }) => {
-    Promise.resolve()
-      .then(() => externalWaits[name](...args))
-      .then((answer) => ex.wake_external(coordinatorThread, clump, Number(answer) | 0), fail);
-  };
-  const runs = ports.map(
-    (port, thread) =>
-      new Promise((resolve) => {
-        port.onmessage = ({ data }) => {
-          if (data.externalWait) return answerExternalWait(data.externalWait);
-          if (data.debugValue) return onDebugValue(...data.debugValue);
-          if (data.error) fail(Object.assign(new Error(data.error.message), { abortado: data.error.abortado }));
-          resolve();
-        };
-        port.postMessage({ start: { engine: engine.name, forThreads, thread, compilado: { disposicionError: compilado.disposicionError, disposicionVisa: compilado.disposicionVisa, callChain: compilado.callChain, debugNodes: compilado.debugNodes }, pathRules } });
-      }),
-  );
-  try {
-    await Promise.all(runs);
-  } finally {
-    clearInterval(pass);
-    senal?.removeEventListener("abort", abortRun);
-    for (const port of ports) port.close?.();
-    passOrFail();
-  }
-  if (failure) throw failure;
-  const state = memoryAccess(memory).load32(SCHEDULER + HEADER.runState);
-  if (state === RUN_STATUS.aborted) throw abortado();
-  if (state === RUN_STATUS.deadlock) throw deadlockError(ex, compilado);
-}
-
-/** The clock the threads of a pool share: each thread's `performance.now()` starts at its own origin. */
-export const sharedClock = () => performance.timeOrigin + performance.now();
 
 /** Why a parked clump waits, for the deadlock message. */
 const PARK_REASONS = {

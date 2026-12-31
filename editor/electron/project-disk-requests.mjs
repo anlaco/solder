@@ -3,14 +3,14 @@
 // watched while the project is open (measured: 2026-11-21-project-explorer-s5.md, LabVIEW follows a change in about
 // 0.5 s). The page asks for it when it opens, after each edit of its tree, on Dependencies ▸ Refresh, and whenever the
 // main process says files changed (an OVI was saved, or a watched folder changed). The rules are pure
-// (project-dependencies.mjs, core/model/auto-populating.mjs); here are the files.
+// (project-dependencies.mjs, core/model/auto-populating.ts); here are the files.
 
 import { watch } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { autoPopulatingPlaces, filesOfListing, inDiskOrder, isShownOnDisk } from "../../core/model/auto-populating.mjs";
-import { isInOviLib } from "../../core/model/ovi-lib.mjs";
-import { itemsWithPaths, readProject } from "../../core/model/project.mjs";
+import { autoPopulatingPlaces, filesOfListing, inDiskOrder, isShownOnDisk } from "../../core/model/auto-populating.ts";
+import { isInOviLib } from "../../core/model/ovi-lib.ts";
+import { itemsWithPaths, readProject } from "../../core/model/project.ts";
 import { pathKey } from "../src/common/ovi-paths.mjs";
 import { projectDependencies } from "./project-dependencies.mjs";
 import { projectItemPath, storedProjectPath } from "./project-paths.mjs";

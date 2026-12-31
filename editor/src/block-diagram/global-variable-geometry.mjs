@@ -13,7 +13,7 @@
 //
 // The font and the rounding of the text's width are the local's (local-variable-geometry.mjs, DT-111 §7).
 
-import { GLOBAL_VARIABLE, itemObject } from "../../../core/model/global-variable.mjs";
+import { GLOBAL_VARIABLE, itemObject } from "../../../core/model/global-variable.ts";
 import { resolveRelative } from "../common/ovi-paths.mjs";
 import { textWidth } from "../common/liberation-sans-width.mjs";
 import { FONT_SIZE, NODE_HEIGHT, VALUE_PORT, WIRE_ROW, localVariableTerminals } from "./local-variable-geometry.mjs";

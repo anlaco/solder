@@ -6,8 +6,8 @@
 // external buffers, and there it is reached by calls (engine-memories.mjs). `SOLDER_ENGINE_MEMORY=calls` asks for calls
 // in plain Node, a quick override; the tests of that path run under Electron's own binary (DT-114, amendment of 2026-12-09).
 
-import { HOST_CONTRACT_VERSION } from "../compiler/host-imports.mjs";
-import { MAXIMUM_PAGES } from "../compiler/runtime-functions.mjs";
+import { HOST_CONTRACT_VERSION } from "../compiler/host-imports.ts";
+import { MAXIMUM_PAGES } from "../compiler/memory-map.ts";
 import { BufferMemory, CallsMemory, addonForCalls } from "./engine-memories.mjs";
 
 export const ENGINE_NAMES = ["v8", "wasmtime"];
@@ -17,7 +17,7 @@ export const defaultEngineName = () => globalThis.process?.env?.SOLDER_ENGINE ||
 
 const v8Engine = {
   name: "v8",
-  newMemory: (initialPages) => new WebAssembly.Memory({ initial: initialPages, maximum: MAXIMUM_PAGES, shared: true }),
+  newMemory: (initialPages, maximumPages = MAXIMUM_PAGES) => new WebAssembly.Memory({ initial: initialPages, maximum: maximumPages, shared: true }),
   instantiate: async (bytes, imports) => (await WebAssembly.instantiate(bytes, imports)).instance.exports,
   /** What a pool thread gets to instantiate the module: V8 shares the compiled module between workers. */
   forThreads: async (bytes, memory) => ({ module: await WebAssembly.compile(bytes), memory }),
@@ -27,6 +27,7 @@ const v8Engine = {
   shareWithThreads: () => {},
   /** V8's imports are all JavaScript, which wakes its own waits: no queue of finished operations. */
   openFinishedQueue: () => {},
+  endRound: () => {},
   endRun: () => {},
   kill: () => {},
 };
@@ -81,8 +82,10 @@ function wasmtimeEngineOver(addon) {
   const memoryOver = memoryMaker(addon);
   return {
     name: "wasmtime",
-    newMemory: (initialPages) => {
-      const id = addon.engineNewMemory(initialPages, MAXIMUM_PAGES);
+    /** The addon, whose Rust host can take a whole Run (rust-host.ts). */
+    runAddon: addon,
+    newMemory: (initialPages, maximumPages = MAXIMUM_PAGES) => {
+      const id = addon.engineNewMemory(initialPages, maximumPages);
       // The editor's engine session (one per window) names its group, so that it can be killed from outside (DT-114 §5).
       if (globalThis.solderEngineGroup !== undefined) addon.engineJoinGroup(id, globalThis.solderEngineGroup);
       return memoryOver(id);
@@ -99,6 +102,8 @@ function wasmtimeEngineOver(addon) {
      * it is rebuilt) answers those imports through the bridges, and has none.
      */
     openFinishedQueue: (memory, onFinished) => addon.engineOpenFinishedQueue?.(memory.engineMemoryId, onFinished),
+    /** A round of Run Continuously ended and another follows: the files it left open are closed, as at the end of a Run (DT-142 §5). */
+    endRound: (memory) => addon.engineEndRound(memory.engineMemoryId),
     endRun: (memory) => addon.engineForgetMemory(memory.engineMemoryId),
     /** The abort of last resort (DT-114 §5): every clump of the Run traps at its next check. */
     kill: (memory) => addon.engineKillRun(memory.engineMemoryId),

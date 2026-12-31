@@ -5,10 +5,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { ERROR } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { ERROR } from "../../core/model/types.ts";
 import { CAT } from "../helpers.mjs";
 
 function vi(nodos, cables) {
@@ -75,8 +75,8 @@ test("una funcion con error a la entrada no trabaja y pasa el mismo error", asyn
     );
   assert.deepEqual((await correr(hacer(err(true, 5000, "prueba"), 7))).r, err(true, 5000, "prueba"), "con un error a la entrada, pasa ese");
   assert.deepEqual((await correr(hacer(err(false, 0, ""), 0))).r, err(false, 0, ""), "con código 0, no toca el error");
-  assert.deepEqual((await correr(hacer(err(false, 0, ""), 7))).r, err(true, 7, "algo falló"), "un código: un error");
-  assert.deepEqual((await correr(hacer(err(false, 0, ""), 7, true))).r, err(false, 7, "algo falló"), "con is warning?, un aviso");
+  assert.deepEqual((await correr(hacer(err(false, 0, ""), 7))).r, err(true, 7, "<ERR>\nalgo falló"), "un código: un error");
+  assert.deepEqual((await correr(hacer(err(false, 0, ""), 7, true))).r, err(false, 7, "<ERR>\nalgo falló"), "con is warning?, un aviso");
 });
 
 // labview-errors.md §4: con «error out» sin cablear sale el diálogo y el OVI espera.
@@ -98,7 +98,7 @@ test("manejo automatico de errores: el error out sin cablear para el vi y pregun
   await correr(hacer(true), { alErrorAutomatico: continuar });
   assert.equal(vistos.length, 0, "con error out cableado no hay diálogo");
   const sinAuto = hacer(false);
-  sinAuto.g = { ...sinAuto.g, vi: { "automatic-error-handling": false } };
+  sinAuto.g = { ...sinAuto.g, vi: { execution: { "automatic-errors": false } } };
   await correr(sinAuto, { alErrorAutomatico: continuar });
   assert.equal(vistos.length, 0, "desactivado en OVI Properties, tampoco");
 });
@@ -150,16 +150,15 @@ test("los textos de los errores son nuestros y tienen la estructura de LabVIEW",
   assert.equal(E.hex(5000), "0x1388");
   assert.equal(E.cabecera(err(true, 7, "A in B")), "Error 7 occurred at A in B");
   assert.equal(E.cabecera(err(false, 7, "")), "Warning 7 occurred at an unidentified location");
-  assert.deepEqual(E.partirSource("F in V<APPEND>\nC:\\x.txt"), { origen: "F in V", detalle: "C:\\x.txt" });
-  const siete = E.explicar(err(true, 7, "Read in V<APPEND>\nC:\\x.txt"));
-  assert.deepEqual([siete.titulo, siete.detalle], ["Possible reason(s):", "C:\\x.txt"]);
-  assert.match(siete.razones[0], /^LabVIEW: \(Hex 0x7\) /);
-  assert.equal(E.explicar(err(true, 2, "")).razones.length, 2, "el 2 tiene dos razones");
-  assert.match(E.explicar(err(true, 2, "")).texto, /\n={26}\n/, "separadas por una línea de signos =");
-  const indefinido = E.explicar(err(true, 5000, "prueba"));
+  assert.deepEqual(E.partirSource("F in V<APPEND>\nC:\\x.txt"), { origen: "F in V", razon: null, detalle: "\nC:\\x.txt" });
+  const siete = E.partesDeMensaje(E.explicar(err(true, 7, "Read in V<APPEND>\nC:\\x.txt")));
+  assert.equal(siete.titulo, "Possible reason(s):");
+  assert.match(siete.cuerpo, /^LabVIEW: \(Hex 0x7\) .*\n\nC:\\x\.txt$/s);
+  assert.match(E.explicar(err(true, 2, "")), /\n={26}\n/, "two reasons, parted by a line of =");
+  assert.equal(E.explicar(err(true, 5000, "A<ERR>\nmine")), "Error 5000 occurred at A\n\nPossible reason(s):\n\nmine");
+  const indefinido = E.partesDeMensaje(E.explicar(err(true, 5000, "prueba<APPEND>\nlost")));
   assert.equal(indefinido.titulo, null);
-  assert.match(indefinido.razones[0], /\(5000\)/);
-  assert.match(indefinido.razones[0], /0x00001388/, "en el código sin definir, el hexadecimal lleva 8 dígitos");
+  assert.match(indefinido.cuerpo, /\(5000\).*0x00001388\) may help\.$/s, "eight digits, and with no detail (measured)");
   assert.equal(E.mensaje(err(false, 0, "")), "No Error");
   // Nada de los textos de NI: ninguna razón repite su redacción.
   for (const code of Object.keys(E.CODIGOS)) for (const t of E.CODIGOS[code]) assert.doesNotMatch(t, /File not found\. The file might be/);
@@ -181,12 +180,12 @@ test("search and replace string lleva error in y error out y pasa el error", asy
 test("el cable de error es amarillo con trazos negros y borde oliva, la constante de error se edita y los dos diálogos salen calcados", async () => {
   const D = await import("../../editor/src/block-diagram/diagram-view.mjs");
   const ED = await import("../../editor/src/block-diagram/diagram-editing.mjs");
-  const V = await import("../../editor/src/window/window-view.mjs");
+  const V = await import("../../editor/src/run-error-dialog/error-dialog-view.ts");
   const { INV } = await import("../helpers.mjs");
   const ctx = D.contexto(CAT, D.glifosPorBloque(INV), ".");
   const v = vi([constante("k", err(false, 0, "")), clusterIndicador()], [["k.result", "r.value"]]);
   let d = { ...ED.inicial(), g: v.g };
-  const html = D.contenido(d, ctx, (await import("../../core/model/graph.mjs")).tipos(d.g, CAT));
+  const html = D.contenido(d, ctx, (await import("../../core/model/graph.ts")).tipos(d.g, CAT));
   assert.match(html, /stroke="#7f7f00" stroke-width="3"/, "3 px, borde oliva");
   assert.match(html, /stroke="#ffff00"[^>]*stroke-dasharray="2 2"/);
   assert.match(html, /stroke="#000"[^>]*stroke-dasharray="2 2" stroke-dashoffset="-2"/);
@@ -210,7 +209,7 @@ test("el cable de error es amarillo con trazos negros y borde oliva, la constant
   assert.deepEqual(d.g.nodos.find((n) => n.id === k.id).config.value, { status: true, code: 42, source: "h\ni" });
   assert.equal(ED.editar(d, ctx, k.id, "status"), d, "el status no se escribe: se alterna");
   // El diálogo del manejo automático: icono, cabecera en negrita, razones, Continue y Stop.
-  const auto = V.dialogoError({ id: 1, pregunta: "error-automatico", status: true, code: 7, source: "Leer in VI<APPEND>\nC:\\x.txt" });
+  const auto = V.errorDialogHtml({ id: 1, pregunta: "error-automatico", status: true, code: 7, source: "Leer in VI<APPEND>\nC:\\x.txt" });
   assert.match(auto, /<strong>Error 7 occurred at Leer in VI<\/strong>/);
   assert.match(auto, /<strong>Possible reason\(s\):<\/strong>/);
   assert.match(auto, /C:\\x\.txt/);
@@ -218,19 +217,19 @@ test("el cable de error es amarillo con trazos negros y borde oliva, la constant
   assert.match(auto, /data-boton="parar"[^>]*>Stop</);
   assert.match(auto, /dialogo-icono-error/);
   // El de Simple Error Handler: sin icono ni negritas, con OK; «Why not found?» sólo en un código sin definir.
-  const simple = V.dialogoError({ id: 2, pregunta: "dialogo-error", status: true, code: 5000, source: "prueba" });
+  const simple = V.errorDialogHtml({ id: 2, pregunta: "dialogo-error", status: true, code: 5000, source: "prueba" });
   assert.doesNotMatch(simple, /dialogo-icono-error|<strong>/);
   assert.match(simple, /Error 5000 occurred at prueba/);
   assert.match(simple, /data-boton="ok"[^>]*>OK</);
   assert.match(simple, /Why not found\?/);
-  assert.doesNotMatch(V.dialogoError({ id: 3, pregunta: "dialogo-error", status: true, code: 7, source: "x" }), /Why not found/);
+  assert.doesNotMatch(V.errorDialogHtml({ id: 3, pregunta: "dialogo-error", status: true, code: 7, source: "x" }), /Why not found/);
 });
 
 test("Simple Error Handler shows a defined code as LabVIEW does: the automatic dialog's look with Continue alone", async () => {
-  const V = await import("../../editor/src/window/window-view.mjs");
+  const V = await import("../../editor/src/run-error-dialog/error-dialog-view.ts");
   // labview-captures/reports/2026-10-15-seh-85.md: Instrument Protocol with FOO.
   const source = "Scan From String (arg 1) in Parse Reply.sdg->Instrument Protocol.sdg";
-  const dialog = V.dialogoError({ id: 4, pregunta: "dialogo-error", status: true, code: 85, source });
+  const dialog = V.errorDialogHtml({ id: 4, pregunta: "dialogo-error", status: true, code: 85, source });
   assert.match(dialog, /dialogo-icono-error/);
   assert.match(dialog, /<strong>Error 85 occurred at Scan From String \(arg 1\) in Parse Reply\.sdg-&gt;Instrument Protocol\.sdg<\/strong>/);
   assert.match(dialog, /<strong>Possible reason\(s\):<\/strong>/);

@@ -3,7 +3,7 @@
 // files (creating, opening, saving and closing a project, the Window menu's list, the dialogs that choose what to add) is
 // asked of the main process; the tree's own edits are project-explorer-edit.mjs's, run through project-explorer-commands.mjs.
 
-import { ProjectFileError, blankProject, readProject } from "../../../core/model/project.mjs";
+import { ProjectFileError, blankProject, readProject } from "../../../core/model/project.ts";
 import { atajo, cargarInventario, esHueco, pulsa, ultimo } from "../common/labview-inventory.mjs";
 import { FILE_DRAG_TYPE, draggableFilePath } from "../common/dropped-file.mjs";
 import { installPageFont } from "../common/page-font.mjs";
@@ -105,6 +105,9 @@ const MENU_ACTIONS = {
   close: () => solder?.project.close(),
   exit: () => solder?.salir(),
   options: () => solder?.options.open(),
+  toggleContextHelp: () => solder?.contextHelp.toggle(),
+  explainError: () => solder?.explainError.open(null),
+  lockContextHelp: () => solder?.contextHelp.toggleLock(),
   refreshDependencies: () => readDisk(),
   // The Files tab (files-view.mjs).
   showOtherView: () => show(Files.showOtherView(state)),
@@ -112,7 +115,7 @@ const MENU_ACTIONS = {
   collapseAllFiles: () => show(Files.collapseAllFiles(state)),
   openFile: () => openFileRow(state.files?.selected),
   renameFile: () => renameFileRow(),
-  ...Object.fromEntries(["addFile", "addSnapshotFolder", "addAutoPopulatingFolder", "convertToAutoPopulating", "stopAutoPopulating", "newVirtualFolder", "newOviInto", "newTypeDefinitionInto", "openItem", "rename", "removeFromProject"].map((name) => [name, () => treeCommands[name]()])),
+  ...Object.fromEntries(["addFile", "addSnapshotFolder", "addAutoPopulatingFolder", "convertToAutoPopulating", "stopAutoPopulating", "newVirtualFolder", "newOviInto", "newTypeDefinitionInto", "openItem", "rename", "removeFromProject", "newApplication", "applicationProperties", "buildApplication", "runApplication", "exploreApplication"].map((name) => [name, () => treeCommands[name]()])),
 };
 
 function runMenuCommand(id) {

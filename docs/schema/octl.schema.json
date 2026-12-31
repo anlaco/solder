@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://solder.dev/schema/octl-1.json",
   "title": "Solder type definition",
-  "description": "A custom control, type definition or strict type definition (DT-096 §6, DT-107): the control editor's panel, zero or more objects, each held as a user's cluster holds an element; only a file with exactly one object is placed or followed. Normative: an .octl file that does not validate against this schema is not conformant. Read and written by core/model/type-definition.mjs.",
+  "description": "A custom control, type definition or strict type definition (DT-096 §6, DT-107): the control editor's panel, zero or more objects, each held as a user's cluster holds an element; only a file with exactly one object is placed or followed. Normative: an .octl file that does not validate against this schema is not conformant. Read and written by core/model/type-definition.ts.",
   "type": "object",
   "required": ["solder", "type-definition"],
   "oneOf": [{ "required": ["objects"] }, { "required": ["object"], "properties": { "solder": { "maximum": 9 } } }],
@@ -13,7 +13,7 @@
       "description": "The version of the format, shared with the .ovi (DT-055). A reader MUST refuse a version newer than the one it knows.",
       "type": "integer",
       "minimum": 7,
-      "maximum": 14
+      "maximum": 22
     },
     "type-definition": {
       "description": "Which of the control editor's three it is, as its ring names them: Control, Type Def., Strict Type Def. (measured, reports/2026-11-17-typedef-update.md Q4). Only the last two are followed by the objects made from them.",
@@ -31,9 +31,9 @@
   },
   "$defs": {
     "object": {
-      "description": "The panel object: its block (`kind`), its label, its configuration as a front-panel item's (a cluster's `elements`, an enum's type, a default) and its place in the control editor's panel.",
+      "description": "The panel object: its block (`kind`), its label, its configuration as a front-panel item's (a cluster's `elements`, an enum's type, a default) and its place in the control editor's panel. `x` and `y` only when it has a place yet: an object made without one (as `typeDefinitionText` takes it) is read at 0, 0.",
       "type": "object",
-      "required": ["kind", "x", "y"],
+      "required": ["kind"],
       "not": { "required": ["typedef"] },
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },

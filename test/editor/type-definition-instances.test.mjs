@@ -7,12 +7,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
-import { mismatchReason } from "../../core/model/type-definition-follow.mjs";
-import { definitionObjectOf } from "../../core/model/control-editor.mjs";
-import { typeDefinitionText } from "../../core/model/type-definition.mjs";
-import { setClusterElements } from "../../core/model/user-cluster.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as Q from "../../core/model/ovi-format.ts";
+import { mismatchReason } from "../../core/model/type-definition-follow.ts";
+import { definitionObjectOf } from "../../core/model/control-editor.ts";
+import { typeDefinitionText } from "../../core/model/type-definition.ts";
+import { setClusterElements } from "../../core/model/user-cluster.ts";
 // The diagram's editing comes first: front-panel.mjs cannot be the first module loaded of its import cycle.
 import "../../editor/src/block-diagram/diagram-editing.mjs";
 import { CLUSTER_MENU_ROOT } from "../../editor/src/front-panel/cluster-menus.mjs";
@@ -86,7 +86,7 @@ test("Disconnect from Type Def. asks LabVIEW's question and then unlinks the obj
   assert.match(page, /"disconnect-from-type-def": \(nodeId\) => disconnectFromTypeDefinition\(nodeId\)/);
   const disconnect = page.slice(page.indexOf("async function disconnectFromTypeDefinition"), page.indexOf("\n}", page.indexOf("async function disconnectFromTypeDefinition")));
   assert.match(disconnect, /if \(!\(await window\.solder\.confirm\(\{ message: question \}\)\)\) return;/, "Cancel changes nothing");
-  assert.match(disconnect, /setGraphAndRest\(await withHierarchyTextsOf\(withoutTypeDefinition\(grafo\(\), nodeId\)\), "disconnect-from-type-def"\);/);
+  assert.match(disconnect, /setGraphAndRest\(await withHierarchyTextsOf\(withoutTypeDefinition\(grafo\(\), nodeId\)\)\);/);
   assert.match(source("editor/electron/preload.cjs"), /confirm: \(question\) => ipcRenderer\.invoke\("run:confirm", question\)/);
 });
 
@@ -118,7 +118,7 @@ test("Auto-Update from Type Def. is ticked until unticked, and ticking it again 
   assert.equal(INV.entrada("context.cluster-control.review-and-update-from-type-def").estado, "todo", "its window is stage (c)");
   const page = source(PAGE);
   assert.match(page, /"auto-update-from-type-def": \(nodeId\) => toggleAutoUpdate\(nodeId\)/);
-  assert.match(page, /setGraphAndRest\(followTypeDefinitions\(toggled, \{ apply: followsAutomatically\(link\), only: \[nodeId\] \}\), "auto-update-from-type-def"\);/);
+  assert.match(page, /setGraphAndRest\(followTypeDefinitions\(toggled, \{ apply: followsAutomatically\(link\), only: \[nodeId\] \}\)\);/);
 });
 
 test("an OVI follows its type definitions when it opens, silently, and the instances left behind break it", () => {
@@ -134,7 +134,7 @@ test("an OVI follows its type definitions when it opens, silently, and the insta
   assert.deepEqual(review.follower.problems(withoutTypeDefinition(review.g, id), CAT).map((row) => row.text), []);
 
   const page = source(PAGE);
-  assert.match(page, /cargar\(followTypeDefinitions\(Gr\.adaptPolymorphicNodes\(result\.graph, cat\), \{ apply: true \}\)\);/, "the load follows, and cargar reports the text as the OVI's saved one: not modified");
+  assert.match(page, /cargar\(followWiredClusters\(followTypeDefinitions\(Gr\.adaptPolymorphicNodes\(result\.graph, cat\), \{ apply: true \}\), cat\)\);/, "the load follows, and cargar reports the text as the OVI's saved one: not modified");
   const rebuild = page.slice(page.indexOf("function rebuildHierarchy"), page.indexOf("\n}", page.indexOf("function rebuildHierarchy")));
   assert.ok(!rebuild.includes("followTypeDefinitions"), "an edit never follows: a renamed element would be taken for a new one");
   assert.match(page, /hierarchyProblems\(\)\.length > 0/, "Run is broken by an instance left behind");

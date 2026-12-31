@@ -2,19 +2,21 @@
 // All Controls and Indicators / All Constants on a node: where each new object
 // goes on the diagram and on the panel.
 //
-// What is created and wired is decided by core/model/create-on-terminal.mjs;
+// What is created and wired is decided by core/model/create-on-terminal.ts;
 // this module only adds the placement LabVIEW gives, measured in
 // labview-captures/create-paste/ (REPORT.md §A). Pure functions over the graph:
 // the editor state (selection, text being typed) is set by diagram-editing.mjs.
 
-import { caja, esBorde, esEstructura, terminales, visibles } from "./diagram-view.mjs";
-import { isContextRegion } from "../../../core/model/context-region.mjs";
+import { isFormulaNode } from "../../../core/model/formula/formula-node.ts";
+import { CONSTANTES, caja, esBorde, esEstructura, terminales, visibles } from "./diagram-view.mjs";
+import { isContextRegion } from "../../../core/model/context-region.ts";
 import { ALTO_LINEA } from "../common/labels.mjs";
 import { CONTROLES, MEDIDAS_PANEL, cajaObjeto, caja as panelBox } from "../front-panel/front-panel.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
-import { blockForTerminal, createOnTerminal } from "../../../core/model/create-on-terminal.mjs";
-import { daqNameText, isDaqName } from "../../../core/model/daq-name.mjs";
-import { esCluster, esError } from "../../../core/model/types.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { EVENT_TIMEOUT_TERMINAL } from "../../../core/model/event-structure.ts";
+import { blockForTerminal, createOnTerminal } from "../../../core/model/create-on-terminal.ts";
+import { daqNameText, isDaqName } from "../../../core/model/daq-name.ts";
+import { esCluster, esError } from "../../../core/model/types.ts";
 import { withElementsOfType } from "./cluster-from-type.mjs";
 import { isLocalVariable, localText } from "./local-variable-geometry.mjs";
 import { isGlobalVariable } from "./global-variable-geometry.mjs";
@@ -98,8 +100,11 @@ export function nextPanelSlot(g, { tipo, config, isControl, panelSize = ASSUMED_
  */
 export const LOOP_CONDITION_CONTROL = { configOverride: { style: "stop-button" }, label: "stop" };
 
-/** The only terminal of a loop's border node (condition, count or iteration): its Create rows have no terminal under the pointer to name it. */
-export const borderTerminalPort = (node, ctx) => (node.tipo.startsWith("loop-") ? terminales(node, ctx)[0]?.puerto : undefined);
+/** Create Constant on the Event Timeout terminal makes a -1, which waits for ever (measured, DT-146). */
+export const EVENT_TIMEOUT_CONSTANT = { configOverride: { value: -1 } };
+
+/** The only terminal of a loop's border node (condition, count or iteration) or of an Event Structure's (its timeout): its Create rows have no terminal under the pointer to name it. */
+export const borderTerminalPort = (node, ctx) => (node.tipo.startsWith("loop-") || node.tipo === EVENT_TIMEOUT_TERMINAL ? terminales(node, ctx)[0]?.puerto : undefined);
 
 /**
  * The terminal a Create row means when the menu was opened on a node's body: a control reference is all terminal, so
@@ -177,6 +182,14 @@ function unwiredBox(size, nodeBox, kind) {
 /** Does Create ▸ `kind` on a terminal of `type` make a user's cluster, whose elements are the type's? (The error cluster has a style of its own.) */
 const isUserClusterPanelObject = (type, kind) => kind !== "constant" && esCluster(type) && !esError(type);
 
+const FORMULA_LABELS = { in: "input variable", out: "output variable" };
+
+/**
+ * A constant that Create makes widens to the left as it is typed into, away from the node it is for, and goes on so without its wire (measured,
+ * labview-captures/reports/2026-12-26-arrow-undo-and-constants.md §B; one made on a wire, unverified). Those that always grow to the right (`growsRight`: a VISA resource name, a DAQ name and a path) do not.
+ */
+const widenLeft = (g, id) => ({ ...g, nodos: g.nodos.map((n) => (n.id === id && CONSTANTES[n.tipo]?.editable && !CONSTANTES[n.tipo].growsRight ? { ...n, vista: { ...n.vista, widensLeft: true } } : n)) });
+
 /** Moves a diagram node (not its panel object) so that its box starts at (x, y). */
 const moveTo = (g, id, x, y) => ({ ...g, nodos: g.nodos.map((n) => (n.id === id ? { ...n, x, y } : n)) });
 
@@ -191,20 +204,25 @@ const defaultLabel = (block) => (isDaqName(block.config?.type) ? daqNameText(blo
 export function createForTerminal(g, ctx, { nodo, puerto, kind, panelSize, stackGap = 0 }) {
   const node = nodeOf(g, nodo);
   const terminal = { ...terminales(node, ctx, undefined, g).find((t) => t.puerto === puerto), nodo };
-  const type = terminalType(g, ctx.cat, terminal);
+  // A Formula Node's input has no type until something is wired to it: what Create makes for it is a DBL (measured, DT-152).
+  // An input that another instance of a polymorphic OVI offers has that instance's type: the wire of what is made picks it (measured, reports/2026-12-25-polymorphic-wiring.md Q6).
+  const offered = terminal.dir === "in" ? ctx.cat.offeredInputs?.(node).find((port) => port.name === puerto) : undefined;
+  const type = terminalType(g, ctx.cat, terminal) ?? offered?.type ?? (isFormulaNode(node) ? "number" : undefined);
   if (type === undefined) return { g, motivo: "The type of this terminal is not known yet: wire it first." };
   const source = sourceOfInput(ctx, node, terminal);
   const block = blockForTerminal(type, kind, source);
   if (!block) return { g, motivo: `There is no ${kind} for this type yet.` };
   const isPanelObject = kind !== "constant";
-  const special = kind === "control" && node.tipo === "loop-condition" ? LOOP_CONDITION_CONTROL : null;
+  const special = kind === "control" && node.tipo === "loop-condition" ? LOOP_CONDITION_CONTROL : kind === "constant" && node.tipo === EVENT_TIMEOUT_TERMINAL ? EVENT_TIMEOUT_CONSTANT : null;
   const slot = isPanelObject ? nextPanelSlot(g, { tipo: block.tipo, config: { ...block.config, ...special?.configOverride }, isControl: kind === "control", panelSize }) : {};
   const scope = scopeOfTerminal(g, ctx.cat, node, terminal);
   // A terminal with no name (a control reference constant's) gives the object the label it is born with (unverified).
   // A Local Variable's gives the label of its item, made unique as any new label is ("Text 2", measured: look report Q5).
   // A Global Variable's gives its item's label too (unverified: taken from the local's).
   const itemLabel = isLocalVariable(node) ? localText(g, node) : isGlobalVariable(node) ? node.config?.item ?? undefined : undefined;
-  const label = special?.label ?? (itemLabel || terminal.etiqueta || defaultLabel(block));
+  // A Formula Node's terminal gives its kind and not its name (measured, reports/2026-12-24-formula-node-look-editing.md C).
+  const formulaLabel = isFormulaNode(node) ? FORMULA_LABELS[terminal.dir] : undefined;
+  const label = special?.label ?? formulaLabel ?? (itemLabel || terminal.etiqueta || defaultLabel(block));
   let created = createOnTerminal(g, ctx.cat, { terminal: { nodo, puerto, dir: terminal.dir }, type, kind, x: 0, y: 0, panelX: slot.x, panelY: slot.y, label, scope, configOverride: special?.configOverride, source });
   if (created.motivo) return created;
   const typed = isUserClusterPanelObject(type, kind) ? withElementsOfType(created.g, ctx.cat, created.id, type, kind) : { g: created.g };
@@ -214,7 +232,7 @@ export function createForTerminal(g, ctx, { nodo, puerto, kind, panelSize, stack
   const gap = kind === "constant" ? (CONSTANT_GAP_BY_BLOCK[node.tipo] ?? DEFAULT_CONSTANT_GAP) : TERMINAL_GAP;
   const wantedBox = created.wired ? wiredBox(size, terminal, gap) : unwiredBox(size, caja(node, ctx, undefined, g), kind);
   const { box, pushed } = pushUp(wantedBox, obstacles(created.g, ctx, created.id), stackGap);
-  let result = moveTo(created.g, created.id, box.x, box.y);
+  let result = moveTo(widenLeft(created.g, created.id), created.id, box.x, box.y);
   if (created.wired && pushed) result = bendWire(result, created.id, terminal);
   return { g: result, id: created.id, wired: created.wired };
 }
@@ -238,7 +256,9 @@ const isWired = (g, terminal) => g.cables.some((c) => (terminal.dir === "in" ? c
  */
 export function createForNode(g, ctx, { nodo, kinds, panelSize }) {
   const node = nodeOf(g, nodo);
-  const wanted = terminales(node, ctx, undefined, g).filter((t) => kinds.has(t.dir) && !isWired(g, { ...t, nodo }));
+  // Not the inputs only another instance of a polymorphic OVI has: asking for all would change the instance (unverified in LabVIEW).
+  const offered = new Set((ctx.cat.offeredInputs?.(node) ?? []).map((port) => port.name));
+  const wanted = terminales(node, ctx, undefined, g).filter((t) => kinds.has(t.dir) && !offered.has(t.puerto) && !isWired(g, { ...t, nodo }));
   const ids = [];
   let firstReason;
   for (const terminal of [...wanted].reverse()) {
@@ -288,7 +308,7 @@ export function createOnWire(g, ctx, { cable, kind, point, panelSize }) {
   created = { ...created, g: typed.g };
   const size = caja(nodeOf(created.g, created.id), ctx, undefined, created.g);
   const top = point.y + (kind === "constant" ? BELOW_WIRE.constant : BELOW_WIRE.panelObject);
-  return { g: moveTo(created.g, created.id, Math.round(point.x - size.ancho / 2), Math.round(top)), id: created.id };
+  return { g: moveTo(widenLeft(created.g, created.id), created.id, Math.round(point.x - size.ancho / 2), Math.round(top)), id: created.id };
 }
 
 /**

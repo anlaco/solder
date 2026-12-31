@@ -6,9 +6,9 @@
 // OVI being edited, in which the ports of each `subvi` node come from the
 // connector of the OVI it calls, and the errors that stop it from running.
 
-import { loadHierarchy } from "../../../core/model/hierarchy.mjs";
-import { readPolymorphic } from "../../../core/model/polymorphic.mjs";
-import { readTypeDefinition } from "../../../core/model/type-definition.mjs";
+import { loadHierarchy } from "../../../core/model/hierarchy.ts";
+import { readPolymorphic } from "../../../core/model/polymorphic.ts";
+import { readTypeDefinition } from "../../../core/model/type-definition.ts";
 import { resolveRelative } from "../common/ovi-paths.mjs";
 
 /**

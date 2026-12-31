@@ -2,8 +2,9 @@
 // diagram drawn from a seed, the OVI built from it in one of several placements, and what it must give by the
 // reference evaluator (numeric-oracle.mjs).
 
-import * as Gr from "../../core/model/graph.mjs";
-import { TUNNEL_MODES } from "../../core/model/loop-tunnels.mjs";
+import { initialPort, valuePort } from "../../core/model/shift-register.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { TUNNEL_MODES } from "../../core/model/loop-tunnels.ts";
 import { buildOVI } from "../helpers.mjs";
 import { FUNCTIONS, controlValue, convert } from "./numeric-oracle.mjs";
 
@@ -64,10 +65,18 @@ export const PLACEMENTS = [
   { name: "in a For Loop of N 5 whose output tunnels keep only iteration 2 (Conditional Last Value)", structure: "for-loop", waits: false, takenAt: 2 },
   { name: "in a Case", structure: "case-structure", waits: false },
   { name: "in a Case that is a subplan", structure: "case-structure", waits: true },
+  { name: "in an Event Structure's Timeout", structure: "event-structure", waits: false },
+  { name: "in an Event Structure's Value Change, which brings its first control", structure: "event-structure", waits: false, signaled: true },
+  { name: "in an Event Structure's Value Change that is a subplan", structure: "event-structure", waits: true, signaled: true },
+  { name: "in a Diagram Disable's enabled frame", structure: "diagram-disable-structure", waits: false },
+  { name: "in a Diagram Disable's enabled frame that is a subplan", structure: "diagram-disable-structure", waits: true },
 ];
 
-/** The frame of a Case with a Boolean selector that TRUE chooses. */
+/** The frame that runs: a Case's with a Boolean selector that TRUE chooses, an Event Structure's that handles what happens. */
 const TRUE_FRAME = 1;
+const hasChosenFrame = (structure) => ["case-structure", "event-structure", "diagram-disable-structure"].includes(structure);
+/** The control whose Value Change brings the diagram's first control into the case (DT-146). */
+const SIGNALED = "signaled";
 const STRUCTURE = "structure";
 
 /**
@@ -76,14 +85,15 @@ const STRUCTURE = "structure";
  * with the node and port it shows.
  */
 export function buildDiagram(diagram, placement, cat) {
-  const { structure, waits, conditional = false, takenAt = null } = placement;
+  const { structure, waits, conditional = false, takenAt = null, signaled = false } = placement;
   const inside = structure ? STRUCTURE : undefined;
-  const frame = structure === "case-structure" ? TRUE_FRAME : undefined;
+  const frame = hasChosenFrame(structure) ? TRUE_FRAME : undefined;
   const isBoolean = booleanOutputs(diagram, cat);
   const shown = [];
   const outputTunnels = [];
   const vi = buildOVI(cat, (b) => {
-    if (structure) runOnce(b, structure, conditional ? "stop" : takenAt !== null ? "five" : "once");
+    if (structure === "event-structure") b.node(SIGNALED, "control");
+    if (structure) runOnce(b, structure, signaled ? "signaled" : conditional ? "stop" : takenAt !== null ? "five" : "once");
     if (takenAt !== null) iterationTaken(b, takenAt);
     // What a node inside reads a control from: the control's own output, or its input tunnel's.
     const controlOutput = new Map();
@@ -91,8 +101,10 @@ export function buildDiagram(diagram, placement, cat) {
       b.node(control.name, "control");
       controlOutput.set(control.name, structure ? `${throughInputTunnel(b, control.name)}.y` : `${control.name}.result`);
     }
+    const tunnelOutput = new Map(controlOutput);
+    if (signaled) controlOutput.set(diagram.controls[0].name, valueFromEvent(b, diagram.controls[0].name));
     if (waits) twoWaits(b, inside, frame, "");
-    if (structure === "case-structure") unchosenFrame(b, diagram, controlOutput, waits);
+    if (hasChosenFrame(structure)) unchosenFrame(b, diagram, tunnelOutput, waits);
     for (const node of diagram.nodes) {
       b.node(node.name, node.block, null, inside, frame);
       for (const [port, source] of Object.entries(node.inputs)) b.wire(controlOutput.get(source.from) ?? `${source.from}.${source.port}`, `${node.name}.${port}`);
@@ -107,8 +119,9 @@ export function buildDiagram(diagram, placement, cat) {
     }
   });
   // A Case's output tunnel is wired in the TRUE frame only: the other one gives the default value.
-  if (structure === "case-structure") for (const tunnel of outputTunnels) vi.g = Gr.fijarConfig(vi.g, vi.id[tunnel], { "use-default": true });
+  if (hasChosenFrame(structure)) for (const tunnel of outputTunnels) vi.g = Gr.fijarConfig(vi.g, vi.id[tunnel], { "use-default": true });
   for (const control of diagram.controls) vi.g = Gr.fijarRepresentacion(vi.g, vi.id[control.name], control.type);
+  if (vi.id[SIGNALED]) vi.g = Gr.fijarRepresentacion(vi.g, vi.id[SIGNALED], diagram.controls[0].type);
   return { ...vi, shown };
 }
 
@@ -125,7 +138,8 @@ function booleanOutputs(diagram, cat) {
 /**
  * Makes the structure run its body once, or the same body five times: a Case whose selector is TRUE; a For Loop of N 1
  * (`turns` "once"), of N 5 stopped at once by a conditional terminal TRUE ("stop", Stop if True, DT-118), or of N 5
- * whose iterations all give the same results ("five").
+ * whose iterations all give the same results ("five"); or an Event Structure whose timeout of 0 has run out, or that
+ * waits for a Value Change ("signaled").
  */
 function runOnce(b, structure, turns) {
   b.loop(STRUCTURE, structure);
@@ -136,10 +150,25 @@ function runOnce(b, structure, turns) {
     b.conditional(STRUCTURE);
     b.node("stop at once", "bool-const", { value: true });
     b.wire("stop at once.result", `${STRUCTURE}:stop.stop`);
-  } else {
+  } else if (structure === "event-structure") {
+    const cases = [{ event: "value-change", source: b.nodeName(SIGNALED) }, { event: "timeout" }];
+    b.frames(STRUCTURE, (turns === "signaled" ? cases.reverse() : cases).map((event) => ({ eventos: [event] })));
+    if (turns === "signaled") return;
+    b.node("no wait", "num-const", { value: 0 });
+    b.wire("no wait.result", `${STRUCTURE}:timeout.timeout`);
+  } else if (structure !== "diagram-disable-structure") {
+    // A Diagram Disable is born with its second frame, TRUE_FRAME, enabled: it asks for nothing.
     b.node("chosen", "bool-const", { value: true });
     b.wire("chosen.result", `${STRUCTURE}:sel.selector`);
   }
+}
+
+/** Signals the value of `control` on SIGNALED and gives the output of the case that has it: the event's NewVal. */
+function valueFromEvent(b, control) {
+  b.node("signal", "property-node", { class: "Numeric", link: b.nodeName(SIGNALED), rows: [{ property: "Value (Signaling)", write: true }] });
+  b.wire(`${control}.result`, "signal.row-0");
+  b.node("event", "event-data-node", { items: ["NewVal"] }, STRUCTURE, TRUE_FRAME);
+  return "event.row-0";
 }
 
 /** "taken": whether the loop's iteration is `iteration`, the condition of every conditional output tunnel (DT-119). */
@@ -184,7 +213,7 @@ function twoWaits(b, inside, frame, suffix) {
 }
 
 /**
- * The frame of the Case that does not run: it reads every input tunnel too, as the chosen one does, so that what the
+ * The frame of the Case or the Event Structure that does not run: it reads every input tunnel too, as the chosen one does, so that what the
  * compiler emits for one frame's readers cannot be what the other frame's rely on.
  */
 function unchosenFrame(b, diagram, controlOutput, waits) {
@@ -260,13 +289,14 @@ function fedBack(diagram, cat) {
  * The memory that carries a value from one turn to the next, started by the control `first`: a shift register or, with
  * `feedbackDelay`, a Feedback Node of that delay (DT-109). Returns the output the nodes read in the control's place,
  * the input that takes the next turn's value, and the output the indicator FINAL shows when the loop ends: the
- * register's, or for a Feedback Node what was stored last, through an output tunnel.
+ * register's, or for a Feedback Node what was stored last, through an output tunnel. A register of `stackedElements`
+ * is read by its oldest one, so it carries the value as many turns (DT-149).
  */
-function turnMemory(b, first, feedbackDelay) {
+function turnMemory(b, first, { feedbackDelay, stackedElements }) {
   if (!feedbackDelay) {
-    b.shiftRegister("register", STRUCTURE);
-    b.wire(`${first.name}.result`, "register.left.init");
-    return { read: "register.left.value", store: "register.right.value", final: "register.right.result" };
+    b.shiftRegister("register", STRUCTURE, stackedElements);
+    for (let element = 0; element < stackedElements; element++) b.wire(`${first.name}.result`, `register.left.${initialPort(element)}`);
+    return { read: `register.left.${valuePort(stackedElements - 1)}`, store: "register.right.value", final: "register.right.result" };
   }
   b.node("feedback", "feedback-node", { delay: feedbackDelay }, STRUCTURE);
   b.wire(`${throughInputTunnel(b, first.name)}.y`, "feedback.initializer");
@@ -279,7 +309,7 @@ function turnMemory(b, first, feedbackDelay) {
  * nodes read in its place; each turn leaves in it one of the diagram's outputs, converted to the control's type. The
  * indicator FINAL shows the memory when the loop ends, and one indicator per output shows its last turn's value.
  */
-export function buildIteratedDiagram(diagram, turns, waits, cat, { feedbackDelay = 0 } = {}) {
+export function buildIteratedDiagram(diagram, turns, waits, cat, { feedbackDelay = 0, stackedElements = 1 } = {}) {
   const [first, ...others] = diagram.controls;
   const isBoolean = booleanOutputs(diagram, cat);
   const shown = [];
@@ -288,7 +318,7 @@ export function buildIteratedDiagram(diagram, turns, waits, cat, { feedbackDelay
     b.node("turns", "num-const", { value: turns });
     b.wire("turns.result", `${STRUCTURE}:N.count`);
     b.node(first.name, "control");
-    const memory = turnMemory(b, first, feedbackDelay);
+    const memory = turnMemory(b, first, { feedbackDelay, stackedElements });
     const controlOutput = new Map([[first.name, memory.read]]);
     for (const control of others) {
       b.node(control.name, "control");
@@ -322,14 +352,14 @@ const defaultOf = (type) => (type === "boolean" ? false : NUMERIC_TYPES.includes
 
 /**
  * What the OVI of buildIteratedDiagram must show after `turns` turns, by indicator name. The turn memory is a ring of
- * `feedbackDelay` slots (one for a shift register), all holding the first control's value at the start: each turn reads
+ * `feedbackDelay` slots, or of a shift register's `stackedElements`, all holding the first control's value at the start: each turn reads
  * the slot at the ring's position and stores its new value there (DT-109).
  */
-export function expectedAfterTurns(diagram, built, types, panel, turns, cat, { feedbackDelay = 0 } = {}) {
+export function expectedAfterTurns(diagram, built, types, panel, turns, cat, { feedbackDelay = 0, stackedElements = 1 } = {}) {
   const controlValues = inControlTypes(diagram, panel);
   const first = diagram.controls[0];
   const output = fedBack(diagram, cat);
-  const ring = Array(Math.max(1, feedbackDelay)).fill(controlValues[first.name]);
+  const ring = Array(feedbackDelay || stackedElements).fill(controlValues[first.name]);
   let last = null;
   let stored = feedbackDelay ? defaultOf(first.type) : controlValues[first.name];
   for (let turn = 0; turn < turns; turn++) {

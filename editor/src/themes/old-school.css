@@ -2,7 +2,7 @@
  * Every color the editor draws and that a theme may change is a token here; styles.css, getting-started.css and the
  * glyphs and views only ask for a token. A new theme is another file that gives the same names other values.
  * Tokens say the role, not the color: two roles that share a value here are still two tokens, because another theme
- * may split them. The type colors (core/model/types.mjs), the drawing inside the palette icons and the Old School
+ * may split them. The type colors (core/model/types.ts), the drawing inside the palette icons and the Old School
  * front panel controls are not tokens: they are the same in every theme. */
 
 /* Ink and paper: Line art and surfaces of the glyphs and views: every drawing takes its lines from the ink and its boxes from the paper. */
@@ -247,6 +247,11 @@
   --format-node-border: #4c4c3d;
   --path-node-border: #4c4c3d;
   --structure-terminal-fill: #ffffcc;
+  --event-structure-stripe-light: #ffffe5; /* An Event Structure's frame and its event data node. */
+  --event-structure-stripe-dark: #d8d8c2;
+  --event-data-node-line: #4c4c3d;
+  --event-data-node-grip-light: #ccccb7;
+  --event-data-node-grip-dark: #666666;
   --tunnel-border: #4c4c3d;
   --terminal-direction-arrow: #4c4c3d;
   --connector-selected-cell: #0078d7;
@@ -262,6 +267,9 @@
   --free-label-border: #000;
   --free-label-text: #000;
   --free-label-typing-fill: #fff;
+  --formula-frame: #7f7f7f;
+  --disable-frame-line: #999999;
+  --disable-frame-active-line: #7f7f7f;
   --structure-handle: #0078d4;
   --structure-handle-halo: #fff;
   --structure-placement-border: #666;
@@ -343,6 +351,7 @@
   --error-constant-background: #fff;
   --error-constant-border: #7f7f00;
   --error-status-color: #007f00;
+  --error-status-error-color: #c8281e;
   --error-code-color: #0000ff;
   --error-source-color: #ff00ff;
   --error-cluster-background: #a9a9a9;
@@ -412,7 +421,7 @@
 }
 
 /* The same mode on the Block Diagram (reports/2026-11-17-cluster-constant-elements.md Q5): the white diagram goes #666666,
-   which is white under a 60% black layer; the bars on the badges are the colours of the element types (types.mjs). */
+   which is white under a 60% black layer; the bars on the badges are the colours of the element types (types.ts). */
 :root {
   --reorder-diagram-darkening: rgba(0, 0, 0, 0.6);
 }
@@ -476,6 +485,7 @@
 /* Context Regions (DT-131), Solder's own and behind Experimental: a pale frame with a title bar, and the red tag that marks
    what is not LabVIEW's. */
 :root {
+  --foreign-object-shadow: #000000;
   --context-region-fill: rgba(60, 100, 168, 0.06);
   --context-region-border: rgba(60, 100, 168, 0.6);
   --context-region-title-fill: rgba(60, 100, 168, 0.16);
@@ -483,4 +493,14 @@
   --context-region-selected-border: #3c64a8;
   --context-region-badge-fill: #fff;
   --experimental-tag: #d40000;
+}
+
+/* The Context Help window (DT-162), as measured in labview-captures/reports/2026-12-25-context-help.md §1; the secondary text, darker than LabVIEW's #969696, to be read on white. */
+:root {
+  --context-help-background: #ffffff;
+  --context-help-text: #000000;
+  --context-help-secondary-text: #757575;
+  --context-help-button-face: #dddddd;
+  --context-help-button-shadow: #888888;
+  --context-help-question: #0000ff;
 }

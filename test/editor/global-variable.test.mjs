@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { GLOBAL_KIND } from "../../core/model/global-variable.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { GLOBAL_KIND } from "../../core/model/global-variable.ts";
 import * as EL from "../../editor/src/debugging/error-list.mjs";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
@@ -182,7 +182,7 @@ test("while a caller runs, a global's Edit menu greys Make Current Values Defaul
 // ——— Placing a saved global (window report stage 5) ———
 
 test("Select an OVI... on a global places a writing Global Variable on its first item in creation order, not by name", async () => {
-  const { placedGlobalConfig, isGlobalText } = await import("../../core/model/global-variable.mjs");
+  const { placedGlobalConfig, isGlobalText } = await import("../../core/model/global-variable.ts");
   const global = globalWith({ g: "number", arr: "number", n: "u8" });
   assert.deepEqual(placedGlobalConfig("globals/G.ovi", { g: global.g, cat: CAT }), { global: "globals/G.ovi", item: "g", write: true });
   assert.equal(placedGlobalConfig("E.ovi", { g: { ...Gr.nuevo(), vi: { kind: GLOBAL_KIND } }, cat: CAT }).item, null, "a global with no item: '?'");
@@ -199,20 +199,10 @@ test("a Global Variable dropped with a global the hierarchy has not read asks fo
   assert.deepEqual(GV.unknownGlobalKeys(g, ["/work/G.ovi"], "/work/main.ovi", ""), []);
 });
 
-test("a Run that uses globals gets its port to the I/O process, which holds their store (tried in the editor: it stopped with no store)", async () => {
-  const { runReachesIoProcess } = await import("../../editor/src/window/run-io.mjs");
-  const { compilar } = await import("../../core/compiler/compiler.mjs");
-  const catalog = callerCatalog({ "G.ovi": globalG() });
-  const writer = buildOVI(catalog, (b) => {
-    b.node("k", "const", { value: 5 });
-    b.node("w", "global-variable", { global: "G.ovi", item: "g", write: true });
-    b.wire("k.result", "w.value");
-  });
-  assert.equal(runReachesIoProcess(compilar(writer.g, catalog)), true);
-  const plain = buildOVI(CAT, (b) => b.node("k", "const", { value: 5 }));
-  assert.equal(runReachesIoProcess(compilar(plain.g, CAT)), false);
-  const page = (await import("node:fs")).readFileSync(new URL("../../editor/src/window/editor-window.mjs", import.meta.url), "utf8");
-  assert.match(page, /const ioPort = runReachesIoProcess\(c\) && !onWasmtime/);
+test("every Run gets its port to the I/O process, which holds the globals' store (tried in the editor: it stopped with no store)", async () => {
+  // Every Run executes in an engine session of the run process (DT-134 stage c), which gives each its I/O port.
+  const session = (await import("node:fs")).readFileSync(new URL("../../editor/electron/engine-session.mjs", import.meta.url), "utf8");
+  assert.match(session, /orden === "run"\) globalThis\.onmessage\(\{ data: \{ \.\.\.data, ioPort: ioPortForRun\(\) \} \}\)/);
 });
 
 test("a node linked to an untitled global made for it has only the unwired row, naming its Global N (stage 2 Q1a; tried in the editor)", () => {

@@ -7,9 +7,9 @@ order is the promise, not the calendar.
 
 ## Where Solder is going
 
-Solder is a free clone of **LabVIEW 2026 Q3**: the same windows, palettes, names and behaviour, measured in LabVIEW,
-never written from memory. A diagram compiles to WebAssembly and runs by dataflow. The goal is 100 % of LabVIEW; the
-order below says what comes first: what every program needs, then what fewer users touch.
+Solder is free and inspired by **LabVIEW 2026 Q3**: its behaviour is measured in LabVIEW, never written from memory.
+A diagram compiles to WebAssembly and runs by dataflow. The goal is 100 % of LabVIEW; the order below says what comes
+first: what every program needs, then what fewer users touch.
 
 ## Where it is today
 

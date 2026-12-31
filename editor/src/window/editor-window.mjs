@@ -25,21 +25,20 @@ import * as DS from "../debugging/debug-state.mjs";
 import * as DV from "../debugging/debug-view.mjs";
 import * as EL from "../debugging/error-list.mjs";
 import { buildDebugPlan, nodeDisplayName } from "../debugging/debug-plan.mjs";
-import { createBrowserPool } from "./browser-pool.mjs";
-import { createEngineRunWorker, runEngineName } from "./engine-run-worker.mjs";
+import { createRunViewer } from "./run-viewer.mjs";
 import * as D from "../block-diagram/diagram-view.mjs";
 import * as DC from "../block-diagram/diagram-clipboard.mjs";
 import * as ED from "../block-diagram/diagram-editing.mjs";
 import * as LVM from "../block-diagram/local-variable-menus.mjs";
 import * as GVM from "../block-diagram/global-variable-menus.mjs";
-import { GLOBAL_KIND, GLOBAL_VARIABLE, isGlobalText, placedGlobalConfig } from "../../../core/model/global-variable.mjs";
+import { GLOBAL_KIND, GLOBAL_VARIABLE, isGlobalText, placedGlobalConfig } from "../../../core/model/global-variable.ts";
 import { unknownGlobalKeys } from "../block-diagram/global-variable-geometry.mjs";
-import { runReachesIoProcess } from "./run-io.mjs";
+import { instrumentIoPort } from "./run-io.mjs";
 import { globalMenuVariant } from "./global-window.mjs";
 import { globalPanelItems, startGlobalPanelLink } from "./global-panel-link.mjs";
 import { DAQ_NAME_DROPDOWN_MENU } from "../common/daq-name-menus.mjs";
 import * as UN from "../block-diagram/unbundle-by-name.mjs";
-import { followWiredClusters } from "../../../core/model/wired-clusters.mjs";
+import { followWiredClusters } from "../../../core/model/wired-clusters.ts";
 import * as PN from "../block-diagram/property-nodes.mjs";
 import * as EM from "./edit-menu.mjs";
 import * as PM from "./project-menus.mjs";
@@ -47,18 +46,25 @@ import { listedIndexOf } from "../common/window-list-menu.mjs";
 import * as Et from "../common/labels.mjs";
 import * as E from "./window-state.mjs";
 import * as G from "../common/glyphs.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
-import { isFreeLabel } from "../../../core/model/free-label.mjs";
-import { clipboardPacket, clipboardText } from "../../../core/model/constant-values.mjs";
+import * as Gr from "../../../core/model/graph.ts";
+import { isFreeLabel } from "../../../core/model/free-label.ts";
+import { clipboardPacket, clipboardText } from "../../../core/model/constant-values.ts";
 import * as H from "../block-diagram/undo-history.mjs";
 import { cargarInventario, esHueco, shortcutBlocked, ultimo } from "../common/labview-inventory.mjs";
 import { addressFromText } from "../common/array-grid.mjs";
+import * as PO from "../front-panel/panel-operation.mjs";
 import * as MD from "./modal-dialog.mjs";
+import * as ES from "../../../core/model/event-structure.ts";
+import { createPanelLock } from "../front-panel/panel-lock.mjs";
+import { CLOSE_OPERATION, createCloseQuestion } from "../front-panel/close-question.mjs";
+import { createOperatorEvents, pointerPlace } from "../front-panel/operator-events.mjs";
 import * as GM from "../front-panel/graph-menus.mjs";
 import * as GS from "../front-panel/graph-state.mjs";
+import * as FE from "../block-diagram/formula-node-editing.mjs";
+import * as FT from "./formula-typing.mjs";
 import { morphInnerHtml, morphOuterHtml } from "./dom-morph.mjs";
 import { createFramePainter } from "./frame-painter.mjs";
-import { answerPanelRequest } from "./panel-requests.mjs";
+import { applyPanelChange } from "./panel-changes.mjs";
 import * as P from "../front-panel/front-panel.mjs";
 import * as PC from "../front-panel/panel-clipboard.mjs";
 import { customizableNode, customizedObject } from "../front-panel/customize-control.mjs";
@@ -66,14 +72,15 @@ import { controlToPlace, unknownDefinitionKeys } from "../front-panel/chosen-con
 import { constantToPlace } from "./chosen-constant.mjs";
 import { FILE_DRAG_TYPE, carriesFile, constantDroppedOnDiagram, controlDroppedOnPanel } from "../common/dropped-file.mjs";
 import * as Paths from "../common/ovi-paths.mjs";
-import * as Q from "../../../core/model/qvi-format.mjs";
-import { controlEditorGraph, controlEditorText, definitionObjectOf, editedObjectsOf } from "../../../core/model/control-editor.mjs";
+import * as Q from "../../../core/model/ovi-format.ts";
+import { controlEditorGraph, controlEditorText, definitionObjectOf, editedObjectsOf } from "../../../core/model/control-editor.ts";
 import { controlOfConstant } from "../block-diagram/cluster-constant-panel.mjs";
-import { followsAutomatically } from "../../../core/model/type-definition-follow.mjs";
+import { followsAutomatically } from "../../../core/model/type-definition-follow.ts";
 import { FOLLOW } from "../common/type-definition-publishing.mjs";
 import { applyMenuVariant, createApplyTracker } from "./control-editor-apply.mjs";
 import { createFollower, disconnectQuestion, fileNameOfDefinition, withAutoUpdateToggled, withoutTypeDefinition } from "./type-definition-instances.mjs";
-import { KIND_TITLES, TYPE_DEFINITION_KINDS, isControlPath, linkFor, typeDefinitionLink, typeDefinitionText } from "../../../core/model/type-definition.mjs";
+import { KIND_TITLES, TYPE_DEFINITION_KINDS, isControlPath, linkFor, typeDefinitionText } from "../../../core/model/type-definition.ts";
+import { typeDefinitionLink } from "../../../core/model/type-definition-link.ts";
 import * as SN from "../block-diagram/subovi-nodes.mjs";
 import * as PolymorphicNodes from "../block-diagram/polymorphic-nodes.mjs";
 import * as ExpressNodes from "../block-diagram/express-nodes.mjs";
@@ -83,24 +90,32 @@ import * as CallLibraryDialog from "../block-diagram/call-library-dialog.mjs";
 import { commandForCtrlKey } from "./shortcuts.mjs";
 import { createPanelGraphs } from "./panel-graphs.mjs";
 import * as RV from "./run-values.mjs";
+import { historyAfterRun, isOnlyOnDiagram, moveBetween, stepName as nameOfStep, touchedBy } from "./undo-steps.mjs";
 import * as Scroll from "./scrolling.mjs";
 import * as Sync from "./graph-sync.mjs";
 import * as VP from "./ovi-properties.mjs";
+import { createHelpSender } from "../context-help/help-sender.ts";
+import { helpOf } from "../context-help/help-of-subject.ts";
+import { CONVERT_STEP_NAME, STEP_NAME as CREATE_SUBOVI_STEP, createSubOVISteps, questionBefore, questionBeforeConverting } from "./create-subovi-command.mjs";
+import { createSubOvi, createSubOviFromWires } from "../../../core/model/create-subovi.ts";
+import { errorOnPanel, explainVariants, menuRootWithError } from "../front-panel/explain-error-menus.mjs";
+import { errorOfRing, isErrorRing } from "../block-diagram/error-ring-node.mjs";
 import * as V from "./window-view.mjs";
 import { panelStyleFromQuery } from "../front-panel/panel-style.mjs";
 import { followPanelStyle } from "../front-panel/panel-style-live.mjs";
 import { applyWindowStyle } from "../front-panel/window-stylesheet.mjs";
 import { buildHierarchy } from "./hierarchy-client.mjs";
 import * as PP from "../front-panel/panel-properties.mjs";
-import { compilar, runnableOVI } from "../../../core/compiler/compiler.mjs";
-import { patternOf, pruneConnector } from "../../../core/model/connector.mjs";
-import * as CV from "../../../core/model/control-values.mjs";
-import { pathFromText } from "../../../core/model/paths.mjs";
+import { compilar, runnableOVI } from "../../../core/compiler/compiler.ts";
+import { patternOf, pruneConnector } from "../../../core/model/connector.ts";
+import * as CV from "../../../core/model/control-values.ts";
+import { pathFromText } from "../../../core/model/paths.ts";
 import { connectDockedPage, outerHtmlOf } from "../common/docked-page.mjs";
 import { CONTEXT_REGION_INDEX_ID, experimentalLabels, inventoryWithExtensions, isExperimentalOn } from "../common/solder-extensions.mjs";
 import * as RegionIndex from "../block-diagram/context-region-index.mjs";
 import * as ContextRegions from "../block-diagram/context-region-editing.mjs";
-import { isContextRegion } from "../../../core/model/context-region.mjs";
+import { DEFAULT_REGION_LABEL, isContextRegion } from "../../../core/model/context-region.ts";
+import { convertRegion } from "../../../core/model/convert-region.ts";
 import { menuBarModel } from "../common/native-menu-model.mjs";
 
 const nombre = new URLSearchParams(location.search).get("ventana") ?? "front-panel";
@@ -211,26 +226,32 @@ let docking = null;
  * Sends the graph this window holds to the other one, stamped as a newer copy,
  * with the subOVI texts it needs to understand it. `markModified`: the main
  * process learns the OVI changed (the asterisk in the title); a graph rebuilt
- * after a hierarchy change is shared without it.
+ * after a hierarchy change is shared without it. `change`: what it is for the history of both windows (undo-history.mjs `CHANGE`).
  */
-function publicarGrafo(g, { markModified = true } = {}) {
+function publicarGrafo(g, { markModified = true, change } = {}) {
   publicado = g;
   stamp = Sync.afterLocalChange(stamp, nombre);
-  canal.postMessage({ g, subOVITexts, stamp });
+  canal.postMessage({ g, subOVITexts, stamp, change });
   if (markModified) avisar(g);
 }
 
 /**
  * The graph has come to rest —nothing half done, no text half written—: the
- * step is kept to undo it and the other window receives it.
+ * step is kept to undo it and the other window receives it. `move`: what it moved, if it is a move (undo-history.mjs `moveOf`).
  */
-function quieto(g, stepName) {
+function quieto(g, stepName, move) {
   const shared = conDiagrama ? g : graphs.fold(g);
+  // A gesture that ends as it began, as a handle pressed and let go, is no step.
+  if (shared !== historial.base && JSON.stringify(shared) === JSON.stringify(historial.base)) historial = H.replaceCurrent(historial, shared);
+  const name = stepName ?? (ejecutando || shared === historial.base ? undefined : nameOfStep(historial.base, shared));
   // The values of a Run are not steps to undo.
-  if (!ejecutando) historial = H.registrar(historial, shared, stepName);
+  if (!ejecutando && shared !== historial.base) {
+    historial = H.registrar(historial, shared, name, move);
+    selectionsUndone.length = 0;
+  }
   if (conDiagrama) setDebug(DS.pruneToGraph(debug, g));
   if (shared === publicado) return;
-  publicarGrafo(shared);
+  publicarGrafo(shared, { change: { kind: H.CHANGE.STEP, name, move } });
 }
 
 // ——— The hierarchy: the subOVIs of this OVI ———
@@ -297,10 +318,12 @@ function rebuildHierarchy(g) {
  * only this window computed it (the rest compute theirs), so the other one is sent it, if it differs.
  */
 function ponerGrafo(g, { share = false } = {}) {
-  const changed = share && JSON.stringify(g) !== JSON.stringify(grafo());
+  const before = grafo();
+  const changed = share && JSON.stringify(g) !== JSON.stringify(before);
+  if (historial.base === before) historial = H.replaceCurrent(historial, g);
   if (conDiagrama) dia = { ...dia, g };
   else pan = { ...pan, g: graphs.unfold(g) };
-  if (changed) publicarGrafo(g, { markModified: false });
+  if (changed) publicarGrafo(g, { markModified: false, change: { kind: H.CHANGE.REPLACE } });
   else publicado = g;
 }
 
@@ -339,6 +362,8 @@ showOVINameInPageTitle();
 /** Some OVI was saved, here or elsewhere (preload `alGuardar`). */
 function alGuardarOtroOVI({ id, key, from, follow }) {
   if (id !== oviInfo.id) {
+    // The steps of Undo follow the file too: they would go back to a key that names nothing.
+    if (from) historial = H.mapStates(historial, (g) => Paths.relinkUntitledFile(g, from, key, oviKey));
     if (from && from !== key && hierarchyKeys.includes(from)) return followSavedUntitledFile(from, key, follow);
     if (hierarchyKeys.includes(key)) refrescarJerarquia({ follow });
     return;
@@ -348,14 +373,15 @@ function alGuardarOtroOVI({ id, key, from, follow }) {
   const old = oviKey;
   oviKey = key;
   showOVINameInPageTitle();
-  ponerGrafo(rebuildHierarchy(Paths.rebaseGraph(grafo(), old, key)));
+  historial = H.mapStates(historial, (g) => Paths.rebaseGraph(g, old, key));
+  putReadAgain(rebuildHierarchy(Paths.rebaseGraph(grafo(), old, key)));
   pintar();
 }
 window.solder?.alGuardar(alGuardarOtroOVI);
 
 /**
  * An untitled type definition this OVI follows (DT-104), or an untitled global its Global Variables link (DT-116 §8), was
- * saved: they now follow the file, an edit of this OVI.
+ * saved: they now follow the file. It is no step to undo, but the OVI has changed and has to be saved.
  */
 async function followSavedUntitledFile(fromKey, toKey, follow) {
   // Both windows hear of the save; the Front Panel makes the edit and sends it, with the new texts, to the Block Diagram.
@@ -363,8 +389,15 @@ async function followSavedUntitledFile(fromKey, toKey, follow) {
   const g = Paths.relinkUntitledFile(grafo(), fromKey, toKey, oviKey);
   if (g === grafo()) return refrescarJerarquia({ follow });
   const relinked = await withHierarchyTextsOf(g);
-  setGraphAndRest(follow ? followTypeDefinitions(relinked, { apply: follow === FOLLOW.apply }) : relinked, "relink-type-def");
+  putReadAgain(follow ? followTypeDefinitions(relinked, { apply: follow === FOLLOW.apply }) : relinked);
+  publicarGrafo(grafo(), { change: { kind: H.CHANGE.REPLACE } });
   pintar();
+}
+
+/** Puts `g` in this window in the place of what it holds, in the history too. */
+function putReadAgain(g) {
+  ponerGrafo(g);
+  historial = H.replaceCurrent(historial, grafo());
 }
 
 /** Puts `g` in this window's view as an edit that has come to rest: one step to undo, the OVI marked modified. */
@@ -401,7 +434,7 @@ window.solder?.onOVIEdited(({ id, key, follow }) => {
 // Leaving this window (switching to the other one) commits what is being typed, as clicking outside does.
 addEventListener("blur", () => confirmarEscritura());
 
-// ——— Save and open (core/model/qvi-format.mjs) ———
+// ——— Save and open (core/model/ovi-format.ts) ———
 //
 // The page only turns the OVI into text and back; the disk, the system dialogs
 // and the asterisk in the title belong to the main process
@@ -469,7 +502,8 @@ async function cargarTexto(text) {
     follower.know(result.typeDefinitions);
     setHierarchyKeys(calledKeys(result));
     // The OVI opens with its instances following their definitions, silently: it is not modified (measured: Q5).
-    cargar(followTypeDefinitions(Gr.adaptPolymorphicNodes(result.graph, cat), { apply: true }));
+    // Its Bundles and Unbundles follow what is wired to them from the start too: a file written by hand may say otherwise, and the first Run or edit marked it modified.
+    cargar(followWiredClusters(followTypeDefinitions(Gr.adaptPolymorphicNodes(result.graph, cat), { apply: true }), cat));
   } catch (e) {
     window.solder.error(e.message);
     window.solder.cerrar();
@@ -495,27 +529,56 @@ const abrirOVI = () => window.solder?.abrir();
 
 // ——— Run ———
 //
-// Run compiles the OVI to WebAssembly (core/compiler/compiler.mjs) and runs it in
-// a worker (run-worker.mjs) by dataflow (DT-040). While it runs, both windows
+// Run compiles the OVI to WebAssembly (core/compiler/compiler.ts) and runs it in the run service (DT-134), where
+// it executes by dataflow (DT-040) on the editor's engine; each window is a viewer of that Run (run-viewer.mjs), so
+// both see it the same whichever pressed Run. While it runs, both windows
 // are in Run mode, as in LabVIEW (labview-captures/run/): the arrow is filled,
 // Abort lights up, the editing tools disappear, the panel loses its grid and the
 // diagram cannot be edited. Indicators are painted as their data arrives;
-// controls can be operated and the worker reads their new value; a Latch that
+// controls can be operated and the engine reads their new value; a Latch that
 // has been read returns to FALSE by itself. With a broken arrow, Run says why,
 // like LabVIEW's error list.
 
-let trabajador = null;
-/** The threads that run this window's OVIs, created at the first Run and kept (DT-063 §11). */
-let pool = null;
+/** This window's viewer of its OVI's Run in the run service (DT-134 stage c), attached once the OVI is loaded. */
+let run = null;
+/**
+ * The Front Panel answers the Run's questions —its error dialogs, file dialogs and Property Node rows— and tells the
+ * main process the hierarchy the Run reserves; the Block Diagram only shows the Run (DT-134 stage c §3: two windows
+ * answering would put up two system dialogs).
+ */
+const answersRun = nombre === "front-panel";
+
+/**
+ * A viewer's port to the run service, which the main process sends as a window message because a port cannot cross
+ * the context bridge (preload.cjs).
+ */
+function runServicePort() {
+  return new Promise((resolve) => {
+    const receive = (event) => {
+      if (event.source !== window || !event.data?.solderRunPort) return;
+      window.removeEventListener("message", receive);
+      resolve(event.ports[0]);
+    };
+    window.addEventListener("message", receive);
+    window.solder.run.attach();
+  });
+}
+
+/** Attaches this window to its OVI's Run: every message of the Run, whoever pressed Run, reaches `alMensaje`. */
+async function attachToRun() {
+  if (!window.solder?.run) return;
+  run?.close();
+  run = createRunViewer(await runServicePort(), alMensaje);
+}
+
 /** The OVI Properties dialog while it is open (ovi-properties.mjs), or `null`. */
 let propiedades = null;
-/** El OVI corre (en cualquiera de las dos ventanas): las dos están en modo Run. */
+/** The OVI runs, started from either window: both are in Run mode. */
 let ejecutando = false;
-/** Esta ventana lanzó el Run: el worker es suyo. */
-let lanzado = false;
-/** El valor de cada control que ya sabe el worker, para mandarle sólo lo que cambie. */
+/** Whether the Run in progress is of Run Continuously, and will be made again (DT-160). */
+let runsContinuously = false;
+/** The value of each control the engine already knows, so that only what changes is sent. */
 let vistos = {};
-let plazoAbort = null;
 
 /**
  * What reaches the indicators: it is shown on the panel and does not change the OVI. `series`: each value
@@ -610,14 +673,20 @@ function modoRun(si, { reserved = false } = {}) {
   if (si) descartarTip();
   if (!si && !reserved) {
     // The controls keep what was operated; the indicators keep what they show, as their current value
-    // (run-values.mjs). Each window does it with the same values, so nothing is shared; it is one step to undo.
+    // (run-values.mjs). Each window does it with the same values, so nothing is shared. Only what was operated is a step to undo (DT-165).
     const after = RV.afterRun(grafo(), pan.valores);
     pan = { ...pan, valores: after.shownValues };
     ponerGrafo(after.graph);
-    historial = H.registrar(historial, after.graph);
+    historial = historyAfterRun(historial, after.graph, writtenByRun);
   }
   debug = si ? DS.startRun(debug, grafo(), Date.now()) : DS.endRun(debug, grafo());
+  if (si) writtenByRun = new Set();
   vistos = si ? valoresDeControles(grafo()) : {};
+  lockingControls = si ? ES.lockingControls(grafo()) : new Set();
+  operatorEvents = createOperatorEvents(si ? ES.handledOperatorEvents(grafo()) : []);
+  panelLock.end();
+  closeQuestion.end();
+  if (conPanel) window.solder?.asksBeforeClosing?.(si && ES.asksBeforeClosing(grafo()));
   if (si) {
     // Lo que estuviera a medias se deja: en modo Run no se edita.
     estado = { ...estado, paleta: null, abierta: null, menuBarra: null };
@@ -627,16 +696,69 @@ function modoRun(si, { reserved = false } = {}) {
   pintar();
 }
 
-/** Un control cambiado mientras corre: el worker lo lee en la siguiente lectura. */
-function mandarControles(g) {
-  if (!ejecutando) return;
-  for (const [nodo, valor] of Object.entries(valoresDeControles(g))) {
-    if (RV.sameValue(vistos[nodo], valor)) continue;
+/** A control changed while the OVI runs, or was typed again with the same value (`retyped`): the engine reads it at its next read, and the other window is told by the service. Gives the controls sent. */
+function mandarControles(g, retyped = null) {
+  if (!ejecutando) return [];
+  const sent = Object.entries(valoresDeControles(g)).filter(([nodo, valor]) => nodo === retyped || !RV.sameValue(vistos[nodo], valor));
+  for (const [nodo, valor] of sent) {
     vistos[nodo] = valor;
-    if (lanzado) trabajador.postMessage({ orden: "control", nodo, valor });
-    else canal.postMessage({ control: { nodo, valor } });
+    run?.writeControl(nodo, valor);
   }
+  return sent.map(([nodo]) => nodo);
 }
+
+/** While an event locks the panel, what the operator does waits here (panel-lock.mjs, DT-146). */
+const panelLock = createPanelLock();
+/** The controls whose changes lock the panel in this Run. */
+let lockingControls = new Set();
+
+/** The window asked to close while the OVI runs (close-question.mjs); the main process closes it. */
+const closeQuestion = createCloseQuestion({
+  lock: panelLock,
+  ask() {
+    run?.raiseOperatorEvent(CLOSE_OPERATION);
+    return ES.handlesPanelClose(grafo());
+  },
+  close: () => window.solder?.mayClose(),
+});
+// The Run may have ended while the main process asked.
+window.solder?.onCloseAsked?.(() => (ejecutando ? closeQuestion.asked() : window.solder.mayClose()));
+
+/** The mouse and the keyboard as events of the Event Structures of this Run (operator-events.mjs). */
+let operatorEvents = createOperatorEvents();
+
+/**
+ * What the operator does to the running panel: `raises(pan)` gives the events it is, which go first, and `step(pan)` the
+ * panel it leaves. An Escape takes no text. `replaces` is panel-lock.mjs's.
+ */
+function operarPanel(step, { cancels = false, raises = () => [], replaces = null } = {}) {
+  panelLock.act(() => {
+    const before = pan;
+    const events = raises(before);
+    events.forEach((event) => run?.raiseOperatorEvent(event));
+    const after = step(before);
+    const changed = cambiarPanel(after, cancels ? null : PO.typedControl(before, after));
+    return operatorEvents.lock(events) || changed.some((nodo) => lockingControls.has(nodo));
+  }, { replaces });
+}
+
+const samePanel = (panel) => panel;
+/** Whether the mouse and the keys are the running panel's: nothing is open over it. */
+const listensToOperator = () => conPanel && ejecutando && operatorEvents.isWanted && !pan.menu && !estado.menuBarra && !propiedades && !dialogoModal();
+/** Where the pointer is now: by the point, since a held button sends every move and release to where it was pressed. */
+const placeOf = (ev) => pointerPlace(PO.panelTarget(document.elementFromPoint(ev.clientX, ev.clientY)), pan.g.nodos);
+const isInWindow = (ev) => ev.clientX >= 0 && ev.clientY >= 0 && ev.clientX < innerWidth && ev.clientY < innerHeight;
+/** Tells the Run of a mouse event that does nothing else to the panel; `make(place, point)` gives its events. */
+function tellOfMouse(ev, make, options) {
+  if (!listensToOperator()) return;
+  const [place, point] = [placeOf(ev), punto(ev)];
+  operarPanel(samePanel, { raises: () => make(place, point), ...options });
+}
+/** The events of a key, the control being typed into having it too. */
+const keyEvents = (ev) => (panel) => (operatorEvents.isWanted ? operatorEvents.key(ev, panel.edicion ? pointerPlace({ id: panel.edicion.nodo }, panel.g.nodos).object : null) : []);
+
+/** The controls the program has written in this Run: what it wrote is no step to undo (DT-165). */
+let writtenByRun = new Set();
 
 /** Un Latch leído vuelve a FALSE en las dos ventanas, sin que cuente como edición. */
 const soltarLatch = (nodo) => setControlFromRun(nodo, false);
@@ -645,14 +767,15 @@ const soltarLatch = (nodo) => setControlFromRun(nodo, false);
  * A control the Run changed —a Latch read, back to FALSE, or Value written by a Property Node (DT-072)—, in both
  * windows and without counting as an edit; the worker already has it, so it is not sent back.
  */
-function setControlFromRun(nodo, valor) {
+function setControlFromRun(nodo, valor, { byOperator = false } = {}) {
   vistos[nodo] = valor;
+  if (!byOperator) writtenByRun.add(nodo);
   if (conDiagrama) dia = { ...dia, g: CV.setCurrentValue(dia.g, nodo, valor) };
   else pan = { ...pan, g: CV.setCurrentValue(pan.g, nodo, valor) };
   requestRunPaint({ whole: true });
 }
 
-/** The panel's run state as `answerPanelRequest` reads and changes it; both windows keep it. */
+/** The panel's run state as `applyPanelChange` reads and changes it; both windows keep it. */
 const runPanelState = {
   graph: () => grafo(),
   runState: () => pan.runProps,
@@ -664,79 +787,74 @@ const runPanelState = {
   },
 };
 
-/** A Property Node's row for the panel (DT-072 §6), asked by the worker that runs, answered to that same worker. */
-function answerWorkerPanelRequest({ id, kind, request }) {
-  const worker = trabajador;
-  const answer = (valor) => worker && worker === trabajador && worker.postMessage({ orden: "respuesta", id, valor });
-  answerPanelRequest({ kind, request }, runPanelState, answer);
-}
-
 /** The panel's run state (panel-properties.mjs): what Property Nodes changed, drawn by the Front Panel. */
 function setRunProps(runProps) {
   pan = { ...pan, runProps };
   requestRunPaint({ whole: true });
 }
 
+/** A Run was asked for, from either window: both go into Run mode, and the Front Panel reserves its hierarchy (DT-102). */
+function runStarted(continuous) {
+  if (ejecutando) return;
+  runsContinuously = continuous === true;
+  if (answersRun) window.solder?.runState?.(hierarchyKeys.filter((key) => key !== oviKey));
+  modoRun(true);
+}
+
+/** The Run's questions, which only the Front Panel answers (DT-134 stage c §3). */
+function askedByRun(data) {
+  if (data.dialogo) answerErrorDialog(data.dialogo);
+  if (data.archivo) answerFileDialog(data.archivo);
+}
+
+/** Every message of the Run, as the run service sends it to each viewer (run-viewer.mjs). */
 function alMensaje(data) {
-  if (data.escritos || data.series) {
-    mostrarValores(data.escritos ?? {}, data.series);
-    canal.postMessage({ valores: data.escritos ?? {}, series: data.series });
-  }
-  // What a Property Node changed, in order: the Run owns it (DT-127 §1), the window shows it.
-  for (const { nodo, property, value } of data.propiedades ?? []) answerPanelRequest({ kind: "set", request: { nodo, property, value } }, runPanelState, () => {});
-  if (data.debug) applyDebugEvent(data.debug);
-  if (data.soltar) {
-    soltarLatch(data.soltar);
-    canal.postMessage({ soltar: data.soltar });
-  }
-  if (data.dialogo) {
-    dialogoError = data.dialogo;
+  if (data.runStarted) runStarted(data.continuous);
+  if (data.continuous === false && runsContinuously && !data.runStarted) {
+    runsContinuously = false;
     pintar();
   }
-  if (data.archivo) answerFileDialog(data.archivo);
-  if (data.panel) answerWorkerPanelRequest(data.panel);
-  if (data.controlesEscritos) {
-    for (const [nodo, valor] of Object.entries(data.controlesEscritos)) setControlFromRun(nodo, valor);
-    canal.postMessage({ controlesEscritos: data.controlesEscritos });
-  }
+  if (data.escritos || data.series) mostrarValores(data.escritos ?? {}, data.series);
+  // What a Property Node changed, in order: the Run owns it (DT-127 §1), the window shows it.
+  for (const change of data.propiedades ?? []) applyPanelChange(change, runPanelState);
+  if (data.debug) applyDebugEvent(data.debug);
+  if (data.soltar) soltarLatch(data.soltar);
+  if (data.bloqueado !== undefined) panelLock.said(data.bloqueado);
+  if (data.mayClose) closeQuestion.allowed();
+  if (answersRun) askedByRun(data);
+  for (const [nodo, valor] of Object.entries(data.controlesEscritos ?? {})) setControlFromRun(nodo, valor, data);
   if (data.fin) acabar(data);
 }
 
 /**
  * A Run's file dialog or confirmation (DT-067, amendment of 2026-10-29): the main process shows the system's own,
- * and the answer goes back to the worker that asked, if it is still the one running.
+ * and the answer goes back to the Run; the service drops it if the Run no longer asks.
  */
 async function answerFileDialog({ id, kind, request }) {
-  const worker = trabajador;
   const ask = { confirm: window.solder.confirmRun, "file-dialog": window.solder.fileDialogRun, "choose-file": window.solder.chooseRunFile }[kind];
   const answer = await ask(request);
-  if (worker && worker === trabajador) worker.postMessage({ orden: "respuesta", id, valor: answer ?? null });
+  run?.answer(id, answer ?? null);
 }
 
 /**
- * El diálogo de error que espera al usuario (DT-043), en la ventana que lanzó el OVI: el worker ha
- * parado el OVI en la importación y sigue cuando se contesta. Sin él, el OVI espera.
+ * The error dialog that waits for the user (DT-043): a window of its own, opened by the main process over the OVI's
+ * windows (DT-137), as a Run's file dialogs are. The engine has stopped the OVI in the import and goes on once it is
+ * answered; a dialog that went away unanswered (the Run ended) answers nothing, and the service drops a late answer.
  */
-let dialogoError = null;
-function responderDialogo(valor) {
-  if (!dialogoError || !trabajador) return;
-  trabajador.postMessage({ orden: "respuesta", id: dialogoError.id, valor });
-  dialogoError = null;
-  pintar();
+async function answerErrorDialog(question) {
+  const answer = await window.solder.errorDialogRun(question);
+  if (answer !== null && answer !== undefined) run?.answer(question.id, answer);
 }
 
-/** El OVI ha acabado, solo, con un error o abortado: las dos ventanas vuelven a editar. */
+/** The OVI ended, by itself, with an error or aborted: both windows edit again; the Front Panel says why it failed. */
 function acabar(data) {
-  clearTimeout(plazoAbort);
-  dialogoError = null;
-  lanzado = false;
-  canal.postMessage({ ejecutando: false });
-  window.solder?.runState?.(null);
+  if (!ejecutando || reservado) return;
+  if (answersRun) window.solder?.runState?.(null);
   modoRun(false);
-  if (data.error) window.solder?.avisar("The OVI stopped with an error.", data.error);
+  if (data.error && answersRun) window.solder?.avisar("The OVI stopped with an error.", data.error);
 }
 
-async function ejecutarOVI({ stepFirst = false } = {}) {
+async function ejecutarOVI({ stepFirst = false, continuous = false } = {}) {
   // Run con el VI corriendo no hace nada, como en LabVIEW.
   if (ejecutando) return;
   confirmarEscritura();
@@ -748,70 +866,34 @@ async function ejecutarOVI({ stepFirst = false } = {}) {
   if (errorRows().length) return openErrorList();
   const c = compilar(g, cat, { name: currentOVIName() });
   if (c.errores) return window.solder?.avisar("The OVI cannot run.", c.errores.map((e) => e.motivo).join("\n"));
-  // On wasmtime the Run goes to an engine session of the I/O process, which has its own pool and Solder's I/O (DT-114 §8).
-  const onWasmtime = (await runEngineName()) === "wasmtime";
-  // An OVI that talks to instruments, or uses globals, whose store the I/O process holds (DT-116 §4), gets a port to it for this Run (DT-065 §3).
-  const ioPort = runReachesIoProcess(c) && !onWasmtime ? await instrumentIoPort() : null;
-  if (ejecutando) return ioPort?.close();
-  const debugging = allowsDebugging(g) ? { plan: (debugPlan = buildDebugPlan(g, c.debugNodes, ctx, inv)), config: DS.controllerConfig(debug, g), stepFirst } : null;
-  if (!trabajador) {
-    trabajador = onWasmtime ? await createEngineRunWorker() : new Worker(new URL("./run-worker.mjs", import.meta.url), { type: "module" });
-    trabajador.onmessage = ({ data }) => alMensaje(data);
-  }
-  if (!onWasmtime) pool ??= createBrowserPool();
-  const poolPorts = onWasmtime ? [] : pool.connect();
-  lanzado = true;
-  canal.postMessage({ ejecutando: true });
-  window.solder?.runState?.(hierarchyKeys.filter((key) => key !== oviKey));
-  modoRun(true);
-  const transferred = ioPort ? [...poolPorts, ioPort] : poolPorts;
-  trabajador.postMessage({ orden: "run", clave: oviKey, compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores), estadoPanel: pan.runProps, separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id), poolPorts, ioPort }, transferred);
+  const debugging = allowsDebugging(g) ? { plan: buildDebugPlan(g, c.debugNodes, ctx, inv), config: DS.controllerConfig(debug, g), stepFirst } : null;
+  if (!run) return window.solder?.avisar("The OVI cannot run.", "There is no run service: Solder runs OVIs only in its own application.");
+  // Both windows go into Run mode when the service says the Run started (`runStarted`), this one included; a Run
+  // asked for while another is in progress is refused there.
+  run.run({ continuous, compilado: runnableOVI(c), depuracion: debugging, valores: RV.runStartValues(g, pan.valores, c), estadoPanel: PP.runStartState(g, pan.runProps, c.panelObjects.map(({ nodo }) => nodo)), separador, charts: g.nodos.filter((n) => n.tipo === "waveform-chart").map((n) => n.id) });
 }
 
-/**
- * A port to the instrument I/O process, which the main process sends as a window message because a port
- * cannot cross the context bridge (preload.cjs). Outside Electron there is none: the Run says so if it
- * reaches a VISA function.
- */
-function instrumentIoPort() {
-  if (!window.solder?.io) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const receive = (event) => {
-      if (event.source !== window || !event.data?.solderIoPort) return;
-      window.removeEventListener("message", receive);
-      resolve(event.ports[0]);
-    };
-    window.addEventListener("message", receive);
-    window.solder.io.conectar();
-  });
-}
-
-// When the I/O process ends, a Run waiting for an instrument fails instead of waiting for ever; a Run on wasmtime ran
-// in that process, so it is over, and the next one gets a new engine session.
-window.solder?.io?.alTerminar(async () => {
-  if ((await runEngineName()) !== "wasmtime") return trabajador?.postMessage({ orden: "io-exited" });
-  trabajador = null;
-  if (ejecutando) alMensaje({ fin: true, error: "The engine process stopped." });
+// When the run process ends, its Runs end with it: this window leaves Run mode, saying so, and attaches to the new
+// one, where the main process holds the OVI again (DT-134 stage c §1).
+window.solder?.io?.alTerminar(() => {
+  acabar({ fin: true, error: "The process that runs OVIs ended." });
+  attachToRun();
 });
 
+/** Run Continuously: runs the OVI again and again, or, pressed while it does, lets the round in progress be the last (measured, DT-160). */
+function clickRunContinuously() {
+  if (!ejecutando) return ejecutarOVI({ continuous: true });
+  if (runsContinuously) run?.stopContinuing();
+}
+
 /**
- * Abort: el OVI para en el acto, aunque esté esperando. Si en medio segundo el
- * worker no contesta —un cálculo que no cede—, se termina el worker entero.
+ * Abort: el OVI para en el acto, aunque esté esperando. Si en medio segundo no llega el `fin` —un cálculo que no
+ * cede—, el client mata la conexión entera (engine-interface.mjs).
  */
 function abortar() {
   // A reserved OVI does not run itself: its caller is aborted from the caller's windows.
   if (!ejecutando || reservado) return;
-  if (!lanzado) return canal.postMessage({ abortar: true });
-  trabajador.postMessage({ orden: "abort" });
-  clearTimeout(plazoAbort);
-  plazoAbort = setTimeout(() => {
-    trabajador.terminate();
-    trabajador = null;
-    // Its coordinator is gone, so the pool's threads may still be running that Run: a new pool for the next one.
-    pool?.close();
-    pool = null;
-    acabar({ abortado: true });
-  }, 500);
+  run?.abort();
 }
 
 /**
@@ -857,6 +939,33 @@ function pressRegionIndex(ev) {
   else pintar();
 }
 
+// ——— Context Help (DT-162) ———
+
+/** What the Context Help window is like now: `{ isOpen, isLocked, isFull }`. */
+let helpState = { isOpen: false, isLocked: false, isFull: false };
+/** It hears where the pointer is and sends the help of what it stays over. */
+const helpSender = createHelpSender({
+  isPanel: conPanel,
+  // An element of a cluster is an object of its own only in the panel's graph (DT-106).
+  helpOf: (subject, isFull) => helpOf(subject, { graph: subject.kind === "panel-object" ? pan.g : grafo(), resolved: lastResolvedTypes ?? Gr.tipos(grafo(), cat), drawing: ctx, inventory: inv, oviName: currentOVIName(), isRunning: ejecutando, isFull }),
+  send: (content) => window.solder?.contextHelp.show(content),
+});
+function followHelpWindow(state) {
+  helpState = state;
+  helpSender.stateChanged(state);
+  // The tip of the button it may be on says what it would do now.
+  ocultarTip();
+  if (listo) pintar();
+}
+
+/** Explain Error (DT-163): the window, with the error of an Error Ring or of an error cluster of the panel, or with none. */
+const explainError = (error = null) => window.solder?.explainError.open(error);
+/** The error of the object `nodeId` of this window, whose menu the row was in. */
+function errorOfObject(nodeId) {
+  const { status = true, code, source = "" } = conDiagrama ? errorOfRing(dia.g.nodos.find((node) => node.id === nodeId)) : errorOnPanel(pan.g, nodeId);
+  return { status, code, source };
+}
+
 /** Las órdenes hechas del menú File, por el último segmento de su id. */
 const ORDENES_MENU = {
   "context-region-index": () => (conDiagrama ? toggleRegionIndex() : undefined),
@@ -881,6 +990,11 @@ const ORDENES_MENU = {
   ...Object.fromEntries(Object.entries(PM.PROJECT_COMMANDS).map(([row, command]) => [row, () => window.solder?.projectCommand(command)])),
   "tile-left-and-right": () => (confirmarEscritura(), window.solder?.teselar()),
   "vi-properties": abrirPropiedades,
+  // Help ▸ Explain Error... (DT-159).
+  "explain-error": () => explainError(),
+  // Help ▸ Show Context Help and Lock Context Help (DT-162).
+  "show-context-help": () => window.solder?.contextHelp.toggle(),
+  "lock-context-help": () => window.solder?.contextHelp.toggleLock(),
   // Edit menu (the same commands as the shortcuts):
   undo: () => deshacerPaso(),
   redo: () => rehacerPaso(),
@@ -894,6 +1008,8 @@ const ORDENES_MENU = {
   "make-selected-values-default": () => changeDefaults(CV.makeCurrentValuesDefault),
   "reinitialize-selected-values-to-default": () => changeDefaults(CV.reinitializeToDefault),
   "select-all": () => seleccionarTodo(),
+  "create-subvi": () => createSubOVI(),
+  "create-context-region": () => createContextRegionOfSelection(),
   "customize-control": () => customizeControl(customizableNode(pan, cat)?.id),
   "remove-breakpoints-from-hierarchy": () => removeAllBreakpoints(),
   // View menu of the diagram:
@@ -906,6 +1022,9 @@ const ORDENES_CONTEXTUALES = {
   "vi-properties": () => abrirPropiedades(),
   "open-front-panel": (nodeId) => abrirSubOVI(nodeId),
   "open-polymorphic-ovi": (nodeId) => abrirPolimorfico(nodeId),
+  "explain-error": (nodeId) => explainError(errorOfObject(nodeId)),
+  "convert-to-subovi": (regionId) => convertRegionToSubOVI(regionId),
+  "create-subvi-from-selected-wires": (wireId, menu) => createSubOVIFromWires(menu.cable ?? wireId, menu),
   "list-errors": (wireId) => openErrorList(`wire.${wireId}`),
   "make-type-def": (nodeId) => makeTypeDefinition(nodeId),
   customize: (nodeId) => customizeControl(nodeId),
@@ -946,7 +1065,7 @@ async function openGlobalOfNode(nodeId) {
   if (!window.solder?.newGlobalForNode) return;
   const { key, name } = await window.solder.newGlobalForNode(Q.aTexto({ ...Gr.nuevo(), vi: { kind: GLOBAL_KIND } }, baseCatalog));
   untitledGlobalNames.set(key, name);
-  setGraphAndRest(await withHierarchyTextsOf(Gr.fijarConfig(grafo(), nodeId, { global: key })), "new-global");
+  setGraphAndRest(await withHierarchyTextsOf(Gr.fijarConfig(grafo(), nodeId, { global: key })));
   pintar();
 }
 
@@ -977,7 +1096,7 @@ async function makeTypeDefinition(nodeId) {
   const g = grafo();
   const linked = { ...g, nodos: g.nodos.map((candidate) => (candidate.id === nodeId ? { ...candidate, config: { ...candidate.config, typedef: link } } : candidate)) };
   // The new `.octl`'s text goes with the edit, so that the Block Diagram finds it too.
-  setGraphAndRest(await withHierarchyTextsOf(linked), "make-type-def");
+  setGraphAndRest(await withHierarchyTextsOf(linked));
   pintar();
 }
 
@@ -1004,7 +1123,7 @@ async function disconnectFromTypeDefinition(nodeId) {
   if (!link?.path || !window.solder) return;
   const question = disconnectQuestion(node.label?.text ?? "", await definitionNameOf(link));
   if (!(await window.solder.confirm({ message: question }))) return;
-  setGraphAndRest(await withHierarchyTextsOf(withoutTypeDefinition(grafo(), nodeId)), "disconnect-from-type-def");
+  setGraphAndRest(await withHierarchyTextsOf(withoutTypeDefinition(grafo(), nodeId)));
   pintar();
 }
 
@@ -1016,7 +1135,7 @@ async function toggleAutoUpdate(nodeId) {
   const toggled = withAutoUpdateToggled(grafo(), nodeId);
   const link = typeDefinitionLink(toggled.nodos.find((candidate) => candidate.id === nodeId));
   // Ticked it follows now; unticked it is checked, so that one that differs breaks as LabVIEW's does (Q2).
-  setGraphAndRest(followTypeDefinitions(toggled, { apply: followsAutomatically(link), only: [nodeId] }), "auto-update-from-type-def");
+  setGraphAndRest(followTypeDefinitions(toggled, { apply: followsAutomatically(link), only: [nodeId] }));
   pintar();
 }
 
@@ -1034,9 +1153,6 @@ let errorList = EL.initial();
 let errorFocus = null;
 /** What the floating windows remember: where they are, the popup that hangs from them and the question of the X. */
 let debugUi = { debugWindowAt: null, errorListAt: null, menu: null, askingToCloseProbes: false, drag: null, speedMenuTimer: null, ignoreNextClick: false };
-/** The plan of the diagram of the Run in progress, for the names and the kind of container of the node it stops at. */
-let debugPlan = null;
-
 const allowsDebugging = (g) => g.vi?.execution?.["allow-debugging"] !== false;
 
 /** The debug state changed here (the diagram): the panel gets it and the worker learns what it wants now. */
@@ -1048,20 +1164,18 @@ function setDebug(next) {
   pintar();
 }
 
-/** What the controller in the worker must know now: Highlight Execution, probes, breakpoints. */
+/** What the controller in the engine must know now: Highlight Execution, probes, breakpoints. */
 function sendDebugConfig() {
-  if (ejecutando) toWorker({ orden: "debug-config", config: DS.controllerConfig(debug, grafo()) });
+  if (ejecutando) alMotor("debugConfig", [DS.controllerConfig(debug, grafo())]);
 }
 
-/** A message for the run worker, which lives in the window that launched the Run (the other one asks over the channel). */
-function toWorker(message) {
-  if (lanzado) trabajador?.postMessage(message);
-  else canal.postMessage({ workerMessage: message });
+/** A debugger control for the Run, from either window: one named operation of the run client per control (DT-126 §8). */
+function alMotor(metodo, args) {
+  if (ejecutando) run?.[metodo](...args);
 }
 
-/** What the run worker said about the OVI: it is applied here and the other window gets it too. */
-function applyDebugEvent(event, fromChannel = false) {
-  if (!fromChannel) canal.postMessage({ debugEvent: event });
+/** What the run worker said about the OVI; the service sends it to each window. */
+function applyDebugEvent(event) {
   debug = DS.applyDebugEvent(debug, event, grafo(), Date.now());
   pintar();
 }
@@ -1075,6 +1189,7 @@ function debugToolbar() {
     phase: DS.phaseOf({ running: ejecutando, run: debug.run }),
     broken: !Gr.ejecutable(grafo(), cat, Gr.tipos(grafo(), cat)) || hierarchyProblems().length > 0,
     allowDebugging: allowsDebugging(grafo()),
+    continuous: ejecutando && runsContinuously,
     highlight: debug.highlight,
     retain: debug.retain,
     oviName: currentOVIName(),
@@ -1087,7 +1202,11 @@ function debugToolbar() {
 }
 
 /** The toolbar's buttons that change with the OVI: the debugging ones and the List Warnings triangle (Rule 89b). */
-const toolbarButtons = () => ({ ...debugToolbar(), "list-warnings": { enabled: true, tooltip: "List Warnings" } });
+const toolbarButtons = () => ({
+  ...debugToolbar(),
+  "list-warnings": { enabled: true, tooltip: "List Warnings" },
+  "show-context-help-window": { enabled: true, isPressed: helpState.isOpen, tooltip: helpState.isOpen ? "Hide Context Help Window" : "Show Context Help Window" },
+});
 
 /** Highlight Execution button: toggles; held, it opens the menu of speeds (REPORT.md §1). */
 const clickHighlight = () => allowsDebugging(grafo()) && setDebug(DS.toggleHighlight(debug));
@@ -1097,8 +1216,8 @@ const clickRetain = () => allowsDebugging(grafo()) && setDebug(DS.toggleRetain(d
 function clickPause() {
   if (!allowsDebugging(grafo())) return;
   if (!ejecutando) return;
-  if (debug.run.paused) return toWorker({ orden: "debug-resume", modo: "continue" });
-  toWorker({ orden: "debug-pause" });
+  if (debug.run.paused) return alMotor("debugResume", ["continue"]);
+  alMotor("debugPause", []);
 }
 
 function clickStep(mode) {
@@ -1106,19 +1225,21 @@ function clickStep(mode) {
   if (!ejecutando) return mode === "out" ? undefined : ejecutarOVI({ stepFirst: true });
   if (!debug.run.paused) return;
   if (mode === "into" && !debugToolbar()["step-into"].enabled) return;
-  toWorker({ orden: "debug-resume", modo: mode });
+  alMotor("debugResume", [mode]);
 }
 
 /** What each debugging button does, by the last segment of its id. */
 const TOOLBAR_ACTIONS = {
   "highlight-execution": () => clickHighlight(),
   "retain-wire-values": () => clickRetain(),
+  "run-continuously": () => clickRunContinuously(),
   pause: () => clickPause(),
   "step-into": () => clickStep("into"),
   "step-over": () => clickStep("over"),
   "step-out": () => clickStep("out"),
   // The triangle opens the Error list, as Ctrl+L does, with the warnings shown (warnings-frame-stops §A2).
   "list-warnings": () => openErrorList(),
+  "show-context-help-window": () => window.solder?.contextHelp.toggle(),
   // The control editor's ring: its rows are the inventory's three kinds (DT-104).
   "control-type": () => openControlTypeMenu(),
 };
@@ -1384,7 +1505,7 @@ function moveFloatingDrag(ev) {
 
 // ——— Edit: undo, copy, cut, paste, delete and select all ———
 //
-// What is copied is plain data (core/model/clipboard.mjs). It is kept here for
+// What is copied is plain data (core/model/clipboard.ts). It is kept here for
 // this window and, through the main process, for every other open OVI: the
 // system clipboard is not used, so that copying in one OVI and pasting in another
 // does not depend on what else the user copied (spec/05 rule 73).
@@ -1512,12 +1633,112 @@ function reinitializeGlobalWhileCallerRuns(operation, ids) {
   pintar();
 }
 
+const canStep = () => !ejecutando && !(conDiagrama ? dia.accion : pan.accion);
+
 function deshacerPaso() {
-  if (!ejecutando && !(conDiagrama ? dia.accion : pan.accion)) volver(H.deshacer(historial));
+  const step = canStep() && H.deshacer(historial);
+  if (!step) return;
+  const before = grafo();
+  const [shownBefore, selected] = [ownGraph(), conDiagrama ? dia.seleccion : pan.seleccion];
+  goToStep(step, H.CHANGE.UNDO).then((isDone) => {
+    if (!isDone) return;
+    selectionsUndone.push({ redoable: historial.despues.length, selected });
+    select(touchedBy(shownBefore, ownGraph(), conPanel));
+    subOVISteps.undone(before, grafo());
+  });
 }
 
 function rehacerPaso() {
-  if (!ejecutando && !(conDiagrama ? dia.accion : pan.accion)) volver(H.rehacer(historial));
+  const step = canStep() && H.rehacer(historial);
+  // Redo selects what was selected before the Undo (measured).
+  if (!step) return;
+  const own = selectionsUndone.at(-1)?.redoable === historial.despues.length ? selectionsUndone.pop() : null;
+  goToStep(step, H.CHANGE.REDO).then((isDone) => isDone && own && select(own.selected));
+}
+
+/** Goes to a step of the history. One that calls an OVI this window does not know now, since it left memory or was saved, has it read first: a call is not drawn without its connector. */
+async function goToStep(step, kind) {
+  const before = grafo();
+  const { g } = step;
+  // The catalog may still hold the connector of one that has left memory: the call is not enough to know it is there.
+  if (!faltaSubOVI(g) && !subOVISteps.callsAgain(before, g)) return arrive({ h: H.replaceCurrent(step.h, g), g });
+  const from = historial;
+  await subOVISteps.returning(grafo(), g);
+  const known = await withHierarchyTextsOf(g);
+  // Meanwhile the diagram may have been changed: the step is then no longer the one asked for.
+  return historial === from && arrive({ h: H.replaceCurrent(step.h, known), g: known });
+
+  function arrive(there) {
+    volver(there, kind);
+    // The diagram, closed, opens to show what is undone or done again in it (measured).
+    if (conPanel && isOnlyOnDiagram(before, there.g)) window.solder?.revealDiagram();
+    return true;
+  }
+}
+
+/** The graph as this window holds it: the panel's has each element of a cluster as an object of its own (DT-106). */
+const ownGraph = () => (conDiagrama ? dia : pan).g;
+
+/** What was selected in this window before each Undo done in it, the last one last, with how many steps could then be done again: one undone in the other window is not here. */
+const selectionsUndone = [];
+
+/** Selects those of `ids` that are in this window. */
+function select(ids) {
+  const seleccion = ids.filter((id) => !(conDiagrama ? dia : pan).g.nodos.every((node) => node.id !== String(id).split("#")[0]));
+  if (conDiagrama) dia = { ...dia, seleccion };
+  else pan = { ...pan, seleccion };
+  pintar();
+}
+
+// ——— Create SubOVI (DT-164) ———
+
+const subOVISteps = createSubOVISteps(window.solder?.subOVI);
+
+/** Edit ▸ Create SubOVI: the selection becomes an OVI of its own and a call to it. A selection that is nothing to take out, as a tunnel alone, does nothing (measured). */
+function createSubOVI() {
+  if (!conDiagrama || ejecutando) return;
+  confirmarEscritura();
+  const selected = dia.seleccion.map((id) => id.split("#")[0]);
+  carryOutCreateSubOVI(createSubOvi(dia.g, cat, selected.filter((id) => dia.g.nodos.some((node) => node.id === id)), boxInDiagram));
+}
+
+/** Create ▸ Create SubOVI from Selected Wires, on the wire `wireId` clicked at `menu`. */
+function createSubOVIFromWires(wireId, menu) {
+  const selected = dia.seleccion.map((id) => id.split("#")[0]).filter((id) => dia.g.cables.some((wire) => wire.id === id));
+  const wires = selected.includes(wireId) ? selected : [wireId];
+  carryOutCreateSubOVI(createSubOviFromWires(dia.g, cat, wires, menu.en, boxInDiagram));
+}
+
+const boxInDiagram = (node) => D.caja(node, ctx, undefined, dia.g);
+
+/** Edit ▸ Create Context Region (DT-164 §2): a region round the selection, its name ready to be typed. */
+function createContextRegionOfSelection() {
+  if (!conDiagrama || ejecutando) return;
+  confirmarEscritura();
+  const { d, refused } = ED.createRegionOfSelection(dia, ctx);
+  if (refused) return window.solder?.avisar("The Context Region cannot be created.", refused);
+  cambiarDiagrama(d);
+}
+
+/** Convert to SubOVI, of a region's menu (DT-164 §3.2). The region's name, if it was given one, is proposed when the SubOVI is first saved. */
+function convertRegionToSubOVI(regionId) {
+  if (ejecutando) return;
+  const label = dia.g.nodos.find((node) => node.id === regionId).label?.text;
+  const proposedName = label === DEFAULT_REGION_LABEL ? undefined : label;
+  carryOutCreateSubOVI(convertRegion(dia.g, cat, regionId, boxInDiagram), { ask: questionBeforeConverting, step: CONVERT_STEP_NAME, proposedName });
+}
+
+async function carryOutCreateSubOVI(created, { ask = questionBefore, step = CREATE_SUBOVI_STEP, proposedName } = {}) {
+  if (created.nothing) return;
+  if (created.refused) return window.solder?.avisar("The SubOVI cannot be created.", created.refused);
+  const question = ask(created);
+  if (question && !(await window.solder?.confirm(question))) return;
+  const text = Q.aTexto(Paths.rebaseGraph(created.subOvi, oviKey, null), cat);
+  if (!created.callerWith) return window.solder?.subOVI.openApart(text);
+  const key = await window.solder.subOVI.make(text, proposedName);
+  const { g, call } = created.callerWith(key);
+  setGraphAndRest(await withHierarchyTextsOf(g), step);
+  cambiarDiagrama({ ...dia, seleccion: [call], menu: null });
 }
 
 /** What the Edit menu greys out and renames, from what this window knows now. */
@@ -1525,8 +1746,9 @@ function variantesDelMenuEdit() {
   const seleccion = conDiagrama ? dia.seleccion : pan.seleccion;
   const hayParaCopiar = conDiagrama ? ED.copyableIds(dia).length > 0 : PC.hasSelection(pan);
   return EM.editMenuVariants(nombre, {
-    canUndo: historial.antes.length > 0,
-    canRedo: historial.despues.length > 0,
+    // Greyed while it runs (measured).
+    canUndo: !ejecutando && historial.antes.length > 0,
+    canRedo: !ejecutando && historial.despues.length > 0,
     undoName: H.undoName(historial),
     redoName: H.redoName(historial),
     canCopy: hayParaCopiar,
@@ -1561,7 +1783,7 @@ function cerrarPropiedades(aceptar) {
   pintar();
 }
 
-/** A click inside the dialog: its buttons, the reentrancy options that work and, on what is not done, its explanation. */
+/** A click inside the dialog: its buttons, the checkboxes and the reentrancy options that work and, on what is not done, its explanation. */
 function clicPropiedades(ev) {
   const elemento = ev.target.closest("[data-id]");
   if (!elemento) return;
@@ -1569,6 +1791,11 @@ function clicPropiedades(ev) {
   if (id === `${VP.DIALOG_ID}.ok`) return cerrarPropiedades(true);
   if (id === `${VP.DIALOG_ID}.cancel`) return cerrarPropiedades(false);
   if (id === VP.CATEGORIES_ID) return cambiar(E.abrirMenuBarra(estado, inv, id, anclaMenu(elemento)));
+  const toggled = VP.toggle(propiedades, id);
+  if (toggled) {
+    propiedades = toggled;
+    return pintar();
+  }
   const opcion = VP.REENTRANCY_OPTIONS.find((o) => o.id === id);
   if (opcion && !esHueco(inv.resolver(id))) {
     propiedades = VP.choose(propiedades, opcion.value);
@@ -1585,7 +1812,7 @@ const PART_MENUS = { legend: "context.plot-legend", "plot-swatch": "context.plot
 /** The right-click menu of a graph while the OVI runs (88, 89); nothing else on the panel has one yet. */
 function runModeMenu(ev) {
   if (!conPanel) return;
-  const sobre = objetivoPanel(ev.target);
+  const sobre = PO.panelTarget(ev.target);
   const node = sobre?.tipo === "objeto" && !sobre.parte && pan.g.nodos.find((candidate) => candidate.id === sobre.id);
   if (node && GS.isGraph(node)) cambiarPanel(ED.abrirMenu(pan, GM.runMenuRoot(node), node.id, ev.clientX, ev.clientY));
 }
@@ -1827,35 +2054,26 @@ canal.onmessage = ({ data }) => {
   // Before this window has loaded its OVI, what it holds is not the OVI.
   if (!listo) return;
   // Una ventana que acaba de abrirse pide el OVI; la que lo tiene lo manda.
-  if (data.pide) return canal.postMessage({ g: grafo(), subOVITexts, stamp });
+  if (data.pide) return canal.postMessage({ g: grafo(), subOVITexts, stamp, change: { kind: H.CHANGE.REPLACE } });
   if (data.debugState) {
     debug = data.debugState;
     return pintar();
   }
-  if (data.debugEvent) return applyDebugEvent(data.debugEvent, true);
-  if (data.workerMessage) return lanzado && trabajador.postMessage(data.workerMessage);
   if (data.showTool) return conDiagrama && (data.showTool === "debug-window" ? openDebugWindow() : openErrorList());
   if (data.selectObject) return selectObjectInPanel(data.selectObject);
   if (data.pickUpLocal) return pickUpLocalOnDiagram(data.pickUpLocal);
-  // Lo que ya se tiene no es un paso nuevo: la respuesta a una ventana recién abierta, por ejemplo.
-  if (data.valores) return mostrarValores(data.valores, data.series);
-  if ("ejecutando" in data) return modoRun(data.ejecutando);
-  if (data.soltar) return soltarLatch(data.soltar);
-  if (data.controlesEscritos) return Object.entries(data.controlesEscritos).forEach(([nodo, valor]) => setControlFromRun(nodo, valor));
+  // A Property Node's row the Front Panel answered (DT-134 stage c §3); every other message of the Run comes from the service.
   if (data.runProps) return setRunProps(data.runProps);
-  if (data.control) {
-    if (lanzado) trabajador.postMessage({ orden: "control", ...data.control });
-    vistos[data.control.nodo] = data.control.valor;
-    return;
-  }
-  if (data.abortar) return abortar();
   if (data.nuevo) return cargar(data.g);
   if (!data.g) return;
   // A copy older than the one this window holds is not taken: it is answered with the newer one (graph-sync.mjs).
   const verdict = Sync.judgeIncoming(stamp, data.stamp);
   if (verdict === "stale") return canal.postMessage({ g: grafo(), subOVITexts, stamp });
   stamp = data.stamp;
-  if (JSON.stringify(data.g) === JSON.stringify(grafo())) return;
+  if (JSON.stringify(data.g) === JSON.stringify(grafo())) {
+    if (!ejecutando && data.change) historial = H.follow(historial, data.change, grafo());
+    return;
+  }
   let g = data.g;
   // The other window may have placed a subOVI this one has not read yet: its view of the hierarchy comes first.
   if (data.subOVITexts && (JSON.stringify(data.subOVITexts) !== JSON.stringify(subOVITexts) || faltaSubOVI(g))) {
@@ -1863,7 +2081,7 @@ canal.onmessage = ({ data }) => {
     g = rebuildHierarchy(g);
   }
   publicado = g;
-  if (!ejecutando) historial = H.registrar(historial, g);
+  if (!ejecutando) historial = H.follow(historial, data.change, g);
   if (conDiagrama) dia = ED.recibir(dia, g);
   else pan = P.recibir(pan, graphs.unfold(g));
   pintar();
@@ -1916,7 +2134,7 @@ function pintar({ chromeChanged = true } = {}) {
   const charts = GS.reconciledCharts(pan.charts, grafo(), resueltos);
   if (charts !== pan.charts) pan = { ...pan, charts };
   const floating = floatingWindows();
-  const extra = { toolbar: toolbarButtons(), resaltando: debug.highlight.on && ejecutando, flotantes: floating.windows, runRoto: !Gr.ejecutable(grafo(), cat, resueltos) || hierarchyProblems().length > 0, ejecutando, conAvisos: !ejecutando && EL.showsWarningButton(warningRows(), errorList.showWarnings), dialogo: dialogoError, numeroOVI: oviInfo.untitledNumber ?? undefined, global: globalCorner, applicationInstance: projectInstance ?? undefined, controlTypeLabel: esEditorControl ? KIND_TITLES[controlKind] : undefined, propiedades: (propiedades ? VP.view(inv, propiedades) : "") + dibujarDialogoModal() };
+  const extra = { toolbar: toolbarButtons(), resaltando: debug.highlight.on && ejecutando, flotantes: floating.windows, runRoto: !Gr.ejecutable(grafo(), cat, resueltos) || hierarchyProblems().length > 0, ejecutando, conAvisos: !ejecutando && EL.showsWarningButton(warningRows(), errorList.showWarnings), numeroOVI: oviInfo.untitledNumber ?? undefined, global: globalCorner, applicationInstance: projectInstance ?? undefined, controlTypeLabel: esEditorControl ? KIND_TITLES[controlKind] : undefined, propiedades: (propiedades ? VP.view(inv, propiedades) : "") + dibujarDialogoModal() };
   if (conDiagrama) {
     extra.lienzo = D.contenido({ ...dia, debug: DV.canvasView(debug, dia.g, ejecutando) }, ctx, resueltos) + DV.overlay(debug, dia.g, ctx, resueltos, { now: Date.now(), separator: separador, running: ejecutando, pausedAt: debug.run.paused, errorFocus });
     extra.encima = (dia.menu ? D.menuContextual(inv, dia.menu, ED.marcados(dia, ctx), medirMenu, DV.mergeVariants(ED.variantes(dia, ctx, inv), DV.menuVariants(debug, dia.g, resueltos, dia.menu)), windowSize()) : "") + floating.popup;
@@ -1926,7 +2144,7 @@ function pintar({ chromeChanged = true } = {}) {
     extra.lienzo = P.contenido(pan, ctx, resueltos);
     extra.panelStyle = panelStyle;
     extra.conectorGlifo = CP.paneGlyph(pan.g, cat, pan.conector?.celda ?? null);
-    extra.encima = pan.menu ? D.menuContextual(inv, pan.menu, ED.marcados(pan, ctx), medirMenu, ED.variantes(pan, ctx, inv), windowSize()) : "";
+    extra.encima = pan.menu ? D.menuContextual(inv, pan.menu, ED.marcados(pan, ctx), medirMenu, DV.mergeVariants(ED.variantes(pan, ctx, inv), explainVariants(pan, inv)), windowSize()) : "";
     extra.editandoTexto = !!pan.edicion;
     extra.reorder = pan.reorder;
   }
@@ -1939,6 +2157,7 @@ function pintar({ chromeChanged = true } = {}) {
   if (regionIndexShown()) [extra.indice, extra.anchoIndice] = [RegionIndex.indexHtml(dia.g, regionIndex, dia.seleccion), regionIndex.width];
   morphInnerHtml(document.body, V.ventana(inv, nombre, estado, extra));
   drawScrollbars();
+  if (conDiagrama) settleFormulaTexts();
   const ventana = document.querySelector(".ventana");
   ventana.classList.toggle("cableando", dia.accion?.tipo === "cablear");
   // Mientras se arrastra un control desde la paleta, el lienzo lleva un borde punteado.
@@ -1967,7 +2186,9 @@ function dockedChromeModel() {
 function menuBarVariant(id) {
   const apply = esEditorControl ? applyMenuVariant(id, editedObjectsOf(grafo(), cat).length > 0 && applying.hasChanges(cat, grafo(), controlKind, controlText)) : {};
   const global = esGlobal ? globalMenuVariant(id, { callerRuns: reservado }) : {};
-  const solderOwn = { rotulos: experimentalLabels(inv, id) };
+  // Lock Context Help is greyed with the window closed (measured).
+  const isLockGreyed = id === `${prefijo}.menu.help` && !helpState.isOpen;
+  const solderOwn = { rotulos: experimentalLabels(inv, id), ...(isLockGreyed && { desactivados: new Set([`${id}.lock-context-help`]) }) };
   return DV.mergeVariants(DV.mergeVariants(DV.mergeVariants(DV.mergeVariants(id === EM.editMenuId(nombre) ? variantesDelMenuEdit() : {}, PM.projectMenuVariant(inv, nombre, id, { inProject, windowRows })), apply), global), solderOwn);
 }
 
@@ -2000,7 +2221,9 @@ const marcasDelMenuBarra = (id) =>
           ? [`${CONTROL_TYPE_BUTTON_ID}.${controlKind}`]
           : id === `${prefijo}.menu.view` && regionIndexShown()
             ? [CONTEXT_REGION_INDEX_ID]
-            : [],
+            : id === `${prefijo}.menu.help`
+              ? [...(helpState.isOpen ? [`${id}.show-context-help`] : []), ...(helpState.isLocked ? [`${id}.lock-context-help`] : [])]
+              : [],
   );
 
 function cambiar(nuevo) {
@@ -2034,36 +2257,48 @@ function settleEdit(before, view) {
  * Changes the diagram. When it comes to rest —nothing half done, no text half
  * written—, the step is kept to undo it, with its name if it has one.
  */
-function cambiarDiagrama(nuevo, stepName) {
+function cambiarDiagrama(nuevo, stepName, { byArrow = false } = {}) {
   if (nuevo === dia) return;
+  const move = moveBetween("diagram", dia, nuevo, byArrow);
   dia = settleEdit(dia, nuevo);
   // What Create made is a step of undo before its value or label is typed: the typing is another one (REPORT.md §A).
   if (Et.graphAtRest(dia)) {
-    quieto(dia.g, stepName);
+    // What a program writes on the panel moves nothing here. The step is called by what was done, and not by what grew with it.
+    const grown = ejecutando ? dia : ED.withGrownStructures(historial.base, dia, ctx);
+    const name = grown === dia ? stepName : stepName ?? nameOfStep(historial.base, dia.g);
+    dia = grown;
+    quieto(dia.g, name, move);
     learnPlacedDefinitions();
   }
   pintar();
 }
 
 /** Cambiar el panel. Como el diagrama: el paso se guarda cuando queda quieto. */
-function cambiarPanel(nuevo) {
-  if (nuevo === pan) return;
+function cambiarPanel(nuevo, retyped = null, { byArrow = false } = {}) {
+  if (nuevo === pan) return [];
+  const move = moveBetween("panel", pan, nuevo, byArrow);
   pan = settleEdit(pan, nuevo);
   if (Et.graphAtRest(pan)) {
-    quieto(pan.g);
+    quieto(pan.g, undefined, move);
     learnPlacedDefinitions();
   }
-  mandarControles(pan.g);
+  const sent = mandarControles(pan.g, retyped);
   globalPanel?.panelChanged();
   pintar();
+  return sent;
 }
 
-function volver(r) {
+function volver(r, kind) {
   if (!r) return;
   historial = r.h;
-  if (conDiagrama) dia = { ...dia, g: r.g, seleccion: [], accion: null, menu: null, edicion: null };
-  else pan = { ...pan, g: graphs.unfold(r.g), seleccion: [], accion: null, edicion: null };
-  publicarGrafo(r.g);
+  if (conDiagrama) dia = { ...dia, g: r.g, accion: null, menu: null, edicion: null };
+  else pan = { ...pan, g: graphs.unfold(r.g), accion: null, edicion: null };
+  // What was selected stays, if it is still there; Undo and Redo then select their own, in the window they were done in (DT-165).
+  const ids = new Set([...ownGraph().nodos, ...ownGraph().cables].map(({ id }) => String(id)));
+  const stays = (id) => ids.has(String(id).split("#")[0]);
+  if (conDiagrama) dia = { ...dia, seleccion: dia.seleccion.filter(stays) };
+  else pan = { ...pan, seleccion: pan.seleccion.filter(stays) };
+  publicarGrafo(r.g, { change: { kind } });
   pintar();
 }
 
@@ -2105,51 +2340,39 @@ function objetivo(el) {
   if (t) return { tipo: "terminal", nodo: t.dataset.nodo, puerto: t.dataset.puerto, dir: t.dataset.dir };
   const n = el.closest(".nodo");
   // Un nodo con celdas (la constante de error) dice sobre cuál se pulsó.
-  if (n && !n.closest(".fantasma")) return { tipo: "nodo", id: n.dataset.nodo, ...(el.closest(".celda-error") ? { campo: el.closest(".celda-error").dataset.campo } : {}), ...(el.closest(".fila-nombre") ? { fila: Number(el.closest(".fila-nombre").dataset.fila) } : {}), ...(el.closest(".fila-propiedad") ? { filaPropiedad: Number(el.closest(".fila-propiedad").dataset.filaPropiedad) } : {}), ...(el.closest(".anillo-instancia") ? { anillo: true, anilloEn: topLeftOf(el.closest(".anillo-instancia")) } : {}), ...(el.closest(".celda-array, .celda-grid") ? { campo: addressFromText(el.closest(".celda-array, .celda-grid").dataset.campo) } : {}) };
+  if (n && !n.closest(".fantasma")) return { tipo: "nodo", id: n.dataset.nodo, ...(el.closest("[data-formula-terminal]") ? { formulaTerminal: el.closest("[data-formula-terminal]").dataset.formulaTerminal } : {}), ...(FT.formulaTextOf(el) ? { formulaText: true } : {}), ...(el.closest(".celda-error") ? { campo: el.closest(".celda-error").dataset.campo } : {}), ...(el.closest(".fila-nombre") ? { fila: Number(el.closest(".fila-nombre").dataset.fila) } : {}), ...(el.closest(".fila-propiedad") ? { filaPropiedad: Number(el.closest(".fila-propiedad").dataset.filaPropiedad) } : {}), ...(el.closest(".anillo-instancia") ? { anillo: true, anilloEn: topLeftOf(el.closest(".anillo-instancia")) } : {}), ...(el.closest(".celda-array, .celda-grid") ? { campo: addressFromText(el.closest(".celda-array, .celda-grid").dataset.campo) } : {}) };
   const c = el.closest(".tramo-zona");
   if (c) return { tipo: "tramo", cable: c.dataset.cable, k: Number(c.dataset.tramo) };
   return { tipo: "fondo" };
 }
 
-/** Qué hay bajo el ratón en el panel: una etiqueta, un objeto o el fondo. Fuera del lienzo, nada. */
+/** The text of the Formula Node `id` is being typed (DT-152); what was typed before elsewhere ends. */
+function typeInFormula(id) {
+  if (dia.edicion?.formulaText && dia.edicion.nodo === id) return;
+  cambiarDiagrama(FE.startText(ED.confirmar(dia, ctx), id));
+}
+
+// What is typed is kept beside the diagram, which is not painted for it: the element shows it already.
+addEventListener("input", (ev) => {
+  if (FT.formulaTextOf(ev.target) && dia.edicion?.formulaText) dia = { ...dia, edicion: { ...dia.edicion, texto: ev.target.value } };
+});
+addEventListener("focusout", (ev) => {
+  if (FT.formulaTextOf(ev.target) && dia.edicion?.formulaText) cambiarDiagrama(ED.confirmar(dia, ctx));
+});
+
+/** After a paint, each Formula Node's text shows the diagram's (after an undo, say), but the one being typed, which keeps the keyboard. */
+function settleFormulaTexts() {
+  for (const textarea of document.querySelectorAll("textarea[data-formula-text]")) {
+    const isTyped = dia.edicion?.formulaText && dia.edicion.nodo === FT.formulaNodeOfText(textarea);
+    textarea.readOnly = ejecutando;
+    if (isTyped) continue;
+    if (document.activeElement === textarea) textarea.blur();
+    if (textarea.value !== textarea.defaultValue) textarea.value = textarea.defaultValue;
+  }
+}
+
 /** What `objetivoPanel` calls the parts of a panel object, where its right-click menu opens. */
 const PANEL_OBJECT_TARGETS = new Set(["objeto", "casilla", "paso", "elem", "campo", "asa-array"]);
-
-// The parts of a panel object are found by their data attributes, which every panel style keeps (DT-058).
-function objetivoPanel(el) {
-  if (!el?.closest(".lienzo")) return null;
-  const objectOf = (part) => part.closest(".objeto-panel").dataset.nodo;
-  const etiqueta = el.closest(".etiqueta");
-  if (etiqueta) return { tipo: "etiqueta", id: etiqueta.dataset.etiqueta };
-  const campo = el.closest("[data-campo]");
-  if (campo) return { tipo: "campo", id: objectOf(campo), campo: campo.dataset.campo };
-  const freeLabelHandle = el.closest("[data-asa-libre]");
-  if (freeLabelHandle) return { tipo: "asa-libre", id: freeLabelHandle.dataset.nodo, lado: freeLabelHandle.dataset.asaLibre };
-  const controlHandle = el.closest("[data-asa-control]");
-  if (controlHandle) return { tipo: "asa-control", id: controlHandle.dataset.nodo, lado: controlHandle.dataset.asaControl };
-  const clusterHandle = el.closest("[data-asa-cluster]");
-  if (clusterHandle) return { tipo: "asa-cluster", id: clusterHandle.dataset.nodo, lado: clusterHandle.dataset.asaCluster };
-  const asaArray = el.closest("[data-asa-array]");
-  if (asaArray) return { tipo: "asa-array", id: objectOf(asaArray), lado: asaArray.dataset.lado };
-  const elem = el.closest("[data-k]");
-  if (elem) return { tipo: "elem", id: objectOf(elem), k: addressFromText(elem.dataset.k) };
-  const flecha = el.closest("[data-paso]");
-  if (flecha) return { tipo: "paso", id: objectOf(flecha), paso: Number(flecha.dataset.paso), eje: flecha.closest("[data-eje]")?.dataset.eje };
-  const casilla = el.closest("[data-casilla]");
-  if (casilla) return { tipo: "casilla", id: casilla.dataset.casilla };
-  // The legend of a graph and the swatch of a plot are parts of it, with menus of their own.
-  const parte = el.closest("[data-parte]");
-  if (parte) return { tipo: "objeto", id: objectOf(parte), parte: parte.dataset.parte };
-  // A row of the list of a ring's items, open in operate mode (a row that is not built carries no item).
-  const ringRow = el.closest(".item-ring");
-  if (ringRow) return { tipo: "fila-ring", id: ringRow.dataset.nodo, k: ringRow.dataset.ringItem === undefined ? undefined : Number(ringRow.dataset.ringItem) };
-  // A cluster's empty interior answers as the free panel does, apart from the cluster's own frame (DT-106, measured Q1-Q2).
-  const interior = el.closest(".sd-cluster-interior");
-  if (interior) return { tipo: "interior", id: interior.closest(".objeto-panel").dataset.nodo };
-  const o = el.closest(".objeto-panel");
-  if (o) return { tipo: "objeto", id: o.dataset.nodo };
-  return { tipo: "fondo" };
-}
 
 /** The wire under the pointer: see `ED.wireForMenu`. */
 const cableBajoElRaton = (sobreElRaton) => ED.wireForMenu(dia.g, sobreElRaton);
@@ -2206,8 +2429,15 @@ async function browseForPath(ev, button) {
   if (chosen) cambiarPanel(P.fijarRuta(P.confirmar(pan), nodeId, pathFromText(chosen, ctx.pathRules)));
 }
 
+/** The calendar button of a Time Stamp control opens its dialog. */
+function openCalendar(ev, button) {
+  ev.preventDefault();
+  const nodeId = button.closest("[data-nodo]")?.dataset.nodo;
+  if (conPanel && nodeId) cambiarPanel(P.openTimeStampDialog(P.confirmar(pan), nodeId, ctx));
+}
+
 addEventListener("mousedown", (ev) => {
-  if (ev.button !== 0) return;
+  if (ev.button !== 0) return tellOfMouse(ev, (place, point) => operatorEvents.press(place, point, ev));
   if (ev.target.closest?.(".lienzo")) punteroEnLienzo = punto(ev);
   // Press and hold on Highlight Execution opens its speed menu (REPORT.md §1).
   const bulb = ev.target.closest?.(`[data-id="${HIGHLIGHT_BUTTON_ID}"]`);
@@ -2221,8 +2451,6 @@ addEventListener("mousedown", (ev) => {
     // The frame of Show Error stays until something is clicked on the diagram (unverified how LabVIEW clears it).
     if (errorFocus && ev.target.closest(".lienzo")) errorFocus = null;
   }
-  // An error dialog is modal: only its buttons answer.
-  if (document.querySelector(".modal-error")) return;
   // OVI Properties is modal too: its buttons answer to the click event.
   if (propiedades && !estado.menuBarra) return;
   // Con un menú de la barra abierto, pulsar fuera de él y de los títulos lo cierra.
@@ -2232,6 +2460,8 @@ addEventListener("mousedown", (ev) => {
   if (dialogoModal()) return ev.preventDefault();
   const browseButton = ev.target.closest?.("[data-browse]");
   if (browseButton && !ev.target.closest(".menu-contextual")) return browseForPath(ev, browseButton);
+  const calendarButton = ev.target.closest?.("[data-calendar]");
+  if (calendarButton && !ev.target.closest(".menu-contextual")) return openCalendar(ev, calendarButton);
   const visaDropdown = ev.target.closest?.("[data-visa-dropdown]");
   if (visaDropdown && !ev.target.closest(".menu-contextual")) return toggleNameDropdown(ev, visaDropdown);
   const daqDropdown = ev.target.closest?.("[data-daq-dropdown]");
@@ -2239,6 +2469,7 @@ addEventListener("mousedown", (ev) => {
   if (reorderOfWindow()) return pressWhileReordering(ev);
   const regionIndexPanel = ev.target.closest?.(".indice-regiones");
   if (regionIndexPanel) return pressRegionIndex(ev);
+  if (!dia.menu && !pan.menu && PO.isOnScrollBar(ev)) return;
   if (ejecutando && !pan.menu) return pulsarEnRun(ev);
   if (dia.menu) {
     if (ev.target.closest(".menu-contextual")) return;
@@ -2282,6 +2513,9 @@ addEventListener("mousedown", (ev) => {
     return cambiarPanel(CP.selectCell(pan, CP.clickedCell(panelConector, ev, patternOf(grafo()))));
   }
   if (conPanel) return pulsarPanel(ev);
+  // A press in a Formula Node's text is the text's: the browser puts its caret there.
+  const formulaText = FT.formulaTextOf(ev.target);
+  if (formulaText && !dia.accion && !dia.lista) return typeInFormula(FT.formulaNodeOfText(formulaText));
   const sobreDiagrama = objetivoEn(ev.clientX, ev.clientY);
   if (!sobreDiagrama) {
     // Fuera del lienzo: Enter Text, o cualquier otro sitio, confirma lo que se escribe.
@@ -2293,6 +2527,7 @@ addEventListener("mousedown", (ev) => {
   // El doble clic en una constante la edita. Se mira el número de pulsación y
   // no el evento dblclick, que se pierde si el primer clic repinta.
   if (ev.detail >= 2 && sobreDiagrama.tipo === "etiqueta") return cambiarDiagrama(ED.editarEtiqueta(dia, sobreDiagrama.id));
+  if (ev.detail >= 2 && sobreDiagrama.formulaTerminal) return cambiarDiagrama(FE.startName(dia, sobreDiagrama.id, sobreDiagrama.formulaTerminal));
   // Un doble clic en el texto del selector de marcos de un Case escribe en él.
   if (ev.detail >= 2 && sobreDiagrama.tipo === "marco" && sobreDiagrama.zona === "texto") return cambiarDiagrama(ED.editarMarco(dia, sobreDiagrama.nodo, ctx));
   // A double click on a subOVI opens its Front Panel.
@@ -2300,6 +2535,9 @@ addEventListener("mousedown", (ev) => {
   // A double click on an Express OVI opens its configuration dialog (DT-069 §3).
   const doubleClicked = ev.detail >= 2 && sobreDiagrama.tipo === "nodo" && dia.g.nodos.find((n) => n.id === sobreDiagrama.id);
   if (doubleClicked && ExpressNodes.isExpressNode(doubleClicked, cat)) return cambiarDiagrama(ED.openConfiguration(dia, ctx, doubleClicked.id));
+  // A double click on an Error Ring, or a click on its arrow, opens Select Error (DT-159).
+  const pressedRing = ev.target.closest?.(".er-arrow") ? dia.g.nodos.find((n) => n.id === sobreDiagrama.id) : doubleClicked;
+  if (isErrorRing(pressedRing || undefined) && !ejecutando) return cambiarDiagrama(ED.openErrorRing(dia, pressedRing.id));
   // A double click on a Call Library Function Node opens its configuration dialog (DT-080).
   if (doubleClicked && CallLibraryNodes.isCallLibraryNode(doubleClicked)) return cambiarDiagrama(ED.openCallLibraryConfiguration(dia, doubleClicked.id));
   // A double click on empty space starts a free label; on a free label, types into it again (DT-085).
@@ -2344,45 +2582,25 @@ let pulsado = null;
 
 function pulsarEnRun(ev) {
   if (!conPanel) return;
-  const sobre = objetivoPanel(ev.target);
-  if (!sobre) {
-    if (pan.edicion) cambiarPanel(P.confirmar(pan));
-    return;
-  }
-  ev.preventDefault();
-  // The list of a ring's items is open: a row picks its item, a press anywhere else closes it (DT-091).
-  if (pan.lista) return cambiarPanel(P.pressRingList(pan, sobre));
-  // A control a Property Node disabled cannot be operated (DT-072 §6, measured for Disabled 1 and 2).
-  if (!PP.isOperable(pan.runProps, sobre.id)) return;
-  const n = pan.g.nodos.find((k) => k.id === sobre.id);
-  // A press on a ring control's box opens the list of its items (the arrows step as for any numeric).
-  if (P.opensRingList(pan, sobre)) return cambiarPanel(P.openRingList(pan, sobre.id));
-  if ((sobre.tipo === "casilla" || sobre.tipo === "paso") && (n?.tipo === "control" || n?.tipo === "str-control" || n?.tipo === "visa-control" || n?.tipo === "daq-name-control" || n?.tipo === "path-control")) return cambiarPanel(P.pulsar(pan, ctx, sobre, punto(ev), false));
-  // Un array se acciona como parado: se escribe en sus elementos y su índice se mueve (también el de un indicador).
-  if ((sobre.tipo === "elem" && n?.tipo === "arr-control") || (sobre.tipo === "paso" && (n?.tipo === "arr-control" || n?.tipo === "arr-indicator"))) return cambiarPanel(P.pulsar(pan, ctx, sobre, punto(ev), false));
-  // Un control de error se acciona como parado: el status alterna y code y source se escriben.
-  if (sobre.tipo === "campo" && n?.tipo === "cluster-control") return cambiarPanel(P.pulsar(pan, ctx, sobre, punto(ev), false));
-  if (sobre.tipo !== "objeto" || n?.tipo !== "bool-control") return;
-  pulsado = { id: n.id, antes: !!CV.currentValue(n) };
-  accionar(n, "pulsar");
+  const target = PO.panelTarget(ev.target);
+  if (target) ev.preventDefault();
+  const [place, point] = [placeOf(ev), punto(ev)];
+  const step = (current) => {
+    const { panel, pressed } = PO.pressWhileRunning(current, ctx, target, point);
+    pulsado = pressed;
+    return panel;
+  };
+  operarPanel(step, { raises: () => operatorEvents.press(place, point, ev) });
 }
 
-function soltarEnRun() {
-  const p = pulsado;
-  pulsado = null;
-  const n = p && pan.g.nodos.find((k) => k.id === p.id);
-  if (n) accionar(n, "soltar", p.antes);
-}
-
-function accionar(n, cuando, antes) {
-  const accion = n.config?.mechanical ?? P.estiloDe(n.tipo, n.config)?.mecanica ?? "switch-when-pressed";
-  const [modo, , momento] = accion.split("-"); // switch|latch, when|until, pressed|released
-  const v = !!CV.currentValue(n);
-  let nuevo = v;
-  if (momento === "pressed" && cuando === "pulsar") nuevo = modo === "latch" ? true : !v;
-  else if (accion.includes("when-released") && cuando === "soltar") nuevo = modo === "latch" ? true : !v;
-  else if (accion.includes("until-released")) nuevo = cuando === "pulsar" ? !v : antes;
-  if (nuevo !== v) cambiarPanel({ ...pan, g: CV.setCurrentValue(pan.g, n.id, nuevo) });
+function soltarEnRun(ev) {
+  const [place, point] = [placeOf(ev), punto(ev)];
+  const step = (current) => {
+    const pressed = pulsado;
+    pulsado = null;
+    return PO.releaseWhileRunning(current, pressed);
+  };
+  operarPanel(step, { raises: () => operatorEvents.release(place, point, ev) });
 }
 
 /** Is the panel object an element of a user's cluster? It has no terminal, so no cell of the connector pane. */
@@ -2403,14 +2621,14 @@ function showPanelCursor() {
     return;
   }
   const under = document.elementFromPoint(lastPointer.clientX, lastPointer.clientY);
-  lastPanelCursor = ejecutando ? null : P.hoverCursor(pan, objetivoPanel(under), punto(lastPointer));
+  lastPanelCursor = ejecutando ? null : P.hoverCursor(pan, PO.panelTarget(under), punto(lastPointer));
   if (lastPanelCursor) canvas.dataset.cursor = lastPanelCursor;
   else delete canvas.dataset.cursor;
 }
 
 /** Pulsar en el panel: como en el diagrama, un doble clic en una etiqueta escribe en ella. */
 function pulsarPanel(ev) {
-  const sobre = objetivoPanel(ev.target);
+  const sobre = PO.panelTarget(ev.target);
   if (!sobre) {
     // Fuera del lienzo: Enter Text, o cualquier otro sitio, confirma lo que se escribe.
     if (pan.edicion) return cambiarPanel(P.confirmar(pan));
@@ -2630,12 +2848,15 @@ addEventListener(
     const openDialog = dialogoModal();
     if (openDialog) {
       ev.preventDefault();
-      return ev.target.closest?.(".ficha-lista") ? aplicarEnDialogo(MD.wheelIntent(openDialog, ev.deltaY), openDialog) : undefined;
+      return ev.target.closest?.(".ficha-lista, .er-list, .er-list-row") ? aplicarEnDialogo(MD.wheelIntent(openDialog, ev.deltaY), openDialog) : undefined;
     }
     const list = ev.target.closest?.(".menu-contextual.desplazable");
     if (!list) {
       if (ev.ctrlKey || !ev.target.closest?.(".lienzo, .barra-desplazamiento")) return;
-      ev.preventDefault();
+      const scrollsText = PO.wheelScrollsText(ev);
+      if (!scrollsText) ev.preventDefault();
+      tellOfMouse(ev, (place, point) => operatorEvents.wheel(place, point, ev));
+      if (scrollsText) return;
       return scrollBy("y", Scroll.wheelScroll(ev));
     }
     ev.preventDefault();
@@ -2649,7 +2870,9 @@ addEventListener(
 
 addEventListener("mousemove", (ev) => {
   if (debugUi.drag) return moveFloatingDrag(ev);
+  tellOfMouse(ev, (place, point) => (isInWindow(ev) ? operatorEvents.move(place, point) : operatorEvents.leave()), { replaces: operatorEvents.moveLocks ? "move" : null });
   mostrarTip(ev);
+  helpSender.pointerOver(ev.target, ev.buttons);
   if (conPanel) {
     // Pasar por una fila con submenú lo abre; por otra, lo cierra.
     const fila = pan.menu && ev.target.closest(".item-menu");
@@ -2680,13 +2903,14 @@ addEventListener("mousemove", (ev) => {
 });
 
 addEventListener("mouseup", (ev) => {
-  if (ev.button !== 0) return;
+  if (ev.button !== 0) return tellOfMouse(ev, (place, point) => operatorEvents.release(place, point, ev));
   clearTimeout(debugUi.speedMenuTimer);
   if (debugUi.drag) debugUi.drag = null;
   if (estado.menuBarra?.id === HIGHLIGHT_BUTTON_ID) return finishSpeedMenu(ev);
   if (estado.menuBarra?.id === CONTROL_TYPE_BUTTON_ID) return finishControlTypeMenu(ev);
-  if (pulsado) return soltarEnRun();
-  if (conPanel && pan.accion) return cambiarPanel(P.soltar(pan, ctx, objetivoPanel(document.elementFromPoint(ev.clientX, ev.clientY)), punto(ev)));
+  // Also with nothing pressed yet: the press may be waiting for the panel's lock.
+  if (conPanel && ejecutando && !pan.menu) return soltarEnRun(ev);
+  if (conPanel && pan.accion) return cambiarPanel(P.soltar(pan, ctx, PO.panelTarget(document.elementFromPoint(ev.clientX, ev.clientY)), punto(ev)));
   if (!conDiagrama || !dia.accion) return;
   cambiarDiagrama(ED.soltar(dia, ctx, objetivoEn(ev.clientX, ev.clientY), punto(ev)));
 });
@@ -2699,9 +2923,6 @@ addEventListener("click", (ev) => {
   if (conDiagrama && clickFloating(ev)) return;
   // The Edit menu is greyed while a cluster is reordered.
   if (ev.target.closest(".menu.desactivado")) return;
-  const boton = ev.target.closest(".modal-error .boton-dialogo:not([disabled])");
-  if (boton) return responderDialogo(boton.dataset.boton);
-  if (ev.target.closest(".modal-error")) return;
   if (ev.target.closest(".explicacion")) return;
   if (propiedades && !ev.target.closest(".menu-contextual")) return conExplicacionCerrada(() => clicPropiedades(ev));
   const enDialogo = dialogoModal();
@@ -2777,9 +2998,9 @@ addEventListener("contextmenu", (ev) => {
   // (its box, arrows, elements or fields too). A numeric indicator has no captured menu yet: nothing opens.
   if (conPanel) {
     if (pan.edicion) cambiarPanel(P.confirmar(pan));
-    const sobrePanel = objetivoPanel(ev.target);
+    const sobrePanel = PO.panelTarget(ev.target);
     if (PANEL_OBJECT_TARGETS.has(sobrePanel?.tipo)) {
-      const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem");
+      const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : menuRootWithError(pan.g, sobrePanel.id, P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem"));
       if (raizPanel) {
         estado = { ...estado, paleta: null, abierta: null };
         return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY));
@@ -2796,14 +3017,14 @@ addEventListener("contextmenu", (ev) => {
   const cable = cableBajoElRaton(o);
   if (cable) {
     estado = { ...estado, paleta: null, abierta: null };
-    return cambiarDiagrama(ED.abrirMenu(ED.confirmar(dia, ctx), ED.WIRE_MENU_ROOT, cable.id, ev.clientX, ev.clientY, null, punto(ev)));
+    return cambiarDiagrama(ED.abrirMenu(ED.confirmar(dia, ctx), ED.wireMenuRoot(dia, cable.id), cable.id, ev.clientX, ev.clientY, null, punto(ev)));
   }
   const id = nodoDe(o);
   // An element of a Cluster Constant is no node of the graph: its menu is its own and the right-click selects it alone.
   const n = id && (dia.g.nodos.find((k) => k.id === id) ?? ClusterConstant.elementNodeAt(dia.g, id));
   // A name row of an Unbundle By Name has the menu of its output terminal; a row of a Property Node, its row's menu.
-  const puerto = o?.tipo === "terminal" ? o.puerto : o?.fila !== undefined ? UN.portOfRow(o.fila) : o?.filaPropiedad !== undefined ? PN.portOfRow(o.filaPropiedad) : null;
-  const raiz = n && D.menuDe(n, puerto, dia.g, o?.campo !== undefined, cat);
+  const puerto = o?.tipo === "terminal" ? o.puerto : o?.fila !== undefined ? UN.portOfRow(o.fila) : o?.filaPropiedad !== undefined ? PN.portOfRow(o.filaPropiedad) : o?.formulaTerminal ?? null;
+  const raiz = o?.formulaText ? FE.menuRoot({ isText: true }) : n && D.menuDe(n, puerto, dia.g, o?.campo !== undefined, cat);
   if (raiz) {
     estado = { ...estado, paleta: null, abierta: null };
     const opened = ED.abrirMenu(ED.confirmar(dia, ctx), raiz, id, ev.clientX, ev.clientY, puerto, punto(ev));
@@ -2815,11 +3036,6 @@ addEventListener("contextmenu", (ev) => {
 
 addEventListener("keydown", (ev) => {
   const ctrl = ev.ctrlKey || ev.metaKey;
-  // Con un diálogo de error abierto, Intro pulsa su botón de fábrica.
-  if (dialogoError) {
-    if (ev.key === "Enter") responderDialogo(dialogoError.pregunta === "error-automatico" ? "continuar" : "ok");
-    return ev.preventDefault();
-  }
   // OVI Properties: Esc cancels (or closes what is open over it) and Enter accepts.
   if (propiedades) {
     ev.preventDefault();
@@ -2844,10 +3060,13 @@ addEventListener("keydown", (ev) => {
     const typed = { reorder: CR.typeInField(reorderOfWindow(), ev.key) };
     return conPanel ? cambiarPanel({ ...pan, ...typed }) : cambiarDiagrama({ ...dia, ...typed });
   }
-  // Ctrl+Intro confirma lo escrito en el source de un control de error (labview-captures/errores/35.png).
-  if (conPanel && pan.edicion?.campo === "source" && ctrl && ev.key === "Enter") {
-    ev.preventDefault();
-    return cambiarPanel(P.confirmar(pan));
+  if (FT.formulaTextOf(ev.target) && dia.edicion?.formulaText) {
+    const owner = FT.keyOwner(ev);
+    if (owner === "text") return;
+    if (owner !== "editor") ev.preventDefault();
+    if (owner === "nothing") return;
+    cambiarDiagrama(ED.confirmar(dia, ctx));
+    if (owner === "end") return;
   }
   // Numpad Enter and Ctrl+Enter end the editing of a label, owned or free, where Enter starts another line (measured,
   // DT-085, labview-captures/reports/2026-11-15-label-enter.md).
@@ -2855,10 +3074,25 @@ addEventListener("keydown", (ev) => {
     ev.preventDefault();
     return conDiagrama ? cambiarDiagrama(ED.confirmar(dia, ctx)) : cambiarPanel(P.confirmar(pan));
   }
-  // Ctrl+A while a text is being typed selects all of it (LabVIEW: click in the box, then Ctrl+A).
-  if (ctrl && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "a" && (conDiagrama ? dia.edicion : conPanel && pan.edicion)) {
+  // A key pressed behind something the lock holds waits too: that press may be what opens the text it goes to.
+  const waits = conPanel && ejecutando && panelLock.isHolding() && !ctrl;
+  if (waits || (conPanel && PO.typeInPanel(pan, ev))) {
     ev.preventDefault();
-    return conDiagrama ? cambiarDiagrama(ED.seleccionarTodoTexto(dia)) : cambiarPanel(P.seleccionarTodoTexto(pan));
+    if (!ejecutando) return cambiarPanel(PO.typeInPanel(pan, ev));
+    const pressedKey = { key: ev.key, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey, altKey: ev.altKey };
+    return operarPanel((current) => PO.typeInPanel(current, pressedKey) ?? current, { cancels: ev.key === "Escape", raises: keyEvents(ev) });
+  }
+  // The OVI hears the shortcuts too, before they do what they do (measured).
+  if (listensToOperator()) operarPanel(samePanel, { raises: keyEvents(ev) });
+  // Ctrl+A while a text is being typed selects all of it (LabVIEW: click in the box, then Ctrl+A).
+  if (ctrl && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "a" && conDiagrama && dia.edicion) {
+    ev.preventDefault();
+    return cambiarDiagrama(ED.seleccionarTodoTexto(dia));
+  }
+  // Ctrl+Shift+L: Lock Context Help (DT-162).
+  if (ctrl && ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "l") {
+    ev.preventDefault();
+    return window.solder?.contextHelp.toggleLock();
   }
   // LabVIEW's Ctrl shortcuts that run a menu command (shortcuts.mjs).
   if (ctrl && !ev.shiftKey && !ev.altKey) {
@@ -2886,11 +3120,6 @@ addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") return cambiarDiagrama(ED.escape(dia));
     return cambiarDiagrama(ED.teclear(dia, ev.key));
   }
-  if (conPanel && pan.edicion && !ctrl) {
-    ev.preventDefault();
-    if (ev.key === "Escape") return cambiarPanel(P.escape(pan));
-    return cambiarPanel(P.teclear(pan, ev.key));
-  }
   // En modo Run no se edita: ni borrar, ni mover con las flechas, ni deshacer.
   if (ejecutando) return;
   if (ev.key === "Escape") {
@@ -2906,23 +3135,23 @@ addEventListener("keydown", (ev) => {
   if (conPanel && !estado.paleta) {
     if (ctrl && ev.key.toLowerCase() === "z" && !pan.accion) {
       ev.preventDefault();
-      return volver(ev.shiftKey ? H.rehacer(historial) : H.deshacer(historial));
+      return ev.shiftKey ? rehacerPaso() : deshacerPaso();
     }
     if (ev.key === "Delete" || ev.key === "Backspace") return borrarLoSeleccionado();
     if (ev.key.startsWith("Arrow")) {
       ev.preventDefault();
-      return cambiarPanel(P.flecha(pan, ctx, ev.key, ev.shiftKey));
+      return cambiarPanel(P.flecha(pan, ctx, ev.key, ev.shiftKey), null, { byArrow: true });
     }
   }
   if (conDiagrama && !estado.paleta) {
     if (ctrl && ev.key.toLowerCase() === "z" && !dia.accion) {
       ev.preventDefault();
-      return volver(ev.shiftKey ? H.rehacer(historial) : H.deshacer(historial));
+      return ev.shiftKey ? rehacerPaso() : deshacerPaso();
     }
     if (ev.key === "Delete" || ev.key === "Backspace") return borrarLoSeleccionado();
     if (ev.key.startsWith("Arrow")) {
       ev.preventDefault();
-      return cambiarDiagrama(ED.flecha(dia, ev.key, ev.shiftKey, ctx));
+      return cambiarDiagrama(ED.flecha(dia, ev.key, ev.shiftKey, ctx), undefined, { byArrow: true });
     }
   }
   const pulsacion = { ctrl, shift: ev.shiftKey, alt: ev.altKey, tecla: ev.key };
@@ -3005,6 +3234,10 @@ addEventListener("mouseover", (ev) => {
 });
 
 addEventListener("mouseleave", ocultarEmergente);
+document.documentElement.addEventListener("mouseleave", (ev) => tellOfMouse(ev, () => operatorEvents.leave()));
+addEventListener("keyup", (ev) => {
+  if (listensToOperator()) operarPanel(samePanel, { raises: keyEvents(ev) });
+});
 
 // El tip strip de LabVIEW: el nombre de un terminal, de una función de la
 // paleta o, en un cable roto, por qué lo está. Sale enseguida, debajo del
@@ -3059,6 +3292,9 @@ docking = connectDockedPage({ layoutApi: window.solder?.layout, buildModel: dock
 
 // Everything above is declared: now the OVI is loaded and the window starts to talk to the other one.
 window.solder?.portapapeles.alCambiar(recibirPortapapeles);
+window.solder?.contextHelp.onStateChanged(followHelpWindow);
+window.solder?.contextHelp.onShown(() => helpSender.shownElsewhere());
+if (window.solder) followHelpWindow(await window.solder.contextHelp.state());
 window.solder?.listaDeErrores.alCambiar(receiveShowWarnings);
 receiveShowWarnings(await window.solder?.listaDeErrores.mostrarAvisos());
 recibirPortapapeles(await window.solder?.portapapeles.leer());
@@ -3071,3 +3307,5 @@ window.solder?.pagePainted();
 avisar(grafo());
 listo = true;
 canal.postMessage({ pide: true });
+// Only now, with its OVI loaded, does it attach to the Run: one in progress is taken in as it stands.
+await attachToRun();

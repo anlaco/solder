@@ -8,6 +8,8 @@
 mod files;
 pub mod handles;
 mod library;
+mod library_request;
+mod library_ui_thread;
 mod manager;
 mod memory_manager;
 mod port_table;
@@ -16,6 +18,7 @@ mod serial;
 mod session;
 mod status;
 pub mod task_records;
+mod onc_rpc;
 mod vxi11;
 
 pub use manager::{default_resource_manager, Opened, ResourceManager};
@@ -25,5 +28,7 @@ pub use resource::ResourceAddress;
 pub use serial::{EndMode, FlowControl, LineSettings, Parity, StopBits};
 pub use session::{Attributes, AttributesChange, ReadResult, SerialAttributes, SessionId, WriteResult};
 pub use status::Status;
-pub use files::{Access, FileError, FileManager, FileRefnum, LinesRead, Operation, SYSTEM_END_OF_LINE, TextRead, convert_ends_of_line};
+pub use files::{default_file_manager, Access, FileError, FileManager, FileRefnum, LinesRead, Operation, SYSTEM_END_OF_LINE, TextRead, convert_ends_of_line};
+pub use library_request::{default_library_caller, LibraryRequest};
+pub use library_ui_thread::run_on_library_ui_thread;
 pub use library::{Argument, Call, CallResult, LibraryCaller, LibraryError, NumberKind, ReturnKind, platform_library_name};

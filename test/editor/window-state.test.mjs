@@ -14,7 +14,7 @@ const AQUI = { x: 10, y: 20 };
 const conPaleta = () => ({ ...inicial(), paleta: paletaNueva("palette.functions", 40, 30) });
 
 test("activar un hueco solo muestra su explicación", () => {
-  const id = "window.block-diagram.toolbar.run-continuously";
+  const id = "window.block-diagram.toolbar.clean-up-diagram";
   const abierto = clic(inicial(), INV, id, AQUI);
   assert.deepEqual(abierto, { abierta: { id, x: 10, y: 20 }, paleta: null, menuBarra: null });
   assert.equal(escape(abierto).abierta, null, "Esc la cierra");
@@ -123,7 +123,7 @@ test("un clic fuera cierra la paleta y la explicación", () => {
 
 test("a click inside a modal dialog closes the explanation open over it, but not one on the explanation", () => {
   const menuBarra = { id: "dialog.vi-properties.categories" };
-  const abierto = { ...inicial(), abierta: { id: "window.block-diagram.toolbar.run-continuously", ...AQUI }, menuBarra };
+  const abierto = { ...inicial(), abierta: { id: "window.block-diagram.toolbar.clean-up-diagram", ...AQUI }, menuBarra };
   const fuera = clicEnDialogoModal(abierto, { enExplicacion: false });
   assert.equal(fuera.abierta, null);
   assert.equal(fuera.menuBarra, menuBarra, "a menu the dialog opened follows its own rule");
@@ -190,7 +190,7 @@ test("la carpeta comparison abre su subpaleta", () => {
   assert.deepEqual(donde["not-a-number-path-refnum"], [5, 0]);
   assert.deepEqual(donde["fixed-point-overflow"], [9, 1]);
   const huecos = INV.hijos(id).filter((e) => esHueco(e) && !e.id.endsWith(".thumbtack"));
-  assert.equal(huecos.length, 8, "lo que pide arrays, rutas, VIs maleables, punto fijo y lo que no se ha medido (Printable?, Lexical Class)");
+  assert.equal(huecos.length, 3, "the Express VI, the malleable Assert Type and what needs fixed-point numbers");
 });
 
 // run/timing-paleta.png, capturada en LabVIEW 2026 Q3: cuatro columnas y 15
@@ -208,11 +208,11 @@ test("la carpeta timing abre su subpaleta", () => {
   assert.deepEqual(donde["wait-until-next-ms-multiple"], [0, 3]);
   assert.deepEqual(donde["time-stamp-constant"], [3, 2]);
   const hechos = INV.hijos(id).filter((e) => !esHueco(e)).map((e) => e.id.slice(id.length + 1));
-  assert.deepEqual(hechos, ["tick-count-ms", "wait-ms", "wait-until-next-ms-multiple", "time-delay"]);
+  assert.deepEqual(hechos, ["tick-count-ms", "high-resolution-relative-seconds", "wait-ms", "wait-until-next-ms-multiple", "get-date-time-string", "get-date-time-in-seconds", "date-time-to-seconds", "seconds-to-date-time", "to-time-stamp", "time-delay", "elapsed-time", "high-resolution-polling-wait", "format-date-time-string", "time-stamp-constant"]);
 });
 
 // structures/paleta.png y nombres.png, capturadas en LabVIEW 2026 Q3: cuatro
-// columnas y 16 elementos. Done: the For Loop, the While Loop, the Case Structure, the Flat Sequence, the Local and Global Variables and the Feedback Node; the rest, greyed.
+// columnas y 16 elementos. Done: the For Loop, the While Loop, the Case Structure, the Event Structure, the Flat Sequence, the Local and Global Variables and the Feedback Node; the rest, greyed.
 test("la carpeta structures abre su subpaleta", () => {
   const id = "palette.functions.programming.structures";
   const abierta = clic(conPaleta(), INV, id, AQUI);
@@ -227,7 +227,7 @@ test("la carpeta structures abre su subpaleta", () => {
   ];
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   const hechos = INV.hijos(id).filter((e) => !esHueco(e)).map((e) => e.id.slice(id.length + 1));
-  assert.deepEqual(hechos, ["for-loop", "while-loop", "case-structure", "flat-sequence-structure", "local-variable", "global-variable", "feedback-node"]);
+  assert.deepEqual(hechos, ["for-loop", "while-loop", "case-structure", "event-structure", "flat-sequence-structure", "formula-node", "diagram-disable-structure", "conditional-disable-structure", "local-variable", "global-variable", "feedback-node"]);
   assert.equal(INV.entrada(`${id}.feedback-node`).bloque, "feedback-node");
   assert.equal(INV.entrada(`${id}.while-loop`).bloque, "while-loop");
   assert.equal(INV.entrada(`${id}.for-loop`).bloque, "for-loop");
@@ -236,7 +236,7 @@ test("la carpeta structures abre su subpaleta", () => {
   // Las carpetas de dentro (Timed Structures, Decorations) se pintan como carpetas, y los huecos, en gris.
   const html = subpaletas(INV, abierta.paleta);
   assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.while-loop"`));
-  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.event-structure"`));
+  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.in-place-element-structure"`));
   assert.match(html, new RegExp(`class="carpeta hueco" data-id="${id}\\.timed-structures"`));
 });
 
@@ -309,12 +309,12 @@ test("la carpeta string abre su subpaleta", () => {
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   // Lo hecho y lo que está en gris.
   const hechos = INV.hijos(id).filter((e) => !esHueco(e) && e.bloque).map((e) => ultimo(e.id));
-  assert.deepEqual(hechos, ["string-length", "concatenate-strings", "string-subset", "trim-whitespace", "replace-substring", "search-and-replace-string", "scan-from-string", "format-into-string", "spreadsheet-string-to-array", "array-to-spreadsheet-string", "to-upper-case", "to-lower-case", "string-constant", "empty-string-constant", "space-constant", "tab-constant", "carriage-return-constant", "line-feed-constant", "end-of-line-constant"]);
+  assert.deepEqual(hechos, ["string-length", "concatenate-strings", "string-subset", "trim-whitespace", "normalize-end-of-line", "replace-substring", "search-and-replace-string", "match-pattern", "match-regular-expression", "scan-from-string", "format-into-string", "format-date-time-string", "spreadsheet-string-to-array", "array-to-spreadsheet-string", "to-upper-case", "to-lower-case", "string-constant", "empty-string-constant", "space-constant", "tab-constant", "carriage-return-constant", "line-feed-constant", "end-of-line-constant"]);
   const html = subpaletas(INV, abierta.paleta);
   assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.string-length"`));
-  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.match-pattern"`));
+  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.build-text"`));
   assert.match(html, new RegExp(`class="carpeta" data-id="${id}\\.number-string-conversion"`), "una carpeta con algo hecho no se pinta como hueco");
-  assert.match(html, new RegExp(`class="carpeta hueco" data-id="${id}\\.flatten-unflatten-string"`));
+  assert.match(html, new RegExp(`class="carpeta" data-id="${id}\\.flatten-unflatten-string"`));
   assert.equal(clic(abierta, INV, `${id}.string-length`, AQUI, 1).abierta, null, "una función hecha no se explica: se coge");
 });
 
@@ -334,10 +334,10 @@ test("la carpeta number-string conversion abre su subpaleta", () => {
   assert.deepEqual(donde["decimal-string-to-number"], [1, 0]);
   assert.deepEqual(donde["fract-exp-string-to-number"], [1, 3]);
   assert.deepEqual(donde["scan-value"], [1, 6]);
-  assert.deepEqual(INV.hijos(id).filter((e) => esHueco(e) && !e.id.endsWith(".thumbtack")).map((e) => ultimo(e.id)), ["format-value", "scan-value"]);
+  assert.deepEqual(INV.hijos(id).filter((e) => esHueco(e) && !e.id.endsWith(".thumbtack")).map((e) => ultimo(e.id)), []);
 });
 
-// string/string-additional-abierta.png: cuatro columnas y 13 elementos; Rotate String y Reverse String, hechos.
+// string/string-additional-abierta.png: four columns and 13 items, all done.
 test("la carpeta additional string functions abre su subpaleta", () => {
   const id = "palette.functions.programming.string.additional-string-functions";
   const { columnas, sitios } = celdasSubpaleta(INV, id);
@@ -348,7 +348,7 @@ test("la carpeta additional string functions abre su subpaleta", () => {
   assert.deepEqual(donde["rotate-string"], [2, 0]);
   assert.deepEqual(donde["reverse-string"], [2, 1]);
   assert.deepEqual(donde["create-ni-guid"], [3, 0]);
-  assert.deepEqual(INV.hijos(id).filter((e) => !esHueco(e)).map((e) => ultimo(e.id)), ["rotate-string", "reverse-string"]);
+  assert.deepEqual(INV.hijos(id).filter(esHueco).map((e) => ultimo(e.id)), ["thumbtack"]);
 });
 
 // controls-string-path.png: tres columnas y cinco elementos; los de cadena y los de ruta (DT-067), hechos, y Combo Box, en gris.
@@ -386,13 +386,13 @@ test("la carpeta dialog and user interface abre su subpaleta", () => {
   ];
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   const hechos = INV.hijos(id).filter((e) => !esHueco(e)).map((e) => ultimo(e.id));
-  assert.deepEqual(hechos, ["simple-error-handler", "clear-errors", "merge-errors", "error-cluster-from-error-code", "error-cluster-constant"]);
+  assert.deepEqual(hechos, ["simple-error-handler", "general-error-handler", "clear-errors", "error-ring", "merge-errors", "error-cluster-from-error-code", "find-first-error", "error-cluster-constant"]);
   const html = subpaletas(INV, abierta.paleta);
   assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.clear-errors"`));
-  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.error-ring"`));
+  assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.write-to-system-log"`));
   assert.match(html, new RegExp(`class="carpeta hueco" data-id="${id}\\.events"`), "las carpetas sin abrir, en gris");
   assert.equal(clic(abierta, INV, `${id}.clear-errors`, AQUI, 1).abierta, null, "una función hecha no se explica: se coge");
-  assert.ok(clic(abierta, INV, `${id}.error-ring`, AQUI, 1).abierta, "un hueco se explica");
+  assert.ok(clic(abierta, INV, `${id}.write-to-system-log`, AQUI, 1).abierta, "un hueco se explica");
 });
 
 // errores/300-controls-data-containers.png: dos columnas y ocho elementos; los de error, hechos, y el resto, en gris.
@@ -425,8 +425,8 @@ test("la carpeta array abre su subpaleta", () => {
   assert.deepEqual(visibles.slice(30).map((s) => [s.fila, s.columna, s.e.etiqueta]), [[6, 0, "Remove Duplicates From 1D Array"], [6, 2, "Unsorted"], [6, 3, "Sorted Array"], [6, 4, "Matrix"]]);
   const html = subpaletas(INV, abierta.paleta);
   for (const hecho of ["array-size", "sort-1d-array", "array-constant", "build-array"]) assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.${hecho}"`), `${hecho} está hecho`);
-  for (const hueco of ["reshape-array", "sort-2d-array"]) assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.${hueco}"`), `${hueco} es un hueco`);
-  for (const carpeta of ["matrix", "unsorted", "sorted-array"]) assert.match(html, new RegExp(`hueco[^>]*data-id="${id}\\.${carpeta}"`), `${carpeta} es un hueco`);
+  for (const hueco of ["array-to-matrix", "matrix-to-array"]) assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.${hueco}"`), `${hueco} es un hueco`);
+  for (const carpeta of ["matrix", "unsorted", "sorted-array"]) assert.doesNotMatch(html, new RegExp(`hueco[^>]*data-id="${id}\\.${carpeta}"`), `${carpeta} opens`);
 });
 
 // Functions ▸ Programming ▸ Cluster, Class, & Variant, from labview-captures/cluster/pal_s.png and names.png: 5 columns,
@@ -448,5 +448,5 @@ test("the cluster, class & variant folder opens its subpalette", () => {
   const html = subpaletas(INV, opened.paleta);
   for (const hole of ["call-parent-class-method", "get-lv-class-name"]) assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.${hole}"`), `${hole} is a hole`);
   assert.doesNotMatch(html, new RegExp(`hueco[^>]*data-id="${id}\\.cluster-constant"`), "the Cluster Constant is built (DT-095 stage c)");
-  assert.match(html, new RegExp(`hueco[^>]*data-id="${id}\\.variant"`), "the Variant folder is a hole");
+  assert.doesNotMatch(html, new RegExp(`hueco[^>]*data-id="${id}\\.variant"`), "the Variant folder opens (DT-147)");
 });

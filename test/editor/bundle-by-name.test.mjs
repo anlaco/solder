@@ -9,7 +9,7 @@ import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import { caja, contexto, glifosPorBloque, terminales } from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as UN from "../../editor/src/block-diagram/unbundle-by-name.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 // The editor font's widths of these names, as in test/editor/unbundle-by-name.test.mjs.

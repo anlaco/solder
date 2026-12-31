@@ -20,6 +20,13 @@ contextBridge.exposeInMainWorld("solder", {
   /** Opens the windows of the OVI at an absolute path (a subOVI), or brings them forward if it is already open. */
   abrirRuta: (ruta) => ipcRenderer.invoke("ovi:open-path", ruta),
   makeTypeDefinition: (text) => ipcRenderer.invoke("typedef:make", text),
+  /** Create SubOVI (DT-164): `make` keeps the new OVI in memory and gives the key it is called by; `undone` and `returns` are what Undo and Redo do to it; `openApart` opens one that nothing calls. */
+  subOVI: {
+    make: (text, proposedName) => ipcRenderer.invoke("subovi:make", text, proposedName),
+    undone: (key) => ipcRenderer.invoke("subovi:undone", key),
+    returns: (key) => ipcRenderer.invoke("subovi:returns", key),
+    openApart: (text) => ipcRenderer.send("subovi:open-apart", text),
+  },
   newGlobalForNode: (text) => ipcRenderer.invoke("global:new-for-node", text),
   /** File ▸ Apply Changes of the control editor: its `.octl` text is published, and the OVIs that follow it apply it. */
   applyControl: (text) => ipcRenderer.send("typedef:apply", text),
@@ -39,6 +46,8 @@ contextBridge.exposeInMainWorld("solder", {
   fileDialogRun: (request) => ipcRenderer.invoke("run:file-dialog", request),
   /** A Run's confirmation `{ message, detail }`: whether OK was pressed. */
   confirmRun: (question) => ipcRenderer.invoke("run:confirm", question),
+  /** A Run's error dialog `{ id, pregunta, status, code, source }` (DT-137): the button pressed, or nothing if it went unanswered. */
+  errorDialogRun: (question) => ipcRenderer.invoke("run:error-dialog", question),
   /** The text of every OVI reached from this one, by absolute path: `{ texts, missing }`. */
   textosDeSubOVIs: (texto) => ipcRenderer.invoke("ovi:subovi-texts", texto),
   /** The same for the OVI at an absolute path, which is included. */
@@ -73,12 +82,19 @@ contextBridge.exposeInMainWorld("solder", {
   elegirIcono: () => ipcRenderer.invoke("polymorphic:choose-icon"),
   /** File ▸ Close: the whole OVI from its Front Panel, only the window from its Block Diagram. */
   cerrarVentana: () => ipcRenderer.send("ovi:close-window"),
+  /** Whether the Run of this window's OVI has to be asked before the window closes (DT-146): the main process then calls back instead of closing it. */
+  asksBeforeClosing: (asks) => ipcRenderer.send("ovi:asks-before-closing", asks),
+  onCloseAsked: (callback) => ipcRenderer.on("ovi:close-asked", () => callback()),
+  /** The Run lets the window close. */
+  mayClose: () => ipcRenderer.send("ovi:may-close"),
   /** File ▸ Close All. */
   cerrarTodos: () => ipcRenderer.send("ovi:close-all"),
   /** File ▸ Exit. */
   salir: () => ipcRenderer.send("ovi:salir"),
   /** Ctrl+E: brings forward the other window of this OVI (Front Panel or Block Diagram). */
   alternarVentana: () => ipcRenderer.send("ovi:toggle-window"),
+  /** The Block Diagram of this OVI, if it is closed, opens: something in it was undone from the panel (DT-165). */
+  revealDiagram: () => ipcRenderer.send("ovi:reveal-diagram"),
   /** Ctrl+T, Window ▸ Tile Left and Right: the two windows of this OVI side by side. */
   teselar: () => ipcRenderer.send("ovi:tile"),
   /** What was copied in any OVI, as text: one clipboard for all the open OVIs (spec/05 rule 73). */
@@ -119,12 +135,11 @@ contextBridge.exposeInMainWorld("solder", {
     alTerminar: (callback) => ipcRenderer.on("io:exited", () => callback()),
   },
   /**
-   * The engine of this window's Runs (DT-114 §8): `nombre()` answers "v8" or "wasmtime"; `conectar()` asks for a port
-   * to a new engine session, which reaches the page as a window message `{ solderEnginePort: true }`.
+   * The Run of this window's OVI in the run service (DT-134 stage c): `attach()` asks for a viewer's port to it, which
+   * reaches the page as a window message `{ solderRunPort: true }`, since a port cannot cross the context bridge.
    */
-  engine: {
-    nombre: () => ipcRenderer.invoke("engine:name"),
-    conectar: () => ipcRenderer.send("engine:connect"),
+  run: {
+    attach: () => ipcRenderer.send("run:attach"),
   },
   /** Projects (DT-099): the Project Explorer window, and File ▸ Create Project... and Open Project... of any window. */
   project: {
@@ -176,8 +191,60 @@ contextBridge.exposeInMainWorld("solder", {
     chooseFolderToConnect: () => ipcRenderer.invoke("project:choose-folder-to-connect"),
     /** What the project shows from the disk, read now: `{ dependencies: { library, others, missing }, folders }` (project-disk-requests.mjs). */
     readDisk: () => ipcRenderer.invoke("project:read-disk"),
+    /** Before a new build specification: a project never saved is saved first; whether it is saved now. */
+    saveForSpecification: () => ipcRenderer.invoke("project:save-for-specification"),
+    /** The Properties of the build specification `name`, or of a new one for null, with the OVIs of `rows` to choose from: `{ name, application, build }`, or null if cancelled (DT-145 step 9). */
+    editSpecification: (name, rows) => ipcRenderer.invoke("project:edit-specification", name, rows),
+    /** Builds the application of the specification `name`: the version it is left with, or null if it was not built. */
+    build: (name) => ipcRenderer.invoke("project:build", name),
+    /** Runs what the specification `name` built, or opens its folder. */
+    runApplication: (name) => ipcRenderer.send("project:run-application", name),
+    exploreApplication: (name) => ipcRenderer.send("project:explore-application", name),
     /** Files changed (an OVI was saved, a watched folder changed): `callback()`, which reads the disk again. */
     onDiskChanged: (callback) => ipcRenderer.on("project:disk-changed", () => callback()),
+  },
+  /** The page of a Run's error dialog (DT-137): its question, the size it drew at, and the button pressed. */
+  runErrorDialog: {
+    question: () => ipcRenderer.invoke("error-dialog:question"),
+    shown: (size) => ipcRenderer.send("error-dialog:shown", size),
+    answer: (value) => ipcRenderer.send("error-dialog:answer", value),
+  },
+  /** The Properties dialog of a build specification (DT-145 step 9), for its own page. */
+  buildSpecification: {
+    /** What the dialog shows: `{ name, application, otherNames, rows }` (specification-state.ts). */
+    request: () => ipcRenderer.invoke("build-specification:request"),
+    chooseFolder: (folder) => ipcRenderer.invoke("build-specification:choose-folder", folder),
+    /** Closes it: `{ name, application, build }`, or null for Cancel. */
+    close: (answer) => ipcRenderer.send("build-specification:close", answer),
+  },
+  /** A build's window (DT-145 step 9), for its own page: what the build is doing, and the window's buttons. */
+  buildStatus: {
+    current: () => ipcRenderer.invoke("build-status:current"),
+    onChanged: (callback) => ipcRenderer.on("build-status:changed", (_event, status) => callback(status)),
+    press: (action) => ipcRenderer.send("build-status:press", action),
+  },
+  /** The Context Help window (DT-162): what every page asks of it, and what its own page does. */
+  contextHelp: {
+    /** `{ isOpen, isLocked, isFull }`. */
+    state: () => ipcRenderer.invoke("context-help:state"),
+    onStateChanged: (callback) => ipcRenderer.on("context-help:state-changed", (_event, state) => callback(state)),
+    /** Shows the help of what the pointer is over in this page (help-content.ts). */
+    show: (content) => ipcRenderer.send("context-help:show", content),
+    /** Another page has had its help shown after this one. */
+    onShown: (callback) => ipcRenderer.on("context-help:shown", () => callback()),
+    toggle: () => ipcRenderer.send("context-help:toggle"),
+    toggleLock: () => ipcRenderer.send("context-help:toggle-lock"),
+    toggleFull: () => ipcRenderer.send("context-help:toggle-full"),
+    content: () => ipcRenderer.invoke("context-help:content"),
+    onContentChanged: (callback) => ipcRenderer.on("context-help:content-changed", (_event, content) => callback(content)),
+    fit: (size) => ipcRenderer.send("context-help:fit", size),
+  },
+  /** The Explain Error window (DT-163): `open` with an error `{ status, code, source }`, or with null from the Help menu; the rest, for its own page. */
+  explainError: {
+    open: (error) => ipcRenderer.send("explain-error:open", error),
+    current: () => ipcRenderer.invoke("explain-error:current"),
+    onChanged: (callback) => ipcRenderer.on("explain-error:changed", (_event, error) => callback(error)),
+    close: () => ipcRenderer.send("explain-error:close"),
   },
   /** Tools ▸ Options...: the Options dialog, over this window; `close` is what its OK and Cancel do at the end. */
   options: {
@@ -252,4 +319,4 @@ contextBridge.exposeInMainWorld("solder", {
 });
 
 ipcRenderer.on("io:port", (event) => window.postMessage({ solderIoPort: true }, "*", event.ports));
-ipcRenderer.on("engine:port", (event) => window.postMessage({ solderEnginePort: true }, "*", event.ports));
+ipcRenderer.on("run:port", (event) => window.postMessage({ solderRunPort: true }, "*", event.ports));

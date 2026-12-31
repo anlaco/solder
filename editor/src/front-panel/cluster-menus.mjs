@@ -2,7 +2,7 @@
 // 2026-11-16-cluster-panel.md §4). Its rows come from the inventory (`context.cluster-control`); this file knows what
 // is ticked and what the rows built so far do. Every other row stays greyed with its reason (DT-035).
 
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 import { labelShown, toggledItem } from "./graph-state.mjs";
 import { flipCluster } from "./cluster-panel.mjs";
 import { startReorder } from "./cluster-reorder.mjs";

@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { createPanelGraphs } from "../../editor/src/window/panel-graphs.mjs";
 import { unfoldedElementId } from "../../editor/src/front-panel/cluster-unfolding.mjs";
-import { withDerivedCluster } from "../../core/model/user-cluster.mjs";
+import { withDerivedCluster } from "../../core/model/user-cluster.ts";
 import { CAT } from "../helpers.mjs";
 
 const numeric = (label, value) => ({ tipo: "control", label: { text: label }, config: { type: "number", value }, x: 4, y: 19 });

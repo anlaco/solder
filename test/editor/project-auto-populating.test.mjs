@@ -7,9 +7,9 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import * as Auto from "../../core/model/auto-populating.mjs";
-import * as Project from "../../core/model/project.mjs";
-import * as Tree from "../../core/model/project-tree.mjs";
+import * as Auto from "../../core/model/auto-populating.ts";
+import * as Project from "../../core/model/project.ts";
+import * as Tree from "../../core/model/project-tree.ts";
 import { readProjectDisk } from "../../editor/electron/project-disk-requests.mjs";
 import { connectFolderDialog } from "../../editor/electron/project-dialogs.mjs";
 import * as Edit from "../../editor/src/project-explorer/project-explorer-edit.mjs";

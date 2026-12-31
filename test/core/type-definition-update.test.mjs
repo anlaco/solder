@@ -5,11 +5,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { updateFromDefinition } from "../../core/model/type-definition-update.mjs";
-import { hasTypeDefinitionDot, typeDefinitionHelpLine, typeDefinitionOfSource } from "../../core/model/type-definition-wires.mjs";
-import { followWiredClusters } from "../../core/model/wired-clusters.mjs";
-import { setClusterElements, withDerivedCluster } from "../../core/model/user-cluster.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { updateFromDefinition } from "../../core/model/type-definition-update.ts";
+import { hasTypeDefinitionDot, typeDefinitionHelpLine, typeDefinitionOfSource } from "../../core/model/type-definition-wires.ts";
+import { followWiredClusters } from "../../core/model/wired-clusters.ts";
+import { setClusterElements, withDerivedCluster } from "../../core/model/user-cluster.ts";
 import { CAT } from "../helpers.mjs";
 
 const NON_STRICT = { path: "PointTD.octl", strict: false };

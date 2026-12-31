@@ -1,7 +1,7 @@
 // Dropping an element into an empty Array shell types the array (DT-060), as LabVIEW does
 // (labview-captures/reports/2026-10-18-array-typing-stage1.md, Q3 and Q4). Pure functions over the graph.
 
-import { VOID, convertirValor, esNumerico, isUndefinedArray } from "../../../core/model/types.mjs";
+import { VOID, convertirValor, esNumerico, isUndefinedArray } from "../../../core/model/types.ts";
 
 const DEFAULT_NUMERIC_REPRESENTATION = "number";
 
@@ -41,11 +41,11 @@ export function constantElementType(node) {
 /** Whether the node is an Array or Array Constant that is still undefined. */
 export const isEmptyArrayShell = (node) => (node?.tipo === "arr-const" || node?.tipo === "arr-control" || node?.tipo === "arr-indicator") && isUndefinedArray(node.config?.type);
 
-const PORT_AFTER_FLIP = { "arr-indicator": "value", "arr-control": "result", "daq-name-indicator": "value", "daq-name-control": "result", indicator: "value", control: "result", "cluster-indicator": "value", "cluster-control": "result" };
-const FLIPPED_KIND = { "arr-control": "arr-indicator", "arr-indicator": "arr-control", "daq-name-control": "daq-name-indicator", "daq-name-indicator": "daq-name-control", control: "indicator", indicator: "control", "cluster-control": "cluster-indicator", "cluster-indicator": "cluster-control" };
+const PORT_AFTER_FLIP = { "arr-indicator": "value", "arr-control": "result", "daq-name-indicator": "value", "daq-name-control": "result", indicator: "value", control: "result", "cluster-indicator": "value", "cluster-control": "result", "variant-indicator": "value", "variant-control": "result", "time-stamp-indicator": "value", "time-stamp-control": "result" };
+const FLIPPED_KIND = { "arr-control": "arr-indicator", "arr-indicator": "arr-control", "daq-name-control": "daq-name-indicator", "daq-name-indicator": "daq-name-control", control: "indicator", indicator: "control", "cluster-control": "cluster-indicator", "cluster-indicator": "cluster-control", "variant-control": "variant-indicator", "variant-indicator": "variant-control", "time-stamp-control": "time-stamp-indicator", "time-stamp-indicator": "time-stamp-control" };
 
 /**
- * Turns the panel array `id` (or DAQ name, numeric such as a ring, or a cluster's shell) from a control into an indicator or the other way round. Its terminal flips and its
+ * Turns the panel array `id` (or DAQ name, variant, numeric such as a ring, or a cluster's shell) from a control into an indicator or the other way round. Its terminal flips and its
  * wires keep their node, with the port renamed (a wire left facing the wrong way is broken, as in LabVIEW).
  */
 export function flipArrayKind(graph, id) {

@@ -1,25 +1,28 @@
 {
   "name": "@solder/editor",
   "productName": "Solder",
-  "version": "0.16.1-beta",
+  "version": "0.26.0-beta",
   "private": true,
   "type": "module",
-  "description": "Solder: a free visual programming language that clones LabVIEW.",
+  "description": "Solder: a free visual programming language inspired by LabVIEW.",
   "author": "anlaco",
   "homepage": "https://github.com/anlaco/solder",
   "license": "AGPL-3.0-only",
   "main": "editor/electron/main.mjs",
   "scripts": {
     "app": "node scripts/start-editor.mjs",
+    "schemas": "node scripts/build-schema-validators.mjs",
     "test": "node scripts/run-tests.mjs",
-    "dist": "node scripts/build-native.mjs --release --for-release && node scripts/pack-addons.mjs --for-release && electron-builder --linux AppImage deb --win nsis --publish never"
+    "dist": "node scripts/check-application-programs.mjs && node scripts/build-native.mjs --release --for-release && node scripts/pack-addons.mjs --for-release && electron-builder --linux AppImage deb --win nsis --publish never",
+    "sign-update": "node scripts/update-signing.ts sign"
   },
   "devDependencies": {
+    "@types/node": "24.19.5",
     "@xmldom/xmldom": "^0.8.15",
     "ajv": "^8.17.1",
-    "electron": "^40.10.6",
+    "electron": "^45.8.2",
     "electron-builder": "^26.15.3",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "build": {
     "appId": "dev.anlaco.solder",
@@ -40,16 +43,35 @@
       "package.json",
       "editor/**/*",
       "core/**/*",
+      "application/build/**/*",
+      "application/panel/**/*",
       "docs/schema/blocks.json",
       "docs/schema/properties.json",
       "docs/schema/inventario-labview.json",
       "build/icon.png",
-      "native/solder-io-node/solder-io.mjs"
+      "native/solder-io-node/solder-io.mjs",
+      "!**/tsconfig.json"
     ],
     "extraResources": [
       {
         "from": "ovi.lib",
         "to": "ovi.lib"
+      },
+      {
+        "from": "native/solder-library/core-math/LICENSE",
+        "to": "licenses/core-math.txt"
+      },
+      {
+        "from": "native/solder-library/xsf/LICENSE",
+        "to": "licenses/xsf.txt"
+      },
+      {
+        "from": "native/solder-library/xsf/LICENSES_bundled.txt",
+        "to": "licenses/xsf-bundled.txt"
+      },
+      {
+        "from": "native/solder-library/pcre2/LICENCE.md",
+        "to": "licenses/pcre2.txt"
       }
     ],
     "linux": {
@@ -59,9 +81,15 @@
       ],
       "category": "Development",
       "maintainer": "anlaco",
-      "synopsis": "A free visual programming language that clones LabVIEW",
+      "synopsis": "A free visual programming language inspired by LabVIEW",
       "executableName": "solder",
       "syncDesktopName": true,
+      "extraResources": [
+        {
+          "from": "application/programs/linux-x64",
+          "to": "application-programs"
+        }
+      ],
       "files": [
         "native/solder-io-node/solder-io-linux-x64.node",
         "native/solder-io-node/memory-bridge/linux-x64/**"
@@ -73,6 +101,12 @@
       ],
       "icon": "build/icon.ico",
       "executableName": "Solder",
+      "extraResources": [
+        {
+          "from": "application/programs/win32-x64",
+          "to": "application-programs"
+        }
+      ],
       "files": [
         "native/solder-io-node/solder-io-win32-x64.node",
         "native/solder-io-node/memory-bridge/win32-x64/**"
@@ -115,10 +149,30 @@
     "asarUnpack": [
       "native/**/*.node",
       "native/solder-io-node/memory-bridge/**"
-    ]
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    }
   },
   "desktopName": "solder.desktop",
   "dependencies": {
     "electron-updater": "^6.8.11"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "^7.8.6"
+    },
+    "minimatch@^9.0.0": "^11.0.27",
+    "minimatch@^10.0.0": "^11.0.27",
+    "semver@~7.7.0": "^7.8.6",
+    "tar@^7.0.0": "^8.2.1"
   }
 }

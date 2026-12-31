@@ -1,6 +1,20 @@
-// Whether a Run on V8 in the editor needs its port to the I/O process (DT-065 §3): to talk to instruments, files and
-// libraries, or to reach the store of globals, which the I/O process holds through Solder's addon (DT-116 §4). Without
-// the port a Run that uses globals stops at once: "there is no store of globals" (core/runtime/global-store.mjs).
+// Reaching the editor's instrument I/O process (DT-065 §3) from a page: a global's Front Panel follows its store
+// there (global-panel-link.mjs). A Run gets its own port in the run process (engine-session.mjs).
 
-/** `compiled` is the compiler's result. */
-export const runReachesIoProcess = (compiled) => compiled.usesInstrumentIo || compiled.globalItems?.length > 0;
+/**
+ * A port to the instrument I/O process, which the main process sends as a window message because a port cannot
+ * cross the context bridge (preload.cjs). Outside Electron there is none: the Run says so if it reaches a VISA
+ * function.
+ */
+export function instrumentIoPort() {
+  if (!window.solder?.io) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const receive = (event) => {
+      if (event.source !== window || !event.data?.solderIoPort) return;
+      window.removeEventListener("message", receive);
+      resolve(event.ports[0]);
+    };
+    window.addEventListener("message", receive);
+    window.solder.io.conectar();
+  });
+}

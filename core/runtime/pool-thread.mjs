@@ -7,37 +7,42 @@
 // to hear the ports the coordinator connects to it, once per Run.
 
 import { GLOBAL_FUNCTION_NAMES } from "./global-store.mjs";
-import { NO_DEBUG_VALUE, createHostFunctions, debugValueReader, millisecondTimerOf, sharedClock } from "./runtime.mjs";
-import { SHARED_MEMORY_IMPORT } from "../compiler/runtime-functions.mjs";
+import { NO_DEBUG_VALUE, createHostFunctions, debugValueReader, millisecondTimerOf } from "./runtime.mjs";
+import { sharedClock } from "./run-clock.mjs";
+import { SHARED_MEMORY_IMPORT } from "../compiler/memory-map.ts";
 import { engineNamed } from "./engines.mjs";
+import { memoryAccess } from "./memory-access.mjs";
+import { wallClock } from "./wall-clock.mjs";
 import { answerContract } from "./host-contract.mjs";
 import { VISA_FUNCTION_NAMES } from "./instrument-io.mjs";
 import { FILE_FUNCTION_NAMES } from "./file-requests.mjs";
-import { PROPERTY_NODE_FUNCTION_NAMES } from "./property-node.mjs";
-import { CALL_LIBRARY_FUNCTION_NAMES } from "./call-library.mjs";
+import { DIALOG_FUNCTION_NAMES } from "./dialog-requests.mjs";
+import { LIBRARY_FUNCTION_NAMES } from "./library-requests.mjs";
 
 const BLOCKING = 1;
 
 /**
- * Serves the Runs whose ports arrive through `onPort(listener)`. A port gets one message,
+ * Serves the Runs whose ports arrive through `onPort(listener)`. A port gets first
  * `{ start: { engine, forThreads, thread, compilado, pathRules } }` (`forThreads`: what the
  * engine hands a thread to instantiate the module over the Run's memory, engines.mjs), and answers
  * `{ externalWait: { name, clump, args } }` for each external wait of a clump on this thread, then
- * `{ status }` when the Run is over for this thread, or `{ error }` if a clump failed here.
+ * `{ status }` when the diagram is over for this thread, or `{ error }` if a clump failed here. Each `{ round: true }` after that runs it
+ * again on the same instance (Run Continuously, DT-160). The Run is over when its port closes, and `onDone` is called.
  */
-export function servePoolThread(onPort) {
+export function servePoolThread(onPort, onDone = () => {}) {
   onPort((port) => {
+    let runRound = null;
     port.onmessage = async ({ data }) => {
-      if (!data.start) return;
-      port.onmessage = null;
-      const engine = await engineNamed(data.start.engine);
-      port.postMessage(runThread(engine, data.start, port));
-      port.close();
+      if (data.start) runRound = createThreadRun(await engineNamed(data.start.engine), data.start, port);
+      port.postMessage(runRound());
     };
+    // Also a Run that turned out not to need the thread, one on the Rust host, which closes its port without a word.
+    port.addEventListener("close", () => onDone());
   });
 }
 
-function runThread(engine, { forThreads, thread, compilado, pathRules }, port) {
+/** This thread's part in a Run: a function that runs the diagram's clumps once, over an instance made the first time. */
+function createThreadRun(engine, { forThreads, thread, compilado, pathRules }, port) {
   let exports = null;
   const memory = engine.memoryOnThread(forThreads);
   const host = createHostFunctions({ compilado, pathRules, memory, exports: () => exports });
@@ -52,8 +57,7 @@ function runThread(engine, { forThreads, thread, compilado, pathRules }, port) {
     reloj: millisecondTimerOf(sharedClock),
     ahora: sharedClock,
     reloj_real: sharedClock,
-    error_automatico: askCoordinator("error_automatico"),
-    dialogo_error: askCoordinator("dialogo_error"),
+    ...wallClock(memoryAccess(memory)),
   };
   // Debugging turned on in the middle of a Run (DT-047): each output's value is read here, before the
   // clump changes it, and sent; at each node the clump parks until the coordinator's debugger lets it go.
@@ -63,14 +67,16 @@ function runThread(engine, { forThreads, thread, compilado, pathRules }, port) {
     if (value !== NO_DEBUG_VALUE) port.postMessage({ debugValue: [nodo, salida, value] });
   };
   const dep = { valor_i32: sendDebugValue, valor_i64: sendDebugValue, valor_f32: sendDebugValue, valor_f64: sendDebugValue, nodo: askCoordinator("debugger_node") };
-  const io = Object.fromEntries([...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...PROPERTY_NODE_FUNCTION_NAMES, ...CALL_LIBRARY_FUNCTION_NAMES].map((name) => [name, askCoordinator(name)]));
+  const io = Object.fromEntries([...DIALOG_FUNCTION_NAMES, ...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...LIBRARY_FUNCTION_NAMES].map((name) => [name, askCoordinator(name)]));
   // The store of globals (DT-116 §4): the coordinator reaches it on V8; on wasmtime the engine answers in Rust first.
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, askCoordinator(name)]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
-  try {
-    exports = engine.instantiateOnThread(forThreads, { ...sharedMemory, ...answerContract({ tiempo, dep, io, glb }) });
-    return { status: exports.run_thread(thread, BLOCKING) };
-  } catch (error) {
-    return { error: { message: error.message, abortado: !!error.abortado } };
-  }
+  return () => {
+    try {
+      exports ??= engine.instantiateOnThread(forThreads, { ...sharedMemory, ...answerContract({ tiempo, dep, io, glb }) });
+      return { status: exports.run_thread(thread, BLOCKING) };
+    } catch (error) {
+      return { error: { message: error.message, abortado: !!error.abortado } };
+    }
+  };
 }

@@ -12,7 +12,7 @@ import * as DV from "../../editor/src/debugging/debug-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as EL from "../../editor/src/debugging/error-list.mjs";
 import * as EM from "../../editor/src/window/edit-menu.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as BW from "../../editor/src/block-diagram/broken-wire.mjs";

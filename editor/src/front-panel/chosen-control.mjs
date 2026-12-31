@@ -4,13 +4,13 @@
 // silently; the label is the file's, numbered when taken; a Control is copied, a Type Def. placed linked (DT-096 §2).
 // A pure module: the file's text and the path to store come from the caller.
 
-import { linkFor, readTypeDefinition, typeDefinitionInstances } from "../../../core/model/type-definition.mjs";
+import { linkFor, readTypeDefinition, typeDefinitionInstances } from "../../../core/model/type-definition.ts";
 import { resolveRelative } from "../common/ovi-paths.mjs";
 
 /**
  * What `placeControl` of the panel needs for the object of the `.octl` `text`: `{ bloque, config, placement }`, or null when
  * the file does not hold exactly one object. `storedPath` is the file's path as this OVI stores it (relative to it); a
- * type definition's object takes the link to it, and a plain control none. An unreadable file throws its `ErrorQvi`.
+ * type definition's object takes the link to it, and a plain control none. An unreadable file throws its `ErrorOvi`.
  */
 export function controlToPlace(text, catalog, storedPath) {
   const { kind, object } = readTypeDefinition(text, catalog);

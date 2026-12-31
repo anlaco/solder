@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { caja, contexto, glifosPorBloque, terminales } from "../../editor/src/block-diagram/diagram-view.mjs";
 import { ALL_KINDS, CONSTANT_GAP_BY_BLOCK, PANEL_GRID, createForNode, createForTerminal, createOnWire, nextPanelSlot } from "../../editor/src/block-diagram/terminal-creation.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const CTX = contexto(CAT, glifosPorBloque(INV), ",");

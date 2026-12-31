@@ -20,7 +20,7 @@ const ALLOWED_TEXTS = new Set([
   "VI Server",
 ]);
 
-const SOURCE_EXTENSIONS = [".mjs", ".cjs", ".js", ".html"];
+const SOURCE_EXTENSIONS = [".mjs", ".ts", ".cjs", ".js", ".html"];
 
 function sourceFilesUnder(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {

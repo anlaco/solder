@@ -4,9 +4,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as CE from "../../core/model/control-editor.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.mjs";
+import * as CE from "../../core/model/control-editor.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.ts";
 import { CAT } from "../helpers.mjs";
 
 /** PointTD as measured (reports/2026-11-17-typedef-update.md): a cluster of a DBL "a" (default 3) and a Boolean "b", at the editor's 31,109. */

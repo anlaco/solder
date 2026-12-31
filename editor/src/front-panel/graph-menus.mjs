@@ -6,7 +6,7 @@
 //
 // Pure, over the panel state `d`: `{ g, menu, valores, charts, graphDialog }`.
 
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 import { clearedChart, displayedGraph, graphSettings, isGraph, toggledItem, wireTypeOf } from "./graph-state.mjs";
 import { graphMeasures } from "./graph-view.mjs";
 import { open as openHistoryDialog } from "./chart-history-dialog.mjs";

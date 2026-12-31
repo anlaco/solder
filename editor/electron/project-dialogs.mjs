@@ -3,9 +3,9 @@
 // Pure: the dialogs and the disk are the main process's.
 
 import path from "node:path";
-import { ALREADY_IN_PROJECT, PROJECT_EXTENSION, isProjectPath } from "../../core/model/project.mjs";
+import { ALREADY_IN_PROJECT, PROJECT_EXTENSION, isProjectPath } from "../../core/model/project.ts";
 import { OVI_EXTENSION, withoutDoubledExtension } from "../src/common/ovi-paths.mjs";
-import { closeAllDialogText } from "./close-flow.mjs";
+import { saveQuestionText } from "./save-questions.mjs";
 import { untitledProjectName } from "./project-window.mjs";
 
 /** The filter of both dialogs: LabVIEW's "Projects (*.lvproj)" with Solder's extension (measured: s1 Q3, s3 Q3). */
@@ -31,9 +31,10 @@ export function projectSavePathFor(chosen) {
  * leave memory with it (measured, s2 Q6: "Save changes? (Close Project)", "P1.lvproj has unsaved changes." and that it is
  * about to leave memory; s3 "Extras": with a project OVI, "Untitled 1 has unsaved changes." and the box "Apply same action
  * to the remaining 2 affected items", while checked Save - All, Don't Save - All, Cancel). Without others left there is no
- * box and the buttons are the Close dialog's. Not built: LabVIEW's "List unsaved changes..." link and "Affected items" list.
+ * box and the buttons are the Close dialog's. `affected` as `saveQuestionText` takes it. Not built: LabVIEW's "List unsaved
+ * changes..." link.
  */
-export const closeProjectDialogText = (name, remaining = 0) => ({ ...closeAllDialogText(name, remaining), title: "Save changes? (Close Project)" });
+export const closeProjectDialogText = (name, affected = []) => saveQuestionText("Save changes? (Close Project)", name, affected);
 
 /**
  * Whether Create Project asks about the OVIs that are open (measured, s3 Q1: "when a VI is open outside any project";
@@ -76,3 +77,13 @@ export const renameOviDialog = (filePath) => {
   const name = path.basename(filePath);
   return { title: `Save the OVI (${name}) As`, defaultPath: path.join(path.dirname(filePath), path.parse(name).name), filters: [{ name: `OVIs (*${OVI_EXTENSION})`, extensions: [OVI_EXTENSION.slice(1)] }] };
 };
+
+/** The question before the first build specification of a project never saved (reports/2026-12-22-build-specification-cases.md Q3). */
+export const saveForSpecificationDialog = (name) => ({
+  type: "question",
+  title: "New Build Specification",
+  message: `${name} has to be saved before it can have a build specification. Save it now?`,
+  buttons: ["Save", "Cancel"],
+  defaultId: 0,
+  cancelId: 1,
+});

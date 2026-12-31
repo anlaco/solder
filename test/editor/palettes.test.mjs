@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CONSTANTES, caja, contexto, glifosPorBloque, terminales } from "../../editor/src/block-diagram/diagram-view.mjs";
-import { CONSTANTES_MATEMATICAS } from "../../core/model/math-constants.mjs";
+import { CONSTANTES_MATEMATICAS } from "../../core/model/math-constants.ts";
 import * as G from "../../editor/src/common/glyphs.mjs";
-import { borrar, conectar, crearNodo, ejecutable, fijarConfig, nuevo, orden, tipos } from "../../core/model/graph.mjs";
+import { borrar, conectar, crearNodo, ejecutable, fijarConfig, nuevo, orden, tipos } from "../../core/model/graph.ts";
 import { esHueco, ultimo } from "../../editor/src/common/labview-inventory.mjs";
 import { CAT, INV } from "../helpers.mjs";
 
@@ -169,7 +169,7 @@ test("cada función de boolean se pone en el diagrama con sus terminales", () =>
 test("cada función de comparison se pone en el diagrama con sus terminales", () => {
   const COMPARISON = "palette.functions.programming.comparison";
   const hechas = INV.hijos(COMPARISON).filter((e) => !esHueco(e) && e.bloque);
-  assert.equal(hechas.length, 21, "las 16 de números y booleanos, Empty String/Path? y las cuatro de carácter");
+  assert.equal(hechas.length, 26, "with those of DT-156: Printable?, Lexical Class, Empty Array?, Is Value Changed and Is Path and Not Empty?");
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -192,11 +192,11 @@ test("cada función de comparison se pone en el diagrama con sus terminales", ()
   assert.deepEqual(etiquetas("max-and-min"), ["x", "y", "max(x,y)", "min(x,y)"]);
   assert.deepEqual(etiquetas("in-range-and-coerce"), ["upper limit", "x", "lower limit", "coerced(x)", "In Range?"]);
   assert.deepEqual(etiquetas("not-a-number-path-refnum"), ["number/path/refnum", "NaN/Path/Refnum?"]);
-  // Las medidas del diagrama, a 1:1: un triángulo de 19 × 20 px; Max & Min, 30 × 30; In Range, 30 × 22.
+  // LabVIEW's sizes (measured on 2026-12-29): the triangle, 22 × 21 px; Max & Min, 32 × 32; In Range, 32 × 24. They were 19 × 20, 30 × 30 and 30 × 22.
   const [c, mm, ir] = ["equal", "max-and-min", "in-range-and-coerce"].map((b) => G.CAJAS[b]);
-  assert.deepEqual([(c[2] - c[0]) / 1.5, (c[3] - c[1]) / 1.5], [19, 20]);
-  assert.deepEqual([(mm[2] - mm[0]) / 1.5, (mm[3] - mm[1]) / 1.5], [30, 30]);
-  assert.deepEqual([(ir[2] - ir[0]) / 1.5, (ir[3] - ir[1]) / 1.5], [30, 22]);
+  assert.deepEqual([(c[2] - c[0]) / 1.5, (c[3] - c[1]) / 1.5], [22, 21]);
+  assert.deepEqual([(mm[2] - mm[0]) / 1.5, (mm[3] - mm[1]) / 1.5], [32, 32]);
+  assert.deepEqual([(ir[2] - ir[0]) / 1.5, (ir[3] - ir[1]) / 1.5], [32, 24]);
 });
 
 // Timing, capturada en LabVIEW 2026 Q3 (run/timing-nombres.png): los terminales
@@ -204,7 +204,7 @@ test("cada función de comparison se pone en el diagrama con sus terminales", ()
 test("cada función de timing se pone en el diagrama con sus terminales", () => {
   const TIMING = "palette.functions.programming.timing";
   const hechas = INV.hijos(TIMING).filter((e) => !esHueco(e) && e.bloque);
-  assert.deepEqual(hechas.map((e) => e.bloque), ["tick-count-ms", "wait-ms", "wait-until-next-ms-multiple", "time-delay"]);
+  assert.deepEqual(hechas.map((e) => e.bloque), ["tick-count-ms", "high-resolution-relative-seconds", "wait-ms", "wait-until-next-ms-multiple", "get-date-time-string", "get-date-time-in-seconds", "date-time-to-seconds", "seconds-to-date-time", "to-time-stamp", "time-delay", "elapsed-time", "high-resolution-polling-wait", "format-date-time-string", "time-stamp-constant"]);
   for (const e of hechas) {
     const { g, ids } = con(e.bloque);
     const ts = terminales(g.nodos.find((n) => n.id === ids[0]), CTX);
@@ -294,7 +294,7 @@ test("las funciones lógicas operan con booleanos o bit a bit con enteros", () =
 test("cada función de conversion se pone en el diagrama con sus terminales", () => {
   const CONVERSION = "palette.functions.programming.numeric.conversion";
   const hechas = INV.hijos(CONVERSION).filter((e) => !esHueco(e));
-  assert.equal(hechas.length, 13);
+  assert.equal(hechas.length, 16);
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -323,7 +323,7 @@ test("cada función de conversion se pone en el diagrama con sus terminales", ()
 test("cada función de data manipulation se pone en el diagrama con sus terminales", () => {
   const DATOS = "palette.functions.programming.numeric.data-manipulation";
   const hechas = INV.hijos(DATOS).filter((e) => !esHueco(e));
-  assert.equal(hechas.length, 9);
+  assert.equal(hechas.length, 11);
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -397,7 +397,7 @@ test("cada función de string se pone en el diagrama con sus terminales", () => 
     ...INV.hijos(`${STRING}.additional-string-functions`),
   ].filter((e) => !e.id.endsWith(".thumbtack") && !INV.tieneContenido(e.id) && !e.etiqueta.includes("Conversion"));
   const hechas = todas.filter((e) => !esHueco(e) && e.bloque);
-  assert.equal(hechas.length, 19 + 10 + 2, "String (with Scan From String, Format Into String and the two spreadsheet functions), Number/String Conversion y Additional String Functions");
+  assert.equal(hechas.length, 23 + 12 + 13, "all but Build Text");
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -424,20 +424,21 @@ test("cada función de string se pone en el diagrama con sus terminales", () => 
   assert.deepEqual(etiquetas("fract-exp-string-to-number"), ["use system decimal point (T)", "string", "offset", "default (0 DBL)", "offset past number", "number"]);
   assert.deepEqual(etiquetas("array-to-spreadsheet-string"), ["format string", "array", "delimiter (Tab)", "spreadsheet string"]);
   assert.deepEqual(etiquetas("spreadsheet-string-to-array"), ["format string", "spreadsheet string", "array type (2D Dbl)", "delimiter (Tab)", "array"]);
-  // Las medidas del diagrama, a 1:1, en píxeles: String Length, 32 × 17; String Subset, 44 × 32; To Upper Case, 37 × 11.
+  // Las medidas del diagrama, a 1:1, en píxeles: String Length, 32 × 17; String Subset, 32 × 32; To Upper Case, 25 × 11 (measured on 2026-12-29).
   const medida = (b) => {
     const [x0, y0, x1, y1] = G.CAJAS[b];
     return [(x1 - x0) / 1.5, (y1 - y0) / 1.5];
   };
   assert.deepEqual(medida("string-length"), [32, 17]);
-  assert.deepEqual(medida("string-subset"), [44, 32]);
-  assert.deepEqual(medida("to-upper-case"), [37, 11]);
-  assert.deepEqual(medida("number-to-fractional-string"), [44, 38]);
-  assert.deepEqual(G.TAMANOS["string-subset"], [44, 32], "el glifo trae su tamaño: es más ancho que la rejilla de la paleta");
+  assert.deepEqual(medida("string-subset"), [32, 32]);
+  assert.deepEqual(medida("to-upper-case"), [25, 11]);
+  // LabVIEW's own numbers (measured on 2026-12-29); they were 44, 37 and 44 × 38, with the 6 px of the terminals with no wire counted in.
+  assert.deepEqual(medida("number-to-fractional-string"), [32, 32]);
+  assert.deepEqual(G.TAMANOS["string-subset"], [32, 32], "el glifo trae su tamaño");
   // Una caja que el diagrama mide como el glifo.
   const { g, ids } = con("string-subset");
   const k = caja(g.nodos.find((n) => n.id === ids[0]), CTX);
-  assert.deepEqual([k.ancho, k.alto], [44, 32]);
+  assert.deepEqual([k.ancho, k.alto], [32, 32]);
 });
 
 test("las comparaciones y Select toman cadenas y no las mezclan con números", () => {
@@ -465,8 +466,8 @@ test("cada función de array se pone en el diagrama con sus terminales", () => {
   const ARRAY = "palette.functions.programming.array";
   const todas = INV.hijos(ARRAY).filter((e) => !e.id.endsWith(".thumbtack") && !INV.tieneContenido(e.id));
   const hechas = todas.filter((e) => !esHueco(e) && e.bloque);
-  assert.equal(todas.length, 34);
-  assert.equal(hechas.length, 17, "las de una dimensión");
+  assert.equal(todas.length, 31, "the three folders apart");
+  assert.equal(hechas.length, 29, "all but the two of matrices");
   for (const e of hechas) {
     assert.ok(CAT.tiene(e.bloque), `${e.id}: su bloque ${e.bloque} no está en el catálogo`);
     assert.ok(G.FUNCIONES[ultimo(e.id)] && G.CAJAS[ultimo(e.id)], `${e.id}: sin glifo o sin caja`);
@@ -495,7 +496,7 @@ test("cada función de array se pone en el diagrama con sus terminales", () => {
   assert.deepEqual(medida("array-subset"), [32, 35]);
   assert.deepEqual(medida("reverse-1d-array"), [32, 23]);
   assert.deepEqual(medida("rotate-1d-array"), [32, 18]);
-  assert.deepEqual(G.TAMANOS["sort-2d-array"], [44, 32]);
+  assert.deepEqual(G.TAMANOS["sort-2d-array"], [32, 32]);
 });
 
 // Every control or indicator the Controls palette offers is drawn in it, done or greyed: the Enum

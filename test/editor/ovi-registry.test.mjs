@@ -5,7 +5,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { WINDOW_KINDS, createRegistry, isDirty, recordChange, recordSave, oviName, windowTitle } from "../../editor/electron/ovi-registry.mjs";
+import { OVI_FORMAT, WINDOW_KINDS, createRegistry, isDirty, recordChange, recordSave, oviName, windowTitle } from "../../editor/electron/ovi-registry.mjs";
+
+test("an open file of another format keeps it until it is saved as an .ovi", () => {
+  const registry = createRegistry();
+  const { entry } = registry.open({ path: "/files/add.other", initialText: "{}", format: "other" });
+  recordChange(entry, "a");
+  assert.equal(isDirty(entry), false, "just opened, it has no changes");
+  recordChange(entry, "b");
+  assert.equal(windowTitle(entry, "front-panel"), "add.other Front Panel *");
+  assert.equal(entry.format, "other", "editing it does not change what it is");
+  recordSave(entry, "/files/add.ovi", "b");
+  assert.deepEqual([entry.format, oviName(entry)], [OVI_FORMAT, "add.ovi"]);
+  assert.equal(registry.open({ path: "/ovis/other.ovi" }).entry.format, OVI_FORMAT);
+});
 
 test("several VIs can be open, each with its own file, number and unsaved changes", () => {
   const registry = createRegistry();
@@ -81,4 +94,15 @@ test("a global is a Front Panel alone, numbered Global N from its own count; one
   assert.equal(isDirty(second), true, "made by Open Front Panel on a node, it asks (Q6)");
   recordSave(second, "/work/G.ovi", "empty");
   assert.equal(isDirty(second), false);
+});
+
+test("while it runs, the Front Panel's title drops 'Front Panel' and the asterisk; the changes stay unsaved (reports/2026-12-18-window-close-labview-3.md)", () => {
+  const registry = createRegistry();
+  const { entry } = registry.open({ path: "/ovis/Loop.ovi", initialText: "a" });
+  recordChange(entry, "a");
+  recordChange(entry, "b");
+  assert.equal(windowTitle(entry, "front-panel", { running: true }), "Loop.ovi");
+  assert.equal(isDirty(entry), true);
+  assert.equal(windowTitle(entry, "block-diagram", { running: true }), "Loop.ovi Block Diagram *", "unmeasured: kept");
+  assert.equal(windowTitle(entry, "front-panel"), "Loop.ovi Front Panel *", "idle again, as before");
 });

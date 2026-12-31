@@ -13,7 +13,7 @@ import * as DV from "../../editor/src/debugging/debug-view.mjs";
 import * as E from "../../editor/src/window/window-state.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as EL from "../../editor/src/debugging/error-list.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as VP from "../../editor/src/window/ovi-properties.mjs";
 import { EDIT_COMMANDS } from "../../editor/src/window/edit-menu.mjs";
 import { esHueco } from "../../editor/src/common/labview-inventory.mjs";
@@ -380,11 +380,11 @@ test("VI Properties writes Allow debugging into the VI", () => {
   let dialog = VP.open(g);
   assert.equal(dialog.allowDebugging, true, "on by default, as in LabVIEW");
   assert.equal(VP.apply(g, dialog).vi, undefined, "the default is not stored");
-  dialog = VP.toggleAllowDebugging(dialog);
+  dialog = VP.toggle(dialog, VP.ALLOW_DEBUGGING_ID);
   const written = VP.apply(g, dialog);
   assert.equal(written.vi.execution["allow-debugging"], false);
   assert.equal(VP.open(written).allowDebugging, false);
-  assert.equal(VP.apply(written, VP.toggleAllowDebugging(VP.open(written))).vi, undefined);
+  assert.equal(VP.apply(written, VP.toggle(VP.open(written), VP.ALLOW_DEBUGGING_ID)).vi, undefined);
   assert.ok(!esHueco(INV.resolver(VP.ALLOW_DEBUGGING_ID)));
 });
 

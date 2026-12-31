@@ -4,10 +4,10 @@
 // the module (DT-120) is no import any more: it is counted apart, as done. `--json` prints the counts as JSON, for a
 // test or another script.
 
-import { FUNCIONES } from "../core/compiler/expression-parser.mjs";
-import { HOST_IMPORTS } from "../core/compiler/host-imports.mjs";
-import { ARRAY_FUNCTION_NAMES } from "../core/compiler/array-functions.mjs";
-import { RUNTIME_LIBRARY } from "../core/compiler/library/runtime-library.mjs";
+import { FUNCIONES } from "../core/compiler/expression-parser.ts";
+import { HOST_IMPORTS } from "../core/compiler/host-imports.ts";
+import { ARRAY_FUNCTION_NAMES } from "../core/compiler/array-functions.ts";
+import { RUNTIME_LIBRARY } from "../core/compiler/library/runtime-library.ts";
 import { loadEngineAddon } from "../native/solder-io-node/solder-io.mjs";
 
 /**
@@ -20,7 +20,7 @@ const RUN_PIECES = [
   { name: "panel walk: indicators, charts, controls the diagram wrote, Latches (panel-outbox.mjs)", where: "module" },
   { name: "controls a viewer wrote, checked and written (panel-inbox.mjs)", where: "module" },
   { name: "turn driver of one thread (runTurns)", where: "host" },
-  { name: "pool coordinator (runOnPool, pool-thread.mjs)", where: "host" },
+  { name: "pool coordinator (pool-coordinator.ts, pool-thread.mjs)", where: "host" },
   { name: "state kept between Runs (restoreState, saveState)", where: "host" },
 ];
 
@@ -41,7 +41,9 @@ const MOVED_INSIDE = {
   // The Expression Node's functions and x ** y, the former `fn_<name>` and `pow` imports (DT-123), and Random Number's
   // generator (numeric-functions.mjs), the former `random`.
   // The file functions, computed inside the module as steps between the requests of `file_request` (DT-125).
-  io: ["file_open", "file_close", "file_write_text", "file_read_text", "file_size", "file_delete", "file_write_spreadsheet", "file_read_spreadsheet", "file_dialog"],
+  io: ["file_open", "file_close", "file_write_text", "file_read_text", "file_size", "file_delete", "file_write_spreadsheet", "file_read_spreadsheet", "file_dialog",
+    // A control's or an indicator's properties (DT-143) and the Call Library Function Node (DT-144).
+    "property_node", "call_library"],
   math: [...Object.entries(FUNCIONES).filter(([, f]) => f.js && !f.module).map(([name]) => `fn_${name}`), "pow", "random"],
 };
 

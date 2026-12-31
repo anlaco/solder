@@ -12,7 +12,11 @@ function fakeChild() {
   const child = new EventEmitter();
   child.ports = [];
   child.killed = false;
-  child.postMessage = (_message, ports) => child.ports.push(...ports);
+  child.messages = [];
+  child.postMessage = (message, ports) => {
+    child.messages.push(message);
+    child.ports.push(...ports);
+  };
   child.kill = () => (child.killed = true);
   return child;
 }
@@ -53,4 +57,18 @@ test("quitting Solder ends the I/O process", () => {
   io.connect();
   io.stop();
   assert.ok(children[0].killed);
+});
+
+test("a window's port into the run service names the OVI it holds, and starts the process if needed (DT-134)", () => {
+  const { io, children } = fakeElectron();
+  assert.equal(io.holdInRunService("C:/Loop.ovi"), "Run end 1");
+  assert.equal(children.length, 1);
+  assert.deepEqual(children[0].messages, [{ runHolder: "C:/Loop.ovi", view: true }]);
+  assert.deepEqual(children[0].ports, ["child end 1"]);
+});
+
+test("the main process's port into the run service only holds its OVI: it views nothing (DT-134 stage c §1)", () => {
+  const { io, children } = fakeElectron();
+  io.holdInRunService("7", { view: false });
+  assert.deepEqual(children[0].messages, [{ runHolder: "7", view: false }]);
 });

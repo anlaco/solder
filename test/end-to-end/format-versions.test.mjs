@@ -8,9 +8,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
-import { loadHierarchy } from "../../core/model/hierarchy.mjs";
-import { ErrorQvi, MIGRATIONS, VERSION, aTexto, leer, migrar } from "../../core/model/qvi-format.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
+import { loadHierarchy } from "../../core/model/hierarchy.ts";
+import { ErrorOvi, MIGRATIONS, VERSION, aTexto, leer, migrar } from "../../core/model/ovi-format.ts";
 import { CAT, RAIZ } from "../helpers.mjs";
 
 const RELEASED = path.join(RAIZ, "test", "fixtures", "released");
@@ -39,14 +39,14 @@ for (const release of readdirSync(RELEASED)) {
 
 test("a file of a newer format version is refused, and an older one is migrated step by step", () => {
   const newer = { ...JSON.parse(readFileSync(filesOf(path.join(RELEASED, "0.4.0-beta"))[0], "utf8")), solder: VERSION + 1 };
-  assert.throws(() => leer(newer, CAT), ErrorQvi);
+  assert.throws(() => leer(newer, CAT), ErrorOvi);
   const steps = [(vi) => ({ ...vi, solder: 2, first: true }), (vi) => ({ ...vi, solder: 3, second: vi.first })];
   assert.deepEqual(migrar({ solder: 1 }, steps, 3), { solder: 3, first: true, second: true });
 });
 
 // DT-075: version 2 numbers a connector's cells by LabVIEW's connector index and names the pattern by its number.
 test("a version 1 connector is migrated to LabVIEW's indices of 4-2-2-4, and its terminals stay where they were drawn", async () => {
-  const { cellRect } = await import("../../core/model/connector.mjs");
+  const { cellRect } = await import("../../core/model/connector.ts");
   const OLD_4_2_2_4_RECTS = { 1: { x: 0, y: 8 }, 9: { x: 24, y: 8 } };
   const text = readFileSync(path.join(RELEASED, "0.4.0-beta", "temperature-monitor", "Read Sensor.sdg"), "utf8");
   const original = JSON.parse(text);
@@ -59,7 +59,7 @@ test("a version 1 connector is migrated to LabVIEW's indices of 4-2-2-4, and its
     const { x, y } = cellRect(newCell, 4815);
     assert.deepEqual({ x, y }, OLD_4_2_2_4_RECTS[oldCell], `cell ${oldCell} of version 1 is the same place as LabVIEW's ${newCell}`);
   }
-  assert.throws(() => migrar({ solder: 1, connector: { pattern: "5-3-3-5", inputs: [], outputs: [] } }), ErrorQvi);
+  assert.throws(() => migrar({ solder: 1, connector: { pattern: "5-3-3-5", inputs: [], outputs: [] } }), ErrorOvi);
 });
 
 // DT-100 §6: version 8 of the .ovi and .octl, and version 2 of the .sdp and .sdproj, allow a `comment` on any object.
@@ -75,7 +75,7 @@ test("an .ovi or .octl of version 8 opens as version 9 with nothing else changed
   assert.deepEqual(migrar(version8, MIGRATIONS, 9), { ...version8, solder: 9 });
 });
 
-// DT-107: version 10 gives an .octl its list of `objects` (type-definition.mjs reads a version 9 `object` as that list,
+// DT-107: version 10 gives an .octl its list of `objects` (type-definition.ts reads a version 9 `object` as that list,
 // test/core/type-definitions.test.mjs); an .ovi has nothing to change.
 test("an .ovi of version 9 opens as version 10 with nothing else changed", () => {
   const version9 = { solder: 9, "front-panel": [{ name: "Pt", typedef: { path: "PointTD.octl", strict: false, "auto-update": false } }] };
@@ -102,20 +102,67 @@ test("an .ovi of version 12 opens as version 13 with nothing else changed", () =
 
 // DT-131: version 14 lets an .ovi keep Context Regions in its layout; without them it has none.
 test("an .ovi of version 13 opens as version 14 with nothing else changed", () => {
-  assert.equal(VERSION, 14);
   const version13 = { solder: 13, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] }, layout: { diagram: { add_1: { x: 1, y: 2 } } } };
-  assert.deepEqual(migrar(version13), { ...version13, solder: 14 });
+  assert.deepEqual(migrar(version13, MIGRATIONS, 14), { ...version13, solder: 14 });
 });
 
-test("a .sdp and a .sdproj of version 1 open unchanged and are saved as version 2; version 3 is refused", async () => {
-  const Polymorphic = await import("../../core/model/polymorphic.mjs");
-  const Project = await import("../../core/model/project.mjs");
-  assert.deepEqual([Polymorphic.POLYMORPHIC_VERSION, Project.PROJECT_VERSION], [2, 2]);
+// DT-146: version 15 has the Event Structure; no file before it has one.
+test("an .ovi of version 14 opens as version 15 with nothing else changed", () => {
+  const version14 = { solder: 14, "block-diagram": { structures: [{ name: "Case", kind: "case-structure", frames: [{ match: [true] }, { default: true }] }] } };
+  assert.deepEqual(migrar(version14, MIGRATIONS, 15), { ...version14, solder: 15 });
+});
+
+// Issue #18: every frame's wire into a Case's output tunnel had the same key, so the bends of only one were kept, and
+// a file read had them on all. Version 16 keeps each by its frame, and an older file opens drawn as it was.
+test("an .ovi of version 15 opens as version 16 with a Case tunnel's bends under each frame that wires it", () => {
+  const wire = { from: "Case.x", to: "Case.out" };
+  const inner = { name: "Inner", kind: "case-structure", tunnels: [{ name: "deep", dir: "out" }], frames: [{ default: true, body: { wires: [{ from: "Inner.x", to: "Inner.deep" }] } }] };
+  const frames = [{ match: [true], body: { wires: [wire], structures: [inner] } }, { match: [2], body: {} }, { default: true, body: { wires: [wire] } }];
+  const diagram = { structures: [{ name: "Case", kind: "case-structure", tunnels: [{ name: "out", dir: "out" }], frames }] };
+  const [kept, deep, bends] = [{ bends: [1, 2, 3] }, { bends: [4] }, { bends: [7, 8, 9] }];
+  const version15 = { solder: 15, "block-diagram": diagram, layout: { wires: { "add_1.a": kept, "Case.out": bends, "Inner.deep": deep } } };
+  assert.deepEqual(migrar(version15, MIGRATIONS, 16), { solder: 16, "block-diagram": diagram, layout: { wires: { "add_1.a": kept, "Inner.deep@0": deep, "Case.out@0": bends, "Case.out@2": bends } } });
+});
+
+// DT-152: version 17 has the Formula Node; no file before it has one.
+test("an .ovi of version 16 opens as version 17 with nothing else changed", () => {
+  const version16 = { solder: 16, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
+  assert.deepEqual(migrar(version16, MIGRATIONS, 17), { ...version16, solder: 17 });
+});
+
+// DT-154: version 18 has the rest of the Array palette; no file before it has it.
+test("an .ovi of version 17 opens as version 18 with nothing else changed", () => {
+  const version17 = { solder: 17, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
+  assert.deepEqual(migrar(version17, MIGRATIONS, 18), { ...version17, solder: 18 });
+});
+
+// DT-156: version 19 has the rest of the String palette; no file before it has it.
+test("an .ovi of version 18 opens as version 19 with nothing else changed", () => {
+  const version18 = { solder: 18, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
+  assert.deepEqual(migrar(version18, MIGRATIONS, 19), { ...version18, solder: 19 });
+});
+
+// DT-158: version 20 has time stamps; no file before it has one.
+test("an .ovi of version 19 opens as version 20 with nothing else changed", () => {
+  const version19 = { solder: 19, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
+  assert.deepEqual(migrar(version19, MIGRATIONS, 20), { ...version19, solder: 20 });
+});
+
+// DT-159: version 21 has the Error Ring; no file before it has one.
+test("an .ovi of version 20 opens as version 22 with nothing else changed", () => {
+  assert.equal(VERSION, 22);
+  const version20 = { solder: 20, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
+  assert.deepEqual(migrar(version20), { ...version20, solder: 22 });
+});
+
+test("a .sdp of version 1 and a .sdproj of versions 1 and 2 open unchanged and are saved in the current one; a newer one is refused", async () => {
+  const Polymorphic = await import("../../core/model/polymorphic.ts");
+  const Project = await import("../../core/model/project.ts");
+  assert.deepEqual([Polymorphic.POLYMORPHIC_VERSION, Project.PROJECT_VERSION], [2, 3]);
   const polymorphic = Polymorphic.readPolymorphic({ "solder-polymorphic": 1, instances: [{ ovi: "Add I32.ovi" }] });
   assert.equal(JSON.parse(Polymorphic.writePolymorphic(polymorphic))["solder-polymorphic"], 2);
   assert.throws(() => Polymorphic.readPolymorphic({ "solder-polymorphic": 3, instances: [] }), Polymorphic.PolymorphicFileError);
   const blank = JSON.parse(Project.writeProject(Project.blankProject()));
-  const project = Project.readProject({ ...blank, "solder-project": 1 });
-  assert.deepEqual(JSON.parse(Project.writeProject(project)), blank);
-  assert.throws(() => Project.readProject({ ...blank, "solder-project": 3 }), Project.ProjectFileError);
+  for (const version of [1, 2]) assert.deepEqual(JSON.parse(Project.writeProject(Project.readProject({ ...blank, "solder-project": version }))), blank);
+  assert.throws(() => Project.readProject({ ...blank, "solder-project": 4 }), Project.ProjectFileError);
 });

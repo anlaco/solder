@@ -9,7 +9,8 @@
 When the developer says "keep going":
 
 1. Read this document: §2 (where we are) and §3b (what is next). **Since 2026-11-23 the order is DT-105's, at the
-   top of §3b ("The order by importance for programming"): continue with its first step not done.** A fault reported
+   top of §3b ("The order by importance for programming"): continue with its first step not done.** **From 2026-12-19 [DT-136](05-decisions.md#dt-136) sets the next
+   steps ahead of it.** **From 2026-12-24 the work is back on DT-105's phase 1: continue at "START HERE" at the top of §3b.** A fault reported
    in an issue goes before that step. What follows in this item is the history of the order before DT-105.
    The execution scheduler
    at the end of the road in §3b (DT-061, DT-063) is done and merged into `main`
@@ -151,9 +152,78 @@ When the developer says "keep going":
 
 ## 2. Where we are (2026-10-17, 0.4.0-beta)
 
+*2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends.*
+*The same day, the second: the build specifications of somebody else's project, and OVIs on a network share. And signed updates, `capabilities` and Electron's fuses (DT-167 to DT-169). Next: Notifier, Occurrences, Semaphore and Rendezvous (§3b).*
+*2026-12-27: notifiers and occurrences are computed in the core (DT-170, stages 1 and 2). Next: stage 3, their palettes, icons and refnums on the panel, which begins with a capture of LabVIEW (§3b).*
+
 *2026-11-23: the whole Functions palette counted from LabVIEW's palette files (`programming-gap.md`): about 2,272
 unique functions, about 198 in Solder. DT-105 orders the work by importance for programming, in seven phases (§3b).
 Next: phase 0, type definitions' stage (a3).*
+
+*2026-12-24: issues #2, #4, #6, #8 and #13 fixed before the next step, as DT-105 orders (`test/core/hand-written-files.test.mjs`, `heap.test.mjs`; each
+shown to fail without its fix); #7 was already right since DT-122 (9007199254740993 in an I64 and the largest U64 run exactly). A fault of a hand-written file
+breaks its wire or its Case, and the file opens. The same day, found on the way and measured first (reports/2026-12-24-case-wide-selectors.md): a Case compares its selector in its own
+type (`core/compiler/case-number-frames.ts`; before, in 32 bits with a sign), and Add Case After a frame `0..` no longer hangs the editor
+(`test/editor/case-wide-frames.test.mjs`). Not done: a label the type does not hold is not drawn quoted and red, and `1.5` typed in one is
+ignored where LabVIEW keeps it and breaks the VI; changing the selector's representation does not convert the labels. Next: the 72 h run read and repeated.*
+
+*2026-12-24, later: **0.19.1-beta published** (tag on `06e8b83b`), issues #2 to #8 and #12 to #14 closed; open: #10, #17, #18 (its key changes the file format: a
+decision first) and #19. The AppImage tried by hand (reports/2026-12-24-package-0.19.1-editor.md); the `.deb` and the Windows installer not. **Left, for the next version:***
+
+1. *The Run arrow stays whole with an error only the compiler finds (a Case's empty frame, a value in two frames): `editor-window.mjs` asks `Gr.ejecutable` and the
+   hierarchy, not the compiler. Compiling at every edit may be slow: measure, and decide where those checks live, before touching it.*
+2. *Those errors name the Case by its internal name ("case-structure_1").*
+3. *Burst Bench and Settings Bench are marked modified after a Run with no edit; whether 0.19.0 did it too is not known.*
+4. *In the Project Explorer at its default size, File ▸ Exit was out of reach under Xvfb, with no window manager; the wheel was said to scroll that menu since 0.14.*
+5. *Not measured in LabVIEW: Add Case After a frame `0..`; a frame with no value in a numeric or enum Case; whether a built application's window closes at its Stop.*
+
+*2026-12-24, night: **0.20.0-beta**, the first step of phase 1 taken up again: stacked shift registers (DT-149), Diagram Disable and Conditional Disable (DT-150), Mathematics ▸ Elementary
+(DT-151), issues #17 and #18, and of the list above points 1 to 4 (the third: the two examples held names that a Bundle with nothing wired on top cannot have, and the first
+Run refreshed them). Tried by hand in the editor (reports/2026-12-24-try-0.20.md). Next: the Formula Node (0.21.0). **Left:***
+
+1. *Create ▸ on a shift register and on a loop's tunnel; the numeric functions on whole arrays (Absolute Value on an array breaks its wire, and so do the new ones).*
+2. *A terminal's tip stays over its right-click menu; an indicator made on Reverse 1D Array has no label.*
+3. *Disable structures: Duplicate, Rearrange and Remove Empty Subdiagrams; a subOVI missing in a disabled frame still breaks the OVI (LabVIEW not measured); the symbols on Windows, from NI's help only.*
+4. *An unwired Bundle's elements have no name; whether LabVIEW names them after what is wired is to be measured.*
+5. *Seen in the packaged AppImage (reports/2026-12-24-package-0.20.0.md): a new indicator cuts `0,841471`; the broken Run arrow of the Front Panel opens the Error List in the Block Diagram,
+   which stays behind (`openErrorList` does not bring it forward); the greyed categories of Mathematics say an internal name, "ejecutar-vi"; "Don't Add" wraps in Open Items.*
+6. *Point 5 above; the Rust toolchain stays on 1.100.1 (1.101.0 is out since 2026-12-22): with it, the Windows programs have to be built again in the VM.*
+
+*2026-12-24, late: **0.21.0-beta**, the Formula Node (DT-152), tried by hand in the editor (reports/2026-12-24-formula-node-trial.md). Next: the special functions, then Array. **Left**, with the
+list above: Line Numbers, Remove and Rewire and Properties of the Formula Node; terminals closer than their height cover each other when the node is made small, and come back when it grows (LabVIEW not
+measured); a wire to a terminal moved to the top, the bottom or the other side runs under the node, as in LabVIEW. Seen in the packaged AppImage (reports/2026-12-24-package-0.21.0.md): the
+first press outside a formula's text only ends the edit, as with a constant, so a wire pulled right after typing has to be pulled again (LabVIEW not measured for this node); in the Project Explorer a
+submenu opens over the row that is pointed at, and one click on Add went through to File...; the editor's Node process holds about 800 MB after a few Runs, cause not looked for.*
+
+*2026-12-25: **0.22.0-beta published**, the special functions (DT-153), its AppImage tried by hand (reports/2026-12-25-package-0.22.0.md). What it found is fixed in **0.22.1**, the same day (the extra input of the four
+polymorphic functions, measured by hand first; their icons and their instances' diagrams; the icons of the five greyed). Left: labels of indicators made by Create overlap; a built application carries no
+copy of the licences of what is vendored. Next: Array.*
+
+*2026-12-11: issue #5 fixed before the next step, as DT-105 orders: the reader refuses a repeated name with a
+message that names it (flat namespace over nodes, structures, tunnels, shift registers and panel items;
+`test/core/reader-names.test.mjs`), and `cli/solder.mjs` prints each compiler error with its wire's two ends or
+its node (`test/end-to-end/command-line.test.mjs`; both shown to fail without the fix). Next: issue #14 with #12
+(the reader does not apply the schema; malformed files crash), then DT-128 stage 4.*
+
+*2026-12-12: issue #12 fixed (by a Mistral worker, GLM 5.3, reviewed): file-given names look up only own properties
+of the catalog, the property classes and the mechanical styles (`toString`, `constructor`); a Case value of the wrong
+kind on a numeric or Boolean selector breaks the Case ("Selector values have wrong type") instead of crashing the
+encoder; the reader refuses an array of arrays (spec/03 §3.3) and a wire reaching a border terminal from the wrong side
+(Rule 5c), each naming the object (`test/core/malformed-files.test.mjs`, shown to fail without the fixes; the long
+property hunt passed). Unverified: LabVIEW with a decimal range bound (refused here). DT-128 stage 4, first half: the
+addon built on Windows in the VM from `88cebbc`, the Windows suite green, the engine and the finished queue in it
+(`engineOpenFinishedQueue`). Next: issue #14 (its design, applying the schema on read, to be decided), then stage 4's
+second half, VISA against `tools/visa-bench` on both systems (the bench's Raspberry Pi was off).*
+
+*2026-12-12: issue #14 closed by DT-132 (accepted the same day; built by a Mistral worker, Mistral Large 4, reviewed):
+every `.ovi`, `.octl`, `.sdp` and `.sdproj` is validated on read, after migration, by validators generated from the
+schemas (`scripts/build-schema-validators.mjs`, `core/model/schema/`, a drift test); the connector rules are the
+reader's own checks; the negative corpus runs in `npm test`; the schemas were corrected where Solder's own writers
+disagreed (DT-132's amendment). Next: DT-128 stage 4's second half (VISA against the bench, when its instrument is on).*
+
+*2026-12-13: DT-128 stage 4 done: VISA against the bench from Linux and from Windows matches NI-VISA in statuses and
+bytes; the VXI-11 io_timeout (1999) and term_char (0 with the flag clear) still differ, as on 2026-11-28. Next: the
+pieces of a Run inside the module (DT-126 §6).*
 
 *2026-11-23: phase 0 step 1, type definitions' stage (a3), done: saving an OVI that follows an untitled definition asks
 first and saves the definition, as LabVIEW does. Next: stage (b).*
@@ -290,6 +360,171 @@ the next step here**; a request for something new goes to its phase, and bringin
 goes out in several MINOR releases; a milestone is tried by hand before its release. Alongside every phase, one or two
 of the editor's tools that weigh most when programming (Create SubOVI from Selection, Clean Up Diagram, Quick Drop,
 Find and Replace).
+
+**START HERE. Back to phase 1, in its order and with nothing in between (decided by the developer on 2026-12-24, [DT-136](05-decisions.md#dt-136)'s
+amendment of that day).** Phase 1 had stood still since 2026-12-03, just before the stacked shift registers: DT-136's steps 1 to 5 are done (the Event
+Structure's stage A and the basic variant included), but its promise that phase 1 would go in with each release was not kept. Only a fault reported in an issue
+goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). Next, each measured in LabVIEW before it is written:
+
+- [x] **0.20.0:** stacked shift registers; Diagram Disable and Conditional Disable; Mathematics ▸ Elementary (trigonometric, exponential and logarithmic,
+  hyperbolic): on 2026-12-24 Solder had none of them, not even Sine. With it, the retouches of "Left, for the next version" in §2 (the Run arrow first).
+  *Done on 2026-12-24, each measured first: [DT-149](05-decisions.md#dt-149) (with issues #17 and #18, and version 16 of the format),
+  [DT-150](05-decisions.md#dt-150) and [DT-151](05-decisions.md#dt-151). What each leaves is in its DT.*
+- [x] **0.21.0:** the Formula Node, a language of its own. *Done on 2026-12-24 ([DT-152](05-decisions.md#dt-152)): 670 formulas measured in LabVIEW, version 17 of the format.*
+- [x] **0.22.0:** the special functions. *Done on 2026-12-24 ([DT-153](05-decisions.md#dt-153)): 46 of 51; the five complex ones wait for the type.*
+- [x] **0.23.0:** the rest of Array. *Done on 2026-12-25 ([DT-154](05-decisions.md#dt-154)): 29 of 31; the two of matrices wait for the type.*
+- [x] **0.24.0:** String and Comparison, and functions over whole arrays and clusters. *Done on 2026-12-25 ([DT-155](05-decisions.md#dt-155), [DT-156](05-decisions.md#dt-156), [DT-157](05-decisions.md#dt-157)): String but
+  Format Date/Time String (0.25.0) and Build Text; Comparison but its Express VI, Assert Type and Fixed-Point Overflow?.*
+- [x] **0.25.0:** the time stamp and Timing. *Done on 2026-12-25 ([DT-158](05-decisions.md#dt-158)): 14 of 15; Stall Data Flow is malleable (phase 4).*
+- [x] **0.26.0:** errors, Run Continuously and Core 1 gone over. *Done on 2026-12-25 ([DT-159](05-decisions.md#dt-159), [DT-160](05-decisions.md#dt-160)). Core 1 was checked topic by topic against the inventory
+  (reports/2026-12-25-errors-and-run.md, part 3): what a lesson still misses belongs to a later phase (files that are not text, dialogs to the user, waveforms, tables and tabs) or to the editor's tools that go alongside
+  (Context Help, Create SubOVI, Clean Up Diagram, Find and Replace, Description and Tip). **Phase 1 is closed.**
+  Left of it: a Bundle's elements have no names (DT-157), an array or a path inside a cluster of the panel, Multiple Errors.*
+- [ ] **Before phase 2, in this order (decided by the developer on 2026-12-25, going over phase 1's decisions):**
+  1. *Done on 2026-12-25 ([DT-161](05-decisions.md#dt-161)):* the names of a Bundle's elements, and clusters compared by the types of their elements and not by their names.
+  2. *Done on 2026-12-25 ([DT-162](05-decisions.md#dt-162), [DT-163](05-decisions.md#dt-163)):* Context Help, and Explain Error as a window that stays open.
+
+  **Found on the way and not fixed (2026-12-25):**
+  - A cluster wired to one whose numbers have another representation (`{DBL}` into `{I32}`, measured) is converted by LabVIEW, with a coercion dot; Solder breaks the wire.
+  - An `.ovi` written by hand with an object as the default value of a user's cluster closes its windows in the editor with no message, though `solder check` takes it (`value.toExponential is not a function`, then "Object has been
+    destroyed" in `page-window.mjs`). An invalid `.ovi` also leaves only Getting Started, with nothing said (`showBehind`, from `main.mjs`).
+  - The menu of the palette's error clusters has only Explain Error done; the rest is greyed.
+  - The label of the element inside an array is not kept, so Index Array and an indexing tunnel give a Bundle no name.
+  - Explain Error's codes have no spin arrows, and its Error Cluster box is 12 px taller than LabVIEW's.
+  - Some 250 of the texts of Context Help (`function-texts.ts`) were not checked against the catalog one by one; of the 130 that were, 19 were wrong.
+  - Not seen: the two windows on Windows, and on a desktop with a window manager (staying above, focus, closing).
+  3. Create SubOVI from the selection. Talked over on 2026-12-25: with it comes the Context Region that becomes a SubOVI, and the SubOVI expanded in its place. [DT-164](05-decisions.md#dt-164) (accepted the same day) says how, in
+     six stages. Stages 1 and
+     2, measuring it in LabVIEW and Create SubOVI, and stage 3, the regions, are done (2026-12-25), and with them Auto Grow ([DT-166](05-decisions.md#dt-166), 2026-12-26), which stage 4 needs. **Stages 4 to 6, the SubOVI expanded in its
+     place, wait until after libraries and classes** (the developer, 2026-12-26): no program needs them to be written.
+     *Undo is one history for the two windows, and a Run no step of it, since 2026-12-25 ([DT-165](05-decisions.md#dt-165)).*
+  4. The order from here was decided by the developer on 2026-12-26. Two retouches first: one Undo takes back a whole run of arrow presses, and the side a constant widens to while it is typed in.
+     *Both done on 2026-12-26, measured first ([DT-165](05-decisions.md#dt-165) §6 and [DT-166](05-decisions.md#dt-166)). Not tried by hand in the editor.*
+  5. *Done on 2026-12-26 ([DT-160](05-decisions.md#dt-160)):* Run Continuously keeps the instance and the threads from one round to the next: about 6,100 rounds a second on wasmtime, from 210 (LabVIEW about 1,875). Not tried by hand in the editor.
+  Measured on the way: where LabVIEW puts the terminal of an object placed on the panel when the diagram has a structure there (now under it).
+  Clean Up Diagram, Find and Replace and Description and Tip go alongside the phases.
+- [ ] **Before phase 2's primitives, the faults of the security audit of 2026-12-26** (put among the steps by the developer that day). Each comes with a test that fails without its fix; what each one is
+  in detail is kept out of this public file until its fix is released.
+  1. *Done on 2026-12-26, to go out in a PATCH at once (DT-057 §7):* the VISA client bears any resource name and any answer of a LAN instrument ([DT-084](05-decisions.md#dt-084), amendment of 2026-12-26;
+     `resource.rs`, `vxi11.rs`, `onc_rpc.rs`): no Run ends for it, a Read and a Write keep their timeout, and memory grows only with what has arrived.
+  2. *Done on 2026-12-26 ([DT-145](05-decisions.md#dt-145), "The build specification", and [DT-045](05-decisions.md#dt-045), amendments of that day; not tried on Windows):*
+     the build specifications of a project somebody else made: Explore opens only a folder, Run only the application that a build left there, and Build neither deletes nor writes outside its folder (`project-builds.ts`,
+     `write-application.ts`). With it, a fault that is not of security: the path of a subOVI beside its caller on a network share loses a slash (`ovi-paths.mjs`).
+     **Left, to be decided:** an OVI of this computer that calls one on a server is still not found (DT-045), and a build whose destination is on a server the project is not on goes to a folder of this computer.
+  3. *Built on 2026-12-26 ([DT-167](05-decisions.md#dt-167) and [DT-168](05-decisions.md#dt-168)), the keys made; the certificate for Windows put off by the developer.* What it was: updates signed with a key kept outside GitHub and checked before they are installed, and a certificate for Windows; and `capabilities`, which spec/01 §8 and
+     spec/02 §4.3 promise and nobody enforces: the specification stops promising it now, and real permissions are designed later.
+  4. *Built on 2026-12-26 ([DT-169](05-decisions.md#dt-169) and `SECURITY.md`), not tried on Windows; GitHub's settings put the same day.* What it was, with that same release: Electron's fuses and a handler that refuses the permissions a page asks for, the build tools that `npm audit` names, a `SECURITY.md`, and GitHub's settings (the tests required on `main`,
+     releases that cannot be changed, Dependabot and secret scanning), which only the developer can approve.
+
+  Left unverified by the audit: Windows, the `unsafe` code of the DAQ and of the runtime library, and HTML from a file in the dialogs and the Project Explorer.
+- [ ] **START HERE. After them, what is left of phase 2, and only then libraries and classes (2b), before phase 3** (confirmed by the developer on 2026-12-26: the primitives before the classes, since dynamic dispatch needs
+  recursion and shared clones, and references and user events touch the scheduler and the shared memory). In this order:
+  1. Notifier Operations, Occurrences, Semaphore, Rendezvous.
+     *Measured in LabVIEW on 2026-12-26 (reports/2026-12-26-synchronization.md); [DT-170](05-decisions.md#dt-170) accepted that day. The shared table and the notifiers are done in the core the same day, and the occurrences on 2026-12-27 ; their palettes, icons, wires and refnums (control, indicator, constant) the same day.*
+     **Semaphores and rendezvous wait** (the developer, 2026-12-27): what is native in LabVIEW goes first, and the OVIs of `ovi.lib` begin when the native functions are done. The same holds for what the next items
+     have of VIs of `vi.lib`. **Next: item 2, its native functions.**
+  2. Map and Set, and what is left of Variant (Data Type Parsing).
+  3. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
+  4. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, asynchronous calls; recursion and shared clones.
+  5. The Event Structure's stage B: dynamic registration and user events.
+  6. The panel controls: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
+  7. Core 2's lessons 1 to 3 tried in Solder.
+
+  The primitives of other phases (files, TCP and UDP, the Waveform and Complex types) stay in theirs: classes need none of them. A real test bench as a milestone was proposed and put off: none is available before February 2027.
+- **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10. *The run of 0.18.0 ended on 2026-12-25 whole: 202,699 heartbeats, no process gone, memory with swap level or lower in all five (page 192 → 188 MB), closed in
+  0.6 s with nothing left. Its gaps, up to 6 h, are of the two nights when the computer ran out of memory; so it is not proof of 72 h without a stop. The run of 0.26.0 began the same day.*
+- **After phase 1, not before:** the editor on the Rust host, the debugger's imports in Rust, the loop with unwired error outs (step 8 below), the look of an
+  application's window, an application built for another system.
+
+**The steps of DT-136 (decided by the developer on 2026-12-19, amended on 2026-12-21), done up to the fifth; what is left of them waits, as said above:**
+
+1. **The dialog shown behind the Block Diagram**, released in 0.17.0-beta (phase 0's step 3b, "(d)"): measure which
+   window LabVIEW brings forward, fix it with a test, release 0.17.1-beta.
+   *2026-12-19: measured (labview-captures/reports/2026-12-19-error-dialog-window.md: the dialog is a window of its
+   own, centred on the work area, modal; the automatic one raises the Block Diagram; closing it is Stop, or Continue
+   for Simple Error Handler) and built as [DT-137](05-decisions.md#dt-137) (`editor/electron/run-error-dialogs.ts`,
+   `editor/src/run-error-dialog/`), tests in `test/editor/run-error-dialogs.test.mjs`, shown failing with the raise,
+   the disabling and the closing answer removed. Tried under Xvfb on both engines, floating and docked, by three Mistral
+   workers (`.claude/mistral/runs/2026-12-19-dt137-*`), which found two faults fixed the same day: a docked Block
+   Diagram tab behind the panel's was not raised, and a dialog that followed Simple Error Handler's opened before its
+   window closed and was left below the panel. **Step 1 done 2026-12-19; released as 0.17.1-beta on
+   2026-12-20.***
+2. **DT-135 step 4.3**, `core/compiler` to TypeScript ("TypeScript, erasable, with no build" in §4). No feature touches
+   `core/compiler` meanwhile. *Done 2026-12-20: every file `.ts` and strict, the `.wat` of every OVI unchanged; DT-134's
+   messages moved to step 4.4, with their ends in `core/runtime` (DT-135 §4).*
+3. **The bridged imports an application needs, answered in Rust** (DT-136, amendment of 2026-12-21; phase 0's steps
+   after 3b, unparked; "primero quitamos los puentes"): the error dialogs, the file requests, the Property Node and the
+   panel's draw, and Call Library through DT-134's in-process executor, its computing moved into the module. Each keeps
+   its JavaScript as the browser's host. Done when a built application needs no JavaScript for any import its OVIs
+   use, and the targets of DT-134 ("Targets for removing the bridges", 2026-12-21) hold.
+   *2026-12-21: started with the measurements DT-134's amendment of 2026-12-18 asks for before the host is built.
+   Eleven imports are still bridged (`node scripts/engine-coverage.mjs`): `io.call_library`, `io.file_request`,
+   `io.property_node`, `io.panel_draw`, `tiempo.error_automatico`, `tiempo.dialogo_error` and the five of `dep`.
+   On Linux (DT-134, "Measured on Linux"): a call in another process costs what one in another thread does (17–23 µs
+   against 18–21 µs), while today's path through JavaScript costs ≈ 200 µs inside a Run, with spikes of milliseconds;
+   the `lvrt` bridge works in a plain Rust executable. The same day on Windows in the VM: a named pipe costs 56–70 µs,
+   10–20 µs over a hop between threads, and the bridge works there too (DT-134, "Measured on Windows"); an Electron
+   `utilityProcess` always reports its end by `exit`, a kill as code 0. The targets of the step accepted by the
+   developer (DT-134, "Targets for removing the bridges"). The host's design accepted the same day (DT-134,
+   amendment of 2026-12-21), after measuring in LabVIEW that a VISA wire gives a library a real session. The order of steps 3–6 amended the same day (DT-136, amendment of 2026-12-21): the host
+   waits until after the Event Structure. The error dialogs were moved inside the module on 2026-12-21 (DT-141: one import `io.dialog_request`, contract version 4; the message composed by the runtime library equals the editor's, code by code). The file functions' disk requests were answered in Rust on wasmtime on 2026-12-21 (DT-142: the questions to the user are their own import, `io.file_dialog_request`; contract version 5; a Run's files left open are closed by the engine). The Property Node, the panel's state and Call Library moved inside the module on 2026-12-21 ([DT-143](05-decisions.md#dt-143), [DT-144](05-decisions.md#dt-144); contract version 6; `io.property_node`, `io.panel_draw` and `io.call_library` gone, `io.library_request` answered in Rust). The targets, by `scripts/bridge-targets.mjs` on Linux: a call's median ≈ 21 µs and p99.9 under 160 µs, met; 10 000 Value writes ≈ 24 ms, met; "no call over 1 ms" missed by 0 to 6 calls in 98 000, the garbage collector of the JavaScript that drives the Run, so it waits for 1b's driver in Rust; Windows not measured. Still bridged: the two imports that ask the user, by design, and the debugger's. **Step 3 done 2026-12-21, but for those two points.***
+4. **The Application Builder's basics (1b), before 2026-12-31** (the developer's date): the Solder Runtime's executable
+   (DT-103) with its Run driver in Rust and its window, the build specification, the packages, with everything an
+   application needs (a first build refusing files, the Property Node or the dialogs was turned down). Its scope is
+   decided in 1b's own DT, proposed to the developer first; if it does not fit before the 31st, the developer is told
+   that day. *2026-12-21: decided with the developer, whole, in
+   [DT-145](05-decisions.md#dt-145), whose "Order" has ten steps. Step 1 done 2026-12-22: the debugger's hooks made
+   wasmtime slow to compile large diagrams (2000 additions: over 20 s before, 1 s now, 24 ms in an application). Step 2 done the same day: the
+   system's web engine draws the panel on Ubuntu and Windows, refuses every way out tried, and comes back when killed.
+   Step 3 done the same day: the Rust host
+   (`native/solder-engine/src/run_host`) passes the core's and the end-to-end tests, a pass of its own in `npm test`.
+   Step 4 built the same day, whole on Windows: the Run opens its screen, which draws the panel with the editor's code and
+   may die without stopping it. Step 5 done on Linux the same day: an
+   application's libraries run in a process of their own (`native/solder-library-host`), ≈ 25 µs a call. Step 6, `solder build`, done on Linux the same day
+   and the window compiled for Ubuntu 24.04 and 26.04. Step 8, Windows, done in the virtual
+   machine the same day. Step 9 done the same day: Build Specifications ▸ New ▸ Application (EXE) in the project, with its Properties dialog,
+   Build, Run and Explore. Released as 0.18.0-beta on 2026-12-22, on trial, before step 10. **Next: the 72 hours of step 10.***
+5. **The Event Structure, stage A** (phase 2, step 2, brought forward): measured in LabVIEW first (run-time, look, the
+   Edit Events dialog), an architecture DT for how an event reaches the waiting structure, then static panel events,
+   Value Change, Timeout, the event data node and the Edit Events dialog. Milestone: a producer/consumer with events,
+   built in Solder and in LabVIEW. Then Variant (phase 2, step 3); stage B (dynamic registration, user events) after
+   the references (phase 2, step 5).
+   *2026-12-22: measured in LabVIEW for Linux (three reports), and decided with the developer, choice by choice, in
+   [DT-146](05-decisions.md#dt-146). **Its core is built the same day**: format 15, the queues of events in the runtime library, the
+   inbox that keeps every operation in order, the panel's lock, Value Change and Timeout, on V8, on wasmtime with both hosts and in a
+   built application. **Its editor too**: palette, drawing, event data node, menus, the Edit Events dialog, the page's side of the lock, a
+   value typed again and a latch nobody read; tried by hand in the editor.
+   **The mouse's and the keyboard's events too**, on a control, the pane and the OVI, measured first and tried by hand in the editor.
+   **Panel Close? too**, the first filter event, in the editor and in a built application, tried by hand in both; the lock, the mouse
+   and the keyboard were tried in a built application's window as well.
+   **The milestone too:** `examples/burst-bench`, a producer/consumer with events, gives the same in Solder and in LabVIEW for Linux.
+   **Stage A is done. Left:** when contract 8 is released, its folder in `test/fixtures/applications`; next in the phase, Variant.*
+   *2026-12-23: **Variant begun**, measured in LabVIEW for Linux (six reports) and decided in [DT-147](05-decisions.md#dt-147). Its base is in the
+   core: the type, To Variant, Variant To Data, the constant, the panel's values and the three attribute functions. The attributes are a tree that is shared (2026-12-24). Select, Equal? and the
+   events of controls of different types take them (2026-12-24). The Block Diagram draws them (2026-12-24). So does the Front Panel (2026-12-24). `examples/settings-bench`, a producer/consumer with variants, gives the same in Solder and in LabVIEW for Linux (2026-12-24): **the basic variant is complete**.*
+   **After the App Builder's first version, not to be forgotten** (the developer, 2026-12-22): **the editor runs its OVIs on
+   the Rust host with wasmtime** ([DT-145](05-decisions.md#dt-145) §8, its step 7). Needs first: the debugger's imports
+   answered in Rust (stops, steps, Highlight Execution, probes: the first half of item 6), and an OVI's state kept between
+   Runs without copying its memory. Done when the editor's wasmtime Runs, debugged or not, go on that host. **And before
+   the first version is released: the editor tried by hand** (opening, editing, running, debugging, charts, dialogs).
+   **After every step of DT-145** (the developer, 2026-12-22: "apúntalo después de todas las fases, en plan tamaño y posición
+   etc"): **how an application's window looks is configured**: its size, its position and the rest (title, whether it can be
+   resized, scroll bars). LabVIEW keeps these in VI Properties; which pages and options they are is measured first. Today the
+   window takes the size saved with the OVI's Front Panel, or 640 × 480, and the system places it.
+   **Also after every step of DT-145** (the developer, 2026-12-22): **an application built for another system**, a Windows one from Linux
+   and the reverse. The module and the panel are the same everywhere; what changes is which of Solder's programs, already compiled, go in the
+   folder. To be decided then: whether the installer carries both systems' programs or they are added apart; what is said of a
+   library that has no file for the other system; how a program for Linux keeps its execute permission when it is built on Windows. It is still tried on the other system.
+6. **What an application does not need, after the Event Structure:** the debugger's imports answered in Rust, and the
+   foreign library host of DT-134 (the isolation; until then a faulting library ends every Run, as today). *The host was
+   brought forward to step 4 on 2026-12-21 (DT-145 §3).*
+7. Stacked shift registers and the rest of phase 1 go in as each release's something new (DT-129).
+8. **A loop with unwired error outs is slow** (found on 2026-12-24; the developer: a task of its own, not mixed with Variant). Two nodes or more
+   in a loop whose `error out` is not wired cost ≈ 60 µs a turn on V8 and ≈ 200 on wasmtime, against 1.4 and 2.7 with the errors wired in a
+   chain, or automatic error handling off. The results are right. As each of them may stop to ask (Continue or Stop), the compiler takes them for
+   nodes that wait (`esLargo`, compile-ovi.ts) and makes the loop's body a subplan, whose clumps are started and joined at every turn. **Idea:** the body runs
+   straight on and parks only when there is an error. **Measured first in LabVIEW:** with the error dialog open, do the other branches of the same
+   loop go on or wait? Done when such a loop takes no more than twice what it takes with its errors wired.
 
 **Cosmetic list for the next MINOR** (the rule of 2026-11-20 in §0: a purely cosmetic fault is fixed before each MINOR;
 one that may come from the architecture is diagnosed first, since later work builds on it):
@@ -540,6 +775,8 @@ one that may come from the architecture is diagnosed first, since later work bui
    loops writing growing arrays on a pool of 4. Cause unverified: the coordinator calls into the module more often since
    the outbox (it already allocated there for VISA's answers before it); the heap and every indicator are under locks.
    If it shows again, keep its trace and run it on `4096af2` (before the outbox).*
+   *2026-12-29: a cause found and fixed that gives this very error, a thread that does not know yet of the memory another has just grown
+   (DT-148, amendment of 2026-12-29); that it was this one is likely, not proven.*
    ***2026-12-08: `feature/rust-engine` merged into `main` (DT-114 §4 amended). Next, on `main`, in this order:***
    1. **The editor on wasmtime by default** (DT-114 §3 amended): try the editor on wasmtime under Xvfb with the
       `labview` skill (Run, Stop, Abort, the debugger and Highlight Execution, the error dialogs, files, Property
@@ -656,12 +893,77 @@ one that may come from the architecture is diagnosed first, since later work bui
       (Open, Write, Close), in the process' resource manager, on both hosts (DT-128 §3 amended). Left: duplicate session
       TRUE and the option "Automatically close VISA sessions". Next: stage 4, the addon rebuilt on Windows in the VM and
       VISA tried against `tools/visa-bench` on both systems.*
+      *2026-12-12: stage 4, first half: the addon rebuilt on Windows in the VM (Windows suite green; the release's three
+      binaries, with the engine and the finished queue, copied where `npm run dist` packs them). Next: VISA against
+      `tools/visa-bench` on both systems, when the bench's instrument is on.*
+      *2026-12-13: stage 4 done: VISA against `tools/visa-bench` on both systems (a Mistral worker on Windows,
+      reviewed; .claude/mistral/runs/2026-12-13-visa-bench-windows/report.md). Linux and Windows, through the compiler,
+      the runtime and the release addon, give the statuses and bytes NI-VISA gives on every SOCKET and INSTR case
+      (timeouts after ~2 s, VI_SUCCESS_TERM_CHAR with the termination character, INSTR in 14-122 ms). Still different
+      from NI-VISA, as on 2026-11-28 and without an effect seen: VXI-11's io_timeout 1999 (NI-VISA 2000) and term_char 0
+      while the termination flag is clear (NI-VISA 10). The bench ran from 88cebbc; later commits touch only the reader.
+      DT-128 is done; next: "The pieces of a Run inside the module" (DT-126 §6), item 2 below.*
    2. **The pieces of a Run inside the module** (DT-126 §6): the turn driver, the pool coordinator's decisions, the
       panel walk into an outbox, the controls from an inbox, the state between Runs. `engine-coverage` counts them.
+      *Done by the amendment of 2026-12-08 to DT-126 §6: only the panel walk and the controls written into the panel are
+      computing and moved inside (the outbox, 2026-12-08; the inbox, 2026-12-09); the turn driver, the pool coordinator
+      and the state between Runs are what a host is. `engine-coverage` counts 6 of 6 pieces off the bridges.*
    3. **One engine interface for the editor** (DT-126 §8), over today's `engines.mjs` and `engine-run-worker.mjs`.
+      *2026-12-13: designed (DT-126's amendment of 2026-12-13): an engine connection per engine and one run client
+      over any of them, the session the unit to which viewers attach. A Mistral worker's build of it is uncommitted
+      in the worktree of `mistral/engine-interface-build` (`core/runtime/engine-interface.mjs` and its tests); its
+      report is empty and it was not reviewed (checked 2026-12-15), so it is not on `main` yet.*
+      *2026-12-18: reviewed by running and brought to `main`. Kept the worker's design; fixed five asynchronous
+      faults (an Abort lost while V8 waited for the I/O port, messages out of order, a listener per connection, a
+      wasmtime session that ended while idle reused by the next Run, a contract test that hung on a dead engine),
+      each new test shown to fail. `npm test` green; tried by hand on both engines (Mistral workers,
+      `.claude/mistral/runs/2026-12-17-engine-interface-trial-*`): Run, Stop, second Run, Abort from either window,
+      the debugger, the error and file dialogs, a loop that never yields, the docked view. Unverified: the kill of
+      last resort in the real editor (both engines answered Abort in ~300 ms, so it never fired). Done 2026-12-18;
+      next: 3b, the Run's session out of the window.*
+   3b. **The Run's session out of the window** (DT-126's amendment of 2026-12-13 §2, DT-127 §7): the session lives in
+      a service the windows attach to as viewers (the Front Panel, the Block Diagram, the docked view, later a remote
+      browser), instead of the window that pressed Run relaying to the other through a `BroadcastChannel`. Decided in
+      [DT-134](05-decisions.md#dt-134) (2026-12-18): a run service in its own process; a session lives while its OVI
+      is held (a window or a reference), as a VI in LabVIEW; closing and quitting as LabVIEW does. Measured 2026-12-18:
+      Solder today (a window closed mid-Run orphans the wasmtime session) and LabVIEW. Stages: (a) *done 2026-12-18:*
+      LabVIEW's rules measured; (b) the run service and its tests on the virtual host; (c) the windows as viewers,
+      closing and quitting as LabVIEW does; (d) the hand trial of the window cases on both engines.
+      *2026-12-18: (a) completed for modified VIs (reports/2026-12-18-window-close-labview-3.md: closing asks to save
+      while the Run goes on; Exit asks Abort, then the save questions, and aborts nothing until they are answered).
+      (b) the service built in `core/runtime/` (run-service, run-record, run-service-port; DT-134 "How it is built"),
+      24 tests on the virtual host, each bug put back and seen to fail. The run process the same day (DT-134's
+      amendment of 2026-12-18): the engine process holds the service (`editor/electron/run-host.mjs`), both engines
+      through session threads; 6 tests with real engines. **(b) done 2026-12-18; next: (c), the windows as viewers.**
+      (c) split into (c1) viewers, (c2) closing, (c3) quitting, and three decisions added to DT-134 ("How it is built
+      (stage c)"). *(c1) 2026-12-18:* the main process holds every OVI in memory (`run-holds.mjs`), each window attaches
+      a viewer's port (`run:attach`, `run-viewer.mjs`), the Front Panel answers the Run's questions; the window's own
+      engine (`v8-connection.mjs`, `engine-run-worker.mjs`) and the BroadcastChannel relay of the Run are gone. Tried
+      under Xvfb on both engines (`.claude/mistral/runs/2026-12-18-run-viewers-trial/`). **(c1) done 2026-12-18;
+      next: (c2), closing as LabVIEW does.** *(c2) 2026-12-18:* the Block Diagram stays hidden on close (DT-134 §3
+      amended, the developer's choice); the run service tells the main process when an OVI starts or stops running, and
+      the Front Panel's title follows it; closing a modified running OVI asks while the Run goes on. Tried under Xvfb on
+      wasmtime (`.claude/mistral/runs/2026-12-18-run-close-trial/`). **(c2) done 2026-12-18; next: (c3), quitting.** *(c3)
+      2026-12-18:* File ▸ Exit asks "Abort Running OVIs" first, then every save question in one sequence that can
+      answer for the rest (`save-questions.mjs`, shared with Close All and Close Project, whose box now counts as
+      LabVIEW's); a Cancel anywhere keeps every Run. Tried under Xvfb on both engines
+      (`.claude/mistral/runs/2026-12-18-exit-trial/`). **(c3) done 2026-12-18; next: (d), the hand trial of window
+      cases on both engines.** *(d) 2026-12-19:* tried by hand under Xvfb on both engines by three Mistral workers
+      (`.claude/mistral/runs/2026-12-19-dt134d-*`): closing on V8 as on wasmtime, two OVIs, a page reloaded and the
+      docked view switched in mid-Run, the run process killed (one warning, the next Run works), threads constant over
+      ten cycles (a pool per OVI in memory, not a leak), one chooser per Run, Exit on V8. Found and left open, the
+      developer's choice: a Run pressed on the Block Diagram draws its automatic error dialog in the Front Panel behind
+      it; LabVIEW to be measured first (DT-134, "(d)"). **(d) done 2026-12-19; 3b done but that open point.** Recap
+      given to the developer the same day.
+      After 3b, a step of its own: foreign libraries in a Rust host process, once the round trip is measured.*
    4. **The bridged imports answered in Rust** (VISA, the Property Node, Call Library Function, the dialogs, the
       debugger, the file requests), their JavaScript kept as the browser's host.
    5. Then 1b, the desktop build. A profile `threads: off` and its test come with the first web target.
+   ***Parked on 2026-12-19 by the developer** ("aparcamos el Rust, seguimos el orden de DT-105"): the foreign library
+   host in Rust and step 4, the bridged imports answered in Rust, wait; with them step 5, since 1b needs every import
+   answered in Rust. Work goes on with the first item not done in DT-105's order: phase 1, step 1, **stacked shift
+   registers**.* *Amended the same day by [DT-136](05-decisions.md#dt-136): these steps come back right after DT-135's
+   step 4.3, before the Event Structure and 1b; see "The steps of DT-136" at the top of §3b.*
 1. **The core of the language** (≈ 200 functions). *Milestone: Core 1 but its hardware lessons.*
    1. Structures: Feedback Node; local variables; global variables; the For Loop's conditional terminal;
       concatenating and conditional tunnels; stacked shift registers; Diagram Disable and Conditional Disable;
@@ -790,6 +1092,8 @@ one that may come from the architecture is diagnosed first, since later work bui
       of a timeout and the other side tested on the pool; queue refnum controls and constants; queues shared by two
       Runs at once.*
    2. The Event Structure: panel events, timeout, Value Change; dynamic registration, user events, Flush Event Queue.
+      *Brought forward on 2026-12-19 (DT-136): stage A (static events, Timeout, the Edit Events dialog) after DT-135's
+      step 4.3 and the bridges removed; stage B (dynamic registration, user events) after step 5's references.*
    3. Variant (To Variant, Variant To Data, attributes, Data Type Parsing); Map and Set.
    4. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
    5. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, Start and Wait On
@@ -797,17 +1101,19 @@ one that may come from the architecture is diagnosed first, since later work bui
    6. The panel controls an interface needs: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
    7. Core 2's lessons 1 to 3 tried in Solder: producer/consumer, the event-driven state machine, a queued message
       handler.
+2b. **Libraries and classes** (brought forward from phase 4 by the developer on 2026-12-25, [DT-105](05-decisions.md#dt-105)'s amendment of that day): after phase 2, whose recursion and shared clones
+   dynamic dispatch needs, and before phase 3, which they do not need.
+   1. Solder libraries (`.lvlib`): namespace, public and private scope, their palette. First, since a class is a library with private data.
+   2. Solder classes (LVOOP): private data, inheritance, dynamic dispatch, To More Specific/Generic, Call Parent
+      Method, the class functions of the Cluster, Class, & Variant palette.
 3. **Measurement data and files** (≈ 250).
    1. Waveform: the type (DT-097 §5), its functions, Waveform Chart and Graph complete, basic signal generation.
    2. DAQ on waveforms (DT-076 stage B).
    3. File I/O: binary files, Format Into / Scan From File, configuration files, folders (List, Create, Move, Copy,
       File/Directory Info), datalog; then TDMS.
    4. Type definitions, stages (c) and (d): the Review and Update window; the coercion dot and Context Help line.
-4. **Organising large code.** *Milestone: Core 3.*
-   1. Solder libraries (`.lvlib`): namespace, public and private scope, their palette.
-   2. Solder classes (LVOOP): private data, inheritance, dynamic dispatch, To More Specific/Generic, Call Parent
-      Method, the class functions of the Cluster, Class, & Variant palette.
-   3. Malleable OVIs (`.vim`) and the Type Specialization Structure.
+4. **Organising large code, the rest.** *Milestone: Core 3.* Malleable OVIs (`.vim`) and the Type Specialization Structure. Its libraries and classes went
+   before phase 3, to 2b, on 2026-12-25.
 5. **Communication** (≈ 340): TCP, UDP, HTTP Client, Network Streams, Shared Variables; the rest of VISA and Serial,
    GPIB; SMTP, FTP, SFTP, WebSockets; the Actor Framework.
 6. **Mathematics and Signal Processing** (≈ 870), as OVIs of `ovi.lib` written in Solder: statistics, linear algebra,
@@ -2134,7 +2440,7 @@ right-click menus of the panel and the 19 missing Numeric controls.
   the sequence ends (DT-041 §9). **Missing:** Add Sequence Local and wiring in a Stacked with
   the mouse (for now only the wires that come from a Flat or from a file are seen),
   Duplicate Frame, Show Frame and Make This Frame, Remove Sequence, Replace with
-  Timed Sequence or Case, Auto Grow, tunnels on the top and bottom border, and
+  Timed Sequence or Case, tunnels on the top and bottom border, and
   fixing the core.
 - [~] **While Loop** and **For Loop**: iteration terminal, condition, count,
   tunnels and **shift registers**. Compilation with `block`/`loop`/`br_if`.
@@ -2151,7 +2457,7 @@ right-click menus of the panel and the 19 missing Numeric controls.
   with exact round-trip (`test/core/structures.test.mjs`); the example
   `while-loop-suma` gives 45 in the editor and on the command line. **Missing:** the Indexing, Concatenating and
   Conditional tunnel modes (arrays, M6), stacked shift registers, the For's
-  condition terminal, Auto Grow and the fact that LabVIEW pushes aside a loop that overlaps
+  condition terminal and the fact that LabVIEW pushes aside a loop that overlaps
   another; Remove, Replace and Remove and Rewire; Visible Items; tunnels on the
   opposite side; and **unverified in LabVIEW**: stretching a loop over nodes (does it
   enclose them?) and why, when a loop was dropped around a node wired on both
@@ -2163,7 +2469,7 @@ right-click menus of the panel and the 19 missing Numeric controls.
   Case True/False. Verified in LabVIEW: DBL into the selector rounds to even (2.5 → 2,
   1.5 → 2) and For with N = 0 or -1 gives 0 in the tunnel; both match the core.
   **Missing:** string selector, Duplicate, Swap/Shift/Rearrange, Show Case...,
-  Remove Empty Cases, Make This Case True/False, Radix, Auto Grow, unwiring
+  Remove Empty Cases, Make This Case True/False, Radix, unwiring
   the selector.
 - [~] **Run while running**: indicators that update inside a
   loop and the **Abort** button. *(2026-10-01.)* Decided and done outside the
@@ -2300,6 +2606,26 @@ probes and execution highlighting.
 (`editor/src/front-panel/control-resize.mjs`), all by LabVIEW's measured rules (labview-captures/reports/
 2026-11-19-control-resizing.md, 2026-11-24-control-resizing-2.md, -3.md). Left unmeasured: the Menu Ring's arrow height
 when taller, text wrapping in a taller enum, a small Round LED's 4 handles, refnums other than the file refnum.
+
+**TypeScript, erasable, with no build** ([DT-135](05-decisions.md#dt-135), accepted 2026-12-19). Steps, each with the
+whole suite green and the `.wat` of every OVI the same before and after a move:
+1. *Done 2026-12-19:* the infrastructure. `tsconfig.json` (strict, erasable, Node's types) and `editor/src/tsconfig.json`
+   (the browser's) checked with no error by `test/core/typecheck.test.mjs`, the `.mjs` of `core/` kept on DT-093's
+   ratchet (`tsconfig.checkjs.json`); `solder://` serves a `.ts` with its types deleted
+   (`editor/electron/typescript-source.mjs`); a `.ts` loaded in every kind of process, in real Electron
+   (`test/end-to-end/typescript-processes.test.mjs`) and under both Nodes (`test/core/typescript-loading.test.mjs`).
+   TypeScript 7.1.2, `@types/node` 24. From now on new files are `.ts`.
+2. *Done 2026-12-19:* `core/model`, whose types everything else imports: its 55 files are `.ts` (the four schema
+   validators generated, unchecked), strict, with the model's shapes in two modules of types,
+   `core/model/graph-shapes.ts` (nodes, wires and their ends, the configuration) and `core/model/catalog-shapes.ts`
+   (the catalog's blocks, ports and type patterns), and LabVIEW's types as a discriminated union in `types.ts`; `qvi-format` became
+   `ovi-format.ts` (DT-094's name for the file). The
+   `.wat` of the repository's 51 OVIs is the same before and after. The types found one wrong result: an enum wired
+   to Split Number or Join Numbers threw when the types were worked out; fixed, the enum taken as its U16.
+3. *Next (DT-136, after the 0.17.1 fix):* `core/compiler`, DT-093 §3's new types as discriminated unions as they come, and DT-134's messages as one module of
+   types both ends import.
+4. `core/runtime` and `cli/`.
+5. `editor/`, file by file when a task touches it (the Boy Scout rule).
 
 ## 5. Log
 

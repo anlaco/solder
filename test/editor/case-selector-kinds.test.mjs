@@ -8,7 +8,7 @@ import { test } from "node:test";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import { contexto, etiquetaMarco, glifosPorBloque, selectorKind, terminales } from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const CTX = contexto(CAT, glifosPorBloque(INV), ",");

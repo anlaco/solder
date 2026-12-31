@@ -1,4 +1,4 @@
-//! The Expression Node's mathematical functions and x ** y (the former `math` imports, core/compiler/host-imports.mjs),
+//! The Expression Node's mathematical functions and x ** y (the former `math` imports, core/compiler/host-imports.ts),
 //! computed inside the module (DT-120) and correctly rounded: the nearest double to the exact result (DT-123). The
 //! transcendental ones are CORE-MATH's (core-math/); the rest follow from them or from the bits of the double. Each
 //! export is named as the import it replaces.
@@ -37,7 +37,7 @@ macro_rules! correctly_rounded {
     };
 }
 
-// The Expression Node's names (expression-parser.mjs): ln is the natural logarithm, log the decimal one, lnp1 ln(1 + x).
+// The Expression Node's names (expression-parser.ts): ln is the natural logarithm, log the decimal one, lnp1 ln(1 + x).
 correctly_rounded! {
     fn_acos => cr_acos, fn_acosh => cr_acosh, fn_asin => cr_asin, fn_asinh => cr_asinh, fn_atan => cr_atan,
     fn_atanh => cr_atanh, fn_cos => cr_cos, fn_cosh => cr_cosh, fn_exp => cr_exp, fn_expm1 => cr_expm1, fn_ln => cr_log,
@@ -45,7 +45,7 @@ correctly_rounded! {
     fn_tanh => cr_tanh,
 }
 
-/// x ** y, and Power Of 2 for a float (integer-arithmetic.mjs). LabVIEW gives NaN where C's pow gives 1 (measured,
+/// x ** y, and Power Of 2 for a float (integer-arithmetic.ts). LabVIEW gives NaN where C's pow gives 1 (measured,
 /// labview-captures/reports/2026-12-03-pow-edges.md): for a NaN in either, NaN ** 0 included, and for (±1) ** ±Inf.
 #[unsafe(no_mangle)]
 pub extern "C" fn fn_pow(x: f64, y: f64) -> f64 {
@@ -72,13 +72,13 @@ pub extern "C" fn fn_sec(x: f64) -> f64 {
     1.0 / fn_cos(x)
 }
 
-/// sinc(x) = sin(x)/x, and 1 at 0 (measured in LabVIEW, expression-parser.mjs).
+/// sinc(x) = sin(x)/x, and 1 at 0 (measured in LabVIEW, expression-parser.ts).
 #[unsafe(no_mangle)]
 pub extern "C" fn fn_sinc(x: f64) -> f64 {
     if x == 0.0 { 1.0 } else { fn_sin(x) / x }
 }
 
-/// mod and rem both truncate, as `%` does (measured in LabVIEW, expression-parser.mjs): x − y·trunc(x/y), exact.
+/// mod and rem both truncate, as `%` does (measured in LabVIEW, expression-parser.ts): x − y·trunc(x/y), exact.
 #[unsafe(no_mangle)]
 pub extern "C" fn fn_mod(x: f64, y: f64) -> f64 {
     libm::fmod(x, y)

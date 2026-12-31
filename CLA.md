@@ -3,7 +3,7 @@
 Version 1.1
 
 > **Draft pending review by an intellectual property lawyer.** This text was not written by a lawyer and is not legal
-> advice. It is decision DT-132 in `docs/design/05-decisions.md`, which replaces version 1.0 (DT-117).
+> advice. It is decision DT-177 in `docs/design/05-decisions.md`, which replaces version 1.0 (DT-117).
 
 Thank you for contributing to Solder. This agreement is between you and Angel Laforga Olabarria, who maintains Solder,
 holds its copyright and acts under the name ANLACO ("the Maintainer"). It applies to every Contribution you submit to

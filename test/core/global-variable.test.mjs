@@ -6,11 +6,11 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { GLOBAL_KIND } from "../../core/model/global-variable.mjs";
+import { GLOBAL_KIND } from "../../core/model/global-variable.ts";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
-import { conSubOVIs } from "../../core/model/graph.mjs";
+import { conSubOVIs } from "../../core/model/graph.ts";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 
 /** Gives the node built as `name` the label `text`, by which a Global Variable finds its item. */

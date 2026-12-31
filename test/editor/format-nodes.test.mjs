@@ -8,8 +8,8 @@ import { test } from "node:test";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import { caja, contexto, glifosPorBloque, terminales } from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { DBL } from "../../core/model/types.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { DBL } from "../../core/model/types.ts";
 import { CAT, INV } from "../helpers.mjs";
 import { oldSchoolToken } from "./old-school-theme.mjs";
 
@@ -208,7 +208,7 @@ test("a stretched Scan From String resolves the type of its new rows", () => {
 
 // labview-captures/format-scan/16-node-stretched.png: after input 1 became I8, stretching gave I8 rows.
 test("a stretched or added row copies the type of the row above, and keeps it unwired", async () => {
-  const Gr = await import("../../core/model/graph.mjs");
+  const Gr = await import("../../core/model/graph.ts");
   const { CAT } = await import("../helpers.mjs");
   const F = await import("../../editor/src/block-diagram/format-nodes.mjs");
   let r = Gr.crearNodo(Gr.nuevo(), CAT, "format-into-string", 0, 0);

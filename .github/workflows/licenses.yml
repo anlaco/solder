@@ -1,4 +1,4 @@
-# Checks the licences (DT-133): every file declares one through REUSE.toml, and every Rust and npm dependency carries a
+# Checks the licences (DT-178): every file declares one through REUSE.toml, and every Rust and npm dependency carries a
 # licence the AGPL-3.0-only accepts. It runs on `pull_request`, with a read-only token. A dependency that fails is
 # listed in the pull request and not changed without a decision.
 name: Licences

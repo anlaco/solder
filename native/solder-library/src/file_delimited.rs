@@ -13,7 +13,7 @@ use crate::paths::{self, Path};
 /// Write Delimited Spreadsheet's error source, through LabVIEW's subVIs, by its instance.
 const WRITE_CHAIN_START: &[u8] = b"Open/Create/Replace File in Write Spreadsheet String.vi->Write Delimited Spreadsheet (";
 const WRITE_CHAIN_END: &[u8] = b").vi";
-/// The element codes of core/compiler/nodes/files.mjs SPREADSHEET_ELEMENTS: DBL and SGL, then the integers, then string.
+/// The element codes of core/compiler/nodes/files.ts SPREADSHEET_ELEMENTS: DBL and SGL, then the integers, then string.
 const FIRST_INTEGER_ELEMENT: u32 = 2;
 const STRING_ELEMENT: u32 = 10;
 /// Read Delimited Spreadsheet's error sources (measured).

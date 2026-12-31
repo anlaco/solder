@@ -1,8 +1,11 @@
 // The clock a Run's memory tells Rust (DT-116 §10): on wasmtime the `tiempo` imports are answered in Rust, which reads
 // from two cells of the scheduler's header which clock is the host's. V8 keeps its JavaScript clocks and ignores them.
 
-import { HEADER } from "../compiler/pool-scheduler.mjs";
-import { SCHEDULER } from "../compiler/linear-memory.mjs";
+import { HEADER } from "../compiler/scheduler-layout.ts";
+import { SCHEDULER } from "../compiler/memory-map.ts";
+
+/** The clock the threads of a pool share: each thread's `performance.now()` starts at its own origin. */
+export const sharedClock = () => performance.timeOrigin + performance.now();
 
 /** What the real clock is measured from: the epoch on a pool (`sharedClock`), the page's origin on one thread (`performance.now()`). */
 const POOL_ORIGIN = 0;

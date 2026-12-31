@@ -1,5 +1,5 @@
 //! The store of globals (DT-116 §3): every item of every global a Run of this process uses, found by a slot number. An
-//! item's value is the flat bytes the module makes of it (`core/compiler/flat-values.mjs`), so the store never needs
+//! item's value is the flat bytes the module makes of it (`core/compiler/flat-values.ts`), so the store never needs
 //! to know its type; each slot has a lock of its own, so a read never sees half a write.
 //!
 //! A slot is never reused: forgetting a global empties its items' slots, and the next read finds no value and gives the

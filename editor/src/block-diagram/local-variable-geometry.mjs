@@ -14,8 +14,8 @@
 //
 // The size reads the object's label every time it is asked; nothing is kept, so a renamed object resizes its locals at once.
 
-import { fijarEtiqueta } from "../../../core/model/graph.mjs";
-import { LOCAL_VARIABLE, linkedObject, writesItsObject } from "../../../core/model/local-variable.mjs";
+import { fijarEtiqueta } from "../../../core/model/graph.ts";
+import { LOCAL_VARIABLE, linkedObject, writesItsObject } from "../../../core/model/local-variable.ts";
 import { textWidth } from "../common/liberation-sans-width.mjs";
 
 export const isLocalVariable = (node) => node?.tipo === LOCAL_VARIABLE;

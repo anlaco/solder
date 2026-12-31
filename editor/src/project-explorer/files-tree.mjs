@@ -5,8 +5,8 @@
 // Computer, Dependencies and Build Specifications have no row, and a file of a folder that is not in the project is not
 // shown (Q1). Pure: it is built from what the Items tree already holds.
 
-import { ITEM_KINDS, itemKindOf } from "../../../core/model/project.mjs";
-import { itemAt } from "../../../core/model/project-tree.mjs";
+import { ITEM_KINDS, itemKindOf } from "../../../core/model/project.ts";
+import { itemAt } from "../../../core/model/project-tree.ts";
 import { resolveRelative } from "../common/ovi-paths.mjs";
 import { DISK_ROW_KINDS } from "./disk-rows.mjs";
 

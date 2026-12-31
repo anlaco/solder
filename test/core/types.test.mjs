@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { COLORES, POR_ABREVIATURA, arrayOf, aspecto, comun, conversion, convertirValor, dimensionsOf, flattenArrayValue, iguales, nestArrayValue, nombre, withoutOneDimension } from "../../core/model/types.mjs";
+import { COLORES, POR_ABREVIATURA, arrayOf, aspecto, comun, conversion, convertirValor, dimensionsOf, flattenArrayValue, iguales, nestArrayValue, nombre, withoutOneDimension } from "../../core/model/types.ts";
 
 // «Numeric Conversion», en la ayuda de NI: gana la representación con más
 // bits; con los mismos, la sin signo. La coma flotante gana al entero.
@@ -49,7 +49,7 @@ test("Boolean and string take the colours measured in LabVIEW", () => {
 
 // labview-captures/reports/2026-10-15-numeric-display.md: C's %g, 13 digits on a constant, 6 on a control.
 test("a DBL shows LabVIEW's significant digits and switches to an exponent where LabVIEW does", async () => {
-  const { CONSTANT_DIGITS, formatear } = await import("../../core/model/types.mjs");
+  const { CONSTANT_DIGITS, formatear } = await import("../../core/model/types.ts");
   const constant = (value) => formatear(value, "number", ".", CONSTANT_DIGITS);
   const shownByConstant = {
     123456789: "123456789", 1000000: "1000000", 0.0001: "0.0001", 0.00001: "1E-5", 0.000012345: "1.2345E-5",
@@ -66,7 +66,7 @@ test("a DBL shows LabVIEW's significant digits and switches to an exponent where
 });
 
 test("una constante enseña su valor como LabVIEW y lee lo que se escribe", async () => {
-  const { formatear, leerNumero } = await import("../../core/model/types.mjs");
+  const { formatear, leerNumero } = await import("../../core/model/types.ts");
   assert.equal(formatear(43.3, "number", ","), "43,3");
   assert.equal(formatear(0, "number", ","), "0");
   assert.equal(formatear(32, "i32", ","), "32");
@@ -132,6 +132,6 @@ test("a nested array value flattens in row order and nests back", () => {
 });
 
 test("an enum is shown by the name of its item, as LabVIEW's panel shows it", async () => {
-  const { formatear } = await import("../../core/model/types.mjs");
+  const { formatear } = await import("../../core/model/types.ts");
   assert.equal(formatear(4, { enum: ["Init", "Heat", "Hold", "Cool", "Done"] }), "Done");
 });

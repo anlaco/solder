@@ -1,4 +1,4 @@
-//! The path functions a module calls (the former `pth` imports, core/compiler/host-imports.mjs), with their signatures:
+//! The path functions a module calls (the former `pth` imports, core/compiler/host-imports.ts), with their signatures:
 //! cells and handles of the Run's memory; output cells first.
 
 use crate::memory::{block_bytes, string_array_cells, windows_rules, write_block, write_string_array};

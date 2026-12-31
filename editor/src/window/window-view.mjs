@@ -10,10 +10,10 @@
 
 import * as G from "../common/glyphs.mjs";
 import { reorderToolbarHtml } from "../front-panel/cluster-reorder-view.mjs";
+import { textWidth } from "../common/liberation-sans-width.mjs";
 import { hidesToolbarItem } from "./global-window.mjs";
 import { esHueco, nombreVeredicto, ultimo } from "../common/labview-inventory.mjs";
 import { PALETTE_FOOT_ENTRIES, PALETTE_TITLE_ENTRIES, paletteElements } from "../common/palette-elements.mjs";
-import { CODIGOS, explicar } from "../../../core/runtime/error-codes.mjs";
 
 /** The classes that make a Front Panel's canvas the root of its panel style (DT-058), whichever it is. */
 const panelStyleClasses = (panelStyle) => (panelStyle ? ` sd-panel sd-style-${panelStyle}` : "");
@@ -109,6 +109,22 @@ const REJILLAS = {
   "palette.functions.programming.numeric.data-manipulation": { columnas: 4, celdas: {} },
   "palette.functions.programming.boolean": { columnas: 5, celdas: { "and-array-elements": [2, 0] } },
   "palette.functions.programming.comparison": { columnas: 3, celdas: {} },
+  // Mathematics and its elementary functions (reports/2026-12-24-elementary-math.md §1).
+  "palette.functions.mathematics": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.trigonometric-functions": { columnas: 6, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.exponential-functions": { columnas: 6, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.hyperbolic-functions": { columnas: 6, celdas: {} },
+  // Its nine palettes of special functions (reports/2026-12-24-special-functions-look.md §1).
+  "palette.functions.mathematics.elementary-and-special-functions.gating-functions": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.discrete-math": { columnas: 5, celdas: { permute: [1, 0], "continued-fraction": [2, 0] } },
+  "palette.functions.mathematics.elementary-and-special-functions.bessel-functions": { columnas: 3, celdas: { "modified-bessel-function-iv": [1, 0], "spherical-bessel-function-jn": [2, 0], "airy-functions": [3, 0], "kelvin-functions-be": [4, 0] } },
+  "palette.functions.mathematics.elementary-and-special-functions.gamma-functions": { columnas: 4, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.hypergeometric-functions": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.elliptic-integrals": { columnas: 2, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.exponential-integrals": { columnas: 3, celdas: {} },
+  "palette.functions.mathematics.elementary-and-special-functions.error-functions": { columnas: 3, celdas: { "fresnel-integrals": [2, 0] } },
+  "palette.functions.mathematics.elementary-and-special-functions.elliptic-and-parabolic-functions": { columnas: 2, celdas: {} },
   "palette.functions.programming.timing": { columnas: 4, celdas: {} },
   "palette.functions.programming.structures": { columnas: 4, celdas: {} },
   // String, de labview-captures/string/string-subpaleta.png: 5 columnas y 28 elementos.
@@ -119,14 +135,22 @@ const REJILLAS = {
   "palette.functions.programming.string.path-array-string-conversion": { columnas: 4, celdas: {} },
   "palette.functions.programming.string.flatten-unflatten-string": { columnas: 2, celdas: {} },
   "palette.controls.modern.string-and-path": { columnas: 3, celdas: {} },
+  // Variant & Class: Variant and LabVIEW Object (reports/2026-12-24-variant-look-panel.md Q1).
+  "palette.controls.modern.variant-and-class": { columnas: 2, celdas: {} },
   // Array, de labview-captures/array/subpaleta-array-5-columnas.png: 5 columnas y 34 elementos; en la
   // última fila, Remove Duplicates y, dejando una celda libre, las tres carpetas.
   "palette.functions.programming.array": { columnas: 5, celdas: { unsorted: [6, 2] } },
+  // Its folders, in two columns as LabVIEW for Linux draws them (reports/2026-12-25-array-rest.md §C).
+  "palette.functions.programming.array.unsorted": { columnas: 2, celdas: {} },
+  "palette.functions.programming.array.sorted-array": { columnas: 2, celdas: {} },
+  "palette.functions.programming.array.matrix": { columnas: 5, celdas: {} },
   // Dialog & User Interface, de labview-captures/errores/59-paleta-dialog-ui.png: 4 columnas y 23 elementos.
   "palette.functions.programming.dialog-and-user-interface": { columnas: 4, celdas: {} },
   // Cluster, Class, & Variant, from labview-captures/cluster/pal_s.png: 5 columns; rows 1 and 3 end with a free cell,
   // and the last row holds only the Variant folder, in its fifth column.
   "palette.functions.programming.cluster-class-and-variant": { columnas: 5, celdas: { "cluster-constant": [1, 0], "lv-object-constant": [3, 0], variant: [4, 4] } },
+  // Variant: 3 columns; the second and the last rows have free cells (reports/2026-12-24-variant-look-diagram.md Q1).
+  "palette.functions.programming.cluster-class-and-variant.variant": { columnas: 3, celdas: { "get-variant-attribute": [2, 0], "data-type-parsing": [3, 2] } },
   // Data Containers (Array, Matrix & Cluster), de errores/300-controls-data-containers.png: 2 columnas y 8 elementos.
   "palette.controls.modern.data-containers": { columnas: 2, celdas: {} },
   // Graph, from labview-captures/graphs/01-palette-graph-grid.png: 4 × 4; the last row has the folder Controls, a free cell, 3D Picture and 3D Graph.
@@ -182,8 +206,12 @@ const REJILLAS = {
   "palette.functions.programming.file-io.advanced-file-functions": { columnas: 6, celdas: {} },
   "palette.functions.programming.file-io.advanced-file-functions.datalog": { columnas: 3, celdas: { "read-datalog": [1, 0] } },
   "palette.functions.programming.file-io.advanced-file-functions.packed-library": { columnas: 3, celdas: {} },
-  // Synchronization: 5 columns, Queue Operations in row 1, column 2 (reports/2026-12-10-queue-terminals.md §1); its other icons were not read.
-  "palette.functions.programming.synchronization": { columnas: 5, celdas: { "queue-operations": [0, 1] } },
+  // Synchronization and its folders, and Controls ▸ Modern ▸ Refnum (reports/2026-12-27-synchronization-look.md §1, §7).
+  "palette.functions.programming.synchronization": { columnas: 5, celdas: {} },
+  "palette.functions.programming.synchronization.notifier-operations": { columnas: 5, celdas: { "wait-on-notification": [1, 2] } },
+  "palette.functions.programming.synchronization.notifier-operations.advanced-notifier-waiting": { columnas: 2, celdas: {} },
+  "palette.functions.programming.synchronization.occurrences": { columnas: 3, celdas: {} },
+  "palette.controls.modern.refnum": { columnas: 5, celdas: { "datasocket-refnum": [1, 4], "event-callback-refnum": [2, 4] } },
   // Queue Operations: 5 columns, nine functions; the second row has four (the same report).
   "palette.functions.programming.synchronization.queue-operations": { columnas: 5, celdas: {} },
 };
@@ -289,7 +317,7 @@ function elementoBarra(inv, e, sitio, extra) {
     // Abort sólo se enciende mientras el OVI corre (run/barra-run.png).
     const apagado = (state ? !state.enabled : n === "abort-execution" && !extra.ejecutando) ? " desactivado" : "";
     const tip = state?.tooltip ? ` data-tip="${esc(state.tooltip)}"` : "";
-    return `<div class="${clases(inv, e.id, `boton${triangulo ? " con-desplegable" : ""}${apagado}`)}" ${id}${tip} ${estilo}><span class="glifo">${glifo}</span>${triangulo}</div>`;
+    return `<div class="${clases(inv, e.id, `boton${triangulo ? " con-desplegable" : ""}${apagado}${state?.isPressed ? " pulsado" : ""}`)}" ${id}${tip} ${estilo}><span class="glifo">${glifo}</span>${triangulo}</div>`;
   }
   // Algo que el editor aún no sabe dibujar: su etiqueta, para que aparezca igual.
   return `<div class="${clases(inv, e.id, "texto-barra")}" ${id} ${estilo}>${esc(rotulo(e))}</div>`;
@@ -366,7 +394,6 @@ export function ventana(inv, nombre, estado, extra = {}) {
   ${extra.flotantes ?? ""}
   ${encima}
   ${estado.abierta ? explicacionFlotante(inv, estado.abierta) : ""}
-  ${extra.dialogo ? dialogoError(extra.dialogo) : ""}
 </div>`;
 }
 
@@ -439,7 +466,7 @@ function carpeta(inv, e, left, top, abierta, conEtiqueta = false) {
   return `<div class="${clases(inv, e.id, `carpeta${abierta ? " abierta" : ""}`)}" data-id="${esc(e.id)}"${nombre} style="left:${px(left)};top:${px(top)};width:${px(P.anchoCarpeta)};height:${px(P.altoCarpeta)}">${marco}<div class="pestana"></div><div class="lomo"></div><div class="caja-carpeta">${glifo}</div>${etiqueta}</div>`;
 }
 
-/** A palette's measured grid, or the one an add-on's palette file gives (`columns` and spacers, core/model/palette.mjs). */
+/** A palette's measured grid, or the one an add-on's palette file gives (`columns` and spacers, core/model/palette.ts). */
 const gridOf = (inv, id) => REJILLAS[id] ?? inv.entrada(id)?.rejilla;
 
 function rejilla(inv, categoria, abierta) {
@@ -530,13 +557,19 @@ export function celdasSubpaleta(inv, id) {
   return { columnas, sitios };
 }
 
+/** Where a subpalette's title starts (styles.css `.subpaleta .paleta-nombre`) and what is left after it, in px. The size is over the
+ * text's 11.3 px, since the system's font may be wider than the one measured with. */
+const TITLE_PLACE = { left: 43, right: 10, fontSize: 13 };
+
 /** El tamaño exterior de una subpaleta, con sus bordes. */
 export function tamanoSubpaleta(inv, id) {
   const S = MEDIDAS_SUBPALETA;
   const { columnas, sitios } = celdasSubpaleta(inv, id);
   const filas = Math.max(1, ...sitios.map((s) => s.fila + 1));
+  // LabVIEW widens a palette whose title does not fit over its columns (Elementary & Special Functions, elementary-math/02-elementary.png).
+  const titleWidth = TITLE_PLACE.left + textWidth(inv.entrada(id)?.etiqueta ?? "", TITLE_PLACE.fontSize) + TITLE_PLACE.right;
   return {
-    ancho: S.borde + S.margenIzquierdo + (columnas - 1) * S.paso + S.lado + S.margenDerecho,
+    ancho: Math.max(titleWidth, S.borde + S.margenIzquierdo + (columnas - 1) * S.paso + S.lado + S.margenDerecho),
     alto: S.borde + S.altoTitulo + S.altoSeparador + S.sobreRejilla + (filas - 1) * S.paso + S.lado + S.bajoRejilla,
   };
 }
@@ -592,42 +625,6 @@ function explicacionFlotante(inv, abierta) {
   const e = inv.resolver(abierta.id);
   if (!e) return "";
   return `<div class="explicacion" data-explicacion="${esc(abierta.id)}" style="left:${px(abierta.x)};top:${px(abierta.y)}">${explicacion(inv, e)}</div>`;
-}
-
-/**
- * The two error dialogs (DT-043), modal over the window that launched the OVI. `d`:
- * `{ id, pregunta, status, code, source }`.
- *
- * - `error-automatico` (automatic error handling, labview-captures/errores/44b-dialogo-x3.png):
- *   the red ✘ icon, the first line in bold, "Possible reason(s):" in bold, the text, the
- *   source detail, "Search ni.com for error" (greyed out: not yet) and the buttons Continue, the
- *   default one, and Stop.
- * - `dialogo-error` (Simple Error Handler): for a defined code it looks like the automatic one but has
- *   only Continue (labview-captures/reports/2026-10-15-seh-85.md); for an undefined code there is no
- *   icon and no bold, the text runs together, and the buttons are OK and "Why not found?" (greyed
- *   out: not yet; 102b-dialogo-x2.png).
- * The text is written by core/runtime/error-codes.mjs.
- */
-export function dialogoError(d) {
-  const t = explicar(d);
-  const definido = d.code in CODIGOS;
-  const razones = t.razones.map((r) => `<p>${esc(r)}</p>`).join(`<p class="separador-razones">${"=".repeat(26)}</p>`);
-  const detalle = t.detalle ? `<p>${esc(t.detalle)}</p>` : "";
-  const barra = `<div class="dialogo-barra"><span class="dialogo-icono-app">${G.ICONO_APP}</span><span class="dialogo-cerrar" aria-hidden="true">✕</span></div>`;
-  let cuerpo;
-  let pie;
-  const automatic = d.pregunta === "error-automatico";
-  if (automatic || definido) {
-    cuerpo = `<div class="dialogo-cabecera"><span class="dialogo-icono-error">${G.ICONO_ERROR}</span><strong>${esc(t.cabecera)}</strong></div><div class="dialogo-texto">${t.titulo ? `<p><strong>${esc(t.titulo)}</strong></p>` : ""}${razones}${detalle}</div>`;
-    // Continue answers the automatic dialog's question; for Simple Error Handler it is its OK.
-    const continueButton = `<button class="boton-dialogo defecto" data-boton="${automatic ? "continuar" : "ok"}" autofocus>Continue</button>`;
-    const stopButton = automatic ? `<button class="boton-dialogo" data-boton="parar">Stop</button>` : "";
-    pie = `<span class="dialogo-enlace hueco">Search ni.com for error</span><span class="dialogo-botones">${continueButton}${stopButton}</span>`;
-  } else {
-    cuerpo = `<div class="dialogo-texto"><p>${esc(t.cabecera)}</p>${razones}${detalle}</div>`;
-    pie = `<span class="dialogo-botones centrado"><button class="boton-dialogo defecto" data-boton="ok" autofocus>OK</button>${definido ? "" : `<button class="boton-dialogo hueco" disabled>Why not found?</button>`}</span>`;
-  }
-  return `<div class="modal-error" data-dialogo="${esc(d.id)}"><div class="dialogo-error ${d.pregunta}">${barra}<div class="dialogo-cuerpo">${cuerpo}</div><div class="dialogo-pie">${pie}</div></div></div>`;
 }
 
 /** Los ids del inventario pintados en un HTML, en orden. Para los tests. */

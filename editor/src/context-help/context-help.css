@@ -1,0 +1,30 @@
+/* The Context Help window (DT-162), as measured in labview-captures/reports/2026-12-25-context-help.md: white, with a strip of 17 px for its buttons. */
+
+body.context-help { display: flex; flex-direction: column; height: 100vh; margin: 0; overflow: hidden; background: var(--context-help-background); color: var(--context-help-text); font-size: var(--fuente); line-height: 16px; }
+.context-help .ch-scroll { flex: 1; min-height: 0; overflow: auto; }
+.context-help .ch-content { display: flex; flex-direction: column; align-items: center; width: max-content; min-width: 100%; padding: 10px 9px 8px; box-sizing: border-box; }
+.context-help .ch-title { position: relative; font-weight: 700; white-space: nowrap; }
+.context-help .ch-label { align-self: flex-start; }
+.context-help .ch-drawing { position: relative; margin: 8px 0 4px; }
+.context-help .ch-wires { position: absolute; left: 0; top: 0; overflow: visible; }
+.context-help .ch-icon { position: absolute; }
+.context-help .ch-terminal { position: absolute; line-height: 17px; white-space: nowrap; }
+.context-help .ch-terminal.is-required { font-weight: 700; }
+.context-help .ch-terminal.is-optional, .context-help .ch-type-text { color: var(--context-help-secondary-text); }
+.context-help .ch-pointed { animation: ch-blink .6s step-end infinite; }
+@keyframes ch-blink { 50% { filter: brightness(0); } }
+.context-help .ch-description { align-self: flex-start; margin-top: 12px; }
+.context-help .ch-description p { margin: 0 0 8px; }
+.context-help .ch-description p:last-child { margin-bottom: 0; }
+.context-help .ch-types { align-self: flex-start; margin-top: 12px; }
+.context-help .ch-types-title { font-weight: 700; }
+.context-help .ch-type { white-space: nowrap; }
+.context-help .ch-swatch { display: inline-block; width: 9px; height: 5px; margin-right: 5px; border: 2px solid; vertical-align: 0; }
+.context-help .ch-link { margin-top: 14px; font-weight: 700; text-decoration: underline; color: var(--context-help-secondary-text); cursor: default; }
+.context-help .ch-buttons { flex: none; display: flex; height: 17px; box-sizing: border-box; border-top: 1px solid var(--context-help-text); background: var(--context-help-button-face); }
+.context-help .ch-button { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--context-help-text); box-shadow: inset 1px 1px var(--context-help-background), inset -1px -1px var(--context-help-button-shadow); background: var(--context-help-button-face); font: inherit; }
+.context-help .ch-button:focus-visible { outline: 1px dotted var(--context-help-text); outline-offset: -3px; }
+.context-help .ch-question { font-weight: 700; color: var(--context-help-question); }
+.context-help .ch-button.is-greyed .ch-question { color: var(--context-help-button-shadow); }
+.context-help .ch-node { position: absolute; }
+.context-help .ch-structure { left: 0; top: 0; width: 32px; height: 32px; }

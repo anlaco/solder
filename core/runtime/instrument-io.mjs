@@ -6,6 +6,7 @@
 // `io` is Solder's VISA: the addon in Node (native/solder-io-node), or the editor's I/O process through a message port
 // (io-protocol.mjs). Its operations answer VISA's status codes, at once or by a promise.
 
+import { INSTR_PROPERTIES } from "../compiler/nodes/instr-properties.ts";
 import { memoryAccess } from "./memory-access.mjs";
 
 /** VISA's VI_SUCCESS. A positive status is a warning, a negative one an error. */
@@ -24,11 +25,33 @@ const ANSWERED = 0;
 const RECORD = Object.freeze({ request: 0, resource: 4, number: 8, data: 12, answerStatus: 16, answerCount: 20 });
 
 /** The requests, numbered as visa_record.rs `Request`. */
-const REQUEST = Object.freeze({ OPEN: 1, WRITE: 2, READ: 3, CLOSE: 4 });
+const REQUEST = Object.freeze({ OPEN: 1, WRITE: 2, READ: 3, CLOSE: 4, SESSION: 5, GET_ATTRIBUTE: 6, SET_ATTRIBUTE: 7 });
+
+/** VISA's VI_ERROR_NSUP_ATTR: an attribute the session does not have (measured). */
+const VI_ERROR_NSUP_ATTR = -1073807331;
 
 /**
- * The VISA requests of a Run over `memory`: `visa_request(record)` → ANSWERED or a promise of it, and, not imports, the
- * live session of a resource and the I/O for VISA's Property Node (DT-072 §5). `host` is the Run's createHostFunctions;
+ * The attributes of a session by the number of their property (core/compiler/nodes/instr-properties.ts): the name each
+ * has in `io.attributes` and `io.changeAttributes`, and whether only a serial session has it.
+ */
+const ATTRIBUTES = Object.freeze(Object.fromEntries(
+  /** @type {[keyof typeof INSTR_PROPERTIES, { name: string, boolean?: boolean, serial?: boolean }][]} */ ([
+    ["General Settings:Timeout Value", { name: "timeoutMs" }],
+    ["Message Based Settings:Termination Character", { name: "terminationCharacter" }],
+    ["Message Based Settings:Termination Character Enable", { name: "terminationCharacterEnabled", boolean: true }],
+    ["Serial Settings:Baud Rate", { name: "baudRate", serial: true }],
+    ["Serial Settings:Data Bits", { name: "dataBits", serial: true }],
+    ["Serial Settings:Parity", { name: "parity", serial: true }],
+    ["Serial Settings:Stop Bits", { name: "stopBits", serial: true }],
+    ["Serial Settings:Flow Control", { name: "flowControl", serial: true }],
+    ["Serial Settings:End Mode for Reads", { name: "endModeForReads", serial: true }],
+  ]).map(([property, attribute]) => [INSTR_PROPERTIES[property], attribute]),
+));
+/** The one property that is asked of the port, not of the session's attributes. */
+const BYTES_AT_PORT = INSTR_PROPERTIES["Serial Settings:Number of Bytes at Serial Port"];
+
+/**
+ * The VISA requests of a Run over `memory`: `visa_request(record)` → ANSWERED or a promise of it. `host` is the Run's createHostFunctions;
  * `compilado` gives the layout of the VISA resource name. Without `io` (an editor with no I/O process yet), a request
  * fails the Run, but a Close, which has nothing to close.
  */
@@ -59,13 +82,21 @@ export function createVisaFunctions({ io, host, memory, compilado }) {
       return answer(status, data.length);
     },
     [REQUEST.CLOSE]: async (visa, fields, answer) => answer(await sessions.close(visa, fields.resource), 0),
+    // A Property Node's session, once, and then its attributes over it (DT-072 §5): the node opens a name never opened
+    // or closed, as Write and Read do (measured).
+    [REQUEST.SESSION]: async (visa, fields, answer) => answer((await sessions.sessionOf(visa, fields.resource, fields.resourceAt)).status ?? VI_SUCCESS, 0),
+    [REQUEST.GET_ATTRIBUTE]: async (visa, fields, answer) => {
+      const { status, value } = await readAttribute(visa, fields.resource.session, fields.data);
+      return answer(status, value);
+    },
+    [REQUEST.SET_ATTRIBUTE]: async (visa, fields, answer) => {
+      const { name, boolean } = ATTRIBUTES[fields.data];
+      const value = fields.number >>> 0;
+      return answer(await visa.changeAttributes(fields.resource.session, { [name]: boolean ? value !== 0 : value }), 0);
+    },
   };
 
   return {
-    // Not an import: the live session of a resource name for VISA's Property Node (DT-072 §5), opened from the name
-    // when it has none, as Write and Read do (measured: the Property Node opens a never-opened or closed name).
-    instrSession: (resource, resourceOut) => sessions.sessionOf(requireIo(), resource, resourceOut),
-    instrIo: () => requireIo(),
     visa_request: (record) => {
       const fields = fieldsOf(view(), record, readResource);
       const handler = handlers[fields.request];
@@ -80,7 +111,23 @@ export function createVisaFunctions({ io, host, memory, compilado }) {
   };
 }
 
-/** The record's fields a handler reads: the request, the resource (its address and value), the number and the data's cell. */
+/** The attribute numbered `attribute` of an open session: VISA's status and its value. */
+async function readAttribute(visa, session, attribute) {
+  if (attribute === BYTES_AT_PORT) {
+    const { count, status } = await visa.bytesAtPort(session);
+    return { status, value: count };
+  }
+  const { name, serial } = ATTRIBUTES[attribute];
+  const attributes = await visa.attributes(session);
+  if (attributes.status < 0) return { status: attributes.status, value: 0 };
+  if (serial && !attributes.serial) return { status: VI_ERROR_NSUP_ATTR, value: 0 };
+  return { status: VI_SUCCESS, value: Number((serial ? attributes.serial : attributes)[name]) };
+}
+
+/**
+ * The record's fields a handler reads: the request, the resource (its address and value), the number and the data's
+ * cell, or the attribute's number.
+ */
 function fieldsOf(memoryView, record, readResource) {
   const word = (offset) => memoryView.getInt32(record + offset, true);
   const resourceAt = word(RECORD.resource);

@@ -124,7 +124,7 @@ const DIMENSION_SIZE_BYTES: usize = 4;
 
 /// The bytes of an array's block: its dimension sizes, then its elements where their alignment puts them. On a 64-bit
 /// system `extcode.h` keeps the compiler's alignment (it packs to one byte only on 32-bit Windows), as the host lays out
-/// the blocks it builds (`core/runtime/call-library.mjs`).
+/// the blocks it builds (`native/solder-library/src/library_layout.rs`).
 fn array_block_size(dimension_count: usize, element_count: usize, element: &Element) -> Option<usize> {
     let elements_offset = (DIMENSION_SIZE_BYTES.checked_mul(dimension_count)?).next_multiple_of(element.alignment);
     element_count.checked_mul(element.size)?.checked_add(elements_offset)

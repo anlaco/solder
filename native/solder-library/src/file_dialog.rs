@@ -51,8 +51,8 @@ pub extern "C" fn file_dialog_begin(
     record.set_refnum(multiple);
     record.set_prompt(prompt);
     record.set_text_in(record.input_address(DEFAULT_NAME));
-    // Several items come as an array of names into the output itself; one item as a name into the record's.
-    record.set_text_out(if multiple != 0 { selected } else { record.name_cell() });
+    // Several items come as their names packed, as Read Lines' lines do (DT-142 §3); one item as a name into the record's.
+    record.set_text_out(if multiple != 0 { record.lines_cell() } else { record.name_cell() });
     record.ask(Request::FileDialog)
 }
 
@@ -77,6 +77,7 @@ pub extern "C" fn file_dialog_step(record: u32) -> i32 {
     }
     let selected = record.input(SELECTED);
     if record.input(MULTIPLE) != 0 {
+        record.unpack_lines_into(selected);
         // The names become paths in place: an array of paths is laid out as an array of strings (DT-067).
         for element in unsafe { string_array_cells(selected) } {
             let path = path_of_name(unsafe { block_bytes(element) });

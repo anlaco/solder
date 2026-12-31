@@ -12,9 +12,10 @@
 // state after a key typed into it, optionally `click(state, part)` what a click on one of its parts (`dialog.express-vi.<part>`) means: `{ body }` its new state or `{ explain: true }` for a part that is greyed with a reason (DT-035), and optionally `BUTTONS` where its row of buttons is when it is not the usual one, `changes(state)` the configuration an OK sets, and `view(state)` the markup of its
 // own parts, placed from the dialog's top left corner.
 
-import { configure } from "../../../core/model/express.mjs";
+import { configure } from "../../../core/model/express.ts";
 import { esHueco } from "../common/labview-inventory.mjs";
 import { configureTitle } from "./express-nodes.mjs";
+import * as ElapsedTime from "./elapsed-time-dialog.mjs";
 import * as FileDialog from "./file-dialog-express-dialog.mjs";
 import * as TimeDelay from "./time-delay-dialog.mjs";
 
@@ -24,7 +25,7 @@ export const DIALOG_ID = "dialog.express-vi";
 export const UNDO_STEP_NAME = "Change Attribute";
 
 /** The bodies of the Express OVIs whose dialog is done, by block. */
-const BODIES = { "time-delay": TimeDelay, "file-dialog": FileDialog };
+const BODIES = { "time-delay": TimeDelay, "file-dialog": FileDialog, "elapsed-time": ElapsedTime };
 
 /** Whether the Express OVI `block` has its configuration dialog done. */
 export const hasDialog = (block) => block in BODIES;

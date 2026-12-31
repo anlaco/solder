@@ -4,9 +4,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { VOID } from "../../core/model/types.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { VOID } from "../../core/model/types.ts";
 import * as EL from "../../editor/src/debugging/error-list.mjs";
 import * as DV from "../../editor/src/debugging/debug-view.mjs";
 import { CAT, INV } from "../helpers.mjs";

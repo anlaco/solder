@@ -1,5 +1,5 @@
 // Resizing a control or indicator by its handles with the Positioning tool (GitHub issue #21). The size is kept in the
-// placement's `w` and `h`, which the .ovi already stores for every panel object (qvi-format.mjs); a size equal to the
+// placement's `w` and `h`, which the .ovi already stores for every panel object (ovi-format.ts); a size equal to the
 // default is not kept. Arrays, users' clusters and free labels have handles of their own (front-panel.mjs).
 
 import { HANDLE_SIDES, handlesHtml, stretchedBox } from "../common/free-labels.mjs";
@@ -22,6 +22,9 @@ const RULES = {
   "str-indicator": { sides: BOTH_AXES, smallest: { width: 16, height: DEFAULT } },
   "path-control": { sides: BOTH_AXES, smallest: { width: 25, height: DEFAULT } },
   "path-indicator": { sides: BOTH_AXES, smallest: { width: 25, height: DEFAULT } },
+  // Measured (reports/2026-12-24-variant-look-panel.md Q5).
+  "variant-control": { sides: BOTH_AXES, smallest: { width: 16, height: 22 } },
+  "variant-indicator": { sides: BOTH_AXES, smallest: { width: 16, height: 22 } },
   // A numeric never grows taller; its narrowest is counted after a control's incrementer (Solder's box holds it, LabVIEW's does not).
   control: { sides: HORIZONTAL_ONLY, smallest: { width: 13, height: DEFAULT }, afterIncrementer: true },
   indicator: { sides: HORIZONTAL_ONLY, smallest: { width: 18, height: DEFAULT } },

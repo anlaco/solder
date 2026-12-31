@@ -84,9 +84,13 @@ most specific to most general:
 
 > **Rule 26.** Dragging a node **into or out of** a structure
 > **changes which scope it belongs to**, as in LabVIEW: when dropped, the node belongs to
-> the smallest structure that contains its center, or to the OVI's diagram if it
-> falls in none. The same applies when placing a node from the palette and when dropping
-> a structure around nodes already placed, which enter it. The
+> the smallest structure whose inside (6 px in from its edge) is **under the pointer**, wherever the node's own
+> centre is, or to the OVI's diagram if there is none. The same applies when placing a node from the palette. What is
+> pasted, and several objects dragged at once from different scopes, go by their centres (not measured).
+> A structure dropped around nodes takes every one its rectangle touches, grows to hold them whole, and moves away what
+> would end up under it. What is over a structure and is not in it has a black shadow, 4 px right and 4 px down,
+> clipped to the inside of the structure (measured, DT-164). A structure grows by itself to hold what is put, moved or made
+> larger in it, and pushes what is beside it (Auto Grow, DT-166). The
 > membership is still explicit in the file (`dentro`, DT-041): what
 > changes is who decides it.
 
@@ -386,7 +390,7 @@ Front Panel and Block Diagram are two views of the **same** OVI, not two documen
 >   on white follows the cursor); pressing, dragging and releasing also
 >   works. A click without moving leaves the minimum size, **48 × 48**, centered on the
 >   click, and no structure goes below it. Freshly placed it is not selected.
->   What the rectangle surrounds enters the loop.
+>   What the rectangle touches enters the loop, which grows to hold it (rule 26).
 > - **Appearance.** A loop measures what its box does: the While is a `#7f7f7f` gray frame
 >   of **6 px** with rounded corners (stepped row by row) and, at the bottom
 >   right, the stretch mark, which sticks out 1 px; the For is **three sheets**
@@ -435,13 +439,20 @@ Front Panel and Block Diagram are two views of the **same** OVI, not two documen
 >   True done; Tunnel Mode shows Last Value (the only mode) checked; the rest,
 >   greyed out. Deleting a loop deletes what is its own; deleting a shift register, its partner.
 >
+> - **Stacked shift registers** (DT-149): each element is a box of 16 × 12 with its own arrow, touching the next, and the
+>   right terminal stays beside the top one. Add Element puts one below the one clicked (on the right terminal, at the
+>   bottom); Remove Element takes the one clicked (on the right terminal, the bottom one) and leaves its wires broken; the
+>   handles on both edges add elements, those added on top being the most recent, and remove them down to the wired ones.
+>   Code: `stacked-registers.mjs`; tests: `stacked-registers.test.mjs`. Remove All
+>   takes the whole register off and leaves its wires broken. Unverified: shrinking by the top.
+>
 > *Unverified or not done:* whether stretching a loop over nodes encloses them (in the
 > capture the node stayed outside, but it is not conclusive); that LabVIEW **pushes aside** a
 > loop that overlaps another when stretching it (the For shifted 20 px); that when
 > dropping a loop around a node wired on both sides LabVIEW created
 > **a shift register** and not tunnels (not reproduced: tunnels are placed); tunnels
 > on the opposite side; Indexing, Concatenating and Conditional modes (they wait for
-> arrays); stacked shift registers; the For's condition terminal; Auto
+> arrays); the For's condition terminal; Auto
 > Grow; Remove, Replace, Remove and Rewire and Visible Items.
 
 > **Rule 40f — Case Structure on the diagram.** Captured in LabVIEW 2026 Q3
@@ -497,7 +508,7 @@ Front Panel and Block Diagram are two views of the **same** OVI, not two documen
 > *Unverified or not done:* what Add Case Before gives on the first frame, Delete
 > with a single frame, Make This Case True/False, Duplicate Case, Swap/Shift/
 > Rearrange, Show Case..., Radix, the clipping of the selector in a narrow Case,
-> going back to boolean when unwiring, Auto Grow and the exact width of the text (it depends
+> going back to boolean when unwiring, the exact width of the text (it depends
 > on the font).
 
 > **Rule 40g — Flat and Stacked Sequence on the diagram.** Captured in LabVIEW 2026
@@ -538,7 +549,7 @@ Front Panel and Block Diagram are two views of the **same** OVI, not two documen
 > *Unverified or not done:* Add Sequence Local and wiring in a Stacked (only
 > the wires coming from a Flat or from a file exist), Duplicate Frame,
 > Show Frame / Make This Frame, Remove Sequence, Replace with Timed Sequence / Case,
-> Auto Grow (LabVIEW enlarged a frame when creating an indicator inside), tunnels on the
+> tunnels on the
 > top or bottom border (here they go on the sides, as in a loop), the selector's list of
 > a Stacked, Visible Items of the Flat and the size of the Stacked when
 > changing its shape with frames of different widths beyond "the widest".
@@ -845,10 +856,9 @@ mechanism.)*
 > `editor/src/block-diagram/undo-history.mjs`): since the graph is never mutated, each stable state
 > is a snapshot, and a gesture —dragging a node or a segment, typing into a
 > constant— is a single step. `Ctrl+Z` undoes and `Ctrl+Shift+Z` redoes. The
-> Edit menu is missing, which is not captured. On the panel it also undoes (2026-09-30),
-> but each window carries its own history: what is undone in one reaches the other
-> as one more change. It was going to be inherited from
-> `red-sg` (DT-031, see [`whitelist.md`](../reference/history/whitelist.md) §3).
+> Edit menu names each step as LabVIEW does. The two windows of an OVI have one
+> history, a Run is no step of it, and 99 steps are kept (DT-165, measured;
+> `test/editor/undo-shared-history.test.mjs`).
 
 ## 9. What the editor does not do
 
@@ -961,7 +971,7 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/subvi/`).
 > (centre to centre) to where it was, nearest pairs first, one per cell; a terminal left without a cell is dropped and
 > its control stays on the panel (measured, `reports/2026-11-13-connector-pattern-change.md`; ties go to the lower
 > new index, then the lower old one, unverified). Choosing the pattern in use only closes the menu. The shapes are in
-> `core/model/connector-patterns.mjs`. Unverified: LabVIEW's names for the 35 other patterns. Not built: LabVIEW
+> `core/model/connector-patterns.ts`. Unverified: LabVIEW's names for the 35 other patterns. Not built: LabVIEW
 > marks every caller of the OVI broken after its pattern changes, even when the wired terminals survive. A deleted
 > control leaves the connector. Written as `vi.connector`.
 > Unverified: how LabVIEW marks the cell that waits for an element (ours: blue frame); the edge of the icon for the
@@ -974,7 +984,8 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/subvi/`).
 > The other menu rows are placeholders. Tested in `test/editor/subovi-nodes.test.mjs`.
 
 > **Rule 69 — Stored path.** `config.vi` is relative to the caller's file. A caller never saved stores the
-> absolute path, and every save (first save or Save As elsewhere) rebases it relative to the new file.
+> absolute path, and every save (first save or Save As elsewhere) rebases it relative to the new file. An OVI on a
+> server that its caller is not on is not looked for there (DT-045, amendment of 2026-12-26).
 > Tested in `test/editor/ovi-paths.test.mjs`.
 
 > **Rule 70 — Hierarchy in the editor.** An OVI is loaded with its subOVIs (`loadHierarchy`); Run compiles what is on
@@ -997,7 +1008,7 @@ unverified is unverified here too.
 > Writer..., | All Controls and Indicators, All Constants. It acts on the terminal under the pointer when the menu
 > opened; on the body of a node Constant, Control and Indicator are greyed (`subvi-node-menu-create.png`) and the
 > two All items work. Constant, Control and Indicator on a terminal of the right direction make an object of the
-> terminal's type (`core/model/create-on-terminal.mjs`), wired, and one undo removes all of it. On an input a
+> terminal's type (`core/model/create-on-terminal.ts`), wired, and one undo removes all of it. On an input a
 > constant is `gap` px left of the node's left edge, centred on the terminal, with its value typed in (selected, not
 > an object selection); `gap` is 16 for Add, Quotient & Remainder and And and 8 for Index Array, String Length, Array
 > Size, Unbundle and Simple Error Handler (`CONSTANT_GAP_BY_BLOCK`; why they differ is unknown, and a block that was
@@ -1034,7 +1045,7 @@ unverified is unverified here too.
 > constant or a label), Ctrl+A selects all of it and the next key replaces it (LabVIEW: click in the box, then Ctrl+A; tested for the path
 > control, a string control and a constant). Copy takes the selected nodes with everything inside
 > a structure among them and the wires whose two ends are in the copy; the wires to what is left out are not copied
-> (`core/model/clipboard.mjs`). Cut removes the nodes and their wires (no broken wire is left; Delete, in contrast, leaves them
+> (`core/model/clipboard.ts`). Cut removes the nodes and their wires (no broken wire is left; Delete, in contrast, leaves them
 > broken: rule 91) and one undo brings them back. Paste puts the copy, by the centre of its box with the labels, on the last click on the canvas (its middle before any
 > click), not where the pointer is now (measured, `reports/2026-11-14-editing-fixes.md` §1; Edit ▸ Paste uses the
 > same; unverified: LabVIEW's place for the menu), selects only the copy, makes every pasted node a new id and name, and
@@ -1150,7 +1161,7 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/graphs/`, with `REPORT.md`); how 
 > Smith Plot, Min-Max Plot, Distribution Plot and Radar Plot Indicators, 2D Picture and the folder Datatypes), a free cell, 3D Picture
 > and 3D Graph. The three first are built; the others are greyed with their reason. A graph is placed as any control (it hangs from
 > the pointer by its centre), with its label ("Waveform Chart", "Waveform Graph", "XY Graph") and its terminal on the diagram. The
-> terminal is an indicator that takes the wire in; it accepts what `graphAccepts` (`core/model/types.mjs`) says and breaks
+> terminal is an indicator that takes the wire in; it accepts what `graphAccepts` (`core/model/types.ts`) says and breaks
 > any other wire with "This waveform chart does not accept …": a chart takes a number, a 1D or 2D array of numbers or a cluster of
 > numbers (a cluster of arrays breaks it, 73); a graph, a 1D or 2D array or a cluster of x0, dx and an array (87); an XY Graph, a
 > cluster of two arrays (85). Unverified: an array of timed clusters on the graph, an array of points on the XY Graph, a 2D array on the chart.
@@ -1295,7 +1306,7 @@ looks is in [`06-visual.md`](06-visual.md) §14. What the report marks unverifie
 
 ## 17. Broken wires with a loose end (DT-046, 2026-10-09)
 
-Measured in LabVIEW 2026 Q3 (`labview-captures/broken-wires/REPORT.md`, cited by section). The model is in `core/model/graph.mjs`
+Measured in LabVIEW 2026 Q3 (`labview-captures/broken-wires/REPORT.md`, cited by section). The model is in `core/model/graph.ts`
 (`{ suelto: [x, y] }`, `borrarDejandoCables`, `aflojarCablesHuerfanos`, `quitarCablesRotos`); the editor, in
 `editor/src/block-diagram/diagram-editing.mjs` and `broken-wire.mjs`. Tested in `test/editor/broken-wires.test.mjs`.
 
@@ -1358,12 +1369,17 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/editor-checks/REPORT.md`; the cap
 > a rubber band started on an empty point of the loop interior (the band does not move the loop) and Delete (REPORT §2).
 > Tested in `test/editor/diagram-editing.test.mjs` and checked in the real window.
 
-> **Rule 98 — File ▸ Exit (Ctrl+Q).** It asks about each OVI with unsaved changes, one after the other: "Save changes? (Exit)",
-> "<OVI> has unsaved changes. <OVI> is about to leave memory. Its unsaved changes will be lost.", with **Save**, **Don't Save**
-> and **Cancel** (Cancel keeps everything open). Then it **quits the application**: no blank OVI is opened afterwards. With nothing
-> modified it quits at once, without a question (REPORT §3). The "List unsaved changes..." link of LabVIEW's dialog is not
-> there (the dialog is the system's). **Unverified:** Exit with a new untitled OVI that was never modified. Tested in
-> `test/editor/exit-flow.test.mjs`.
+> **Rule 98 — File ▸ Exit (Ctrl+Q).** With OVIs running it first asks **"Abort Running OVIs"** (LabVIEW's "Abort Running VIs",
+> DT-071): that quitting aborts every running OVI, a warning about outside resources and the list "Top-Level Running OVIs", with
+> **Quit** and **Cancel**; Cancel ends the Exit and the Runs go on. Quit is only a step. Then every modified item in memory (the
+> open OVIs created last first, the subOVIs kept in memory, the projects) is asked about as in rule 103, titled "Save changes?
+> (Exit)", Cancel in its subtitle ending the Exit; with one item there is no box. A Cancel anywhere leaves everything open and
+> every Run going on; nothing is aborted until every question is answered. Then it **quits the application**, which aborts the
+> Runs: no blank OVI is opened afterwards. With nothing modified and nothing running it quits at once (REPORT §3;
+> `labview-captures/reports/2026-12-18-window-close-labview-2.md`, `-3.md`). The "List unsaved changes..." link is not there.
+> **Unverified:** Exit with a new untitled OVI that was never modified; whether Save writes at once or after the last answer;
+> whether the Runs go on behind the save questions (here they do); the order of the items (consistent with the one
+> measured); Quit as the default button. Tested in `test/editor/exit-flow.test.mjs` and `test/editor/save-questions.test.mjs`.
 
 > **Rule 99 — Where the windows of an OVI go.** A new OVI (and the first start) opens its Front Panel in front and its Block Diagram
 > behind it, 49 px to the left and 30 px up, both 1090 x 696 outer; scaled down if the screen is smaller. The pair starts where
@@ -1403,10 +1419,12 @@ Measured in LabVIEW 2026 Q3 (`labview-captures/reports/2026-10-15-file-close.md`
 > **Rule 103 — File ▸ Close All** (no shortcut). One dialog, "Save changes? (Close All)", about the OVI **created last** among
 > those with changes (not the one in front), with the texts of rule 102 and a box **"Apply same action to the remaining N affected
 > items"**, checked; its buttons are **Save - All** (the default), **Don't Save - All** and **Cancel**. Checked, the answer is
-> applied to all; unchecked, each OVI gets its own dialog, the last one without the box. The OVIs without changes are not asked
-> about but close too. Cancel, or a cancelled Save As, closes nothing. The "List unsaved changes..." link and LabVIEW's list of
-> affected items are not there (the dialog is the system's), and its buttons do not turn into Save / Don't Save when the box is
-> unchecked. Tested in `test/editor/close-flow.test.mjs`.
+> applied to all; unchecked, each OVI gets its own dialog, the later ones without the box. The OVIs without changes are not asked
+> about but close too. Cancel, or a cancelled Save As, closes nothing. N counts every OVI with changes, the one asked about
+> included (measured: two read "the remaining 2", three "the remaining 3"), and only the first dialog has the box and the list
+> of affected items, written under its text since the dialog is the system's. The "List unsaved changes..." link is not there,
+> and its buttons do not turn into Save / Don't Save when the box is unchecked. Close Project asks the same way. Tested in
+> `test/editor/close-flow.test.mjs` and `test/editor/save-questions.test.mjs`.
 
 ## 20. VISA resource name (2026-10-26, DT-065, DT-066)
 
@@ -1418,7 +1436,7 @@ The look is in [`06-visual.md`](06-visual.md) §17. Tests: `test/editor/visa-res
 > does in a numeric one, and what is typed is kept as it is, in `config.value` (the constant) or as the current value (the control; the
 > default the file saves does not change, DT-053). The constant grows to the right with its text; typing does not move its left edge. The
 > indicator shows the string the OVI leaves in it after a Run. Create ▸ Constant, Control and Indicator on a terminal of type
-> `visa-resource` make these blocks, wired (`core/model/create-on-terminal.mjs`). A Run starts from the current value of the control
+> `visa-resource` make these blocks, wired (`core/model/create-on-terminal.ts`). A Run starts from the current value of the control
 > and the VISA functions open a session from that name (DT-066). Tested.
 
 > **Rule 105 — The dropdown arrow lists the VISA resources, and Solder has none to list yet.** The arrow of the constant, and the button
@@ -1825,7 +1843,7 @@ Tests: `test/editor/daq-name-controls.test.mjs`.
 
 > **Rule 133 — The terminals and the menus.** The terminals are a VISA resource name's (38 × 38 with View As Icon, 32 × 16 without, in
 > #7f007f), the picture saying DAQ. Create ▸ Constant, Control and Indicator on any DAQ name terminal, or on the constant's body, make
-> the DAQ name constant, control or indicator **of the same kind**, wired when the sides fit (`core/model/create-on-terminal.mjs`):
+> the DAQ name constant, control or indicator **of the same kind**, wired when the sides fit (`core/model/create-on-terminal.ts`):
 > this is how the constant is reached. Change to Indicator and Change to Control on a terminal flip it, keeping its wires (a wire left
 > facing the wrong way is broken). The constant's menu (`context.daq-name-constant`) has the rows measured on a channel and a
 > terminal constant; the terminals' (`context.daq-name-control-terminal`, `…-indicator-terminal`) are the VISA resource name's
@@ -1861,7 +1879,7 @@ Tests: `test/editor/daq-name-controls.test.mjs`.
 Measured in LabVIEW 2026 Q3 (`labview-captures/reports/2026-11-16-cluster-panel.md` and `2026-11-16-cluster-diagram.md`). Code:
 `editor/src/front-panel/cluster-panel.mjs` (geometry and drops), `cluster-view.mjs` (drawing), `cluster-menus.mjs` (the menu). Tests:
 `test/editor/cluster-panel.test.mjs`. A cluster made by the user is a `cluster-control` whose `config.elements` is the list of its
-elements in cluster order (`core/model/user-cluster.mjs`); its type and value follow them. The error clusters keep their style and are
+elements in cluster order (`core/model/user-cluster.ts`); its type and value follow them. The error clusters keep their style and are
 not touched. Stage (a) is the shell, dropping controls into it, its terminal and wire and its menu; stage (b), Change to Indicator and
 Reorder Controls In Cluster..., is below; AutoSizing, the Cluster Constant, Bundle and Unbundle are the next stages.
 
@@ -2044,3 +2062,24 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 > settled and the settling is part of the edit, so a gesture stays one step. Verified by the editor-state tests of the same file
 > (dropping an element into the constant adds a last row to both; deleting the first leaves each wire on its index, broken against the
 > Boolean) and by a check that `settleEdit` calls it. Unverified: what LabVIEW does with the wires of rows that vanish.
+
+## The Formula Node
+
+> **Rule 145 — The Formula Node (DT-152).** Placed as a structure is, by its rectangle or by a click, 48 × 48 at least. **The text:** one click inside puts the caret there; Enter starts a line, Tab writes
+> nothing, Escape neither ends nor undoes, Numpad Enter or a press outside ends, and the whole edit is one step of undo. **The terminals:** Add Input and Add Output put one where the border was clicked, its
+> name being typed; a double click types it again; a drag slides it along the border and to any side, still wired; Change to Output or Input leaves it in place and breaks its wire. A wire starts just outside
+> the box and ends anywhere on it. Create ▸ Control and Indicator label theirs "input variable" and "output variable". A fault of the text breaks the Run arrow, and the Error List gives its line with
+> a # where it is.
+
+## Array nodes that grow
+
+> **Rule 146 — Growing by rows (DT-154).** Reshape Array grows by sizes, Interleave 1D Arrays by inputs and Decimate 1D Array by outputs, 8 px each: by their handles, or with Add and Remove on a row's menu, which act under
+> the row clicked and on it. The wires go with their rows. Remove is greyed on the only row; Add Dimension on a second one says that Solder has two dimensions at most. Array To Cluster has Cluster Size...
+
+> **Rule 147 — The middle of a node is for moving it.** The terminals of a side take at most 36 % of the node's width, wherever LabVIEW has them measured, and one at the top or the bottom 8 px; the rest is what is grabbed. Match Regular
+> Expression grows by submatches, 8 px each, by its handles (DT-156).
+
+> **Rule 149 — The Error Ring (DT-159).** A box with its code and text, at most 255 px wide, 22 high and 8 more for each input. Its arrow or a double click open Select Error.
+
+> **Rule 148 — Time stamps on the panel (DT-158).** Two lines, the time with milliseconds and the date, in the order of the system; 0 shows `00:00:00,000` and `DD/MM/YY`. Typing a time, a date or both changes what is
+> typed and leaves the rest, and a text that is neither changes nothing. A control has its arrows and, to its right, the button of its calendar.

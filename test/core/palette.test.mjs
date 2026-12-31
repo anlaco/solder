@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Palette from "../../core/model/palette.mjs";
+import * as Palette from "../../core/model/palette.ts";
 
 const daqPalette = (entries) => JSON.stringify({ palette: 1, title: "DAQ", entries });
 const startTask = { kind: "item", name: "DAQ Start Task", path: "<ovilib>/DAQ/Start Task.sdg" };

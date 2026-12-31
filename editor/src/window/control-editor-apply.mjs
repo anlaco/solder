@@ -3,7 +3,7 @@
 // default values only and after Save; enabled once the ring or the object changes in anything else, before and after a
 // Save, which does not apply. The row's state is a function of the edited object and the one last applied.
 
-import { hasChangesToApply } from "../../../core/model/type-definition-follow.mjs";
+import { hasChangesToApply } from "../../../core/model/type-definition-follow.ts";
 
 /** The id of the control editor's File menu and of its Apply Changes row. */
 export const CONTROL_FILE_MENU = "window.control-editor.menu.file";

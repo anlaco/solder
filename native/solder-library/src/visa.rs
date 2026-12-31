@@ -28,7 +28,7 @@ const CHAIN: usize = 2;
 const COUNT_OUT: usize = 3;
 
 /// The resource cluster at `incoming` copied into the node's own at `outgoing`: the resource name passes through.
-fn pass_resource(outgoing: u32, incoming: u32) {
+pub fn pass_resource(outgoing: u32, incoming: u32) {
     let name: Vec<u8> = unsafe { block_bytes(incoming) }.to_vec();
     unsafe { write_block(outgoing, &name) };
     put_word(outgoing + RESOURCE_SESSION, unsafe { *((incoming + RESOURCE_SESSION) as usize as *const u32) });

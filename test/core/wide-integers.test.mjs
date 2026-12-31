@@ -5,11 +5,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { clipboardPacket, clipboardText } from "../../core/model/constant-values.mjs";
-import { convertirValor, elementoPorDefecto, formatear, leerNumero, steppedValue } from "../../core/model/types.mjs";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
+import { clipboardPacket, clipboardText } from "../../core/model/constant-values.ts";
+import { convertirValor, elementoPorDefecto, formatear, leerNumero, steppedValue } from "../../core/model/types.ts";
 import { withWindows, withoutWindows } from "../../editor/electron/saved-windows.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
 

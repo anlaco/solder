@@ -16,7 +16,7 @@ export const CAROUSEL_PAGES = [
   },
   {
     heading: "What is new in this version",
-    body: "This release adds this window, the list of recent files and the Close and Close All commands. OVIs are now saved as .ovi files, and the editor asks before it closes an OVI that has unsaved changes.",
+    body: "Every release brings new functions and fixes. Its notes, on the page it is downloaded from, list them one by one, with what is known not to work yet. Files saved by an older version always open in a newer one.",
   },
   {
     heading: "Think in dataflow",

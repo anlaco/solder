@@ -4,7 +4,7 @@
 
 use crate::error_out::{has_error, pass_on, pass_warning, source_of, write};
 use crate::file_common::{codes, finish, open_file_of, opened_with_answer, operations, path_of_name, put_path, Dialog, FileInput, Opened, NOT_A_REFNUM};
-use crate::file_record::{put_i64, put_word, Record, Request, DONE, REQUEST_WAITS};
+use crate::file_record::{put_i64, put_word, Record, Request, DONE};
 use crate::paths::Path;
 
 const CLOSE_FILE: &[u8] = b"Close File";
@@ -94,7 +94,7 @@ pub extern "C" fn file_size_step(record: u32) -> i32 {
 
 fn size_of_opened(record: Record, opened: Opened) -> i32 {
     match opened {
-        Opened::Waits => REQUEST_WAITS,
+        Opened::Waits => record.waiting(),
         Opened::Failed(code) => {
             // A refnum that is not open gives Not A Refnum (measured).
             put_word(record.input(SIZE_REFNUM_OUT), NOT_A_REFNUM);

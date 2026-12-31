@@ -10,8 +10,8 @@ import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as FL from "../../editor/src/common/free-labels.mjs";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { FREE_LABEL } from "../../core/model/free-label.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { FREE_LABEL } from "../../core/model/free-label.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 /** Text widths deduced from the measured boxes (the panel's "Hello" is 29 = 27 + 2, the diagram's 33 = 27 + 6), so the

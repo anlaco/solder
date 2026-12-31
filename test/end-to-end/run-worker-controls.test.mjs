@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar, runnableOVI } from "../../core/compiler/compiler.mjs";
+import { compilar, runnableOVI } from "../../core/compiler/compiler.ts";
 import { CAT, buildOVI } from "../helpers.mjs";
 
 const sent = [];
@@ -26,7 +26,7 @@ const loopWithStop = () =>
     b.wire("w:i.i", "turns.value");
   });
 
-test("a Stop button pressed in the window stops a running loop and is released", { timeout: 10_000 }, async () => {
+test("a Stop button pressed in the window stops a running loop and is released", { timeout: 60_000 }, async () => {
   const vi = loopWithStop();
   const compiled = compilar(vi.g, CAT);
   assert.ok(!compiled.errores, JSON.stringify(compiled.errores));

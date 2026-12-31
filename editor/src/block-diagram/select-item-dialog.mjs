@@ -6,9 +6,9 @@
 // what the user does into an intent, `apply` writes the chosen item into the OVI and `view`
 // draws it. Measured in LabVIEW 2026 Q3 (labview-captures/reports/2026-10-15-select-item.md).
 
-import * as CV from "../../../core/model/control-values.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
-import { ringItems } from "../../../core/model/ring.mjs";
+import * as CV from "../../../core/model/control-values.ts";
+import * as Gr from "../../../core/model/graph.ts";
+import { ringItems } from "../../../core/model/ring.ts";
 import { isRing, withPickedRingItem } from "../common/ring-editing.mjs";
 
 export const DIALOG_ID = "dialog.select-item";

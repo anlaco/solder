@@ -5,16 +5,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as CV from "../../core/model/control-values.mjs";
+import * as CV from "../../core/model/control-values.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as MD from "../../editor/src/window/modal-dialog.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as RI from "../../editor/src/block-diagram/ring-items-dialog.mjs";
 import * as SI from "../../editor/src/block-diagram/select-item-dialog.mjs";
-import { VERSION, aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { ringText } from "../../core/model/ring.mjs";
+import { VERSION, aTexto, leer } from "../../core/model/ovi-format.ts";
+import { ringText } from "../../core/model/ring.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const measure = (text) => [...text].length * 6.1;

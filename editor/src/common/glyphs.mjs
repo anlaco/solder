@@ -3,12 +3,18 @@
 // Se calca dónde está cada botón y qué hace, no su dibujo (DT-035 §1): los
 // iconos de LabVIEW son de NI. Cada glifo se dibuja en una rejilla de 16 × 16.
 
-import { DEFAULT_PATTERN, cellRect } from "../../../core/model/connector.mjs";
+import { DEFAULT_PATTERN, cellRect } from "../../../core/model/connector.ts";
 import { FILE_NODE_SIZE } from "../block-diagram/file-nodes.mjs";
-import { QUEUE_NODE_SIZE } from "../block-diagram/queue-nodes.mjs";
+import { synchronizationSize } from "../block-diagram/synchronization-nodes.ts";
 import { queueGlyphs } from "./queue-glyphs.mjs";
-import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.mjs";
-import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.mjs";
+import { notifierGlyphs } from "./notifier-glyphs.ts";
+import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nodes.mjs";
+import { SPECIAL_BLOCKS, specialFunctionGlyphs } from "./special-function-glyphs.mjs";
+import { ELEMENTARY_BLOCKS, ELEMENTARY_NODE_SIZE, elementaryGlyphs } from "./elementary-glyphs.mjs";
+import { variantGlyphs } from "./variant-glyphs.mjs";
+import { COLORES } from "../../../core/model/types.ts";
+import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.ts";
+import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
 
 const INK = "var(--ink)";
 const PAPER = "var(--paper)";
@@ -96,14 +102,17 @@ const flechaRun = poligono(
 
 const cajaPaso = (x0, y0, x1, y1) => caja(x0, y0, x1, y1, PAPER, 1.4);
 
+/** Run Continuously: two bent arrows that follow each other, white, and filled while it is on (errors-and-run/run-continuous-*.png). */
+const continuousArrows = (fill) => {
+  const arrow = `<path d="M2 7.5 C2 4 5 2 8.6 2 L8.6 0.4 L13.6 3.6 L8.6 6.8 L8.6 5.2 C6.6 5.2 5.4 6 5.2 7.5 Z" fill="${fill}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>`;
+  return `${arrow}<g transform="rotate(180 8 8)">${arrow}</g>`;
+};
+
 /** Glifos de la barra de un OVI, por el último segmento de su id. */
 export const BARRA = {
   run: svg(flechaRun),
-  "run-continuously": svg(
-    arco(8, 8, 6.3, Math.PI * 1.08, Math.PI * 1.82, 1.7) +
-      arco(8, 8, 6.3, Math.PI * 0.08, Math.PI * 0.82, 1.7) +
-      `<g transform="translate(4 4) scale(0.5)">${flechaRun}</g>`,
-  ),
+  "run-continuously": svg(continuousArrows(PAPER)),
+  "run-continuously-on": svg(continuousArrows(INK)),
   // Un semáforo rojo: anillo negro, anillo blanco y un rojo que oscurece hacia
   // abajo, medido a 1:1 en labview-captures/run/barra-run.png. Parado, se ve
   // apagado (clase `desactivado`).
@@ -432,7 +441,16 @@ function triangulo(x0, y0, x1, y1, simbolo) {
       simbolo,
   );
 }
-const prim = (simbolo) => triangulo(8.75, 8.75, 40, 40.25, simbolo);
+/**
+ * The triangle of Numeric and Comparison: 22 x 21 px of ink in LabVIEW (measured on 2026-12-29). As every drawing of a function here, it is on whole pixels
+ * of the 32 x 32 (1.5 units each), so that its box in CAJAS is its ink; a border 1 px wide goes half a pixel inside.
+ */
+const PRIMITIVA = [9, 9, 42, 40.5];
+/** The symbols are laid out for a triangle a unit to the left. */
+const prim = (simbolo) => triangulo(9.75, 9.75, 41.25, 39.75, `<g transform="translate(1 0.25)">${simbolo}</g>`);
+/** The triangle of the functions that take a whole array to one value: its node is 25 x 25 px and the drawing starts a pixel over it. */
+const ARRAY_TRIANGLE = [4.5, 6, 42, 43.5];
+const arrayTriangle = (simbolo) => triangulo(5.25, 5.25, 41.25, 42.75, simbolo);
 const sim = (t, tam = 12, x = 18.5) => texto48(x, 24.8, t, tam);
 
 /** Una constante: caja con el borde del color de su tipo. */
@@ -440,12 +458,12 @@ const constante = (x0, y0, x1, y1, color, relleno, t, colorTexto = INK, tam = 13
   svg48(caja(x0, y0, x1, y1, relleno, 3, color) + texto48((x0 + x1) / 2, (y0 + y1) / 2 + 0.3, t, tam, colorTexto, 500));
 
 /** Un dado visto en perspectiva: cara frontal, techo y lateral. */
-function dado(x, y, l, relleno, trazo, puntos) {
+function dado(x, y, l, relleno, trazo, puntos, grosor = 1.2) {
   const d = l * 0.35;
   return (
-    poligono([[x, y], [x + d, y - d], [x + l + d, y - d], [x + l, y]], relleno, trazo, 1.2) +
-    poligono([[x + l, y], [x + l + d, y - d], [x + l + d, y + l - d], [x + l, y + l]], relleno, trazo, 1.2) +
-    poligono([[x, y], [x + l, y], [x + l, y + l], [x, y + l]], relleno, trazo, 1.2) +
+    poligono([[x, y], [x + d, y - d], [x + l + d, y - d], [x + l, y]], relleno, trazo, grosor) +
+    poligono([[x + l, y], [x + l + d, y - d], [x + l + d, y + l - d], [x + l, y + l]], relleno, trazo, grosor) +
+    poligono([[x, y], [x + l, y], [x + l, y + l], [x, y + l]], relleno, trazo, grosor) +
     puntos.map(([px, py]) => `<circle cx="${f(x + px * l)}" cy="${f(y + py * l)}" r="${f(l * 0.1)}" fill="${INK}"/>`).join("")
   );
 }
@@ -459,12 +477,12 @@ export const FUNCIONES = {
       `<circle cx="18.25" cy="20.5" r="1.3" fill="${INK}"/><circle cx="18.25" cy="28.5" r="1.3" fill="${INK}"/>`,
   ),
   "quotient-and-remainder": svg48(
-    caja(7.75, 6.75, 39.25, 39.25, NODE_FILL, 1.5, NODE_BORDER) + texto48(13.5, 23.5, "÷", 15) + texto48(33, 14.5, "R", 11) + texto48(30, 32.5, "IQ", 11),
+    caja(8.25, 8.25, 39.75, 39.75, NODE_FILL, 1.5, NODE_BORDER) + texto48(14.5, 24, "÷", 15) + texto48(33.5, 15.5, "R", 11) + texto48(30.5, 31, "IQ", 11),
   ),
   increment: prim(sim("+1", 12.5, 18)),
   decrement: prim(sim("−1", 12.5, 18)),
-  "add-array-elements": triangulo(5.75, 5.75, 41.5, 43.25, texto48(16.5, 25.3, "Σ", 24)),
-  "multiply-array-elements": triangulo(5.75, 5.75, 41.5, 43.25, texto48(16.5, 25.3, "Π", 24)),
+  "add-array-elements": arrayTriangle(texto48(16.5, 24.6, "Σ", 24)),
+  "multiply-array-elements": arrayTriangle(texto48(16.5, 24.6, "Π", 24)),
   "compound-arithmetic": svg48(
     caja(2.75, -0.25, 42.25, 47.25, NODE_FILL, 1.5, NODE_BORDER) +
       linea(24, -0.25, 24, 47.25, 1.2, NODE_BORDER) +
@@ -488,7 +506,7 @@ export const FUNCIONES = {
   ),
   "scale-by-power-of-2": prim(texto48(18.5, 26, "x2", 10) + texto48(26.5, 19.5, "n", 7, INK, 400)),
   "square-root": prim(`<polyline points="12,26 14,25 16.5,31 19.5,18 25,18" fill="none" stroke="${INK}" stroke-width="2"/>`),
-  square: prim(texto48(16.5, 26.5, "x", 12) + texto48(23.5, 19, "2", 8.5)),
+  square: triangulo(9.75, 9.75, 39.75, 39.75, texto48(16.5, 26.5, "x", 12) + texto48(23.5, 19, "2", 8.5)),
   negate: prim(texto48(19.5, 25, "(-x)", 10.5, INK, 400)),
   reciprocal: prim(texto48(14.5, 19.5, "1", 9) + linea(12.5, 31, 22.5, 17, 1.5) + texto48(20.5, 29.5, "x", 11)),
   sign: prim(texto48(16, 17.5, "1", 9) + texto48(22, 25.5, "0", 11) + texto48(14.5, 32, "-1", 9)),
@@ -500,7 +518,7 @@ export const FUNCIONES = {
   ),
   "ring-constant": constante(6.5, 13.5, 40.5, 32.5, AZUL, PAPER, "Ring", INK, 12),
   "random-number-0-1": svg48(
-    dado(22, 12, 13, NODE_FILL, NODE_BORDER, [[0.25, 0.3], [0.75, 0.7]]) + dado(12.5, 22, 14, NODE_FILL, NODE_BORDER, [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]]),
+    dado(22.2, 12.8, 13, NODE_FILL, NODE_BORDER, [[0.25, 0.3], [0.75, 0.7]], 1.5) + dado(12.75, 24.25, 14, NODE_FILL, NODE_BORDER, [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]], 1.5),
   ),
   "random-number-range": svg48(
     caja(0, -0.25, 47.5, 47, PAPER, 2, "#2a2a2a") +
@@ -531,17 +549,16 @@ export const FUNCIONES = {
  * medida en paletas/functions-numeric.png. En el diagrama, el nodo ocupa esa
  * caja: es lo que se pulsa y de donde salen los terminales.
  */
-const PRIMITIVA = [8, 8, 41, 41];
 export const CAJAS = {
   add: PRIMITIVA,
   subtract: PRIMITIVA,
   multiply: PRIMITIVA,
   divide: PRIMITIVA,
-  "quotient-and-remainder": [7, 6, 41, 41],
+  "quotient-and-remainder": [7.5, 7.5, 40.5, 40.5],
   increment: PRIMITIVA,
   decrement: PRIMITIVA,
-  "add-array-elements": [5, 5, 43, 44],
-  "multiply-array-elements": [5, 5, 43, 44],
+  "add-array-elements": ARRAY_TRIANGLE,
+  "multiply-array-elements": ARRAY_TRIANGLE,
   "compound-arithmetic": [-1, -1, 49, 48],
   "absolute-value": PRIMITIVA,
   "round-to-nearest": PRIMITIVA,
@@ -549,14 +566,14 @@ export const CAJAS = {
   "round-toward-positive-infinity": PRIMITIVA,
   "scale-by-power-of-2": PRIMITIVA,
   "square-root": PRIMITIVA,
-  square: PRIMITIVA,
+  square: [9, 9, 40.5, 40.5],
   negate: PRIMITIVA,
   reciprocal: PRIMITIVA,
   sign: PRIMITIVA,
   "numeric-constant": [4, 12, 43, 35],
   "enum-constant": [-1, 12, 49, 35],
   "ring-constant": [5, 12, 43, 35],
-  "random-number-0-1": [11, 6, 41, 39],
+  "random-number-0-1": [12, 7.5, 40.5, 39],
   "random-number-range": [-1, -1, 49, 48],
   "dbl-numeric-constant": [4, 12, 43, 35],
   "positive-infinity": [7, 11, 41, 36],
@@ -944,16 +961,22 @@ const puertaO = (x0, y0, x1, y1, doble = false) => {
   const ym = (y0 + y1) / 2;
   const hueco = doble ? 4 : 0;
   const a = x0 + hueco;
-  let s = `<path d="M${a} ${y0}Q${f(a + 5)} ${ym} ${a} ${y1}Q${f(x1 - 9)} ${y1} ${x1} ${ym}Q${f(x1 - 9)} ${y0} ${a} ${y0}Z" fill="${NODE_FILL}" stroke="${NODE_BORDER}" stroke-width="1.5"/>`;
-  if (doble) s += `<path d="M${x0} ${y0}Q${x0 + 5} ${ym} ${x0} ${y1}" fill="none" stroke="${NODE_BORDER}" stroke-width="1.5"/>`;
+  let s = `<path d="M${a} ${y0}Q${f(a + 5)} ${ym} ${a} ${y1}Q${f(x1 - 9)} ${y1} ${x1} ${ym}Q${f(x1 - 9)} ${y0} ${a} ${y0}Z" fill="${NODE_FILL}" stroke="${NODE_BORDER}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  if (doble) s += `<path d="M${x0} ${y0}Q${x0 + 5} ${ym} ${x0} ${y1}" fill="none" stroke="${NODE_BORDER}" stroke-width="1.5" stroke-linecap="round"/>`;
   return s;
 };
 
 /** El circulito de una negación, centrado en (x, y). */
 const burbuja = (x, y) => `<circle cx="${x}" cy="${y}" r="2.4" fill="${NODE_FILL}" stroke="${NODE_BORDER}" stroke-width="1.3"/>`;
 
-/** Una caja plana de conversión, con su rótulo. */
-const conversionBooleana = (t) => svg48(poligono([[4.5, 16], [42, 16], [44, 20], [44, 28.5], [42, 32.5], [4.5, 32.5], [6.5, 24.25]], NODE_FILL, NODE_BORDER, 1.3) + texto48(25, 24.6, t, 10.5));
+/** The flat box of a conversion with its word: 25 x 11 px in LabVIEW, and 26 those to a float and those between numbers and Boolean arrays. */
+const CONVERSION_WIDTH = 25, WIDE_CONVERSION_WIDTH = 26;
+const CONVERSION_RIGHT = 43.5;
+const conversionBox = (width = CONVERSION_WIDTH) => [CONVERSION_RIGHT - width * 1.5, 16.5, CONVERSION_RIGHT, 33];
+const conversionBooleana = (t, width) => {
+  const [left, top, right, bottom] = conversionBox(width).map((edge, index) => edge + (index < 2 ? 0.75 : -0.75));
+  return svg48(poligono([[left, top], [right - 2, top], [right, top + 3.5], [right, bottom - 3.5], [right - 2, bottom], [left, bottom], [left + 2, (top + bottom) / 2]], NODE_FILL, NODE_BORDER, 1.5) + texto48(25, 25, t, 10.5));
+};
 
 /** La constante booleana: TRUE, una T blanca sobre verde; FALSE, una F verde sobre blanco. */
 const constanteBooleana = (letra) =>
@@ -963,18 +986,18 @@ const constanteBooleana = (letra) =>
   );
 
 Object.assign(FUNCIONES, {
-  and: svg48(puertaY(6, 12, 42, 36) + texto48(21, 24.3, "∧", 15, INK, 700)),
-  or: svg48(puertaO(7.5, 12, 40.5, 36) + texto48(21, 24.3, "∨", 15, INK, 700)),
-  "exclusive-or": svg48(puertaO(5, 12, 42.5, 36, true) + texto48(23, 24.3, "⊻", 14, INK, 700)),
-  not: svg48(burbuja(10, 24) + poligono([[12.5, 12], [39.5, 24], [12.5, 37]], NODE_FILL, NODE_BORDER, 1.5) + texto48(22, 24.3, "¬", 14, INK, 700)),
-  "not-and": svg48(puertaY(5, 11.5, 38, 36.5) + burbuja(40.5, 24) + texto48(19, 24.3, "∧", 15, INK, 700)),
-  "not-or": svg48(puertaO(5, 12, 37.5, 36) + burbuja(40, 24) + texto48(18.5, 24.3, "∨", 15, INK, 700)),
-  "not-exclusive-or": svg48(puertaO(5, 12, 37.5, 36, true) + burbuja(40, 24) + texto48(20.5, 24.3, "⊻", 14, INK, 700)),
-  implies: svg48(poligono([[8, 13], [32, 13], [39.5, 24.25], [32, 35.5], [8, 35.5]], NODE_FILL, NODE_BORDER, 1.5) + texto48(21.5, 24.5, "⇒", 15, INK, 700)),
-  "and-array-elements": triangulo(5.25, 4.5, 42.75, 43.5, texto48(16, 25, "∀", 21)),
-  "or-array-elements": triangulo(5.25, 4.5, 42.75, 43.5, texto48(16, 25, "∃", 21)),
-  "number-to-boolean-array": conversionBooleana("#[···]"),
-  "boolean-array-to-number": conversionBooleana("[···]#"),
+  and: svg48(puertaY(6.75, 12.75, 41.25, 35.25) + texto48(21, 24.3, "∧", 15, INK, 700)),
+  or: svg48(puertaO(6.75, 12.75, 39.75, 35.25) + texto48(20.5, 24.3, "∨", 15, INK, 700)),
+  "exclusive-or": svg48(puertaO(6.75, 12.75, 42.75, 35.25, true) + texto48(24, 24.3, "⊻", 14, INK, 700)),
+  not: svg48(burbuja(10.55, 23.25) + poligono([[13.1, 11.25], [38.25, 23.25], [13.1, 35.25]], NODE_FILL, NODE_BORDER, 1.5) + texto48(21.5, 23.5, "¬", 14, INK, 700)),
+  "not-and": svg48(puertaY(6.75, 12.75, 37.5, 35.25) + burbuja(40.45, 24) + texto48(19.5, 24.3, "∧", 15, INK, 700)),
+  "not-or": svg48(puertaO(6.75, 12.75, 37.4, 35.25) + burbuja(40.45, 24) + texto48(19.5, 24.3, "∨", 15, INK, 700)),
+  "not-exclusive-or": svg48(puertaO(6.75, 12.75, 36, 35.25, true) + burbuja(38.95, 24) + texto48(21.5, 24.3, "⊻", 14, INK, 700)),
+  implies: svg48(poligono([[8.25, 12.75], [31.5, 12.75], [38.25, 23.25], [31.5, 33.75], [8.25, 33.75]], NODE_FILL, NODE_BORDER, 1.5) + texto48(21, 23.5, "⇒", 15, INK, 700)),
+  "and-array-elements": arrayTriangle(texto48(16, 24.6, "∀", 21)),
+  "or-array-elements": arrayTriangle(texto48(16, 24.6, "∃", 21)),
+  "number-to-boolean-array": conversionBooleana("#[···]", WIDE_CONVERSION_WIDTH),
+  "boolean-array-to-number": conversionBooleana("[···]#", WIDE_CONVERSION_WIDTH),
   "boolean-to-0-1": conversionBooleana("?1:0"),
   "true-constant": constanteBooleana("T"),
   "false-constant": constanteBooleana("F"),
@@ -982,32 +1005,27 @@ Object.assign(FUNCIONES, {
 
 Object.assign(CAJAS, {
   and: [6, 12, 42, 36],
-  or: [7.5, 12, 40.5, 36],
-  "exclusive-or": [5, 12, 42.5, 36],
-  not: [7.5, 11.5, 39.5, 37],
-  "not-and": [5, 11.5, 43, 36.5],
-  "not-or": [5, 12, 42.5, 36],
-  "not-exclusive-or": [5, 12, 42.5, 36],
-  implies: [8, 13, 39.5, 35.5],
-  "and-array-elements": [5.25, 4.5, 42.75, 43.5],
-  "or-array-elements": [5.25, 4.5, 42.75, 43.5],
-  "number-to-boolean-array": [4.5, 16, 44, 32.5],
-  "boolean-array-to-number": [4.5, 16, 44, 32.5],
-  "boolean-to-0-1": [4.5, 16, 44, 32.5],
+  or: [6, 12, 40.5, 36],
+  "exclusive-or": [6, 12, 43.5, 36],
+  not: [7.5, 10.5, 39, 36],
+  "not-and": [6, 12, 43.5, 36],
+  "not-or": [6, 12, 43.5, 36],
+  "not-exclusive-or": [6, 12, 42, 36],
+  implies: [7.5, 12, 39, 34.5],
+  "and-array-elements": ARRAY_TRIANGLE,
+  "or-array-elements": ARRAY_TRIANGLE,
+  "number-to-boolean-array": conversionBox(WIDE_CONVERSION_WIDTH),
+  "boolean-array-to-number": conversionBox(WIDE_CONVERSION_WIDTH),
+  "boolean-to-0-1": conversionBox(),
   "true-constant": [12, 13.5, 36, 34.5],
   "false-constant": [12, 13.5, 36, 34.5],
 });
 
 // ——— La subpaleta Comparison ———
 //
-// Medidas de labview-captures/block-diagram/comparison-funciones.png, tomadas en
-// LabVIEW 2026 Q3 a escala 1:1 y pasadas a la rejilla de 48 × 48 (× 1,5). Una
-// comparación es un triángulo de 19 × 20 px (28,5 × 30), más pequeño que el de
-// Numeric; Select, de 25 × 27; Max & Min, un cuadrado de 30 × 30, e In Range
-// and Coerce, de 30 × 22. Los dibujos de dentro son propios.
+// The sizes are LabVIEW 2026 Q3's, measured on 2026-12-29: a comparison is the triangle of Numeric, 22 x 21 px; Select, 28 x 27, and its
+// drawing starts a pixel over it; Max & Min, 32 x 32, and In Range and Coerce, 32 x 24. Los dibujos de dentro son propios.
 
-const COMPARACION = [9.75, 9, 38.25, 39];
-const comparacion = (simbolo) => triangulo(...COMPARACION, simbolo);
 /** El símbolo de una comparación: el signo solo, o con su 0 detrás. */
 const cmp = (signo, conCero) => (conCero ? texto48(18.5, 24.6, `${signo}0`, 9.5) : texto48(19.5, 24.6, signo, 14));
 
@@ -1016,37 +1034,37 @@ const COMPARACIONES = {
   "equal-to-0": ["=", true], "not-equal-to-0": ["≠", true], "greater-than-0": [">", true], "less-than-0": ["<", true], "greater-or-equal-to-0": ["≥", true], "less-or-equal-to-0": ["≤", true],
 };
 for (const [bloque, [signo, conCero]] of Object.entries(COMPARACIONES)) {
-  FUNCIONES[bloque] = comparacion(cmp(signo, conCero));
-  CAJAS[bloque] = COMPARACION;
+  FUNCIONES[bloque] = prim(cmp(signo, conCero));
+  CAJAS[bloque] = PRIMITIVA;
 }
 
 Object.assign(FUNCIONES, {
-  select: triangulo(3.75, 3.75, 40.5, 45, texto48(14, 24.5, "?", 13) + texto48(26, 14.5, "T", 8) + texto48(26, 34.5, "F", 8)),
+  select: triangulo(3.75, 3.75, 44.25, 45.75, texto48(12.5, 24.9, "?", 13) + texto48(22, 18.7, "T", 8) + texto48(22, 31.2, "F", 8)),
   "max-and-min": svg48(
-    caja(1.5, 1.5, 46.5, 46.5, NODE_FILL, 1.5, NODE_BORDER) + linea(1.5, 24, 46.5, 24, 1.2, NODE_BORDER) + texto48(24, 13, "max", 11, INK, 500) + texto48(24, 35, "min", 11, INK, 500),
+    caja(0.75, 0.75, 47.25, 47.25, NODE_FILL, 1.5, NODE_BORDER) + linea(0.75, 24, 47.25, 24, 1.2, NODE_BORDER) + texto48(24, 13, "max", 11, INK, 500) + texto48(24, 35, "min", 11, INK, 500),
   ),
   "in-range-and-coerce": svg48(
-    caja(1.5, 7.5, 46.5, 40.5, NODE_FILL, 1.5, NODE_BORDER) + texto48(15, 24, "[x]", 12, INK, 500) + texto48(36, 24.5, "?", 14),
+    caja(0.75, 6.75, 47.25, 41.25, NODE_FILL, 1.5, NODE_BORDER) + texto48(15, 24, "[x]", 12, INK, 500) + texto48(36, 24.5, "?", 14),
   ),
-  "not-a-number-path-refnum": comparacion(texto48(19, 24.6, "NaN", 8)),
+  "not-a-number-path-refnum": prim(texto48(19, 24.6, "NaN", 8)),
 });
-Object.assign(CAJAS, { select: [3.75, 3.75, 40.5, 45], "max-and-min": [1.5, 1.5, 46.5, 46.5], "in-range-and-coerce": [1.5, 7.5, 46.5, 40.5], "not-a-number-path-refnum": COMPARACION });
+Object.assign(CAJAS, { select: [3, 4.5, 45, 45], "max-and-min": [0, 0, 48, 48], "in-range-and-coerce": [0, 6, 48, 42], "not-a-number-path-refnum": PRIMITIVA });
 
 // Lo que pide cadenas, arrays, rutas, OVIs maleables o punto fijo: en su sitio,
 // en gris, con un rótulo corto (el dibujo de NI no se copia).
 for (const [id, rotulo] of Object.entries({
   "empty-array": "[ ]?", "empty-string-path": '""?', "decimal-digit": "0-9", "hex-digit": "hex", "octal-digit": "oct", printable: "prt",
-  "white-space": "ws?", "lexical-class": "cls", "is-path-and-not-empty": "P?", "fixed-point-overflow": "FXP",
+  "white-space": "␣?", "lexical-class": "cls", "is-path-and-not-empty": "P?", "fixed-point-overflow": "FXP",
 })) {
-  FUNCIONES[id] = comparacion(texto48(19, 24.6, rotulo, rotulo.length > 3 ? 8 : 10));
-  CAJAS[id] = COMPARACION;
+  FUNCIONES[id] = prim(texto48(19, 24.6, rotulo, rotulo.length > 3 ? 8 : 10));
+  CAJAS[id] = PRIMITIVA;
 }
 Object.assign(FUNCIONES, {
   "comparison-express-vi": svg48(caja(4.5, 4.5, 43.5, 43.5, PAPER, 1.5, NODE_BORDER) + texto48(24, 18, "?", 14) + texto48(24, 33, "=&gt;&lt;", 9.5)),
   "assert-type": svg48(caja(4.5, 4.5, 43.5, 43.5, PAPER, 1.5, NODE_BORDER) + texto48(24, 24, "X≡Y", 11)),
-  "is-value-changed": comparacion(texto48(19, 24.6, "Δ?", 11)),
+  "is-value-changed": prim(texto48(19, 24.6, "Δ?", 11)),
 });
-Object.assign(CAJAS, { "comparison-express-vi": [4.5, 4.5, 43.5, 43.5], "assert-type": [4.5, 4.5, 43.5, 43.5], "is-value-changed": COMPARACION });
+Object.assign(CAJAS, { "comparison-express-vi": [4.5, 4.5, 43.5, 43.5], "assert-type": [4.5, 4.5, 43.5, 43.5], "is-value-changed": PRIMITIVA });
 
 // ——— La subpaleta Timing ———
 //
@@ -1072,11 +1090,11 @@ Object.assign(FUNCIONES, {
 for (const [id, rotulo] of Object.entries({
   "high-resolution-relative-seconds": "s.μs", "stall-data-flow": "stall", "get-date-time-string": "→abc", "get-date-time-in-seconds": "now",
   "date-time-to-seconds": "→ts", "seconds-to-date-time": "ts→", "to-time-stamp": "#→ts", "elapsed-time": "Δt",
-  "notification-polling-wait": "poll", "format-date-time-string": "fmt", "time-stamp-constant": "12:00",
+  "high-resolution-polling-wait": "poll", "format-date-time-string": "fmt", "time-stamp-constant": "12:00",
 })) FUNCIONES[id] = cajaTiempo(texto48(24, 24.5, rotulo, rotulo.length > 3 ? 10 : 13));
 for (const id of ["tick-count-ms", "wait-ms", "wait-until-next-ms-multiple", "high-resolution-relative-seconds", "stall-data-flow", "get-date-time-string",
   "get-date-time-in-seconds", "date-time-to-seconds", "seconds-to-date-time", "to-time-stamp", "elapsed-time",
-  "notification-polling-wait", "format-date-time-string", "time-stamp-constant"]) CAJAS[id] = TIEMPO;
+  "high-resolution-polling-wait", "format-date-time-string", "time-stamp-constant"]) CAJAS[id] = TIEMPO;
 
 // ——— Express OVIs (DT-069) ———
 //
@@ -1106,7 +1124,12 @@ const FILE_IN_BUBBLE =
   lleno(14, 18.5, 18.5, 19.5, EXPRESS_SAND) + lleno(14, 20.5, 18.5, 21.5, EXPRESS_SAND);
 
 /** What each Express OVI draws inside its frame. */
-const EXPRESS_DRAWINGS = { "time-delay": HOURGLASS, "file-dialog": FILE_IN_BUBBLE };
+/** Elapsed Time: a stopwatch, a third of its turn done. */
+const STOPWATCH =
+  lleno(14.5, 6.5, 17.5, 9, INK) + `<circle cx="16" cy="18.5" r="9" fill="${PAPER}" stroke="${INK}" stroke-width="1.4"/>` +
+  `<path d="M16 18.5V11a7.5 7.5 0 0 1 6.5 11.2z" fill="${EXPRESS_SAND}"/>` + linea(16, 18.5, 16, 11.5, 1.2, INK) + linea(16, 18.5, 21.4, 21.6, 1.2, INK);
+
+const EXPRESS_DRAWINGS = { "time-delay": HOURGLASS, "file-dialog": FILE_IN_BUBBLE, "elapsed-time": STOPWATCH };
 
 /** The 32 × 32 icons the nodes of the Express OVIs draw, by block. */
 export const EXPRESS_ICONS = Object.fromEntries(Object.entries(EXPRESS_DRAWINGS).map(([block, drawing]) => [block, svg(expressFrame(drawing), `0 0 ${EXPRESS_ICON_SIZE} ${EXPRESS_ICON_SIZE}`)]));
@@ -1183,8 +1206,9 @@ const CONVERSIONES = {
   "to-unsigned-byte-integer": "U8",
 };
 for (const [bloque, rotulo] of Object.entries(CONVERSIONES)) {
-  FUNCIONES[bloque] = conversionBooleana(rotulo);
-  CAJAS[bloque] = [4.5, 16, 44, 32.5];
+  const width = bloque.endsWith("-float") ? WIDE_CONVERSION_WIDTH : CONVERSION_WIDTH;
+  FUNCIONES[bloque] = conversionBooleana(rotulo, width);
+  CAJAS[bloque] = conversionBox(width);
 }
 
 // Las conversiones que Solder aún no tiene o no tendrá: se ven en su sitio,
@@ -1212,21 +1236,12 @@ Object.assign(FUNCIONES, {
 
 const cajaDatos = (rotulo, tam = 9) => svg48(caja(8, 8, 40, 40, NODE_FILL, 1.5, NODE_BORDER) + texto48(24, 24.4, rotulo, tam, INK, 700));
 Object.assign(FUNCIONES, {
-  "split-number": cajaDatos("hi|lo", 8.5),
-  "join-numbers": cajaDatos("hi.lo", 8.5),
-  "swap-bytes": cajaDatos("8↔8", 9.5),
-  "swap-words": cajaDatos("16↔16", 7.5),
-  rotate: cajaDatos("⟲", 17),
-  "logical-shift": cajaDatos("<<", 13),
-  "rotate-left-with-carry": cajaDatos("c⟲", 12),
-  "rotate-right-with-carry": cajaDatos("⟳c", 12),
-  "mantissa-and-exponent": cajaDatos("m·2ᵉ", 9),
   "type-cast": cajaDatos("(T)", 11),
   "flatten-to-string": cajaDatos("→abc", 8.5),
   "unflatten-from-string": cajaDatos("abc→", 8.5),
   "byte-array-checksum": cajaDatos("HASH", 8.5),
 });
-for (const b of ["split-number", "join-numbers", "swap-bytes", "swap-words", "rotate", "logical-shift", "rotate-left-with-carry", "rotate-right-with-carry", "mantissa-and-exponent"]) CAJAS[b] = [8, 8, 40, 40];
+// The ones Solder has are drawn at the size LabVIEW gives each, with the string functions (`nodoCadena`).
 
 // ——— Math & Scientific Constants ———
 //
@@ -1538,7 +1553,7 @@ export const ACCIONES_MECANICAS = {
 //
 // 32 × 32, a white box with 1 px black lines, one rectangle per cell, no labels
 // (labview-captures/subvi/connector-menu-patterns.png at 1:1). Drawn anew from
-// the cells of core/model/connector-patterns.mjs.
+// the cells of core/model/connector-patterns.ts.
 
 const patternCellBox = ({ left, top, right, bottom }) =>
   `<rect x="${left + 0.5}" y="${top + 0.5}" width="${right - left}" height="${bottom - top}" fill="none" stroke="#000" stroke-width="1"/>`;
@@ -1773,14 +1788,14 @@ export const terminalSelector = (color) =>
  * apunta hacia abajo y a la derecha hacia arriba. Negro sin cablear, del color
  * del tipo si lo tiene.
  */
-export const registro = (lado, color = "#000") =>
-  fijo(
-    16,
-    12,
-    `<rect x="1" y="1" width="14" height="10" fill="${TERMINAL_FILL}" stroke="${color}" stroke-width="2"/>` +
-      (lado === "left" ? `<polygon points="2.5,4 13.5,4 8,9.5" fill="${color}"/>` : `<polygon points="2.5,8 13.5,8 8,2.5" fill="${color}"/>`),
-    "registro",
-  );
+export const registro = (lado, color = "#000", elements = 1) =>
+  fijo(16, REGISTER_ELEMENT_HEIGHT * elements, Array.from({ length: elements }, (_, element) => registerElement(lado, color, REGISTER_ELEMENT_HEIGHT * element)).join(""), "registro");
+
+/** A stacked left terminal is as many of these, one under the other, with nothing between them (DT-149). */
+const REGISTER_ELEMENT_HEIGHT = 12;
+const registerElement = (side, color, top) =>
+  `<g transform="translate(0 ${top})"><rect x="1" y="1" width="14" height="10" fill="${TERMINAL_FILL}" stroke="${color}" stroke-width="2"/>` +
+  (side === "left" ? `<polygon points="2.5,4 13.5,4 8,9.5" fill="${color}"/>` : `<polygon points="2.5,8 13.5,8 8,2.5" fill="${color}"/>`) + "</g>";
 
 // ——— Flat y Stacked Sequence (M4) ———
 //
@@ -1953,8 +1968,10 @@ Object.assign(FUNCIONES, {
       lleno(5, 5, 43, 43, "#555") + lleno(10, 12, 38, 38, PAPER) + texto48(24, 25, "y=f(x)", 8.5, INK, 400) +
         lleno(5, 15, 12, 23, PAPER) + texto48(8.5, 19.2, "x", 7, INK, 400) + lleno(36, 25, 43, 33, PAPER) + texto48(39.5, 29.2, "y", 7, INK, 400),
     ),
-  "diagram-disable-structure": svg48(hoja(PAPER)),
-  "conditional-disable-structure": svg48(hoja(NODE_FILL)),
+  "diagram-disable-structure":
+    svg48(caja(6, 9, 42, 41, PAPER, 1.4, "#888") + pestana(16, 6) + linea(13, 34, 31, 18, 2.2, "#b0b0b0") + linea(13, 18, 31, 34, 2.2, "#b0b0b0")),
+  "conditional-disable-structure":
+    svg48(caja(6, 9, 42, 41, PAPER, 3, "#888") + pestana(16, 6) + texto48(24, 28, "#if", 13, "#707070", 500)),
   "type-specialization-structure":
     svg48(
       caja(5.5, 12.5, 42.5, 42.5, PAPER, 1.4, "#888") + pestana(18, 9.5) +
@@ -1980,14 +1997,10 @@ Object.assign(SUBPALETAS, {
 
 // ——— Functions ▸ Programming ▸ String (M3) ———
 //
-// Medidas de labview-captures/string/bd-funciones-1.png, tomadas en LabVIEW 2026
-// Q3 a escala 1:1: cada función es una caja amarilla de la altura que lleva (String
-// Length, 32 × 17; String Subset y Replace Substring, 44 × 32; To Upper Case, 37 ×
-// 11…), más ancha que la rejilla de 32 × 32 de la paleta, así que su glifo trae su
-// propio tamaño (TAMANOS, en píxeles) y la paleta lo encoge para que quepa. Los
-// dibujos de dentro son propios: un rótulo corto, no el icono de NI. Lo que no
-// está medido (las que están en gris, y las de Number/String Conversion que no
-// se cogieron) mide 32 × 32, 44 × 32 o 44 × 38 según sus terminales.
+// Each function is a yellow box of the size LabVIEW 2026 Q3 gives it, so its glyph brings its own (TAMANOS, in pixels) and the palette shrinks what does not fit.
+// The sizes are measured on 2026-12-29, or off labview-captures/string/bd-funciones-1.png for what is not in them: there the functions have no wires, and the
+// 6 px LabVIEW draws at each side for a terminal are not the function's. Trim Whitespace still has them counted in: its body there is 32 x 14.
+// Los dibujos de dentro son propios: un rótulo corto, no el icono de NI.
 
 const ROSA = "#ff33cc";
 
@@ -2005,37 +2018,52 @@ function nodoCadena(id, w, h, rotulo, tam = 10) {
 // [id, ancho, alto, rótulo, tamaño]: lo medido en LabVIEW...
 for (const [id, w, h, r, t] of [
   ["string-length", 32, 17, "|abc|", 10],
-  ["string-subset", 44, 32, "[ab]c", 12],
+  ["string-subset", 32, 32, "[ab]c", 12],
   ["trim-whitespace", 44, 20, "␣abc␣", 11],
-  ["replace-substring", 44, 32, "a→X", 12],
+  ["replace-substring", 32, 32, "a→X", 12],
   ["search-and-replace-string", 32, 37, "a⇒X", 10],
-  ["to-upper-case", 37, 11, "a→A", 9],
-  ["to-lower-case", 37, 11, "A→a", 9],
-  ["rotate-string", 44, 17, "abc↺", 11],
-  ["reverse-string", 44, 17, "cba", 11],
-  ["number-to-decimal-string", 44, 32, "#→dec", 10],
-  ["number-to-fractional-string", 44, 38, "#→f", 11],
-  ["decimal-string-to-number", 44, 32, "dec→#", 10],
+  ["to-upper-case", 25, 11, "a→A", 9],
+  ["to-lower-case", 25, 11, "A→a", 9],
+  ["rotate-string", 32, 17, "abc↺", 11],
+  ["reverse-string", 29, 13, "cba", 11],
+  ["number-to-decimal-string", 32, 32, "#→dec", 10],
+  ["number-to-fractional-string", 32, 32, "#→f", 11],
+  ["decimal-string-to-number", 32, 32, "dec→#", 10],
   // ...lo que sigue el mismo patrón que lo medido...
-  ["number-to-hexadecimal-string", 44, 32, "#→hex", 10],
-  ["number-to-octal-string", 44, 32, "#→oct", 10],
-  ["number-to-exponential-string", 44, 38, "#→e", 11],
-  ["number-to-engineering-string", 44, 38, "#→eng", 9],
-  ["hexadecimal-string-to-number", 44, 32, "hex→#", 10],
-  ["octal-string-to-number", 44, 32, "oct→#", 10],
-  ["fract-exp-string-to-number", 44, 38, "f/e→#", 10],
-  // ...y los huecos, en gris.
-  ["normalize-end-of-line", 32, 32, "EOL", 9], ["match-pattern", 32, 32, "pat", 9], ["match-regular-expression", 32, 32, "re", 11],
+  ["number-to-hexadecimal-string", 32, 32, "#→hex", 10],
+  ["number-to-octal-string", 32, 32, "#→oct", 10],
+  ["number-to-exponential-string", 32, 32, "#→e", 11],
+  ["number-to-engineering-string", 32, 32, "#→eng", 9],
+  ["hexadecimal-string-to-number", 32, 32, "hex→#", 10],
+  ["octal-string-to-number", 32, 32, "oct→#", 10],
+  ["fract-exp-string-to-number", 32, 32, "f/e→#", 9],
+  // Those of Data Manipulation, whose size is LabVIEW's own number (test/fixtures/measured/labview-terminals.json).
+  ["split-number", 18, 18, "hi|lo", 8], ["join-numbers", 18, 18, "hi.lo", 8], ["swap-bytes", 32, 32, "8↔8", 12], ["swap-words", 32, 32, "16↔16", 10],
+  ["rotate", 25, 15, "⟲", 15], ["logical-shift", 25, 15, "<<", 13], ["rotate-left-with-carry", 25, 17, "c⟲", 12], ["rotate-right-with-carry", 25, 17, "⟳c", 12],
+  ["mantissa-and-exponent", 28, 28, "m·2ᵉ", 11],
+  // Those of dates (DT-158).
+  ["get-date-time-in-seconds", 32, 32, "now", 10], ["get-date-time-string", 32, 32, "d,t→s", 8], ["format-date-time-string", 32, 32, "%H:%M", 7], ["date-time-to-seconds", 32, 32, "d,t→#", 8], ["seconds-to-date-time", 32, 32, "#→d,t", 8],
+  ["to-time-stamp", 26, 11, "#→t", 8], ["high-resolution-relative-seconds", 32, 32, "µs", 12], ["high-resolution-polling-wait", 32, 32, "µs…", 10],
+  // Those of DT-156 and DT-157, and what is still greyed.
+  ["normalize-end-of-line", 32, 17, "EOL", 9], ["match-pattern", 32, 32, "pat", 9], ["match-regular-expression", 32, 41, "re", 11],
   ["scan-from-string", 32, 32, "%→", 11], ["format-into-string", 32, 32, "→%", 11], ["build-text", 32, 32, "txt", 9],
   ["format-value", 32, 32, "%#", 11], ["scan-value", 32, 32, "%←", 11], ["spreadsheet-string-to-array", 32, 32, "s→[ ]", 8], ["array-to-spreadsheet-string", 32, 32, "[ ]→s", 8],
   ["search-split-string", 32, 32, "a|b", 10], ["pick-line", 32, 32, "ln", 11], ["match-first-string", 32, 32, "1st", 9], ["match-true-false-string", 32, 32, "T/F", 9],
   ["scan-string-for-tokens", 32, 32, "tok", 9], ["search-and-replace-pattern", 32, 32, "re→", 9], ["index-string-array", 32, 32, "[i]", 11], ["append-true-false-string", 32, 32, "?a:b", 8],
-  ["delimited-string-to-1d-string-array", 32, 32, "s→[ ]", 8], ["1d-string-array-to-delimited-string", 32, 32, "[ ]→s", 8], ["create-ni-guid", 32, 32, "GUID", 8],
-  ["path-to-array-of-strings", 32, 32, "p→[ ]", 8], ["array-of-strings-to-path", 32, 32, "[ ]→p", 8], ["path-to-string", 32, 32, "p→s", 10], ["string-to-path", 32, 32, "s→p", 10],
+  ["delimited-string-to-1d-string-array", 32, 32, "s→[ ]", 8], ["1d-string-array-to-delimited-string", 32, 32, "[ ]→s", 8], ["create-ni-guid", 25, 12, "GUID", 7], ["string-to-byte-array", 25, 11, "s→U8", 7], ["byte-array-to-string", 25, 11, "U8→s", 7], ["flatten-to-string", 32, 32, "→s", 12], ["unflatten-from-string", 32, 32, "s→", 12],
+  ["path-to-array-of-strings", 25, 11, "p→[ ]", 8], ["array-of-strings-to-path", 25, 11, "[ ]→p", 8], ["path-to-string", 25, 11, "p→s", 9], ["string-to-path", 25, 11, "s→p", 9],
   ["system-string-to-utf-8-string", 32, 32, "→UTF8", 8], ["utf-8-string-to-system-string", 32, 32, "UTF8→", 8],
   ["variant-to-flattened-string", 32, 32, "V→s", 10], ["flattened-string-to-variant", 32, 32, "s→V", 10], ["flatten-to-xml", 32, 32, "→XML", 8], ["unflatten-from-xml", 32, 32, "XML→", 8],
   ["flatten-to-json", 32, 32, "→JSON", 8], ["unflatten-from-json", 32, 32, "JSON→", 8], ["install-jsontext-add-on", 32, 32, "JSON", 8],
 ]) nodoCadena(id, w, h, r, t);
+
+/** The comparisons of DT-156 that LabVIEW gives a size of their own: the triangle takes the whole of the node. */
+for (const [id, size] of [["is-value-changed", [24, 23]], ["is-path-and-not-empty", [21, 21]]]) {
+  const [left, top, right, bottom] = PRIMITIVA;
+  FUNCIONES[id] = FUNCIONES[id].replace(/viewBox="[^"]*"/, `viewBox="${left} ${top} ${right - left} ${bottom - top}" preserveAspectRatio="none"`);
+  CAJAS[id] = [0, 0, size[0] * 1.5, size[1] * 1.5];
+  TAMANOS[id] = size;
+}
 
 // Concatenate Strings is drawn as a column of cells (diagram-view.mjs: `compuesto`); its glyph is for the palette.
 FUNCIONES["concatenate-strings"] = svg(
@@ -2197,7 +2225,11 @@ export const ICONO_ERROR = svg(
   `<circle cx="20" cy="20" r="18" fill="#c8281e" stroke="#7a120c" stroke-width="2"/><circle cx="20" cy="15" r="13" fill="#e8564a" opacity="0.45"/><path d="M13 13 L27 27 M27 13 L13 27" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
   "0 0 40 40",
 );
-
+/** The icon of a warning's dialog: a yellow triangle with an exclamation mark, of the same size. */
+export const WARNING_ICON = svg(
+  `<path d="M20 4 L37 35 H3 Z" fill="#f2c600" stroke="#7a5c00" stroke-width="2" stroke-linejoin="round"/><path d="M20 14 V25" stroke="#000" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="30.5" r="2.2" fill="#000"/>`,
+  "0 0 40 40",
+);
 
 // ——— Functions ▸ Programming ▸ Array (M6) ———
 //
@@ -2217,7 +2249,7 @@ for (const [id, w, h, r, t] of [
   ["array-max-and-min", 32, 32, "↑↓", 13],
   ["reshape-array", 32, 27, "[m×n]", 8],
   ["sort-1d-array", 32, 32, "[↗]", 12],
-  ["sort-2d-array", 44, 32, "[↗]²", 11],
+  ["sort-2d-array", 32, 32, "[↗]²", 11],
   ["shuffle-1d-array", 32, 32, "[~]", 12],
   ["shuffle-2d-array", 32, 32, "[~]²", 11],
   ["reverse-1d-array", 32, 23, "[⇄]", 12],
@@ -2235,8 +2267,21 @@ for (const [id, w, h, r, t] of [
   ["cluster-to-array", 25, 11, "→[ ]", 9],
   ["array-to-matrix", 32, 15, "[ ]→M", 8],
   ["matrix-to-array", 32, 15, "M→[ ]", 8],
+  // The folder Matrix, greyed until Solder has the type.
+  ["matrix-size", 32, 32, "m,n", 10], ["build-matrix", 32, 32, "+M", 12], ["resize-matrix", 32, 32, "M⤡", 12], ["transpose-matrix", 32, 32, "Mᵀ", 13], ["get-matrix-diagonal", 32, 32, "M\\", 12],
+  ["get-matrix-elements", 32, 32, "Mij", 11], ["get-submatrix", 32, 32, "[M]", 11], ["set-matrix-diagonal", 32, 32, "→M\\", 10], ["set-matrix-elements", 32, 32, "→Mij", 9], ["set-submatrix", 32, 32, "→[M]", 9],
   ["remove-duplicates-from-1d-array", 32, 32, "[≠]", 12],
+  ["search-unsorted-1d-array", 32, 32, "[?]", 12],
+  ["search-sorted-1d-array", 32, 32, "[↗?]", 10],
+  ["insert-into-sorted-array", 32, 32, "[↗+]", 10],
 ]) nodoCadena(id, w, h, r, t);
+
+/** The word of each node that grows by rows, and its drawing at a height of so many px (DT-154). */
+const GROWING_ARRAY_WORDS = { "reshape-array": ["[m×n]", 8], "interleave-1d-arrays": ["[∷]", 11], "decimate-1d-array": ["[⋮]", 11], "match-regular-expression": ["re", 11] };
+export function growingNodeGlyph(block, height) {
+  const [word, size] = GROWING_ARRAY_WORDS[block];
+  return svg(caja(0.5, 0.5, 31.5, height - 0.5, NODE_FILL, 1, NODE_BORDER) + texto(16, height / 2, word, Math.min(size, height - 1), INK, 700), `0 0 32 ${height}`);
+}
 
 // Index Array and Initialize Array with two dimensions are 32 × 35 instead of 32 × 27 (labview-captures/array-2d/
 // indexarray-2d-node-icon.png, indexarray-2d-wired-array-only.png and initializearray-contexthelp.png: eight more px
@@ -2401,6 +2446,12 @@ Object.assign(CONTROLES, { "waveform-chart": graphPaletteIcon("waveform-chart"),
 const RING_TEXT_SIZE = 8.5;
 const ringBox = (x0, y0, x1, y1, text, fill = PAPER) =>
   caja(x0, y0, x1, y1, fill, 1.2, "#7a7a7a") + texto48((x0 + x1) / 2, (y0 + y1) / 2 + 0.3, text, RING_TEXT_SIZE, INK, 600);
+/** What the icon of a Time Stamp's terminal draws: its two lines, with the arrows on a control (time-and-compare/time-stamp-diagram-3x.png). */
+export const timeStampDrawing = (control) => {
+  const [left, fill] = control ? [11, PAPER] : [5, "#d6d6d6"];
+  return (control ? incrementador(4.5, 6, 15) : "") + caja(left, 5, 30, 22, fill, 1, "#7a7a7a") + texto48((left + 30) / 2, 10.5, "12:00", 6, INK, 400) + texto48((left + 30) / 2, 18, "11/07", 6, INK, 400);
+};
+
 /**
  * What a ring's diagram terminal draws inside the icon, whatever its representation: the ring glyph with "Ring" (measured:
  * reports/2026-11-15-editing-small.md Q3; a Text Ring replacing a DBL control draws it too, with the DBL colour and tab).
@@ -2589,6 +2640,15 @@ Object.assign(CONTROLES, {
   "system-configuration": ioBox("Sys", 10),
   "shared-variable-control": ioBox("SV", 10),
 });
+/** Controls ▸ Modern ▸ Refnum, drawn anew: a page with the word of what each one names; an occurrence's with its ring. */
+const refnumIcon = (inside) => svg48(poligono([[12, 7], [29, 7], [37, 15], [37, 41], [12, 41]], "#b3b3b3", "#595959", 1.2) + poligono([[29, 7], [29, 15], [37, 15]], "#d9d9d9", "#595959", 1.2) + inside);
+const REFNUM_WORDS = {
+  application: "APP", ovi: "OVI", control: "CTL", menu: "MENU", "tcp-network-connection": "TCP", "udp-network-connection": "UDP", "irda-network-connection": "IrDA",
+  datasocket: "DS", "byte-stream-file": "FILE", "data-log-file": "LOG", automation: "AUTO", "event-callback": "EVT",
+};
+Object.assign(CONTROLES, Object.fromEntries(Object.entries(REFNUM_WORDS).map(([id, word]) => [`${id}-refnum`, refnumIcon(texto48(24.5, 28, word, word.length > 3 ? 8 : 10, INK, 700))])), {
+  "occurrence-refnum": refnumIcon(`<circle cx="24.5" cy="27" r="5" fill="none" stroke="${INK}" stroke-width="2"/>`),
+});
 Object.assign(CARPETAS_CONTROLES, {
   "daqmx-name-controls": svg(caja(1.5, 3.5, 14.5, 12.5, PAPER, 0.8) + texto(8, 8.2, "DAQ", 3.8)),
 });
@@ -2698,6 +2758,15 @@ export const browseFolderGlyph = () =>
     "0 0 16 13",
   );
 
+/** The button of a Time Stamp control's calendar, 20 x 20 px: a month's grid under its bar, and a clock over its corner (drawn here, not NI's). */
+export const calendarGlyph = () =>
+  svg(
+    `<rect x="0.5" y="0.5" width="19" height="17" fill="#fff" stroke="#000"/><rect x="1" y="1" width="18" height="3" fill="#0000c0"/>` +
+      `<path d="M1 8.5H19M1 12.5H19M5.5 4V17M10.5 4V17M15.5 4V17" stroke="#000" fill="none" shape-rendering="crispEdges"/>` +
+      `<circle cx="14.5" cy="14.5" r="5" fill="#dcdcdc" stroke="#8a1010"/><path d="M14.5 11.5V14.5H17" stroke="#000" fill="none"/>`,
+    "0 0 20 20",
+  );
+
 // ——— The File I/O palette (DT-067) ———
 //
 // Drawn anew from the names and kinds of reports/2026-10-26-file-io-palette.md: a pale-yellow tile with a dark outline and
@@ -2745,6 +2814,7 @@ const FILE_IO_TILES = {
   "read-datalog": ["READ", "LOG"], "set-datalog-position": ["→POS", "LOG"], "set-number-of-records": ["→N", "LOG"], "write-datalog": ["WRITE", "LOG"],
   "get-datalog-position": ["POS?", "LOG"], "get-number-of-records": ["N?", "LOG"],
   "get-exported-file-list-vi": ["LIST"], "get-exported-file-path-vi": ["PATH"], "packed-library-path-vi": ["LIB"],
+  "first-call": ["1st?"], "synchronize-data-flow-vim": ["SYNC"],
   "create-directory-recursive-vi": ["MKDIR+"], "create-file-and-containing-folders-vi": ["FILE+"],
 };
 for (const [slug, [word, caption]] of Object.entries(FILE_IO_TILES)) {
@@ -2795,17 +2865,17 @@ const stripPathIcon = () =>
     "0 0 32 32",
   );
 
-/** Path Type: a triangle pointing right, 23 x 22 px, with the glyph of a path and a question mark. */
+/** Path Type: a triangle pointing right, 22 x 21 px, with the glyph of a path and a question mark. */
 const pathTypeIcon = () =>
   svg(
-    `<path d="M0.5 0.5L22.5 10.5L0.5 21.5Z" fill="${NODE_FILL}" stroke="${PATH_NODE_BORDER}" stroke-width="1" stroke-linejoin="round"/>` +
+    `<path d="M0.5 0.5L21.5 10.5L0.5 20.5Z" fill="${NODE_FILL}" stroke="${PATH_NODE_BORDER}" stroke-width="1" stroke-linejoin="round"/>` +
       `<g transform="translate(2 6.8) scale(0.65)">${pathBoxes(INK)}</g>` + texto(13, 11, "?", 8.5, INK, 700),
-    "0 0 23 22",
+    "0 0 22 21",
   );
 
 Object.assign(FUNCIONES, { "build-path": buildPathIcon(), "strip-path": stripPathIcon(), "path-type": pathTypeIcon() });
-Object.assign(CAJAS, { "build-path": [0, 0, 48, 48], "strip-path": [0, 0, 48, 48], "path-type": [0, 0, 34.5, 33] });
-Object.assign(TAMANOS, { "build-path": [32, 32], "strip-path": [32, 32], "path-type": [23, 22] });
+Object.assign(CAJAS, { "build-path": [0, 0, 48, 48], "strip-path": [0, 0, 48, 48], "path-type": [0, 0, 33, 31.5] });
+Object.assign(TAMANOS, { "build-path": [32, 32], "strip-path": [32, 32], "path-type": [22, 21] });
 
 // The nodes of the file functions of File I/O (DT-067 §10 (b)): Open/Create/Replace File, Close File, Write to and Read from
 // Text File, Get File Size and Delete. Their size (32 x 32), border, fill and icon-only look are measured
@@ -2839,12 +2909,35 @@ for (const [block, icon] of Object.entries(FILE_NODE_ICONS)) {
   TAMANOS[block] = [FILE_NODE_SIZE, FILE_NODE_SIZE];
 }
 
-// The Queue Operations functions (DT-130): nine 32 x 32 nodes and their palette's folder, drawn in queue-glyphs.mjs.
-const QUEUE_GLYPHS = queueGlyphs({ svg, linea, caja, poligono, texto, ink: INK, paper: PAPER, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER });
-for (const [block, icon] of Object.entries(QUEUE_GLYPHS.functions)) {
+// The native functions of Synchronization (DT-130, DT-170) and its folders, drawn in queue-glyphs.mjs and notifier-glyphs.ts.
+const SYNCHRONIZATION_DRAWING = { svg, linea, caja, poligono, texto, ink: INK, paper: PAPER, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER };
+const QUEUE_GLYPHS = queueGlyphs(SYNCHRONIZATION_DRAWING);
+const NOTIFIER_GLYPHS = notifierGlyphs(SYNCHRONIZATION_DRAWING);
+for (const [block, icon] of Object.entries({ ...QUEUE_GLYPHS.functions, ...NOTIFIER_GLYPHS.functions })) {
+  const { ancho, alto } = synchronizationSize(block);
   FUNCIONES[block] = icon;
-  CAJAS[block] = [0, 0, QUEUE_NODE_SIZE * 1.5, QUEUE_NODE_SIZE * 1.5];
-  TAMANOS[block] = [QUEUE_NODE_SIZE, QUEUE_NODE_SIZE];
+  CAJAS[block] = [0, 0, ancho * 1.5, alto * 1.5];
+  TAMANOS[block] = [ancho, alto];
+}
+
+// The variant functions (DT-147), the constant and the terminals, drawn in variant-glyphs.mjs.
+const VARIANT_GLYPHS = variantGlyphs({ svg, linea, caja, poligono, ink: INK, paper: PAPER, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER, arrow: TERMINAL_DIRECTION_ARROW, variant: COLORES.variant });
+export const terminalVariant = VARIANT_GLYPHS.terminal;
+Object.assign(CONTROLES, VARIANT_GLYPHS.controls);
+Object.assign(FUNCIONES, VARIANT_GLYPHS.functions, { "variant-constant": VARIANT_GLYPHS.constant, "flattened-string-to-variant": VARIANT_GLYPHS.strings(true), "variant-to-flattened-string": VARIANT_GLYPHS.strings(false) });
+CAJAS["variant-constant"] = [16, 12, 32, 36];
+for (const block of Object.keys(VARIANT_GLYPHS.functions)) {
+  const { ancho, alto } = block === "to-variant" ? TO_VARIANT_SIZE : VARIANT_NODE_SIZE;
+  CAJAS[block] = [0, 0, ancho * 1.5, alto * 1.5];
+  TAMANOS[block] = [ancho, alto];
+}
+
+// The elementary functions (DT-151) and the folders of Mathematics, drawn in elementary-glyphs.mjs.
+const ELEMENTARY_GLYPHS = elementaryGlyphs({ svg, caja, texto, ink: INK, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER });
+Object.assign(FUNCIONES, ELEMENTARY_GLYPHS.functions, specialFunctionGlyphs({ svg, caja, texto, ink: INK }));
+for (const block of [...ELEMENTARY_BLOCKS, ...SPECIAL_BLOCKS]) {
+  CAJAS[block] = [0, 0, ELEMENTARY_NODE_SIZE * 1.5, ELEMENTARY_NODE_SIZE * 1.5];
+  TAMANOS[block] = [ELEMENTARY_NODE_SIZE, ELEMENTARY_NODE_SIZE];
 }
 
 // The three constants in the palette: the box of a path in its colour with the two-box glyph; the empty and Not A Path ones
@@ -2864,7 +2957,7 @@ Object.assign(SUBPALETAS, {
   "tdms-advanced-synchronous-i-o": fileFolder("SYNC"), "tdms-advanced-asynchronous-i-o": fileFolder("ASYNC"), "storage-dataplugin": fileFolder("DATA"),
   "advanced-storage": fileFolder("DATA+"), zip: fileFolder("ZIP"), xml: fileFolder("XML"), "labview-schema": fileFolder("SCHEMA"), "waveform-file-i-o": fileFolder("WFM"),
   "advanced-file-functions": fileFolder("ADV"), datalog: fileFolder("LOG"), "packed-library": fileFolder("PKG"),
-  "queue-operations": QUEUE_GLYPHS.folder,
+  "queue-operations": QUEUE_GLYPHS.folder, ...NOTIFIER_GLYPHS.folders, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder, ...ELEMENTARY_GLYPHS.folders,
 });
 
 // ——— The control refnum (DT-072 §2), drawn anew after reports/2026-11-03-control-references.md Q2 ———
@@ -2922,9 +3015,10 @@ export const refnumPageGlyph = () => {
  * The terminal of a control refnum on the diagram, 38 × 38 (measured, reports/2026-11-03-control-reference-solder-compare.md
  * 3a–3c): a teal double frame, 3 px apart, around a light grey tile with a page on it; on the page, three short lines, a
  * slider (white over blue) and a green dot in a ring; a small page glyph in a notch cut into the bottom frame; the arrow on
- * the side the wire meets: out on the right for a control, in on the left for an indicator.
+ * the side the wire meets: out on the right for a control, in on the left for an indicator. `mark` takes the place of what is on the
+ * page: a queue's, a notifier's or an occurrence's (refnum-glyphs.ts).
  */
-export function terminalRefnum(control) {
+export function terminalRefnum(control, mark) {
   const size = 38;
   const T = REFNUM_TERMINAL;
   const frames = caja(0.5, 0.5, size - 0.5, size - 0.5, PAPER, 1, REFNUM_COLOR) + caja(3.5, 3.5, size - 3.5, size - 3.5, T.tile, 1, REFNUM_COLOR);
@@ -2942,7 +3036,7 @@ export function terminalRefnum(control) {
     lleno(12, 30, 26, size, PAPER) + caja(12.5, 30.5, 25.5, size - 0.5, "none", 1, REFNUM_COLOR) +
     `<path d="M16.5 32.5H20.5L22.5 34.5V35.5H16.5Z M20.5 32.5V34.5H22.5" fill="none" stroke="${REFNUM_COLOR}" stroke-width="1"/>`;
   const arrow = control ? `<path d="M32.5 14.5 V23.5 L36.5 19 Z" fill="#ffffff" stroke="${INK}" stroke-width="1"/>` : `<path d="M1.5 14.5 V23.5 L5.5 19 Z" fill="#ffffff" stroke="${INK}" stroke-width="1"/>`;
-  return svg(`<g shape-rendering="crispEdges">${frames}${page}${lines}${slider}</g>${dot}<g shape-rendering="crispEdges">${notch}</g>${arrow}`, `0 0 ${size} ${size}`);
+  return svg(`<g shape-rendering="crispEdges">${frames}${page}${mark ? "" : lines + slider}</g>${mark ?? dot}<g shape-rendering="crispEdges">${notch}</g>${arrow}`, `0 0 ${size} ${size}`);
 }
 
 // ——— Functions ▸ Connectivity (reports/2026-11-06-connectivity-palette.md, 2026-11-06-clfn.md), drawn anew ———

@@ -7,14 +7,14 @@ import path from "node:path";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
-import { putComments, takeComments } from "../../core/model/file-comments.mjs";
-import { borrar, crearNodo, meter } from "../../core/model/graph.mjs";
-import { readPolymorphic, writePolymorphic } from "../../core/model/polymorphic.mjs";
-import { readProject, withoutWindow, writeProject } from "../../core/model/project.mjs";
-import { moveItem } from "../../core/model/project-tree.mjs";
-import { aTexto, leer, VERSION } from "../../core/model/qvi-format.mjs";
-import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
+import { putComments, takeComments } from "../../core/model/file-comments.ts";
+import { borrar, crearNodo, meter } from "../../core/model/graph.ts";
+import { readPolymorphic, writePolymorphic } from "../../core/model/polymorphic.ts";
+import { readProject, withoutWindow, writeProject } from "../../core/model/project.ts";
+import { moveItem } from "../../core/model/project-tree.ts";
+import { aTexto, leer, VERSION } from "../../core/model/ovi-format.ts";
+import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.ts";
 import { projectFileText } from "../../editor/electron/project-registry.mjs";
 import { CAT, RAIZ, leer as readJson } from "../helpers.mjs";
 
@@ -107,8 +107,8 @@ test("a .sdp's comments survive a round trip, and an instance's follows it when 
 test("a .sdproj's comments survive a round trip and the editor's save, and an item's goes with it when it is moved", () => {
   const file = {
     comment: "the oven's project",
-    "solder-project": 2,
-    items: [{ name: "My Computer", kind: "my-computer", items: [{ name: "Sub", kind: "folder", items: [] }, { comment: "the main OVI", name: "main.ovi", kind: "ovi", path: "main.ovi" }, { name: "Dependencies", kind: "dependencies" }, { name: "Build Specifications", kind: "build" }] }],
+    "solder-project": 3,
+    items: [{ name: "My Computer", kind: "my-computer", items: [{ name: "Sub", kind: "folder", items: [] }, { comment: "the main OVI", name: "main.ovi", kind: "ovi", path: "main.ovi" }, { name: "Dependencies", kind: "dependencies" }, { name: "Build Specifications", kind: "build", items: [{ comment: "for the lab", name: "Oven", kind: "exe", application: { comment: "built on Fridays", "target-filename": "Oven", destination: "../builds/Oven", version: "1.0.0.0", "auto-increment-version": true } }] }] }],
     window: { comment: "a small window", x: 1, y: 2, width: 300, height: 400 },
   };
   const validate = validator("docs/schema/sdproj.schema.json");

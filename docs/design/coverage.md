@@ -23,19 +23,19 @@
 <!-- coverage:summary -->
 | Area | Covered | |
 |------|---------|---|
-| Language and types | 14 / 25 (56 %) | `██████░░░░` |
-| Structures | 14 / 22 (64 %) | `██████░░░░` |
-| Execution | 8 / 15 (53 %) | `█████░░░░░` |
-| Diagram editing | 13 / 30 (43 %) | `████░░░░░░` |
+| Language and types | 15 / 25 (60 %) | `██████░░░░` |
+| Structures | 18 / 22 (82 %) | `████████░░` |
+| Execution | 9 / 15 (60 %) | `██████░░░░` |
+| Diagram editing | 14 / 30 (47 %) | `█████░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
-| SubOVIs, libraries and projects | 8 / 22 (36 %) | `████░░░░░░` |
-| Debugging | 8 / 16 (50 %) | `█████░░░░░` |
+| SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
+| Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 15 / 31 (48 %) | `█████░░░░░` |
-| Functions palette | 226 / 572 (40 %) | `████░░░░░░` |
-| Controls palette | 34 / 92 (37 %) | `████░░░░░░` |
-| Windows and dialogs | 234 / 719 (33 %) | `███░░░░░░░` |
-| Right-click menus | 804 / 2837 (28 %) | `███░░░░░░░` |
+| Instruments and communication | 16 / 32 (50 %) | `█████░░░░░` |
+| Functions palette | 403 / 708 (57 %) | `██████░░░░` |
+| Controls palette | 38 / 107 (36 %) | `████░░░░░░` |
+| Windows and dialogs | 283 / 813 (35 %) | `███░░░░░░░` |
+| Right-click menus | 943 / 3168 (30 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -60,7 +60,7 @@
 - [x] VISA resource name
 - [x] Control references (strict refnums to a panel control)
 - [ ] Waveform
-- [ ] Time stamp
+- [x] Time stamp (DT-158, 2026-12-25)
 - [ ] Variant
 - [ ] Classes (LVOOP)
 - [ ] Type definitions (`.ctl`) (made, linked, followed and opened in the control editor, 2026-11-23; created from New and Customize Control..., placed with Select a Control... and from the project, 2026-11-25; missing: the Review and Update window)
@@ -75,7 +75,7 @@
 - [x] For Loop with a conditional terminal
 - [ ] Parallel For Loop iterations
 - [x] Shift registers
-- [ ] Stacked shift registers (several elements)
+- [x] Stacked shift registers (several elements)
 - [x] Tunnels, Last Value
 - [x] Auto-indexing tunnels
 - [x] Concatenating tunnels and conditional tunnels
@@ -83,10 +83,10 @@
 - [x] Flat Sequence
 - [x] Stacked Sequence, with sequence locals
 - [x] Expression Node
-- [ ] Formula Node
-- [ ] Event Structure
+- [x] Formula Node
+- [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, Panel Close?, the panel's lock and the limit of instances; not yet the other events, dynamic registration nor user events
 - [ ] Timed Loop and Timed Sequence
-- [ ] Diagram Disable and Conditional Disable
+- [x] Diagram Disable and Conditional Disable
 - [ ] In Place Element Structure
 - [x] Feedback Node
 - [x] Local variables
@@ -100,7 +100,7 @@
 - [x] Several threads: one per logical processor, with work stealing
 - [x] Abort Execution (button and Ctrl+.)
 - [x] Run mode on both windows
-- [ ] Run Continuously
+- [x] Run Continuously (DT-160, 2026-12-25)
 - [x] Non-reentrant subOVIs, with their state kept between calls
 - [x] Preallocated clone reentrant subOVIs
 - [ ] Shared clone reentrant subOVIs
@@ -130,7 +130,7 @@
 - [ ] Remove and Rewire
 - [ ] Clean Up Diagram
 - [ ] Align, Distribute and Reorder
-- [ ] Create SubOVI from the selection
+- [x] Create SubOVI from the selection (DT-164, 2026-12-25)
 - [ ] Tools palette (wiring, scroll, color… tools)
 - [ ] Automatic tool selection as in LabVIEW, with every cursor
 - [ ] Quick Drop
@@ -191,7 +191,8 @@
 - [ ] Packed libraries
 - [ ] OVI Hierarchy window
 - [ ] Save All, Revert and Save for Previous Version
-- [ ] Building executables and installers (Application Builder)
+- [x] Building an application, with its build specification in the project (Application (EXE), DT-145)
+- [ ] Building installers, packages, libraries and source distributions
 - [ ] Find OVIs on disk and the dependencies of an OVI
 - [ ] Password protection of an OVI
 
@@ -208,7 +209,7 @@
 - [ ] Breakpoints on structures
 - [ ] Stepping into a subOVI's diagram
 - [ ] Custom probes
-- [ ] Context Help window
+- [x] Context Help window (DT-162, 2026-12-25)
 - [ ] Explain Error
 - [ ] Profile Performance and Memory
 - [ ] Desktop Execution Trace
@@ -253,7 +254,8 @@
 - [ ] TCP functions (in the catalog; not compiled yet)
 - [ ] UDP
 - [x] Queue Operations, the nine functions (DT-130, brought forward on 2026-12-10, DT-129)
-- [ ] Notifiers, semaphores, rendezvous and occurrences
+- [x] Notifier Operations, the nine functions, and Occurrences, the three (DT-170, 2026-12-27)
+- [ ] Semaphores and rendezvous
 - [ ] Channel wires
 - [ ] Network streams and shared variables
 - [ ] HTTP client and web services
@@ -275,19 +277,19 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Subpalette | Covered | |
 |------------|---------|---|
-| Programming ▸ Structures | 7 / 16 (44 %) | `████░░░░░░` |
-| Programming ▸ Array | 17 / 34 (50 %) | `█████░░░░░` |
-| Programming ▸ Cluster, Class, & Variant | 5 / 19 (26 %) | `███░░░░░░░` |
-| Programming ▸ Numeric | 71 / 92 (77 %) | `████████░░` |
+| Programming ▸ Structures | 11 / 16 (69 %) | `███████░░░` |
+| Programming ▸ Array | 33 / 45 (73 %) | `███████░░░` |
+| Programming ▸ Cluster, Class, & Variant | 13 / 27 (48 %) | `█████░░░░░` |
+| Programming ▸ Numeric | 76 / 92 (83 %) | `████████░░` |
 | Programming ▸ Boolean | 16 / 16 (100 %) | `██████████` |
-| Programming ▸ String | 35 / 66 (53 %) | `█████░░░░░` |
-| Programming ▸ Comparison | 21 / 29 (72 %) | `███████░░░` |
+| Programming ▸ String | 64 / 66 (97 %) | `██████████` |
+| Programming ▸ Comparison | 26 / 29 (90 %) | `█████████░` |
 | Programming ▸ Waveform | not captured yet | |
 | Programming ▸ Collection | not captured yet | |
 | Programming ▸ File I/O | 19 / 135 (14 %) | `█░░░░░░░░░` |
-| Programming ▸ Timing | 4 / 15 (27 %) | `███░░░░░░░` |
-| Programming ▸ Dialog & User Interface | 5 / 23 (22 %) | `██░░░░░░░░` |
-| Programming ▸ Synchronization | 9 / 9 (100 %) | `██████████` |
+| Programming ▸ Timing | 14 / 15 (93 %) | `█████████░` |
+| Programming ▸ Dialog & User Interface | 8 / 23 (35 %) | `███░░░░░░░` |
+| Programming ▸ Synchronization | 21 / 25 (84 %) | `████████░░` |
 | Programming ▸ Graphics & Sound | not captured yet | |
 | Programming ▸ Application Control | 1 / 25 (4 %) | `░░░░░░░░░░` |
 | Programming ▸ Report Generation | not captured yet | |
@@ -296,7 +298,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Instrument I/O ▸ VISA | 10 / 73 (14 %) | `█░░░░░░░░░` |
 | Instrument I/O ▸ GPIB | not captured yet | |
 | Instrument I/O ▸ Serial | 5 / 8 (63 %) | `██████░░░░` |
-| Mathematics | not captured yet | |
+| Mathematics | 85 / 101 (84 %) | `████████░░` |
 | Signal Processing | not captured yet | |
 | Data Communication | not captured yet | |
 | Connectivity | 1 / 12 (8 %) | `█░░░░░░░░░` |
@@ -309,7 +311,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Subpalette | Covered | |
 |------------|---------|---|
-| Modern ▸ Numeric | 2 / 21 (10 %) | `█░░░░░░░░░` |
+| Modern ▸ Numeric | 4 / 21 (19 %) | `██░░░░░░░░` |
 | Modern ▸ Boolean | 10 / 13 (77 %) | `████████░░` |
 | Modern ▸ String & Path | 4 / 5 (80 %) | `████████░░` |
 | Modern ▸ Data Containers | 4 / 8 (50 %) | `█████░░░░░` |
@@ -318,9 +320,9 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Modern ▸ Ring & Enum | 3 / 5 (60 %) | `██████░░░░` |
 | Modern ▸ Layout | not captured yet | |
 | Modern ▸ I/O | 8 / 19 (42 %) | `████░░░░░░` |
-| Modern ▸ Variant & Class | not captured yet | |
+| Modern ▸ Variant & Class | 1 / 2 (50 %) | `█████░░░░░` |
 | Modern ▸ Decorations | not captured yet | |
-| Modern ▸ Refnum | not captured yet | |
+| Modern ▸ Refnum | 1 / 13 (8 %) | `█░░░░░░░░░` |
 | Fuse Design System | not captured yet | |
 | Silver | not captured yet | |
 | System | not captured yet | |
@@ -336,15 +338,21 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Window | Covered | |
 |--------|---------|---|
-| Project Explorer | 21 / 140 (15 %) | `██░░░░░░░░` |
-| Front Panel | 41 / 119 (34 %) | `███░░░░░░░` |
-| Block Diagram | 51 / 148 (34 %) | `███░░░░░░░` |
+| Project Explorer | 24 / 140 (17 %) | `██░░░░░░░░` |
+| Front Panel | 46 / 133 (35 %) | `███░░░░░░░` |
+| Block Diagram | 57 / 162 (35 %) | `████░░░░░░` |
 | Debug Window | 10 / 18 (56 %) | `██████░░░░` |
 | Error list | 7 / 8 (88 %) | `█████████░` |
-| OVI Properties | 6 / 26 (23 %) | `██░░░░░░░░` |
+| Configure Condition | 3 / 4 (75 %) | `████████░░` |
+| Cluster Size | 1 / 2 (50 %) | `█████░░░░░` |
+| OVI Properties | 7 / 26 (27 %) | `███░░░░░░░` |
 | Chart History Length | 2 / 3 (67 %) | `███████░░░` |
-| Configure Express OVI | 9 / 11 (82 %) | `████████░░` |
+| Configure Express OVI | 10 / 12 (83 %) | `████████░░` |
+| Set Time and Date | 3 / 4 (75 %) | `████████░░` |
+| Select Error | 7 / 8 (88 %) | `█████████░` |
+| Explain Error | 4 / 5 (80 %) | `████████░░` |
 | Enum Constant Properties | 10 / 15 (67 %) | `███████░░░` |
+| Edit Events | 14 / 42 (33 %) | `███░░░░░░░` |
 | Getting Started | 9 / 51 (18 %) | `██░░░░░░░░` |
 | Polymorphic OVI | 22 / 42 (52 %) | `█████░░░░░` |
 | Edit Instance Name | 2 / 3 (67 %) | `███████░░░` |
@@ -353,11 +361,11 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Open Items | 2 / 4 (50 %) | `█████░░░░░` |
 | Object Properties | 2 / 4 (50 %) | `█████░░░░░` |
 | Call Library Function | 2 / 9 (22 %) | `██░░░░░░░░` |
-| Control Editor | 23 / 71 (32 %) | `███░░░░░░░` |
+| Control Editor | 24 / 71 (34 %) | `███░░░░░░░` |
 
 ### Right-click menus
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 804 / 2837 (28 %) | `███░░░░░░░` |
+| Every right-click menu captured | 943 / 3168 (30 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

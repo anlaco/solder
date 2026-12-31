@@ -7,11 +7,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import * as CV from "../../core/model/control-values.mjs";
-import { aTexto, leer } from "../../core/model/qvi-format.mjs";
-import { COLORES, PATH, aspecto } from "../../core/model/types.mjs";
-import { EMPTY_PATH, NOT_A_PATH, pathFromText } from "../../core/model/paths.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as CV from "../../core/model/control-values.ts";
+import { aTexto, leer } from "../../core/model/ovi-format.ts";
+import { COLORES, PATH, aspecto } from "../../core/model/types.ts";
+import { EMPTY_PATH, NOT_A_PATH, pathFromText } from "../../core/model/paths.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as RV from "../../editor/src/window/run-values.mjs";

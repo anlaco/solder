@@ -8,10 +8,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as Paths from "../../editor/src/common/ovi-paths.mjs";
-import * as Poly from "../../core/model/polymorphic.mjs";
-import * as Q from "../../core/model/qvi-format.mjs";
+import * as Poly from "../../core/model/polymorphic.ts";
+import * as Q from "../../core/model/ovi-format.ts";
 import * as Registry from "../../editor/electron/ovi-registry.mjs";
 import * as State from "../../editor/src/polymorphic-window/polymorphic-window-state.mjs";
 import * as View from "../../editor/src/polymorphic-window/polymorphic-window-view.mjs";
@@ -304,7 +304,7 @@ test("a saved sdp refreshes the callers that have it open, and the window reads 
   assert.match(page, /if \(hierarchyKeys\.includes\(key\)\) refrescarJerarquia\(\{ follow \}\)/);
   // writeOVI tells every page which key was saved, the .sdp's included, docked or floating (DT-101).
   const main = readFileSync(path.join(RAIZ, "editor/electron/main.mjs"), "utf8");
-  assert.match(main, /broadcast\("ovi:saved", \{ id: entry\.id, key: pathKey\(target\)(, \.\.\.\(untitledGlobalKey && \{ from: untitledGlobalKey \}\))? \}\)/);
+  assert.match(main, /broadcast\("ovi:saved", \{ id: entry\.id, key: pathKey\(target\)(, \.\.\.\(untitledFileKey && \{ from: untitledFileKey \}\))? \}\)/);
 });
 
 // ——— Line breaks in the selector name (reports/2026-11-15-poly-selector.md §4) ———

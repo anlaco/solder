@@ -2,7 +2,7 @@
 // (DT-076 §5). Measured in LabVIEW 2026 Q3: labview-captures/reports/2026-11-15-daqname-menus.md (Q1 the panel menus,
 // Q2 the arrow button). What the report did not open is marked unverified below.
 
-import { isDaqName, isDaqTask } from "../../../core/model/daq-name.mjs";
+import { isDaqName, isDaqTask } from "../../../core/model/daq-name.ts";
 
 /**
  * A Task Name has the rows of LabVIEW's Task Name (New Task ▸, Edit Task, Generate Code ▸). The other six kinds have the

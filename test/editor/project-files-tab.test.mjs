@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
-import * as Project from "../../core/model/project.mjs";
-import * as Tree from "../../core/model/project-tree.mjs";
+import * as Project from "../../core/model/project.ts";
+import * as Tree from "../../core/model/project-tree.ts";
 import * as Files from "../../editor/src/project-explorer/files-view.mjs";
 import * as State from "../../editor/src/project-explorer/project-explorer-state.mjs";
 import * as View from "../../editor/src/project-explorer/project-explorer-view.mjs";

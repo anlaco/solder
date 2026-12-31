@@ -4,7 +4,7 @@
 // so it stores absolute paths and rebases them when it is first saved. Pure, on strings: the dialogs and the disk are the
 // main process's.
 
-import { readProject } from "../../core/model/project.mjs";
+import { readProject } from "../../core/model/project.ts";
 import { directoryOf, pathKey, rebaseStoredPath, relativeBetween, resolveRelative } from "../src/common/ovi-paths.mjs";
 import { projectBody } from "./project-registry.mjs";
 
@@ -30,6 +30,10 @@ export function rebaseProjectBody(body, fromPath, toPath) {
 function rebaseItems(items, fromKey, toKey) {
   for (const item of items) {
     if (item.path !== undefined) item.path = rebaseStoredPath(item.path, fromKey, toKey);
+    if (item.application) {
+      item.application.destination = rebaseStoredPath(item.application.destination, fromKey, toKey);
+      if (item.application.startup !== undefined) item.application.startup = rebaseStoredPath(item.application.startup, fromKey, toKey);
+    }
     if (item.items) rebaseItems(item.items, fromKey, toKey);
   }
 }

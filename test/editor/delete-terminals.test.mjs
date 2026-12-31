@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import { CAT, INV } from "../helpers.mjs";

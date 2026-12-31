@@ -1,12 +1,12 @@
 // The add-ons installed on this machine (DT-081): where Solder looks for them, reading them from the disk, and the
-// locator that `<ovilib>/…` paths are resolved with. The rules live in core/model/addons.mjs and core/model/ovi-lib.mjs;
+// locator that `<ovilib>/…` paths are resolved with. The rules live in core/model/addons.ts and core/model/ovi-lib.ts;
 // this file is only the part that touches the file system, kept apart from main.mjs so that it can be tested.
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { addonLibraryFolders, findAddonLibrary, findAddons, oviLibRoots } from "../../core/model/addons.mjs";
-import { buildOviLibLocator } from "../../core/model/ovi-lib.mjs";
-import { paletteFileKey } from "../../core/model/palette.mjs";
+import { addonLibraryFolders, findAddons, oviLibRoots } from "../../core/model/addons.ts";
+import { buildOviLibLocator } from "../../core/model/ovi-lib.ts";
+import { paletteFileKey } from "../../core/model/palette.ts";
 
 /** Solder's name for a platform, as an add-on's `SupportedPlatform` writes it: `linux-x64`, `windows-x64`. */
 export const platformName = (nodePlatform, architecture) => `${nodePlatform === "win32" ? "windows" : nodePlatform}-${architecture}`;
@@ -98,22 +98,14 @@ export function loadInstalledAddons({ oviLibRoot, nodePlatform, architecture, ho
   return { oviLib: buildOviLibLocator(roots, listRelativeFiles), addons, problems, menuFiles: readAddonMenuFiles(addons), libraryFolders };
 }
 
-function isFile(file) {
-  try {
-    return statSync(file).isFile();
-  } catch {
-    return false;
-  }
-}
-
-/**
- * What a Call Library Function Node's library name becomes: the full path of the add-on's file when one of
- * `libraryFolders` has it (DT-087, amendment of 2026-11-13 §8), otherwise the name as it was, for the system to search.
- */
-export const addonLibraryLocator = (libraryFolders, nodePlatform = process.platform) => (name) => findAddonLibrary(name, libraryFolders, nodePlatform, isFile) ?? name;
-
 /** How the main process hands the I/O process the add-ons' library folders, which it reads once at start-up. */
 export const ADDON_LIBRARY_FOLDERS_VARIABLE = "SOLDER_ADDON_LIBRARY_FOLDERS";
+
+/** Tells `solderIo` where the libraries of the add-ons handed over in `environment` are, and gives it back. */
+export function withHandedLibraryFolders(solderIo, environment) {
+  solderIo.setLibraryFolders(handedLibraryFolders(environment));
+  return solderIo;
+}
 
 /** The folders the main process handed over in `environment`, none if it handed none. */
 export function handedLibraryFolders(environment) {

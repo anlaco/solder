@@ -4,7 +4,7 @@
 // or scrolling a window does not make the OVI modified, and a Save writes them all the same
 // (labview-captures/reports/2026-11-05-scrollbars-and-window-bounds.md §B).
 
-import { fileJsonText, parseFileJson } from "../../core/model/file-json.mjs";
+import { fileJsonText, parseFileJson } from "../../core/model/file-json.ts";
 
 /** The file's text as an object, or null when it is not JSON (it is then left as it is). */
 function parsedOrNull(text) {
@@ -18,7 +18,7 @@ function parsedOrNull(text) {
 /** The windows saved in an OVI's text, `{ "front-panel": { x, y, width, height, origin }, … }`, or null. */
 export const savedWindows = (text) => (text ? parsedOrNull(text)?.layout?.windows ?? null : null);
 
-/** The text with `windows` in its `layout`, written as the format writes every file (core/model/qvi-format.mjs `aTexto`). */
+/** The text with `windows` in its `layout`, written as the format writes every file (core/model/ovi-format.ts `aTexto`). */
 export function withWindows(text, windows) {
   const vi = parsedOrNull(text);
   if (!vi) return text;

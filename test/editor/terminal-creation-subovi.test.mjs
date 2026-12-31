@@ -10,10 +10,10 @@ import { test } from "node:test";
 
 import { caja, contexto, glifosPorBloque, terminales } from "../../editor/src/block-diagram/diagram-view.mjs";
 import { createForTerminal } from "../../editor/src/block-diagram/terminal-creation.mjs";
-import { loadHierarchy } from "../../core/model/hierarchy.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import * as Poly from "../../core/model/polymorphic.mjs";
-import { leer } from "../../core/model/qvi-format.mjs";
+import { loadHierarchy } from "../../core/model/hierarchy.ts";
+import * as Gr from "../../core/model/graph.ts";
+import * as Poly from "../../core/model/polymorphic.ts";
+import { leer } from "../../core/model/ovi-format.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const FOLDER = path.resolve("addons/daq/1/ovi.lib/DAQ");

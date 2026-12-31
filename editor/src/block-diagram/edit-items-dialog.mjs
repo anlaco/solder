@@ -12,7 +12,7 @@
 // 2026-10-14-enum-edit-items.md and -enum-edit-items-2.md).
 
 import { esHueco } from "../common/labview-inventory.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
+import * as Gr from "../../../core/model/graph.ts";
 
 export const DIALOG_ID = "dialog.enum-edit-items";
 

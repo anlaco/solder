@@ -10,7 +10,7 @@ import * as D from "../block-diagram/diagram-view.mjs";
 import { endPoint } from "../block-diagram/broken-wire.mjs";
 import * as G from "../common/glyphs.mjs";
 import { esHueco } from "../common/labview-inventory.mjs";
-import { nombre as typeName } from "../../../core/model/types.mjs";
+import { nombre as typeName } from "../../../core/model/types.ts";
 import * as State from "./debug-state.mjs";
 import * as ErrorList from "./error-list.mjs";
 
@@ -260,6 +260,8 @@ export const mergeVariants = (a = {}, b = {}) => ({
   desactivados: union(a.desactivados, b.desactivados),
   rotulos: new Map([...(a.rotulos ?? []), ...(b.rotulos ?? [])]),
   redirigidos: new Map([...(a.redirigidos ?? []), ...(b.redirigidos ?? [])]),
+  submenus: new Map([...(a.submenus ?? []), ...(b.submenus ?? [])]),
+  separadores: new Map([...(a.separadores ?? []), ...(b.separadores ?? [])]),
 });
 
 // ——— The Debug Window (§3) ———

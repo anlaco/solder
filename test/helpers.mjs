@@ -1,13 +1,14 @@
 // Lo que comparten los tests: la raíz del repositorio, el inventario real y el
 // catálogo de bloques real.
 
-import { setConditionalTunnel, setTunnelMode } from "../core/model/loop-tunnels.mjs";
+import { setConditionalTunnel, setTunnelMode } from "../core/model/loop-tunnels.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import * as Gr from "../core/model/graph.mjs";
-import { cargarCatalogo as cargarCatalogo_ } from "../core/model/graph.mjs";
+import { withRegisterElements } from "../core/model/shift-register.ts";
+import * as Gr from "../core/model/graph.ts";
+import { cargarCatalogo as cargarCatalogo_ } from "../core/model/graph.ts";
 import { cargarInventario } from "../editor/src/common/labview-inventory.mjs";
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -54,12 +55,12 @@ export function buildOVI(cat, steps) {
       vi.id[name] = r.id;
       if (inside) vi.g = Gr.meter(vi.g, cat, [r.id], vi.id[inside], frame);
     },
-    /** A structure (a loop, a Case, a sequence); its own terminals are named "name:i", "name:stop", "name:N" and "name:sel". */
+    /** A structure (a loop, a Case, a sequence); its own terminals are named "name:i", "name:stop", "name:N", "name:sel" and "name:timeout". */
     loop(name, block) {
       const r = Gr.crearEstructura(vi.g, cat, block, 0, 0, 200, 150);
       vi.g = r.g;
       vi.id[name] = r.id;
-      for (const n of vi.g.nodos.filter((k) => k.dentro === r.id)) vi.id[`${name}:${{ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "N", "case-selector": "sel" }[n.tipo]}`] = n.id;
+      for (const n of vi.g.nodos.filter((k) => k.dentro === r.id)) vi.id[`${name}:${{ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "N", "case-selector": "sel", "event-timeout": "timeout" }[n.tipo]}`] = n.id;
     },
     /** Adds the conditional terminal of the For Loop `loop` (DT-118), named "loop:stop" as a While Loop's. */
     conditional(loop) {
@@ -88,9 +89,10 @@ export function buildOVI(cat, steps) {
     tunnelMode(name, mode, conditional = false) {
       vi.g = setConditionalTunnel(setTunnelMode(vi.g, vi.id[name], mode), cat, vi.id[name], conditional);
     },
-    shiftRegister(name, loop) {
+    /** A shift register, its left terminal with `elements` stacked elements: "name.left" and "name.right". */
+    shiftRegister(name, loop, elements = 1) {
       const r = Gr.crearRegistro(vi.g, cat, vi.id[loop], 0);
-      vi.g = r.g;
+      vi.g = { ...r.g, nodos: r.g.nodos.map((node) => (node.id === r.izquierdo ? withRegisterElements(node, elements) : node)) };
       vi.id[`${name}.left`] = r.izquierdo;
       vi.id[`${name}.right`] = r.derecho;
     },

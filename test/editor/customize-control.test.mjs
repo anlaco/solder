@@ -6,11 +6,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { definitionObjectOf } from "../../core/model/control-editor.mjs";
-import { FREE_LABEL } from "../../core/model/free-label.mjs";
-import * as Gr from "../../core/model/graph.mjs";
-import { DBL } from "../../core/model/types.mjs";
-import { typeDefinitionText } from "../../core/model/type-definition.mjs";
+import { definitionObjectOf } from "../../core/model/control-editor.ts";
+import { FREE_LABEL } from "../../core/model/free-label.ts";
+import * as Gr from "../../core/model/graph.ts";
+import { DBL } from "../../core/model/types.ts";
+import { typeDefinitionText } from "../../core/model/type-definition.ts";
 import { SELECT_CONTROL_DIALOG } from "../../editor/electron/new-controls.mjs";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import { controlToPlace, unknownDefinitionKeys } from "../../editor/src/front-panel/chosen-control.mjs";

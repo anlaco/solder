@@ -7,14 +7,15 @@
 // sacaron (numeric-cablear.mp4); las medidas, en píxeles del vídeo, que son los
 // de la pantalla a 150 %, entre 1,5.
 
+import { timeStampText } from "../common/time-stamp-text.mjs";
 import { typeDefinitionMarkHtml } from "./type-definition-mark.mjs";
 import * as Et from "../common/labels.mjs";
 import * as FL from "../common/free-labels.mjs";
-import { isFreeLabel, isPanelFreeLabel } from "../../../core/model/free-label.mjs";
+import { isFreeLabel, isPanelFreeLabel } from "../../../core/model/free-label.ts";
 import * as G from "../common/glyphs.mjs";
 import { esHueco, ultimo } from "../common/labview-inventory.mjs";
-import * as CV from "../../../core/model/control-values.mjs";
-import { PANE_SIZE } from "../../../core/model/connector.mjs";
+import * as CV from "../../../core/model/control-values.ts";
+import { PANE_SIZE } from "../../../core/model/connector.ts";
 import { isSubOVI, portsWithAnchors } from "./subovi-nodes.mjs";
 import * as FN from "./format-nodes.mjs";
 import * as UN from "./unbundle-by-name.mjs";
@@ -26,35 +27,51 @@ import * as CLT from "./call-library-terminal-menu.mjs";
 import * as FB from "./feedback-node-geometry.mjs";
 import * as SM from "./string-menus.mjs";
 import { feedbackBody } from "./feedback-node-view.mjs";
+import * as EV from "./event-structure-view.mjs";
 import * as LV from "./local-variable-geometry.mjs";
 import { localVariableBody } from "./local-variable-view.mjs";
 import * as GV from "./global-variable-geometry.mjs";
 import { globalVariableBody } from "./global-variable-view.mjs";
 import * as FileNodes from "./file-nodes.mjs";
-import * as QueueNodes from "./queue-nodes.mjs";
+import * as CarriedWire from "./carried-wire.ts";
+import * as RefnumGlyphs from "../common/refnum-glyphs.ts";
+import * as SynchronizationNodes from "./synchronization-nodes.ts";
+import * as VariantNodes from "./variant-nodes.mjs";
 import * as ExpressNodes from "./express-nodes.mjs";
 import * as SpreadsheetNodes from "./spreadsheet-nodes.mjs";
 import * as PolymorphicNodes from "./polymorphic-nodes.mjs";
-import { selectorLines } from "../../../core/model/polymorphic-menu.mjs";
+import { selectorLines } from "../../../core/model/polymorphic-menu.ts";
 import * as PN from "./property-nodes.mjs";
 import * as CR from "./control-references.mjs";
 import * as VSR from "./ovi-server-references.mjs";
+import { isDisableStructure } from "../../../core/model/disable-structure.ts";
+import * as DM from "./disable-structure-menus.mjs";
+import * as DV from "./disable-structure-view.mjs";
+import * as FE from "./formula-node-editing.mjs";
+import * as SF from "./special-function-nodes.mjs";
+import * as ER from "./error-ring-node.mjs";
+import * as MN from "./measured-nodes.mjs";
+import * as FV from "./formula-node-view.mjs";
+import * as SR from "./stacked-registers.mjs";
+import { registerElements } from "../../../core/model/shift-register.ts";
 import * as TM from "./tunnel-modes.mjs";
-import { isConditionalTunnel, tunnelModeOf } from "../../../core/model/loop-tunnels.mjs";
-import * as Gr from "../../../core/model/graph.mjs";
-import { EMPTY_PATH, hostPathRules, pathToText } from "../../../core/model/paths.mjs";
+import { isConditionalTunnel, tunnelModeOf } from "../../../core/model/loop-tunnels.ts";
+import * as Gr from "../../../core/model/graph.ts";
+import { EMPTY_PATH, hostPathRules, pathToText } from "../../../core/model/paths.ts";
 import { brokenWireMarks, endPoint } from "./broken-wire.mjs";
 import { junctionPoints } from "./wire-tree.mjs";
 import { pixelAlignedPoint, pixelAlignedRoute } from "./wire-pixels.mjs";
 import { SOURCE_STUB, effectiveBends } from "./wire-reroute.mjs";
-import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.mjs";
-import { isErrorFrameValue, isNoError } from "../../../core/model/error-case.mjs";
-import { shownText } from "../../../core/model/backslash-codes.mjs";
-import { COLORES, CONSTANT_DIGITS, PATH, VISA_RESOURCE, aspecto, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.mjs";
+import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
+import { isErrorFrameValue, isNoError } from "../../../core/model/error-case.ts";
+import { shownText } from "../../../core/model/backslash-codes.ts";
+import { COLORES, CONSTANT_DIGITS, PATH, VARIANT, VISA_RESOURCE, aspecto, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.ts";
+import { clippedTo } from "./auto-grow.mjs";
+import { shadowsOn } from "./shadows-view.mjs";
 import { GRAPH_KINDS, labelShown } from "../front-panel/graph-state.mjs";
 import { elementMenuRoot } from "../common/array-typing.mjs";
 import { MAX_EDITOR_DIMENSIONS, cellAddress, dimensionsOfNode, firstShown, isDefined, readCell, visibleGrid } from "../common/array-grid.mjs";
-import { holdsValue, ringItems, ringText } from "../../../core/model/ring.mjs";
+import { holdsValue, ringItems, ringText } from "../../../core/model/ring.ts";
 import { isPanelRing, isRingConstant, ringMenuRoot } from "../common/ring-editing.mjs";
 import { constantTerminalZone, panelTerminalZone } from "./panel-terminal-zone.mjs";
 import { borderTerminalZones } from "./border-node-zone.mjs";
@@ -62,6 +79,13 @@ import { ELEMENT_MENU, FRAME_MENU, clusterBox, isClusterConstant, isElementNode,
 import { clusterConstantBody, clusterConstantHandles } from "./cluster-constant-view.mjs";
 import { reorderLayerHtml } from "./cluster-constant-reorder-view.mjs";
 import * as RV from "./context-region-view.mjs";
+import { MEDIDAS_MENU, dropDownListHtml, listWidth } from "../common/drop-down-list.mjs";
+
+export { MEDIDAS_MENU };
+/** For the Context Help window, which draws a node by itself with a stretch of wire out of each terminal (DT-162). */
+export { nodo as nodeHtml, trazo as wireStrokes };
+/** The picture a block has in the palette, or undefined. */
+export const paletteGlyph = (block, ctx) => G.FUNCIONES[ctx.glifos.get(block)];
 
 const esNumericoNoEntero = (t) => typeof t === "string" && esNumerico(t) && !esEntero(t);
 
@@ -70,12 +94,13 @@ const f2 = (n) => Number(n.toFixed(2));
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
- * Qué glifo lleva cada bloque: el del elemento de la paleta que lo pone. Sale
- * del campo `bloque` del inventario.
+ * The glyph of each block: that of the palette entry that places it, from the inventory's `bloque`; a block no palette places, as those inside the
+ * OVIs of ovi.lib, has the glyph of its own name. A subOVI's icon is its OVI's, never an entry's.
  */
 export function glifosPorBloque(inv) {
   const m = new Map();
-  for (const e of inv.entradas) if (e.bloque && G.FUNCIONES[ultimo(e.id)] && !m.has(e.bloque)) m.set(e.bloque, ultimo(e.id));
+  for (const e of inv.entradas) if (e.bloque && e.bloque !== "subvi" && G.FUNCIONES[ultimo(e.id)] && !m.has(e.bloque)) m.set(e.bloque, ultimo(e.id));
+  for (const name of Object.keys(G.FUNCIONES)) if (!m.has(name)) m.set(name, name);
   return m;
 }
 
@@ -86,7 +111,7 @@ export function glifosPorBloque(inv) {
  */
 /**
  * What the diagram and the panel need to draw and to measure. `pathRules` is the host's by default ("windows" or
- * "posix"): the rules a path is shown and read with (core/model/paths.mjs).
+ * "posix"): the rules a path is shown and read with (core/model/paths.ts).
  */
 export const contexto = (cat, glifos, separador = ".", medir = Et.medirAproximado, pathRules = hostPathRules()) => ({ cat, glifos, separador, medir, pathRules });
 
@@ -139,6 +164,12 @@ export const CONSTANTES = {
   "path-constant": { editable: true, path: true, growsRight: true, texto: (n, ctx) => pathToText(n.config?.value ?? EMPTY_PATH, ctx.pathRules) },
   "empty-path-constant": { path: true, fixed: "empty", texto: () => "" },
   "not-a-path-constant": { path: true, fixed: "not-a-path", texto: () => "" },
+  // A time stamp: two lines in a brown border, 71 × 36 (time-and-compare/time-stamp-diagram-3x.png).
+  "time-stamp-constant": { editable: true, cadena: true, timeStamp: true, texto: (n, ctx) => timeStampText(n.config?.value, ctx.separador) },
+  // A variant that holds nothing: an empty box (reports/2026-12-24-variant-look-diagram.md Q5).
+  "variant-constant": { variant: true, texto: () => "" },
+  // Not A Refnum of a queue, a notifier or an occurrence (DT-170): the page of its type.
+  "refnum-constant": { refnum: true, texto: () => "" },
   ...Object.fromEntries(Object.entries(G.SIGNOS_CADENA).map(([id, signo]) => [id, { cadena: true, texto: () => signo }])),
   // La constante de error (labview-captures/errores/202.png): tres celdas, status, code y source;
   // un clic en la del status la alterna, y un doble clic en las otras escribe en ellas.
@@ -165,6 +196,9 @@ export const MEDIDAS_CONSTANTE = { alto: 18, borde: 2, relleno: 5, minimo: 13 };
  * azul) y la del source (borde rosa, con su hueco blanco), de 11, 19 y 19 px de alto.
  */
 export const MEDIDAS_CONSTANTE_ERROR = { ancho: 22, alto: 57, celdas: [11, 19, 19], borde: 3 };
+/** The box of a Time Stamp Constant (measured, time-and-compare/time-stamp-diagram-3x.png). */
+const TIME_STAMP_CONSTANT = { width: 71, height: 36 };
+
 export const MEDIDAS_CADENA = { linea: 15, vertical: 4, horizontal: 8, minimo: 15 };
 /**
  * The constant of a VISA resource name, measured at 1:1 in labview-captures/visa/resource-name-c0.png (empty) and
@@ -286,11 +320,11 @@ export const MEDIDAS_COMPUESTO = {
 };
 const esCompuesto = (n, ctx) => ctx.cat.bloque(n.tipo).in === "dynamic:compound-inputs";
 /**
- * Concatenate Strings, que se estira como Compound Arithmetic, mide 31 × 17 px con dos
- * entradas (labview-captures/string/bd-funciones-1.png): 15 de columna de terminales, 16 de
+ * Concatenate Strings, que se estira como Compound Arithmetic, mide 32 × 17 px con dos
+ * entradas (measured on 2026-12-29): 16 de columna de terminales, 16 de
  * símbolo y 8,5 por celda.
  */
-const MEDIDAS_CONCATENAR = { izquierda: 15, derecha: 16, celda: 8.5, asa: 4 };
+const MEDIDAS_CONCATENAR = { izquierda: 16, derecha: 16, celda: 8.5, asa: 4 };
 /** Merge Errors mide 32 × 18 px con dos entradas (labview-captures/errores/71.png, a 1:1). */
 const MEDIDAS_MERGE = { izquierda: 16, derecha: 16, celda: 9, asa: 4 };
 export const medidasCompuesto = (n, ctx) => {
@@ -360,11 +394,28 @@ export const TAM_BORDE = {
   "tunnel-in": [9, 9], "tunnel-out": [9, 9],
   "shift-register-left": [16, 12], "shift-register-right": [16, 12],
   "case-selector": [8, 12], "case-tunnel-out": [9, 9],
+  "event-timeout": EV.TIMEOUT_TERMINAL_SIZE,
 };
+/** How thick the border of a structure is, but for the sequences'. */
+export const grosorBorde = (structure) => (EV.isEventStructure(structure) ? EV.FRAME_WIDTH : MEDIDAS_ESTRUCTURA.borde);
 /** The size of a border node: a tunnel with the conditional terminal is taller than the table says (DT-119). */
-export const tamBorde = (n) => TM.conditionalTunnelSize(n) ?? TAM_BORDE[n.tipo];
+export const tamBorde = (n) => TM.conditionalTunnelSize(n) ?? SR.registerSize(n) ?? TAM_BORDE[n.tipo];
 export const esEstructura = (n, ctx) => !!ctx.cat.bloque(n.tipo).estructura;
 export const esBorde = (n) => n.tipo in TAM_BORDE;
+/** Is `node` on the border of a structure, or hung from it? It goes where the structure does, and is nobody else's. */
+export const isHeldByStructure = (node) => esBorde(node) || EV.isEventNode(node);
+
+/** The inside of a structure: of the frame `frame` of a Flat Sequence, or of all of them with none. */
+export function insideOfStructure(structure, frame) {
+  const { x, y, tam } = structure;
+  if (!esSecuencia(structure)) {
+    const border = grosorBorde(structure);
+    return { x: x + border, y: y + border, ancho: tam.ancho - 2 * border, alto: tam.alto - 2 * border };
+  }
+  const { lado, banda } = G.MEDIDAS_SECUENCIA;
+  const [left, width] = esFlat(structure) && frame !== undefined ? [izquierdasMarcos(structure)[frame], anchosMarcos(structure)[frame]] : [lado, tam.ancho - 2 * lado];
+  return { x: x + left, y: y + banda, ancho: width, alto: tam.alto - 2 * banda };
+}
 
 // ——— Case Structure (M4, DT-041) ———
 //
@@ -393,6 +444,9 @@ function errorFrameInView(caseNode, d, resolved) {
  * terminal, from `resolved` (the types of the graph, `Gr.tipos`).
  */
 export function selectorKind(graph, caseNode, resolved) {
+  // An Event Structure has no selector: its cases are named by their events (DT-146).
+  if (EV.isEventStructure(caseNode)) return { caseTexts: EV.caseTexts(graph, caseNode) };
+  if (isDisableStructure(caseNode)) return { caseTexts: DV.frameTexts(caseNode) };
   const selector = graph.nodos.find((n) => n.dentro === caseNode.id && n.tipo === "case-selector");
   const wire = selector && graph.cables.find((c) => c.a.nodo === selector.id);
   const type = wire && resolved?.cables.get(wire.id)?.tipo;
@@ -453,7 +507,7 @@ export const esFlat = (n) => n.tipo === "flat-sequence";
 export const esApilada = (n) => n.tipo === "stacked-sequence";
 export const esSecuencia = (n) => esFlat(n) || esApilada(n);
 /** ¿Enseña un solo marco, con su selector de marcos? */
-export const conSelector = (n) => esCase(n) || esApilada(n);
+export const conSelector = (n) => esCase(n) || esApilada(n) || EV.isEventStructure(n) || isDisableStructure(n);
 
 /**
  * El ancho de cada marco. En la Stacked, todos el de la estructura menos el
@@ -487,6 +541,8 @@ export function marcoEnX(n, x) {
  */
 export function textosMarcos(n, kind) {
   const ms = marcosDe(n);
+  if (isDisableStructure(n)) return DV.frameTexts(n);
+  if (EV.isEventStructure(n)) return kind?.caseTexts ?? ms.map((_, k) => `[${k}]`);
   return esApilada(n) ? ms.map((_, k) => `${k} [0..${ms.length - 1}]`) : ms.map((m) => etiquetaMarco(m, kind));
 }
 
@@ -605,6 +661,9 @@ export function cajaEtiqueta(n, ctx, edicion, g) {
 export function caja(n, ctx, edicion, g) {
   if (isFreeLabel(n)) return FL.box(n, "diagrama", ctx.medir, edicion);
   if (isClusterConstant(n)) return clusterBox(n);
+  if (FV.isFormulaNode(n)) return { x: n.x, y: n.y, ...FV.formulaSize(n) };
+  if (ER.isErrorRing(n)) return { x: n.x, y: n.y, ...ER.errorRingSize(n, ctx.medir ?? Et.medirAproximado) };
+  if (MN.isGrowing(n)) return { x: n.x, y: n.y, ...MN.growingNodeSize(n, ctx.cat) };
   // A Context Region is a frame as a structure is, but it is a decoration, not a scope (DT-131 §2).
   if (RV.isContextRegion(n) || esEstructura(n, ctx)) return { x: n.x, y: n.y, ancho: n.tam.ancho, alto: n.tam.alto };
   if (esBorde(n)) return { x: n.x, y: n.y, ancho: tamBorde(n)[0], alto: tamBorde(n)[1] };
@@ -621,11 +680,14 @@ export function caja(n, ctx, edicion, g) {
   if (CL.isCallLibraryNode(n)) return { x: n.x, y: n.y, ...CL.callLibrarySize(n) };
   if (FB.isFeedbackNode(n)) return { x: n.x, y: n.y, ...FB.feedbackSize(n) };
   if (LV.isLocalVariable(n)) return { x: n.x, y: n.y, ...LV.localVariableSize(n, g) };
+  if (EV.isEventDataNode(n)) return { x: n.x, y: n.y, ...EV.dataNodeSize(n, ctx.medir) };
+  if (EV.isEventFilterNode(n)) return EV.filterNodeBox(n, ctx.medir);
   if (GV.isGlobalVariable(n)) return { x: n.x, y: n.y, ...GV.globalVariableSize(n) };
   if (CR.isControlReference(n)) return { x: n.x, y: n.y, ...CR.referenceSize(n, ctx.medir) };
   if (VSR.isOviServerReference(n)) return { x: n.x, y: n.y, ...VSR.size(n, ctx.medir) };
   if (FileNodes.isFileNode(n)) return { x: n.x, y: n.y, ...FileNodes.fileNodeSize() };
-  if (QueueNodes.isQueueNode(n)) return { x: n.x, y: n.y, ...QueueNodes.queueNodeSize() };
+  if (SynchronizationNodes.isSynchronizationNode(n)) return { x: n.x, y: n.y, ...SynchronizationNodes.synchronizationSize(n.tipo) };
+  if (VariantNodes.isVariantNode(n)) return { x: n.x, y: n.y, ...VariantNodes.variantNodeSize(n) };
   if (SpreadsheetNodes.isSpreadsheetNode(n)) return { x: n.x, y: n.y, ...SpreadsheetNodes.spreadsheetNodeSize() };
   if (esExpresion(n)) {
     const M = MEDIDAS_EXPRESION;
@@ -653,6 +715,12 @@ export function caja(n, ctx, edicion, g) {
   if (c?.visa) return { x: n.x, y: n.y, ...visaConstantSize(textoConstante(n, ctx, edicion)) };
   // The same for a path: Size To Text, growing to the right.
   if (c?.path) return { x: n.x, y: n.y, ...pathConstantSize(c.fixed, textoConstante(n, ctx, edicion), ctx) };
+  if (c?.refnum) {
+    const { width, height } = RefnumGlyphs.refnumPageSize(n.config.type);
+    return { x: n.x, y: n.y, ancho: width, alto: height };
+  }
+  if (c?.variant) return { x: n.x, y: n.y, ...VariantNodes.VARIANT_CONSTANT_SIZE };
+  if (c?.timeStamp) return { x: n.x, y: n.y, ancho: Math.max(TIME_STAMP_CONSTANT.width, ...textoConstante(n, ctx, edicion).split("\n").map((line) => anchoTexto(line) + MEDIDAS_CADENA.horizontal)), alto: TIME_STAMP_CONSTANT.height };
   if (c?.cadena) {
     const M = MEDIDAS_CADENA;
     const size = (text) => {
@@ -670,14 +738,13 @@ export function caja(n, ctx, edicion, g) {
 }
 
 /**
- * The box of a constant that shows one text, `size(text)` wide and tall. While it is being
- * typed into it grows to the left: its right edge, where its wire leaves, stays where the
- * stored text puts it (measured on a wired constant, `reports/2026-10-15-editor-b12-b13-b7.md`
- * §1; that it grows so while typing, and on an unwired constant, is unverified).
+ * The box of a constant that shows one text, `size(text)` wide and tall. While it is being typed into it grows to the
+ * right, and one that Create made to the left: its right edge, where its wire leaves, stays where the stored text puts it
+ * (measured, wired or not: labview-captures/reports/2026-12-26-arrow-undo-and-constants.md §B).
  */
 function constantBox(n, ctx, edicion, size) {
   const shown = size(textoConstante(n, ctx, edicion));
-  const growth = edicion?.nodo === n.id ? shown.ancho - size(textoConstante(n, ctx)).ancho : 0;
+  const growth = n.vista?.widensLeft && edicion?.nodo === n.id ? shown.ancho - size(textoConstante(n, ctx)).ancho : 0;
   return { x: n.x - growth, y: n.y, ...shown };
 }
 
@@ -699,11 +766,11 @@ const isWired = (g, n, port) => !!g?.cables.some((wire) => (wire.de.nodo === n.i
 
 /**
  * Nodes whose terminals are not spread evenly over their edges, measured in LabVIEW 2026 Q3 (path-diagram-compare.md): Path Type's
- * input is at row 9-10 of its left edge and its output at row 10 of the tip, `fromRight` px in from the box's right edge; a
+ * input is at row 9-10 of its left edge and its output at row 10 of the tip; a
  * Path Constant's output leaves at row 8-9. `y` is the wire's centre, from the node's top.
  */
 const FIXED_TERMINAL_ROWS = {
-  "path-type": { in: { y: 10 }, out: { y: 10.5, fromRight: 1 } },
+  "path-type": { in: { y: 10 }, out: { y: 10.5 } },
   "path-constant": { out: { y: MEDIDAS_PATH_CONSTANT.salida } },
 };
 const fixedTerminalRows = (n) => FIXED_TERMINAL_ROWS[n.tipo];
@@ -733,7 +800,10 @@ function feedbackBodyState(n, g, ctx) {
 export function terminales(n, ctx, edicion, g) {
   const k = caja(n, ctx, edicion, g);
   if (isClusterConstant(n)) return [outputTerminal(n, "")];
+  if (FV.isFormulaNode(n)) return FV.formulaTerminals(n, k, ctx.medir);
   if (isSubOVI(n)) return terminalesSubOVI(n, k, ctx);
+  if (MN.hasMeasuredTerminals(n)) return MN.measuredTerminals(n, k, ctx.cat);
+  if (SF.isSpecialFunction(n)) return SF.specialFunctionTerminals(n, k, ctx.cat);
   if (FN.isFormatNode(n, ctx.cat)) return FN.formatNodeTerminals(n, k, ctx.cat);
   if (ExpressNodes.isExpressNode(n, ctx.cat)) return ExpressNodes.expressTerminals(n, k, ctx.cat);
   if (UN.isByName(n)) return UN.unbundleTerminals(n, k, ctx.cat);
@@ -743,11 +813,14 @@ export function terminales(n, ctx, edicion, g) {
   if (CL.isCallLibraryNode(n)) return CL.callLibraryTerminals(n, k);
   if (FB.isFeedbackNode(n)) return FB.feedbackTerminals(n, k, feedbackLoopBox(n, g, ctx));
   if (LV.isLocalVariable(n)) return LV.localVariableTerminals(n, k);
+  if (EV.isEventDataNode(n)) return EV.dataNodeTerminals(n, k);
+  if (EV.isEventFilterNode(n)) return EV.filterNodeTerminals(n, k);
   if (GV.isGlobalVariable(n)) return GV.globalVariableTerminals(n, k);
   if (CR.isControlReference(n)) return CR.referenceTerminals(n, k);
   if (VSR.isOviServerReference(n)) return VSR.terminals(n, k);
   if (FileNodes.isFileNode(n)) return FileNodes.fileNodeTerminals(n, k, ctx.cat);
-  if (QueueNodes.isQueueNode(n)) return QueueNodes.queueNodeTerminals(n, k, ctx.cat);
+  if (SynchronizationNodes.isSynchronizationNode(n)) return SynchronizationNodes.synchronizationTerminals(n, k, ctx.cat);
+  if (VariantNodes.isVariantNode(n)) return VariantNodes.variantNodeTerminals(n, k, ctx.cat, g);
   if (SpreadsheetNodes.isSpreadsheetNode(n)) return SpreadsheetNodes.spreadsheetNodeTerminals(n, k, ctx.cat);
   const { in: ins, out: outs } = ctx.cat.puertos(n);
   const anchoZona = terminalZoneWidth(n, k, ctx, ins, outs);
@@ -771,7 +844,7 @@ export function terminales(n, ctx, edicion, g) {
         // Una constante no tiene nombre en su terminal: LabVIEW no enseña tip.
         etiqueta: p.label ?? p.name,
         dir,
-        x: dir === "in" ? k.x : k.x + k.ancho - (rows?.[dir]?.fromRight ?? 0),
+        x: dir === "in" ? k.x : k.x + k.ancho,
         y: rows?.[dir] ? k.y + rows[dir].y : flecha !== null ? k.y + flecha : fija ? k.y + ENTRADAS_DOS_DIMENSIONES[i] : k.y + alto * (i + 0.5),
         zona: borderZones?.[0] ?? faceZone,
         zonas,
@@ -787,7 +860,7 @@ export function terminales(n, ctx, edicion, g) {
  */
 const SUBVI_TERMINAL_ZONE = 6;
 
-/** The terminals of a subOVI node: each one on the edge of the icon next to its connector cell (core/model/connector.mjs). */
+/** The terminals of a subOVI node: each one on the edge of the icon next to its connector cell (core/model/connector.ts). */
 function terminalesSubOVI(n, k, ctx) {
   const half = SUBVI_TERMINAL_ZONE / 2;
   return portsWithAnchors(n, ctx.cat).map((port) => {
@@ -949,13 +1022,23 @@ const PATH_WIRE_ROWS = {
 const dashedRows = (points, color, rows) => rows.map(([shift, dashOffset]) => `<polyline points="${puntos(points)}" transform="translate(${shift} ${shift})" stroke="${color}" stroke-width="1" stroke-dasharray="${PATH_WIRE_DASHES}" stroke-dashoffset="${dashOffset}" shape-rendering="crispEdges"/>`).join("");
 
 /**
+ * The wire of an array of variants: 4 px, its outer rows in the type's colour and the two inner ones a checkerboard of it and white
+ * (measured, reports/2026-12-24-variant-look-diagram.md Q4). More than one dimension is not measured and is drawn the same.
+ */
+const checkeredArrayRows = (points, color) =>
+  `<polyline points="${puntos(points)}" stroke="${color}" stroke-width="4" shape-rendering="crispEdges"/>` +
+  [[-0.5, 0], [0.5, 1]].map(([shift, dashOffset]) => `<polyline points="${puntos(points)}" transform="translate(${shift} ${shift})" stroke="#fff" stroke-width="1" stroke-dasharray="1 1" stroke-dashoffset="${dashOffset}" shape-rendering="crispEdges"/>`).join("");
+
+/**
  * How many pixel rows or columns a wire of this look covers, which decides where its stroke is centred on the grid
  * (wire-pixels.mjs): a scalar 1; a 1D array, an undefined array, a squiggle and a scalar path 2; a cluster, an error
- * wire, a 2D array and an array of paths 3 (each measured where its drawing below cites it).
+ * wire, a 2D array, an array of paths and a variant 3; an array of variants 4 (each measured where its drawing below cites it).
  */
 export function wireWidth(type) {
   if (isUndefinedArray(type)) return 2;
-  const { dimension, error, squiggle, dashed, cluster } = aspecto(type);
+  const { dimension, error, squiggle, dashed, cluster, checkered, speckled, carried } = aspecto(type);
+  if (carried !== undefined) return CarriedWire.width(carried);
+  if (checkered || speckled) return dimension === 0 ? 3 : 4;
   if (squiggle) return 2;
   if (dashed) return PATH_WIRE_ROWS[dimension] ? dimension + 2 : 3;
   if (cluster || error) return 3;
@@ -973,11 +1056,14 @@ function trazo(route, tipo) {
   // An array with no element yet: 2 px like any 1D wire, each pixel row dashed 2 on and 2 off in black, the second
   // row one pixel ahead of the first (measured at 1:1 on labview-captures/array-typing/const-wire.png).
   if (isUndefinedArray(tipo)) return UNDEFINED_ARRAY_ROWS.map(([shift, dashOffset]) => `<polyline points="${points}" transform="translate(${shift} ${shift})" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="${dashOffset}" ${crisp}/>`).join("");
-  const { color, dimension, error, squiggle, dashed, cluster } = aspecto(tipo);
+  const { color, dimension, error, squiggle, dashed, cluster, checkered, speckled, carried } = aspecto(tipo);
+  if (carried !== undefined) return CarriedWire.strokes(r, puntos(r), carried, squiggleRows);
   if (squiggle) return squiggleRows(r, color);
   if (dashed && PATH_WIRE_ROWS[dimension]) return dashedRows(r, color, PATH_WIRE_ROWS[dimension]);
-  // A user's cluster: 3 px, the outer rows in its colour and the middle row alternating colour and white every pixel (measured, DT-095).
-  if (cluster) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" stroke-dasharray="1 1" ${crisp}/>`;
+  // How an array of time stamps is drawn is not measured: as one of variants.
+  if ((checkered || speckled) && dimension > 0) return checkeredArrayRows(r, color);
+  // A user's cluster and a variant: 3 px, the outer rows in its colour and the middle row alternating colour and white every pixel (measured, DT-095, DT-147); a time stamp's is white with one pixel of its colour every four (measured, DT-158).
+  if (cluster || checkered || speckled) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" stroke-dasharray="${speckled ? "3 1" : "1 1"}" ${crisp}/>`;
   // Un cable de error mide 3 px: borde oliva y, en el centro, trazos de 2 px amarillos y negros (YYKK).
   if (error) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#ffff00" stroke-width="1" stroke-dasharray="2 2" ${crisp}/><polyline points="${points}" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="-2" ${crisp}/>`;
   // A scalar: exactly 1 px, and a 1D array 2 px solid in the type's colour (measured at 1:1, reports/2026-12-10-wire-look.md;
@@ -1026,7 +1112,7 @@ function junctionDots(routesBySource) {
     // Centred on the wire as it is drawn on the pixel grid, not on the raw point.
     for (const point of junctionPoints(routes)) {
       const [x, y] = pixelAlignedPoint(point, wireWidth(type));
-      dots += `<circle class="union" cx="${f2(x)}" cy="${f2(y)}" r="2.2" fill="${aspecto(type).color}"/>`;
+      dots += `<circle class="union" cx="${f2(x)}" cy="${f2(y)}" r="2.2" fill="${CarriedWire.dotColor(type)}"/>`;
     }
   }
   return dots;
@@ -1039,7 +1125,9 @@ function junctionDots(routesBySource) {
 export function contenido(d0, ctx, resueltos) {
   // Lo de los marcos escondidos de un Case no se ve; `d` es lo que se pinta y `d0`, lo que hay.
   const g = visibles(d0.g);
-  const d = g === d0.g ? d0 : { ...d0, g, completo: d0.g };
+  // What is in a frame of a Disable structure that does not run is dimmed (DT-150).
+  const dimmed = DV.dimmedNodes(d0.g, ctx.cat.symbols);
+  const d = { ...d0, g, dimmed, ...(g !== d0.g && { completo: d0.g }) };
   const { seleccion = [], accion, edicion, sobre } = d;
   const elegidos = new Set(seleccion);
   const ext = extremos(g, ctx, edicion);
@@ -1047,6 +1135,7 @@ export function contenido(d0, ctx, resueltos) {
   let cables = "";
   let cunas = "";
   let tuneles = "";
+  const clips = new Map();
   const routesBySource = new Map();
   const sinkBoxFor = sinkBoxOf(g, ctx, edicion);
   for (const c of g.cables) {
@@ -1056,7 +1145,7 @@ export function contenido(d0, ctx, resueltos) {
     const r = ruta(a, b, wireBends(c, a, b, sinkBoxFor));
     const entero = elegidos.has(c.id);
     const tip = info.roto ? ` data-tip="${esc(info.roto)}"` : "";
-    cables += `<g class="cable${entero ? " seleccionado" : ""}${info.roto ? " roto" : ""}${d.debug?.litWires.has(c.id) ? " dep-encendido" : ""}" data-cable="${esc(c.id)}"${tip}>`;
+    cables += `<g class="cable${entero ? " seleccionado" : ""}${info.roto ? " roto" : ""}${d.debug?.litWires.has(c.id) ? " dep-encendido" : ""}${DV.isWireDimmed(c, dimmed) ? " disabled-code" : ""}" data-cable="${esc(c.id)}"${tip}${wireClip(g, c, ctx, clips)}>`;
     const broken = info.roto && brokenWireMarks(r, { sourceColor: endColor(c.de, resueltos.salidas), sinkColor: endColor(c.a, resueltos.entradas) });
     cables += broken ? broken.dashes : trazo(r, info.tipo);
     // The selection sits on the wire as it is drawn on the pixel grid; the hit zone stays on the raw route.
@@ -1106,12 +1195,12 @@ export function contenido(d0, ctx, resueltos) {
   const estructuras = g.nodos
     .filter((n) => esEstructura(n, ctx) || RV.isContextRegion(n))
     .sort((a, b) => profundidad(g, a) - profundidad(g, b) || RV.isContextRegion(b) - RV.isContextRegion(a) || RV.regionDepth(g, a) - RV.regionDepth(g, b))
-    .map((n) => (RV.isContextRegion(n) ? contextRegion(n, d, elegidos.has(n.id)) : estructura(n, ctx, elegidos.has(n.id), d, resueltos)))
+    .map((n, index, frames) => (RV.isContextRegion(n) ? contextRegion(n, d, elegidos.has(n.id)) : estructura(n, ctx, elegidos.has(n.id), d, resueltos)) + shadowsOnFrame(n, frames.slice(index + 1), d, ctx, resueltos))
     .join("");
-  const nodos = g.nodos.filter((n) => !esEstructura(n, ctx) && !RV.isContextRegion(n)).map((n) => nodo(n, d, ctx, resueltos, elegidos.has(n.id))).join("");
+  const nodos = g.nodos.filter((n) => !esEstructura(n, ctx) && !RV.isContextRegion(n)).map((n) => clipped(n, caja(n, ctx, edicion, g), nodo(n, d, ctx, resueltos, elegidos.has(n.id)), g, ctx)).join("");
   const etiquetas = g.nodos
     .filter((n) => n.label && !isFreeLabel(n) && !RV.isContextRegion(n) && labelShown(n))
-    .map((n) => Et.pintar(n, cajaEtiqueta(n, ctx, edicion, g), { edicion, elegida: elegidos.has(`${n.id}#etiqueta`) }))
+    .map((n) => clipped(n, cajaEtiqueta(n, ctx, edicion, g), Et.pintar(n, cajaEtiqueta(n, ctx, edicion, g), { edicion, elegida: elegidos.has(`${n.id}#etiqueta`) }), g, ctx))
     .join("");
   let rect = "";
   if (accion?.tipo === "rectangulo") {
@@ -1135,7 +1224,41 @@ export function contenido(d0, ctx, resueltos) {
   // Reorder Controls In Cluster... darkens all of this and draws the cluster over it (cluster-constant-reorder-view.mjs).
   const reordenando = d.reorder ? reorderLayerHtml(g, d.reorder, { cat: ctx.cat, drawNode: (n) => nodo(n, { ...d, seleccion: [], sobre: null, accion: null }, ctx, resueltos, false), boxOf: (n) => caja(n, ctx, undefined, g) }) : "";
   // Las cuñas de coerción y las pistas de los terminales, encima de los nodos.
-  return `${estructuras}<svg class="cables">${cables}</svg>${tuneles}${locales.cajas}${nodos}${etiquetas}<svg class="cables encima">${cunas}${pistas}${nuevo}</svg>${reordenando}${rect}${fantasma}${lista}${aviso}`;
+  return `${estructuras}<svg class="cables">${[...clips.values()].join("")}${cables}</svg>${tuneles}${locales.cajas}${nodos}${etiquetas}<svg class="cables encima">${cunas}${pistas}${nuevo}</svg>${reordenando}${rect}${fantasma}${lista}${aviso}`;
+}
+
+/** The attribute that cuts the wire `wire` at the edge of a structure that does not grow by itself, when one of its ends is on an object that sticks out of it; `clips` gathers the shapes that cut, by the id of their structure. */
+function wireClip(g, wire, ctx, clips) {
+  const isCut = (end) => {
+    const node = g.nodos.find((candidate) => candidate.id === end.nodo);
+    return node && clippedTo(g, node, caja(node, ctx, undefined, g), ctx) ? node.dentro : undefined;
+  };
+  const structureId = isCut(wire.de) ?? isCut(wire.a);
+  if (!structureId) return "";
+  const { x, y, tam } = g.nodos.find((node) => node.id === structureId);
+  clips.set(structureId, `<clipPath id="wires-of-${esc(structureId)}"><rect x="${x}" y="${y}" width="${tam.ancho}" height="${tam.alto}"/></clipPath>`);
+  return ` clip-path="url(#wires-of-${esc(structureId)})"`;
+}
+
+/** `html`, the drawing of `box` of the node `n`, cut by the border of its structure when that does not grow by itself and it sticks out (auto-grow.mjs). */
+function clipped(n, box, html, g, ctx) {
+  const inside = clippedTo(g, n, box, ctx);
+  if (!inside) return html;
+  return `<div class="clipped" style="left:${px(inside.x)};top:${px(inside.y)};width:${px(inside.ancho)};height:${px(inside.alto)}"><div class="clipped-content" style="left:${px(-inside.x)};top:${px(-inside.y)}">${html}</div></div>`;
+}
+
+/** The shadows on the frame `frame` of what is over it and not of it: every node, and the frames `framesOver` drawn after it (DT-164). */
+function shadowsOnFrame(frame, framesOver, d, ctx, resolved) {
+  const isFrame = (node) => esEstructura(node, ctx) || RV.isContextRegion(node);
+  const objects = [...framesOver, ...d.g.nodos.filter((node) => !isFrame(node) && !isHeldByStructure(node))].map((node) => ({
+    node,
+    box: caja(node, ctx, d.edicion, d.g),
+    labelBox: labelShown(node) ? cajaEtiqueta(node, ctx, d.edicion, d.g) : null,
+    isBox: isFrame(node) || isFreeLabel(node),
+    html: () => nodo(node, { ...d, seleccion: [], sobre: null }, ctx, resolved, false),
+  }));
+  const inside = RV.isContextRegion(frame) ? RV.insideOfRegion(frame) : insideOfStructure(frame);
+  return shadowsOn(d.g, frame, inside, objects);
 }
 
 /** El marco de la Flat `s` en que está el nodo `n` —el suyo, o el de la estructura de `s` que lo contiene—, o nada si no está en `s`. */
@@ -1214,7 +1337,8 @@ function pistasTerminales(n, d, ctx, resueltos) {
   let h = "";
   for (const t of terminales(n, ctx, d.edicion, d.completo ?? d.g)) {
     const clave = `${n.id}.${t.puerto}`;
-    if (cableadas.has(clave) && d.sobre.puerto !== t.puerto) continue;
+    // A Formula Node's terminals look the same with a wire and without one (measured): only the one under the mouse shows its tip.
+    if ((cableadas.has(clave) || FV.isFormulaNode(n)) && d.sobre?.puerto !== t.puerto) continue;
     const tipo = (t.dir === "in" ? resueltos.entradas : resueltos.salidas).get(clave);
     const { color } = aspecto(tipo ?? "number");
     // A tip sticks out of the edge it is on: a subOVI also has terminals on its top and bottom edges.
@@ -1379,6 +1503,12 @@ function pathConstant(n, ctx, edicion) {
     `<span class="path-glifo">${G.pathCellGlyph()}</span>${text || ed ? `<span class="path-texto">${value}</span>` : ""}</div>`;
 }
 
+/** Is this the terminal of a variant control or indicator? */
+const isTimeStampTerminal = (n) => n.tipo === "time-stamp-control" || n.tipo === "time-stamp-indicator";
+/** What the band of its terminal says is not legible in the captures. */
+const TIME_STAMP_TAG = "time";
+const isVariantTerminal = (n) => n.tipo === "variant-control" || n.tipo === "variant-indicator";
+
 /** Is this the terminal of a VISA resource name control or indicator? */
 const isVisaTerminal = (n) => n.tipo === "visa-control" || n.tipo === "visa-indicator";
 
@@ -1407,6 +1537,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="${FL.textClass(n, d.edicion)}">${FL.contentHtml(n, d.edicion)}</div>`;
   } else if (isClusterConstant(n)) {
     cuerpo = clusterConstantBody(n, k, { mixed: aspecto(n.config?.type).color === COLORES.clusterMixed, hovered: d.sobre?.nodo === n.id && !d.accion, drawElement: (element) => nodo(element, d, ctx, resueltos, (d.seleccion ?? []).includes(element.id)) });
+  } else if (FV.isFormulaNode(n)) {
+    cuerpo = FV.formulaNodeBody(n, { measure: ctx.medir, colorOf: (port) => aspecto((port.startsWith("input") ? resueltos?.entradas : resueltos?.salidas)?.get(`${n.id}.${port}`) ?? "number").color, typing: d.edicion?.nodo === n.id ? d.edicion : null });
   } else if (esBorde(n)) {
     cuerpo = `<div class="glifo-borde">${glifoBorde(n, resueltos, d.completo ?? d.g)}</div>`;
   } else if (c?.error) {
@@ -1417,6 +1549,10 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = visaConstant(n, ctx, d.edicion);
   } else if (c?.path) {
     cuerpo = pathConstant(n, ctx, d.edicion);
+  } else if (c?.refnum) {
+    cuerpo = RefnumGlyphs.refnumConstantPage(n.config.type);
+  } else if (c?.variant) {
+    cuerpo = `<div class="constante" style="box-sizing:border-box;border:1px solid ${COLORES.variant}"></div>`;
   } else if (c) {
     const b = ctx.cat.bloque(n.tipo);
     const tipo = resueltos?.salidas.get(`${n.id}.result`) ?? n.config?.type ?? b.config?.default?.type ?? b.out[0].type;
@@ -1432,9 +1568,13 @@ function nodo(n, d, ctx, resueltos, elegido) {
     let hoja = tipo;
     while (esArray(hoja)) hoja = hoja.array;
     const glifo = isRefnumTerminal(n)
-      ? G.terminalRefnum(control)
+      ? G.terminalRefnum(control, RefnumGlyphs.refnumTerminalMark(tipo))
       : isPathTerminal(n)
       ? G.terminalPath(control, !!n.vista?.compacto)
+      : isVariantTerminal(n)
+      ? G.terminalVariant(control, !!n.vista?.compacto)
+      : isTimeStampTerminal(n)
+      ? (n.vista?.compacto ? G.terminalPanelCompacto(control, aspecto(tipo).color, TIME_STAMP_TAG) : G.terminalPanelIcono(control, aspecto(tipo).color, TIME_STAMP_TAG, G.timeStampDrawing(control)))
       : isVisaTerminal(n)
       ? G.terminalVisa(control, !!n.vista?.compacto)
       : isDaqNameTerminal(n)
@@ -1444,7 +1584,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
       : isUndefinedArray(tipo)
       ? (n.vista?.compacto ? G.terminalArrayCompacto(control, COLOR_UNDEFINED_ARRAY, "") : G.terminalArrayIndefinido(control))
       : esArray(tipo)
-      ? (n.vista?.compacto ? G.terminalArrayCompacto(control, aspecto(tipo).color, COMPACT_ARRAY_TAGS[hoja] ?? nombre(hoja)) : G.terminalPanelIcono(control, aspecto(tipo).color, nombre(hoja), G.dibujoArray(control)))
+      ? (n.vista?.compacto ? G.terminalArrayCompacto(control, aspecto(tipo).color, COMPACT_ARRAY_TAGS[hoja] ?? nombre(hoja)) : G.terminalPanelIcono(control, aspecto(tipo).color, ICON_ARRAY_TAGS[hoja] ?? nombre(hoja), G.dibujoArray(control)))
       : esError(tipo)
       ? (n.vista?.compacto ? G.terminalPanelCompacto(control, COLORES.error, "") : G.terminalPanelIcono(control, COLORES.error, "", G.dibujoError(control), "cluster"))
       : esCluster(tipo)
@@ -1461,6 +1601,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-subvi">${subOVIIcon(n, ctx.cat)}</div>`;
   } else if (FN.isFormatNode(n, ctx.cat)) {
     cuerpo = `<div class="glifo-formato">${FN.formatNodeBody(n, k, ctx.cat, resueltos)}</div>`;
+  } else if (ER.isErrorRing(n)) {
+    cuerpo = ER.errorRingBody(n, ctx.medir ?? Et.medirAproximado);
   } else if (ExpressNodes.isExpressNode(n, ctx.cat)) {
     cuerpo = ExpressNodes.expressBody(n, k, ctx.cat, resueltos, ctx.medir);
   } else if (UN.isByName(n)) {
@@ -1476,6 +1618,10 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-formato">${feedbackBody(n, k, resueltos, feedbackBodyState(n, d.completo ?? d.g, ctx))}</div>`;
   } else if (LV.isLocalVariable(n)) {
     cuerpo = `<div class="glifo-formato">${localVariableBody(n, k, d.completo ?? d.g, ctx.cat)}</div>`;
+  } else if (EV.isEventDataNode(n)) {
+    cuerpo = `<div class="glifo-formato">${EV.dataNodeBody(n, k, resueltos, d.completo ?? d.g)}</div>`;
+  } else if (EV.isEventFilterNode(n)) {
+    cuerpo = `<div class="glifo-formato">${EV.filterNodeBody(n, k, d.completo ?? d.g)}</div>`;
   } else if (GV.isGlobalVariable(n)) {
     cuerpo = `<div class="glifo-formato">${globalVariableBody(n, k, ctx.cat)}</div>`;
   } else if (CR.isControlReference(n)) {
@@ -1485,6 +1631,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-formato">${VSR.body(n, k)}</div>${VSR.label(n)}`;
   } else if (esExpresion(n)) {
     cuerpo = expresion(n, k, ctx, resueltos, d.edicion);
+  } else if (MN.isGrowing(n)) {
+    cuerpo = `<div class="glifo-nodo" style="left:0;top:0;width:${px(k.ancho)};height:${px(k.alto)}">${G.growingNodeGlyph(n.tipo, k.alto)}</div>`;
   } else if (esCompuesto(n, ctx)) {
     cuerpo = compuesto(n, k, ctx);
   } else if (n.vista?.terminales && resueltos) {
@@ -1494,7 +1642,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
     const glifo = clave === "index-array-2d" ? G.indexArray2DGlyph(indexCableado(d.g, n, "index"), indexCableado(d.g, n, "index-1")) : G.FUNCIONES[clave] ?? "";
     // Un glifo de cadena trae su tamaño (más ancho que los 32 px de la rejilla).
     const [gw, gh] = G.TAMANOS[clave] ?? [];
-    cuerpo = `<div class="glifo-nodo" style="left:${px(-k.dx)};top:${px(-k.dy)}${gw ? `;width:${px(gw)};height:${px(gh)}` : ""}">${glifo}</div>`;
+    cuerpo = `<div class="glifo-nodo" style="left:${px(-(k.dx ?? 0))};top:${px(-(k.dy ?? 0))}${gw ? `;width:${px(gw)};height:${px(gh)}` : ""}">${glifo}</div>`;
   }
   let zonas = terminales(n, ctx, d.edicion, d.completo ?? d.g)
     .filter((t) => terminalVisible(n, t, d.g) && !(elegido && (esDelPanel(n, ctx) || CONSTANTES[n.tipo] || isClusterConstant(n))))
@@ -1507,8 +1655,12 @@ function nodo(n, d, ctx, resueltos, elegido) {
   if (c?.array && !isUndefinedArray(n.config?.type)) asas = asasArray(n, k, ctx, d.edicion, handleClass);
   // A free label's 1 px border shifts what it holds: its handles are put back on the box's corners.
   if (isFreeLabel(n)) asas = FL.handlesHtml(n, k, { shown: structureShowsStretchHandles(n, d, elegido), inset: 1 });
+  if (FV.isFormulaNode(n)) asas = FV.formulaHandles(n, structureShowsStretchHandles(n, d, elegido) ? "asa" : "asa oculta");
   // A Cluster Constant shows its eight handles only while it is selected (cluster-constant-view.mjs).
   if (isClusterConstant(n) && elegido) asas = clusterConstantHandles(n, k);
+  // A shift register's left terminal is stretched by both edges to add or remove elements (DT-149).
+  if (SR.isLeftRegister(n)) asas = SR.registerHandles(n).map(({ side, x, y }) => `<div class="${handleClass} register-handle" data-nodo="${esc(n.id)}" data-asa="${side}" style="left:${px(x)};top:${px(y)}"></div>`).join("");
+  if (MN.isGrowing(n)) asas = MN.growthHandles(n, k).map(({ side, x, y }) => `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="${side}" style="left:${px(x)};top:${px(y)}"></div>`).join("");
   // Initialize Array is stretched downwards to add a dimension size (array-2d/initializearray-contexthelp.png).
   if (n.tipo === "initialize-array") asas = `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="abajo" style="left:${px(k.ancho / 2 - 3)};top:${px(k.alto - 3)}"></div>`;
   // Format Into String and Scan From String are stretched downwards to add rows (format-scan/16-node-stretched.png).
@@ -1525,6 +1677,11 @@ function nodo(n, d, ctx, resueltos, elegido) {
   if (UN.isByName(n)) {
     const handle = UN.unbundleHandle(k);
     asas = `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="abajo" style="left:${px(handle.x)};top:${px(handle.y)};width:${px(UN.HANDLE_SIZE)};height:${px(UN.HANDLE_SIZE)}"></div>`;
+  }
+  // The event data node is stretched by its bottom edge to show more rows (measured).
+  if (EV.isEventDataNode(n)) {
+    const handle = EV.dataNodeHandle(k);
+    asas = `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="abajo" style="left:${px(handle.x)};top:${px(handle.y)};width:${px(EV.HANDLE_SIZE)};height:${px(EV.HANDLE_SIZE)}"></div>`;
   }
   // Bundle is stretched downwards by a handle at the middle of its bottom edge; Unbundle has none (reports/2026-11-17-bundle-unbundle.md Q1).
   if (BN.isBundle(n)) {
@@ -1550,7 +1707,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
 }
 
 /** While Highlight Execution dims the diagram, the nodes that already ran in this iteration keep their colors (debugging/debug-view.mjs). */
-const litByDebugger = (d, id) => (d.debug?.litNodes.has(id) ? " dep-encendido" : "");
+const litByDebugger = (d, id) => (d.debug?.litNodes.has(id) ? " dep-encendido" : "") + (d.dimmed?.has(id) ? " disabled-code" : "");
 
 /** A Context Region: its look is context-region-view.mjs; here, what only the diagram knows: its hover, its selection and its typing. */
 function contextRegion(region, d, selected) {
@@ -1566,7 +1723,10 @@ function contextRegion(region, d, selected) {
 function estructura(n, ctx, elegido, d, resueltos) {
   const k = caja(n, ctx);
   const M = MEDIDAS_ESTRUCTURA;
-  const caso = esCase(n);
+  const evento = EV.isEventStructure(n);
+  const disable = isDisableStructure(n);
+  const caso = esCase(n) || evento || disable;
+  const borde = grosorBorde(n);
   const sec = esSecuencia(n);
   const esFor = n.tipo === "for-loop";
   const banda = (cls, x, y, ancho, alto) => `<div class="banda-estructura ${cls}" style="left:${px(x)};top:${px(y)};width:${px(ancho)};height:${px(alto)}"></div>`;
@@ -1586,8 +1746,8 @@ function estructura(n, ctx, elegido, d, resueltos) {
     // Seleccionada, el interior de cada marco se tiñe (secuencia-seleccion.png).
     if (elegido) tinte = xs.map((x, i) => `<div class="tinte-estructura" style="left:${px(x + 1)};top:${px(S.banda + 1)};width:${px(as[i] - 2)};height:${px(k.alto - 2 * S.banda - 2)}"></div>`).join("");
   } else {
-    marco = caso ? G.marcoCase(k.ancho, k.alto, errorFrameInView(n, d, resueltos)) : esFor ? G.marcoFor(k.ancho, k.alto) : G.marcoWhile(k.ancho, k.alto);
-    bandas = banda("b-n", 0, 0, k.ancho, M.borde) + banda("b-s", 0, k.alto - M.borde, k.ancho, M.borde) + banda("b-w", 0, 0, M.borde, k.alto) + banda("b-e", k.ancho - M.borde, 0, M.borde, k.alto);
+    marco = evento ? EV.eventFrame(k.ancho, k.alto) : disable ? DV.disableFrame(k.ancho, k.alto, n, ctx.cat.symbols) : caso ? G.marcoCase(k.ancho, k.alto, errorFrameInView(n, d, resueltos)) : esFor ? G.marcoFor(k.ancho, k.alto) : G.marcoWhile(k.ancho, k.alto);
+    bandas = banda("b-n", 0, 0, k.ancho, borde) + banda("b-s", 0, k.alto - borde, k.ancho, borde) + banda("b-w", 0, 0, borde, k.alto) + banda("b-e", k.ancho - borde, 0, borde, k.alto);
     const [ancho, alto] = esFor ? [k.ancho - 4, k.alto - 4] : [k.ancho, k.alto];
     const dentro = esFor ? 1 : M.borde;
     // Un Case seleccionado sólo enseña sus asas: ni tinte ni contorno (structures/case-seleccion.png).
@@ -1625,7 +1785,8 @@ function selectorDeMarcos(n, ctx, d, resueltos) {
   const m = medidasSelector(n, ctx, d.edicion, kind);
   const xd = m.ancho - 9;
   const ed = d.edicion?.marco && d.edicion.nodo === n.id ? d.edicion : null;
-  const t = esc(m.actual);
+  // The number of an Event Structure's case is grey (measured).
+  const t = EV.isEventStructure(n) ? esc(m.actual).replace(/^\[\d+\]/, (number) => `<tspan class="numero-caso">${number}</tspan>`) : esc(m.actual);
   // A frame whose values no longer name items (a stale name after Edit Items) is red (DT-049).
   const invalido = !ed && esEnum(kind) && !frameMatchesItems(marcosDe(n)[activoDe(n)] ?? {}, kind) ? " texto-invalido" : "";
   const texto = ed
@@ -1711,19 +1872,6 @@ function listaValores(d, ctx) {
 const ringConstantRows = (n) =>
   ringItems(n.config).map((item, k) => ({ text: item.text, checked: holdsValue(item, n.config?.value ?? 0), attributes: `data-nodo="${esc(n.id)}" data-valor="${k}"` }));
 
-/**
- * A drop-down list of rows of text at (x, y), a check mark on the `checked` one: an enum's or a ring's items (and the
- * Case's frames look the same). `rows`: `{ text, checked, className, attributes, grey }`; a row is greyed when it is not built.
- */
-export function dropDownListHtml({ x, y, rows, minWidth = 0 }, ctx) {
-  const M = MEDIDAS_MENU;
-  const width = Math.max(minWidth, listWidth(rows.map((row) => row.text), ctx));
-  const html = rows
-    .map((row, k) => `<div class="item-menu ${row.className}${row.checked ? " marcado" : ""}${row.grey ? " hueco" : ""}" ${row.attributes} style="top:${px(M.arriba + k * M.fila)};height:${px(M.fila)}"><span class="texto-menu" style="left:${px(M.texto)}">${esc(row.text)}</span></div>`)
-    .join("");
-  return `<div class="menu-contextual lista-marcos" style="left:${px(x)};top:${px(y)};width:${px(width)};height:${px(M.arriba * 2 + rows.length * M.fila)}">${html}</div>`;
-}
-
 /** The drop-down list that is open: the names of an Unbundle or Bundle By Name, the items of an enum or ring constant, or the frames of a Case. */
 function listaAbierta(d, ctx, resueltos) {
   const tipo = d.g.nodos.find((n) => n.id === d.lista.nodo)?.tipo;
@@ -1755,7 +1903,7 @@ function listaMarcos(d, ctx, resueltos) {
   const n = d.g.nodos.find((k) => k.id === d.lista.nodo);
   if (!n) return "";
   const M = MEDIDAS_MENU;
-  const textos = textosMarcos(n, selectorKind(d.completo ?? d.g, n, resueltos));
+  const textos = isDisableStructure(n) ? DV.listedFrameTexts(n, ctx.cat.symbols) : textosMarcos(n, selectorKind(d.completo ?? d.g, n, resueltos));
   const ancho = listWidth(textos, ctx);
   const filas = textos
     .map((t, k) => `<div class="item-menu item-marco${k === activoDe(n) ? " marcado" : ""}" data-nodo="${esc(n.id)}" data-marco="${k}" style="top:${px(M.arriba + k * M.fila)};height:${px(M.fila)}"><span class="texto-menu" style="left:${px(M.texto)}">${esc(t)}</span></div>`)
@@ -1776,6 +1924,7 @@ function glifoBorde(n, resueltos, g) {
       const t = c && resueltos?.cables.get(c.id)?.tipo;
       return G.terminalSelector(color(t === undefined ? "boolean" : esNumerico(t) ? "i32" : t));
     }
+    case "event-timeout": return EV.timeoutTerminal();
     case "case-tunnel-out": {
       // Hueco si algún marco no lo cablea; con Use Default If Unwired, relleno y con un punto.
       const cableados = new Set(g?.cables.filter((k) => k.a.nodo === n.id).map((k) => k.a.puerto));
@@ -1784,7 +1933,7 @@ function glifoBorde(n, resueltos, g) {
     }
     case "shift-register-left": {
       const t = resueltos?.salidas.get(`${n.id}.value`);
-      return G.registro("left", t ? color(t) : "#000");
+      return G.registro("left", t ? color(t) : "#000", registerElements(n));
     }
     case "shift-register-right": {
       const t = resueltos?.salidas.get(`${n.id}.result`);
@@ -1817,9 +1966,16 @@ function compuesto(n, k, ctx) {
   const b = ctx.cat.bloque(n.tipo);
   const simbolo = b.modos ? b.modos[n.config?.mode ?? b.config.mode.value] : b.simbolo;
   const entradas = ctx.cat.puertos(n).in.length;
+  const symbol = simbolo === undefined ? builtArrayBoxes(M, entradas) : `<text x="${f2(M.izquierda + M.derecha / 2)}" y="${f2(k.alto / 2)}">${esc(simbolo)}</text>`;
   let lineas = "";
   for (let i = 1; i < entradas; i++) lineas += `<line x1="0" y1="${f2(i * M.celda)}" x2="${f2(M.izquierda)}" y2="${f2(i * M.celda)}"/>`;
-  return `<svg class="compuesto" viewBox="0 0 ${f2(k.ancho)} ${f2(k.alto)}"><rect x="0.5" y="0.5" width="${f2(k.ancho - 1)}" height="${f2(k.alto - 1)}"/><g class="celdas">${lineas}</g><line class="division" x1="${f2(M.izquierda)}" y1="0" x2="${f2(M.izquierda)}" y2="${f2(k.alto)}"/><text x="${f2(M.izquierda + M.derecha / 2)}" y="${f2(k.alto / 2)}">${esc(simbolo)}</text></svg>`;
+  return `<svg class="compuesto" viewBox="0 0 ${f2(k.ancho)} ${f2(k.alto)}"><rect x="0.5" y="0.5" width="${f2(k.ancho - 1)}" height="${f2(k.alto - 1)}"/><g class="celdas">${lineas}</g><line class="division" x1="${f2(M.izquierda)}" y1="0" x2="${f2(M.izquierda)}" y2="${f2(k.alto)}"/>${symbol}</svg>`;
+}
+
+/** Build Array has no symbol: a box for each input at the left and, at the right, the array they make (labview-captures/array-2d/buildarray-concat-icon-2d-2d.png). */
+function builtArrayBoxes(M, rows) {
+  const box = (x, y) => `<rect class="array-box" x="${f2(x)}" y="${f2(y)}" width="5" height="${f2(M.celda / 2)}"/>`;
+  return Array.from({ length: rows }, (_, row) => (row + 0.25) * M.celda).map((y) => box(M.izquierda / 2 - 2.5, y) + box(M.izquierda + M.derecha / 2 - 5, y) + box(M.izquierda + M.derecha / 2, y)).join("");
 }
 
 /**
@@ -1862,6 +2018,13 @@ function selectableBox(n, ctx, g) {
   return { x: box.x + bounds.x, y: box.y + bounds.y, ancho: bounds.ancho, alto: bounds.alto };
 }
 
+/** What of `box` is seen inside `inside`, when that cuts it. */
+function seenPart(box, inside) {
+  if (!inside) return box;
+  const [x, y] = [Math.max(box.x, inside.x), Math.max(box.y, inside.y)];
+  return { x, y, ancho: Math.min(box.x + box.ancho, inside.x + inside.ancho) - x, alto: Math.min(box.y + box.alto, inside.y + inside.alto) - y };
+}
+
 /** Los nodos que toca un rectángulo, para seleccionar arrastrando por el fondo. */
 export function dentroDe(g0, ctx, r) {
   const g = visibles(g0);
@@ -1869,7 +2032,8 @@ export function dentroDe(g0, ctx, r) {
   const [y0, y1] = [Math.min(r.y0, r.y1), Math.max(r.y0, r.y1)];
   return g.nodos
     .filter((n) => {
-      const k = selectableBox(n, ctx, g0);
+      const whole = selectableBox(n, ctx, g0);
+      const k = seenPart(whole, clippedTo(g, n, whole, ctx));
       // Una estructura se elige rodeándola entera: tocar su interior es seleccionar lo que hay dentro.
       if (esEstructura(n, ctx) || RV.isContextRegion(n)) return k.x >= x0 && k.x + k.ancho <= x1 && k.y >= y0 && k.y + k.alto <= y1;
       return k.x < x1 && k.x + k.ancho > x0 && k.y < y1 && k.y + k.alto > y0;
@@ -1883,9 +2047,13 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (isElementNode(n)) return ELEMENT_MENU;
   if (isClusterConstant(n)) return FRAME_MENU;
   // Un túnel de entrada de un Case tiene otro menú que el de un bucle (case-menu-tunel-entrada.png).
-  if (n.tipo === "tunnel-in" && g?.nodos.find((k) => k.id === n.dentro)?.tipo === "case-structure") return "context.case-tunnel-input";
+  if (n.tipo === "tunnel-in" && Gr.hasExclusiveFrames(g?.nodos.find((k) => k.id === n.dentro))) return "context.case-tunnel-input";
   if (isFreeLabel(n)) return FL.DIAGRAM_MENU_ROOT;
   if (RV.isContextRegion(n)) return RV.MENU_ROOT;
+  if (FV.isFormulaNode(n)) return FE.menuRoot({ port: puerto });
+  if (ER.isErrorRing(n) && !puerto) return ER.ERROR_RING_MENU;
+  const arrayMenu = cat && MN.menuRoot(n, puerto, cat);
+  if (arrayMenu) return arrayMenu;
   if (n.tipo in MENU_ESTRUCTURA) return MENU_ESTRUCTURA[n.tipo];
   if (PolymorphicNodes.isPolymorphicNode(n)) return PolymorphicNodes.MENU_ROOT;
   if (isSubOVI(n)) return "context.subvi";
@@ -1908,6 +2076,9 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   // The menus of a path, measured (reports/2026-10-26-path-type.md §2). The Not A Path Constant's was not read: it has the Empty one's rows.
   if (isPathTerminal(n)) return "context.path-control-terminal";
   if (CONSTANTES[n.tipo]?.path) return `context.${n.tipo}`;
+  // The menu of a variant's terminals was not read; the constant's was (reports/2026-12-24-variant-look-diagram.md Q7).
+  if (isVariantTerminal(n)) return null;
+  if (CONSTANTES[n.tipo]?.variant) return "context.variant-constant";
   if (n.tipo === "control") return "context.numeric-control";
   if (n.tipo === "bool-control") return "context.boolean-control-terminal";
   // El menú de la constante booleana no está capturado.
@@ -1953,7 +2124,9 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
 export const PANEL_ARRAY_TERMINAL_MENU = "context.panel-array-terminal";
 
 /** The type tag of a compact array terminal whose element is not numeric: the scalar terminals' tags, unverified for arrays. */
-const COMPACT_ARRAY_TAGS = { string: "abc", boolean: "TF" };
+const COMPACT_ARRAY_TAGS = { string: "abc", boolean: "TF", [VARIANT]: "var" };
+/** What the icon view of an array's terminal says when the type's name does not fit its tab: ours, LabVIEW's is not measured. */
+const ICON_ARRAY_TAGS = { [VARIANT]: "var" };
 
 /** The frame of an empty array's terminal is black (terminalArrayIndefinido); its compact view keeps it: unverified. */
 const COLOR_UNDEFINED_ARRAY = "#000000";
@@ -1973,7 +2146,11 @@ const MENU_ESTRUCTURA = {
   "flat-sequence": "context.flat-sequence",
   "stacked-sequence": "context.stacked-sequence",
   "case-selector": "context.case-selector",
+  "event-structure": "context.event-structure",
+  "event-timeout": "context.event-timeout",
+  "event-data-node": "context.event-data-node",
   "case-tunnel-out": "context.case-tunnel-output",
+  ...DM.MENU_ROOTS,
 };
 
 /** El menú de las funciones de Comparison: la familia de Equal? tiene Comparison Mode; las de comparar con 0, no. */
@@ -2022,27 +2199,6 @@ const REJILLAS_MENU = {
   patterns: { medidas: MEDIDAS_REJILLA_PATRONES, iconos: G.PATRONES_CONECTOR },
 };
 
-/**
- * The measures of a right-click menu. Rows and separators come from numeric-menu-funcion.png and
- * numeric-menu-constante.png (a video at 150 %: rows of 28.5 px, separators that add 13). The insets
- * were measured again at 1:1 (cluster/w14.png, Unbundle By Name's row menu, 218 px wide): the text
- * starts 22 px from the outer edge, 30 px are left between the longest text and the last pixel of
- * the right border, and a submenu arrow ends 12 px from it; a submenu overlaps its menu by 5 px
- * (reports/2026-10-15-editor-wide.md Q2). `texto`, `derecha` and `flecha` count
- * from the row, which starts 3 px inside the outer edge (the border and the row's own inset).
- */
-export const MEDIDAS_MENU = { fila: 19.3, separador: 8.8, arriba: 1.7, texto: 18.6, derecha: 34, flecha: 9, solape: 5, antesAtajo: 12, trasAtajo: 18 };
-
-/**
- * A drop-down list (an Unbundle By Name's names, an enum's items, a Case's frames) has no column for
- * submenu arrows: 25 px between the longest text and its right border (cluster/w13.png, 83 x 61 for
- * status, code and source).
- */
-const LIST_RIGHT_INSET = 29;
-
-/** The width of a drop-down list that holds these texts. */
-const listWidth = (texts, ctx) => MEDIDAS_MENU.texto + Math.max(0, ...texts.map((text) => ctx.medir(text))) + LIST_RIGHT_INSET;
-
 /** Without the size of the window, a menu opens where it was asked for. */
 const NO_LIMITS = { width: Infinity, height: Infinity };
 
@@ -2054,6 +2210,13 @@ export function menuScroll(height, limit, wanted = 0) {
   if (!(height > limit)) return { offset: 0 };
   const max = Math.ceil(height - limit);
   return { offset: Math.min(max, Math.max(0, wanted)), max, visible: limit };
+}
+
+/** The arrows over the edges of a menu that goes on beyond them, as the system's menus have: with none, its last rows looked lost. */
+function scrollArrows({ offset, max }) {
+  if (max === undefined) return "";
+  const arrow = (side, points) => `<div class="menu-scroll-arrow ${side}"><svg viewBox="0 0 8 5" width="8" height="5" aria-hidden="true"><polygon points="${points}" fill="currentColor"/></svg></div>`;
+  return (offset > 0 ? arrow("up", "0,5 8,5 4,0") : "") + (offset < max ? arrow("down", "0,0 8,0 4,5") : "");
 }
 
 /**
@@ -2177,7 +2340,7 @@ export function menuContextual(inv, menu, marcados = new Set(), medir = anchoMen
     }
     const height = scroll.visible ?? top + M.arriba;
     const scrolling = scroll.visible === undefined ? "" : ` data-scroll-max="${scroll.max}" data-scroll="${scroll.offset}"`;
-    return `<div class="menu-contextual${scrolling ? " desplazable" : ""}" data-menu="${esc(padre)}"${scrolling} style="left:${px(x)};top:${px(y)};width:${px(ancho)};height:${px(height)}">${filas}</div>${sub}`;
+    return `<div class="menu-contextual${scrolling ? " desplazable" : ""}" data-menu="${esc(padre)}"${scrolling} style="left:${px(x)};top:${px(y)};width:${px(ancho)};height:${px(height)}">${filas}${scrollArrows(scroll)}</div>${sub}`;
   };
   const place = placeMenu({ x: menu.x, y: menu.y }, tamanoDe(menu.raiz), limites);
   return lista(menu.raiz, place.x, place.y);

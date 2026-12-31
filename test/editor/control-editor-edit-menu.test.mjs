@@ -7,12 +7,12 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import * as Gr from "../../core/model/graph.mjs";
-import * as CV from "../../core/model/control-values.mjs";
-import { controlEditorGraph, controlEditorText, definitionObjectOf, editedObjectsOf } from "../../core/model/control-editor.mjs";
-import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.mjs";
-import { setClusterElements } from "../../core/model/user-cluster.mjs";
-import { updateFromDefinition } from "../../core/model/type-definition-update.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import * as CV from "../../core/model/control-values.ts";
+import { controlEditorGraph, controlEditorText, definitionObjectOf, editedObjectsOf } from "../../core/model/control-editor.ts";
+import { readTypeDefinition, typeDefinitionText } from "../../core/model/type-definition.ts";
+import { setClusterElements } from "../../core/model/user-cluster.ts";
+import { updateFromDefinition } from "../../core/model/type-definition-update.ts";
 import { menuBarModel } from "../../editor/src/common/native-menu-model.mjs";
 import { esHueco, ultimo } from "../../editor/src/common/labview-inventory.mjs";
 import { EDIT_COMMANDS, editMenuId, editMenuVariants } from "../../editor/src/window/edit-menu.mjs";

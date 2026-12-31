@@ -2,8 +2,8 @@
 //! functionSource did: the one that came in, or its own with a source that names the function, the row it is about and
 //! the OVIs it ran in, "Format Into String (arg 2) in Parse Reply.ovi->Instrument Protocol.ovi" (spec/04 Rule 21k).
 //!
-//! The error cluster (core/compiler/wasm-types.mjs, clusterLayout(ERROR)): status I32 at 0, code I32 at 4, the source's
-//! cell at 8. The call chain is a table the compiler writes (core/compiler/call-chain.mjs) at the address in
+//! The error cluster (core/compiler/wasm-types.ts, clusterLayout(ERROR)): status I32 at 0, code I32 at 4, the source's
+//! cell at 8. The call chain is a table the compiler writes (core/compiler/call-chain.ts) at the address in
 //! `SCHEDULER + HEADER.callChain`: for each OVI of the module, the block of its name (0 for none) and the cell where
 //! its caller writes its own index before calling it (none for the top level).
 
@@ -15,7 +15,7 @@ use crate::memory::{block_bytes, write_block};
 const STATUS: usize = 0;
 const CODE: usize = 4;
 const SOURCE: usize = 8;
-/// `SCHEDULER + HEADER.callChain` (core/compiler/pool-scheduler.mjs).
+/// `SCHEDULER + HEADER.callChain` (core/compiler/scheduler-layout.ts).
 const CALL_CHAIN_ADDRESS: usize = 144 + 124;
 const ENTRY_BYTES: usize = 8;
 const CALLER_CELL: usize = 4;

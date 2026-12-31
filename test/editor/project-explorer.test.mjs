@@ -11,7 +11,7 @@ import { test } from "node:test";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as PolymorphicState from "../../editor/src/polymorphic-window/polymorphic-window-state.mjs";
 import * as PolymorphicView from "../../editor/src/polymorphic-window/polymorphic-window-view.mjs";
-import * as Project from "../../core/model/project.mjs";
+import * as Project from "../../core/model/project.ts";
 import { PROJECT_WINDOW_SIZE, projectWindowTitle, untitledProjectName } from "../../editor/electron/project-window.mjs";
 import * as State from "../../editor/src/project-explorer/project-explorer-state.mjs";
 import * as View from "../../editor/src/project-explorer/project-explorer-view.mjs";

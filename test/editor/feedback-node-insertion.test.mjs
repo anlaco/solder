@@ -6,9 +6,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { compilar } from "../../core/compiler/compiler.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import * as Gr from "../../core/model/graph.mjs";
+import * as Gr from "../../core/model/graph.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";
@@ -95,13 +95,13 @@ test("one node: the Feedback Node goes centred over the Increment, arrow left, w
   assert.equal(d.aviso, null, "the wire is accepted");
   const [node] = feedbackNodes(d.g);
   assert.ok(node, "a Feedback Node instead of the wire");
-  // LabVIEW: Increment (176, 146) 21 x 21, terminals on y + 10, node (171, 135). The editor's has terminals on y + 11: top = row - 21 = 136.
-  assert.deepEqual([node.x, node.y], [171, 136]);
+  // LabVIEW: Increment (176, 146) 21 x 21, terminals on y + 10, node (171, 135). The editor's are the same: the middle of a node 21 high is in its row 10.
+  assert.deepEqual([node.x, node.y], [171, 135]);
   assert.equal(node.config.direction, "left");
   assert.equal(node.config.delay, 1);
   assert.equal(node.config.initializerLoopsOut, 0);
   assert.equal(node.dentro, scene.id.loop, "in the loop, where the sink is");
-  const row = D.extremos(d.g, CTX).get(`${scene.id.inc}.x`).y;
+  const row = Math.floor(D.extremos(d.g, CTX).get(`${scene.id.inc}.x`).y);
   assert.equal(node.y + 21, row, "top = terminal row - 21");
   assert.equal(node.x + 16, (D.extremos(d.g, CTX).get(`${scene.id.inc}.result`).x + D.extremos(d.g, CTX).get(`${scene.id.inc}.x`).x) / 2, "centred between the Increment's tips");
   // The new wires, and nothing else: no wire was there to cut, and no wire joins the Increment to itself.
@@ -115,7 +115,7 @@ test("the node goes in a loop with no change, and in no loop at all it is not in
   bare.node("inc", "increment", 176, 146);
   const d = dragWire({ ...ED.inicial(), g: bare.g }, [bare.id.inc, "result"], [bare.id.inc, "x"]);
   const [node] = feedbackNodes(d.g);
-  assert.deepEqual([node.x, node.y, node.dentro, node.config.direction], [171, 136, undefined, "left"]);
+  assert.deepEqual([node.x, node.y, node.dentro, node.config.direction], [171, 135, undefined, "left"]);
 });
 
 test("through two nodes the closing wire goes from the second to the first, no wire is cut, and the node is centred between the tips", () => {
@@ -130,7 +130,7 @@ test("through two nodes the closing wire goes from the second to the first, no w
   const ends = D.extremos(d.g, CTX);
   const [tip, input] = [ends.get(`${scene.id.b}.result`), ends.get(`${scene.id.a}.x`)];
   assert.equal(node.x, Math.ceil((tip.x + input.x) / 2 - 16), "x = centre - 16, rounded up");
-  assert.equal(node.y, input.y - 21);
+  assert.equal(node.y, Math.floor(input.y) - 21);
   assert.equal(node.config.direction, "left");
   assert.deepEqual(d.g.cables.find((wire) => wire.id === before.id), before, "A -> B is the wire it was");
   assert.ok(wireBetween(d.g, `${scene.id.b}.result`, `${node.id}.input`) && wireBetween(d.g, `${node.id}.output`, `${scene.id.a}.x`));
@@ -158,7 +158,7 @@ test("a closing wire that goes forwards gives an arrow right node with its arrow
   const ends = D.extremos(d.g, CTX);
   const [tip, input] = [ends.get(`${scene.id.b}.result`), ends.get(`${scene.id.a}.x`)];
   assert.equal(node.config.direction, "right");
-  assert.equal(node.y + 6, input.y, "the arrow row (y + 6) on the sink's input row (LabVIEW: A.y + 4 for a glyph whose terminals are on y + 10)");
+  assert.equal(node.y + 6, Math.floor(input.y), "the arrow row (y + 6) on the sink's input row (LabVIEW: A.y + 4 for a glyph whose terminals are on y + 10)");
   assert.equal(node.x, Math.ceil(tip.x + 0.3 * (input.x - tip.x) - 16), "centre 0.3 of the way (unverified: three samples, 0.24 to 0.31)");
   assert.ok(wireBetween(d.g, `${scene.id.b}.result`, `${node.id}.input`) && wireBetween(d.g, `${node.id}.output`, `${scene.id.a}.x`));
 });
@@ -173,12 +173,12 @@ test("under the top of its loop the node goes below the terminals instead", () =
   scene.loop("loop", "while-loop", 100, 100, 300, 150);
   scene.node("inc", "increment", 176, 100 + 6 + 9, null, scene.id.loop);
   const d = dragWire({ ...ED.inicial(), g: scene.g }, [scene.id.inc, "result"], [scene.id.inc, "x"]);
-  const row = D.extremos(d.g, CTX).get(`${scene.id.inc}.x`).y;
+  const row = Math.floor(D.extremos(d.g, CTX).get(`${scene.id.inc}.x`).y);
   assert.equal(feedbackNodes(d.g)[0].y, row + 10, "returned below, with the wire routed below");
   // Not clamped to the border: a node whose top is 7 px under the loop's top edge stays above (Q1 S2).
   const near = builder();
   near.loop("loop", "while-loop", 100, 100, 300, 150);
-  near.node("inc", "increment", 176, 100 + 7 + 21 - 11, null, near.id.loop);
+  near.node("inc", "increment", 176, 100 + 7 + 21 - 10, null, near.id.loop);
   assert.equal(feedbackNodes(dragWire({ ...ED.inicial(), g: near.g }, [near.id.inc, "result"], [near.id.inc, "x"]).g)[0].y, 107);
 });
 

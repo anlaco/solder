@@ -1,4 +1,4 @@
-//! The module's memory as the library sees it (core/compiler/linear-memory.mjs): a cell holds the address of its block,
+//! The module's memory as the library sees it (core/compiler/linear-memory.ts): a cell holds the address of its block,
 //! 0 for an empty one; a string's or a path's block is its byte count (U32) then its bytes; an array's block is its size
 //! (U32), 4 bytes of padding and its elements. The library asks the module for memory through the module's own
 //! functions, which it imports and the join wires to them (DT-121 §5): the heap is the Run's, one for every thread.
@@ -17,6 +17,8 @@ mod module {
         pub fn redimensionar(cell: u32, bytes: u32) -> u32;
         /// Makes the block of `cell` an array of `count` elements of `size` bytes and gives where they start.
         pub fn nuevo_array(cell: u32, count: u32, size: u32, by_reference: u32) -> u32;
+        /// Ends the Run saying that it is out of memory (DT-148 §8).
+        pub fn memory_full() -> !;
     }
 }
 
@@ -94,6 +96,24 @@ pub unsafe fn write_block(cell: u32, bytes: &[u8]) {
     }
 }
 
+/// Puts `bytes` after the first `written` of the string block of `cell`, which grows for them; its count is left to the caller, who
+/// may still write more.
+///
+/// # Safety
+/// `cell` is a cell of the Run's memory whose block, if any, holds those first bytes.
+#[cfg(target_arch = "wasm32")]
+pub unsafe fn extend_block(cell: u32, written: u32, bytes: &[u8]) {
+    let start = STRING_HEADER_BYTES + written as usize;
+    let block = unsafe { module::redimensionar(cell, (start + bytes.len()) as u32) } as usize;
+    unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), (block + start) as *mut u8, bytes.len()) };
+}
+
+/// Ends the Run: what it asks for fits in no memory.
+#[cfg(target_arch = "wasm32")]
+pub fn memory_full() -> ! {
+    unsafe { module::memory_full() }
+}
+
 /// Writes `strings` as a 1D array of strings into `cell`, each its own block.
 ///
 /// # Safety
@@ -122,17 +142,12 @@ pub unsafe fn array_elements(cell: u32, dimensions: usize) -> (usize, Vec<usize>
 }
 
 /// Makes `cell` an array of `sizes` whose elements take `element_bytes` each (cells when `by_reference`) and gives where
-/// they start, as the runtime's writeSpreadsheetArray did: `nuevo_array` reads the old element count in the block's
-/// first word, so a 2D block gets its rows times columns there first.
+/// they start.
 ///
 /// # Safety
 /// `cell` is a cell of the Run's memory holding an array of `sizes.len()` dimensions, or empty.
 #[cfg(target_arch = "wasm32")]
 pub unsafe fn new_array(cell: u32, sizes: &[usize], element_bytes: u32, by_reference: bool) -> usize {
-    let block = unsafe { *(cell as usize as *const u32) } as usize;
-    if block != 0 && sizes.len() > 1 {
-        unsafe { *(block as *mut u32) *= *((block + 4) as *const u32) };
-    }
     let count: usize = sizes.iter().product();
     let elements = unsafe { module::nuevo_array(cell, count as u32, element_bytes, u32::from(by_reference)) } as usize;
     for (dimension, &size) in sizes.iter().enumerate() {
@@ -141,7 +156,7 @@ pub unsafe fn new_array(cell: u32, sizes: &[usize], element_bytes: u32, by_refer
     elements
 }
 
-/// `SCHEDULER + HEADER.pathRules` (core/compiler/linear-memory.mjs, pool-scheduler.mjs): 1 on Windows' rules, 0 on
+/// `SCHEDULER + HEADER.pathRules` (core/compiler/linear-memory.ts, scheduler-layout.ts): 1 on Windows' rules, 0 on
 /// POSIX's, written by the host as the Run starts (DT-120 §3).
 #[cfg(target_arch = "wasm32")]
 const PATH_RULES_ADDRESS: usize = 144 + 100;

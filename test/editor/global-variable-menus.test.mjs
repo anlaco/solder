@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as Gr from "../../core/model/graph.mjs";
-import { DBL } from "../../core/model/types.mjs";
-import { GLOBAL_KIND } from "../../core/model/global-variable.mjs";
+import * as Gr from "../../core/model/graph.ts";
+import { DBL } from "../../core/model/types.ts";
+import { GLOBAL_KIND } from "../../core/model/global-variable.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import * as H from "../../editor/src/block-diagram/undo-history.mjs";

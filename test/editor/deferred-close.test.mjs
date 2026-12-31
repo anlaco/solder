@@ -39,6 +39,6 @@ test("the main process keeps a deferred OVI in memory for its callers and opens 
   const main = readFileSync(new URL("../../editor/electron/main.mjs", import.meta.url), "utf8");
   assert.match(main, /if \(open\.deferring\) return deferredEntries\.set\(open\.entry\.id, open\.entry\);\n  registry\.close/, "its entry stays in the registry, which callers read first");
   assert.match(main, /deferredEntries\.delete\(existing\.id\)\) return openWindows\(Object\.assign\(existing, \{ initialText: existing\.current \}\)\)/);
-  assert.match(main, /confirmExit\([^\n]*\n  if \(!\(await releaseDeferred\(null, owner\)\)\) return;/, "Exit asks about deferred OVIs too");
-  assert.match(main, /confirmCloseAll\([^\n]*\n  if \(!\(await releaseDeferred\(null, owner\)\)\) return;/, "and Close All");
+  assert.match(main, /const deferredItems = \[\.\.\.deferredEntries\.values\(\)\]/, "Exit asks about deferred OVIs too, in its own questions");
+  assert.match(main, /askAboutEach\(order, [^\n]*\n  if \(!\(await releaseDeferred\(null, owner\)\)\) return;/, "and Close All");
 });

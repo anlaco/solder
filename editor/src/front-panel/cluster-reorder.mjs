@@ -12,7 +12,7 @@
 // edited (DT-106) and the mode reorders the cluster's own list, so the panel folds its graph on entering and, with
 // `unfoldAfter`, unfolds it when ✓ leaves the mode.
 
-import { setClusterElements } from "../../../core/model/user-cluster.mjs";
+import { setClusterElements } from "../../../core/model/user-cluster.ts";
 import { unfoldClusters } from "./cluster-unfolding.mjs";
 
 /** The state on entering the mode for cluster node `cluster`: its order as it is, and the field at 0 with its text selected (report §2). */
