@@ -270,6 +270,8 @@
 .sd-panel .sd-list .sd-column-header, .sd-panel .sd-list .sd-row-header { background: color-mix(in srgb, var(--sd-ink) 9%, var(--sd-surface)); font-weight: 600; }
 .sd-panel .sd-list .sd-chosen > .sd-value, .sd-panel .sd-entire-rows .sd-chosen { background: var(--sd-accent); color: var(--sd-accent-ink); }
 .sd-panel .sd-list .sd-cell.sd-off { color: var(--sd-muted); opacity: 0.6; }
+/* Where the operator's keys are: a dotted outline round the text, or the row (measured). */
+.sd-panel .sd-list:not(.sd-entire-rows) .sd-cursor > .sd-value, .sd-panel .sd-entire-rows .sd-cursor { outline: 1px dotted currentColor; outline-offset: -1px; }
 .sd-panel .sd-list .sd-divider { position: absolute; top: 0; width: 5px; margin-left: -2px; cursor: col-resize; }
 
 /* ——— Waveform Chart, Waveform Graph and XY Graph ——— */

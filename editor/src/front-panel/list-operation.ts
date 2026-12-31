@@ -1,0 +1,176 @@
+// A Listbox, a Multicolumn Listbox and a Table operated while their OVI runs (DT-186): what the mouse and the keys select in the first two,
+// how the third is typed into and how all of them scroll. Measured in LabVIEW 2026 Q3 for Linux:
+// labview-captures/reports/2026-12-31-panel-lists.md, part 2.
+//
+// Pure functions over the panel's state (front-panel.mjs), used by the editor's window and by the screen of a built application.
+
+import { setCurrentValue } from "../../../core/model/control-values.ts";
+import type { DiagramNode, NodeId, Value } from "../../../core/model/graph-shapes.ts";
+import { NO_ROW, SELECTION_MODE, listClassOf, takesSeveralRows } from "../../../core/model/list-controls.ts";
+import { nodeOf, scrolledList, takeTypedCell, typeInCell, withNode } from "./list-editing.ts";
+import type { BoxOf, ListTarget, PanelState, TypedCell } from "./list-editing.ts";
+import { disabledItemsOf, firstCell, geometryOf, hasArrayValue, isListPanelObject, revealing, rowsOf, selectedRows, selectionModeOf, showingFirst, wholeRowsOf } from "./list-panel.ts";
+import type { Cell } from "./list-panel.ts";
+
+/** Where the keys of the operator go: the list, the row they are at, the one a range starts from and what was typed to find an item. */
+export interface ListCursor { nodo: NodeId; row: number; anchor: number; prefix?: { text: string; at: number } }
+export type OperatedPanel = PanelState & { listCursor?: ListCursor | null };
+export interface Modifiers { shift?: boolean; ctrl?: boolean }
+interface Point { x: number; y: number }
+export interface PressedKey { key: string; code?: string; shiftKey?: boolean; ctrlKey?: boolean; timeStamp?: number }
+
+/** After this long, what is typed begins another item's name (measured: 0.9 s goes on, 1.2 s does not). */
+const PREFIX_MILLISECONDS = 1000;
+/** How many rows a notch of the wheel scrolls (measured). */
+const ROWS_PER_NOTCH = 3;
+
+const isTable = (node: DiagramNode) => listClassOf(node.tipo) === "Table";
+const isControl = (node: DiagramNode) => node.tipo.endsWith("-control");
+
+// ——— What is selected ———
+
+interface Selection { rows: number[]; anchor: number }
+
+const inOrder = (rows: Iterable<number>) => [...new Set(rows)].sort((one, other) => one - other);
+const between = (one: number, other: number) => Array.from({ length: Math.abs(one - other) + 1 }, (_, step) => Math.min(one, other) + step);
+
+/** The rows a press selects in a mode of one: `current` when it changes nothing. */
+function pressedOne(node: DiagramNode, current: number[], row: number, { ctrl }: Modifiers): number[] {
+  const isOptional = selectionModeOf(node) === SELECTION_MODE.zeroOrOne;
+  if (row >= rowsOf(node).length) return isOptional && !ctrl ? [] : current;
+  if (disabledItemsOf(node).includes(row)) return current;
+  return ctrl && isOptional && current.includes(row) ? [] : [row];
+}
+
+/** The rows a press selects in a mode of several, in the order of the rows, and where the next range starts. */
+function pressedSeveral(node: DiagramNode, current: number[], row: number, anchor: number, { ctrl, shift }: Modifiers): Selection {
+  const disabled = disabledItemsOf(node);
+  const needsOne = selectionModeOf(node) === SELECTION_MODE.oneOrMore;
+  if (row >= rowsOf(node).length || disabled.includes(row)) return { rows: ctrl || needsOne || (shift && !disabled.includes(row)) ? current : [], anchor };
+  if (shift) {
+    const range = between(anchor, row).filter((candidate) => !disabled.includes(candidate));
+    return { rows: inOrder(ctrl ? [...current, ...range] : range), anchor };
+  }
+  if (!ctrl) return { rows: [row], anchor: row };
+  const toggled = current.includes(row) ? current.filter((candidate) => candidate !== row) : inOrder([...current, row]);
+  return { rows: needsOne && !toggled.length ? current : toggled, anchor: row };
+}
+
+const sameRows = (one: number[], other: number[]) => one.length === other.length && one.every((row, place) => row === other[place]);
+
+/** The panel with `rows` selected in the list `node`; the same one when they were already. */
+function withSelection<State extends OperatedPanel>(p: State, node: DiagramNode, rows: number[]): State {
+  if (sameRows(rows, chosenRows(p, node))) return p;
+  const value: Value = hasArrayValue(node) ? rows : rows[0] ?? NO_ROW;
+  const { [node.id]: _shown, ...valores } = p.valores ?? {};
+  return { ...p, g: setCurrentValue(p.g, node.id, value), valores };
+}
+
+/** The rows selected now: a scalar with no row holds one below 0. */
+const chosenRows = (p: OperatedPanel, node: DiagramNode) => selectedRows(node, p.valores).filter((row) => row > NO_ROW);
+
+const isScalarMode = (node: DiagramNode) => !takesSeveralRows(selectionModeOf(node));
+
+function pressedRow<State extends OperatedPanel>(p: State, node: DiagramNode, row: number, modifiers: Modifiers): State {
+  const current = chosenRows(p, node);
+  const anchor = p.listCursor?.nodo === node.id ? p.listCursor.anchor : current[0] ?? 0;
+  const pressed = isScalarMode(node) ? { rows: pressedOne(node, current, row, modifiers), anchor: row } : pressedSeveral(node, current, row, anchor, modifiers);
+  const count = rowsOf(node).length;
+  const cursor = { nodo: node.id, row: Math.min(row, Math.max(0, count - 1)), anchor: row < count ? pressed.anchor : anchor };
+  return { ...withSelection(p, node, pressed.rows), listCursor: cursor };
+}
+
+// ——— The mouse ———
+
+/** What a press on a part of a list does while the OVI runs, or undefined when it does nothing of its own. */
+export function pressListWhileRunning<State extends OperatedPanel>(p: State, target: ListTarget, point: Point, boxOf: BoxOf, modifiers: Modifiers): State | undefined {
+  const node = nodeOf(p, target.id);
+  // The bars take the keys away from the rows (measured).
+  if (target.tipo === "barra" || target.tipo === "paso") return { ...(scrolledList(p, target, point, boxOf) ?? p), listCursor: null };
+  // A divider moves only in a list whose menu says so, which Solder has not yet: the press is on the row, but that is another cell's.
+  if (target.tipo !== "celda-lista" || !isControl(node) || target.cell!.row <= NO_ROW) return undefined;
+  if (!isTable(node)) return pressedRow(p, node, target.cell!.row, modifiers);
+  return target.cell!.column <= NO_ROW ? undefined : { ...typeInCell(p, node.id, target.cell!, false), listCursor: null };
+}
+
+/** The list `id` after `notches` of the wheel, down when they are positive; a table goes on past its last row (measured). */
+export function wheeledList<State extends PanelState>(p: State, id: NodeId, notches: number, boxOf: BoxOf): State {
+  const node = nodeOf(p, id);
+  const first = firstCell(node);
+  const last = Math.max(first.row, rowsOf(node, p.valores).length - wholeRowsOf(node, boxOf(node)));
+  const wanted = Math.max(0, first.row + notches * ROWS_PER_NOTCH);
+  const row = isTable(node) ? wanted : Math.min(wanted, Math.max(0, last));
+  return row === first.row ? p : withNode(p, showingFirst(node, { ...first, row }));
+}
+
+// ——— The keys ———
+
+/** The cell Tab goes on to, or with Shift goes back to: the next in the row, and after the last one the first of the next (measured). */
+function besideCell(node: DiagramNode, p: PanelState, { row, column }: Cell, back: boolean): Cell {
+  const width = Math.max(1, ...rowsOf(node, p.valores).map((texts) => texts.length));
+  if (back) return column > 0 ? { row, column: column - 1 } : row > 0 ? { row: row - 1, column: width - 1 } : { row, column };
+  return column + 1 < width ? { row, column: column + 1 } : { row: row + 1, column: 0 };
+}
+
+/** Tab in the cell of a table that is being typed: it takes the text and goes on typing in the one beside. */
+export function tabbedCell<State extends PanelState>(p: State, back: boolean, boxOf: BoxOf): State {
+  const { nodo, listCell } = p.edicion as TypedCell;
+  const taken = takeTypedCell(p);
+  const node = nodeOf(taken, nodo);
+  const next = besideCell(node, taken, listCell, back);
+  return typeInCell(withNode(taken, showingFirst(node, revealing(node, boxOf(node), taken.valores, next.row))), nodo, next, true);
+}
+
+/** The row a key of movement goes to, or null when it is not one. */
+function movedRow(node: DiagramNode, p: OperatedPanel, row: number, key: string, boxOf: BoxOf): number | null {
+  const last = rowsOf(node).length - 1;
+  const whole = wholeRowsOf(node, boxOf(node));
+  const top = geometryOf(node, boxOf(node)).first.row;
+  const moves: Readonly<Record<string, number>> = {
+    ArrowUp: row - 1, ArrowDown: row + 1, Home: 0, End: last,
+    // A page up goes first to the row at the top (measured).
+    PageDown: row + whole, PageUp: row > top ? top : row - whole,
+  };
+  return Object.hasOwn(moves, key) ? Math.max(0, Math.min(last, moves[key])) : null;
+}
+
+/** What a key does to the list that has the keys, or null when it is not for it. */
+export function keyOnList<State extends OperatedPanel>(p: State, pressed: PressedKey, boxOf: BoxOf): State | null {
+  const cursor = p.listCursor;
+  const node = cursor ? p.g.nodos.find((candidate) => candidate.id === cursor.nodo) : undefined;
+  if (!cursor || !isListPanelObject(node) || !node) return null;
+  if (pressed.key === "Escape" || pressed.key === "Tab") return { ...p, listCursor: null };
+  if (!rowsOf(node).length) return null;
+  const row = movedRow(node, p, cursor.row, pressed.key, boxOf);
+  if (row !== null) return movedTo(p, node, row, pressed, boxOf);
+  if (pressed.key === " " && !cursor.prefix) return isScalarMode(node) || disabledItemsOf(node).includes(cursor.row) ? p : withSelection(p, node, inOrder([...chosenRows(p, node), cursor.row]));
+  return pressed.key.length === 1 && !pressed.ctrlKey ? foundByName(p, node, pressed, boxOf) : null;
+}
+
+/** The cursor of the list at `row`, which shows, with what that selects: with Ctrl nothing and with Shift a range, where several rows can be. */
+function movedTo<State extends OperatedPanel>(p: State, node: DiagramNode, row: number, { shiftKey, ctrlKey }: PressedKey, boxOf: BoxOf): State {
+  const { anchor } = p.listCursor!;
+  const several = !isScalarMode(node);
+  const isDisabled = disabledItemsOf(node).includes(row);
+  const shown = withNode(p, showingFirst(node, revealing(node, boxOf(node), p.valores, row)));
+  const at = (nextAnchor: number): State => ({ ...shown, listCursor: { nodo: node.id, row, anchor: nextAnchor } });
+  if (several && ctrlKey && !shiftKey) return at(row);
+  if (several && shiftKey) return withSelection(at(anchor), node, pressedSeveral(node, chosenRows(p, node), row, anchor, { shift: true }).rows);
+  return isDisabled ? at(row) : withSelection(at(row), node, [row]);
+}
+
+/** The next item that begins with what is being typed, capitals told apart (measured on Linux); the same letter again goes on to the next one with it. */
+function foundByName<State extends OperatedPanel>(p: State, node: DiagramNode, { key, timeStamp = 0 }: PressedKey, boxOf: BoxOf): State {
+  const cursor = p.listCursor!;
+  const goesOn = cursor.prefix !== undefined && timeStamp - cursor.prefix.at < PREFIX_MILLISECONDS;
+  const text = goesOn ? cursor.prefix!.text + key : key;
+  const repeats = [...text].every((letter) => letter === key);
+  const names = rowsOf(node).map(([name]) => name ?? "");
+  const disabled = disabledItemsOf(node);
+  // One letter, or the same again, looks past the row the cursor is at; a longer text may still be that row's.
+  const from = cursor.row + (repeats ? 1 : 0);
+  const wanted = repeats && !names.some((name) => name.startsWith(text)) ? key : text;
+  const found = names.map((_, step) => (from + step) % names.length).find((row) => names[row].startsWith(wanted) && !disabled.includes(row));
+  const moved = found === undefined ? p : movedTo(p, node, found, { key }, boxOf);
+  return { ...moved, listCursor: { ...moved.listCursor!, prefix: { text, at: timeStamp } } };
+}

@@ -5,7 +5,9 @@
 import * as CV from "../../../core/model/control-values.ts";
 import { addressFromText } from "../common/array-grid.mjs";
 import { isCollectionObject } from "../common/collection-typing.ts";
-import { NEW_ITEM_KEY, TAKE_KEY } from "./list-editing.ts";
+import { NEW_ITEM_KEY, TAKE_KEY, isBeingTyped as isTypedCellTarget } from "./list-editing.ts";
+import { keyOnList, pressListWhileRunning, tabbedCell, wheeledList } from "./list-operation.ts";
+import { isListPanelObject } from "./list-panel.ts";
 import * as P from "./front-panel.mjs";
 import { isOperable } from "./panel-properties.mjs";
 
@@ -105,23 +107,36 @@ function operatePart(p, ctx, target, node, point) {
   }
 }
 
+/** The panel whose keys leave the list they were in, when the press is not on it. */
+const withoutListKeys = (panel, target) => (panel.listCursor && panel.listCursor.nodo !== target?.id ? { ...panel, listCursor: null } : panel);
+
+/** A turn of the wheel over a list, by `notches` down, which goes through its rows; null over anything else. */
+export function wheelWhileRunning(p, target, notches) {
+  const node = p.g.nodos.find((candidate) => candidate.id === target?.id);
+  return isListPanelObject(node) ? wheeledList(p, node.id, notches, P.caja) : null;
+}
+
 /** Whether `target` is where the text being typed is, so that a press there leaves it be. */
-const isBeingTyped = ({ nodo, elem, campo }, target) => nodo === target.id && (target.tipo === "elem" ? elem === target.k : target.tipo === "campo" ? campo === target.campo : target.tipo === "casilla" && elem === undefined && campo === undefined);
+const isBeingTyped = ({ nodo, elem, campo, listCell }, target) => (listCell ? isTypedCellTarget({ nodo, listCell }, target) : nodo === target.id && (target.tipo === "elem" ? elem === target.k : target.tipo === "campo" ? campo === target.campo : target.tipo === "casilla" && elem === undefined && campo === undefined));
 
 /**
  * A press on `target` (panelTarget) at `point` while the OVI runs: `{ panel, pressed }`, where `pressed` is the Boolean
- * control held down, for its release, or null.
+ * control held down, for its release, or null. `modifiers`: the keys held, `{ shift, ctrl }`, which choose in a list, and whether it is the second press, `twice`.
  */
-export function pressWhileRunning(p, ctx, target, point) {
-  const only = (panel) => ({ panel, pressed: null });
+export function pressWhileRunning(p, ctx, target, point, modifiers = {}) {
+  const only = (panel) => ({ panel: withoutListKeys(panel, target), pressed: null });
   if (!target) return only(p.edicion ? P.confirmar(p) : p);
   // A press away from the text being typed takes it, and does nothing else (as while editing).
+  // In a table the press goes on to the cell it is on, and a second one there takes all its text.
+  if (p.edicion?.listCell && isBeingTyped(p.edicion, target)) return only(modifiers.twice ? P.seleccionarTodoTexto(p) : p);
+  if (p.edicion?.listCell && target.tipo === "celda-lista" && target.id === p.edicion.nodo) return pressWhileRunning(P.confirmar(p), ctx, target, point, modifiers);
   if (p.edicion) return only(isBeingTyped(p.edicion, target) ? p : P.confirmar(p));
   // The list of a ring's items is open: a row picks its item, a press anywhere else closes it (DT-091).
   if (p.lista) return only(P.pressRingList(p, target));
   // A control a Property Node disabled cannot be operated (DT-072 §6, measured for Disabled 1 and 2).
   if (!isOperable(p.runProps, target.id)) return only(p);
   const node = p.g.nodos.find((candidate) => candidate.id === target.id);
+  if (isListPanelObject(node)) return only(pressListWhileRunning(p, target, point, P.caja, modifiers) ?? p);
   // A press on a ring control's box opens the list of its items (the arrows step as for any numeric).
   if (P.opensRingList(p, target)) return only(P.openRingList(p, target.id));
   const operated = operatePart(p, ctx, target, node, point);
@@ -163,9 +178,12 @@ const ERASING_KEYS = new Set(["Backspace", "Delete"]);
 /** The panel with its text marked as typed into, by a key that writes or erases (typedControl). */
 const withTouchedText = (panel, key) => (panel.edicion && (key.length === 1 || ERASING_KEYS.has(key)) ? { ...panel, edicion: { ...panel.edicion, touched: true } } : panel);
 
-/** What a key does to the text being typed into the panel, or null when nothing is typed or the key is not for it. */
-export function typeInPanel(p, { key, code = "", ctrlKey, metaKey, shiftKey, altKey }) {
-  if (!p.edicion) return null;
+/** What a key does to the text being typed into the panel, or while running to the list that has the keys; null when the key is for neither. */
+export function typeInPanel(p, { key, code = "", ctrlKey, metaKey, shiftKey, altKey, timeStamp = 0 }, { isRunning = false } = {}) {
+  if (!p.edicion) return isRunning && !metaKey && !altKey ? keyOnList(p, { key, shiftKey, ctrlKey, timeStamp }, P.caja) : null;
+  // A table being operated: Tab goes to the cell beside, and the numeric keypad's Enter only takes the text.
+  if (isRunning && p.edicion.listCell && key === "Tab") return withTouchedText(tabbedCell(p, shiftKey, P.caja), key);
+  if (isRunning && p.edicion.listCell && key === "Enter" && code === "NumpadEnter") return P.confirmar(p);
   if (ctrlKey || metaKey) {
     // Ctrl+Enter confirms the source of an error control (labview-captures/errores/35.png).
     if (key === "Enter" && p.edicion.campo === "source") return P.confirmar(p);

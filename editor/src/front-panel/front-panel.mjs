@@ -627,7 +627,7 @@ function drawObject(n, ctx, selected, p, resolvedTypes, asElement) {
   }
   if (control?.refnum) return HC.refnumHtml(frame, hasPageOfItsOwn(n.config?.type) ? refnumPanelPage(n.config.type) : undefined);
   if (control?.collection) return HC.collectionHtml(frame, { isMap: isMap(collectionTypeOf(n)), countBox: COL.COUNT_BOX, drawn: COL.drawnCollection(n, p.valores, ctx) });
-  if (control?.list) return HC.listHtml(frame, { kind: control.list, drawn: LP.drawnList(n, box, p.valores), cellHtml: (cell) => typedOrText(LE.isTypedCell(editing, cell) ? editing : null, cell.text) });
+  if (control?.list) return HC.listHtml(frame, { kind: control.list, drawn: LP.drawnList(n, box, p.valores, p.listCursor?.nodo === n.id ? p.listCursor.row : undefined), cellHtml: (cell) => typedOrText(LE.isTypedCell(editing, cell) ? editing : null, cell.text) });
   if (control?.isVariant) return variantObject(n, ctx, frame, p.valores);
   if (control?.booleano) return HC.booleanHtml(frame, { style: n.config?.style ?? "push-button", on: encendido(n, p.valores) });
   const valueHtml = typedOrText(editing, textoValor(n, ctx, p.valores));

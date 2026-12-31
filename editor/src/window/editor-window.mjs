@@ -679,7 +679,7 @@ function modoRun(si, { reserved = false } = {}) {
     // The controls keep what was operated; the indicators keep what they show, as their current value
     // (run-values.mjs). Each window does it with the same values, so nothing is shared. Only what was operated is a step to undo (DT-165).
     const after = RV.afterRun(grafo(), pan.valores);
-    pan = { ...pan, valores: after.shownValues };
+    pan = { ...pan, valores: after.shownValues, listCursor: null };
     ponerGrafo(after.graph);
     historial = historyAfterRun(historial, after.graph, writtenByRun);
   }
@@ -2610,7 +2610,7 @@ function pulsarEnRun(ev) {
   if (target) ev.preventDefault();
   const [place, point] = [placeOf(ev), punto(ev)];
   const step = (current) => {
-    const { panel, pressed } = PO.pressWhileRunning(current, ctx, target, point);
+    const { panel, pressed } = PO.pressWhileRunning(current, ctx, target, point, { shift: ev.shiftKey, ctrl: ev.ctrlKey || ev.metaKey, twice: ev.detail >= 2 });
     pulsado = pressed;
     return panel;
   };
@@ -2878,6 +2878,13 @@ addEventListener(
     const list = ev.target.closest?.(".menu-contextual.desplazable");
     if (!list) {
       if (ev.ctrlKey || !ev.target.closest?.(".lienzo, .barra-desplazamiento")) return;
+      // Over a list that runs, the wheel goes through its rows and not the panel (measured).
+      const overList = conPanel && ejecutando && PO.wheelWhileRunning(pan, PO.panelTarget(ev.target), Math.sign(ev.deltaY)) && PO.panelTarget(ev.target);
+      if (overList) {
+        ev.preventDefault();
+        const place = placeOf(ev);
+        return operarPanel((current) => PO.wheelWhileRunning(current, overList, Math.sign(ev.deltaY)) ?? current, { raises: () => (listensToOperator() ? operatorEvents.wheel(place, punto(ev), ev) : []) });
+      }
       const scrollsText = PO.wheelScrollsText(ev);
       if (!scrollsText) ev.preventDefault();
       tellOfMouse(ev, (place, point) => operatorEvents.wheel(place, point, ev));
@@ -3106,11 +3113,11 @@ addEventListener("keydown", (ev) => {
   }
   // A key pressed behind something the lock holds waits too: that press may be what opens the text it goes to.
   const waits = conPanel && ejecutando && panelLock.isHolding() && !ctrl;
-  if (waits || (conPanel && PO.typeInPanel(pan, ev))) {
+  if (waits || (conPanel && PO.typeInPanel(pan, ev, { isRunning: ejecutando }))) {
     ev.preventDefault();
     if (!ejecutando) return cambiarPanel(PO.typeInPanel(pan, ev));
-    const pressedKey = { key: ev.key, code: ev.code, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey, altKey: ev.altKey };
-    return operarPanel((current) => PO.typeInPanel(current, pressedKey) ?? current, { cancels: ev.key === "Escape", raises: keyEvents(ev) });
+    const pressedKey = { key: ev.key, code: ev.code, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey, altKey: ev.altKey, timeStamp: ev.timeStamp };
+    return operarPanel((current) => PO.typeInPanel(current, pressedKey, { isRunning: true }) ?? current, { cancels: ev.key === "Escape", raises: keyEvents(ev) });
   }
   // The OVI hears the shortcuts too, before they do what they do (measured).
   if (listensToOperator()) operarPanel(samePanel, { raises: keyEvents(ev) });

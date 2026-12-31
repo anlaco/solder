@@ -539,7 +539,7 @@
       "name": "Number of Rows",
       "short": "NumRows",
       "access": "read-write",
-      "type": "i32",
+      "type": "u32",
       "done": true
      },
      {
@@ -728,14 +728,14 @@
       "name": "Number of Columns",
       "short": "NumCols",
       "access": "read-write",
-      "type": "i32",
+      "type": "u32",
       "done": true
      },
      {
       "name": "Number of Rows",
       "short": "NumRows",
       "access": "read-write",
-      "type": "i32",
+      "type": "u32",
       "done": true
      },
      {
@@ -774,11 +774,11 @@
        "cluster": [
         {
          "name": "Row",
-         "type": "i32"
+         "type": "u32"
         },
         {
          "name": "Column",
-         "type": "i32"
+         "type": "u32"
         }
        ]
       },
@@ -907,11 +907,11 @@
        "cluster": [
         {
          "name": "Row",
-         "type": "i32"
+         "type": "u32"
         },
         {
          "name": "Column",
-         "type": "i32"
+         "type": "u32"
         }
        ]
       },
@@ -924,14 +924,14 @@
       "name": "Number of Columns",
       "short": "NumCols",
       "access": "read-write",
-      "type": "i32",
+      "type": "u32",
       "done": true
      },
      {
       "name": "Number of Rows",
       "short": "NumRows",
       "access": "read-write",
-      "type": "i32",
+      "type": "u32",
       "done": true
      },
      {

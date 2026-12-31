@@ -10640,3 +10640,58 @@ top-level OVI and the forgotten calls behind it, as LabVIEW does: here a Run is 
 - The source of an error inside a started OVI ends in it: LabVIEW's own VI behind it is not said.
 - The order in which calls wait for their turn is not LabVIEW's, which is not always the starts' either.
 - How many clones the pool of 0x40 has at first (LabVIEW's Populate Asynchronous Call Pool) is a method of the Invoke Node.
+
+## DT-186
+
+**A list's value is the row its operator selected and a table's is its cells. All the rest that they show (items, headers, the first row, which parts are visible) is state of the panel in the Run's memory, kept as the flat bytes of each property, so the
+runtime library moves it without knowing its type.**
+
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. It is the first part of plan §3b's phase 2, item 6: Listbox, Multicolumn Listbox and
+  Table. Tree and Tab Control come after it.
+- **Measured** in LabVIEW 2026 Q3 for Linux that day (`labview-captures/reports/2026-12-31-panel-lists.md`): the data and the properties by script, the look, the menus, the typing and the operation on the screen.
+
+### What LabVIEW does
+
+1. **The value** of the two listboxes is an I32, 0 in a new one, and nothing takes it to the rows there are. Selection Mode ▸ Data Type ▸ Array makes it an array of I32. The mode and the type are two settings, but a scalar takes only the modes of one
+   row: to write another is error 1077, and choosing it in the menu makes the type an array and empties the value. A Table's value is a 2D array of strings.
+2. **The items** are a property, Item Names, not the value: a text for each row, or a row of texts in a Multicolumn Listbox. The headers, what is visible and the first row shown are properties too.
+3. **While editing**, a click on a cell types in it. Return goes to the next one; Shift+Return puts a new item after it, in the listboxes; the numeric keypad's Enter ends; what is typed past the last row makes it, with empty ones between.
+4. **A column widens** by dragging its divider, to the pixel, and no other changes.
+5. **While it runs**, a press selects in the listboxes, with Ctrl one more and with Shift a range from the last one, and an array comes in the order of the rows. The arrows, Home, End, the pages and the beginning of a name do too. Mode by mode, it is
+   in the report. In a Table a press types in the cell, and its value changes when the text is taken; Tab goes beside.
+
+### Decision
+
+1. **Six blocks**, `listbox-`, `multicolumn-listbox-` and `table-` `control` and `indicator`. The two listboxes take their type from `config.type`; what they show is in `config.list` (`list` in the file, version 23), only what differs from a new one.
+2. **One table of properties** (`core/model/list-controls.ts`) says for each class what its Run keeps: the name, the number, the type, the default and whether the operator changes it. The compiler, both ends of the panel's link and the editor read it.
+3. **A property is the flat bytes of its value in a slot of the object** (`LIST_SLOT`, `panel_list.rs`). The Property Node flattens what it writes and reads back what it reads; the library copies and compares bytes, and only knows the rules of
+   the numbers LabVIEW refuses (`list_rules.rs`). A write of what is there already is told to nobody, as with the other properties ([DT-143](#dt-143)).
+4. **What the operator does besides selecting**, scrolling, reaches the Run through the panel's inbox, after the events, so a program reads the same row the window shows. Nothing else of a list can be written from outside.
+5. **How many rows and columns show is the size of the object**: Number of Rows changes its height, as in LabVIEW, and nothing keeps it twice.
+6. **What a program writes stays in the object** when the Run ends, as its label does.
+
+**Alternatives.** A field for each property, as Visible and Position have: twenty of them, with arrays among them, in three places that must agree, and as many again for the Tree. Reading and writing them in the host: what [DT-143](#dt-143) took away.
+The items as part of the value: LabVIEW's wire carries the row, not the text.
+
+**How to undo it:** revert its commits; an OVI with one of these controls would no longer open.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| The values, on V8 and wasmtime; the properties read, written, defaulted, told to the window, refused (1077), kept from one Run to the next | `test/core/list-controls.test.mjs` | In use since 2026-12-31 |
+| The catalog's properties and the Run's are the same, with the same types | the last test there | In use since 2026-12-31 |
+| Palette, sizes, look, typing, bars, columns, menus, selection, what a Property Node writes, the file | `test/editor/list-panel.test.mjs`; `test/editor/panel-styles.test.mjs` for the five styles | In use since 2026-12-31 |
+
+### What is left
+
+- **A Property Node with a row of Value of an array** (a listbox of several rows, a Table) and a row of another property, or fed by a reference, does not compile: Value of an array works alone, on a node linked to its control. From before
+  ([DT-143](#dt-143)), and for every array; with these controls it is asked for more often.
+- **The colors, the fonts, the symbols, the size of the cells, Editable Cells, Moveable Column Separators, dragging items, Highlight Entire Row by property and the edit position** are greyed in the menus and in the catalog. So are Get
+  Double-Clicked Row and Point To Row Column, methods of the Invoke Node, and the Double Click event.
+- **A range of cells selected in a Table** by dragging is not drawn: Selection Start and Selection Size keep what a program writes, and nothing shows it.
+- **Dragging over the rows of a Listbox** in the mode of one item moves LabVIEW's selection; here only the press selects.
+- **The thumb of the bars** is not dragged, here and in a map and a set.
+- **Capitals are told apart when an item is found by typing**, as measured on Linux; on Windows LabVIEW's System Default may not.
+- **A press on a cell of a Table while another is being typed** takes the text and goes on in the new one. In LabVIEW it takes the text; whether it opens the new one at once was not looked at.
+- Not measured: the smallest size of each, the pages of the bars of the last two, what a listbox of "0 or 1 Item" does with a disabled one, the Silver, System and Classic looks.

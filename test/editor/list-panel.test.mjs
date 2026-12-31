@@ -15,6 +15,8 @@ import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as PO from "../../editor/src/front-panel/panel-operation.mjs";
 import * as PP from "../../editor/src/front-panel/panel-properties.mjs";
 import * as RV from "../../editor/src/window/run-values.mjs";
+import { listOperations } from "../../editor/src/front-panel/list-reports.ts";
+import { listOperationKey } from "../../core/model/list-controls.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const CTX = D.contexto(CAT, D.glifosPorBloque(INV), ".");
@@ -146,10 +148,12 @@ test("Visible Items shows and hides the parts of a list", () => {
 
 test("Selection Mode and Data Type change how many rows are selected and the type of the value", () => {
   const several = pick(listbox(GREEK, {}, 2), "selection-mode.0-or-more-items");
-  assert.deepEqual([listOf(several)["selection-mode"], only(several).config.type, valueOf(several)], [2, { array: "i32" }, [2]]);
+  assert.deepEqual([listOf(several)["selection-mode"], only(several).config.type, valueOf(several)], [2, { array: "i32" }, []], "what it held is lost, as in LabVIEW");
   assert.ok(ED.marcados(menuOf(several)).has("context.listbox.selection-mode.0-or-more-items"));
-  const scalar = pick(pick(several, "selection-mode.1-item"), "selection-mode.data-type.scalar");
-  assert.deepEqual([only(scalar).config.type, valueOf(scalar)], ["i32", 2]);
+  const one = pick(several, "selection-mode.1-item");
+  assert.deepEqual([listOf(one)["selection-mode"], only(one).config.type], [undefined, { array: "i32" }]);
+  const scalar = pick(several, "selection-mode.data-type.scalar");
+  assert.deepEqual([only(scalar).config.type, valueOf(scalar), listOf(scalar)["selection-mode"]], ["i32", 0, undefined]);
 });
 
 test("rows and columns are put in and taken away from the menu", () => {
@@ -212,4 +216,104 @@ test("the list's own state is saved in the file and read back", () => {
   const read = leer(aTexto(g, CAT), CAT);
   const node = (read.g ?? read).nodos[0];
   assert.deepEqual([node.config.list, node.config.type, node.config.value], [list, { array: "i32" }, [0]]);
+});
+
+// ——— While it runs (report, part 2) ———
+
+const click = (p, row, modifiers) => PO.pressWhileRunning(p, CTX, target(p, cellAt(row, modifiers?.column)), CORNER, modifiers).panel;
+const pressKey = (p, name, more = {}) => PO.typeInPanel(p, { key: name, ...more }, { isRunning: true });
+const inMode = (mode, value, items = GREEK, list = {}) => listbox(items, { "selection-mode": mode, ...list }, value, mode > 1 ? { array: "i32" } : "i32");
+const [CTRL, SHIFT] = [{ ctrl: true }, { shift: true }];
+
+test("in the modes of one item a click selects it, and only the one that may have none lets it go", () => {
+  const one = inMode(1, 0, ["a", "b", "c"]);
+  assert.equal(valueOf(click(one, 2)), 2);
+  for (const [row, modifiers] of [[2], [2, CTRL], [2, SHIFT], [6]]) assert.equal(valueOf(click(click(one, 2), row, modifiers)), 2);
+  const optional = inMode(0, 1, ["a", "b", "c"]);
+  assert.equal(valueOf(click(optional, 1)), 1);
+  assert.equal(valueOf(click(optional, 1, CTRL)), -1);
+  assert.equal(valueOf(click(click(optional, 1, CTRL), 1, CTRL)), 1);
+  assert.deepEqual([valueOf(click(optional, 6)), valueOf(click(optional, 6, CTRL)), valueOf(click(optional, 1, SHIFT))], [-1, 1, 1]);
+  assert.equal(valueOf(click(inMode(1, 0, ["a", "b"], { "disabled-items": [1] }), 1)), 0, "a disabled item is not selected");
+});
+
+test("in the modes of several, Ctrl takes one more, Shift a range, and the value goes in the order of the rows", () => {
+  let p = click(click(click(inMode(2, []), 5), 2, CTRL), 7, CTRL);
+  assert.deepEqual(valueOf(p), [2, 5, 7]);
+  assert.deepEqual(valueOf(click(p, 4, SHIFT)), [4, 5, 6, 7], "from the last click without Shift");
+  assert.deepEqual(valueOf(click(click(p, 4, SHIFT), 8, SHIFT)), [7, 8]);
+  assert.deepEqual(valueOf(click(p, 8, { ctrl: true, shift: true })), [2, 5, 7, 8]);
+  p = click(p, 5, CTRL);
+  assert.deepEqual(valueOf(p), [2, 7]);
+  assert.deepEqual([valueOf(click(click(inMode(2, []), 3), 3, CTRL)), valueOf(click(click(inMode(3, []), 3), 3, CTRL))], [[], [3]]);
+  const short = (mode) => click(inMode(mode, [], ["a", "b"]), 1);
+  assert.deepEqual([valueOf(click(short(2), 5)), valueOf(click(short(2), 5, CTRL)), valueOf(click(short(3), 5))], [[], [1], [1]]);
+  assert.deepEqual(valueOf(click(click(inMode(2, [], GREEK, { "disabled-items": [1] }), 0), 3, SHIFT)), [0, 2, 3], "a range skips what is disabled");
+});
+
+test("the keys go through the list that was clicked, and Escape leaves it", () => {
+  const forty = Array.from({ length: 40 }, (_, row) => `item ${row}`);
+  let p = click(inMode(1, 5, forty), 0);
+  const at = () => [valueOf(p), listOf(p)["top-row"] ?? 0];
+  for (const [name, expected] of [["PageDown", [8, 1]], ["PageDown", [16, 9]], ["ArrowUp", [15, 9]], ["End", [39, 32]], ["PageUp", [32, 32]], ["PageUp", [24, 24]], ["Home", [0, 0]], ["ArrowUp", [0, 0]]]) {
+    p = pressKey(p, name);
+    assert.deepEqual(at(), expected, name);
+  }
+  assert.match(html(p), /sd-cursor/);
+  p = pressKey(p, "Escape");
+  assert.equal(pressKey(p, "ArrowDown"), null);
+  assert.equal(PO.typeInPanel(click(inMode(1, 0), 0), { key: "ArrowDown" }), null, "only while it runs");
+});
+
+test("Shift and the arrows select a range, and Ctrl moves without selecting until the space bar", () => {
+  let p = pressKey(pressKey(click(inMode(2, []), 3), "ArrowDown", { shiftKey: true }), "ArrowDown", { shiftKey: true });
+  assert.deepEqual(valueOf(p), [3, 4, 5]);
+  p = pressKey(p, "ArrowUp", { shiftKey: true });
+  assert.deepEqual(valueOf(p), [3, 4]);
+  p = pressKey(pressKey(click(p, 3), "ArrowDown", { ctrlKey: true }), "ArrowDown", { ctrlKey: true });
+  assert.deepEqual(valueOf(p), [3]);
+  assert.deepEqual(valueOf(pressKey(p, " ")), [3, 5]);
+});
+
+test("typing finds the item that begins so, capitals apart, and the same letter goes on to the next", () => {
+  const type = (p, text, every = 100) => [...text].reduce((panel, letter, index) => pressKey(panel, letter, { timeStamp: 5000 + index * every }), p);
+  const start = click(inMode(1, 1), 1);
+  assert.deepEqual(["G", "g", "Et", "Th", "A"].map((text) => valueOf(type(start, text))), [2, 1, 6, 7, 0]);
+  assert.deepEqual([valueOf(type(start, "E")), valueOf(type(start, "EE", 2000)), valueOf(type(start, "EEE", 2000))], [4, 6, 4]);
+  assert.equal(valueOf(type(start, "ET", 1200)), 7, "after a second it is another name");
+});
+
+test("the wheel goes three rows a notch, a table past its last one, and a press on the track a page", () => {
+  const wheel = (p, notches) => PO.wheelWhileRunning(p, target(p, cellAt(0)), notches);
+  const list = inMode(1, 2);
+  assert.deepEqual([listOf(wheel(list, 1))["top-row"], listOf(wheel(wheel(list, 1), 1))["top-row"], valueOf(wheel(list, 1))], [3, 4, 2]);
+  assert.deepEqual(listOf(wheel(table([["a"]]), 2))["top-left"], [6, 0]);
+  assert.equal(PO.wheelWhileRunning(list, { tipo: "fondo" }, 1), null);
+  const track = (p, y) => PO.pressWhileRunning(p, CTX, target(p, { tipo: "barra", eje: "fila" }), { x: 260, y }).panel;
+  const forty = inMode(1, 0, Array.from({ length: 40 }, () => "x"), { "top-row": 16 });
+  assert.deepEqual([listOf(track(forty, 220))["top-row"], listOf(track(forty, 125))["top-row"]], [23, 7]);
+});
+
+test("while it runs a table's cells are typed and its headers are not; Tab goes beside and the keypad's Enter ends", () => {
+  const shown = { "column-headers-visible": true, "row-headers-visible": true };
+  let p = typed(click(table([["a", "b"], ["c", "d"]], shown), 0), "1");
+  assert.deepEqual(valueOf(p), [["a", "b"], ["c", "d"]], "until it is taken");
+  p = pressKey(pressKey(p, "Tab"), "Tab");
+  assert.deepEqual([valueOf(p), p.edicion.listCell, p.edicion.todo], [[["a1", "b"], ["c", "d"]], { row: 1, column: 0 }, true]);
+  p = pressKey(p, "Tab", { shiftKey: true });
+  assert.deepEqual(p.edicion.listCell, { row: 0, column: 1 });
+  p = pressKey(typed(p, "z"), "Enter", { code: "NumpadEnter" });
+  assert.deepEqual([valueOf(p)[0], p.edicion, p.seleccion], [["a1", "z"], null, []]);
+  p = click(typed(click(p, 0), "2"), 1);
+  assert.deepEqual([valueOf(p)[0][0], p.edicion.listCell], ["a12", { row: 1, column: 0 }]);
+  assert.equal(click(p, 1, { twice: true }).edicion.todo, true);
+  assert.equal(click(table([["a"]], shown), -1).edicion, null);
+  assert.equal(click(panelWith("listbox-indicator", { type: "i32", value: 0, list: { items: ["a", "b"] } }), 1).g.nodos[0].currentValue, undefined);
+});
+
+test("the Run is told of the row an operator scrolls to, under the list and the property", () => {
+  const before = inMode(1, 0);
+  const after = PO.wheelWhileRunning(before, target(before, cellAt(0)), 1);
+  assert.deepEqual(listOperations(before.g.nodos, after.g.nodos), [{ nodo: listOperationKey(only(before).id, "Top Row"), value: 3 }]);
+  assert.deepEqual(listOperations(before.g.nodos, click(before, 2).g.nodos), []);
 });

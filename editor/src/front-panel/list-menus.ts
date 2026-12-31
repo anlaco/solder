@@ -8,7 +8,7 @@ import { ARRAY_SELECTION, NO_ROW, SCALAR_SELECTION, SELECTION_MODE, listClassOf,
 import type { ListClass } from "../../../core/model/list-controls.ts";
 import { withChange } from "./list-editing.ts";
 import type { PanelState } from "./list-editing.ts";
-import { changedRows, disabledItemsOf, hasArrayValue, isListPanelObject, rowsOf, selectedRows, selectionModeOf, visibleParts, withListState } from "./list-panel.ts";
+import { changedRows, disabledItemsOf, hasArrayValue, isListPanelObject, rowsOf, selectionModeOf, visibleParts, withListState } from "./list-panel.ts";
 import type { Cell } from "./list-panel.ts";
 
 const MENU_OF_CLASS: Readonly<Record<ListClass, string>> = { ListBox: "context.listbox", MulticolumnListbox: "context.multicolumn-listbox", Table: "context.table" };
@@ -95,13 +95,13 @@ export function terminalMenuVariants(node: DiagramNode) {
   };
 }
 
-/** The list `node` with its value as an array of rows or as one; a value of the other kind keeps what it can. */
+/** The list `node` with its value as an array of rows or as one: what it held is lost (measured). */
 function withDataType(d: MenuState, node: DiagramNode, isArray: boolean): MenuState {
   if (hasArrayValue(node) === isArray) return d;
-  const selected = selectedRows(node, d.valores);
-  const value: Value = isArray ? selected.filter((row) => row >= 0) : selected[0] ?? 0;
+  const value: Value = isArray ? [] : 0;
   const { value: _default, ...config } = node.config ?? {};
-  const typed = { ...node, config: { ...config, type: isArray ? ARRAY_SELECTION : SCALAR_SELECTION } };
+  const mode = !isArray && takesSeveralRows(selectionModeOf(node)) ? { "selection-mode": undefined } : {};
+  const typed = withListState({ ...node, config: { ...config, type: isArray ? ARRAY_SELECTION : SCALAR_SELECTION } }, mode);
   const { [node.id]: _shown, ...valores } = d.valores ?? {};
   return { ...d, g: setCurrentValue(replaced(d.g, typed), node.id, value), valores };
 }

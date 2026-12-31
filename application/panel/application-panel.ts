@@ -36,7 +36,7 @@ export interface RunEnd {
 export type Reaction = { paint: "whole" | "changed" } | { question: RunQuestion } | { ended: RunEnd } | "close-asked" | null;
 
 /** A key as the panel reads it. */
-export type PressedKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey"> & Partial<Pick<KeyboardEvent, "code">>;
+export type PressedKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey"> & Partial<Pick<KeyboardEvent, "code" | "timeStamp">>;
 interface Point {
   x: number;
   y: number;
@@ -167,7 +167,7 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
     /** Left pressed on `target`: with the browser's `event`, it is told as one too. */
     press: (target: any, point: Point, event?: MouseEvent): Uint8Array[] => {
       const told = raised(event ? operatorEvents.press(pointerPlace(target, state.g.nodos), point, event) : []);
-      const { panel, pressed: held } = PO.pressWhileRunning(state, drawing, target, point);
+      const { panel, pressed: held } = PO.pressWhileRunning(state, drawing, target, point, { shift: event?.shiftKey, ctrl: event?.ctrlKey || event?.metaKey, twice: (event?.detail ?? 0) >= 2 });
       pressed = held;
       return [...told, ...operated(panel)];
     },
@@ -177,11 +177,18 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
       pressed = null;
       return [...told, ...operated(PO.releaseWhileRunning(state, held))];
     },
-    /** Whether a key is for the panel: something is being typed. */
-    types: (key: PressedKey): boolean => PO.typeInPanel(state, key) !== null,
+    /** Whether the wheel over `target` goes through the rows of a list. */
+    scrolls: (target: any): boolean => PO.wheelWhileRunning(state, target, 0) !== null,
+    /** The wheel over a list, which goes through its rows; it is told as an event too. */
+    wheel: (target: any, notches: number, point: Point, event: WheelEvent): Uint8Array[] => {
+      const told = raised(operatorEvents.wheel(pointerPlace(target, state.g.nodos), point, event as any));
+      return [...told, ...operated(PO.wheelWhileRunning(state, target, notches) ?? state)];
+    },
+    /** Whether a key is for the panel: something is being typed, or a list has the keys. */
+    types: (key: PressedKey): boolean => PO.typeInPanel(state, key, { isRunning: true }) !== null,
     /** Null when the key is not for the panel. */
     type: (key: PressedKey, event?: KeyboardEvent): Uint8Array[] | null => {
-      const typed = PO.typeInPanel(state, key);
+      const typed = PO.typeInPanel(state, key, { isRunning: true });
       const told = raised(event ? operatorEvents.key(event, focus()) : []);
       if (typed) return [...told, ...operated(typed, { cancels: key.key === "Escape" })];
       return event ? told : null;

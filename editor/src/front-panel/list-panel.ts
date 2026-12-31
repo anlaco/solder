@@ -168,13 +168,14 @@ export function cellBox(node: DiagramNode, geometry: ListGeometry, { row, column
 
 // ——— What is drawn ———
 
-export interface DrawnCell extends Cell { box: Box; text: string; kind: "cell" | "column-header" | "row-header" | "corner"; isSelected: boolean; isDisabled: boolean }
+export interface DrawnCell extends Cell { box: Box; text: string; kind: "cell" | "column-header" | "row-header" | "corner"; isSelected: boolean; isDisabled: boolean; hasCursor: boolean }
 
 export interface BarState { box: Box; isVertical: boolean; track: number; thumb: { at: number; length: number } | null; canGoBack: boolean; canGoOn: boolean }
 
 export interface DrawnList { content: Box; cells: DrawnCell[]; dividers: { column: number; x: number; height: number }[]; bars: BarState[]; parts: ReturnType<typeof visibleParts>; entireRows: boolean }
 
-export function drawnList(node: DiagramNode, box: PanelBox, values?: ShownValues): DrawnList {
+/** All that is drawn of the list; `cursor` is the row its operator's keys are at, if they are in it. */
+export function drawnList(node: DiagramNode, box: PanelBox, values?: ShownValues, cursor?: number): DrawnList {
   const geometry = geometryOf(node, box);
   const parts = visibleParts(node);
   const selected = new Set(selectedRows(node, values));
@@ -187,7 +188,7 @@ export function drawnList(node: DiagramNode, box: PanelBox, values?: ShownValues
     const kind = row === NO_ROW ? (column === NO_ROW ? "corner" : "column-header") : column === NO_ROW ? "row-header" : "cell";
     // Only the first column shows the selection, unless the whole row does (measured).
     const isSelected = kind === "cell" && row < count && selected.has(row) && (entireRows || column === 0);
-    return [{ row, column, box: place, text: cellText(node, { row, column }, values), kind, isSelected, isDisabled: kind === "cell" && disabled.has(row) }];
+    return [{ row, column, box: place, text: cellText(node, { row, column }, values), kind, isSelected, isDisabled: kind === "cell" && disabled.has(row), hasCursor: kind === "cell" && row === cursor && (entireRows || column === 0) }];
   });
   return { content: geometry.content, cells, dividers: dividersOf(node, geometry), bars: barsOf(node, box, values), parts, entireRows };
 }
@@ -222,6 +223,9 @@ function extent(node: DiagramNode, box: PanelBox, values?: ShownValues) {
   };
 }
 
+/** How many rows of the list show whole. */
+export const wholeRowsOf = (node: DiagramNode, box: PanelBox): number => extent(node, box).wholeRows;
+
 /** The furthest first row or column: the last one ends at the edge. */
 const furthest = (count: number, whole: number) => Math.max(0, count - whole);
 
@@ -252,15 +256,16 @@ export function scrolledTo(node: DiagramNode, box: PanelBox, values: ShownValues
   if (!bar) return first;
   const sizes = extent(node, box, values);
   const [count, whole, now] = isVertical ? [sizes.rows, sizes.wholeRows, first.row] : [sizes.columns, sizes.wholeColumns, first.column];
-  const target = now + ("step" in move ? move.step : pageTowards(bar, move.along) * whole);
+  const target = now + ("step" in move ? move.step : pageTowards(bar, move.along, whole));
   const place = Math.max(0, Math.min(target, Math.max(now, furthest(count, whole))));
   return isVertical ? { ...first, row: place } : { ...first, column: place };
 }
 
-function pageTowards({ thumb }: BarState, along: number): number {
+/** How far a press on the track goes: down a row less than what shows, and up a row more (measured with 8 rows: 7 and 9). */
+function pageTowards({ thumb }: BarState, along: number, whole: number): number {
   if (!thumb) return 0;
   const inTrack = along - BAR_THICKNESS;
-  return inTrack < thumb.at ? -1 : inTrack >= thumb.at + thumb.length ? 1 : 0;
+  return inTrack < thumb.at ? -(whole + 1) : inTrack >= thumb.at + thumb.length ? Math.max(1, whole - 1) : 0;
 }
 
 /** The node showing `cell` first; at the start, nothing is kept. */

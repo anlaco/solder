@@ -239,7 +239,7 @@ const LIST_CELL_CLASS = { "cell": "sd-cell", "column-header": "sd-cell sd-column
 export function listHtml(frame, { kind, drawn: { content, cells, dividers, bars, parts, entireRows }, cellHtml }) {
   const cellOf = (cell) => {
     const { row, column, box, isSelected, isDisabled } = cell;
-    const classes = [LIST_CELL_CLASS[cell.kind], ...(isSelected ? ["sd-chosen"] : []), ...(isDisabled ? ["sd-off"] : [])];
+    const classes = [LIST_CELL_CLASS[cell.kind], ...(isSelected ? ["sd-chosen"] : []), ...(isDisabled ? ["sd-off"] : []), ...(cell.hasCursor ? ["sd-cursor"] : [])];
     return `<span class="${classes.join(" ")}" data-list-cell="${row},${column}"${isSelected ? ` aria-selected="true"` : ""} style="${placeStyle(box)}"><span class="sd-value">${cellHtml(cell)}</span></span>`;
   };
   const dividerOf = ({ column, x, height }) => `<span class="sd-divider" data-divider="${column}" style="left:${px(x)};height:${px(height)}"></span>`;

@@ -45,7 +45,7 @@ export const NO_ROW = -1;
 const STRINGS: DataType = { array: "string" };
 const STRING_ROWS: DataType = { array: "string", dims: 2 };
 const NUMBERS: DataType = { array: "i32" };
-const pairOf = (first: string, second: string): DataType => ({ cluster: [{ name: first, type: "i32" }, { name: second, type: "i32" }] });
+const cellOf = (type: "i32" | "u32"): DataType => ({ cluster: [{ name: "Row", type }, { name: "Column", type }] });
 
 /** A property of a list that its Run keeps. */
 export interface ListProperty {
@@ -70,12 +70,12 @@ const PROPERTIES: readonly Omit<ListProperty, "number">[] = [
   { name: "Disabled Items", key: "disabled-items", type: NUMBERS, initial: [] },
   { name: "Selection Mode", key: "selection-mode", type: "i32", initial: SELECTION_MODE.one },
   { name: "Top Row", key: "top-row", type: "i32", initial: 0, operated: true },
-  { name: "Number of Rows", type: "i32", initial: 0 },
-  { name: "Number of Columns", type: "i32", initial: 0 },
+  { name: "Number of Rows", type: "u32", initial: 0 },
+  { name: "Number of Columns", type: "u32", initial: 0 },
   { name: "Column Header Strings[]", key: "column-headers", type: STRINGS, initial: [] },
   { name: "Row Header Strings[]", key: "row-headers", type: STRINGS, initial: [] },
   { name: "Column Header String", key: "column-header", type: "string", initial: "" },
-  { name: "Top Left Visible Cell", key: "top-left", type: pairOf("Row", "Column"), initial: [0, 0], operated: true },
+  { name: "Top Left Visible Cell", key: "top-left", type: cellOf("u32"), initial: [0, 0], operated: true },
   { name: "Visible Items:Column Header Visible", key: "column-headers-visible", type: "boolean", initial: false },
   { name: "Visible Items:Column Headers Visible", key: "column-headers-visible", type: "boolean", initial: false },
   { name: "Visible Items:Row Headers Visible", key: "row-headers-visible", type: "boolean", initial: false },
@@ -84,9 +84,9 @@ const PROPERTIES: readonly Omit<ListProperty, "number">[] = [
   { name: "Visible Items:Symbols Visible", key: "symbols-visible", type: "boolean", initial: false },
   { name: "Visible Items:Horizontal Lines Visible", key: "horizontal-lines-visible", type: "boolean", initial: true },
   { name: "Visible Items:Vertical Lines Visible", key: "vertical-lines-visible", type: "boolean", initial: true },
-  { name: "Index Values", key: "top-left", type: pairOf("Row", "Column"), initial: [0, 0], operated: true },
-  { name: "Selection Start", type: pairOf("Row", "Column"), initial: [-3, -3], operated: true },
-  { name: "Selection Size", type: pairOf("Row", "Column"), initial: [0, 0], operated: true },
+  { name: "Index Values", key: "top-left", type: cellOf("u32"), initial: [0, 0], operated: true },
+  { name: "Selection Start", type: cellOf("i32"), initial: [-3, -3], operated: true },
+  { name: "Selection Size", type: cellOf("i32"), initial: [0, 0], operated: true },
 ];
 
 const NUMBERED: readonly ListProperty[] = PROPERTIES.map((property, place) => ({ ...property, number: FIRST_NUMBER + place }));

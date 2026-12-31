@@ -21,7 +21,7 @@ const VALUE_REFUSED_ERROR = 1077;
 const STRINGS = { array: "string" };
 const STRING_ROWS = { array: "string", dims: 2 };
 const NUMBERS = { array: "i32" };
-const CELL = { cluster: [{ name: "Row", type: "i32" }, { name: "Column", type: "i32" }] };
+const CELL = { cluster: [{ name: "Row", type: "u32" }, { name: "Column", type: "u32" }] };
 
 async function run(vi, values = {}, options = {}) {
   const compiled = compilar(vi.g, CAT);
@@ -42,7 +42,7 @@ const listOVI = ({ block, config, className, rows }, steps = () => {}) =>
     steps(b);
   });
 
-const INDICATOR_OF = { i32: "indicator", boolean: "bool-indicator", string: "str-indicator" };
+const INDICATOR_OF = { i32: "indicator", u32: "indicator", boolean: "bool-indicator", string: "str-indicator" };
 /** Shows the row `index` of the node, of `type`, in an indicator `name`. */
 function show(b, name, index, type) {
   const block = INDICATOR_OF[type] ?? (type.cluster ? "cluster-indicator" : "arr-indicator");
@@ -68,7 +68,7 @@ test("a Listbox's value is the row selected, or the rows when its mode takes sev
 test("the properties an OVI saves for a list are what a Property Node reads, and LabVIEW's defaults for the rest", async () => {
   const list = { items: [["a", "b"], ["c", "d"]], "column-headers": ["X", "Y"], "top-left": [1, 0], "row-headers-visible": true };
   const properties = ["Item Names", "Column Header Strings[]", "Top Left Visible Cell", "Visible Items:Row Headers Visible", "Selection Mode", "Number of Rows", "Disabled Items"];
-  const types = [STRING_ROWS, STRINGS, CELL, "boolean", "i32", "i32", NUMBERS];
+  const types = [STRING_ROWS, STRINGS, CELL, "boolean", "i32", "u32", NUMBERS];
   const vi = listOVI({ block: "multicolumn-listbox-control", config: { list }, className: "MulticolumnListbox", rows: properties.map((property) => ({ property })) }, (b) => types.forEach((type, index) => show(b, `shown${index}`, index, type)));
   const shown = await run(vi);
   assert.deepEqual(properties.map((_, index) => shown[`shown${index}`]), [list.items, ["X", "Y"], [1, 0], true, 1, 6, []]);
@@ -112,12 +112,27 @@ test("a list of one row takes no Selection Mode of several, and the rows after i
   const vi = listOVI({ block: "listbox-control", className: "ListBox", rows: [{ property: "Selection Mode", write: true }, { property: "Number of Rows" }] }, (b) => {
     b.node("several", "const", { type: "i32", value: 2 });
     b.wire("several.result", "node.row-0");
-    show(b, "rows", 1, "i32");
+    show(b, "rows", 1, "u32");
   });
   const shown = await run(vi);
   assert.equal(shown.errorOut.code, VALUE_REFUSED_ERROR);
   assert.match(shown.errorOut.source, /^Property Node \(arg 1\)<APPEND>\nProperty Name: <b>Selection Mode<\/b>$/s);
   assert.equal(shown.rows, 0, "a row that does not run gives its type's default");
+});
+
+test("the symbols are as many as the items, the disabled ones in order, and one that is no item is refused", async () => {
+  const rows = [{ property: "Item Symbols", write: true }, { property: "Item Symbols" }, { property: "Disabled Items", write: true }, { property: "Disabled Items" }];
+  const written = (disabled) => listOVI({ block: "listbox-control", config: { list: { items: ["a", "b", "c"] } }, className: "ListBox", rows }, (b) => {
+    b.node("symbols", "arr-const", { type: NUMBERS, value: [1, 2] });
+    b.node("disabled", "arr-const", { type: NUMBERS, value: disabled });
+    b.wire("symbols.result", "node.row-0");
+    b.wire("disabled.result", "node.row-2");
+    show(b, "symbolsRead", 1, NUMBERS);
+    show(b, "disabledRead", 3, NUMBERS);
+  });
+  const shown = await run(written([2, 0]));
+  assert.deepEqual([shown.symbolsRead, shown.disabledRead, shown.errorOut], [[1, 2, 0], [0, 2], NO_ERROR]);
+  assert.equal((await run(written([3]))).errorOut.code, VALUE_REFUSED_ERROR);
 });
 
 test("with an error in, a list's rows give empty values", async () => {

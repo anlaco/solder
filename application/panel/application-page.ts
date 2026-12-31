@@ -108,12 +108,16 @@ addEventListener("mouseup", (event) => {
 });
 addEventListener("mousemove", (event) => tellOfMouse(isInWindow(event) ? "move" : "leave", event, panel.moveLocks ? "move" : null));
 document.documentElement.addEventListener("mouseleave", (event) => tellOfMouse("leave", event));
-addEventListener("wheel", (event) => tellOfMouse("wheel", event));
+addEventListener("wheel", (event) => {
+  const over = under(event);
+  if (operable() && !event.ctrlKey && panel.scrolls(over)) return operate(() => panel.wheel(over, Math.sign(event.deltaY), pointOf(event), event));
+  tellOfMouse("wheel", event);
+});
 addEventListener("keydown", (event) => {
   if (!operable() || !(panel.hearsOperator || lock.isHolding() || panel.types(event))) return;
   event.preventDefault();
-  const { key, code, ctrlKey, metaKey, shiftKey, altKey } = event;
-  operate(() => panel.type({ key, code, ctrlKey, metaKey, shiftKey, altKey }, event) ?? []);
+  const { key, code, ctrlKey, metaKey, shiftKey, altKey, timeStamp } = event;
+  operate(() => panel.type({ key, code, ctrlKey, metaKey, shiftKey, altKey, timeStamp }, event) ?? []);
 });
 addEventListener("keyup", (event) => {
   if (panel.hearsOperator && operable()) operate(() => panel.keyUp(event));
