@@ -34,7 +34,7 @@ import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variab
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
 import { isDaqTask } from "./daq-name.ts";
-import { invokeNodePorts, invokeNodeProblems } from "./invoke-node.ts";
+import { INVOKE_NODE, invokeNodePorts, invokeNodeProblems } from "./invoke-node.ts";
 import { STATIC_OVI_REFERENCE, callByReferencePorts, callByReferenceWireReason, isClosedReference, isOviReference, isUnlinkedReference, staticReferenceType } from "./ovi-references.ts";
 import { THIS_OVI_TYPE } from "./ovi-server-reference.ts";
 import { FEEDBACK_STORE, feedbackTypeHints, loopOfInitializer, withFeedbackHalves, withNodeTerminals, wiredTerminals } from "./feedback-node.ts";
@@ -1697,6 +1697,12 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
       const strict = strictRefnum(n.config?.class as string, vars[LINKED_CONTROL_TYPE]);
       entradas.set(`${n.id}.reference`, strict);
       salidas.set(`${n.id}.reference-out`, strict);
+    }
+    // An Invoke Node hands on the reference it is wired as it is: a strict one can go on to a Call By Reference (DT-184).
+    if (n.tipo === INVOKE_NODE) {
+      const wire = llegaA.get(`${n.id}.reference`);
+      const type = wire && salidas.get(`${wire.de.nodo}.${wire.de.puerto}`);
+      if (esRefnum(type) && type.refnum === n.config?.class) salidas.set(`${n.id}.reference-out`, type);
     }
     for (const p of outs) if (!salidas.has(`${n.id}.${p.name}`)) salidas.set(`${n.id}.${p.name}`, tipoDeSalida(p.type, vars, n, ins, (puerto) => entradas.get(`${n.id}.${puerto}`), (puerto) => llegaA.has(`${n.id}.${puerto}`)));
   };

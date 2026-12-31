@@ -9,7 +9,7 @@ import { ejecutable, tipos } from "../../core/model/graph.ts";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
-import { ERROR_TYPE, FOLDER, I32, NO_ERROR, REENTRANT, collector as collectorOf, counter as counterOf, program, sequence } from "./ovi-reference-programs.mjs";
+import { ERROR_TYPE, FOLDER, I32, NO_ERROR, REENTRANT, connectorOf, collector as collectorOf, counter as counterOf, program, sequence } from "./ovi-reference-programs.mjs";
 
 const pool = createNodePool(4);
 after(() => pool.close());
@@ -306,4 +306,21 @@ test("texts set from one loop while another calls the OVI never mix", async () =
     s.end();
   });
   assert.deepEqual(await run({ pool }), { result: true, error: NO_ERROR });
+});
+
+test("a strict reference goes on through the node, and a Call By Reference takes it (not measured)", async () => {
+  const type = connectorOf(counter());
+  const run = program({ "counter.ovi": counter() }, (b) => {
+    const s = invoking(b);
+    const reference = s.open("counter.ovi", { specifier: type });
+    const set = s.set(reference, "a", 10);
+    const calls = sequence(b, type);
+    calls.apart(s.lastError());
+    calls.call(`${set}.reference-out`, 4, "called");
+    s.apart(calls.lastError());
+    s.get(reference, "count", "left");
+    s.end();
+  });
+  const { called, left, error } = await run();
+  assert.deepEqual([called, left, error], [4, 4, NO_ERROR]);
 });

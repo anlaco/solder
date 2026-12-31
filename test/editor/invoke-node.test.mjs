@@ -68,6 +68,12 @@ test("a strict reference, and a control's, give theirs too", () => {
   const { catalog } = inHierarchy(Gr.fijarConfig(d.g, source, { vi: "add.ovi", strict: true }), TEXTS);
   d = { ...d, g: Gr.fijarConfig(d.g, source, { vi: "add.ovi", strict: true }) };
   assert.equal(configOf(wired({ cat: catalog, ctx: CTX }, source, "reference", invokeOf(d).id, "reference", d)).class, "OVI");
+  // It goes on strict, as it came in: a Call By Reference after it takes the OVI's terminals.
+  let chain = wired({ cat: catalog, ctx: CTX }, source, "reference", invokeOf(d).id, "reference", d);
+  chain = placedOn(chain, CTX, "call-by-reference", { x: 420, y: 100 });
+  chain = wired({ cat: catalog, ctx: CTX }, invokeOf(chain).id, "reference-out", only(chain.g, "call-by-reference").id, "reference", chain);
+  assert.equal(only(chain.g, "call-by-reference").config.type.connector.terminals.length, 3);
+  assert.equal([...Gr.tipos(chain.g, catalog).cables.values()].some((wire) => wire.roto), false);
   const { d: panel, id } = withPanelObject("control");
   const name = panel.g.nodos.find((node) => node.id === id).name;
   let c = placedOn(panel, CTX, "invoke-node", { x: 260, y: 100 });
@@ -166,7 +172,8 @@ test("a change of method keeps the middle of the node and the wire of a terminal
   for (const [port, kind] of [["control-name", "constant"], ["value", "constant"]]) d = pick(menuOn(d, invokeOf(d).id, port), `${MENU}.create.${kind}`);
   const middle = (state) => invokeOf(state).x + boxOf(state)[0] / 2;
   const after = withMethod("control-value.get", d);
-  assert.ok(Math.abs(middle(after) - middle(d)) <= 1);
+  const wider = withMethod("default-values.reinitialize-all-to-default", d);
+  assert.ok(boxOf(wider)[0] > boxOf(d)[0] + 10 && Math.abs(middle(wider) - middle(d)) <= 1);
   const ends = after.g.cables.map(({ a }) => a.puerto ?? "loose");
   assert.deepEqual(ends.sort(), ["control-name", "loose", "reference"]);
   const same = withMethod(SET, withMethod(SET));
