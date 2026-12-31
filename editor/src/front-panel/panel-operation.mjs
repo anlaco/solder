@@ -4,6 +4,7 @@
 
 import * as CV from "../../../core/model/control-values.ts";
 import { addressFromText } from "../common/array-grid.mjs";
+import { isCollectionObject } from "../common/collection-typing.ts";
 import * as P from "./front-panel.mjs";
 import { isOperable } from "./panel-properties.mjs";
 
@@ -28,8 +29,13 @@ export function panelTarget(el) {
   if (asaArray) return { tipo: "asa-array", id: objectOf(asaArray), lado: asaArray.dataset.lado };
   const elem = el.closest("[data-k]");
   if (elem) return { tipo: "elem", id: objectOf(elem), k: addressFromText(elem.dataset.k) };
+  // A place of a map's or a set's element, and the bar that goes through them (its arrows are steps, as an array's).
+  const place = el.closest("[data-place]");
+  if (place) return { tipo: "lugar", id: objectOf(place), lugar: place.dataset.place };
   const flecha = el.closest("[data-paso]");
   if (flecha) return { tipo: "paso", id: objectOf(flecha), paso: Number(flecha.dataset.paso), eje: flecha.closest("[data-eje]")?.dataset.eje };
+  const bar = el.closest("[data-barra]");
+  if (bar) return { tipo: "barra", id: objectOf(bar) };
   const casilla = el.closest("[data-casilla]");
   if (casilla) return { tipo: "casilla", id: casilla.dataset.casilla };
   // The legend of a graph and the swatch of a plot are parts of it, with menus of their own.
@@ -79,7 +85,9 @@ function operatePart(p, ctx, target, node, point) {
       return node?.tipo === "arr-control" ? P.editarElemento(p, ctx, node.id, target.k, false) : undefined;
     // The arrows of an array move its index, an indicator's too.
     case "paso":
-      return STEPPED_CONTROLS.has(node?.tipo) || node?.tipo === "arr-control" || node?.tipo === "arr-indicator" ? P.pulsar(p, ctx, target, point, false) : undefined;
+      return STEPPED_CONTROLS.has(node?.tipo) || node?.tipo === "arr-control" || node?.tipo === "arr-indicator" || isCollectionObject(node) ? P.pulsar(p, ctx, target, point, false) : undefined;
+    case "barra":
+      return P.pulsar(p, ctx, target, point, false);
     // An error control: its status toggles, and code and source are typed into.
     case "campo":
       return node?.tipo === "cluster-control" ? P.pulsar(p, ctx, target, point, false) : undefined;

@@ -55,6 +55,8 @@ const EVERY_KIND = [
   ["arr-indicator", { type: { array: "string" }, value: ["a"] }, "array"],
   ["arr-control", { type: { array: "boolean" }, value: [true] }, "array"],
   ["arr-control", { type: { array: "i32", dims: 2 }, value: [[1, 2], [3, 4]] }, "array"],
+  ["map-control", { type: { map: { key: "string", value: "i32" } }, value: [["a", 1], ["b", 2]] }, "collection"],
+  ["set-indicator", { type: { set: "i32" }, visibles: [2, 1] }, "collection"],
   ["waveform-chart", undefined, "waveform-chart"],
   ["waveform-graph", undefined, "waveform-graph"],
   ["xy-graph", undefined, "xy-graph"],

@@ -8,7 +8,8 @@ import { isNamedCluster, elementValueIn } from "../model/cluster-values.ts";
 import { EMPTY_VARIANT } from "../model/control-values.ts";
 import { EMPTY_PATH, decodePath, encodePath } from "../model/paths.ts";
 import { bytesToText } from "../model/string-bytes.ts";
-import { PATH, VARIANT, dimensionsOf, esArray, esCluster, inMemory, isCollection, itemOfCollection } from "../model/types.ts";
+import { isDaqTask } from "../model/daq-name.ts";
+import { PATH, VARIANT, VISA_RESOURCE, dimensionsOf, esArray, esCluster, inMemory, isCollection, itemOfCollection } from "../model/types.ts";
 import { variantLabelOf, variantTypeBytes, variantTypeOf } from "../model/variant-type.ts";
 import { FlatReader, encodeFlatValue } from "./flat-value-codec.mjs";
 
@@ -32,10 +33,22 @@ function shownNamed(type, held) {
   return Object.fromEntries(type.cluster.map((field, index) => [field.name, shownValue(field.type, elementValueIn(held, index, field.name))]));
 }
 
+/**
+ * A VISA resource name as it lives in memory, from the text a panel shows (DT-066): with no session yet; the
+ * first VISA function that uses it opens one from the name, as LabVIEW does.
+ */
+export const resourceNameValue = (text) => ({ "resource name": text ?? "", session: 0 });
+
+/** A DAQ task from the name a control shows, with no record yet (DT-087 §7): the empty task when the name is empty. */
+export const emptyTaskNamed = (text) => ({ name: text ?? "", number: 0, record: 0 });
+
 /** What memory holds for `shown`, a panel's value of the diagram's type `type`: the inverse of shownValue. */
 export function heldValue(type, shown) {
   if (type === PATH) return encodePath(shown ?? EMPTY_PATH);
   if (type === VARIANT) return encodeVariant(shown);
+  // One that comes out of a variant is its record already.
+  if (type === VISA_RESOURCE && typeof shown === "string") return resourceNameValue(shown);
+  if (isDaqTask(type) && typeof shown === "string") return emptyTaskNamed(shown);
   if (isCollection(type)) return (shown ?? []).map((item) => heldValue(itemOfCollection(type), item));
   if (esArray(type)) return eachElement(shown ?? [], dimensionsOf(type), (element) => heldValue(type.array, element));
   if (esCluster(type)) return type.cluster.map((field, index) => heldValue(field.type, elementValueIn(shown, index, field.name)));

@@ -20,10 +20,15 @@ import type { OviCompilation } from "./ovi-compilation.ts";
 import type { SubOVISlot } from "./subovi-calls.ts";
 import type { Instruction } from "./wasm-encoder.ts";
 
-/** Where a subOVI's panel object reached by locals keeps its value (see storageOf). */
-export interface SharedStorage {
-  object: DiagramNode;
+/** The type of a panel object in memory, and in the diagram, which its default is written by. */
+interface StoredTypes {
   type: DataType;
+  logicalType: DataType;
+}
+
+/** Where a subOVI's panel object reached by locals keeps its value (see storageOf). */
+export interface SharedStorage extends StoredTypes {
+  object: DiagramNode;
   address: number;
   /** Its reader-writer lock, for a string, array or cluster. */
   lock: number | null;
@@ -33,7 +38,7 @@ export interface SharedStorage {
 
 /** The storages of one subOVI's panel objects. */
 export interface SubOVIPanel {
-  storageOf(object: DiagramNode, type: DataType, slot: SubOVISlot | undefined): SharedStorage;
+  storageOf(object: DiagramNode, types: StoredTypes, slot: SubOVISlot | undefined): SharedStorage;
 }
 
 /** A scalar's place: 8 bytes, aligned for its atomic access. */
@@ -46,16 +51,16 @@ export function createSubOVIPanel({ bufer, datosFijos }: Pick<OviCompilation, "b
   const places = new Map<NodeId, SharedStorage>();
 
   /**
-   * The storage of panel object `object` of type `type`: its connector `slot` when it has one, or a place of its own
+   * The storage of panel object `object`: its connector `slot` when it has one, or a place of its own
    * with a flag that says whether it holds its default yet. A string, array or cluster has a lock too.
    */
-  function storageOf(object: DiagramNode, type: DataType, slot: SubOVISlot | undefined): SharedStorage {
+  function storageOf(object: DiagramNode, { type, logicalType }: StoredTypes, slot: SubOVISlot | undefined): SharedStorage {
     const known = places.get(object.id);
     if (known) return known;
     const byReference = isByReference(type);
     const ownBytes = esCluster(type) ? clusterLayout(type).tam : byReference ? CELL_BYTES : SCALAR_BYTES;
     const storage: SharedStorage = {
-      object, type,
+      object, type, logicalType,
       address: slot ? slot.address : bufer(ownBytes, SCALAR_BYTES),
       lock: byReference ? bufer(READ_WRITE_LOCK_BYTES, SCALAR_BYTES) : null,
       // A scalar starts at its default as the module's data (no write at run time, so none can race a local's write);
@@ -78,7 +83,7 @@ export function createSubOVIPanel({ bufer, datosFijos }: Pick<OviCompilation, "b
 function initializeOnce(storage: SharedStorage, e: NodeEmission): Instruction[] {
   if (!storage.initialized) return [];
   const flag = [ins("i32.const", storage.initialized)];
-  const putDefault = store(storage, defaultValueCode(e, storage.type, storage.object.config?.value), e.temporal);
+  const putDefault = store(storage, defaultValueCode(e, storage.logicalType, storage.object.config?.value), e.temporal);
   const notYet = [...flag, ins("i32.atomic.load"), ins("i32.eqz")];
   const setFlag = [...flag, ins("i32.const", 1), ins("i32.atomic.store")];
   const underLock = [...lockCall(storage.lock, "write_lock"), ...notYet, ins("if"), ...putDefault, ...setFlag, ins("end"), ...lockCall(storage.lock, "write_unlock")];

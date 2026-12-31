@@ -92,7 +92,7 @@ function emitRead(e: NodeEmission, slot: Instruction[], cell: number, type: Data
   const answer = e.temporal("i32");
   const read = [...slot, ins("i32.const", cell), ins("call", importIndex("global_read")), ins("local.set", answer)];
   const giveDefault = [
-    ...flattenInto(type, defaultValueCode(e, type, object.config?.value), cell, e.temporal),
+    ...flattenInto(type, defaultValueCode(e, e.logicalTOut(0), object.config?.value), cell, e.temporal),
     ...slot, ins("i32.const", cell), ...callImport("global_init"),
     ...read,
   ];

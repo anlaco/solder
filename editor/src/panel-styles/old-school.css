@@ -409,6 +409,40 @@
     inset 4px 4px 0 var(--panel-array-greyed-bevel-dark-4), inset -4px -4px 0 var(--panel-array-greyed-bevel-light-4);
 }
 
+/* ——— Map and Set ———
+   Measured at 1:1 (labview-captures/reports/2026-12-31-collections-panel.md §1 and §2): a frame sunk in three shades with the box of the
+   count, white on a control and grey on an indicator, and under it the places, sunk in shades of their own, and the bar. */
+.sd-panel .sd-collection {
+  border-radius: 0; background: #bebebe;
+  box-shadow:
+    inset 1px 1px 0 #dcdcdc, inset -1px -1px 0 #ededed, inset 2px 2px 0 #cecece, inset -3px -3px 0 #f1f1f1,
+    inset 3px 3px 0 #c5c5c5, inset -4px -4px 0 #fcfcfc, inset -7px -7px 0 #f1f1f1;
+}
+.sd-panel .sd-collection .sd-count { color: #000000; background: #fafafa; padding: 0 2px; }
+.sd-panel .sd-indicator.sd-collection .sd-count { background: #d2d2d2; }
+.sd-panel .sd-collection .sd-elements { background: #cfcfcf; }
+.sd-panel .sd-indicator.sd-collection .sd-elements { background: #b3b3b3; }
+.sd-panel .sd-collection .sd-place { padding: 0; }
+.sd-panel .sd-collection .sd-place > .sd-field { border: 0; border-radius: 0; padding: 0 4px 0 6px; font-variant-numeric: normal; }
+.sd-panel .sd-control.sd-collection .sd-place > .sd-field { background: #ffffff; box-shadow: inset 2px 2px 0 #c7c7c7, inset 4px 4px 0 #c1c1c1, inset -3px -3px 0 #d5d5d5, inset -4px -4px 0 #d4d4d4; }
+.sd-panel .sd-indicator.sd-collection .sd-place > .sd-field { background: #b3b3b3; box-shadow: inset 1px 1px 0 #d9d9d9, inset -1px -1px 0 #595959, inset 2px 2px 0 #b3b3b3, inset -2px -2px 0 #b3b3b3, inset 3px 3px 0 #595959, inset -3px -3px 0 #d9d9d9; }
+/* A string on an indicator has a white bar at its left. */
+.sd-panel .sd-indicator.sd-collection .sd-text:not(.sd-empty) > .sd-field::before { content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; width: 2px; background: #ffffff; }
+.sd-panel .sd-collection .sd-empty > .sd-field { opacity: 1; color: #a0a0a0; }
+.sd-panel .sd-control.sd-collection .sd-empty > .sd-field { background: #dcdcdc; }
+.sd-panel .sd-indicator.sd-collection .sd-empty > .sd-field { opacity: 0.4; color: #595959; }
+.sd-panel .sd-map .sd-value-place::before { border-left-color: #191919; }
+.sd-panel .sd-map .sd-value-place.sd-empty::before { border-left-color: #929292; }
+.sd-panel .sd-bar { padding: 0; }
+.sd-panel .sd-bar-track { border-radius: 0; background: conic-gradient(#b3b3b3 25%, #d9d9d9 0 50%, #b3b3b3 0 75%, #d9d9d9 0) 0 0 / 2px 2px; }
+.sd-panel .sd-bar-arrow, .sd-panel .sd-bar-thumb { box-sizing: border-box; border-radius: 0; background: #b3b3b3; box-shadow: inset 1px 1px 0 #cccccc, inset -1px -1px 0 #000000, inset 2px 2px 0 #d9d9d9, inset -2px -2px 0 #595959; }
+.sd-panel .sd-bar-arrow { width: 16px; height: 16px; }
+.sd-panel .sd-bar-arrow.sd-off { opacity: 1; }
+.sd-panel .sd-bar-back.sd-off::before { border-right-color: #777777; }
+.sd-panel .sd-bar-on.sd-off::before { border-left-color: #777777; }
+.sd-panel .sd-vertical .sd-bar-back.sd-off::before { border-right-color: transparent; border-bottom-color: #777777; }
+.sd-panel .sd-vertical .sd-bar-on.sd-off::before { border-left-color: transparent; border-top-color: #777777; }
+
 /* ——— Waveform Chart, Waveform Graph and XY Graph ——— */
 
 /* Measured in labview-captures/graphs/03-three-fresh-panel.png, pixel by pixel: a grey frame with a 13-column bevel

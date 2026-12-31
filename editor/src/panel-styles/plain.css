@@ -226,6 +226,36 @@
 .sd-panel .sd-array .sd-element-boolean { flex: 1; display: grid; place-items: center; border: 1px solid var(--sd-line); border-radius: var(--sd-radius); background: var(--sd-button); }
 .sd-panel .sd-array .sd-element-boolean[aria-checked="true"] { background: var(--sd-led-on); color: var(--sd-accent-ink); }
 
+/* ——— Map and Set (DT-179) ——— */
+
+/* How many elements there are, the places of those shown, a map's with an arrow from the key to its value, and the bar that goes through
+   them. Nothing is typed into it, so no part has the text pointer. */
+.sd-panel .sd-collection { border-radius: var(--sd-radius); background: var(--sd-recess); box-shadow: inset 0 0 0 1px var(--sd-line-soft); }
+.sd-panel .sd-collection .sd-count { position: absolute; box-sizing: border-box; display: flex; align-items: center; padding: 0 3px; color: var(--sd-muted); white-space: nowrap; overflow: hidden; }
+.sd-panel .sd-collection .sd-elements { position: absolute; }
+.sd-panel .sd-collection .sd-place { position: absolute; box-sizing: border-box; display: flex; padding: 1px; }
+.sd-panel .sd-collection .sd-place > .sd-field { flex: 1; cursor: default; }
+.sd-panel .sd-collection .sd-empty > .sd-field { background: var(--sd-empty); color: var(--sd-muted); opacity: 0.6; }
+/* The arrow, in the gap before the value. */
+.sd-panel .sd-map .sd-value-place::before {
+  content: ""; position: absolute; left: -7px; top: 50%; transform: translateY(-50%); border: 3px solid transparent; border-left: 4px solid var(--sd-muted); border-right-width: 0;
+}
+/* A text that does not fit says so at the corner. */
+.sd-panel .sd-collection .sd-cut::after { content: ""; position: absolute; right: 3px; bottom: 3px; border: 3px solid var(--sd-muted); border-left-color: transparent; border-top-color: transparent; pointer-events: none; }
+.sd-panel .sd-bar { position: absolute; box-sizing: border-box; display: flex; padding: 1px; cursor: default; }
+.sd-panel .sd-bar.sd-vertical { flex-direction: column; }
+.sd-panel .sd-bar-arrow { flex: none; width: 15px; height: 15px; display: grid; place-items: center; }
+.sd-panel .sd-bar-arrow::before { content: ""; border: 3.5px solid transparent; }
+.sd-panel .sd-bar-back::before { border-right: 4px solid var(--sd-ink); border-left-width: 0; }
+.sd-panel .sd-bar-on::before { border-left: 4px solid var(--sd-ink); border-right-width: 0; }
+.sd-panel .sd-vertical .sd-bar-back::before { border: 3.5px solid transparent; border-bottom: 4px solid var(--sd-ink); border-top-width: 0; }
+.sd-panel .sd-vertical .sd-bar-on::before { border: 3.5px solid transparent; border-top: 4px solid var(--sd-ink); border-bottom-width: 0; }
+.sd-panel .sd-bar-arrow.sd-off { opacity: 0.35; }
+.sd-panel .sd-bar-track { position: relative; flex: 1; border-radius: var(--sd-radius); background: var(--sd-line-soft); }
+.sd-panel .sd-bar-thumb { position: absolute; border-radius: var(--sd-radius); background: var(--sd-muted); }
+.sd-panel .sd-bar:not(.sd-vertical) .sd-bar-thumb { top: 0; bottom: 0; }
+.sd-panel .sd-vertical .sd-bar-thumb { left: 0; right: 0; }
+
 /* ——— Waveform Chart, Waveform Graph and XY Graph ——— */
 
 .sd-panel .sd-waveform-chart svg,

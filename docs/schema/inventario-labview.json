@@ -287,10 +287,6 @@
       "desc": "the events the Event Structure does not handle yet, and the windows and functions around it",
       "ref": "design/05-decisions.md, DT-146"
     },
-    "tipo-set-map": {
-      "desc": "the Set and Map types and their controls",
-      "ref": "design/labview-plan.md M6"
-    },
     "arrays-mas-de-2d": {
       "desc": "arrays of three or more dimensions: the compiler handles two, and Add Dimension is greyed out when they are reached",
       "ref": "design/05-decisions.md DT-044"
@@ -14073,18 +14069,31 @@
     {
       "id": "palette.controls.modern.data-containers.set",
       "etiqueta": "Set",
-      "estado": "todo",
-      "labview": "A set of values with no repeats.",
-      "necesita": "tipo-set-map",
-      "captura": "errores/300-controls-data-containers.png"
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::Data Containers has the Set and the Map, typed as LabVIEW's, with their boxes",
+      "bloque": "set-control",
+      "config": {
+        "type": {
+          "set": "string"
+        }
+      },
+      "captura": "collections/panel/palette-data-containers.png"
     },
     {
       "id": "palette.controls.modern.data-containers.map",
       "etiqueta": "Map",
-      "estado": "todo",
-      "labview": "A dictionary mapping keys to values.",
-      "necesita": "tipo-set-map",
-      "captura": "errores/300-controls-data-containers.png"
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::Data Containers has the Set and the Map, typed as LabVIEW's, with their boxes",
+      "bloque": "map-control",
+      "config": {
+        "type": {
+          "map": {
+            "key": "string",
+            "value": "i32"
+          }
+        }
+      },
+      "captura": "collections/panel/palette-data-containers.png"
     },
     {
       "id": "palette.controls.modern.data-containers.error-in",
@@ -38723,6 +38732,737 @@
       "labview": "The object's properties dialog.",
       "necesita": "propiedades",
       "captura": "variant/look/menu-ctl.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-control",
+      "etiqueta": "Map and Set",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::the frame has LabVIEW's menu, a map's and a set's",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts of the object are shown.",
+      "necesita": "etiquetas",
+      "captura": "collections/panel/menu-map-frame-visible.png"
+    },
+    {
+      "id": "context.collection-control.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the label.",
+      "necesita": "etiquetas",
+      "captura": "collections/panel/menu-map-frame-visible.png"
+    },
+    {
+      "id": "context.collection-control.visible-items.caption",
+      "etiqueta": "Caption",
+      "estado": "todo",
+      "labview": "Shows or hides the caption.",
+      "necesita": "etiquetas",
+      "captura": "collections/panel/menu-map-frame-visible.png"
+    },
+    {
+      "id": "context.collection-control.visible-items.size",
+      "etiqueta": "Size",
+      "estado": "todo",
+      "labview": "Shows or hides how many elements there are.",
+      "necesita": "etiquetas",
+      "captura": "collections/panel/menu-map-frame-visible.png"
+    },
+    {
+      "id": "context.collection-control.visible-items.vertical-scrollbar",
+      "etiqueta": "Vertical Scrollbar",
+      "estado": "todo",
+      "labview": "Shows or hides the bar of elements one under another.",
+      "necesita": "etiquetas",
+      "captura": "collections/panel/menu-map-frame-visible.png"
+    },
+    {
+      "id": "context.collection-control.visible-items.horizontal-scrollbar",
+      "etiqueta": "Horizontal Scrollbar",
+      "estado": "todo",
+      "labview": "Shows or hides the bar of elements side by side.",
+      "necesita": "etiquetas",
+      "captura": "collections/panel/menu-map-frame-visible.png"
+    },
+    {
+      "id": "context.collection-control.visible-items.discriminator",
+      "etiqueta": "Discriminator",
+      "estado": "todo",
+      "labview": "Shows or hides the arrow between a key and its value.",
+      "necesita": "etiquetas",
+      "captura": "collections/panel/menu-map-frame-visible.png"
+    },
+    {
+      "id": "context.collection-control.find-terminal",
+      "etiqueta": "Find Terminal",
+      "estado": "todo",
+      "labview": "Points out the control's terminal on the diagram.",
+      "necesita": "resaltar-terminal",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "captura": "collections/panel/menu-map-frame.png",
+      "prueba": "test/editor/collection-panel.test.mjs::Change to Control turns an indicator into a control and back"
+    },
+    {
+      "id": "context.collection-control.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the control into an array of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "collections/panel/menu-map-frame.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-control.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "collections/panel/menu-map-frame.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-control.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "captura": "collections/panel/menu-map-frame.png",
+      "separado": true,
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
+    },
+    {
+      "id": "context.collection-control.create.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name"
+    },
+    {
+      "id": "context.collection-control.create.reference",
+      "etiqueta": "Reference",
+      "estado": "todo",
+      "labview": "A reference to the control.",
+      "necesita": "menus-contextuales"
+    },
+    {
+      "id": "context.collection-control.create.property-node",
+      "etiqueta": "Property Node",
+      "estado": "todo",
+      "labview": "A Property Node of the control.",
+      "necesita": "nodos-de-propiedades"
+    },
+    {
+      "id": "context.collection-control.create.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "todo",
+      "labview": "An Invoke Node of the control.",
+      "necesita": "nodos-de-propiedades"
+    },
+    {
+      "id": "context.collection-control.create.cluster-from-selection",
+      "etiqueta": "Cluster from Selection",
+      "estado": "todo",
+      "labview": "Groups the selection in a cluster.",
+      "necesita": "tipo-cluster"
+    },
+    {
+      "id": "context.collection-control.replace",
+      "etiqueta": "Replace",
+      "estado": "built",
+      "prueba": "test/editor/panel-replace.test.mjs::replacing_keeps_the_node_and_its_wire,_the_label,_the_representation_and_the_value;_a_Text_Ring_shows_<n>_when_no_item_has_it"
+    },
+    {
+      "id": "context.collection-control.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::Data Operations keeps what a Run left as the default, goes back to it and empties the object",
+      "captura": "collections/panel/menu-map-frame-dataops.png"
+    },
+    {
+      "id": "context.collection-control.data-operations.reinitialize-to-default-value",
+      "etiqueta": "Reinitialize to Default Value",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::Data Operations keeps what a Run left as the default, goes back to it and empties the object",
+      "captura": "collections/panel/menu-map-frame-dataops.png"
+    },
+    {
+      "id": "context.collection-control.data-operations.make-current-value-default",
+      "etiqueta": "Make Current Value Default",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::Data Operations keeps what a Run left as the default, goes back to it and empties the object",
+      "captura": "collections/panel/menu-map-frame-dataops.png"
+    },
+    {
+      "id": "context.collection-control.data-operations.cut-data",
+      "etiqueta": "Cut Data",
+      "estado": "todo",
+      "labview": "Cuts the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "collections/panel/menu-map-frame-dataops.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-control.data-operations.copy-data",
+      "etiqueta": "Copy Data",
+      "estado": "todo",
+      "labview": "Copies the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "collections/panel/menu-map-frame-dataops.png"
+    },
+    {
+      "id": "context.collection-control.data-operations.paste-data",
+      "etiqueta": "Paste Data",
+      "estado": "todo",
+      "labview": "Pastes a value from the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "collections/panel/menu-map-frame-dataops.png"
+    },
+    {
+      "id": "context.collection-control.data-operations.empty-set",
+      "etiqueta": "Empty Set",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::Data Operations keeps what a Run left as the default, goes back to it and empties the object",
+      "captura": "collections/panel/menu-set-frame-dataops.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-control.data-operations.empty-map",
+      "etiqueta": "Empty Map",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::Data Operations keeps what a Run left as the default, goes back to it and empties the object",
+      "captura": "collections/panel/menu-map-frame-dataops.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-control.advanced",
+      "etiqueta": "Advanced",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.advanced.key-navigation",
+      "etiqueta": "Key Navigation...",
+      "estado": "todo",
+      "labview": "Chooses how the keyboard reaches the control.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.advanced.synchronous-display",
+      "etiqueta": "Synchronous Display",
+      "estado": "todo",
+      "labview": "Makes the panel redraw the control each time its value changes.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.advanced.customize",
+      "etiqueta": "Customize...",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.advanced.run-time-shortcut-menu",
+      "etiqueta": "Run-Time Shortcut Menu",
+      "estado": "todo",
+      "labview": "Chooses the menu the control shows when the VI runs.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.advanced.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the control on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "collections/panel/menu-map-frame.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-control.advanced.enabled-state",
+      "etiqueta": "Enabled State",
+      "estado": "todo",
+      "labview": "Enables or disables the control, or disables it and greys it.",
+      "necesita": "panel-frontal",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "The control grows to fill the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "The control grows with the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.auto-arrange-key-value",
+      "etiqueta": "Auto Arrange Key Value",
+      "estado": "todo",
+      "labview": "Puts the value beside the key or under it.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-map-frame.png"
+    },
+    {
+      "id": "context.collection-control.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "The object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-map-frame.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element",
+      "etiqueta": "Map or Set Element Numeric",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts of the element are shown: its label, the index and the scroll bar.",
+      "necesita": "etiquetas",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::Change to Control turns an indicator into a control and back",
+      "captura": "collections/panel/menu-set-numeric-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the object into an array of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "collections/panel/menu-set-numeric-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.find",
+      "etiqueta": "Find",
+      "estado": "never",
+      "labview": "Greyed out on the element of an array (measured).",
+      "porque": "DT-060: the element of an array has no terminal of its own to find.",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.create",
+      "etiqueta": "Create",
+      "estado": "todo",
+      "labview": "Creates related objects: a local variable, a property node, a reference…",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-numeric-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Changes the element into another object from the palette; the whole array takes its type.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "todo",
+      "labview": "Cut, copy and paste data, and save the current value as the default value.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Advanced options of the object.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "Stretches the control to fill the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "The object grows and shrinks with the pane when the window is resized.",
+      "necesita": "ajuste-al-panel",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation",
+      "etiqueta": "Representation",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element.representation.ext",
+      "etiqueta": "EXT",
+      "estado": "todo",
+      "labview": "Extended precision, 80 bits.",
+      "necesita": "tipos-numericos",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.dbl",
+      "etiqueta": "DBL",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.sgl",
+      "etiqueta": "SGL",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.fxp",
+      "etiqueta": "FXP",
+      "estado": "todo",
+      "labview": "Fixed point, with the chosen word length and integer part.",
+      "necesita": "tipos-numericos",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.i64",
+      "etiqueta": "I64",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.i32",
+      "etiqueta": "I32",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.i16",
+      "etiqueta": "I16",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.i8",
+      "etiqueta": "I8",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.u64",
+      "etiqueta": "U64",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.u32",
+      "etiqueta": "U32",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.u16",
+      "etiqueta": "U16",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.u8",
+      "etiqueta": "U8",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.cxt",
+      "etiqueta": "CXT",
+      "estado": "todo",
+      "labview": "Extended-precision complex.",
+      "necesita": "tipos-numericos",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.cdb",
+      "etiqueta": "CDB",
+      "estado": "todo",
+      "labview": "Double-precision complex.",
+      "necesita": "tipos-numericos",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.representation.csg",
+      "etiqueta": "CSG",
+      "estado": "todo",
+      "labview": "Single-precision complex.",
+      "necesita": "tipos-numericos",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.data-entry",
+      "etiqueta": "Data Entry...",
+      "estado": "todo",
+      "labview": "Opens the Data Entry page of the object's properties: limits and increment (only the control has this; measured).",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.display-format",
+      "etiqueta": "Display Format...",
+      "estado": "todo",
+      "labview": "How the value is shown.",
+      "necesita": "formato-de-presentacion",
+      "captura": "collections/panel/menu-set-numeric-element.png"
+    },
+    {
+      "id": "context.collection-element.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-numeric-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element-string",
+      "etiqueta": "Map or Set Element String",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::a place that holds a number or a string has a menu of its own, and Representation changes its type",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts of the element are shown: its label, the index and the scroll bar.",
+      "necesita": "etiquetas",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "prueba": "test/editor/collection-panel.test.mjs::Change to Control turns an indicator into a control and back",
+      "captura": "collections/panel/menu-set-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element-string.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the object into an array of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "collections/panel/menu-set-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element-string.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.find",
+      "etiqueta": "Find",
+      "estado": "never",
+      "labview": "Greyed out on the element of an array (measured).",
+      "porque": "DT-060: the element of an array has no terminal of its own to find.",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.create",
+      "etiqueta": "Create",
+      "estado": "todo",
+      "labview": "Creates related objects: a local variable, a property node, a reference…",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element-string.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Changes the element into another object from the palette; the whole array takes its type.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "todo",
+      "labview": "Cut, copy and paste data, and save the current value as the default value.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Advanced options of the object.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "Stretches the control to fill the pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "The object grows and shrinks with the pane when the window is resized.",
+      "necesita": "ajuste-al-panel",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.representation",
+      "etiqueta": "Representation",
+      "estado": "todo",
+      "labview": "Submenu of the string's representation; its contents were not measured.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/panel/menu-set-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element-string.normal-display",
+      "etiqueta": "Normal Display",
+      "estado": "todo",
+      "labview": "Shows the text as it is; the one ticked by default.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element-string.codes-display",
+      "etiqueta": "'\\' Codes Display",
+      "estado": "todo",
+      "labview": "Shows the control characters as backslash codes.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.password-display",
+      "etiqueta": "Password Display",
+      "estado": "todo",
+      "labview": "Shows an asterisk for each character.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.hex-display",
+      "etiqueta": "Hex Display",
+      "estado": "todo",
+      "labview": "Shows each character as its hexadecimal code.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.limit-to-single-line",
+      "etiqueta": "Limit to Single Line",
+      "estado": "todo",
+      "labview": "The text cannot break onto a second line.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-element.png",
+      "separado": true
+    },
+    {
+      "id": "context.collection-element-string.update-value-while-typing",
+      "etiqueta": "Update Value while Typing",
+      "estado": "todo",
+      "labview": "The value changes with each key instead of when the text is confirmed.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.enable-wrapping",
+      "etiqueta": "Enable Wrapping",
+      "estado": "todo",
+      "labview": "Long text continues on the next line; ticked by default.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-element.png"
+    },
+    {
+      "id": "context.collection-element-string.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "collections/panel/menu-set-element.png",
       "separado": true
     },
     {

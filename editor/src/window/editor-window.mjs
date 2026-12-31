@@ -2372,7 +2372,7 @@ function settleFormulaTexts() {
 }
 
 /** What `objetivoPanel` calls the parts of a panel object, where its right-click menu opens. */
-const PANEL_OBJECT_TARGETS = new Set(["objeto", "casilla", "paso", "elem", "campo", "asa-array"]);
+const PANEL_OBJECT_TARGETS = new Set(["objeto", "casilla", "paso", "elem", "lugar", "barra", "campo", "asa-array"]);
 
 /** The wire under the pointer: see `ED.wireForMenu`. */
 const cableBajoElRaton = (sobreElRaton) => ED.wireForMenu(dia.g, sobreElRaton);
@@ -2607,7 +2607,7 @@ function soltarEnRun(ev) {
 const isClusterElement = (id) => pan.g.nodos.find((node) => node.id === id)?.inside !== undefined;
 
 /** What can be clicked on a panel object to give it a cell of the connector pane. */
-const CONECTABLES = ["objeto", "casilla", "campo", "elem", "paso", "asa-array"];
+const CONECTABLES = ["objeto", "casilla", "campo", "elem", "lugar", "barra", "paso", "asa-array"];
 
 /**
  * The edit-mode pointer over the panel (styles.css): worked out again on every move and every repaint, since
@@ -3000,10 +3000,10 @@ addEventListener("contextmenu", (ev) => {
     if (pan.edicion) cambiarPanel(P.confirmar(pan));
     const sobrePanel = PO.panelTarget(ev.target);
     if (PANEL_OBJECT_TARGETS.has(sobrePanel?.tipo)) {
-      const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : menuRootWithError(pan.g, sobrePanel.id, P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem"));
+      const raizPanel = sobrePanel.parte ? PART_MENUS[sobrePanel.parte] : menuRootWithError(pan.g, sobrePanel.id, P.menuDe(pan.g.nodos.find((k) => k.id === sobrePanel.id), sobrePanel.tipo === "elem", sobrePanel.lugar));
       if (raizPanel) {
         estado = { ...estado, paleta: null, abierta: null };
-        return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY));
+        return cambiarPanel(ED.abrirMenuDelPanel(pan, raizPanel, sobrePanel.id, ev.clientX, ev.clientY, sobrePanel.lugar));
       }
     }
     // The free panel and a cluster's empty interior open the Controls palette (measured, Q6).

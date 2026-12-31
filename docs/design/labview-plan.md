@@ -155,7 +155,7 @@ When the developer says "keep going":
 *2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends.*
 *The same day, the second: the build specifications of somebody else's project, and OVIs on a network share. And signed updates, `capabilities` and Electron's fuses (DT-167 to DT-169). Next: Notifier, Occurrences, Semaphore and Rendezvous (§3b).*
 *2026-12-30: One and Two Button Dialog are done (DT-176). Next: phase 2's item 2, Map and Set, and what is left of Variant.*
-*2026-12-31: the tree of Map and Set is in the runtime library (DT-179); and the same day its functions run in the core, with file version 23. In the evening, its Block Diagram in the editor. Next: its Front Panel.*
+*2026-12-31: the tree of Map and Set is in the runtime library (DT-179); and the same day its functions run in the core, with file version 23. In the evening, its Block Diagram in the editor, and at night its Front Panel: item 2 of phase 2 is done. Next: item 4, references (§3b).*
 
 *2026-12-27: notifiers and occurrences are computed in the core (DT-170, stages 1 and 2). Next: stage 3, their palettes, icons and refnums on the panel, which begins with a capture of LabVIEW (§3b).*
 
@@ -430,7 +430,8 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
      *2026-12-31: nothing native is left of Variant: Data Type Parsing's 23 are VIs of `vi.lib` and wait. Map and Set measured, [DT-179](05-decisions.md#dt-179) decided, and their tree, order and flat form built in the runtime library.
      The same day, the types, the functions, the constants and the indexed tunnel in the core: 2.7 µs to insert a number and 0.8 to look it up, on wasmtime, against LabVIEW's 1.6 and 0.25.
      The same day too, the editor's Block Diagram: palettes, functions, wire, constants, types by dropping and menus; looking up went from 0.67 to 0.58 µs.
-     **Next: the Front Panel**, the controls and indicators Map and Set (DT-179, "What is left").*
+     And its Front Panel: the controls and indicators Map and Set, as LabVIEW's, which nobody types into. A default with something inside works in a subOVI and in a global, a path's and a variant's too, which were wrong.
+     **Done, but for what DT-179 lists in "What is left".***
   3. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
      *The native ones, One and Two Button Dialog, done on 2026-12-30 ([DT-176](05-decisions.md#dt-176)), ahead of item 2 because the developer asked for them. Three Button Dialog (a VI of `vi.lib`, measured the same day) and the two
      Express VIs (not measured) wait, as the semaphores do.*

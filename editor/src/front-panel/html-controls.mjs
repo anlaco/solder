@@ -19,7 +19,7 @@ import { PATH, VARIANT } from "../../../core/model/types.ts";
 import { browseFolderGlyph, calendarGlyph, pathCellGlyph, refnumPageGlyph, visaIoGlyph } from "../common/glyphs.mjs";
 
 /** Every kind of object an HTML panel draws: each one has rules in plain.css (DT-058 §3, a test checks it). */
-export const PLAIN_KINDS = ["numeric", "enum", "ring", "string", "visa", "path", "variant", "boolean", "error-cluster", "cluster", "array", "waveform-chart", "waveform-graph", "xy-graph"];
+export const PLAIN_KINDS = ["numeric", "enum", "ring", "string", "visa", "path", "variant", "boolean", "error-cluster", "cluster", "array", "collection", "waveform-chart", "waveform-graph", "xy-graph"];
 
 /** The parts that are only ornament in Plain: hidden by plain.css, shown by the style that draws them (a test checks it). */
 export const ORNAMENT_CLASSES = ["sd-art", "sd-visa-glyph", "sd-path-glyph", "sd-radix", "sd-code-arrows", "sd-scrollbar", "sd-frame", "sd-plot-frame", "sd-swatch-frame"];
@@ -202,6 +202,32 @@ export function arrayHtml(frame, { indices, elementsBox, elementsHtml, handles, 
     .join("");
   const elements = `<span class="sd-elements" style="left:${px(elementsBox.x)};top:${px(elementsBox.y)};width:${px(elementsBox.width)};height:${px(elementsBox.height)}">${elementsHtml}</span>`;
   return objectFrame({ ...frame, kind: "array", classes: [...(indices.length === 2 ? ["sd-two-dimensions"] : []), ...(undefinedElement ? ["sd-undefined"] : [])] }, indexHtml + elements + handles);
+}
+
+const barArrow = (step, moves) => `<span class="sd-bar-arrow sd-bar-${step < 0 ? "back" : "on"}${moves ? "" : " sd-off"}"${moves ? ` role="button" data-paso="${step}"` : ""}></span>`;
+
+/** The scroll bar of a collection: an arrow at each end, off when it moves nothing, and the thumb between them (`data-barra`: a press there takes it there). */
+function collectionBar({ box, isVertical, thumb, canGoBack, canGoOn }) {
+  const [start, length] = isVertical ? ["top", "height"] : ["left", "width"];
+  const track = `<span class="sd-bar-track">${thumb ? `<span class="sd-bar-thumb" style="${start}:${px(thumb.at)};${length}:${px(thumb.length)}"></span>` : ""}</span>`;
+  return `<span class="sd-bar${isVertical ? " sd-vertical" : ""}" data-barra style="${placeStyle(box)}">${barArrow(-1, canGoBack)}${track}${barArrow(1, canGoOn)}</span>`;
+}
+
+const placeStyle = ({ x, y, width, height }) => `left:${px(x)};top:${px(y)};width:${px(width)};height:${px(height)}`;
+
+/**
+ * A Map or a Set (DT-179): how many elements it has, the places it shows, a map's as a key, an arrow and its value, and the bar that goes
+ * through them. `drawn` is collection-panel.ts's `drawnCollection`; `countBox`, `{ side, top, height }`, where "Size: N" is. Nothing is typed
+ * into it: `data-place` only says which place a click is on.
+ */
+export function collectionHtml(frame, { isMap, countBox, drawn: { count, elements, places, bar } }) {
+  const placeHtml = ({ place, box, text, isDefined, isCut, isText }) => {
+    const classes = ["sd-place", `sd-${place}-place`, ...(isDefined ? [] : ["sd-empty"]), ...(isCut ? ["sd-cut"] : []), ...(isText ? ["sd-text"] : [])];
+    return `<span class="${classes.join(" ")}" data-place="${place}" style="${placeStyle(box)}">${field(null, escapeHtml(text))}</span>`;
+  };
+  const size = `<span class="sd-count" style="left:${px(countBox.side)};right:${px(countBox.side)};top:${px(countBox.top)};height:${px(countBox.height)}">Size: ${count}</span>`;
+  const inside = `<span class="sd-elements" style="${placeStyle(elements)}">${places.map(placeHtml).join("")}</span>`;
+  return objectFrame({ ...frame, kind: "collection", classes: [...(frame.classes ?? []), isMap ? "sd-map" : "sd-set"] }, size + inside + collectionBar(bar));
 }
 
 /**

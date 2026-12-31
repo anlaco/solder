@@ -46,7 +46,7 @@ import * as TSD from "./time-stamp-dialog.mjs";
 import { timeStampFromText, timeStampText } from "../common/time-stamp-text.mjs";
 import { EMPTY_PATH, hostPathRules, isNotAPath, pathFromText, pathToText } from "../../../core/model/paths.ts";
 import { abbreviatePath } from "../common/path-text.mjs";
-import { PATH, TIME_STAMP, VARIANT, convertirValor, elementoPorDefecto, esEnum, formatear, isSynchronizationRefnum, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.ts";
+import { PATH, TIME_STAMP, VARIANT, convertirValor, elementoPorDefecto, esEnum, formatear, isCollection, isMap, isSynchronizationRefnum, leerElemento, leerNumero, representacion, steppedValue } from "../../../core/model/types.ts";
 import { isWideInteger } from "../../../core/model/wide-integers.ts";
 import { GRAPH_MEASURES, LABEL_PLACEMENT, graphSvg } from "./graph-view.mjs";
 import { CLUSTER_MEASURES, interiorBox, isUserCluster, selectsLockedElement, shellBox, withShellBox } from "./cluster-panel.mjs";
@@ -57,6 +57,10 @@ import { CLUSTER_MENU_ROOT } from "./cluster-menus.mjs";
 import * as HC from "./html-controls.mjs";
 import * as SM from "../block-diagram/string-menus.mjs";
 import * as VM from "./variant-menus.mjs";
+import * as COL from "./collection-panel.ts";
+import * as COM from "./collection-menus.ts";
+import { isCollectionObject, typeGivenBy, typeOf as collectionTypeOf, typedCollection } from "../common/collection-typing.ts";
+import { valueText } from "../common/value-text.ts";
 import { variantLines } from "./variant-text.mjs";
 import { shownText, typedValue } from "../../../core/model/backslash-codes.ts";
 import { controlHandlesHtml, isTall, resizeRule, sizedBox, stretchedControl } from "./control-resize.mjs";
@@ -97,6 +101,11 @@ export const CONTROLES = {
   "time-stamp-indicator": { etiqueta: "Time Stamp", incrementador: false, timeStamp: true },
   "variant-control": { etiqueta: "Variant", incrementador: false, isVariant: true },
   "variant-indicator": { etiqueta: "Variant", incrementador: false, isVariant: true },
+  // A map and a set (reports/2026-12-31-collections-panel.md §1): what they hold is shown and never typed.
+  "map-control": { etiqueta: "Map", incrementador: false, collection: true },
+  "map-indicator": { etiqueta: "Map", incrementador: false, collection: true },
+  "set-control": { etiqueta: "Set", incrementador: false, collection: true },
+  "set-indicator": { etiqueta: "Set", incrementador: false, collection: true },
   // A cluster: the error ones (Error In and Error Out, told apart by `config.style`) and a user's (DT-095), which has `config.elements`.
   "cluster-control": { etiqueta: "Cluster", incrementador: false, cluster: true },
   "cluster-indicator": { etiqueta: "Cluster", incrementador: false, cluster: true },
@@ -127,7 +136,8 @@ export const PANEL_ARRAY_1D = { bevel: 4, indexHeight: 25, numericControl: [65, 
 const VARIANT_ELEMENT = [150, 75];
 /** What one element of a one-dimensional panel array measures, by its type and whether the array is a control. */
 export function elementSize1D(elementType, isControl) {
-  if (elementType === "string") return PANEL_ARRAY_1D.string;
+  // An array of maps or of sets is not measured: each is told in a line, as wide as a string.
+  if (elementType === "string" || isCollection(elementType)) return PANEL_ARRAY_1D.string;
   if (elementType === "boolean") return PANEL_ARRAY_1D.boolean;
   if (elementType === VARIANT) return VARIANT_ELEMENT;
   if (elementType === TIME_STAMP) return [TIME_STAMP_FIELD.width, TIME_STAMP_FIELD.height];
@@ -152,7 +162,7 @@ export const esArrayPanelVacio = (n) => !!CONTROLES[n?.tipo]?.array && isUndefin
 /** How many columns an array shows (its elements, for a 1D one). */
 export const visiblesPanel = (config) => visibleGrid(config).columns;
 /** What each cell of a two-dimensional array measures, by its type. */
-export const medidaElemento = (t) => (t === "string" ? MEDIDAS_ARRAY_PANEL.cadena : t === "boolean" ? MEDIDAS_ARRAY_PANEL.booleano : t === VARIANT ? VARIANT_ELEMENT : MEDIDAS_ARRAY_PANEL.numerico);
+export const medidaElemento = (t) => (t === "string" || isCollection(t) ? MEDIDAS_ARRAY_PANEL.cadena : t === "boolean" ? MEDIDAS_ARRAY_PANEL.booleano : t === VARIANT ? VARIANT_ELEMENT : MEDIDAS_ARRAY_PANEL.numerico);
 /** The distance between the cells of a 2D array: across and down. */
 export function pasoCeldas2D(t) {
   const [ancho, alto] = medidaElemento(t);
@@ -296,6 +306,7 @@ export function cajaObjeto(tipo, x, y, config) {
   if (b) return { x, y, ancho: b.ancho, alto: b.alto, casilla: 0, separacion: SEPARACION_BOOLEANO };
   if (CONTROLES[tipo]?.path) return { x, y, ancho: MEDIDAS_PATH_PANEL.ancho, alto: MEDIDAS_PATH_PANEL.alto, casilla: 0, separacion: PATH_LABEL_GAP };
   if (CONTROLES[tipo]?.timeStamp) return { x, y, ancho: inicioCasilla(tipo) + TIME_STAMP_FIELD.width, alto: TIME_STAMP_FIELD.height, casilla: inicioCasilla(tipo) };
+  if (CONTROLES[tipo]?.collection) return { x, y, ...COL.collectionSize({ tipo, config }), casilla: 0 };
   if (CONTROLES[tipo]?.isVariant) return { x, y, ancho: VARIANT_PANEL_BOX.width, alto: VARIANT_PANEL_BOX.height, casilla: 0 };
   if (isSynchronizationRefnum(config?.type)) return { x, y, ancho: refnumPageSize(config.type).width, alto: refnumPageSize(config.type).height, casilla: 0 };
   if (CONTROLES[tipo]?.refnum) return { x, y, ancho: MEDIDAS_REFNUM_PANEL.ancho, alto: MEDIDAS_REFNUM_PANEL.alto, casilla: 0 };
@@ -331,6 +342,7 @@ function resizeRuleOf(n) {
 
 /** The handles of a selected resizable object, and the class of one made taller than its default (its text wraps). */
 function resizeParts(n, selected, box) {
+  if (isCollectionObject(n)) return { handles: selected ? COL.collectionHandles(n) : "", classes: [] };
   const rule = resizeRuleOf(n);
   if (!rule) return { handles: "", classes: [] };
   const tall = isTall(box, cajaObjeto(n.tipo, box.x, box.y, n.config));
@@ -449,6 +461,7 @@ function elementText(lista, address, dimensions, type, ctx, editing) {
   // A path element is an object: it is shown as the path it is, by the host's rules, as a File Path Indicator shows it.
   if (type === VARIANT) return HC.variantTextHtml(shownVariantLines(value, undefined, ctx));
   if (type === TIME_STAMP) return `<span>${esc(timeStampText(value, ctx.separador))}</span>`;
+  if (isCollection(type)) return `<span>${esc(valueText(type, value, ctx))}</span>`;
   if (type === PATH) return `<span>${esc(pathToText(value ?? EMPTY_PATH, ctx.pathRules ?? hostPathRules()))}</span>`;
   return `<span>${esc(type === "string" ? String(value ?? "") : type === "boolean" ? (value ? "T" : "F") : formatear(value ?? elementoPorDefecto(type), type, ctx.separador))}</span>`;
 }
@@ -602,6 +615,7 @@ function drawObject(n, ctx, selected, p, resolvedTypes, asElement) {
     return HC.errorClusterHtml(frame, { status: !!value.status, fieldHtml: (field) => typedOrText(editing?.campo === field ? editing : null, value[field]) });
   }
   if (control?.refnum) return HC.refnumHtml(frame, isSynchronizationRefnum(n.config?.type) ? refnumPanelPage(n.config.type) : undefined);
+  if (control?.collection) return HC.collectionHtml(frame, { isMap: isMap(collectionTypeOf(n)), countBox: COL.COUNT_BOX, drawn: COL.drawnCollection(n, p.valores, ctx) });
   if (control?.isVariant) return variantObject(n, ctx, frame, p.valores);
   if (control?.booleano) return HC.booleanHtml(frame, { style: n.config?.style ?? "push-button", on: encendido(n, p.valores) });
   const valueHtml = typedOrText(editing, textoValor(n, ctx, p.valores));
@@ -688,11 +702,26 @@ function emptyShellAt(g, pt) {
   return holders.at(-1)?.id;
 }
 
+/** The topmost map or set with a place of an element at the point, and which place it is; undefined when there is none. */
+function collectionPlaceAt(g, pt) {
+  const places = objetos(g).filter(isCollectionObject).map((node) => ({ id: node.id, place: COL.placeAt(node, caja(node), pt) }));
+  return places.filter(({ place }) => place).at(-1);
+}
+
+/** The state with the control `block` dropped into the place of a map or a set at the point (DT-179): the place takes its type, the object is empty and the control is none. Null when there is no place, or the control gives no type. */
+function givingCollectionItsType(p, block, config, pt) {
+  const target = collectionPlaceAt(p.g, pt);
+  const held = target && typeGivenBy({ tipo: block, config });
+  if (held === undefined) return null;
+  const { [target.id]: _shown, ...valores } = p.valores ?? {};
+  return { ...p, g: typedCollection(p.g, target.id, target.place, held), valores, seleccion: [target.id], accion: null, edicion: null };
+}
+
 /** Un control cogido de la paleta cuelga del cursor por el centro de su casilla, como en el vídeo. */
 function esquina(bloque, pt, config) {
   const k = cajaObjeto(bloque, 0, 0, config);
   // Un booleano cuelga por el centro de su dibujo.
-  const mitad = estiloDe(bloque, config) || ringMeasures(bloque, config) || CONTROLES[bloque]?.cadena || CONTROLES[bloque]?.array || CONTROLES[bloque]?.grafico || claseError(bloque, config) || isUserCluster({ config }) ? k.ancho / 2 : k.casilla + MEDIDAS_PANEL.casilla / 2;
+  const mitad = estiloDe(bloque, config) || ringMeasures(bloque, config) || CONTROLES[bloque]?.cadena || CONTROLES[bloque]?.array || CONTROLES[bloque]?.collection || CONTROLES[bloque]?.grafico || claseError(bloque, config) || isUserCluster({ config }) ? k.ancho / 2 : k.casilla + MEDIDAS_PANEL.casilla / 2;
   return { x: Math.round(pt.x - mitad), y: Math.round(pt.y - k.alto / 2) };
 }
 
@@ -717,6 +746,8 @@ function colocar(p, ctx, pt) {
   const shellId = emptyShellAt(p.g, pt);
   const element = shellId && panelArrayFromElement(bloque, config);
   if (element) return { ...p, g: typeEmptyArray(p.g, shellId, element.elementType, element.block), seleccion: [shellId], accion: null, edicion: null };
+  const typed = givingCollectionItsType(p, bloque, config, pt);
+  if (typed) return typed;
   // A file dropped from the Project Explorer brings the corner of its box (DT-107); the palette's object hangs from its centre.
   const corner = p.accion.corner ?? esquina(bloque, pt, config);
   // Dropped on a cluster's interior it becomes the cluster's last element (DT-106).
@@ -758,6 +789,9 @@ export function pulsar(p, ctx, sobre, pt, shift = false, duplicate = false) {
     if (sobre.campo === "status") return { ...p, g: CV.setCurrentValue(p.g, nodo.id, { ...valorError(nodo, p.valores), status: !valorError(nodo, p.valores).status }) };
     return editarValor(p, ctx, sobre.id, false, sobre.campo);
   }
+  // A place of a map or a set is not typed into (measured): a press there is one on the object. Its bar goes through its elements.
+  if (sobre.tipo === "lugar") return pulsar(p, ctx, { tipo: "objeto", id: sobre.id }, pt, shift, duplicate);
+  if (sobre.tipo === "barra" || (sobre.tipo === "paso" && isCollectionObject(p.g.nodos.find((m) => m.id === sobre.id)))) return scrolledCollection(p, sobre, pt);
   // Las flechas del incrementador suman o restan 1 por clic, como en LabVIEW; en un array, mueven el índice.
   if (sobre.tipo === "paso") {
     const stepped = { ...p, g: esArrayPanel(p.g.nodos.find((m) => m.id === sobre.id)) ? pasoIndice(p.g, sobre.id, sobre.paso, sobre.eje) : pasoValor(p.g, sobre.id, sobre.paso) };
@@ -807,6 +841,13 @@ export function pulsar(p, ctx, sobre, pt, shift = false, duplicate = false) {
  */
 const pressesElementButton = (n, sobre, pt) => n?.inside !== undefined && n.tipo === "bool-control" && sobre.tipo === "objeto" && !sobre.parte && !isInMoveBand(caja(n), pt);
 
+/** A press on the bar of a map or a set, on an arrow of it or on its track. */
+function scrolledCollection(p, target, pt) {
+  const node = p.g.nodos.find((m) => m.id === target.id);
+  const first = target.tipo === "paso" ? COL.steppedFirst(node, p.valores, target.paso) : COL.pressedFirst(node, p.valores, caja(node), pt);
+  return first === (node.config?.indice ?? 0) ? p : { ...p, g: Gr.fijarConfig(p.g, node.id, { indice: first || undefined }) };
+}
+
 /** The drag a control's handle starts: its box, its default box and its label's offset when it began. */
 function startControlStretch(g, ctx, handle, pt) {
   const node = g.nodos.find((m) => m.id === handle.id);
@@ -854,7 +895,8 @@ export function moverA(p, ctx, pt) {
     }
     case "estirar-control": {
       const node = accion.g0.nodos.find((m) => m.id === accion.nodo);
-      const stretched = stretchedControl(node, resizeRuleOf(node), accion.start, accion.lado, Math.round(pt.x - accion.x0), Math.round(pt.y - accion.y0));
+      const [dx, dy] = [Math.round(pt.x - accion.x0), Math.round(pt.y - accion.y0)];
+      const stretched = isCollectionObject(node) ? COL.stretchedCollection(node, accion.start.box, accion.lado, dx, dy) : stretchedControl(node, resizeRuleOf(node), accion.start, accion.lado, dx, dy);
       return { ...p, g: { ...accion.g0, nodos: accion.g0.nodos.map((m) => (m.id === node.id ? stretched : m)) } };
     }
     case "estirar-libre": {
@@ -985,8 +1027,10 @@ export function elementFragment(p, ctx, copyOf) {
 const alternar = (g, n) => CV.setCurrentValue(g, n.id, !valorActual(n));
 
 /** El menú de clic derecho de un objeto del panel, en el inventario; los numéricos aún no están capturados. */
-export function menuDe(n, onElement = false) {
+export function menuDe(n, onElement = false, place) {
   if (isFreeLabel(n)) return FL.PANEL_MENU_ROOT;
+  // A map or a set, and the place of its elements that was clicked (collection-menus.ts).
+  if (isCollectionObject(n)) return COM.panelMenuRoot(n, place);
   // An array control (labview-captures/array-2d/panel-array-menu-index.png), the same for the indicator (measured, array-typing/). Its typed
   // ELEMENT has a menu of its own; the index and the margin of the shell keep the array's.
   // A user's cluster: its measured menu (cluster-menus.mjs). An element's own menu is not built yet; the shell's opens instead.
@@ -1104,6 +1148,7 @@ export function editarElemento(p, ctx, id, k, todo) {
   if (t === VARIANT) return p;
   // How a time stamp is typed in an array is not measured.
   if (t === TIME_STAMP) return p;
+  if (isCollection(t)) return p;
   const dimensions = dimensionsOfNode(n.config);
   const v = readCell(valoresDeArray(n, p.valores), dimensions, k);
   // Un booleano se alterna con el clic, como un interruptor.

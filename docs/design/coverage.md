@@ -23,7 +23,7 @@
 <!-- coverage:summary -->
 | Area | Covered | |
 |------|---------|---|
-| Language and types | 15 / 25 (60 %) | `██████░░░░` |
+| Language and types | 16 / 25 (64 %) | `██████░░░░` |
 | Structures | 18 / 22 (82 %) | `████████░░` |
 | Execution | 9 / 15 (60 %) | `██████░░░░` |
 | Diagram editing | 14 / 30 (47 %) | `█████░░░░░` |
@@ -33,9 +33,9 @@
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 17 / 33 (52 %) | `█████░░░░░` |
 | Functions palette | 421 / 733 (57 %) | `██████░░░░` |
-| Controls palette | 38 / 107 (36 %) | `████░░░░░░` |
+| Controls palette | 40 / 107 (37 %) | `████░░░░░░` |
 | Windows and dialogs | 283 / 813 (35 %) | `███░░░░░░░` |
-| Right-click menus | 945 / 3208 (29 %) | `███░░░░░░░` |
+| Right-click menus | 965 / 3291 (29 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -64,7 +64,7 @@
 - [ ] Variant
 - [ ] Classes (LVOOP)
 - [ ] Type definitions (`.ctl`) (made, linked, followed and opened in the control editor, 2026-11-23; created from New and Customize Control..., placed with Select a Control... and from the project, 2026-11-25; missing: the Review and Update window)
-- [ ] Sets and maps (done in the core and on the Block Diagram, 2026-12-31; their panel controls are missing)
+- [x] Sets and maps (DT-179, 2026-12-31: what is native; what of `vi.lib` works on them waits, and a cluster on the panel takes none yet)
 - [ ] Physical units on numbers
 - [x] Broken wires and the broken Run arrow, with the Error List
 
@@ -315,7 +315,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Modern ▸ Numeric | 4 / 21 (19 %) | `██░░░░░░░░` |
 | Modern ▸ Boolean | 10 / 13 (77 %) | `████████░░` |
 | Modern ▸ String & Path | 4 / 5 (80 %) | `████████░░` |
-| Modern ▸ Data Containers | 4 / 8 (50 %) | `█████░░░░░` |
+| Modern ▸ Data Containers | 6 / 8 (75 %) | `████████░░` |
 | Modern ▸ List, Table & Tree | not captured yet | |
 | Modern ▸ Graph | 3 / 21 (14 %) | `█░░░░░░░░░` |
 | Modern ▸ Ring & Enum | 3 / 5 (60 %) | `██████░░░░` |
@@ -368,5 +368,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 945 / 3208 (29 %) | `███░░░░░░░` |
+| Every right-click menu captured | 965 / 3291 (29 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

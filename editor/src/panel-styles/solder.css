@@ -161,6 +161,18 @@
 .sd-panel .sd-array .sd-element-boolean { border: 0; border-radius: var(--sd-radius); background: var(--sd-surface); box-shadow: var(--sd-raise); color: var(--sd-muted); }
 .sd-panel .sd-array .sd-element-boolean[aria-checked="true"] { background: var(--sd-accent); color: var(--sd-accent-ink); }
 
+/* ——— Map and Set ——— */
+
+/* A card with its count, the places raised on a control and recessed on an indicator, and a slim bar. */
+.sd-panel .sd-collection { border-radius: var(--sd-big-radius); background: var(--sd-card); box-shadow: var(--sd-ring); }
+.sd-panel .sd-collection .sd-place { padding: 2px; }
+.sd-panel .sd-collection .sd-empty > .sd-field { background: var(--sd-empty); box-shadow: var(--sd-ring); }
+.sd-panel .sd-bar { padding: 5px 0; align-items: center; }
+.sd-panel .sd-bar.sd-vertical { padding: 0 5px; }
+.sd-panel .sd-bar-track { align-self: stretch; background: var(--sd-track); }
+.sd-panel .sd-bar-thumb { background: var(--sd-muted); }
+.sd-panel .sd-bar-arrow:not(.sd-off):hover { border-radius: 3px; background: var(--sd-accent-soft); }
+
 /* ——— Waveform Chart, Waveform Graph and XY Graph ——— */
 
 /* Flat, as everything that is read: a rounded plot area with a hairline, a faint grid, muted scales and a legend card.

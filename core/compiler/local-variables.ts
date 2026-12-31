@@ -81,13 +81,13 @@ export function createLocalVariables(ovi: OviCompilation): LocalVariables {
   // In a subOVI, the objects a local reaches keep the value their terminal and their locals share (subovi-panel.ts).
   const reachedByLocals = new Set(localsOf(g).map((local) => linkedObject(g, local)?.id).filter(Boolean));
   const subOVIPanel = createSubOVIPanel(ovi);
-  const subOVIStorage = (object: DiagramNode, type: DataType) => subOVIPanel.storageOf(object, type, object.name === undefined ? undefined : ovi.asSubOVI?.get(object.name));
+  const subOVIStorage = (object: DiagramNode, type: DataType, logicalType: DataType) => subOVIPanel.storageOf(object, { type, logicalType }, object.name === undefined ? undefined : ovi.asSubOVI?.get(object.name));
 
   /** A local of a subOVI: it reads and writes the storage its object's terminal shares (Q4). */
   function emitSubOVILocal(e: NodeEmission): Instruction[] {
     const object = objectOf(e.nodo);
-    if (writesItsObject(e.nodo)) return writeShared(subOVIStorage(object, e.tIn(0)), e.entrada(0), e);
-    return readShared(subOVIStorage(object, e.tOut(0)), e);
+    if (writesItsObject(e.nodo)) return writeShared(subOVIStorage(object, e.tIn(0), e.logicalTIn(0)), e.entrada(0), e);
+    return readShared(subOVIStorage(object, e.tOut(0), e.logicalTOut(0)), e);
   }
 
   return {
@@ -95,9 +95,9 @@ export function createLocalVariables(ovi: OviCompilation): LocalVariables {
     /** Whether a local of this subOVI reaches panel object `id`, whose terminal then goes through the shared storage. */
     reachedByLocal: (id) => reachedByLocals.has(id),
     /** A subOVI control's terminal, reached by a local: its shared value. */
-    readSubOVIObject: (e) => readShared(subOVIStorage(e.nodo, e.tOut(0)), e),
+    readSubOVIObject: (e) => readShared(subOVIStorage(e.nodo, e.tOut(0), e.logicalTOut(0)), e),
     /** A subOVI indicator's terminal, reached by a local: written into its shared value, the caller's slot if it has one. */
-    writeSubOVIObject: (e) => writeShared(subOVIStorage(e.nodo, e.tIn(0)), e.entrada(0), e),
+    writeSubOVIObject: (e) => writeShared(subOVIStorage(e.nodo, e.tIn(0), e.logicalTIn(0)), e.entrada(0), e),
   };
 }
 

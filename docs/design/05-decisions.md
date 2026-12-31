@@ -10315,7 +10315,7 @@ is recorded in `REUSE.toml`, and the dependencies' licences are checked in CI.**
 them one by one gives LabVIEW's order: the tree never knows what its keys are.**
 
 - **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day: the tree, the order and the flat form, in the runtime
-  library; and the types, the functions and the indexing tunnel, in the model and the compiler ("The compiler's part"). The editor's Block Diagram the same day ("The editor's part"); not its panel** ("What is left"). Extends [DT-147](#dt-147); applies [DT-120](#dt-120), [DT-121](#dt-121) and [DT-170](#dt-170) §6. Measured first
+  library; and the types, the functions and the indexing tunnel, in the model and the compiler ("The compiler's part"). The editor's Block Diagram and its Front Panel the same day ("The editor's part")**; what is not done is in "What is left". Extends [DT-147](#dt-147); applies [DT-120](#dt-120), [DT-121](#dt-121) and [DT-170](#dt-170) §6. Measured first
   (labview-captures/reports/2026-12-31-collections.md, LabVIEW for Linux).
 
 ### What was measured
@@ -10351,7 +10351,7 @@ them one by one gives LabVIEW's order: the tree never knows what its keys are.**
 - **An indexed tunnel makes an array before the first turn**, of a set's elements or of clusters `key` and `value`, and the loop is then the one of any array. It costs a copy of what is indexed; the values that are shared stay shared.
 - **`Max & Min` takes two collections**; In Range and Coerce does not (not measured).
 - **A type with nothing inside yet is `void`**, as an array's: the constants, the controls and the indicators are born so, and break the OVI until they have their types.
-- **A constant, and a control's default, are empty**: what LabVIEW's hold is not measured. A panel gives a set as a list and a map as a list of pairs, **in order**: the module takes no other order, and then keeps what it had.
+- **A constant is empty.** A control's default is not, wherever it is ("A control's default", below). A panel gives a set as a list and a map as a list of pairs, **in order**: the module takes no other order, and then keeps what it had.
 - **A probe does not show one**, as it does not a variant.
 - **File version 23.**
 
@@ -10381,6 +10381,25 @@ Measured first (labview-captures/reports/2026-12-31-collections-look.md).
 **A number's order is made in no block of the heap when it is looked for** (`NumberOrder`): 0.67 µs a look before and 0.58 after, on wasmtime with 100 000 I32 keys, and 0.48 and 0.42 on V8. It is still 2.3 times LabVIEW's 0.25. What is left is the
 walk itself: comparing only the first 4 bytes, tried, gave 0.53. The next step would be to keep the flat key and a small value in the slot, which makes every node bigger: not done.
 
+### The editor's part: the Front Panel (2026-12-31)
+
+Measured first (labview-captures/reports/2026-12-31-collections-panel.md), its pixels again on the captures: a place is 100 px wide for a string and 54 for a number (50 on an indicator), 26 high (22), and a key and its value have 10 px between them.
+
+- **Nobody types into a map or a set**, as in LabVIEW: a press on a place is one on the object. What is seen is changed (the bar, the handles), and what type it is.
+- **`Size: N`, the elements in order and, after the last, greyed places.** An arrow of the bar moves one element, until none is seen; with all in sight the arrows are off. **A press on the track takes the thumb there**: LabVIEW's was not
+  measured, and with one element at a time nobody gets to the middle of a thousand.
+- **Handles show more elements, side by side or one under another, never both**: kept as an array's in `visible-elements`, a number or `[rows, 1]`, and `index`, so no new version of the file.
+- **A control dropped from the palette on a place gives it its type** and empties the object, its default too; so does Representation in the menu of a place with a number.
+- **Two differences**: a number's place has no incrementer nor the label of the control that was dropped, which LabVIEW draws greyed and which nothing works; and what a cluster, an array or a collection inside a place shows (`{…}`, `[3]`, `{3}`) is ours.
+- **Contrasted with** the browser's own scroll bar, as a variant's has: it scrolls pixels that are drawn, and here a map of 100 000 keys draws only the ones seen.
+
+### A control's default (2026-12-31)
+
+Make Current Value Default keeps what a Run left in a map or a set, so a default may have something inside. On the panel of the OVI that runs it goes in as any value. **Inside a subOVI, on a terminal its caller left unwired and in a global,
+it is kept in the module as the flat bytes a panel would send, and read there each time it is needed** (`held-default.ts`). Contrasted with laying the tree out in the module's data: its nodes are counted and freed, and data is neither.
+
+**It mended wrong results that were there before**: the default of a **path** control in those three places came out as garbage (the text `[object Object]` read as a path), alone or in an array or a cluster; and a **variant**'s, a **VISA resource name**'s and a **DAQ task**'s came out empty.
+
 ### Contrasted with
 
 - **A comparison for each type of key**, written by the compiler or read from the type at every step of a search: no bytes to keep, but every search walks the type some twenty times, and the library cannot call into the diagram's code.
@@ -10399,8 +10418,9 @@ walk itself: comparing only the first 4 bytes, tried, gave 0.53. The next step w
 | Piece | State |
 |---|---|
 | Looking a number up within twice LabVIEW's time | 2.3 times it (3.2 before `NumberOrder`): the walk of the tree is what is left |
-| A constant or a control with something inside; a probe | not begun |
-| The editor's Front Panel: the controls and indicators Map and Set, drawn, scrolled, widened and given their types | measured (labview-captures/reports/2026-12-31-collections-panel.md: LabVIEW takes no typing in them); not begun: Create ▸ Control on a terminal makes one, drawn as a number |
+| A constant with something inside; a probe | not begun |
+| On the panel: dragging the thumb of the bar; hiding the size, the bar or the arrow (Visible Items); Auto Arrange Key Value; Copy and Paste Data; a control that is already on the panel dragged into a place; the menu of a place that holds neither a number nor a string (the frame's opens) | not begun |
+| A map or a set as an element of a cluster on the panel | not begun, as an array or a variant: a user's cluster takes numbers, Booleans and strings |
 | A constant's Paste Data, Auto Arrange Key Value, its bar and its stretching | not begun |
 
 ### Verification
@@ -10421,6 +10441,9 @@ walk itself: comparing only the first 4 bytes, tried, gave 0.53. The next step w
 | A map or a set in an event | — | **Unverified** |
 | Palettes, sizes, terminals, rows, wire, constants, types by dropping, menus of the diagram | `test/editor/collection-nodes.test.mjs` | In use since 2026-12-31 |
 | Where the wire's pattern begins; the key's place; the menu of a set's terminal (read on a map's) | — | **Unverified** in LabVIEW |
+| The panel's boxes, places, bar, handles, types by dropping, menus, and the file | `test/editor/collection-panel.test.mjs`; in the five panel styles, `panel-styles.test.mjs` | In use since 2026-12-31 |
+| A default with something inside, in a subOVI, by a local, on an unwired terminal and in a global, of a path, a variant, a resource name, a task, a set, a map and what holds them; many calls leave as many blocks as few | `test/core/unset-control-defaults.test.mjs`, on one thread and on a pool, through a file (without `held-default.ts`: garbage for a path, nothing for the others) | In use since 2026-12-31 |
+| A press on the track of the bar; the height and the width of a place of any type but a number and a string | — | **Unverified** in LabVIEW |
 | LabVIEW: numbers and a variant together in Build Map; a While Loop's indexed tunnel | — | **Unverified** |
 | The order of refnums, enums inside variants, SGL, paths and clusters inside variants | — | **Unverified** in LabVIEW: by the codes of its types |
 

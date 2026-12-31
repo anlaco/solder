@@ -12,7 +12,7 @@
 
 import { elementValueIn } from "../../../core/model/cluster-values.ts";
 import { pathToText } from "../../../core/model/paths.ts";
-import { NUMERICOS, PATH, VARIANT, dimensionsOf, esArray, esCluster, esEntero, esEnum, esNumerico, nombre } from "../../../core/model/types.ts";
+import { NUMERICOS, PATH, VARIANT, dimensionsOf, esArray, esCluster, esEntero, esEnum, esNumerico, isCollection, nombre } from "../../../core/model/types.ts";
 
 /** How far in the lines are, in px (measured). */
 const ATTRIBUTE_INDENT = 9;
@@ -84,6 +84,8 @@ function dataText(type, value, writer) {
   if (type === VARIANT) return `<Variant\n: ${heldText(value, writer)}>`;
   if (type === PATH) return `"${pathToText(value, writer.rules)}"`;
   if (esArray(type)) return innerArrayText(type, value, writer);
+  // What LabVIEW writes of a map or a set inside a variant is not measured: how many it has.
+  if (isCollection(type)) return `{${value?.length ?? 0}}`;
   if (esCluster(type)) return `{${clusterFields(type, value, writer).map(({ text }) => text).join(", ")}}`;
   if (esEnum(type)) return type.enum[Number(value)] ?? String(value);
   if (esNumerico(type)) return esEntero(type) ? String(value) : floatText(value);

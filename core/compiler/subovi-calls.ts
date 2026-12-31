@@ -4,6 +4,7 @@
 import { connectorPorts } from "../model/graph.ts";
 import { VARIANT, esArray, esCluster, inMemory, isCollection } from "../model/types.ts";
 import { constantOf } from "./constants.ts";
+import { flatDefault, isKeptFlat } from "./held-default.ts";
 import { ins, opcode } from "./instructions.ts";
 import { NULL_HANDLE, copyValueTo, isByReference, isHandle } from "./memory-ops.ts";
 import { FIRST_COMPILED_FUNCTION, callScheduler } from "./runtime-functions.ts";
@@ -102,11 +103,13 @@ const loadFromSlot = (t: DataType, slot: SubOVISlot): Instruction[] => (isByRefe
  */
 export function subOVIControl(node: NodeEmission, slot: SubOVISlot | undefined): Instruction[] {
   const t = node.tOut(0);
-  return slot ? loadFromSlot(t, slot) : defaultValueCode(node, t, node.nodo.config?.value);
+  return slot ? loadFromSlot(t, slot) : defaultValueCode(node, node.logicalTOut(0), node.nodo.config?.value);
 }
 
-/** The instructions that leave the value `value` of type `t`, as a constant of the module. */
-export function defaultValueCode(node: NodeEmission, t: DataType, value: Value | undefined): Instruction[] {
+/** The instructions that leave `value`, of the diagram's type `type`, as a constant of the module. */
+export function defaultValueCode(node: NodeEmission, type: DataType, value: Value | undefined): Instruction[] {
+  if (value !== undefined && isKeptFlat(type, value)) return flatDefault(node, type, value);
+  const t = inMemory(type);
   if (t === "string") return [ins("i32.const", node.cadena(String(value ?? "")))];
   // A variant control starts with the one that holds nothing (DT-147 §4), a map's or a set's with an empty one.
   if (t === VARIANT || isCollection(t)) return [ins("i32.const", NULL_HANDLE)];
@@ -145,7 +148,7 @@ function portType(port: Port): DataType {
 }
 
 export function callSubOVI(node: NodeEmission, instance: SubOVIInstance): Instruction[] {
-  const laidOut = (ports: Port[]) => ports.map((port) => ({ ...port, type: portType(port) }));
+  const laidOut = (ports: Port[]) => ports.map((port) => ({ ...port, type: portType(port), logicalType: port.type as DataType }));
   const inputs = laidOut(node.cat.puertos(node.nodo).in);
   const outputs = laidOut(node.cat.puertos(node.nodo).out);
   const locked = instance.lock !== null;
@@ -158,7 +161,7 @@ export function callSubOVI(node: NodeEmission, instance: SubOVIInstance): Instru
   code.push(ins("i32.const", instance.callerCell), ins("i32.const", node.chainIndex), ins("i32.store"));
   inputs.forEach((port, i) => {
     const slot = slotOf(instance, port);
-    const value = node.cableada(i) ? node.entrada(i) : defaultValueCode(node, port.type, port.defaultValue);
+    const value = node.cableada(i) ? node.entrada(i) : defaultValueCode(node, port.logicalType, port.defaultValue);
     code.push(...storeInSlot(port.type, slot, value, node.temporal));
   });
   if (instance.direct !== null) code.push(ins("call", FIRST_COMPILED_FUNCTION + instance.direct));

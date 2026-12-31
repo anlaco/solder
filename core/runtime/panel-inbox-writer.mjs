@@ -15,20 +15,11 @@ import { isIntegerText } from "../model/wide-integers.ts";
 import { clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
 import { OPERATOR_EVENT } from "../model/operator-events.ts";
 import { encodeFlatValue } from "./flat-value-codec.mjs";
-import { heldValue } from "./variant-value.mjs";
+import { emptyTaskNamed, heldValue, resourceNameValue } from "./variant-value.mjs";
 
 /** An entry's index and byte count, each an I32. */
 const ENTRY_HEADER_BYTES = 8;
 const LITTLE_ENDIAN = true;
-
-/**
- * A VISA resource name as it lives in memory, from the text a panel shows (DT-066): with no session yet; the
- * first VISA function that uses it opens one from the name, as LabVIEW does.
- */
-export const resourceNameValue = (text) => ({ "resource name": text ?? "", session: 0 });
-
-/** A DAQ task from the name a control shows, with no record yet (DT-087 §7): the empty task when the name is empty. */
-export const emptyTaskNamed = (text) => ({ name: text ?? "", number: 0, record: 0 });
 
 /**
  * The value `control` holds in memory for the value a panel shows: a resource name, a task or a path is laid out anew;

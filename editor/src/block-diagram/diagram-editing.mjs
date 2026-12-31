@@ -89,6 +89,7 @@ import * as GV from "./global-variable-geometry.mjs";
 import * as GVM from "./global-variable-menus.mjs";
 import * as SM from "./string-menus.mjs";
 import * as VM from "../front-panel/variant-menus.mjs";
+import * as COM from "../front-panel/collection-menus.ts";
 import { growsByItself, heldAtLeast, withStructuresGrown } from "./auto-grow.mjs";
 import * as CRE from "./context-region-editing.mjs";
 import { isPlacedByRectangle } from "./context-region-view.mjs";
@@ -1717,10 +1718,10 @@ export const VISA_DROPDOWN_MENU = "context.visa-dropdown";
  */
 export const abrirMenu = (d, raiz, nodo, x, y, puerto = null, en = null) => ({ ...d, menu: { raiz, nodo, puerto, x, y, en, abierto: null }, accion: null, edicion: null });
 
-/** The menu of a front-panel object: the same, marked as the panel's, because only it has Replace ▸ (DT-092). */
-export const abrirMenuDelPanel = (d, raiz, nodo, x, y) => {
+/** The menu of a front-panel object: the same, marked as the panel's, because only it has Replace ▸ (DT-092). `place`: the place of a map or a set it was opened on. */
+export const abrirMenuDelPanel = (d, raiz, nodo, x, y, place) => {
   const opened = abrirMenu(d, raiz, nodo, x, y);
-  return { ...opened, menu: { ...opened.menu, canvas: "panel" } };
+  return { ...opened, menu: { ...opened.menu, canvas: "panel", ...(place && { place }) } };
 };
 
 /** The wheel over a menu taller than the window scrolls it by `delta` px, between 0 and `max`. */
@@ -1798,6 +1799,8 @@ export function orden(d, id, ctx, inv) {
   if (id === `${ER.ERROR_RING_MENU}.properties`) return openErrorRing(d, d.menu.nodo);
   const ringSet = ER.withMenuSetting(d.g, d.menu?.nodo, id);
   if (ringSet) return { ...d, g: ringSet, menu: null };
+  const collectionResult = COM.menuCommand(d, id);
+  if (collectionResult) return collectionResult;
   const variantResult = VM.menuCommand(d, id);
   if (variantResult) return variantResult;
   const { nodo, puerto } = d.menu;
@@ -2129,6 +2132,7 @@ function nodeVariants(d, ctx) {
   if (r === "context.visa-control-terminal" || r === "context.visa-indicator-terminal") return { desactivados: new Set([`${r}.advanced`]) };
   if (n && r === COLLECTION_TERMINAL_MENU) return collectionTerminalVariants(n);
   if (n && PATH_INDICATOR_ROOTS.has(r) && n.tipo === "path-indicator") return pathIndicatorVariants(r);
+  if (n && COM.isCollectionMenu(r)) return COM.menuVariants(r, n);
   if (n && (r === VM.PANEL_MENU || r === VM.TIME_STAMP_MENU)) return VM.menuVariants(n);
   if (n && isDaqNamePanelMenu(r)) return daqNameMenuVariants(n, r);
   if (n && r === CLT.TERMINAL_MENU_ROOT && ctx) return CLT.menuVariants(d.g, ctx, n, d.menu.puerto);
@@ -2334,6 +2338,7 @@ function ownMarks(d, ctx) {
   if (GV.isGlobalVariable(n)) for (const mark of GVM.menuMarks(d)) m.add(mark);
   for (const mark of SM.menuMarks(r, n)) m.add(mark);
   for (const mark of VM.menuMarks(r, n)) m.add(mark);
+  for (const mark of COM.menuMarks(d.menu, n)) m.add(mark);
   for (const mark of ER.menuMarks(r, n)) m.add(mark);
   if (n.config?.mode) m.add(`${r}.change-mode.${n.config.mode}`);
   if (n.config?.mechanical) m.add(`${r}.mechanical-action.${n.config.mechanical}`);
