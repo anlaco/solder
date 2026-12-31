@@ -14,8 +14,8 @@ export const HEADER = {
   dependents: 16, // address of the I32 ids of every clump's dependents, clump after clump
   threads: 20, // how many threads run clumps
   deques: 24, // address of the first deque, 8-aligned
-  dequeMask: 28, // a deque holds a power of two of clump ids, at least the number of clumps
-  dequeStride: 32, // bytes from one deque to the next
+  dequeMask: 28, // a deque's first slots hold a power of two of clump ids, at least the number of static clumps
+  dynamicGroups: 32, // the last group a clone made (DT-180), 0 for none; each links the one before it
   dequesAllocated: 36,
   abort: 40,
   runState: 44,
@@ -51,7 +51,7 @@ export const HEADER_BYTES = 176;
 
 
 // ——— A clump's record ———
-export const CLUMP_BYTES = 72;
+export const CLUMP_BYTES = 88;
 export const CLUMP = {
   waitingFor: 0, // the wires it still waits for
   state: 4,
@@ -68,28 +68,44 @@ export const CLUMP = {
   lock: 60, // the index of the subOVI lock it waits for
   started: 64,
   ticket: 68, // the ticket of the wait on a queue, a notifier, an occurrence or an event it is parked in, 0 when none (queue-waits.ts)
+  code: 72, // its function's place in the module's table
+  dataBase: 76, // where its clone's data begins (DT-180), 0 for a clump of the module's own data space
+  nextWaiter: 80, // the clump behind it in a subOVI lock's queue, or -1
 };
 
-export const GROUP_BYTES = 16;
-export const GROUP = { remaining: 0, parent: 4, first: 8, count: 12 };
+export const GROUP_BYTES = 24;
+export const GROUP = {
+  remaining: 0, parent: 4, first: 8, count: 12,
+  templateFirst: 16, // the first clump of the plan a clone's group was made from: its dependents are told as that plan's
+  previous: 20, // the dynamic group made before it, 0 for none
+};
+
+/**
+ * The clumps and groups of a clone are made while the Run goes on (DT-180), so they have no place in the tables: the id of one is its
+ * record's address over DYNAMIC_ID_BYTES. It is never a static one's, since the static records are below it and wider than that.
+ */
+export const DYNAMIC_ID_BYTES = 8;
 
 // A non-reentrant subOVI's lock: held, and a FIFO of the clumps waiting for it (DT-061 §2).
-export const LOCK_BYTES = 16;
-export const LOCK = { held: 0, head: 4, tail: 8, waiters: 12 };
+export const LOCK_BYTES = 12;
+export const LOCK = { held: 0, head: 4, tail: 8 };
 
 export const TIMER_BYTES = 16;
 export const TIMER = { deadline: 0, sequence: 8, clump: 12 };
-export const DEQUE_HEADER_BYTES = 16;
-export const DEQUE = { top: 0, bottom: 8 };
+/** A deque's record, a cache line of its own; its clump ids are in a block apart, [mask][ids], which its owner changes for a bigger one when it is full. */
+export const DEQUE_BYTES = 64;
+export const DEQUE = { top: 0, bottom: 8, slots: 16 };
+export const DEQUE_SLOTS_HEADER_BYTES = 8;
+/** The word before the timers' heap: how many entries it has room for. */
+export const TIMER_HEAP_HEADER_BYTES = 8;
 
 export const STATE = { idle: 0, ready: 1, running: 2, parked: 3, wakePending: 4, ended: 5 };
 export const PARK_KIND = { none: 0, yield: 1, timer: 2, lock: 3, join: 4, external: 5, queue: 6 };
 /** What `run_thread` returns: the state of the Run when it is over, or how the call ended. */
 export const RUN_STATUS = { running: 0, done: 1, aborted: 2, deadlock: 3, stepped: 4, idle: 5 };
 
-/** The number of clump ids a deque holds for `clumpCount` clumps: a power of two, never less. */
+/** The number of clump ids a deque holds at first for `clumpCount` clumps: a power of two, never less. */
 export const dequeCapacity = (clumpCount: number): number => 2 ** Math.max(1, Math.ceil(Math.log2(Math.max(clumpCount, 2))));
-export const dequeStride = (clumpCount: number): number => DEQUE_HEADER_BYTES + dequeCapacity(clumpCount) * 4;
 
 /** One clump as the scheduler's tables hold it: its group and the ids of the clumps it waits for. */
 export interface SchedulerClump {
@@ -131,6 +147,7 @@ export function schedulerData({ clumps, groups, lockCount, callChainTable, panel
   clumps.forEach((clump, id) => {
     const at = id * CLUMP_BYTES;
     records.setInt32(at + CLUMP.group, clump.group, true);
+    records.setInt32(at + CLUMP.code, id, true);
     records.setInt32(at + CLUMP.initialDependencies, clump.deps.length, true);
     records.setInt32(at + CLUMP.dependentsStart, start, true);
     records.setInt32(at + CLUMP.dependentsCount, dependents[id].length, true);
@@ -145,16 +162,15 @@ export function schedulerData({ clumps, groups, lockCount, callChainTable, panel
     clumps: reserve(Math.max(records.byteLength, 8)),
     dependents: reserve(dependentsTable.byteLength),
     groups: reserve(groupTable.byteLength),
-    timerHeap: reserve(Math.max(clumpCount, 1) * TIMER_BYTES),
+    timerHeap: reserve(TIMER_HEAP_HEADER_BYTES + Math.max(clumpCount, 1) * TIMER_BYTES) + TIMER_HEAP_HEADER_BYTES,
     subOVILocks: reserve(Math.max(lockCount, 1) * LOCK_BYTES),
   };
-  // Each lock's waiters: at most every clump once.
-  const locks = new DataView(new ArrayBuffer(Math.max(lockCount, 1) * LOCK_BYTES));
-  for (let lock = 0; lock < lockCount; lock++) locks.setInt32(lock * LOCK_BYTES + LOCK.waiters, reserve(Math.max(clumpCount, 1) * 4), true);
+  const timerCapacity = new DataView(new ArrayBuffer(4));
+  timerCapacity.setInt32(0, Math.max(clumpCount, 1), true);
   const head = new DataView(new ArrayBuffer(HEADER_BYTES));
   const fixedFields: Partial<Record<HeaderField, number>> = {
     clumps: addresses.clumps, clumpCount, groups: addresses.groups, groupCount: groups.length, dependents: addresses.dependents,
-    dequeMask: dequeCapacity(clumpCount) - 1, dequeStride: dequeStride(clumpCount), timerHeap: addresses.timerHeap,
+    dequeMask: dequeCapacity(clumpCount) - 1, timerHeap: addresses.timerHeap,
     subOVILocks: addresses.subOVILocks, lockCount, callChain: callChainTable, panelState,
   };
   for (const [field, value] of Object.entries(fixedFields)) head.setInt32(HEADER[field as HeaderField], value, true);
@@ -164,6 +180,9 @@ export function schedulerData({ clumps, groups, lockCount, callChainTable, panel
     { desde: addresses.clumps, bytes: bytes(records) },
     { desde: addresses.dependents, bytes: bytes(dependentsTable) },
     { desde: addresses.groups, bytes: bytes(groupTable) },
-    { desde: addresses.subOVILocks, bytes: bytes(locks) },
+    { desde: addresses.timerHeap - TIMER_HEAP_HEADER_BYTES, bytes: bytes(timerCapacity) },
   ];
 }
+
+/** The group of plan `plan`: group 0 is the top-level OVI. */
+export const groupOfPlan = (plan: number): number => plan + 1;

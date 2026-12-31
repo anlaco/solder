@@ -35,7 +35,7 @@ const OUT_OF_MEMORY: &str = "The OVI ran out of memory.";
 const STATUS_ABORTED: i32 = 2;
 const STATUS_DEADLOCK: i32 = 3;
 /// `CLUMP_BYTES`, `CLUMP` and `STATE.parked`.
-const CLUMP_BYTES: usize = 72;
+const CLUMP_BYTES: usize = 88;
 const CLUMP_STATE: usize = 4;
 const CLUMP_PARK_KIND: usize = 8;
 const STATE_PARKED: i32 = 3;

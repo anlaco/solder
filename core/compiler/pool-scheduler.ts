@@ -19,56 +19,35 @@
 // Every address the functions use comes from the header at SCHEDULER, which the compiler fills for
 // each module: the functions are the same in every module.
 
-import { HEAP_LOCK, SCHEDULER } from "./memory-map.ts";
+import { HEAP_LOCK } from "./memory-map.ts";
 import { loopBudgetFunctions } from "./loop-budget.ts";
 import { seeGrownMemory } from "./memory-growth.ts";
 import { queueWaitFunctions } from "./queue-waits.ts";
 import { ins } from "./instructions.ts";
-import { CLUMP, CLUMP_BYTES, DEQUE, DEQUE_HEADER_BYTES, GROUP, GROUP_BYTES, HEADER, LOCK, LOCK_BYTES, PARK_KIND, RUN_STATUS, STATE, TIMER, TIMER_BYTES } from "./scheduler-layout.ts";
+import { NONE, addHeader, forEach, get, header, ifThen, k, loadHeader, onVirtualHost, readHeader, set, storeHeader, tee } from "./scheduler-code.ts";
+import { dequeFunctions, slot, slotsOf } from "./scheduler-deques.ts";
+import { cloneFunctions } from "./clone-functions.ts";
+import { groupFunctions } from "./scheduler-groups.ts";
+import { CLUMP, CLUMP_BYTES, DEQUE, DEQUE_BYTES, GROUP, LOCK, LOCK_BYTES, PARK_KIND, RUN_STATUS, STATE, TIMER, TIMER_BYTES, TIMER_HEAP_HEADER_BYTES } from "./scheduler-layout.ts";
 import type { HeaderField } from "./scheduler-layout.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
 const NANOSECONDS_PER_MS = 1e6;
 const WAKE_EVERY_THREAD = 0x7fffffff;
-const NONE = -1;
 
-const get = (local: number) => ins("local.get", local);
-const set = (local: number) => ins("local.set", local);
-const tee = (local: number) => ins("local.tee", local);
-const k = (n: number) => ins("i32.const", n);
-const header = (field: HeaderField): number => SCHEDULER + HEADER[field];
-/** A field of the header that is fixed during a Run. */
-const readHeader = (field: HeaderField): Instruction[] => [k(0), ins("i32.load", header(field))];
-const loadHeader = (field: HeaderField): Instruction[] => [k(0), ins("i32.atomic.load", header(field))];
-const storeHeader = (field: HeaderField, value: Instruction[]): Instruction[] => [k(0), ...value, ins("i32.atomic.store", header(field))];
-/** Adds `delta` to a field of the header and leaves its value from before. */
-const addHeader = (field: HeaderField, delta: number): Instruction[] => [k(0), k(delta), ins("i32.atomic.rmw.add", header(field))];
-/** 1 while the Run is on the virtual host, whose time is in `virtualNow` (NaN on the real clock, run-clock.mjs). */
-const onVirtualHost = [k(0), ins("f64.load", SCHEDULER + HEADER.virtualNow), k(0), ins("f64.load", SCHEDULER + HEADER.virtualNow), ins("f64.eq")];
-const ifThen = (condition: Instruction[], body: Instruction[], elseBody?: Instruction[]): Instruction[] => [...condition, ins("if"), ...body, ...(elseBody ? [ins("else"), ...elseBody] : []), ins("end")];
-/** `for (index = from; index < to; index++) body`, with `to` re-evaluated every turn. */
-const forEach = (index: number, from: Instruction[], to: Instruction[], body: Instruction[]): Instruction[] => [
-  ...from, set(index),
-  ins("block"), ins("loop"),
-  get(index), ...to, ins("i32.ge_s"), ins("br_if", 1),
-  ...body,
-  get(index), k(1), ins("i32.add"), set(index), ins("br", 0),
-  ins("end"), ins("end"),
-];
+/** What the scheduler's functions need of the module: function indices by name, the per-thread globals, a clump's type. */
+export interface SchedulerContext {
+  functionIndex(name: string): number;
+  globals: { currentClump: number; currentThread: number; parking: number; dataBase: number } & Record<string, number>;
+  clumpType: number;
+}
 
 /**
  * The scheduler's functions, in the order they go in the module. `functionIndex(name)` gives the index
  * of a function by name (an import, a memory function or one of these); `globals` the per-thread
  * globals; `clumpType` the type index of a clump, `() → ()`.
  */
-/** What the scheduler's functions need of the module: function indices by name, the per-thread globals, a clump's type. */
-export interface SchedulerContext {
-  functionIndex(name: string): number;
-  globals: { currentClump: number; currentThread: number; parking: number } & Record<string, number>;
-  clumpType: number;
-}
-
 export function schedulerFunctions({ functionIndex, globals, clumpType }: SchedulerContext): RuntimeFunction[] {
   const call = (name: string) => ins("call", functionIndex(name));
   const currentClump = [ins("global.get", globals.currentClump)];
@@ -77,16 +56,14 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
   const recordOf = (clump: Instruction[]) => [...clump, call("clump_record")];
   const fn = (nombre: string, params: ValueType[], results: ValueType[], locales: ValueType[], cuerpo: Instruction[]): RuntimeFunction => ({ nombre, params, results, locales, cuerpo });
 
-  /** The address of slot `index` (an I64 local) of the deque at `deque` (a local). */
-  const slot = (deque: number, index: number): Instruction[] => [get(deque), k(DEQUE_HEADER_BYTES), ins("i32.add"), get(index), ins("i32.wrap_i64"), ...readHeader("dequeMask"), ins("i32.and"), k(4), ins("i32.mul"), ins("i32.add")];
   /** Parks the calling clump for `kind`: the clump sees `parking` and returns. */
   const park = (kind: number): Instruction[] => [...recordOf(currentClump), k(kind), ins("i32.store", CLUMP.parkKind), ...raiseParking, k(0)];
 
   return [
-    fn("clump_record", ["i32"], ["i32"], [], [...readHeader("clumps"), get(0), k(CLUMP_BYTES), ins("i32.mul"), ins("i32.add")]),
-    fn("group_record", ["i32"], ["i32"], [], [...readHeader("groups"), get(0), k(GROUP_BYTES), ins("i32.mul"), ins("i32.add")]),
+    ...groupFunctions({ fn, call }),
+    ...cloneFunctions({ fn, call }),
     fn("lock_record", ["i32"], ["i32"], [], [...readHeader("subOVILocks"), get(0), k(LOCK_BYTES), ins("i32.mul"), ins("i32.add")]),
-    fn("deque", ["i32"], ["i32"], [], [...readHeader("deques"), get(0), ...readHeader("dequeStride"), ins("i32.mul"), ins("i32.add")]),
+    ...dequeFunctions({ fn, call }),
 
     // notify_work(all): there is something new to do; wakes one sleeping thread, or all of them.
     fn("notify_work", ["i32"], [], [], [
@@ -94,66 +71,36 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       ...ifThen(loadHeader("idleThreads"), [k(0), k(WAKE_EVERY_THREAD), k(1), get(0), ins("select"), ins("memory.atomic.notify", header("workEpoch")), ins("drop")]),
     ]),
 
-    // push(thread, clump): onto the bottom of the thread's own deque; only its owner pushes there.
-    fn("push", ["i32", "i32"], [], ["i32", "i64"], [
-      get(0), call("deque"), set(2),
-      get(2), ins("i64.atomic.load", DEQUE.bottom), set(3),
-      ...slot(2, 3), get(1), ins("i32.atomic.store"),
-      get(2), get(3), ins("i64.const", 1), ins("i64.add"), ins("i64.atomic.store", DEQUE.bottom),
-      k(0), call("notify_work"),
-    ]),
-
-    // take_own(thread) → the newest clump of the thread's own deque, or -1.
-    fn("take_own", ["i32"], ["i32"], ["i32", "i64", "i64", "i32"], [
-      get(0), call("deque"), set(1),
-      get(1), ins("i64.atomic.load", DEQUE.bottom), ins("i64.const", 1), ins("i64.sub"), set(2),
-      get(1), get(2), ins("i64.atomic.store", DEQUE.bottom),
-      get(1), ins("i64.atomic.load", DEQUE.top), set(3),
-      ...ifThen([get(3), get(2), ins("i64.gt_s")], [get(1), get(2), ins("i64.const", 1), ins("i64.add"), ins("i64.atomic.store", DEQUE.bottom), k(NONE), ins("return")]),
-      ...slot(1, 2), ins("i32.atomic.load"), set(4),
-      // The last one: a thief may take it at the same time, and only one of them wins it.
-      ...ifThen([get(3), get(2), ins("i64.eq")], [
-        ...ifThen([get(1), get(3), get(3), ins("i64.const", 1), ins("i64.add"), ins("i64.atomic.rmw.cmpxchg", DEQUE.top), get(3), ins("i64.ne")], [k(NONE), set(4)]),
-        get(1), get(2), ins("i64.const", 1), ins("i64.add"), ins("i64.atomic.store", DEQUE.bottom),
-      ]),
-      get(4),
-    ]),
-
-    // steal(victim) → the oldest clump of the victim's deque, or -1 (empty, or another thief won it).
-    fn("steal", ["i32"], ["i32"], ["i32", "i64", "i64", "i32"], [
-      get(0), call("deque"), set(1),
-      get(1), ins("i64.atomic.load", DEQUE.top), set(2),
-      get(1), ins("i64.atomic.load", DEQUE.bottom), set(3),
-      ...ifThen([get(2), get(3), ins("i64.ge_s")], [k(NONE), ins("return")]),
-      ...slot(1, 2), ins("i32.atomic.load"), set(4),
-      ...ifThen([get(1), get(2), get(2), ins("i64.const", 1), ins("i64.add"), ins("i64.atomic.rmw.cmpxchg", DEQUE.top), get(2), ins("i64.ne")], [k(NONE), ins("return")]),
-      get(4),
+    // is_going(clump) → whether it has started, not ended, and does not wait for its subplan.
+    fn("is_going", ["i32"], ["i32"], [], [
+      get(0), call("clump_record"), tee(0), ins("i32.load", CLUMP.started),
+      get(0), ins("i32.atomic.load", CLUMP.state), k(STATE.ended), ins("i32.ne"), ins("i32.and"),
+      get(0), ins("i32.load", CLUMP.parkKind), k(PARK_KIND.join), ins("i32.ne"), ins("i32.and"),
     ]),
 
     // any_going() → whether a started clump has not ended and does not wait for its subplan: while
     // Highlight Execution runs clumps one at a time, a new one waits for it (DT-047).
-    fn("any_going", [], ["i32"], ["i32", "i32"], [
-      ...forEach(0, [k(0)], readHeader("clumpCount"), [
-        get(0), call("clump_record"), set(1),
-        ...ifThen([
-          get(1), ins("i32.load", CLUMP.started),
-          get(1), ins("i32.atomic.load", CLUMP.state), k(STATE.ended), ins("i32.ne"), ins("i32.and"),
-          get(1), ins("i32.load", CLUMP.parkKind), k(PARK_KIND.join), ins("i32.ne"), ins("i32.and"),
-        ], [k(1), ins("return")]),
-      ]),
+    fn("any_going", [], ["i32"], ["i32", "i32", "i32"], [
+      ...forEach(0, [k(0)], readHeader("clumpCount"), [...ifThen([get(0), call("is_going")], [k(1), ins("return")])]),
+      ...readHeader("dynamicGroups"), set(1),
+      ins("block"), ins("loop"),
+      get(1), ins("i32.eqz"), ins("br_if", 1), get(1), call("group_record"), set(2),
+      ...forEach(0, [k(0)], [get(2), ins("i32.load", GROUP.count)], [...ifThen([get(2), get(0), call("group_member"), call("is_going")], [k(1), ins("return")])]),
+      get(2), ins("i32.load", GROUP.previous), set(1), ins("br", 0),
+      ins("end"), ins("end"),
       k(0),
     ]),
 
     // take_one_at_a_time() → the oldest clump of deque 0 that may run while Highlight Execution is on
     // (one that already started, or any when nothing else is going), taken out of the deque; or -1.
     // Only with one thread.
-    fn("take_one_at_a_time", [], ["i32"], ["i32", "i64", "i64", "i32", "i32"], [
+    fn("take_one_at_a_time", [], ["i32"], ["i32", "i64", "i64", "i32", "i32", "i32"], [
       call("any_going"), set(4),
-      k(0), call("deque"), set(0),
+      k(0), call("deque"), set(0), ...slotsOf(0), set(5),
       get(0), ins("i64.load", DEQUE.top), set(1),
       ins("block"), ins("loop"),
       ...ifThen([get(1), get(0), ins("i64.load", DEQUE.bottom), ins("i64.ge_s")], [k(NONE), ins("return")]),
-      ...slot(0, 1), ins("i32.load"), set(3),
+      ...slot(5, 1), ins("i32.load"), set(3),
       get(3), call("clump_record"), ins("i32.load", CLUMP.started), get(4), ins("i32.eqz"), ins("i32.or"), ins("br_if", 1),
       get(1), ins("i64.const", 1), ins("i64.add"), set(1), ins("br", 0),
       ins("end"), ins("end"),
@@ -161,7 +108,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       get(0), ins("i64.load", DEQUE.bottom), ins("i64.const", 1), ins("i64.sub"), set(2),
       ins("block"), ins("loop"),
       get(1), get(2), ins("i64.ge_s"), ins("br_if", 1),
-      ...slot(0, 1), get(1), ins("i64.const", 1), ins("i64.add"), set(1), ...slot(0, 1), ins("i32.load"), ins("i32.store"),
+      ...slot(5, 1), get(1), ins("i64.const", 1), ins("i64.add"), set(1), ...slot(5, 1), ins("i32.load"), ins("i32.store"),
       ins("br", 0),
       ins("end"), ins("end"),
       get(0), get(2), ins("i64.store", DEQUE.bottom),
@@ -216,20 +163,20 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     // wait for none are ready, in order.
     fn("group_start", ["i32", "i32"], [], ["i32", "i32", "i32", "i32", "i32"], [
       get(1), call("group_record"), set(2),
-      get(2), ins("i32.load", GROUP.first), set(3),
       get(2), ins("i32.load", GROUP.count), set(4),
       get(2), get(4), ins("i32.atomic.store", GROUP.remaining),
       k(0), k(0), ins("i32.atomic.load", header("liveClumps")), get(4), ins("i32.add"), ins("i32.atomic.store", header("liveClumps")),
-      ...forEach(5, [get(3)], [get(3), get(4), ins("i32.add")], [
-        get(5), call("clump_record"), set(6),
+      ...forEach(5, [k(0)], [get(4)], [
+        get(2), get(5), call("group_member"), call("clump_record"), set(6),
         get(6), get(6), ins("i32.load", CLUMP.initialDependencies), ins("i32.atomic.store", CLUMP.waitingFor),
         get(6), k(STATE.idle), ins("i32.atomic.store", CLUMP.state),
         get(6), k(PARK_KIND.none), ins("i32.store", CLUMP.parkKind),
         get(6), k(0), ins("i32.store", CLUMP.started),
       ]),
       ...ifThen([get(4), ins("i32.eqz")], [get(0), get(1), call("group_ended"), ins("return")]),
-      ...forEach(5, [get(3)], [get(3), get(4), ins("i32.add")], [
-        ...ifThen([get(5), call("clump_record"), ins("i32.load", CLUMP.initialDependencies), ins("i32.eqz")], [get(0), get(5), call("start_ready")]),
+      ...forEach(5, [k(0)], [get(4)], [
+        get(2), get(5), call("group_member"), set(3),
+        ...ifThen([get(3), call("clump_record"), ins("i32.load", CLUMP.initialDependencies), ins("i32.eqz")], [get(0), get(3), call("start_ready")]),
       ]),
     ]),
 
@@ -241,7 +188,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       get(2), ins("i32.load", CLUMP.dependentsStart), set(3),
       get(3), get(2), ins("i32.load", CLUMP.dependentsCount), ins("i32.add"), set(4),
       ...forEach(3, [get(3)], [get(4)], [
-        ...readHeader("dependents"), get(3), k(4), ins("i32.mul"), ins("i32.add"), ins("i32.load"), set(5),
+        ...readHeader("dependents"), get(3), k(4), ins("i32.mul"), ins("i32.add"), ins("i32.load"), get(2), call("dependent_id"), set(5),
         ...ifThen([get(5), call("clump_record"), k(1), ins("i32.atomic.rmw.sub", CLUMP.waitingFor), k(1), ins("i32.eq")], [get(0), get(5), call("start_ready")]),
       ]),
       ...ifThen([get(2), ins("i32.load", CLUMP.group), call("group_record"), k(1), ins("i32.atomic.rmw.sub", GROUP.remaining), k(1), ins("i32.eq")],
@@ -266,9 +213,17 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       get(2), get(3), ins("i64.load", 0), ins("i64.store", 0), get(2), get(3), ins("i64.load", 8), ins("i64.store", 8),
       get(3), get(4), ins("i64.store", 0), get(3), get(5), ins("i64.store", 8),
     ]),
+    // grow_timers(): a heap twice as big, under its lock. The first one is the module's own data; every other is of the heap.
+    fn("grow_timers", [], [], ["i32", "i32"], [
+      ...readHeader("timerCount"), k(2 * TIMER_BYTES), ins("i32.mul"), k(TIMER_HEAP_HEADER_BYTES), ins("i32.add"), call("aligned_block"), tee(0),
+      ...readHeader("timerCount"), k(1), ins("i32.shl"), ins("i32.store"),
+      get(0), k(TIMER_HEAP_HEADER_BYTES), ins("i32.add"), tee(1), ...readHeader("timerHeap"), ...readHeader("timerCount"), k(TIMER_BYTES), ins("i32.mul"), ins("memory.copy"),
+      k(0), get(1), ins("i32.store", header("timerHeap")),
+    ]),
     // timer_insert(clump): its deadline is in its record.
     fn("timer_insert", ["i32"], [], ["i32", "i32", "i32"], [
       k(header("timerLock")), call("lock"),
+      ...ifThen([...readHeader("timerCount"), ...readHeader("timerHeap"), k(TIMER_HEAP_HEADER_BYTES), ins("i32.sub"), ins("i32.load"), ins("i32.eq")], [call("grow_timers")]),
       ...readHeader("timerCount"), tee(1), call("timer_entry"), set(3),
       get(3), get(0), call("clump_record"), ins("f64.load", CLUMP.deadline), ins("f64.store", TIMER.deadline),
       get(3), ...readHeader("timerSequence"), ins("i32.store", TIMER.sequence),
@@ -337,11 +292,11 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       ...recordOf(currentClump), call("ahora"), get(1), ins("f64.add"), ins("f64.store", CLUMP.deadline),
       ...park(PARK_KIND.timer),
     ]),
-    // run_plan(plan) → 0 when every clump of the plan has ended: a subplan, or a subOVI that waits.
-    fn("run_plan", ["i32"], ["i32"], [], [
-      get(0), k(1), ins("i32.add"), call("group_record"), ...currentClump, ins("i32.store", GROUP.parent),
+    // run_group(group) → 0 when every clump of the group has ended: a subplan, or a subOVI that waits.
+    fn("run_group", ["i32"], ["i32"], [], [
+      get(0), call("group_record"), ...currentClump, ins("i32.store", GROUP.parent),
       ...recordOf(currentClump), k(PARK_KIND.join), ins("i32.store", CLUMP.parkKind),
-      ...currentThread, get(0), k(1), ins("i32.add"), call("group_start"),
+      ...currentThread, get(0), call("group_start"),
       ...raiseParking, k(0),
     ]),
     // enter_subvi(lock) → 0 once the calling clump holds the subOVI instance of that lock.
@@ -357,9 +312,8 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     fn("leave_subvi", ["i32"], [], ["i32", "i32"], [
       k(header("subOVILockLock")), call("lock"),
       get(0), call("lock_record"), set(1),
-      ...ifThen([get(1), ins("i32.load", LOCK.head), get(1), ins("i32.load", LOCK.tail), ins("i32.ne")], [
-        get(1), ins("i32.load", LOCK.waiters), get(1), ins("i32.load", LOCK.head), ...readHeader("clumpCount"), ins("i32.rem_u"), k(4), ins("i32.mul"), ins("i32.add"), ins("i32.load"), set(2),
-        get(1), get(1), ins("i32.load", LOCK.head), k(1), ins("i32.add"), ins("i32.store", LOCK.head),
+      ...ifThen([get(1), ins("i32.load", LOCK.head), tee(2), k(NONE), ins("i32.ne")], [
+        get(1), get(2), call("clump_record"), ins("i32.load", CLUMP.nextWaiter), ins("i32.store", LOCK.head),
         k(header("subOVILockLock")), call("unlock"),
         ...currentThread, get(2), k(0), call("make_ready"), ins("return"),
       ]),
@@ -394,8 +348,11 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
           k(header("subOVILockLock")), call("unlock"),
           get(0), get(1), k(0), call("make_ready"), ins("return"),
         ]),
-        get(3), ins("i32.load", LOCK.waiters), get(3), ins("i32.load", LOCK.tail), ...readHeader("clumpCount"), ins("i32.rem_u"), k(4), ins("i32.mul"), ins("i32.add"), get(1), ins("i32.store"),
-        get(3), get(3), ins("i32.load", LOCK.tail), k(1), ins("i32.add"), ins("i32.store", LOCK.tail),
+        get(2), k(NONE), ins("i32.store", CLUMP.nextWaiter),
+        ...ifThen([get(3), ins("i32.load", LOCK.head), k(NONE), ins("i32.eq")],
+          [get(3), get(1), ins("i32.store", LOCK.head)],
+          [get(3), ins("i32.load", LOCK.tail), call("clump_record"), get(1), ins("i32.store", CLUMP.nextWaiter)]),
+        get(3), get(1), ins("i32.store", LOCK.tail),
         k(header("subOVILockLock")), call("unlock"),
       ]),
     ]),
@@ -420,7 +377,8 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       ins("else"), get(2), ins("i32.load", CLUMP.wakeValue), ins("global.set", globals.resumeValue), ins("end"),
       ins("end"),
       k(0), ins("global.set", globals.parking),
-      get(1), ins("call_indirect", clumpType),
+      get(2), ins("i32.load", CLUMP.dataBase), ins("global.set", globals.dataBase),
+      get(2), ins("i32.load", CLUMP.code), ins("call_indirect", clumpType),
       ins("global.get", globals.parking),
       ins("if"), get(0), get(1), call("after_park"), ins("else"), get(0), get(1), call("clump_ended"), ins("end"),
       ...addHeader("runningClumps", -1), ins("drop"),
@@ -480,6 +438,12 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       k(RUN_STATUS.running),
     ]),
 
+    // restart_budget(clump, now): a loop of its counts its turns and its time from the start of the Run.
+    fn("restart_budget", ["i32", "f64"], [], [], [
+      get(0), call("clump_record"), tee(0), get(1), ins("f64.store", CLUMP.lastBudgetCall),
+      get(0), get(1), ins("f64.store", CLUMP.lastYield), get(0), k(1), ins("i32.store", CLUMP.iterations),
+    ]),
+
     // prepare_run(threads, now): the Run starts afresh on `threads` threads, at real time `now` (0 on the virtual host's
     // clock of the budget, DT-124).
     fn("prepare_run", ["i32", "f64"], [], ["i32", "i32", "i32"], [
@@ -491,16 +455,19 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       // One deque per thread and one for the coordinator; kept with the memory for the next Run.
       get(0), k(1), ins("i32.add"), set(2),
       ...ifThen([...readHeader("dequesAllocated"), get(2), ins("i32.lt_s")], [
-        ...storeHeader("deques", [get(2), ...readHeader("dequeStride"), ins("i32.mul"), k(8), ins("i32.add"), call("asignar"), k(7), ins("i32.add"), k(-8), ins("i32.and")]),
+        ...storeHeader("deques", [get(2), k(DEQUE_BYTES), ins("i32.mul"), call("aligned_block")]),
+        ...forEach(3, [k(0)], [get(2)], [get(3), call("deque"), ...readHeader("dequeMask"), call("new_slots"), ins("i32.store", DEQUE.slots)]),
         ...storeHeader("dequesAllocated", [get(2)]),
       ]),
       ...forEach(3, [k(0)], [get(2)], [get(3), call("deque"), tee(4), ins("i64.const", 0), ins("i64.store", DEQUE.top), get(4), ins("i64.const", 0), ins("i64.store", DEQUE.bottom)]),
-      ...forEach(3, [k(0)], readHeader("lockCount"), [get(3), call("lock_record"), tee(4), k(0), ins("i32.store", LOCK.held), get(4), k(0), ins("i32.store", LOCK.head), get(4), k(0), ins("i32.store", LOCK.tail)]),
-      ...forEach(3, [k(0)], readHeader("clumpCount"), [
-        get(3), call("clump_record"), tee(4), get(1), ins("f64.store", CLUMP.lastBudgetCall),
-        get(4), get(1), ins("f64.store", CLUMP.lastYield),
-        get(4), k(1), ins("i32.store", CLUMP.iterations),
-      ]),
+      ...forEach(3, [k(0)], readHeader("lockCount"), [get(3), call("lock_record"), tee(4), k(0), ins("i32.store", LOCK.held), get(4), k(NONE), ins("i32.store", LOCK.head)]),
+      ...forEach(3, [k(0)], readHeader("clumpCount"), [get(3), get(1), call("restart_budget")]),
+      ...readHeader("dynamicGroups"), set(4),
+      ins("block"), ins("loop"),
+      get(4), ins("i32.eqz"), ins("br_if", 1), get(4), call("group_record"), set(4),
+      ...forEach(3, [k(0)], [get(4), ins("i32.load", GROUP.count)], [get(4), get(3), call("group_member"), get(1), call("restart_budget")]),
+      get(4), ins("i32.load", GROUP.previous), set(4), ins("br", 0),
+      ins("end"), ins("end"),
       k(0), k(0), call("group_start"),
     ]),
     fn("request_abort", [], [], [], [...storeHeader("abort", [k(1)]), k(1), call("notify_work")]),
@@ -509,8 +476,8 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
 }
 
 /** The names of the scheduler's functions, in module order. */
-export const SCHEDULER_FUNCTION_NAMES = schedulerFunctions({ functionIndex: () => 0, globals: { parking: 0, resumeValue: 0, currentClump: 0, currentThread: 0 }, clumpType: 0 }).map((f) => f.nombre);
+export const SCHEDULER_FUNCTION_NAMES = schedulerFunctions({ functionIndex: () => 0, globals: { parking: 0, dataBase: 0, resumeValue: 0, currentClump: 0, currentThread: 0 }, clumpType: 0 }).map((f) => f.nombre);
 /** The functions JavaScript calls. */
 export const SCHEDULER_EXPORTS = ["prepare_run", "run_thread", "next_deadline", "park_external", "wake_external", "request_abort", "set_one_at_a_time"];
 /** What a clump calls to park; each answers through `resumeValue` (stackless.ts). */
-export const SCHEDULER_PARK_PRIMITIVES = ["yield_point", "wait", "wait_multiple", "run_plan", "enter_subvi", "park_queue"];
+export const SCHEDULER_PARK_PRIMITIVES = ["yield_point", "wait", "wait_multiple", "run_group", "enter_subvi", "park_queue"];

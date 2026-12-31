@@ -164,6 +164,7 @@ async function timeTwoParallelCalls(execution) {
 test("two parallel calls to a non-reentrant subOVI that waits take turns; reentrant ones overlap", async () => {
   assert.equal(await timeTwoParallelCalls(), 300, "non-reentrant: one call after the other");
   assert.equal(await timeTwoParallelCalls({ reentrancy: "preallocated" }), 150, "preallocated clones: at the same time");
+  assert.equal(await timeTwoParallelCalls({ reentrancy: "shared-clone" }), 150, "shared clones: at the same time");
 });
 
 /** echo: a subOVI that waits, then returns its input `x` unchanged. */

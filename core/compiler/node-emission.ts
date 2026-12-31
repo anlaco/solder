@@ -2,6 +2,7 @@
 // Part of compileOVI (compile-ovi.ts): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
+import { groupReference } from "./clone-data.ts";
 import { ERROR_HANDLERS, FILE_FUNCTIONS, PANEL_CONTROLS, VISA_FUNCTIONS, daqTaskCoercion, escalar, labelTextOf } from "./node-kinds.ts";
 import { callMemory } from "./runtime-functions.ts";
 import { dimensionSize, elementCount, isByReference, reserveArray } from "./memory-ops.ts";
@@ -201,7 +202,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
       module.firstCallFlags.push(flag);
       return flag;
     };
-    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, firstCallFlag, linkPanelObject, panelValue, registerControlReference };
+    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, groupReference: (plan) => groupReference(module, plan), firstCallFlag, linkPanelObject, panelValue, registerControlReference };
   }
 
   /** The emitter of node `n`: its own part's for a subOVI call, a Feedback Node, a variable or a subOVI's control; else the table's. */

@@ -82,7 +82,7 @@
       "additionalProperties": false,
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
-        "reentrancy": { "enum": ["non-reentrant", "preallocated"] },
+        "reentrancy": { "enum": ["non-reentrant", "preallocated", "shared-clone"] },
         "automatic-errors": { "description": "Enable automatic error handling (DT-159). Only written when it is false: an error that nobody wires then goes by in silence.", "const": false },
         "allow-debugging": { "description": "Allow debugging (DT-047). Only written when it is false: the compiler then emits no debug hooks and the debugging buttons are greyed.", "const": false }
       }

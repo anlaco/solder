@@ -16,6 +16,7 @@
 //
 // The functions here are emitted in every module, before the OVI's.
 
+import { NotInACloneError } from "./clone-error.ts";
 import { textToBytes } from "../model/string-bytes.ts";
 import { arrayCountFunctions } from "./array-counts.ts";
 import { COUNT_FUNCTIONS } from "./counts.ts";
@@ -256,6 +257,7 @@ export function bloqueCadena(texto: string | Uint8Array): Uint8Array {
 
 /** An I32 in 4 bytes, for the memory's data. */
 export function i32(n: number): Uint8Array {
+  if (n >= 2 ** 32) throw new NotInACloneError("a table of the module names data of a clone");
   const r = new Uint8Array(4);
   new DataView(r.buffer).setInt32(0, n, true);
   return r;

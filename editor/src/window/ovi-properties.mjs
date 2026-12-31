@@ -3,9 +3,8 @@
 // and vi-properties-category-list.png.
 //
 // Pure: the dialog is a state, `open` creates it from the OVI, `choose` changes
-// it and `apply` writes it back into the OVI when OK is pressed. Only the
-// reentrancy choices Non-reentrant and Preallocated clone work; the rest of the
-// page is shown greyed out with its reason (the inventory, rule 55).
+// it and `apply` writes it back into the OVI when OK is pressed. What of the page
+// does not work yet is shown greyed out with its reason (the inventory, rule 55).
 
 import { esHueco } from "../common/labview-inventory.mjs";
 
@@ -72,10 +71,8 @@ export function toggle(dialog, id) {
   return setting ? { ...dialog, [setting.field]: !dialog[setting.field] } : null;
 }
 
-/** Chooses a reentrancy option. A greyed one (shared clones) is not available and changes nothing. */
-export function choose(dialog, reentrancy) {
-  return reentrancy === "non-reentrant" || reentrancy === "preallocated" ? { ...dialog, reentrancy } : dialog;
-}
+/** Chooses a reentrancy option. */
+export const choose = (dialog, reentrancy) => ({ ...dialog, reentrancy });
 
 /** The OVI with what the dialog says. The defaults, non-reentrant and the checkboxes on, are not stored. */
 export function apply(g, dialog) {

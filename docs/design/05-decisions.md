@@ -87,6 +87,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [177](#dt-177) | The copyright holder is Angel Laforga Olabarria (ANLACO); CLA v1.1: additional licences only, the AGPL for ever, reversion to the authors | Accepted · legal review pending |
 | [178](#dt-178) | The `.ovi` format is an open standard (CC-BY-4.0 text, Apache-2.0 schema); trademarks, REUSE and a licence audit in CI | Accepted · legal review pending |
 | [179](#dt-179) | Map and Set: a counted tree shared as the variant's attributes are, whose keys are placed by bytes that order as LabVIEW does | Accepted · its tree built in the runtime library 2026-12-31; the compiler and the editor not |
+| [180](#dt-180) | Shared clones and recursion: what an OVI compiles names places of a clone, each call takes a clone of a pool, and the scheduler makes clumps while the Run goes on | Accepted · built in the core 2026-12-31; not debugged inside |
 
 ## The 34 Red decisions
 
@@ -10448,3 +10449,51 @@ it is kept in the module as the flat bytes a panel would send, and read there ea
 | The order of refnums, enums inside variants, SGL, paths and clusters inside variants | — | **Unverified** in LabVIEW: by the codes of its types |
 
 **Found on the way, not fixed:** Sort 1D Array and the like compare a 2D array inside a cluster by its elements in a row and not by rows (`compare_arrays`), which is not how a set orders them; what LabVIEW does there is not measured.
+
+## DT-180
+
+**A shared-clone OVI is compiled once, on places relative to the clone that runs it. A call takes a clone from the OVI's pool, made when none is free, with clumps of its own in the scheduler. So an OVI may be inside itself.**
+
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core and in OVI Properties.** Amends [DT-045](#dt-045) §4;
+  extends [DT-063](#dt-063) §9. It is the first part of plan §3b's item 4: Call By Reference and the asynchronous calls need clones made while the Run goes on, and stand on this.
+- **Measured** in LabVIEW 2026 Q3 the same day (`labview-captures/reports/2026-12-31-recursion.md`).
+
+### What LabVIEW does
+
+1. A cycle of calls runs when none of its VIs is non-reentrant and at least one is a shared clone; the others may be preallocated clones.
+2. Two calls in a row to a shared clone use the same clone, with the state it was left in, also in the next Run.
+3. A recursion of 10 000 levels takes 7.3 s the first time, while the clones are made, and 0.23 s after. A call costs 89 ns, against 243 of a non-reentrant and 36 of a preallocated one.
+
+### Decision
+
+1. **Relative places, resolved when the module is assembled** (`core/compiler/clone-data.ts`). While a shared-clone OVI is compiled, what reserves data gives numbers over 2^40, which no address nor constant can be. Each becomes the base of the
+   running clone, a global of the thread, plus an offset. The emitters of the nodes do not know of it. A place that ends where only an address of the module can be throws, and the OVI says it cannot run in a clone yet: never a wrong address.
+2. **A clone holds all of a call**: its connector's slots, cells and buffers, the frames of its clumps, its entry in the call chain, and the instances of the preallocated-clone OVIs it calls. Constants are the module's.
+3. **The pool** (`clone-functions.ts`): a list of free clones for each OVI, the last released first, under a lock of its own. Clones are never given back to the heap. The first call of each Run finds all of them free, also after an Abort.
+4. **The scheduler makes clumps** (`scheduler-groups.ts`): a clone has a group for each plan on its data, copied from the plan's. The id of such a clump or group is its record's address over 8, so no table grows. The deques and the heap of
+   timers grow, and those who wait for a lock are a list through their records.
+5. **A recursive OVI always runs as one that waits**: its calls are on the heap, not on the thread's stack, whose end would be a crash.
+6. **The hierarchy** (`core/model/recursion.ts`) refuses the other cycles with our own words. An OVI that asks for its own connector while it is read gets it from a first reading without its callees.
+
+**Alternatives.** Copies compiled in advance, one for each call site: they cannot be recursive, and an asynchronous call has no number of them. Saving and restoring one data space around each call: two clones could not run at once.
+
+**How to undo it:** revert its commit; files that say `"shared-clone"` would no longer open.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| Recursion, thousands of levels, on a thread and on a pool; with waits; branched, with more waits at once than static clumps | `test/core/shared-clones.test.mjs` | In use since 2026-12-31 |
+| The cycles that run and those that do not | the same | In use since 2026-12-31 |
+| The clone a call takes, and its state in the next Run | the same | In use since 2026-12-31 |
+| Two clones at once never mix values | `test/core/compiler-properties.test.mjs`, "in two shared clones at once"; 900 more diagrams that day, on V8 and wasmtime | In use since 2026-12-31 |
+| Every kind of node inside a clone | The core's 24 files of tests with subOVIs run once with every subOVI made a shared clone: only the three that check that calls take turns failed | Done by hand on 2026-12-31, not kept |
+| Speed, wasmtime: 61 ns a call; 10 000 levels, 0.19 s on the pool (0.28 the first time), 0.83 with one thread driven from JavaScript | Measured on 2026-12-31, no test | Measured |
+
+### What is left
+
+- **Nothing inside a clone is debugged**: no probe, breakpoint nor Highlight Execution. LabVIEW opens a window for each clone, which is to be measured first.
+- An OVI of a clone in an error's source is named as any other; LabVIEW may add the clone's number. Not measured, nor are the words of its Error List.
+- A recursion without end takes the memory until the Run stops; LabVIEW's limit is not measured.
+- An OVI dropped on its own diagram has not been tried in the editor.
+- Inline subOVI.

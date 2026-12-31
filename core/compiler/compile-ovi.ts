@@ -94,7 +94,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   // panel, look at the types as the graph has them.
   const logicalTypes = tipos(g, cat);
   const resueltos = laidOutInMemory(logicalTypes);
-  const variableErrors = [...disableStructureErrors(withDecorations), ...localVariableErrors(g, cat, module.callChain[chainIndex]?.name ?? undefined), ...globalVariableErrors(g, cat), ...eventStructureErrors(g)];
+  const variableErrors = [...disableStructureErrors(withDecorations), ...localVariableErrors(g, cat, (module.cloneNames.get(chainIndex) ?? module.callChain[chainIndex]?.name) ?? undefined), ...globalVariableErrors(g, cat), ...eventStructureErrors(g)];
   if (variableErrors.length) return { errores: variableErrors };
   if (!ejecutable(g, cat, resueltos)) return { errores: whyNotRunnable(g, cat, resueltos) };
   // The subOVIs first, each into its own instance, before this OVI claims the zero zone (DT-045).
@@ -195,12 +195,12 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
     const root = id === undefined ? undefined : raiz(id);
     return root === undefined ? undefined : clumpRaiz.get(root);
   };
-  const { constantes, datosFijos, planes, automaticos, bufer } = module;
+  const { constantes, datosFijos, planes, automaticos, bufer, staticBuffer } = module; // constants are of the module also in a shared-clone OVI: its clones only read them (DT-180)
   const nuevaCelda = () => bufer(4, 4);
   // El cluster «cero»: tan grande como el mayor cluster del OVI; no se escribe nunca.
   const tamMax = Math.max(0, ...[...resueltos.entradas.values(), ...resueltos.salidas.values()].filter(esCluster).map((t) => clusterLayout(t).tam));
   const cadena = (texto: string | Uint8Array) => {
-    const celda = nuevaCelda();
+    const celda = staticBuffer(4, 4);
     constantes.push({ celda, bytes: bloqueCadena(texto) });
     return celda;
   };
@@ -212,10 +212,10 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
    */
   const arrayConstante = (t: ArrayType, valoresAnidados: Value) => {
     const el = arrayElement(t.array);
-    const celda = nuevaCelda();
+    const celda = staticBuffer(4, 4);
     const { sizes, elements: valores } = flattenArrayValue(valoresAnidados, dimensionsOf(t), undefined);
     if (!valores.length) return celda;
-    const b = bufer(ARRAY_HEADER_BYTES + valores.length * el.tam);
+    const b = staticBuffer(ARRAY_HEADER_BYTES + valores.length * el.tam);
     sizes.forEach((size, dimension) => datosFijos.push({ desde: b + dimension * SECOND_SIZE_OFFSET, bytes: i32(size) }));
     datosFijos.push({ desde: celda, bytes: i32(b) });
     valores.forEach((v, i) => {
@@ -229,7 +229,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   /** Una constantOf de cluster: su bloque en el data space, ya escrito al instanciar; sus cadenas, en la zona estática. */
   const clusterConstante = (t: DataType, v: Value, dir: number | null = null): number => {
     const d = clusterLayout(t);
-    const b = dir ?? bufer(d.tam);
+    const b = dir ?? staticBuffer(d.tam);
     d.campos.forEach((c, index) => {
       const x = elementValueIn(v, index, c.nombre);
       if (esCluster(c.tipo)) clusterConstante(c.tipo, x, b + c.off);

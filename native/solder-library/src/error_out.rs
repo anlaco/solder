@@ -98,11 +98,17 @@ pub unsafe fn call_chain(index: usize) -> Vec<u8> {
     let mut names: Vec<&[u8]> = Vec::new();
     let mut at = index;
     loop {
-        let entry = table + at * ENTRY_BYTES;
+        // An OVI in a clone (DT-180) is named by the address of an entry of its own, always beyond the table.
+        let in_clone = at >= table;
+        let entry = if in_clone { at } else { table + at * ENTRY_BYTES };
         let name = unsafe { word(entry) } as usize;
         if name != 0 {
             let length = unsafe { word(name) } as usize;
             names.push(unsafe { core::slice::from_raw_parts((name + STRING_HEADER_BYTES) as *const u8, length) });
+        }
+        if in_clone {
+            at = unsafe { word(entry + CALLER_CELL) } as usize;
+            continue;
         }
         let caller_cell = unsafe { word(entry + CALLER_CELL) };
         if caller_cell == NO_CALLER {

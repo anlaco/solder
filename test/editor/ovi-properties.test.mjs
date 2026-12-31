@@ -37,16 +37,13 @@ test("VI Properties opens on Execution with the reentrancy of the VI and OK writ
   assert.equal(INV.entrada("window.front-panel.menu.file.vi-properties").atajo, "Ctrl+I");
 });
 
-test("shared clone reentrancy cannot be chosen and its option is declared as not done", () => {
-  const dialog = VP.open(buildAdder().g);
-  assert.equal(VP.choose(dialog, "shared-clone"), dialog, "it changes nothing");
-  const shared = INV.entrada("dialog.vi-properties.execution.shared-clone-reentrant-execution");
-  assert.equal(shared.estado, "todo");
-  assert.equal(shared.necesita, "clones-compartidos");
-  assert.match(INV.explicacion(shared).solder, /shared clones/i);
-  // A click on it explains why instead of choosing it (rule 53).
-  const state = E.clic(E.inicial(), INV, shared.id, { x: 10, y: 10 });
-  assert.equal(state.abierta.id, shared.id);
+test("shared clone reentrancy is chosen as the others are and OK writes it", () => {
+  const { g } = buildAdder();
+  const dialog = VP.choose(VP.open(g), "shared-clone");
+  assert.equal(VP.apply(g, dialog).vi.execution.reentrancy, "shared-clone");
+  const id = "dialog.vi-properties.execution.shared-clone-reentrant-execution";
+  assert.ok(!esHueco(INV.entrada(id)));
+  assert.match(VP.view(INV, dialog), new RegExp(`class="[^"]*marcada[^"]*" data-id="${id.replaceAll(".", "\\.")}"`));
 });
 
 test("the dialog is drawn from the inventory with the unfinished settings greyed out", () => {
@@ -57,7 +54,7 @@ test("the dialog is drawn from the inventory with the unfinished settings greyed
   assert.ok(classOf("dialog.vi-properties.execution.preallocated-clone-reentrant-execution").includes("marcada"));
   assert.ok(!classOf("dialog.vi-properties.execution.non-reentrant-execution").includes("marcada"));
   // What is not done is greyed out.
-  for (const id of ["shared-clone-reentrant-execution", "inline-subvi-into-calling-vis", "priority", "preferred-execution-system", "run-when-opened", "suspend-when-called", "clear-indicators-when-called", "auto-handle-menus-at-launch"]) {
+  for (const id of ["inline-subvi-into-calling-vis", "priority", "preferred-execution-system", "run-when-opened", "suspend-when-called", "clear-indicators-when-called", "auto-handle-menus-at-launch"]) {
     assert.ok(classOf(`dialog.vi-properties.execution.${id}`).includes("hueco"), id);
     assert.ok(esHueco(INV.entrada(`dialog.vi-properties.execution.${id}`)), id);
   }

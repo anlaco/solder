@@ -62,7 +62,7 @@ function slotCellOf(module: ModuleState, globalKey: string, item: string, type: 
   const signature = globalItemSignature(globalKey, item, type);
   const known = module.globalItems.find((entry) => entry.signature === signature);
   if (known) return known.slotCell;
-  const slotCell = module.bufer(SLOT_CELL_BYTES, SLOT_CELL_BYTES);
+  const slotCell = module.staticBuffer(SLOT_CELL_BYTES, SLOT_CELL_BYTES);
   module.globalItems.push({ signature, globalKey, item, slotCell });
   return slotCell;
 }

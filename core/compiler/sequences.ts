@@ -3,6 +3,7 @@
 // calls another's functions through it, when they are called.
 
 import { callScheduler } from "./runtime-functions.ts";
+import { groupReference } from "./clone-data.ts";
 import { ins } from "./instructions.ts";
 import { valueTypeOf } from "./wasm-types.ts";
 import { splitIntoClumps, topologicalOrder } from "./clumps.ts";
@@ -25,7 +26,7 @@ export interface Sequences {
 export const framesOf = (sequence: DiagramNode): Frame[] => (Array.isArray(sequence.config?.marcos) ? sequence.config.marcos : []);
 
 export function createSequences(ovi: OviCompilation): Sequences {
-  const { g, nodeOf, esEstructura, deMarco, esLargo, marcoEnFlat, representante, conMarcos, valor, planes, ids } = ovi;
+  const { module, g, nodeOf, esEstructura, deMarco, esLargo, marcoEnFlat, representante, conMarcos, valor, planes, ids } = ovi;
   // The other parts' functions are looked up when they are called: some are added to `ovi` after this one.
   const borderHook: OviCompilation["borderHook"] = (...args) => ovi.borderHook(...args);
   const contexto: OviCompilation["contexto"] = (...args) => ovi.contexto(...args);
@@ -53,7 +54,7 @@ export function createSequences(ovi: OviCompilation): Sequences {
     const { clumpDe: deSub, clumps: sub } = splitIntoClumps(g, orden, rep, esLargo, cadenas);
     const p = planes.push(sub) - 1;
     for (const id of orden) emitirEn(id, sub[clumpIndexOf(deSub, id)]);
-    k.cuerpo.push(ins("i32.const", p), callScheduler("run_plan"), ins("drop"));
+    k.cuerpo.push(...groupReference(module, p), callScheduler("run_group"), ins("drop"));
   }
 
   /**

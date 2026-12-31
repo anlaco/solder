@@ -10,6 +10,7 @@
 // threads have done; one `memory.init` per segment copies it. A function's parameters are those of its type, before its
 // locals.
 
+import { NotInACloneError } from "./clone-error.ts";
 import { ByteWriter } from "./byte-writer.ts";
 
 /** A WebAssembly value type. */
@@ -207,6 +208,7 @@ function writeInstruction(out: ByteWriter, { op, arg }: Instruction): void {
   if (typeof arg === "object") throw new Error(`the call to the runtime library's "${arg.library}" was not resolved`);
   out.append(opcodeBytes);
   const alignment = ALINEACION[op];
+  if (op === "i32.const" && Number(arg) >= 2 ** 32) throw new NotInACloneError("a function of the module names data of a clone");
   if (op === "i32.const" || op === "i64.const") out.signed(arg ?? 0);
   else if (op === "f32.const") out.float(Number(arg), 4);
   else if (op === "f64.const") out.float(Number(arg), 8);

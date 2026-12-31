@@ -264,7 +264,7 @@
       "ref": "spec/05-editor.md §12"
     },
     "clones-compartidos": {
-      "desc": "reentrancy with shared clones, which recursion needs, and the inlining of a subOVI",
+      "desc": "the inlining of a subOVI",
       "ref": "design/05-decisions.md DT-045 §4"
     },
     "jerarquia-de-vis": {
@@ -32401,9 +32401,8 @@
     {
       "id": "dialog.vi-properties.execution.shared-clone-reentrant-execution",
       "etiqueta": "Shared clone reentrant execution",
-      "estado": "todo",
-      "labview": "Each call takes a clone from a pool, which keeps no state between calls.",
-      "necesita": "clones-compartidos",
+      "estado": "built",
+      "prueba": "test/editor/ovi-properties.test.mjs::shared_clone_reentrancy_is_chosen_as_the_others_are_and_OK_writes_it",
       "captura": "subvi/vi-properties-execution-default.png"
     },
     {

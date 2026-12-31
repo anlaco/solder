@@ -38,7 +38,9 @@
 // Frame layout: [point number, i32, its sign bit set at a debugger's hook][padding][local 0][local 1]…, each local in 8 bytes.
 
 import { ins, opcode } from "./instructions.ts";
-import { AT_HOOK, clearFrame, frameBytes, hasHooks, homedInFrame, hookCalls, localSlot, withoutHooks } from "./stackless-debugging.ts";
+import { offsetIn } from "./clone-data.ts";
+import type { CloneData } from "./clone-data.ts";
+import { AT_HOOK, clearFrame, frameBytes, hasHooks, homedInFrame, hookCalls, localSlot, restoreLocals, withoutHooks } from "./stackless-debugging.ts";
 import { liveAfterParkCalls } from "./stackless-liveness.ts";
 import { calleeOf, isBranch, isStructure, numberParkPoints, parkRanges, parse, stackEffect, TERMINATORS } from "./stackless-tree.ts";
 import type { Item, Label, ParkRange, Root, Structure } from "./stackless-tree.ts";
@@ -48,6 +50,7 @@ import type { FunctionType, Instruction, Opcode, ValueType } from "./wasm-encode
 export interface StacklessFunction extends Partial<FunctionType> {
   locales: ValueType[];
   cuerpo: Instruction[];
+  clone?: CloneData;
 }
 
 /** What makeStackless needs of the module (see makeStackless). */
@@ -55,7 +58,8 @@ export interface StacklessContext {
   importCount: number;
   parkPrimitives: Set<number>;
   typeOfCall(index: number): FunctionType;
-  allocateFrame(bytes: number): number;
+  allocateFrame(bytes: number, clone?: CloneData): number;
+  dataBaseGlobal?: number; // the base of the running clone's data, where the frame of a clone's function is (DT-180)
   parkingGlobal: number;
   resumeValueGlobal: number;
   debugFlagAddress?: number | null;
@@ -77,7 +81,7 @@ const NOT_PARKED = 0;
  * the data space; `parkingGlobal` and `resumeValueGlobal` are the indices of the two globals.
  * Returns the rewritten functions and the frame address of each rewritten one.
  */
-export function makeStackless<F extends StacklessFunction>(functions: F[], { importCount, parkPrimitives, typeOfCall, allocateFrame, parkingGlobal, resumeValueGlobal, debugFlagAddress = null }: StacklessContext): { functions: F[]; frames: number[] } {
+export function makeStackless<F extends StacklessFunction>(functions: F[], { importCount, parkPrimitives, typeOfCall, allocateFrame, dataBaseGlobal, parkingGlobal, resumeValueGlobal, debugFlagAddress = null }: StacklessContext): { functions: F[]; frames: number[] } {
   const trees = functions.map((f) => parse(f.cuerpo));
   // A function parks if it calls an import that parks or a function that parks: to a fixed point.
   const parks = new Set<number>();
@@ -97,7 +101,7 @@ export function makeStackless<F extends StacklessFunction>(functions: F[], { imp
   const frames: number[] = [];
   const rewritten = functions.map((f, index) => {
     if (!parks.has(index)) return f;
-    const result = rewriteFunction(f, trees[index], { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, resumeValueGlobal, allocateFrame, debugFlagAddress });
+    const result = rewriteFunction(f, trees[index], { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, resumeValueGlobal, allocateFrame, debugFlagAddress, dataBaseGlobal });
     frames.push(result.frame);
     return result.f;
   });
@@ -128,6 +132,7 @@ interface FunctionParts {
   ownLocals: ValueType[];
   newLocal(type: ValueType): number;
   frame: number;
+  frameBase: Instruction; // what an access to the frame starts from: 0, or the base of the clone's data
   resumeAt: number;
   pointOf: Map<Instruction, number>;
   liveAfter: Map<Instruction, number[]>;
@@ -139,18 +144,18 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
   const locales = [...f.locales];
   const newLocal = (type: ValueType) => locales.push(type) - 1;
   const scratchOf = onePerType(newLocal);
-  const frame = context.allocateFrame(frameBytes(f.locales.length));
+  const place = context.allocateFrame(frameBytes(f.locales.length), f.clone);
+  const [frame, frameBase] = f.clone ? [offsetIn(f.clone, place), ins("global.get", context.dataBaseGlobal)] : [place, ins("i32.const", 0)];
   const resumeAt = newLocal("i32");
   const flag = debugFlagAddress !== null && hasHooks(tree, debugFlagAddress) ? debugFlagAddress : null;
   const parts: FunctionParts = {
-    ownLocals: f.locales, newLocal, frame, resumeAt, pointOf: numberParkPoints(tree, isParkCall),
-    // From the whole body, hooks included: what one version saves, the other may go on with.
-    liveAfter: liveAfterParkCalls(tree, f.locales.length, isParkCall),
+    ownLocals: f.locales, newLocal, frame, frameBase, resumeAt, pointOf: numberParkPoints(tree, isParkCall),
+    liveAfter: liveAfterParkCalls(tree, f.locales.length, isParkCall), // from the whole body, hooks included: what one version saves, the other may go on with
     atHook: flag === null ? new Set() : hookCalls(tree, flag),
   };
   const inRegisters = (body: Root, nesting: number) => [...restoreLocals(parts), ...emitVersion({ tree: body, localsInFrame: false, nesting }, parts, context)];
-  const readPoint = [ins("i32.const", 0), ins("i32.load", frame), ins("local.set", resumeAt)];
-  if (flag === null) return { f: { ...f, locales, cuerpo: [...readPoint, ...inRegisters(tree, 0)] }, frame };
+  const readPoint = [frameBase, ins("i32.load", frame), ins("local.set", resumeAt)];
+  if (flag === null) return { f: { ...f, locales, cuerpo: [...readPoint, ...inRegisters(tree, 0)] }, frame: place };
   const cuerpo = [
     ...readPoint,
     ins("local.get", resumeAt), ins("i32.const", 0), ins("i32.lt_s"), ins("i32.const", flag), ins("i32.load"), ins("i32.or"),
@@ -162,20 +167,14 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
     ...inRegisters(withoutHooks(tree, flag), 1),
     ins("end"),
   ];
-  return { f: { ...f, locales, cuerpo }, frame };
-}
-
-/** When the function resumes, its own locals as they were: one that was not saved was dead where it parked. */
-function restoreLocals({ ownLocals, frame, resumeAt }: FunctionParts): Instruction[] {
-  const restore = ownLocals.flatMap((type, local) => [ins("i32.const", 0), ins(opcode(`${type}.load`), localSlot(frame, local)), ins("local.set", local)]);
-  return [ins("local.get", resumeAt), ins("if"), ...restore, ins("end")];
+  return { f: { ...f, locales, cuerpo }, frame: place };
 }
 
 /** The rewinding and the running copy of `version`, and the exit of the running one; the function returns in all of them. */
 function emitVersion(version: Version, parts: FunctionParts, context: RewriteContext): Instruction[] {
   const { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, resumeValueGlobal } = context;
   const { tree, localsInFrame } = version;
-  const { ownLocals, newLocal, frame, resumeAt, pointOf, liveAfter, atHook } = parts;
+  const { ownLocals, newLocal, frame, frameBase, resumeAt, pointOf, liveAfter, atHook } = parts;
   // The running copy leaves through one exit outside every loop, where the locals of the point it
   // parked at are saved: an exit from inside a loop, even one never taken, makes the engine compile
   // the loop worse.
@@ -205,11 +204,11 @@ function emitVersion(version: Version, parts: FunctionParts, context: RewriteCon
   const notRewinding = () => [ins("local.get", resumeAt), ins("i32.eqz")];
   const inRange = (first: number, last: number) => [ins("local.get", resumeAt), ins("i32.const", first), ins("i32.sub"), ins("i32.const", last - first + 1), ins("i32.lt_u")];
   const pointNumber = (call: Instruction) => (pointOf.get(call) ?? 0) | (atHook.has(call) ? AT_HOOK : 0);
-  const setPoint = (point: number) => [ins("i32.const", 0), ins("i32.const", point), ins("i32.store", frame)];
+  const setPoint = (point: number) => [frameBase, ins("i32.const", point), ins("i32.store", frame)];
   /** The live locals saved, unless they are in the frame already, the point kept, and out. */
   const park = (call: Instruction) => {
     const live = localsInFrame ? [] : liveAfter.get(call) ?? [];
-    const save = live.flatMap((local) => [ins("i32.const", 0), ins("local.get", local), ins(opcode(`${ownLocals[local]}.store`), localSlot(frame, local))]);
+    const save = live.flatMap((local) => [frameBase, ins("local.get", local), ins(opcode(`${ownLocals[local]}.store`), localSlot(frame, local))]);
     return [...save, ...setPoint(pointNumber(call)), ins("return")];
   };
 

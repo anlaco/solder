@@ -324,9 +324,11 @@ A `subvi` node calls another OVI; its ports are the connector of that OVI (spec/
 > - An OVI is **non-reentrant** by default: all its callers share one data space, its state survives between
 >   calls and between Runs while the hierarchy stays loaded (two calls to a counter give 1 and 2, and the next
 >   Run 3 and 4), and simultaneous calls wait for each other. With **preallocated clones**, each call site has
->   its own data space (1 and 1, then 2 and 2). Shared clones are not done yet.
-> - **Recursion**, direct or mutual, is an error: LabVIEW refuses a recursive call in a non-reentrant VI, and the
->   reentrancy it needs (shared clones) is not done yet.
+>   its own data space (1 and 1, then 2 and 2). With **shared clones**, each call takes a clone that nobody is in, the
+>   last one released, with the state it was left in, or a new one (two calls in a row to a counter give 1 and 2,
+>   and the next Run 3 and 4, but two at once may give 1 and 1): DT-180, `test/core/shared-clones.test.mjs`.
+> - **Recursion**, direct or mutual, runs when no OVI of the cycle of calls is non-reentrant and at least one has
+>   shared clones; the others may be preallocated clones. Any other cycle is an error.
 > - Unverified: the timing of two parallel calls to a non-reentrant subOVI that waits (the capture compared their
 >   timer values, 1000 ms apart, not the total time); here they take turns, as NI documents.
 

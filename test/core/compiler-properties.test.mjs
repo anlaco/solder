@@ -14,7 +14,7 @@ import { test } from "node:test";
 import { withoutDebugging } from "../../application/build/application-files.ts";
 import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { CAT } from "../helpers.mjs";
+import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 import { asShown, interestingValues } from "./numeric-oracle.mjs";
 import { FINAL, PLACEMENTS, buildDiagram, buildIteratedDiagram, expectedAfterTurns, expectedValues, randomDiagram, randomSource, resolveTypes } from "./random-diagrams.mjs";
 
@@ -75,6 +75,64 @@ test("a random numeric diagram shows what the reference evaluator computes, wher
   }
   // Most diagrams must be valid ones: a generator that drew only broken wires would check nothing.
   assert.ok(onlySeed !== null || checked >= (seeds.length * PLACEMENTS.length) / 2, `only ${checked} placements had types that resolve`);
+});
+
+/** An OVI that calls `built` twice at once, each call with controls and indicators of its own: "0:c1", "1:o2". */
+function twoCallsAtOnce(diagram, built, execution) {
+  const nameOf = (built_name) => built.g.nodos.find((node) => node.id === built.id[built_name]).name;
+  const connector = { inputs: diagram.controls.map(({ name }) => nameOf(name)), outputs: built.shown.map(({ indicator }) => nameOf(indicator)) };
+  const cat = callerCatalog({ "called.ovi": { g: { ...built.g, vi: { ...built.g.vi, execution, connector } } } });
+  const caller = buildOVI(cat, (b) => {
+    for (const call of [0, 1]) {
+      b.node(`${call}`, "subvi", { vi: "called.ovi" });
+      for (const { name, type } of diagram.controls) {
+        b.node(`${call}:${name}`, "control", { type });
+        b.wire(`${call}:${name}.result`, `${call}.${nameOf(name)}`);
+      }
+      for (const { indicator } of built.shown) {
+        const { tipo, config } = built.g.nodos.find((node) => node.id === built.id[indicator]);
+        b.node(`${call}:${indicator}`, tipo, config);
+        b.wire(`${call}.${nameOf(indicator)}`, `${call}:${indicator}.value`);
+      }
+    }
+  });
+  return { caller, cat };
+}
+
+const PLACEMENTS_IN_A_SUBOVI = PLACEMENTS.filter(({ structure }) => structure !== "event-structure"); // its Property Node links a control of the top level
+
+/** Two calls at once to `diagram` as a subOVI of shared clones (DT-180): each gives what the evaluator does for its own panel. */
+async function checkSharedClones(diagram, placement, panels, context) {
+  const built = buildDiagram(diagram, placement, CAT);
+  const types = resolveTypes(built, CAT);
+  if (!types) return false;
+  const { caller, cat } = twoCallsAtOnce(diagram, built, { reentrancy: "shared-clone" });
+  const compiled = compilar(caller.g, cat);
+  assert.ok(!compiled.errores, `${context}, ${placement.name}: ${JSON.stringify(compiled.errores)}`);
+  const keptBetweenRuns = {};
+  for (let first = 0; first + 1 < panels.length; first++) {
+    const values = [0, 1].flatMap((call) => Object.entries(panels[first + call]).map(([control, value]) => [caller.id[`${call}:${control}`], value]));
+    const written = await ejecutar(compiled, Object.fromEntries(values), { estado: keptBetweenRuns });
+    for (const call of [0, 1]) {
+      const expected = expectedValues(diagram, built, types, panels[first + call], CAT);
+      for (const { indicator, node, port } of built.shown) {
+        const [actual, wanted] = [written[caller.id[`${call}:${indicator}`]], asShown(expected[indicator], indicatorType(built, indicator))];
+        assert.ok(sameValue(actual, wanted), `${context}, ${placement.name}, call ${call}: ${node}.${port} is ${actual}, not ${wanted}, with ${sayPanel(panels[first + call])}`);
+      }
+    }
+  }
+  return true;
+}
+
+test("a random diagram in two shared clones at once gives each call its own values", async () => {
+  let checked = 0;
+  for (const seed of seeds) {
+    const random = randomSource(seed);
+    const diagram = randomDiagram(random, CAT);
+    const panels = Array.from({ length: PANELS_PER_DIAGRAM }, () => randomPanel(diagram, random));
+    if (await checkSharedClones(diagram, random.pick(PLACEMENTS_IN_A_SUBOVI), panels, `seed ${seed} (${describe(diagram)})`)) checked++;
+  }
+  assert.ok(onlySeed !== null || checked >= seeds.length / 2, `only ${checked} diagrams had types that resolve`);
 });
 
 const TURNS = [0, 1, 2, 3, 6];

@@ -21,7 +21,8 @@
 
 import { conSubOVIs } from "./graph.ts";
 import { GLOBAL_VARIABLE } from "./global-variable.ts";
-import { isPolymorphicPath } from "./polymorphic.ts";
+import { recursionProblem } from "./recursion.ts";
+import { isLoadedOvi, isPolymorphicPath } from "./polymorphic.ts";
 import { missingTypeDefinitionReason, typeDefinitionInstances } from "./type-definition.ts";
 import type { Catalog, FoundOvi, LoadedOvi, LoadedPolymorphic } from "./catalog-shapes.ts";
 import type { Graph } from "./graph-shapes.ts";
@@ -57,8 +58,8 @@ export interface Hierarchy {
  * polymorphic OVI to `{ key, polymorphic, instances }` with each instance's
  * entry (null if it could not be loaded); `typeDefinitions` maps the key of each
  * `.octl` followed to what it holds, or null when it is missing; `errors` lists the
- * OVIs that could not be loaded, the recursive cycles, which are not supported yet
- * (DT-045 §4), and each object whose type definition is missing (DT-096 §3).
+ * OVIs that could not be loaded, those in a cycle of calls that cannot be recursive
+ * (DT-180), and each object whose type definition is missing (DT-096 §3).
  */
 export function loadHierarchy(rootKey: string, baseCatalog: Catalog, { resolvePath, loadOVI, loadPolymorphic = () => null, loadTypeDefinition = () => null }: HierarchyLoaders): Hierarchy {
   const ovis = new Map<string, LoadedOvi | LoadedPolymorphic>();
@@ -91,13 +92,25 @@ export function loadHierarchy(rootKey: string, baseCatalog: Catalog, { resolvePa
   // A global a Global Variable links (DT-116): loaded as any OVI, but a missing one is the node's error ("Global OVI is
   // missing", core/model/global-variable.ts), not the hierarchy's.
   const loadGlobal = (key: string, callerKey: string): FoundOvi => (ovis.has(key) ? ovis.get(key) : load(key, callerKey, { missingIsTheCallersError: true }));
+  // An OVI that calls itself (DT-180) asks for its own connector while it is being read: it is read apart, without what
+  // it calls, and what is found then is filled in once the whole OVI is.
+  const recursive = new Map<string, LoadedOvi>();
+  const connectorOfLoading = (key: string): LoadedOvi | null => {
+    const known = recursive.get(key);
+    if (known) return known;
+    const cat = conSubOVIs(baseCatalog, () => null, () => null);
+    const g = loadOVI(key, cat);
+    if (!g) return null;
+    const entry: LoadedOvi = { key, g, cat };
+    recursive.set(key, entry);
+    return entry;
+  };
   const load = (key: string, callerKey: string | null, { missingIsTheCallersError = false } = {}): LoadedOvi | LoadedPolymorphic | null => {
     if (ovis.has(key)) return ovis.get(key)!;
     if (isPolymorphicPath(key)) return loadPolymorphicOVI(key, callerKey);
     if (loading.has(key)) {
       // A cycle goes through a caller: the root has none and is loaded first.
-      fail(callerKey!, `"${key}" calls itself through its callers: recursion needs shared-clone reentrancy, which is not supported yet (DT-045).`);
-      return null;
+      return connectorOfLoading(key);
     }
     loading.add(key);
     const findGlobal = (relativePath: string | undefined) => (relativePath == null ? null : loadGlobal(resolvePath(key, relativePath), key));
@@ -115,10 +128,16 @@ export function loadHierarchy(rootKey: string, baseCatalog: Catalog, { resolvePa
     for (const node of g.nodos.filter((n) => n.tipo === GLOBAL_VARIABLE)) cat.findGlobal!(node.config?.global as string | undefined);
     loadTypeDefinitionsOf(key, g);
     loading.delete(key);
-    const entry: LoadedOvi = { key, g, cat };
+    const entry: LoadedOvi = Object.assign(recursive.get(key) ?? {}, { key, g, cat });
     ovis.set(key, entry);
     return entry;
   };
   load(rootKey, null);
+  if (recursive.size > 0) {
+    for (const ovi of [...ovis.values()].filter(isLoadedOvi)) {
+      const problem = recursionProblem(ovi);
+      if (problem) fail(ovi.key!, problem);
+    }
+  }
   return { root: rootKey, ovis, typeDefinitions, errors };
 }

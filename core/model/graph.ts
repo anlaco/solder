@@ -258,7 +258,9 @@ const connectorPortsCache = new WeakMap<Graph, Ports>();
  */
 export function connectorPorts({ g, cat }: LoadedOvi): Ports {
   if (connectorPortsCache.has(g)) return connectorPortsCache.get(g)!;
-  const resolved = tipos(g, cat);
+  // A panel object's type is its own, whatever is wired to it, so the diagram is not resolved: it may call this same OVI (DT-180).
+  const panelObjects = g.nodos.filter((node) => cat.bloque(node.tipo).panel).map(({ dentro: _structure, marco: _frame, ...node }): DiagramNode => node);
+  const resolved = tipos({ ...g, nodos: panelObjects, cables: [] }, cat);
   const panelNode = (name: string): DiagramNode | undefined => g.nodos.find((n) => n.name === name && cat.bloque(n.tipo).panel);
   const port = ({ name, dir, cell, connection }: ConnectorTerminal): Port | null => {
     const required = dir === "in" && connection === "required";
@@ -1541,10 +1543,28 @@ export function tipos(original: Graph, cat: Catalog): ResolvedTypes {
     const t = c && r.salidas.get(`${c.de.nodo}.${c.de.puerto}`);
     if (t !== undefined) pistas.set(n.id, t);
   }
+  for (const [id, type] of widerRegisterTypes(g, r)) pistas.set(id, type);
   for (const n of g.nodos) if (n.config?.defaultType !== undefined) pistas.set(n.id, n.config.defaultType);
   for (const [id, hint] of feedbackTypeHints(g, r)) pistas.set(id, hint);
   const resolved = pistas.size ? resolverTipos(g, cat, pistas) : r;
   return g === original ? resolved : withNodeTerminals(g, resolved);
+}
+
+/**
+ * The numeric type of each shift register whose initial values and next value are of several: the one that holds them
+ * all, for both its sides, and the others are coerced to it, whichever comes first (measured in LabVIEW 2026 Q3 on
+ * 2026-12-31 with a DBL and an I32: reports/2026-12-31-recursion.md).
+ */
+function widerRegisterTypes(g: Graph, resolved: ResolvedTypes): [NodeId, DataType][] {
+  const typesInto = (id: NodeId): (DataType | undefined)[] => g.cables.filter((wire) => wire.a.nodo === id).map((wire) => resolved.salidas.get(`${wire.de.nodo}.${wire.de.puerto}`));
+  return g.nodos.flatMap((left): [NodeId, DataType][] => {
+    if (left.tipo !== SHIFT_REGISTER_LEFT) return [];
+    const right = left.config?.par as NodeId;
+    const types = [...typesInto(left.id), ...typesInto(right)];
+    if (types.length < 2 || !types.every((type) => esNumerico(type) && !esEnum(type))) return [];
+    const widest = (types as NumericType[]).reduce((wider, type) => comun(wider, type) as NumericType);
+    return types.every((type) => type === widest) ? [] : [[left.id, widest], [right, widest]];
+  });
 }
 
 /** Why the wires that end on one input are broken: all of them, since nothing says which one's value it would take (spec/02 §1.1, issue #4). */
@@ -1578,7 +1598,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     const { in: ins, out: outs } = cat.puertos(n);
     const vars: TypeVariables = {};
     // A Feedback Node's store half takes its node's type before its wire's, which is coerced or broken there (DT-109).
-    if (n.tipo === FEEDBACK_STORE && pistas.has(n.id)) vars.T = pistas.get(n.id);
+    if ((n.tipo === FEEDBACK_STORE || n.tipo === SHIFT_REGISTER_LEFT || n.tipo === SHIFT_REGISTER_RIGHT) && pistas.has(n.id)) vars.T = pistas.get(n.id);
     // El tipo de un nodo que lo toma de su configuración: el suyo o, si no lo
     // tiene escrito, el que declara el catálogo (un control sin tocar es DBL).
     const configured = b["type-from"] === "config" ? (n.config?.type ?? b.config?.default?.type) : undefined;

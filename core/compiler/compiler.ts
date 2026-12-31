@@ -33,6 +33,8 @@ import { makeStackless } from "./stackless.ts";
 import { SCHEDULER_EXPORTS } from "./pool-scheduler.ts";
 import { schedulerData } from "./scheduler-layout.ts";
 import { callChainData } from "./call-chain.ts";
+import { NotInACloneError } from "./clone-error.ts";
+import { finishClones, relocated, reserveInClone } from "./clone-data.ts";
 import { compileOVI } from "./compile-ovi.ts";
 import { controlReferenceData } from "./panel-state.ts";
 import { panelInboxFunction, panelStartFunction, reservePanelInbox } from "./panel-inbox.ts";
@@ -102,9 +104,13 @@ const TOP_LEVEL_CHAIN_INDEX = 0;
 export function compilar(g: Graph, cat: Catalog, { name }: { name?: string } = {}): Compilation {
   const module = newModule();
   module.callChain.push({ name: name ?? null, callerCell: null });
-  const vi = compileOVI(g, cat, module, null, "", TOP_LEVEL_CHAIN_INDEX);
-  if (vi.errores !== undefined) return { errores: vi.errores };
-  return assemble(module, vi);
+  try {
+    const vi = compileOVI(g, cat, module, null, "", TOP_LEVEL_CHAIN_INDEX);
+    return vi.errores === undefined ? assemble(module, vi) : { errores: vi.errores };
+  } catch (error) {
+    if (!(error instanceof NotInACloneError)) throw error;
+    return { errores: [{ motivo: `An OVI with shared-clone reentrancy has something that does not run in a clone yet (DT-180): ${error.message}.` }] };
+  }
 }
 
 /**
@@ -126,7 +132,7 @@ function dataSpaceReserver(module: Pick<ModuleState, "space">): Reserve {
  * error dialog and the functions of synchronous subOVIs, called directly.
  */
 function newModule(): ModuleState {
-  const state: Omit<ModuleState, "bufer" | "debugFlag"> = {
+  const state: Omit<ModuleState, "bufer" | "staticBuffer" | "debugFlag"> = {
     space: 0, // bytes of the data space already reserved
     globales: [],
     constantes: [], // { celda, bytes }
@@ -145,13 +151,14 @@ function newModule(): ModuleState {
     callChain: [],
     firstCallFlags: [], // the words that say whether a node was called in this Run (Feedback Nodes, DT-109; Is Value Changed), cleared every Run
     eventStructureCount: 0, eventCells: null, eventsLockPanel: false, operatorEvents: [], // DT-146
-    globalItems: [], // DT-116: each item of a global the module uses, with the cell where the runtime writes its slot
+    clones: [], clone: null, cloneNames: new Map(), globalItems: [], // DT-180; DT-116: each item of a global the module uses, with the cell where the runtime writes its slot
   };
-  const bufer = dataSpaceReserver(state);
+  const staticBuffer = dataSpaceReserver(state);
+  const bufer: Reserve = (bytes, alignment = 8) => (module.clone ? reserveInClone(module.clone, bytes, alignment) : staticBuffer(bytes, alignment));
   // DT-047: the host writes 1 here while debugging; the hooks read it after each node. Reserved on the same object, so
   // the data space it takes is the module's.
-  const module: ModuleState = Object.assign(state, { bufer, debugFlag: 0 });
-  module.debugFlag = bufer(4, 4);
+  const module: ModuleState = Object.assign(state, { bufer, staticBuffer, debugFlag: 0 });
+  module.debugFlag = staticBuffer(4, 4);
   return module;
 }
 
@@ -217,7 +224,7 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
   globales.push(...Object.keys(THREAD_GLOBALS).map((): ValueType => "i32"));
   // Every clump that may park saves its state and returns instead (DT-063 §8): its frame is in the
   // data space, so it is reserved before the static zone is placed behind it.
-  const bodies: WasmFunction[] = [...directFunctions, ...clumps, ...planes.flat()].map((k) => ({ params: [], results: [], locales: k.locales, cuerpo: k.cuerpo }));
+  const bodies: WasmFunction[] = [...directFunctions, ...clumps, ...planes.flat()].map((k) => ({ params: [], results: [], locales: k.locales, cuerpo: relocated(k, THREAD_GLOBALS.dataBase), clone: k.clone }));
   const allFunctions: WasmFunction[] = [...RUNTIME_FUNCTIONS, ...bodies];
   const panelBoxes = panelInOutboxes(indicadores, controles, { state: module.panelState, objects: module.panelObjects }, { cells: module.eventCells, lockPanel: module.eventsLockPanel, operatorEvents: module.operatorEvents }, module.bufer);
   // The runtime library's functions the OVI calls go after its own (DT-121); the panel's inbox raises events through it.
@@ -226,9 +233,9 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
     importCount: HOST_IMPORTS.length,
     parkPrimitives: PARK_PRIMITIVES,
     typeOfCall: (index) => (index < HOST_IMPORTS.length ? HOST_IMPORTS[index] : (allFunctions[index - HOST_IMPORTS.length] ?? library.typeAt(index))),
-    allocateFrame: (bytes) => module.bufer(bytes, 8),
-    parkingGlobal: THREAD_GLOBALS.parking,
-    resumeValueGlobal: THREAD_GLOBALS.resumeValue,
+    allocateFrame: (bytes, clone) => (clone ? reserveInClone(clone, bytes, 8) : module.staticBuffer(bytes, 8)),
+    dataBaseGlobal: THREAD_GLOBALS.dataBase,
+    parkingGlobal: THREAD_GLOBALS.parking, resumeValueGlobal: THREAD_GLOBALS.resumeValue,
     debugFlagAddress: module.debugFlag,
   });
   // The scheduler's tables (DT-063 §9): every clump by id —the top-level OVI's, then each plan's— with
@@ -244,9 +251,9 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
   const callChain = callChainData(module.callChain, (bytes) => module.bufer(bytes, 4));
   const controlReferences = controlReferenceData(module.panelState, module.controlReferences, module.bufer);
   const schedulerTables = schedulerData({ clumps: schedulerClumps, groups: schedulerGroups, lockCount: module.lockCount, callChainTable: callChain.address, panelState: module.panelState, reserve: (bytes) => module.bufer(bytes, 8) });
+  const clones = finishClones(module, frames);
   const { data: constantData, end: staticEnd } = placeConstants(constantes, CELDAS + ((module.space + 7) & ~7));
-  const datos: DataSegment[] = [...constantData];
-  datos.push(...datosFijos, ...schedulerTables, callChain.data, ...controlReferences, ...library.data);
+  const datos: DataSegment[] = [...clones.withClones([...constantData, ...datosFijos]), ...schedulerTables, callChain.data, ...controlReferences, ...library.data];
   const heapStart = (staticEnd + 7) & ~7; // the heap goes behind the static zone
   datos.push({ desde: HEAP_END, bytes: i32(heapStart) });
   const firstClumpFunction = FIRST_COMPILED_FUNCTION + directFunctions.length;
@@ -273,5 +280,5 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
     ],
   };
   const plan = (lista: Clump[]): PlannedClump[] => lista.map((k) => ({ deps: [...k.deps], largo: k.largo }));
-  return { bytes: codificar(modulo), memoryPages: pagesFor(heapStart), modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, panelState: module.panelState, panelObjects: module.panelObjects, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames, firstCallFlags: module.firstCallFlags, handlesEvents: module.eventCells !== null, operatorEvents: module.operatorEvents, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
+  return { bytes: codificar(modulo), memoryPages: pagesFor(heapStart), modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, panelState: module.panelState, panelObjects: module.panelObjects, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames: clones.frames, firstCallFlags: clones.firstCallFlags, handlesEvents: module.eventCells !== null, operatorEvents: module.operatorEvents, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
 }

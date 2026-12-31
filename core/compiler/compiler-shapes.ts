@@ -4,6 +4,7 @@
 import type { Catalog } from "../model/catalog-shapes.ts";
 import type { DiagramNode, NodeId, Value } from "../model/graph-shapes.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
+import type { CloneData } from "./clone-data.ts";
 import type { EventCells, OperatorEventEntry } from "./event-raising.ts";
 import type { PanelData } from "./panel-data.ts";
 import type { PanelSlot, PanelValueAccess, PanelValueTarget } from "./panel-registry.ts";
@@ -20,6 +21,8 @@ export interface WasmFunction extends FunctionType {
   nombre?: string;
   locales: ValueType[];
   cuerpo: Instruction[];
+  /** The shared-clone OVI whose data it runs on, if any (DT-180). */
+  clone?: CloneData;
   rawBody?: number[] | Uint8Array;
 }
 
@@ -69,6 +72,8 @@ export interface NodeEmission {
   arrayConstante(type: ArrayType, values: Value): number;
   /** This OVI's index in the module's call chain (spec/04 Rule 21k). */
   chainIndex: number;
+  /** The instructions that leave the group of a plan (clone-data.ts). */
+  groupReference(plan: number): Instruction[];
   /** A word that is 0 at the start of every Run, even of an OVI kept in memory: what a node remembers from one call to the next in a Run is known by it. `flag` is a word the node has already. */
   firstCallFlag(flag?: number): number;
   /** Links a Property Node to the panel object named `linkName` and gives the address of its state (DT-143). */
@@ -97,10 +102,11 @@ export interface Clump {
   deps: Set<number>;
   locales: ValueType[];
   cuerpo: Instruction[];
+  clone?: CloneData;
 }
 
 /** A function body with its locals: a clump, or a synchronous subOVI's single one. */
-export type FunctionBody = Pick<Clump, "locales" | "cuerpo">;
+export type FunctionBody = Pick<Clump, "locales" | "cuerpo" | "clone">;
 
 /** Why an OVI cannot compile: the node or the wire at fault, the OVI it is in when it is a subOVI, and the reason. */
 export interface CompileError {
@@ -167,7 +173,15 @@ export interface ModuleState {
   /** The flags of the Feedback Nodes that initialize on the first call, cleared every Run (DT-109). */
   firstCallFlags: number[];
   globalItems: GlobalItem[];
+  /** The data of each shared-clone OVI (DT-180), and those of the one being compiled now, null when it is not one. */
+  clones: CloneData[];
+  clone: CloneData | null;
+  /** The names of the OVIs compiled into a clone, by the place of their entry in its call chain. */
+  cloneNames: Map<number, string>;
+  /** Reserves in the data of the OVI being compiled: the module's, or its clone's. */
   bufer: Reserve;
+  /** Reserves in the module's data, whatever is being compiled. */
+  staticBuffer: Reserve;
   /** Where the host writes 1 while debugging (DT-047). */
   debugFlag: number;
   /** How many Event Structures the module has so far; each is known by its number (DT-146). */

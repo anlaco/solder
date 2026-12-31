@@ -31,7 +31,8 @@ export function createDebugHooks(ovi: OviCompilation): DebugHooks {
   const { module, instanceKey, g } = ovi;
 
   // Allow Debugging (VI Properties ▸ Execution), on by default as in LabVIEW (DT-047).
-  const allowDebugging = g.vi?.execution?.["allow-debugging"] !== false;
+  // The debugger knows a node by its OVI, not by the clone that runs it: one in a clone is not debugged yet (DT-180).
+  const allowDebugging = g.vi?.execution?.["allow-debugging"] !== false && !module.clone;
 
   /**
    * The debug hook after node `id` (DT-047): only while the host has set the

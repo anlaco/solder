@@ -99,3 +99,9 @@ export function homedInFrame(tree: Root, types: ValueType[], frame: number, scra
   };
   return rebuild(tree, (items) => items.flatMap(inFrame));
 }
+
+/** When the function resumes, its own locals as they were: one that was not saved was dead where it parked. */
+export function restoreLocals({ ownLocals, frame, frameBase, resumeAt }: { ownLocals: ValueType[]; frame: number; frameBase: Instruction; resumeAt: number }): Instruction[] {
+  const restore = ownLocals.flatMap((type, local) => [frameBase, ins(opcode(`${type}.load`), localSlot(frame, local)), ins("local.set", local)]);
+  return [ins("local.get", resumeAt), ins("if"), ...restore, ins("end")];
+}

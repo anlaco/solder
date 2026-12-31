@@ -25,7 +25,7 @@
 |------|---------|---|
 | Language and types | 16 / 25 (64 %) | `██████░░░░` |
 | Structures | 18 / 22 (82 %) | `████████░░` |
-| Execution | 9 / 15 (60 %) | `██████░░░░` |
+| Execution | 11 / 15 (73 %) | `███████░░░` |
 | Diagram editing | 14 / 30 (47 %) | `█████░░░░░` |
 | Front panel editing | 11 / 23 (48 %) | `█████░░░░░` |
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
@@ -34,7 +34,7 @@
 | Instruments and communication | 17 / 33 (52 %) | `█████░░░░░` |
 | Functions palette | 421 / 733 (57 %) | `██████░░░░` |
 | Controls palette | 40 / 107 (37 %) | `████░░░░░░` |
-| Windows and dialogs | 283 / 813 (35 %) | `███░░░░░░░` |
+| Windows and dialogs | 284 / 813 (35 %) | `███░░░░░░░` |
 | Right-click menus | 965 / 3291 (29 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
@@ -103,8 +103,8 @@
 - [x] Run Continuously (DT-160, 2026-12-25)
 - [x] Non-reentrant subOVIs, with their state kept between calls
 - [x] Preallocated clone reentrant subOVIs
-- [ ] Shared clone reentrant subOVIs
-- [ ] Recursion
+- [x] Shared clone reentrant subOVIs
+- [x] Recursion
 - [ ] Execution systems and priorities
 - [ ] Inline subOVI into calling OVIs
 - [ ] Automatic error handling
@@ -346,7 +346,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Error list | 7 / 8 (88 %) | `█████████░` |
 | Configure Condition | 3 / 4 (75 %) | `████████░░` |
 | Cluster Size | 1 / 2 (50 %) | `█████░░░░░` |
-| OVI Properties | 7 / 26 (27 %) | `███░░░░░░░` |
+| OVI Properties | 8 / 26 (31 %) | `███░░░░░░░` |
 | Chart History Length | 2 / 3 (67 %) | `███████░░░` |
 | Configure Express OVI | 10 / 12 (83 %) | `████████░░` |
 | Set Time and Date | 3 / 4 (75 %) | `████████░░` |

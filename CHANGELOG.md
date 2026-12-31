@@ -9,6 +9,9 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- **Shared clones and recursion** (DT-180): OVI Properties ▸ Execution ▸ Shared clone reentrant execution works, and an OVI that has it can call itself, directly or through others, as in LabVIEW. Such an OVI is not debugged yet: no
+  probes nor breakpoints inside it.
+- **Fixed:** a shift register whose initial value and next value were numbers of different types, such as a DBL and an I32, stopped the OVI from running. It now takes the wider type, as in LabVIEW.
 - **Maps and sets** (DT-179): Programming ▸ Collection has LabVIEW's Map and Set, with their native functions, the constants, the wire and Build Map and Build Set that grow. A constant dropped into a map or a set gives it its type. A For Loop indexes one. On the panel, Data Containers has the Set and the Map: they show how many elements they have and
   go through them with their bar, a handle shows more, and a control dropped on a place gives it its type; as in LabVIEW, nothing is typed into them. What is of `vi.lib` is greyed.
 - **Fixed: the default of a path, a variant, a VISA resource name or a DAQ task control** inside a subOVI, on a terminal the caller leaves unwired and in a global: a path came out as garbage and the others empty.
