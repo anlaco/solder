@@ -13,9 +13,9 @@ first: what every program needs, then what fewer users touch.
 
 ## Where it is today
 
-Version **0.15.3-beta**. The editor, the everyday types, the main structures, subOVIs, graphs, debugging, projects,
-type definitions, VISA and a DAQ add-on work. Since 0.15.3, the Feedback Node and local variables. What is built
-function by function is in [`docs/design/coverage.md`](docs/design/coverage.md).
+Version **0.27.0-beta**. The editor, the types and structures of the core of the language, subOVIs, references and
+asynchronous calls, queues, notifiers, events, graphs, lists, tables, trees and tabs, debugging, projects, VISA, a DAQ
+add-on and the first Application Builder work. What is built function by function is in [`docs/design/coverage.md`](docs/design/coverage.md).
 
 ## What 1.0 means
 
@@ -41,10 +41,10 @@ A fault reported in an issue is fixed before the next step. Each phase goes out 
 | | Phase | Status |
 |---|---|---|
 | 0 | **Close what is half done**: type definitions, editing a cluster's elements, new controls | Done (0.15.0) |
-| 0b | **One engine in Rust** (DT-113): every OVI runs in wasmtime; JavaScript host functions are ported to Rust until none is left | Next |
-| 1 | **The core of the language**: the remaining structures (Feedback Node ✓, local variables ✓, global variables, conditional terminals and tunnels, Diagram Disable, Formula Node), elementary maths, the rest of Array, String and Comparison, the time stamp, error handling | In progress |
-| 1b | **Application Builder, the basics** (DT-112): an OVI built into a desktop application that runs without the editor, on Windows and Linux | After 0b |
-| 2 | **Concurrency and events**: queues, notifiers, the Event Structure, variants, maps and sets, dialogs, references, listboxes, tables, trees and tabs | Planned |
+| 0b | **One engine in Rust** (DT-113): every OVI runs in wasmtime; JavaScript host functions are ported to Rust until none is left | In progress: few are left |
+| 1 | **The core of the language**: the remaining structures (Feedback Node ✓, local variables ✓, global variables, conditional terminals and tunnels, Diagram Disable, Formula Node), elementary maths, the rest of Array, String and Comparison, the time stamp, error handling | Done (0.26.0) |
+| 1b | **Application Builder, the basics** (DT-112): an OVI built into a desktop application that runs without the editor, on Windows and Linux | First version done (0.18.0) |
+| 2 | **Concurrency and events**: queues, notifiers, the Event Structure, variants, maps and sets, dialogs, references, listboxes, tables, trees and tabs | In progress: dynamic events and Abort OVI are left |
 | 3 | **Measurement data and files**: waveforms, DAQ on waveforms, file I/O, configuration files, TDMS | Planned |
 | 4 | **Organising large code**: libraries, classes, malleable OVIs | Planned |
 | 5 | **Communication**: TCP, UDP, HTTP, network streams, the rest of VISA, Serial and GPIB | Planned |

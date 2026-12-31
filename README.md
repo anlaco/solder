@@ -15,7 +15,7 @@ program that talks to the instruments, **Anvil** sequences and tests it, and
 > **Beta.** Solder does not do all of LabVIEW yet, but what it does is meant to
 > be reliable, and the files it saves keep opening in later versions: the `.ovi`
 > format may still change before 1.0, and every change comes with an automatic
-> migration. Version **0.15.3-beta** — see [`CHANGELOG.md`](CHANGELOG.md).
+> migration. Version **0.27.0-beta** — see [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What works today
 
@@ -23,14 +23,22 @@ program that talks to the instruments, **Anvil** sequences and tests it, and
   palettes laid out as in LabVIEW (what is missing shows greyed out and says why),
   wiring, undo, Create ▸ Constant/Control/Indicator, copy and paste, several
   OVIs open at once, saving and opening `.ovi` files.
-- Types: 8- to 64-bit integers and floating point, booleans, strings, arrays
-  of one and two dimensions, clusters and the error cluster.
-- Functions: Numeric, Boolean, Comparison, String (with Format Into String and
-  Scan From String), Array, Timing (partly) and error handling.
-- Structures: While Loop, For Loop (shift registers and auto-indexing), Case
-  Structure and Flat/Stacked Sequence.
-- SubOVIs, with their connector pane, reentrancy and state kept between calls.
-- Graphs: Waveform Chart, Waveform Graph and XY Graph.
+- Types: 8- to 64-bit integers and floating point, booleans, strings, enums,
+  paths, time stamps, arrays of one and two dimensions, clusters, variants,
+  maps and sets, refnums, and type definitions.
+- Functions: Numeric, Boolean, Comparison, String (with regular expressions),
+  Array, Timing, error handling, text files, elementary and special
+  mathematics, and dialogs.
+- Structures: While Loop, For Loop, Case Structure, Flat/Stacked Sequence,
+  Event Structure, Formula Node, the Disable structures and the Feedback Node;
+  local and global variables.
+- Concurrency: queues, notifiers and occurrences.
+- SubOVIs, with their connector pane, reentrancy, shared clones and recursion;
+  calls by reference and asynchronous calls; Property Node and Invoke Node.
+- Front Panel: graphs (Waveform Chart, Waveform Graph and XY Graph), listboxes,
+  tables, trees and tabs.
+- Instruments: VISA, and a DAQ add-on.
+- Building an OVI into an application that runs without the editor.
 - Execution: parallel branches, live indicators, Abort; debugging with
   Highlight Execution, probes, breakpoints and the Error List.
 
