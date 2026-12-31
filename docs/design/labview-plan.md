@@ -442,6 +442,7 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   5. The Event Structure's stage B: dynamic registration and user events.
   6. The panel controls: Listbox, Multicolumn Listbox, Table, Tree, Tab Control. *Done on 2026-12-31 (DT-186 to DT-188).*
   7. Core 2's lessons 1 to 3 tried in Solder. *Put off by the developer on 2026-12-31, with Core 1's.*
+  *What is left of phase 2 (item 5, and Abort OVI of item 4) goes out in the MINOR releases after 0.27.0, one for each (the developer, 2026-12-31): 0.27.0 does not wait for it.*
 
   The primitives of other phases (files, TCP and UDP, the Waveform and Complex types) stay in theirs: classes need none of them. A real test bench as a milestone was proposed and put off: none is available before February 2027.
 - **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10. *The run of 0.18.0 ended on 2026-12-25 whole: 202,699 heartbeats, no process gone, memory with swap level or lower in all five (page 192 → 188 MB), closed in
