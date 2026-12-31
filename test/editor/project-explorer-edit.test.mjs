@@ -4,8 +4,7 @@
 // the page's glue takes the preload's API as a parameter, so none of it needs a browser or Electron.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -20,6 +19,7 @@ import * as Edit from "../../editor/src/project-explorer/project-explorer-edit.m
 import * as State from "../../editor/src/project-explorer/project-explorer-state.mjs";
 import * as View from "../../editor/src/project-explorer/project-explorer-view.mjs";
 import { INV, RAIZ } from "../helpers.mjs";
+import { temporaryFolder } from "../temporary-folder.mjs";
 
 /**
  * My Computer holding the folders Sub (with main1.ovi) and Tools, the files notes.txt and q1.ovi and the fixed items:
@@ -124,7 +124,7 @@ test("Rename of an OVI renames its file through Save the OVI As, and the item's 
 });
 
 test("an OVI renamed into another folder moves on disk with its subOVIs' paths rebased, and one renamed in place keeps its text", async () => {
-  const folder = mkdtempSync(path.join(os.tmpdir(), "solder-rename-"));
+  const folder = temporaryFolder("rename");
   mkdirSync(path.join(folder, "Sub"));
   const text = `${JSON.stringify({ "block-diagram": { nodes: [{ type: "subvi", config: { vi: "helper.ovi" } }] } }, null, 2)}\n`;
   writeFileSync(path.join(folder, "main1.ovi"), text);

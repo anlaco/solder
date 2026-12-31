@@ -4,8 +4,10 @@
 // (test-concurrency.mjs); `--test-concurrency=N` or SOLDER_TEST_CONCURRENCY=N sets it by hand.
 
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
-import { availableParallelism } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
+import path from "node:path";
 import { buildNative, libraryHostProgram } from "./build-native.mjs";
 import { setsConcurrency, testConcurrency } from "./test-concurrency.mjs";
 
@@ -16,6 +18,11 @@ const namesAFile = argumentsGiven.some((argument) => !argument.startsWith("-"));
 const testFiles = namesAFile ? [] : [EVERY_TEST_FILE];
 
 buildNative();
+// Every temporary file of the tests goes in one folder that ends with them, also what a test that is killed or a program it opens leaves.
+const temporaryFiles = mkdtempSync(path.join(tmpdir(), "solder-tests-"));
+const removeTemporaryFiles = () => rmSync(temporaryFiles, { recursive: true, force: true });
+process.on("exit", removeTemporaryFiles);
+Object.assign(process.env, { TMPDIR: temporaryFiles, TEMP: temporaryFiles, TMP: temporaryFiles }); // Windows reads the last two
 const rustTests = spawnSync("cargo", ["test", "--quiet", "--workspace"], { stdio: "inherit" });
 if (rustTests.status !== 0) process.exit(rustTests.status ?? 1);
 
@@ -38,7 +45,10 @@ function runTests(files, engine, { executable = process.execPath, environment = 
     stdio: "inherit",
     env: { ...process.env, SOLDER_ENGINE: engine, SOLDER_ENGINE_MEMORY: "", ...environment },
   });
-  if (signal) process.kill(process.pid, signal);
+  if (signal) {
+    removeTemporaryFiles(); // a process that ends by a signal says no "exit"
+    process.kill(process.pid, signal);
+  }
   if (status !== 0) process.exit(status);
 }
 

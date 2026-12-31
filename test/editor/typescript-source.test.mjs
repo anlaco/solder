@@ -2,17 +2,17 @@
 // types blanked out, every line and column where it was written, and a refusal for syntax that cannot be deleted.
 
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
 import { isTypeScript, javascriptOfTypeScriptFile } from "../../editor/electron/typescript-source.mjs";
+import { temporaryFolder } from "../temporary-folder.mjs";
 
 const SOURCE = `export function area(side: number): number {\n  const square: number = side * side;\n  return square;\n}\n`;
 
 function fileWith(text) {
-  const file = path.join(mkdtempSync(path.join(tmpdir(), "solder-ts-")), "probe.ts");
+  const file = path.join(temporaryFolder("ts"), "probe.ts");
   writeFileSync(file, text);
   return file;
 }

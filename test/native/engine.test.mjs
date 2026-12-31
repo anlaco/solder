@@ -82,11 +82,11 @@ test("a release refuses an addon built without the engine", async () => {
   const { addonCarriesEngine } = await import("../../scripts/build-native.mjs");
   const { ADDON_PATH } = await import("../../native/solder-io-node/solder-io.mjs");
   const { pathToFileURL } = await import("node:url");
-  const { mkdtempSync, writeFileSync } = await import("node:fs");
-  const { tmpdir } = await import("node:os");
+  const { writeFileSync } = await import("node:fs");
+  const { temporaryFolder } = await import("../temporary-folder.mjs");
   const path = await import("node:path");
   assert.ok(addonCarriesEngine(pathToFileURL(ADDON_PATH)), "the addon built for the tests carries the engine");
-  const older = path.join(mkdtempSync(path.join(tmpdir(), "solder-addon-")), "older.node");
+  const older = path.join(temporaryFolder("addon"), "older.node");
   writeFileSync(older, "an addon of 0.15 with VISA and files only");
   assert.equal(addonCarriesEngine(pathToFileURL(older)), false);
 });

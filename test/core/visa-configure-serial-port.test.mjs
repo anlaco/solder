@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -21,6 +21,7 @@ import { ERROR } from "../../core/model/types.ts";
 import { loadSolderIo } from "../../native/solder-io-node/solder-io.mjs";
 import { HAS_SERIAL_TEST_INSTRUMENT, startSerialInstrument } from "../instrument.mjs";
 import { CAT, RAIZ, buildOVI } from "../helpers.mjs";
+import { temporaryFolder } from "../temporary-folder.mjs";
 
 const OVI_LIB = path.join(RAIZ, "ovi.lib");
 const STORED = "<ovilib>/Instr/VISA Configure Serial Port.sdp";
@@ -138,7 +139,7 @@ for (const [instance, name] of [[null, "on Automatic, (Instr)"], [1, "picked by 
 }
 
 test("the command line resolves <ovilib> and checks a caller of VISA Configure Serial Port", () => {
-  const folder = mkdtempSync(path.join(tmpdir(), "solder-ovilib-"));
+  const folder = temporaryFolder("ovilib");
   const vi = callerOf((b) => {
     b.node("name", "visa-resource-constant", { value: "ASRL1::INSTR" });
     b.node("call", "subvi", { vi: STORED, instance: null, selected: 0, selector: false });

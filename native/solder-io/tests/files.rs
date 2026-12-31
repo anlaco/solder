@@ -11,13 +11,28 @@ use solder_io::{Access, FileError, FileManager, Operation, SYSTEM_END_OF_LINE, c
 const MEASURED_END_OF_LINE: &[u8] = b"\r\n";
 const EXISTING_CONTENT: &[u8] = b"hello";
 
-/// A folder of its own for each test, emptied first.
-fn scratch_folder() -> PathBuf {
+/// A folder of its own for each test, gone with it.
+struct ScratchFolder(PathBuf);
+
+impl std::ops::Deref for ScratchFolder {
+    type Target = PathBuf;
+    fn deref(&self) -> &PathBuf {
+        &self.0
+    }
+}
+
+impl Drop for ScratchFolder {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn scratch_folder() -> ScratchFolder {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let folder = std::env::temp_dir().join(format!("solder-io-files-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
     let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).unwrap();
-    folder
+    ScratchFolder(folder)
 }
 
 fn name_in(folder: &PathBuf, file: &str) -> String {

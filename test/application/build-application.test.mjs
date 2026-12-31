@@ -274,7 +274,8 @@ async function withRealWindow(program, check) {
   const { WAYLAND_DISPLAY: _, ...environment } = process.env;
   const displayFile = `${program}.display`;
   // The virtual display has no graphics card, on which WebKitGTK paints nothing with its compositing on (DT-145).
-  const env = { ...environment, GDK_BACKEND: "x11", WEBKIT_DISABLE_COMPOSITING_MODE: "1", XDG_CACHE_HOME: folders, DISPLAY_FILE: displayFile };
+  // xvfb-run leaves a folder behind when it is ended from outside, so it makes it where the test's own go.
+  const env = { ...environment, TMPDIR: folders, GDK_BACKEND: "x11", WEBKIT_DISABLE_COMPOSITING_MODE: "1", XDG_CACHE_HOME: folders, DISPLAY_FILE: displayFile };
   // Without a cookie, so that the test's own tools reach the display too.
   const application = spawn("xvfb-run", ["-a", "-s", "-screen 0 1280x900x24 -ac", "sh", "-c", 'echo "$DISPLAY" > "$DISPLAY_FILE"; exec "$0"', program], { detached: true, stdio: ["ignore", "ignore", "pipe"], env });
   let said = "";

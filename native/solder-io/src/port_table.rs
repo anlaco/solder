@@ -204,15 +204,25 @@ mod tests {
         PortTable::from_file(file)
     }
 
-    fn scratch_folder(name: &str) -> PathBuf {
+    /// A folder that goes with its test.
+    struct ScratchFolder(PathBuf);
+
+    impl Drop for ScratchFolder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn scratch_folder(name: &str) -> ScratchFolder {
         let folder = std::env::temp_dir().join(format!("solder-io-port-table-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
-        folder
+        ScratchFolder(folder)
     }
 
     #[test]
     fn an_alias_is_found_without_regard_to_case_and_comes_out_as_typed() {
-        let table = table_in(&scratch_folder("alias"), "ASRL5::INSTR = /dev/ttyUSB0\nESP32 = ASRL5::INSTR\n");
+        let folder = scratch_folder("alias");
+        let table = table_in(&folder.0, "ASRL5::INSTR = /dev/ttyUSB0\nESP32 = ASRL5::INSTR\n");
         let resolved = table.resolve("esp32").unwrap();
         assert_eq!(resolved.address, ResourceAddress::SerialNumber(5));
         assert_eq!(resolved.name_out, "esp32");
@@ -226,15 +236,15 @@ mod tests {
 
     #[test]
     fn a_numbered_port_is_the_device_the_table_gives() {
-        let mut table = table_in(&scratch_folder("device"), "ASRL7::INSTR = /dev/ttyACM0\n");
+        let folder = scratch_folder("device");
+        let mut table = table_in(&folder.0, "ASRL7::INSTR = /dev/ttyACM0\n");
         assert_eq!(table.device_of(&ResourceAddress::SerialNumber(7)), Ok("/dev/ttyACM0".into()));
     }
 
     #[test]
     fn an_alias_set_is_kept_in_the_file() {
         let folder = scratch_folder("kept");
-        let file = folder.join(TABLE_FILE_NAME);
-        let _ = std::fs::remove_file(&file);
+        let file = folder.0.join(TABLE_FILE_NAME);
         PortTable::from_file(&file).set_alias("Scope", "ASRL/dev/ttyUSB1::INSTR").unwrap();
         let again = PortTable::from_file(&file);
         assert_eq!(again.resolve("SCOPE").unwrap().address, ResourceAddress::SerialDevice("/dev/ttyUSB1".into()));
