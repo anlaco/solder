@@ -14,6 +14,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Shared clones and recursion** (DT-180): OVI Properties ▸ Execution ▸ Shared clone reentrant execution works, and an OVI that has it can call itself, directly or through others, as in LabVIEW. Such an OVI is not debugged yet: no
   probes nor breakpoints inside it.
 - **Fixed: a program with several loops could stop with "The OVI can no longer go on"** when nothing was wrong, very rarely, in any OVI whose loops call subOVIs or wait on queues. In every beta since 0.10.0.
+- **Fixed: the same false stop in two more cases** (DT-183), just as rare: a wait that ended, or an event that arrived, at the very moment the last thread had nothing left to do. The first, in every beta since 0.10.0.
+- **Fixed: a loop could be left without running** beside as many loops without a wait as the computer has processors, and so could the answer of a dialog or a file (DT-183). Every loop has its turn now, as in LabVIEW. In every beta since 0.10.0.
 - **Fixed:** a shift register whose initial value and next value were numbers of different types, such as a DBL and an I32, stopped the OVI from running. It now takes the wider type, as in LabVIEW.
 - **Maps and sets** (DT-179): Programming ▸ Collection has LabVIEW's Map and Set, with their native functions, the constants, the wire and Build Map and Build Set that grow. A constant dropped into a map or a set gives it its type. A For Loop indexes one. On the panel, Data Containers has the Set and the Map: they show how many elements they have and
   go through them with their bar, a handle shows more, and a control dropped on a place gives it its type; as in LabVIEW, nothing is typed into them. What is of `vi.lib` is greyed.

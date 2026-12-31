@@ -2,7 +2,7 @@
 
 import { SCHEDULER } from "./memory-map.ts";
 import { ins } from "./instructions.ts";
-import { HEADER } from "./scheduler-layout.ts";
+import { HEADER, RUN_STATUS } from "./scheduler-layout.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
 import type { HeaderField } from "./scheduler-layout.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
@@ -27,6 +27,10 @@ export const loadHeader = (field: HeaderField): Instruction[] => [k(0), ins("i32
 export const storeHeader = (field: HeaderField, value: Instruction[]): Instruction[] => [k(0), ...value, ins("i32.atomic.store", header(field))];
 /** Adds `delta` to a field of the header and leaves its value from before. */
 export const addHeader = (field: HeaderField, delta: number): Instruction[] => [k(0), k(delta), ins("i32.atomic.rmw.add", header(field))];
+/** The Run ends as `status` unless it has already ended in another way, and every thread hears of it. */
+export const endRun = (status: number, call: SchedulerTools["call"]): Instruction[] => [
+  k(0), k(RUN_STATUS.running), k(status), ins("i32.atomic.rmw.cmpxchg", header("runState")), ins("drop"), k(1), call("notify_work"),
+];
 /** 1 while the Run is on the virtual host, whose time is in `virtualNow` (NaN on the real clock, run-clock.mjs). */
 export const onVirtualHost = [k(0), ins("f64.load", SCHEDULER + HEADER.virtualNow), k(0), ins("f64.load", SCHEDULER + HEADER.virtualNow), ins("f64.eq")];
 export const ifThen = (condition: Instruction[], body: Instruction[], elseBody?: Instruction[]): Instruction[] => [...condition, ins("if"), ...body, ...(elseBody ? [ins("else"), ...elseBody] : []), ins("end")];

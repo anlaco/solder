@@ -3,7 +3,7 @@
 
 import { ins } from "./instructions.ts";
 import { CLUMP, CLUMP_BYTES, DYNAMIC_ID_BYTES, GROUP, GROUP_BYTES, LOCK_BYTES, RUN_STATUS } from "./scheduler-layout.ts";
-import { forEach, get, header, ifThen, k, loadHeader, readHeader, set, storeHeader, tee } from "./scheduler-code.ts";
+import { endRun, forEach, get, header, ifThen, k, loadHeader, readHeader, set, tee } from "./scheduler-code.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
 import type { SchedulerTools } from "./scheduler-code.ts";
 import type { HeaderField } from "./scheduler-layout.ts";
@@ -71,7 +71,7 @@ export const groupFunctions = (tools: SchedulerTools): RuntimeFunction[] => [...
 export function groupEndFunctions({ fn, call }: SchedulerTools, currentThread: Instruction[]): RuntimeFunction[] {
   return [
     // let_run_end(): one of what the Run waits for has ended; with the last one, the Run has.
-    fn("let_run_end", [], [], [], ifThen([k(0), call("group_record"), k(1), ins("i32.atomic.rmw.sub", GROUP.runHolds), k(1), ins("i32.eq")], [...storeHeader("runState", [k(RUN_STATUS.done)]), k(1), call("notify_work")])),
+    fn("let_run_end", [], [], [], ifThen([k(0), call("group_record"), k(1), ins("i32.atomic.rmw.sub", GROUP.runHolds), k(1), ins("i32.eq")], endRun(RUN_STATUS.done, call))),
     // group_ended(thread, group): the top-level OVI lets the Run end; a subplan wakes the clump that started it; one that runs on its own gives its clone back.
     fn("group_ended", ["i32", "i32"], [], ["i32", "i32"], [
       ...ifThen([get(1), ins("i32.eqz")], [call("let_run_end"), ins("return")]),

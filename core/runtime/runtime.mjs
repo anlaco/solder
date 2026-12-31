@@ -22,7 +22,7 @@ import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
 import { DIALOG_FUNCTION_NAMES, createDialogRequests } from "./dialog-requests.mjs";
 import { abortedError, createRealHost, outOfMemoryError } from "./scheduler.mjs";
-import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, RUN_STATUS, STATE } from "../compiler/scheduler-layout.ts";
+import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, PARK_KIND_SHIFT, PHASE_MASK, RUN_STATUS, STATE } from "../compiler/scheduler-layout.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
 import { publishRunClock } from "./run-clock.mjs";
@@ -575,8 +575,9 @@ function deadlockError(ex, compilado) {
   const memory = memoryAccess(ex.memoria).view();
   const names = [...compilado.clumps.map((_, index) => `c${index}`), ...compilado.planes.flatMap((plan, p) => plan.map((_, index) => `p${p}c${index}`))];
   const records = memory.getInt32(SCHEDULER + HEADER.clumps, true);
-  const parked = names.filter((_, id) => memory.getInt32(records + id * CLUMP_BYTES + CLUMP.state, true) === STATE.parked);
-  const reasonOf = (name) => PARK_REASONS[memory.getInt32(records + names.indexOf(name) * CLUMP_BYTES + CLUMP.parkKind, true)];
+  const stateOf = (name) => memory.getInt32(records + names.indexOf(name) * CLUMP_BYTES + CLUMP.state, true);
+  const parked = names.filter((name) => (stateOf(name) & PHASE_MASK) === STATE.parked);
+  const reasonOf = (name) => PARK_REASONS[stateOf(name) >> PARK_KIND_SHIFT];
   const who = parked.map((name) => `${name} ${reasonOf(name)}`).join("; ");
   return Object.assign(new Error(`The OVI can no longer go on: ${who || "no clump can run"}.`), { deadlock: parked });
 }

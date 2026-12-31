@@ -34,10 +34,11 @@ const OUT_OF_MEMORY: &str = "The OVI ran out of memory.";
 /// `RUN_STATUS`.
 const STATUS_ABORTED: i32 = 2;
 const STATUS_DEADLOCK: i32 = 3;
-/// `CLUMP_BYTES`, `CLUMP` and `STATE.parked`.
-const CLUMP_BYTES: usize = 88;
+/// `CLUMP_BYTES`, `CLUMP.state`, and what that word holds: `STATE.parked` in its low byte, and over it the `PARK_KIND`.
+const CLUMP_BYTES: usize = 80;
 const CLUMP_STATE: usize = 4;
-const CLUMP_PARK_KIND: usize = 8;
+const PHASE_MASK: i32 = 0xff;
+const PARK_KIND_SHIFT: u32 = 8;
 const STATE_PARKED: i32 = 3;
 /// Why a parked clump waits, by `PARK_KIND`, for the message of a deadlock.
 const PARK_REASONS: [&str; 7] = [
@@ -331,8 +332,9 @@ impl Module {
         let mut reasons = Vec::new();
         for (id, name) in names.enumerate() {
             let record = records + id * CLUMP_BYTES;
-            if self.read_word(record + CLUMP_STATE)? == STATE_PARKED {
-                let reason = PARK_REASONS.get(self.read_word(record + CLUMP_PARK_KIND)? as usize).copied().unwrap_or_default();
+            let state = self.read_word(record + CLUMP_STATE)?;
+            if state & PHASE_MASK == STATE_PARKED {
+                let reason = PARK_REASONS.get((state >> PARK_KIND_SHIFT) as usize).copied().unwrap_or_default();
                 reasons.push(format!("{name} {reason}"));
                 clumps.push(name);
             }
