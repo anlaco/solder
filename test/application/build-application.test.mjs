@@ -346,6 +346,45 @@ test("the system's dialogs open over the window, and close", { skip: !REAL_PROGR
   assert.equal(readFileSync(kept, "utf8"), "kept", "Escape is Cancel");
 });
 
+/** An OVI that writes the file `written` once its One Button Dialog is closed. */
+const asksWithButton = (written) =>
+  onPanel(buildOVI(CAT, (b) => {
+    const CREATE = { library: "libc.so.6", function: "creat", "calling-convention": "c", thread: "any", "return-type": { type: "numeric", "data-type": "i32" } };
+    b.node("message", "str-const", { value: "Hello" });
+    b.node("dialog", "one-button-dialog");
+    b.wire("message.result", "dialog.message");
+    b.node("path", "str-const", { value: written });
+    b.node("chosen", "select");
+    b.wire("dialog.true", "chosen.s");
+    b.wire("path.result", "chosen.t");
+    b.wire("path.result", "chosen.f");
+    b.node("mode", "const", { value: 0o600, type: "i32" });
+    b.node("call", "call-library", { ...defaultCallLibraryConfig(), ...CREATE, parameters: [{ name: "path", type: "string" }, { name: "mode", type: "numeric", "data-type": "i32", pass: "value" }] });
+    b.wire("chosen.result", "call.arg-0-in");
+    b.wire("mode.result", "call.arg-1-in");
+    b.node("shown", "indicator", { type: "i32" });
+    b.wire("call.return", "shown.value");
+  }), "shown");
+
+test("a dialog of buttons over the panel keeps the keyboard after a press on its text and after Tab", { skip: !REAL_PROGRAMS_BUILT || !HAS_VIRTUAL_DISPLAY || !HAS_KEYBOARD }, async () => {
+  const written = path.join(folders, "written after the dialog");
+  const output = path.join(folders, "buttons");
+  build(saveOvi(asksWithButton(written), "Buttons.ovi"), "--output", output, "--programs", PROGRAMS_FOLDER);
+  await withRealWindow(path.join(output, "Buttons"), async (said, display) => {
+    const xdotool = (...words) => spawnSync("xdotool", words, { encoding: "utf8", env: { ...process.env, DISPLAY: display } }).stdout.trim();
+    // The panel's window, 640 x 480: the dialog is at its centre, 76 px high, and its message 18 px under its top.
+    const window = () => xdotool("search", "--onlyvisible", "--name", "^Buttons$").split("\n")[0];
+    const press = () => {
+      const id = window();
+      if (!id) return;
+      const [, width, height] = /WIDTH=(\d+)\nHEIGHT=(\d+)/.exec(xdotool("getwindowgeometry", "--shell", id)) ?? [];
+      xdotool("windowfocus", id, "mousemove", "--window", id, String(width / 2), String(height / 2 - 20), "click", "1", "key", "Tab", "key", "Return");
+    };
+    // What is pressed before the dialog opens is lost, so it is pressed until it closes.
+    assert.ok(await comesTrue(() => existsSync(written) || void press()), said());
+  });
+});
+
 test("the list of components has each once, and not where it was on the disk", () => {
   const tree = "solder-link v0.1.0 (/home/someone/solder/native/solder-link)|AGPL-3.0-only\nserde v1.0.1|MIT OR Apache-2.0\nserde v1.0.1|MIT OR Apache-2.0 (*)\ndisplaydoc v0.2.5 (proc-macro)|MIT\n";
   assert.deepEqual(componentsOf(tree), [

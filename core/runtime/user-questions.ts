@@ -1,5 +1,5 @@
-// The questions a Run asks its user, answered by the Run's caller: the error dialogs (DT-141) and the file functions'
-// (DT-142). The module decides what is asked and what an answer means; the host only carries both, the JavaScript one
+// The questions a Run asks its user, answered by the Run's caller: the error dialogs (DT-141), the dialogs with buttons
+// (DT-176) and the file functions' (DT-142). The module decides what is asked and what an answer means; the host only carries both, the JavaScript one
 // through the node's record (dialog-requests.mjs, file-requests.mjs) and the Rust one through rust-host.ts. Here is what
 // the two share: which words the dialogs show, and the bytes an answer becomes.
 
@@ -20,8 +20,19 @@ export interface ErrorQuestion {
   nodo: NodeId | undefined;
 }
 
-/** What the Run's caller offers to show them; without it, an automatic error ends the Run and the handler does not wait. */
-export interface ErrorDialogs {
+/** A message with buttons, from the left (One and Two Button Dialog). */
+export interface ButtonQuestion {
+  message: string;
+  buttons: string[];
+}
+
+/** What a dialog of buttons answers when it is closed with none pressed; the module says what it means (dialog_record.rs). */
+export const DIALOG_CLOSED = -1;
+
+/** What the Run's caller offers to show them; without it, an automatic error ends the Run, the handler does not wait and a dialog of buttons is closed. */
+export interface UserDialogs {
+  /** Gives the place of the button pressed, or DIALOG_CLOSED. */
+  onButtonDialog?: (question: ButtonQuestion) => number | Promise<number>;
   alErrorAutomatico?: (error: { status: boolean; code: number; source: string; mensaje: string; nodo: NodeId | undefined }) => unknown;
   alDialogoError?: (error: { status: boolean; code: number; source: string; mensaje: string; conStop: boolean; conEnlace: boolean }) => unknown;
 }
@@ -36,7 +47,7 @@ const isPromise = (value: unknown): value is Promise<unknown> => typeof (value a
  * Asks `dialogs` the error question; `true` when the Run goes on and `false` for Stop, at once or as a promise. Throws
  * the error that ends the Run when nobody can be asked about an automatic one (the command line).
  */
-export function askAboutError({ automatic, dialogType, status, code, source, message, nodo }: ErrorQuestion, dialogs: ErrorDialogs): boolean | Promise<boolean> {
+export function askAboutError({ automatic, dialogType, status, code, source, message, nodo }: ErrorQuestion, dialogs: UserDialogs): boolean | Promise<boolean> {
   const error = { status, code, source };
   const conStop = DIALOG_TYPES_WITH_STOP.includes(dialogType & ~WITHOUT_SEARCH_LINK);
   if (automatic && !dialogs.alErrorAutomatico) throw Object.assign(new Error(`Error ${code} occurred at ${source}`), { error, nodo });
@@ -44,6 +55,9 @@ export function askAboutError({ automatic, dialogType, status, code, source, mes
   const goesOn = (button: unknown) => !(automatic || conStop) || button !== "parar";
   return isPromise(answer) ? answer.then(goesOn) : goesOn(answer);
 }
+
+/** Asks `dialogs` to show a message with buttons; the place of the one pressed, at once or as a promise. */
+export const askWithButtons = (question: ButtonQuestion, dialogs: UserDialogs): number | Promise<number> => dialogs.onButtonDialog?.(question) ?? DIALOG_CLOSED;
 
 /** The host's dialogs about files (file-dialogs.mjs): each answers at once or with a promise. */
 export interface FileDialogs {

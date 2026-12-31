@@ -2169,12 +2169,22 @@ export const ERROR_CODE_ARROWS = {
 // Los iconos de Dialog & User Interface: lo medido son los terminales (docs/reference/labview-errors.md §5);
 // el dibujo es una caja amarilla con un rótulo, como las funciones de cadena, y los huecos, en gris por el CSS.
 for (const [id, r, t] of [
-  ["one-button-dialog", "OK", 11], ["two-button-dialog", "OK|✕", 9], ["three-button-dialog", "Y|N|C", 9],
+  ["three-button-dialog", "Y|N|C", 9],
   ["simple-error-handler", "✕?!", 11], ["general-error-handler", "✕?!+", 9], ["clear-errors", "✕→0", 10],
   ["error-ring", "?!▾", 11], ["error-cluster-from-error-code", "#→✕", 10], ["find-first-error", "1.º✕", 9],
   ["prompt-user-for-input", "?…", 11], ["display-message-to-user", "msg", 10], ["write-to-system-log", "log", 10],
   ["wait-for-front-panel-activity", "⌛FP", 9], ["generate-front-panel-activity", "FP→", 9], ["color-box-constant", "▇", 14], ["listbox-symbol-ring-constant", "▤▾", 11],
 ]) nodoCadena(id, 32, 32, r, t);
+
+// One and Two Button Dialog: a window with its message, and its buttons, the default one filled. Ours, 32 × 32 (DT-176).
+const dialogDrawing = (...buttons) =>
+  caja(0.75, 0.75, 47.25, 47.25, NODE_FILL, 1.5, NODE_BORDER) + caja(6, 8, 42, 40, PAPER, 1.5) + linea(6, 13, 42, 13, 1.5) + linea(11, 19, 37, 19, 1.5) + linea(11, 24, 30, 24, 1.5) +
+  buttons.map((x, place) => caja(x, 29, x + 12, 36, place === 0 ? INK : PAPER, 1.2)).join("");
+for (const [id, ...buttons] of [["one-button-dialog", 18], ["two-button-dialog", 10, 26]]) {
+  FUNCIONES[id] = svg(dialogDrawing(...buttons), "0 0 48 48");
+  CAJAS[id] = [0, 0, 48, 48];
+  TAMANOS[id] = [32, 32];
+}
 
 // Merge Errors is, like Concatenate Strings, a column of cells that stretches (diagram-view.mjs: `compuesto`).
 FUNCIONES["merge-errors"] = svg(

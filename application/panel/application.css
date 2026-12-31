@@ -6,3 +6,7 @@
 .lienzo-front-panel { cursor: default; user-select: none; overflow: auto; }
 .application-question { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / 20%); }
 .application-question .dialogo-error { position: static; transform: none; }
+/* The dialogs that are open at once are all at the centre, each only as large as it is, so that what is seen of one under another can be pressed. */
+.application-question:has(.application-dialog) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.application-dialog { grid-area: 1 / 1; place-self: center; max-width: 100%; max-height: 100%; display: flex; }
+.application-question .button-dialog { max-width: 100%; max-height: 100%; border: 1px solid var(--error-dialog-border); box-shadow: 0 8px 24px var(--dialog-shadow); }

@@ -29,6 +29,8 @@
 //   { soltar: nodo }                       a Latch that was read, back to FALSE
 //   { dialogo: { id, pregunta, status, code, source } }   an error dialog waiting for an answer (DT-043):
 //                                          "error-automatico" (Continue or Stop) or "dialogo-error" (OK)
+//   { dialogo: { id, pregunta: "button-dialog", message, buttons } }   a message with buttons (DT-176), answered with the
+//                                          place of the one pressed
 //   { debug: { ran: nodo, pace, values: [{ node, port, value, at }] } }   a node ran: the values of its outputs and,
 //                                          with Highlight Execution, how long the worker holds the OVI to show it (ms)
 //   { debug: { paused: { node, kind, phase?, wire?, container, name } } }   the OVI stopped (kind: "before", "at", "wire",
@@ -46,6 +48,8 @@ import { createDebugController } from "../debugging/debug-controller.mjs";
 import { ejecutar } from "../../../core/runtime/runtime.mjs";
 import { createControlInbox } from "../../../core/runtime/panel-inbox-writer.mjs";
 import { createIoClient } from "../../../core/runtime/io-protocol.mjs";
+import { DIALOG_CLOSED } from "../../../core/runtime/user-questions.ts";
+import { BUTTON_DIALOG } from "../run-error-dialog/button-dialog-view.ts";
 
 /**
  * What each top-level OVI and its subOVIs keep from one Run to the next, by the key of the OVI
@@ -88,15 +92,22 @@ let debugController = null;
 const respuestas = new Map();
 let siguiente = 0;
 
-/** Saca un diálogo en la página y espera lo que conteste; antes, lo escrito hasta ahora, para que el panel lo enseñe. */
-function preguntar(pregunta, error) {
+/** Shows a dialog in the page and waits for its answer; what was written so far goes first, for the panel to show it. */
+function askInDialog(question) {
   vaciar();
-  return new Promise((ok) => {
+  return new Promise((answer) => {
     const id = ++siguiente;
-    respuestas.set(id, ok);
-    const { status, code, source, mensaje, conStop, conEnlace } = error;
-    postMessage({ dialogo: { id, pregunta, status, code, source, mensaje, conStop, conEnlace } });
+    respuestas.set(id, answer);
+    postMessage({ dialogo: { id, ...question } });
   });
+}
+
+const preguntar = (pregunta, { status, code, source, mensaje, conStop, conEnlace }) => askInDialog({ pregunta, status, code, source, mensaje, conStop, conEnlace });
+
+/** The place of the button pressed; an Abort closes the dialog. */
+async function askForButton({ message, buttons }) {
+  const answer = await askInDialog({ pregunta: BUTTON_DIALOG, message, buttons });
+  return typeof answer === "number" ? answer : DIALOG_CLOSED;
 }
 
 /** What Abort answers every waiting dialog with. */
@@ -209,6 +220,7 @@ onmessage = async ({ data }) => {
     separador: data.separador,
     alErrorAutomatico: (e) => preguntar("error-automatico", e),
     alDialogoError: (e) => preguntar("dialogo-error", e),
+    onButtonDialog: askForButton,
     alEscribir: (nodo, v) => {
       if (chartNodeIds.has(nodo)) noteChartWrite(nodo, v);
       else pendientes[nodo] = v;

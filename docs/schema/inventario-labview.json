@@ -10667,18 +10667,18 @@
     {
       "id": "palette.functions.programming.dialog-and-user-interface.one-button-dialog",
       "etiqueta": "One Button Dialog",
-      "estado": "todo",
-      "labview": "A dialog box with a message and one button; waits for it to be pressed.",
-      "necesita": "dialogos-de-usuario",
-      "captura": "errores/59-paleta-dialog-ui.png"
+      "estado": "built",
+      "prueba": "test/editor/button-dialogs.test.mjs::the two dialogs are in the palette, with the size and the terminals LabVIEW gives them",
+      "captura": "errores/59-paleta-dialog-ui.png",
+      "bloque": "one-button-dialog"
     },
     {
       "id": "palette.functions.programming.dialog-and-user-interface.two-button-dialog",
       "etiqueta": "Two Button Dialog",
-      "estado": "todo",
-      "labview": "A dialog box with a message and two buttons; returns which one was pressed.",
-      "necesita": "dialogos-de-usuario",
-      "captura": "errores/59-paleta-dialog-ui.png"
+      "estado": "built",
+      "prueba": "test/editor/button-dialogs.test.mjs::the two dialogs are in the palette, with the size and the terminals LabVIEW gives them",
+      "captura": "errores/59-paleta-dialog-ui.png",
+      "bloque": "two-button-dialog"
     },
     {
       "id": "palette.functions.programming.dialog-and-user-interface.three-button-dialog",

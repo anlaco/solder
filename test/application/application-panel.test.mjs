@@ -6,6 +6,7 @@ import { test } from "node:test";
 
 import { applicationFiles } from "../../application/build/application-files.ts";
 import { pageFiles } from "../../application/build/page-files.ts";
+import { dialogKey } from "../../application/panel/dialog-stack.ts";
 import { createApplicationPanel } from "../../application/panel/application-panel.ts";
 import { encodeFlatValue } from "../../core/runtime/flat-value-codec.mjs";
 import { TO_RUN, TO_SCREEN, jsonBody, messageBytes, readMessage } from "../../core/runtime/panel-link.ts";
@@ -169,10 +170,18 @@ test("the Run's questions and its end are read, and a message it does not know i
   const hex = (text) => Buffer.from(text).toString("hex");
   const error = { automatic: true, status: true, code: 7, source: hex("Open\xe9"), message: hex("m") };
   assert.deepEqual(panel.receive(messageBytes(TO_SCREEN.QUESTION, { question: 1, error })).question.error, { ...error, source: "Open\xe9", message: "m" });
+  const buttons = { message: hex("Go on?"), buttons: [hex("S\xed"), hex("No")] };
+  assert.deepEqual(panel.receive(messageBytes(TO_SCREEN.QUESTION, { question: 2, buttons })), { question: { question: 2, buttons: { message: "Go on?", buttons: ["S\xed", "No"] } } });
   assert.deepEqual(panel.receive(messageBytes(TO_SCREEN.ENDED, { how: "done" })), { ended: { how: "done" } });
   assert.equal(panel.receive(messageBytes(200, new Uint8Array(9))), null);
   assert.deepEqual(panel.greeting({ protocol: 1 }).map((message) => readMessage(message).kind), [TO_RUN.HELLO, TO_RUN.WANT]);
   assert.deepEqual(jsonBody(readMessage(panel.greeting({ protocol: 1 })[0]).body), { protocol: 1 });
+});
+
+test("the keys of a dialog over the panel, Shift+Tab by its place on the keyboard too", () => {
+  const does = (key, code = key, shiftKey = false) => dialogKey({ key, code, shiftKey });
+  assert.deepEqual([does("Escape"), does("Enter"), does(" ", "Space"), does("a", "KeyA")], ["close", "press", "press", null]);
+  assert.deepEqual([does("Tab"), does("Tab", "Tab", true), does("Unidentified", "Tab", true)], ["next", "previous", "previous"], "WebKitGTK gives Shift+Tab another name");
 });
 
 test("the page is JavaScript a web engine runs, complete, with nothing of the compiler or the diagram", () => {

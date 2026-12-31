@@ -10182,3 +10182,42 @@ for the three; semaphores and rendezvous are OVIs over them**
 - The error source of an OVI of the library: LabVIEW adds its call chain ("Release Semaphore.vi<APPEND> … Complete call chain"); what Solder's OVIs write is settled when they are drawn.
 - LabVIEW's Acquire and Wait at Rendezvous run as clones; whether preallocated ones, which Solder has, are enough, or they wait for shared clones (phase 2, item 4).
 - The order in which waiting acquires are served, and a Wait or a Generate Occurrence inside a reentrant subOVI (Solder gives each instance its own): not measured.
+
+## DT-176
+
+**The dialogs a program shows its user go to the host by the import of the error dialogs: the module says the message and the buttons, and hears which one was pressed. One and Two Button Dialog are the first**
+
+(DT-171 to DT-175 are not used here.)
+
+- **Status:** Accepted on 2026-12-30 by the developer, on the main session's proposal of the same day. Extends [DT-141](#dt-141) and [DT-137](#dt-137). Measured first in LabVIEW for Linux
+  (labview-captures/reports/2026-12-30-button-dialogs.md).
+- **Why one import:** a question to the user is the same for every host whatever it asks: park the clump, show a window, write the answer in the node's record. One import for each dialog would make each host (the editor, a built application,
+  the command line, a page) learn the same thing again.
+
+### Decision
+
+1. **`io.dialog_request(record)` asks for a third kind of dialog, "buttons"**: its message and the text of each button. The host writes in the record the place of the button pressed, from 0 on the left, or -1 when the window was closed, and the
+   **module** says what that means for the function. The record holds any number of buttons, so Three Button Dialog, Prompt User for Input and Display Message to User go the same way. The host contract goes to version 10; an application already
+   delivered, of 7 to 9, still runs.
+2. **One and Two Button Dialog are native, as in LabVIEW** ([DT-170](#dt-170) §6). Three Button Dialog is a VI of `vi.lib` and the other two are Express VIs: they wait until the native functions are done, as the developer decided on 2026-12-27.
+3. **As measured:** an empty button name is the usual one (OK, Cancel). Enter and Space press the button with the focus, the first when it opens; Tab moves it. Esc and closing the window give TRUE in One Button and FALSE in Two Button. The lines of the
+   message are aligned to the left in a block at the centre. The window is centred across and leaves a third of the free height above it. The rest of the OVI goes on meanwhile.
+4. **Several at once:** the button dialogs of parallel branches are all open at the same time, as in LabVIEW. Those of errors still come one after another ([DT-137](#dt-137)). The OVI's windows take no clicks until the last one closes.
+5. **With nobody to ask** (the command line) they answer as if closed. This is Solder's own, not LabVIEW's.
+
+### Differences from LabVIEW
+
+- A message taller than the screen has a scroll bar; LabVIEW cuts it and says nothing (rule 2's exception).
+- The width at which a long message is wrapped follows a curve fitted to the widths measured (`button-dialog-view.ts`); how LabVIEW computes it is not known.
+- In a built application the dialog is drawn over the panel, inside its window, as its error dialogs are. Those open at once are a stack (`application/panel/dialog-stack.ts`): the front one has the keyboard, and a press on another brings it to the front.
+
+### Verification
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| What each button, closing and nobody to ask give; the usual names; a loop goes on meanwhile; two are open at once | `test/core/button-dialogs.test.mjs`, on V8, wasmtime and the Rust host | In use since 2026-12-30 (planted: closing gives TRUE, a node that does not wait, cells out of place; each fails) |
+| The windows: place, answer of closing, several at once, the OVI's windows blocked until the last | `test/editor/button-dialogs.test.mjs` | In use since 2026-12-30 (planted: one after another, windows freed too soon, centred down too; each fails) |
+| Sizes, terminals and palette are the ones measured; the width fitted is within 14 px of those measured | the same file | In use since 2026-12-30 |
+| In a built application a dialog keeps the keyboard after a press on its text and after Tab | `test/application/build-application.test.mjs`, with the real window | In use since 2026-12-30 (planted: the stack does not hear the keys; it fails) |
+| Under a window manager: which dialog is in front | — | **Unverified**: tried by hand on a display without one |
+| On Windows: look, sizes, fonts, and the programs of the applications, to be built again for contract 10 | — | **Unverified** |

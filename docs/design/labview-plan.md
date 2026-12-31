@@ -154,6 +154,8 @@ When the developer says "keep going":
 
 *2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends.*
 *The same day, the second: the build specifications of somebody else's project, and OVIs on a network share. And signed updates, `capabilities` and Electron's fuses (DT-167 to DT-169). Next: Notifier, Occurrences, Semaphore and Rendezvous (§3b).*
+*2026-12-30: One and Two Button Dialog are done (DT-176). Next: phase 2's item 2, Map and Set, and what is left of Variant.*
+
 *2026-12-27: notifiers and occurrences are computed in the core (DT-170, stages 1 and 2). Next: stage 3, their palettes, icons and refnums on the panel, which begins with a capture of LabVIEW (§3b).*
 
 *2026-11-23: the whole Functions palette counted from LabVIEW's palette files (`programming-gap.md`): about 2,272
@@ -425,6 +427,8 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
      have of VIs of `vi.lib`. **Next: item 2, its native functions.**
   2. Map and Set, and what is left of Variant (Data Type Parsing).
   3. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
+     *The native ones, One and Two Button Dialog, done on 2026-12-30 ([DT-176](05-decisions.md#dt-176)), ahead of item 2 because the developer asked for them. Three Button Dialog (a VI of `vi.lib`, measured the same day) and the two
+     Express VIs (not measured) wait, as the semaphores do.*
   4. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, asynchronous calls; recursion and shared clones.
   5. The Event Structure's stage B: dynamic registration and user events.
   6. The panel controls: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
@@ -432,7 +436,8 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
 
   The primitives of other phases (files, TCP and UDP, the Waveform and Complex types) stay in theirs: classes need none of them. A real test bench as a milestone was proposed and put off: none is available before February 2027.
 - **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10. *The run of 0.18.0 ended on 2026-12-25 whole: 202,699 heartbeats, no process gone, memory with swap level or lower in all five (page 192 → 188 MB), closed in
-  0.6 s with nothing left. Its gaps, up to 6 h, are of the two nights when the computer ran out of memory; so it is not proof of 72 h without a stop. The run of 0.26.0 began the same day.*
+  0.6 s with nothing left. Its gaps, up to 6 h, are of the two nights when the computer ran out of memory; so it is not proof of 72 h without a stop. The run of 0.26.0 ended on 2026-12-28 whole: 72.01 h, 258,939 heartbeats, worst gap 1,024 ms,
+  no process's memory higher at the end than at the start, closed in 0.9 s with nothing left.*
 - **After phase 1, not before:** the editor on the Rust host, the debugger's imports in Rust, the loop with unwired error outs (step 8 below), the look of an
   application's window, an application built for another system.
 

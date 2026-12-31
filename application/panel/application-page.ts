@@ -8,11 +8,14 @@ import { askAboutError, askAboutFile } from "../../core/runtime/user-questions.t
 import { createCloseQuestion } from "../../editor/src/front-panel/close-question.mjs";
 import { createPanelLock } from "../../editor/src/front-panel/panel-lock.mjs";
 import { isOnScrollBar, panelTarget } from "../../editor/src/front-panel/panel-operation.mjs";
+import { buttonAnswer, buttonDialogHtml } from "../../editor/src/run-error-dialog/button-dialog-view.ts";
 import { defaultAnswer, errorDialogHtml } from "../../editor/src/run-error-dialog/error-dialog-view.ts";
+import { fitMessage } from "../../editor/src/run-error-dialog/fit-message.ts";
 import type { ErrorQuestion } from "../../editor/src/run-error-dialog/error-dialog-view.ts";
 import { morphInnerHtml, morphOuterHtml } from "../../editor/src/window/dom-morph.mjs";
 import { createApplicationPanel } from "./application-panel.ts";
-import type { FileDialogs } from "../../core/runtime/user-questions.ts";
+import { createDialogStack } from "./dialog-stack.ts";
+import type { ButtonQuestion, FileDialogs } from "../../core/runtime/user-questions.ts";
 import type { RunEnd, RunQuestion } from "./application-panel.ts";
 
 const AUTOMATIC_ERROR = "error-automatico";
@@ -132,28 +135,18 @@ const closeQuestion = createCloseQuestion({
 
 // ——— The Run's questions ———
 
-/** Shows an error dialog over the panel and gives the button pressed. */
-function showErrorDialog(question: Omit<ErrorQuestion, "id">): Promise<string> {
+const dialogs = createDialogStack();
+
+/** Shows an error dialog and gives the button pressed; closing it is Stop where there is one, and else Continue (DT-137 §4, DT-159). */
+async function showErrorDialog(question: Omit<ErrorQuestion, "id">): Promise<string> {
   const asked = { id: 0, ...question };
-  const cover = document.createElement("div");
-  cover.className = "application-question";
-  morphInnerHtml(cover, errorDialogHtml(asked));
-  document.body.append(cover);
-  cover.querySelector<HTMLButtonElement>("[autofocus]")?.focus();
-  return new Promise((resolve) => {
-    const answer = (button: string) => {
-      cover.remove();
-      resolve(button);
-    };
-    cover.addEventListener("click", (event) => {
-      const button = (event.target as Element).closest<HTMLButtonElement>("button[data-boton]:not([disabled])");
-      if (button) answer(button.dataset.boton!);
-    });
-    cover.addEventListener("keydown", (event) => {
-      // Closing it without a button is Stop where there is one, and else Continue (DT-137 §4, DT-159).
-      if (event.key === "Escape") answer(question.pregunta === AUTOMATIC_ERROR || question.conStop ? STOP : defaultAnswer(asked));
-    });
-  });
+  return (await dialogs.show(errorDialogHtml(asked))) ?? (question.pregunta === AUTOMATIC_ERROR || question.conStop ? STOP : defaultAnswer(asked));
+}
+
+/** Shows a message with buttons (DT-176) and tells the Run the place of the one pressed. */
+async function answerButtons(question: number, asked: ButtonQuestion): Promise<void> {
+  const pressed = await dialogs.show(buttonDialogHtml(asked), (dialog) => fitMessage(dialog, asked));
+  say([messageBytes(TO_RUN.ANSWER, { question, button: buttonAnswer(pressed) })]);
 }
 
 /** One of the system's dialogs, shown by the window's host. */
@@ -165,7 +158,7 @@ const FILE_DIALOGS: FileDialogs = {
 };
 const hexadecimal = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-async function answer(asked: RunQuestion): Promise<void> {
+async function answer(asked: Exclude<RunQuestion, { buttons: ButtonQuestion }>): Promise<void> {
   if ("error" in asked) {
     let isStopped = false;
     // The words and the buttons are those the editor's dialogs have, which the same function decides.
@@ -186,6 +179,7 @@ function ended({ how, message }: RunEnd): void {
   over = true;
   lock.end();
   closeQuestion.end();
+  dialogs.end();
   if (how !== "failed") return;
   const cover = document.createElement("div");
   cover.className = "application-question";
@@ -196,7 +190,7 @@ function ended({ how, message }: RunEnd): void {
 
 // ——— What the Run says ———
 
-/** One question at a time, as a modal dialog. */
+/** One question at a time, as a modal dialog; but those with buttons, which are open at once (DT-176). */
 let lastAsked: Promise<unknown> = Promise.resolve();
 
 say(panel.greeting({ protocol: PROTOCOL_VERSION, decimalSeparator: separator }));
@@ -210,7 +204,11 @@ for (;;) {
     else closeQuestion.asked();
     continue;
   }
-  if (reaction && "question" in reaction) lastAsked = lastAsked.then(() => answer(reaction.question));
+  if (reaction && "question" in reaction) {
+    const { question } = reaction;
+    if ("buttons" in question) answerButtons(question.question, question.buttons);
+    else lastAsked = lastAsked.then(() => answer(question));
+  }
   if (reaction && "ended" in reaction) ended(reaction.ended);
   if (!reaction || !("paint" in reaction)) continue;
   await nextFrame();

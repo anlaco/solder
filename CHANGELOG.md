@@ -43,6 +43,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **The refnum of a queue, a notifier or an occurrence can be a control, an indicator or a constant**, with Create ▸ on its terminal, so a subOVI can take it and give it back. Its wire shows the type of what it carries.
 - **Fixed:** the terminals of the queue functions are where LabVIEW has them; Get Queue Status and Obtain Queue had some on the wrong side.
 - **Fixed:** the refnum of a queue that an uninitialized shift register kept from one run to the next could name another queue of the new run. It is now error 1, as any refnum that is no longer valid.
+- **One Button Dialog and Two Button Dialog** (DT-176), in Functions ▸ Programming ▸ Dialog & User Interface: a message with your own buttons, in a window of its own. The rest of the OVI goes on while it is open, and those of parallel
+  branches are open at once, as in LabVIEW. A message taller than the screen has a scroll bar, where LabVIEW cuts it. In the command line, with nobody to ask, they answer as if closed.
 - The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
 - **Fixed:** wrong results at the edges of some numeric functions, found by running 21,000 cases in LabVIEW and in Solder. Scale By Power Of 2 gave infinity when only 2^n was too large; Logical Shift moved to the right by a very large
   unsigned count; Mantissa & Exponent gave 0 for the smallest numbers and an exponent for infinity and NaN; Sign of NaN was 0; Rotate of a negative float, Swap Bytes and Swap Words of a float, Split Number of a negative I8 and a

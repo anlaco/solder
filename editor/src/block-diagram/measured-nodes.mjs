@@ -3,6 +3,7 @@
 
 import { canAddRow, canRemoveRow, growingRows, rowCount, rowOfPort, withRowAdded, withRowCount, withRowRemoved } from "../../../core/model/growing-rows.ts";
 import * as CS from "./cluster-size-dialog.mjs";
+import { DIALOG_NODES } from "./dialog-node-places.ts";
 import { ERROR_NODES } from "./error-node-places.mjs";
 import { errorRingPlaces, isErrorRing } from "./error-ring-node.mjs";
 import { PRIMITIVE_NODES } from "./primitive-places.ts";
@@ -10,7 +11,7 @@ import { STRING_NODES } from "./string-node-places.mjs";
 import { TIME_NODES } from "./time-node-places.mjs";
 
 /** The nodes whose terminals were measured one by one, each a rectangle. */
-const PLACED_NODES = { ...PRIMITIVE_NODES, ...STRING_NODES, ...TIME_NODES, ...ERROR_NODES };
+const PLACED_NODES = { ...PRIMITIVE_NODES, ...STRING_NODES, ...TIME_NODES, ...ERROR_NODES, ...DIALOG_NODES };
 
 const WIDTH = 32;
 const HALF = WIDTH / 2;

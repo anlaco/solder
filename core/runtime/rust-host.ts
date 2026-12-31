@@ -7,16 +7,16 @@ import { MAXIMUM_PAGES } from "../compiler/memory-map.ts";
 import { createPanelReports } from "./panel-reports.ts";
 import { createRoundStart, createRunStart } from "./run-start.ts";
 import { abortedError } from "./scheduler.mjs";
-import { askAboutError, askAboutFile } from "./user-questions.ts";
+import { askAboutError, askAboutFile, askWithButtons } from "./user-questions.ts";
 import type { CompiledModule } from "../compiler/compiler.ts";
 import type { NodeId } from "../model/graph-shapes.ts";
 import type { PanelListeners } from "./panel-reports.ts";
 import type { PanelStart, StartWord } from "./run-start.ts";
-import type { ErrorDialogs, FileDialogs } from "./user-questions.ts";
+import type { UserDialogs, FileDialogs } from "./user-questions.ts";
 
 /** An event of the addon (native/solder-io-node/src/engine_run.rs `EngineRunEvent`). */
 interface RunEvent {
-  kind: "panel" | "applied" | "error-question" | "file-question" | "done" | "aborted" | "deadlock" | "failed";
+  kind: "panel" | "applied" | "error-question" | "button-question" | "file-question" | "done" | "aborted" | "deadlock" | "failed";
   bytes?: Uint8Array;
   message?: string;
   clumps?: string[];
@@ -32,7 +32,7 @@ interface RunAddon {
   engineRunStart(bytes: Uint8Array, start: object, onEvent: (event: RunEvent) => void): number;
   engineRunWrite(run: number, block: Uint8Array): void;
   engineRunAbort(run: number): void;
-  engineRunAnswer(question: number, reply: { stop: boolean; aboutAFile: boolean; error: number; yes: boolean; text?: Uint8Array | undefined }): void;
+  engineRunAnswer(question: number, reply: { stop: boolean; aboutAFile: boolean; error: number; yes: boolean; text?: Uint8Array | undefined; button?: number | undefined }): void;
 }
 
 /** What an OVI keeps between Runs while it stays loaded (DT-045): the memory of its last one and the module it was. */
@@ -49,7 +49,7 @@ interface ControlInbox {
 }
 
 /** The options of a Run this host takes (runtime.mjs `ejecutar`). */
-export interface RustRunOptions extends PanelListeners, ErrorDialogs {
+export interface RustRunOptions extends PanelListeners, UserDialogs {
   threads: number;
   maximumPages?: number;
   windowsPaths: boolean;
@@ -100,8 +100,8 @@ export function runOnRustHost(addon: RunAddon, compiled: CompiledModule, values:
       failure ??= error;
       addon.engineRunAbort(run);
     };
-    const answer = (question: number, reply: { goesOn: boolean; error?: number; yes?: boolean; text?: Uint8Array | null; aboutAFile: boolean }) =>
-      addon.engineRunAnswer(question, { stop: !reply.goesOn, aboutAFile: reply.aboutAFile, error: reply.error ?? 0, yes: reply.yes ?? false, text: reply.text ?? undefined });
+    const answer = (question: number, reply: { goesOn: boolean; error?: number; yes?: boolean; text?: Uint8Array | null; button?: number; aboutAFile: boolean }) =>
+      addon.engineRunAnswer(question, { stop: !reply.goesOn, aboutAFile: reply.aboutAFile, error: reply.error ?? 0, yes: reply.yes ?? false, text: reply.text ?? undefined, button: reply.button });
     const finish = (event: RunEvent) => {
       clearInterval(writes);
       options.inbox.onWrite = null;
@@ -118,6 +118,7 @@ export function runOnRustHost(addon: RunAddon, compiled: CompiledModule, values:
         options.alAcabarTurno?.();
       } else if (event.kind === "applied") options.inbox.noteRefused(event.numbers![0]);
       else if (event.kind === "error-question") Promise.resolve(askAboutError(errorQuestion(event, compiled), options)).then((goesOn) => answer(event.question!, { goesOn, aboutAFile: false })).catch(fail);
+      else if (event.kind === "button-question") Promise.resolve(askWithButtons(buttonQuestion(event), options)).then((button) => answer(event.question!, { goesOn: true, aboutAFile: false, button })).catch(fail);
       else if (event.kind === "file-question") askAboutFile(fileQuestion(event), options.dialogs).then((reply) => answer(event.question!, { goesOn: true, aboutAFile: true, ...reply })).catch(fail);
       else finish(event);
     };
@@ -145,6 +146,11 @@ function errorQuestion({ numbers, texts }: RunEvent, compiled: CompiledModule) {
   const [automatic, dialogType, status, code, node] = numbers!;
   const [source, message] = texts!.map(bytesToText);
   return { automatic: automatic !== 0, dialogType, status: status !== 0, code, source, message, nodo: compiled.automaticos[node] };
+}
+
+function buttonQuestion({ texts }: RunEvent) {
+  const [message, ...buttons] = texts!.map(bytesToText);
+  return { message, buttons };
 }
 
 function fileQuestion({ numbers, texts, prompt, start }: RunEvent) {

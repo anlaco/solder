@@ -39,6 +39,8 @@ function fakeScreen() {
         close() { window.closed = true; setImmediate(() => listeners.closed?.()); },
         on(event, listener) { listeners[event] = listener; },
         loadURL() {},
+        moveTop() {},
+        focus() {},
       };
       created.push(window);
       return window;

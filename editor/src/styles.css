@@ -634,6 +634,15 @@ svg { display: block; overflow: visible; }
 body.run-error-dialog { margin: 0; background: var(--dialog-background); overflow: hidden; }
 /* 332 px: the client width of LabVIEW's dialog, 348 px with its frame (reports/2026-12-19-error-dialog-window.md). */
 body.run-error-dialog .dialogo-error { width: 332px; max-width: none; max-height: none; border: none; box-shadow: none; }
+/* One and Two Button Dialog (DT-176), 190 x 76 with a line and its buttons of 75 x 23 (reports/2026-12-30-button-dialogs.md §4). */
+.button-dialog { width: max-content; min-width: 190px; box-sizing: border-box; padding: 11px 10px 10px; display: flex; flex-direction: column; background: var(--dialog-background); color: var(--text); }
+/* Its width is that of its text, which fit-message.ts measures: the padding goes outside it. */
+.button-dialog-message { box-sizing: content-box; margin: 0 auto 16px; padding: 0 3px; min-height: 16px; line-height: 16px; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; flex: 0 1 auto; }
+.button-dialog-buttons { display: flex; justify-content: center; gap: 20px; flex: none; }
+.button-dialog .boton-dialogo { min-width: 75px; height: auto; min-height: 23px; white-space: pre; }
+/* The default button keeps its outline, and only the dotted rectangle inside goes with the focus (measured, §2). */
+.button-dialog .boton-dialogo.defecto { outline: none; box-shadow: 0 0 0 1px var(--button-default-border); }
+.button-dialog .boton-dialogo:focus { outline: 1px dotted var(--button-focus-outline); outline-offset: -4px; }
 
 /* La constante de array: el índice y la caja de sus elementos (array/constante-array.png). */
 .constante-array { position: absolute; left: 0; top: 0; font-size: var(--fuente); line-height: 1; }

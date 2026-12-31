@@ -12,7 +12,7 @@ import { runRequestSteps } from "./request-steps.ts";
 import type { NodeEmission } from "../compiler-shapes.ts";
 import type { Instruction } from "../wasm-encoder.ts";
 
-/** A dialog's request record: native/solder-library/src/error_dialogs.rs, its fields up to `NODE`. */
+/** A dialog's request record: native/solder-library/src/dialog_record.rs, its fields up to `NODE`. */
 export const DIALOG_RECORD_BYTES = 28;
 
 /**

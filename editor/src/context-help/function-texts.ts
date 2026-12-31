@@ -277,6 +277,8 @@ export const FUNCTION_TEXTS: Readonly<Record<string, string>> = Object.freeze({
   "time-stamp-constant": "A moment, written on the diagram.",
 
   // ——— Dialog & User Interface ———
+  "one-button-dialog": "Shows a message with one button and waits until the user presses it. The rest of the OVI goes on meanwhile.",
+  "two-button-dialog": "Shows a message with two buttons, waits, and says whether the user pressed the one on the left.",
   "simple-error-handler": "Says whether there was an error and shows a dialog that explains it. type of dialog sets its buttons.",
   "general-error-handler": "As Simple Error Handler, and it also takes your own codes and descriptions and an exception to let through or to change.",
   "clear-errors": "Gives no error whatever comes in, or only when it is the code wired.",

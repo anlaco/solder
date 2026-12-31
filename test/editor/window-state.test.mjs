@@ -386,7 +386,7 @@ test("la carpeta dialog and user interface abre su subpaleta", () => {
   ];
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   const hechos = INV.hijos(id).filter((e) => !esHueco(e)).map((e) => ultimo(e.id));
-  assert.deepEqual(hechos, ["simple-error-handler", "general-error-handler", "clear-errors", "error-ring", "merge-errors", "error-cluster-from-error-code", "find-first-error", "error-cluster-constant"]);
+  assert.deepEqual(hechos, ["one-button-dialog", "two-button-dialog", "simple-error-handler", "general-error-handler", "clear-errors", "error-ring", "merge-errors", "error-cluster-from-error-code", "find-first-error", "error-cluster-constant"]);
   const html = subpaletas(INV, abierta.paleta);
   assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.clear-errors"`));
   assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.write-to-system-log"`));

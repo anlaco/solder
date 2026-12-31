@@ -1,4 +1,4 @@
-//! The questions of a Run to its user: the error dialogs (DT-141) and the file functions' (DT-142). The module decides
+//! The questions of a Run to its user: the error dialogs (DT-141), those with buttons (DT-176) and the file functions' (DT-142). The module decides
 //! what is asked and what an answer means; the host reads the question from the node's record, hands it to whoever has a
 //! screen, and writes the answer back through the Run's queue of finished operations (DT-128 §2), which wakes the clump.
 
@@ -8,8 +8,8 @@ use super::RunControl;
 use crate::completions::{self, Completion, Output};
 use crate::memory_cells;
 
-/// The record of an error dialog (native/solder-library/src/error_dialogs.rs).
-mod error_record {
+/// The record of a dialog (native/solder-library/src/dialog_record.rs).
+mod dialog_record {
     pub const KIND: u32 = 0;
     pub const DIALOG_TYPE: u32 = 4;
     pub const STATUS: u32 = 8;
@@ -19,6 +19,10 @@ mod error_record {
     pub const NODE: u32 = 24;
     /// `Dialog::Automatic`: automatic error handling, which may stop the Run.
     pub const AUTOMATIC: i32 = 1;
+    /// `Dialog::Buttons`: a message and as many buttons as `DIALOG_TYPE` says, a cell for the text of each.
+    pub const BUTTONS: i32 = 3;
+    pub const BUTTON_PRESSED: u32 = 28;
+    pub const BUTTON_CELLS: u32 = 32;
 }
 
 /// The record of a file function (native/solder-library/src/file_record.rs).
@@ -48,6 +52,8 @@ const ANSWERED: i32 = 0;
 pub enum Question {
     /// An error dialog: automatic error handling's (`automatic`, about the node `node`), or the Simple Error Handler's.
     Error { automatic: bool, dialog_type: i32, status: bool, code: i32, source: Vec<u8>, message: Vec<u8>, node: i32 },
+    /// A message with buttons, from the left.
+    Buttons { message: Vec<u8>, buttons: Vec<Vec<u8>> },
     /// A file function's: its request, two numbers and whether several items may be chosen, as file_record.rs numbers
     /// them; the text it is about (or File Dialog's four), the prompt when there is one, and the start's name.
     File { request: i32, number: i32, second_number: i32, multiple: bool, texts: Vec<Vec<u8>>, prompt: Option<Vec<u8>>, start: Vec<u8> },
@@ -60,8 +66,18 @@ pub enum Reply {
     GoOn,
     /// Stop: the Run ends.
     Stop,
+    /// The place of the button pressed, or -1 when the dialog was closed.
+    Button(i32),
     /// A file function's: LabVIEW's code (0, or 43 for a Cancel), a yes or a no, and the text or the packed names.
     File { error: i32, yes: bool, text: Option<Vec<u8>> },
+}
+
+/// Where in the node's record an answer goes.
+enum Place {
+    Nowhere,
+    Button { record: u32 },
+    /// The file function's record and the cell its text goes to.
+    File { record: u32, text_out: u32 },
 }
 
 /// Answers one question, once.
@@ -69,18 +85,18 @@ pub struct Answerer {
     control: RunControl,
     run: u32,
     clump: i32,
-    /// The file function's record and the cell its text goes to; none for an error dialog.
-    file: Option<(u32, u32)>,
+    place: Place,
 }
 
 impl Answerer {
     /// Gives the Run the user's answer. One that comes after the Run ended is dropped.
     pub fn answer(self, reply: Reply) {
-        let outputs = match (reply, self.file) {
+        let word = |address: u32, value: i32| Output::Bytes { address, bytes: value.to_le_bytes().to_vec() };
+        let outputs = match (reply, self.place) {
             (Reply::Stop, _) => return self.control.abort(),
-            (Reply::File { error, yes, text }, Some((record, text_out))) => {
-                let word = |field: u32, value: i32| Output::Bytes { address: record + field, bytes: value.to_le_bytes().to_vec() };
-                let mut outputs = vec![word(file_record::ANSWER_ERROR, error), word(file_record::ANSWER_BOOLEAN, i32::from(yes))];
+            (Reply::Button(pressed), Place::Button { record }) => vec![word(record + dialog_record::BUTTON_PRESSED, pressed)],
+            (Reply::File { error, yes, text }, Place::File { record, text_out }) => {
+                let mut outputs = vec![word(record + file_record::ANSWER_ERROR, error), word(record + file_record::ANSWER_BOOLEAN, i32::from(yes))];
                 if let Some(bytes) = text.filter(|_| text_out != NO_CELL) {
                     outputs.push(Output::Block { cell: text_out, bytes });
                 }
@@ -96,18 +112,25 @@ impl Answerer {
 pub(super) fn read(control: &RunControl, memory: &SharedMemory, run: u32, clump: i32, record: u32, about_a_file: bool) -> Result<(Question, Answerer), Error> {
     let word = |field: u32| -> Result<i32, Error> { Ok(i32::from_le_bytes(memory_cells::read(memory, (record + field) as usize)?)) };
     let text = |cell: u32| memory_cells::block_bytes(memory, cell as i32);
-    let answerer = |file| Answerer { control: control.clone(), run, clump, file };
+    let answerer = |place| Answerer { control: control.clone(), run, clump, place };
     if !about_a_file {
+        let kind = word(dialog_record::KIND)?;
+        let message = text(record + dialog_record::MESSAGE_CELL)?;
+        let dialog_type = word(dialog_record::DIALOG_TYPE)?;
+        if kind == dialog_record::BUTTONS {
+            let buttons = (0..dialog_type as u32).map(|place| text(record + dialog_record::BUTTON_CELLS + place * CELL_BYTES)).collect::<Result<_, _>>()?;
+            return Ok((Question::Buttons { message, buttons }, answerer(Place::Button { record })));
+        }
         let question = Question::Error {
-            automatic: word(error_record::KIND)? == error_record::AUTOMATIC,
-            dialog_type: word(error_record::DIALOG_TYPE)?,
-            status: word(error_record::STATUS)? != 0,
-            code: word(error_record::CODE)?,
-            source: text(record + error_record::SOURCE_CELL)?,
-            message: text(record + error_record::MESSAGE_CELL)?,
-            node: word(error_record::NODE)?,
+            automatic: kind == dialog_record::AUTOMATIC,
+            dialog_type,
+            status: word(dialog_record::STATUS)? != 0,
+            code: word(dialog_record::CODE)?,
+            source: text(record + dialog_record::SOURCE_CELL)?,
+            message,
+            node: word(dialog_record::NODE)?,
         };
-        return Ok((question, answerer(None)));
+        return Ok((question, answerer(Place::Nowhere)));
     }
     let request = word(file_record::REQUEST)?;
     let text_in = word(file_record::TEXT_IN)? as u32;
@@ -129,5 +152,5 @@ pub(super) fn read(control: &RunControl, memory: &SharedMemory, run: u32, clump:
         prompt: if prompt == NO_CELL { None } else { Some(text(prompt)?) },
         start: text(record + file_record::NAME_CELL)?,
     };
-    Ok((question, answerer(Some((record, word(file_record::TEXT_OUT)? as u32)))))
+    Ok((question, answerer(Place::File { record, text_out: word(file_record::TEXT_OUT)? as u32 })))
 }

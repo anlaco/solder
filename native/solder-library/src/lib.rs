@@ -108,6 +108,10 @@ pub mod panel_property_node;
 #[cfg(target_arch = "wasm32")]
 pub mod library_call;
 #[cfg(target_arch = "wasm32")]
+pub mod button_dialogs;
+#[cfg(target_arch = "wasm32")]
+pub mod dialog_record;
+#[cfg(target_arch = "wasm32")]
 pub mod error_dialogs;
 
 /// A panic in the library traps the Run, as a trap of the module does: no message, which would pull in formatting.

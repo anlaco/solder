@@ -9,7 +9,16 @@
 // Panel first, whichever window pressed Run, and leaves it in front after Continue or Stop; a minimized Front Panel
 // stays minimized. Simple Error Handler's raises nothing: the window in front stays in front.
 //
+// One and Two Button Dialog are windows of the same kind (DT-176, reports/2026-12-30-button-dialogs.md): they raise nothing, leave a
+// third of the free height above them, and those of parallel branches are open at once.
+//
 // Electron is given from outside (`host`), so the rules are tried without it (test/editor/run-error-dialogs.test.mjs).
+
+import { DIALOG_CLOSED } from "../../core/runtime/user-questions.ts";
+import { BUTTON_DIALOG } from "../src/run-error-dialog/button-dialog-view.ts";
+
+/** What a Run is answered: a word for an error dialog, the place of the button for one of buttons. */
+export type DialogAnswer = string | number;
 
 /** The answers the Run understands (run-worker.mjs `preguntar`); the first is the dialog's default button. */
 export const ERROR_DIALOG_ANSWERS = Object.freeze({ CONTINUE: "continuar", STOP: "parar", OK: "ok" });
@@ -20,17 +29,24 @@ const AUTOMATIC_QUESTION = "error-automatico";
  * What closing the dialog answers, by its title-bar ×, Esc or Alt+F4 (measured: the automatic one stops, Simple Error
  * Handler's continues, and one with a Stop button stops, measured on 2026-12-25; reports/2026-12-19-error-dialog-window.md, "Closing it").
  */
-export const closingAnswer = (question: ErrorQuestion) => (question.pregunta === AUTOMATIC_QUESTION || question.conStop ? ERROR_DIALOG_ANSWERS.STOP : ERROR_DIALOG_ANSWERS.OK);
+export function closingAnswer(question: ErrorQuestion): DialogAnswer {
+  if (isButtonDialog(question)) return DIALOG_CLOSED;
+  return question.pregunta === AUTOMATIC_QUESTION || question.conStop ? ERROR_DIALOG_ANSWERS.STOP : ERROR_DIALOG_ANSWERS.OK;
+}
+const isButtonDialog = (question: ErrorQuestion) => question.pregunta === BUTTON_DIALOG;
 const DIALOG_PAGE_URL = "solder://editor/run-error-dialog.html";
 /** The size the window is opened at, hidden, before its page measures what it drew and the window takes that size. */
 const FIRST_SIZE = Object.freeze({ width: 340, height: 200 });
 
-/** A Run's question as the run worker asks it: `{ id, pregunta, status, code, source }`. */
+/** A Run's question as the run worker asks it: `{ id, pregunta, status, code, source }`, or `{ id, pregunta, message, buttons }`. */
 export interface ErrorQuestion {
   id: number;
   pregunta: string;
+  /** What a dialog of buttons says, and their texts from the left. */
+  message?: string;
+  buttons?: string[];
   status?: boolean;
-  code: number;
+  code?: number;
   source?: string;
   /** The whole text, as the module composed it, and whether a handler's dialog has Stop and the link that searches the code. */
   mensaje?: string;
@@ -70,6 +86,8 @@ export interface DialogWindow {
   getBounds(): Rectangle;
   setPosition(x: number, y: number): void;
   show(): void;
+  moveTop(): void;
+  focus(): void;
   close(): void;
   on(event: "closed", listener: () => void): void;
   loadURL(url: string): void;
@@ -95,9 +113,9 @@ export interface OVIWindows {
 interface Asked {
   ovi: string;
   question: ErrorQuestion;
-  answered: (answer: string | null) => void;
+  answered: (answer: DialogAnswer | null) => void;
   window: DialogWindow | null;
-  answer: Promise<string | null>;
+  answer: Promise<DialogAnswer | null>;
   /** Settled once its window has closed, or at once if it never opened one. */
   gone: Promise<void>;
   wentAway: () => void;
@@ -124,8 +142,13 @@ export function centredIn(workArea: Rectangle, size: { width: number; height: nu
   return { x: Math.round(workArea.x + (workArea.width - size.width) / 2), y: Math.round(workArea.y + (workArea.height - size.height) / 2) };
 }
 
+/** Where a dialog of buttons is: centred across, a third of the free height above it (measured). */
+export function placedAsButtonDialog(workArea: Rectangle, size: { width: number; height: number }): { x: number; y: number } {
+  return { x: centredIn(workArea, size).x, y: Math.round(workArea.y + (workArea.height - size.height) / 3) };
+}
+
 /**
- * The Run's error dialogs of every OVI. One at a time per OVI: a second question (a parallel clump that failed too, or
+ * The Run's dialogs of every OVI. Those of buttons open at once. Those of errors, one at a time per OVI: a second question (a parallel clump that failed too, or
  * the next node after a Continue) waits until the first's window has closed, not only answered: closing a modal window
  * gives its parent the focus back, and a Block Diagram raised before that ended below the Front Panel (Xvfb trial of
  * 2026-12-19, Simple Error Handler's Continue followed by an automatic dialog). The same question asked again (a Front Panel reloaded in mid-Run hears the
@@ -140,13 +163,22 @@ export function createRunErrorDialogs(host: DialogHost) {
   const keyOf = (ovi: string, id: number) => `${ovi}:${id}`;
   const byContents = (contentsId: number) => [...asked.values()].find((entry) => entry.window && !entry.window.isDestroyed() && entry.window.webContents.id === contentsId);
 
-  function finish(entry: Asked, answer: string | null) {
+  function finish(entry: Asked, answer: DialogAnswer | null) {
     if (!asked.delete(keyOf(entry.ovi, entry.question.id))) return;
-    for (const window of entry.disabled) if (!window.isDestroyed()) window.setEnabled(true);
+    const stillOpen = [...asked.values()].filter(({ ovi, window }) => ovi === entry.ovi && window);
+    for (const window of entry.disabled) if (!window.isDestroyed() && !stillOpen.some(({ disabled }) => disabled.includes(window))) window.setEnabled(true);
     entry.answered(answer);
     if (entry.window && !entry.window.isDestroyed()) entry.window.close();
     else entry.wentAway();
-    if (isOpen(entry.parent ?? undefined)) entry.parent!.focus();
+    // Another dialog of the OVI that is still open keeps the front.
+    if (!stillOpen.length && isOpen(entry.parent ?? undefined)) entry.parent!.focus();
+  }
+
+  /** The newest dialog of `ovi` still open takes the front and the keyboard, which the system gives to the window under the one that closed. */
+  function frontOfRemaining(ovi: string) {
+    const window = [...asked.values()].filter((entry) => entry.ovi === ovi).findLast(({ window }) => window && !window.isDestroyed())?.window;
+    window?.moveTop();
+    window?.focus();
   }
 
   /** Raises what LabVIEW raises and opens the window, modal over the OVI's window in front; shown once it has a size. */
@@ -169,6 +201,7 @@ export function createRunErrorDialogs(host: DialogHost) {
     entry.window.on("closed", () => {
       finish(entry, closingAnswer(entry.question));
       entry.wentAway();
+      frontOfRemaining(entry.ovi);
     });
     entry.window.loadURL(DIALOG_PAGE_URL);
   }
@@ -178,15 +211,19 @@ export function createRunErrorDialogs(host: DialogHost) {
      * Shows the question `question` of the Run of OVI `ovi`, whose windows are `windows`, and gives the answer (closing
      * the window answers `closingAnswer`), or `null` if the Run ended and the dialog went with it.
      */
-    ask(ovi: string, question: ErrorQuestion, windows: OVIWindows): Promise<string | null> {
+    ask(ovi: string, question: ErrorQuestion, windows: OVIWindows): Promise<DialogAnswer | null> {
       const existing = asked.get(keyOf(ovi, question.id));
       if (existing) return existing.answer;
-      let answered: (answer: string | null) => void = () => {};
-      const answer = new Promise<string | null>((resolve) => (answered = resolve));
+      let answered: (answer: DialogAnswer | null) => void = () => {};
+      const answer = new Promise<DialogAnswer | null>((resolve) => (answered = resolve));
       let wentAway: () => void = () => {};
       const gone = new Promise<void>((resolve) => (wentAway = resolve));
       const entry: Asked = { ovi, question, answered, answer, gone, wentAway, window: null, disabled: [], parent: null };
       asked.set(keyOf(ovi, question.id), entry);
+      if (isButtonDialog(question)) {
+        open(entry, windows);
+        return answer;
+      }
       const previous = lastOf.get(ovi) ?? Promise.resolve();
       lastOf.set(ovi, previous.then(() => gone));
       previous.then(() => open(entry, windows));
@@ -196,16 +233,17 @@ export function createRunErrorDialogs(host: DialogHost) {
     questionOf: (contentsId: number): ErrorQuestion | null => byContents(contentsId)?.question ?? null,
     /** The page has drawn itself at `size`: the window takes that size, centred on the work area, and shows. */
     shown(contentsId: number, size: { width: number; height: number }) {
-      const window = byContents(contentsId)?.window;
+      const entry = byContents(contentsId);
+      const window = entry?.window;
       if (!window) return;
       window.setContentSize(Math.ceil(size.width), Math.ceil(size.height));
       const bounds = window.getBounds();
-      const { x, y } = centredIn(host.workAreaOf(bounds), bounds);
+      const { x, y } = (isButtonDialog(entry.question) ? placedAsButtonDialog : centredIn)(host.workAreaOf(bounds), bounds);
       window.setPosition(x, y);
       window.show();
     },
     /** A button of the dialog `contentsId` was pressed, or `null`: it was closed with Esc. */
-    answer(contentsId: number, answer: string | null) {
+    answer(contentsId: number, answer: DialogAnswer | null) {
       const entry = byContents(contentsId);
       if (entry) finish(entry, answer ?? closingAnswer(entry.question));
     },

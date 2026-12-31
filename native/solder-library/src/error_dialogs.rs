@@ -4,39 +4,19 @@
 //! the editor). Each is a `_begin` the node calls and a `_step` it calls after the host answers, as the file functions
 //! are (core/compiler/nodes/request-steps.ts).
 //!
-//! The record (core/compiler/nodes/error-dialogs.ts `DIALOG_RECORD_BYTES`): what to show, and two cells of its own for
-//! the source and the composed message.
+//! The record (dialog_record.rs; core/compiler/nodes/error-dialogs.ts `DIALOG_RECORD_BYTES`): what to show, and two cells of
+//! its own for the source and the composed message.
 
 use alloc::vec::Vec;
 
+use crate::dialog_record::{CODE, DIALOG_TYPE, Dialog, KIND, MESSAGE_CELL, NODE, SOURCE_CELL, STATUS, put};
 use crate::error_message::{UserCodes, error_message, message_with, origin_of};
 use crate::error_out::{call_chain, code, has_error, pass_on, write};
 use crate::file_record::{DONE, REQUEST_WAITS};
 use crate::memory::{array_elements, block_bytes, string_array_cells, write_block};
 
-const KIND: usize = 0;
-const DIALOG_TYPE: usize = 4;
-const STATUS: usize = 8;
-const CODE: usize = 12;
-const SOURCE_CELL: usize = 16;
-const MESSAGE_CELL: usize = 20;
-const NODE: usize = 24;
-
-/// Which dialog the host is asked for, numbered as core/runtime/dialog-requests.mjs reads them.
-#[repr(u32)]
-enum Dialog {
-    /// Automatic error handling's: Continue or Stop, for the node `NODE` of the compiled OVI's `automaticos`.
-    Automatic = 1,
-    /// The Simple and the General Error Handler's, of their `type of dialog`.
-    ErrorHandler = 2,
-}
-
 /// The error cluster's source cell (core/compiler/wasm-types.ts, clusterLayout(ERROR)).
 const ERROR_SOURCE: u32 = 8;
-
-fn put(record: u32, field: usize, value: u32) {
-    unsafe { *((record as usize + field) as *mut u32) = value };
-}
 
 /// Fills the record with the dialog to show for the error `status`, `code`, `source`, and asks for it.
 fn ask(record: u32, dialog: Dialog, status: bool, error_code: i32, source: &[u8], message: &[u8]) -> i32 {

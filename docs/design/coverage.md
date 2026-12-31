@@ -31,8 +31,8 @@
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 16 / 32 (50 %) | `█████░░░░░` |
-| Functions palette | 403 / 708 (57 %) | `██████░░░░` |
+| Instruments and communication | 17 / 33 (52 %) | `█████░░░░░` |
+| Functions palette | 405 / 708 (57 %) | `██████░░░░` |
 | Controls palette | 38 / 107 (36 %) | `████░░░░░░` |
 | Windows and dialogs | 283 / 813 (35 %) | `███░░░░░░░` |
 | Right-click menus | 943 / 3168 (30 %) | `███░░░░░░░` |
@@ -264,7 +264,8 @@
 - [ ] .NET and ActiveX
 - [ ] OVI Server (Open OVI Reference, the OVI and Application classes)
 - [x] OVI Server Reference constant (This OVI, This Application) and the Application Control palette's layout, DT-090 (2026-11-14)
-- [ ] Dialogs for the user (One/Two Button Dialog, Prompt User for Input)
+- [x] One and Two Button Dialog (DT-176, 2026-12-30)
+- [ ] The other dialogs for the user (Three Button Dialog, Prompt User for Input, Display Message to User)
 - [ ] Report Generation
 - [ ] Date and time functions
 
@@ -288,7 +289,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ Collection | not captured yet | |
 | Programming ▸ File I/O | 19 / 135 (14 %) | `█░░░░░░░░░` |
 | Programming ▸ Timing | 14 / 15 (93 %) | `█████████░` |
-| Programming ▸ Dialog & User Interface | 8 / 23 (35 %) | `███░░░░░░░` |
+| Programming ▸ Dialog & User Interface | 10 / 23 (43 %) | `████░░░░░░` |
 | Programming ▸ Synchronization | 21 / 25 (84 %) | `████████░░` |
 | Programming ▸ Graphics & Sound | not captured yet | |
 | Programming ▸ Application Control | 1 / 25 (4 %) | `░░░░░░░░░░` |

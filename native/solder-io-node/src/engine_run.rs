@@ -58,7 +58,7 @@ pub struct EngineRunEvent {
     pub question: Option<u32>,
     /// The numbers of a question: `[automatic, dialog type, status, code, node]` or `[request, number, second number, multiple]`.
     pub numbers: Option<Vec<i32>>,
-    /// Its texts: `[source, message]`, or those it is about.
+    /// Its texts: `[source, message]`, the message and the buttons, or those it is about.
     pub texts: Option<Vec<Buffer>>,
     pub prompt: Option<Buffer>,
     pub start: Option<Buffer>,
@@ -72,6 +72,8 @@ pub struct EngineRunReply {
     pub yes: bool,
     pub text: Option<Uint8Array>,
     pub about_a_file: bool,
+    /// The place of the button pressed, for a dialog of buttons.
+    pub button: Option<i32>,
 }
 
 type OnEvent = ThreadsafeFunction<EngineRunEvent, Unknown<'static>, EngineRunEvent, Status, false>;
@@ -116,6 +118,10 @@ impl Viewer for JsViewer {
             match question {
                 Question::Error { automatic, dialog_type, status, code, source, message, node } => {
                     EngineRunEvent { kind: "error-question".into(), numbers: Some(vec![automatic.into(), dialog_type, status.into(), code, node]), texts: Some(vec![source.into(), message.into()]), ..event }
+                }
+                Question::Buttons { message, buttons } => {
+                    let texts = std::iter::once(message).chain(buttons).map(Buffer::from).collect();
+                    EngineRunEvent { kind: "button-question".into(), texts: Some(texts), ..event }
                 }
                 Question::File { request, number, second_number, multiple, texts, prompt, start } => EngineRunEvent {
                     kind: "file-question".into(),
@@ -223,6 +229,7 @@ pub fn engine_run_answer(question: u32, reply: EngineRunReply) {
     answerer.answer(match reply {
         EngineRunReply { stop: true, .. } => Reply::Stop,
         EngineRunReply { about_a_file: true, error, yes, text, .. } => Reply::File { error, yes, text: text.map(|text| text.to_vec()) },
+        EngineRunReply { button: Some(pressed), .. } => Reply::Button(pressed),
         _ => Reply::GoOn,
     });
 }

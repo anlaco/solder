@@ -36,6 +36,8 @@ struct WrittenAnswer {
     #[serde(default)]
     stop: bool,
     file: Option<WrittenFileAnswer>,
+    /// The place of the button pressed, for a dialog of buttons.
+    button: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -96,6 +98,7 @@ impl Screen {
         answerer.answer(match answer {
             WrittenAnswer { stop: true, .. } => Reply::Stop,
             WrittenAnswer { file: Some(file), .. } => Reply::File { error: file.error, yes: file.yes, text: file.text.and_then(|text| crate::application::bytes_of(&text).ok()) },
+            WrittenAnswer { button: Some(pressed), .. } => Reply::Button(pressed),
             _ => Reply::GoOn,
         });
     }
@@ -155,6 +158,7 @@ fn question_json(number: u32, question: &Question) -> Value {
         Question::Error { automatic, dialog_type, status, code, source, message, .. } => {
             json!({ "question": number, "error": { "automatic": automatic, "dialogType": dialog_type, "status": status, "code": code, "source": hex(source), "message": hex(message) } })
         }
+        Question::Buttons { message, buttons } => json!({ "question": number, "buttons": { "message": hex(message), "buttons": buttons.iter().map(hex).collect::<Vec<_>>() } }),
         Question::File { request, number: first, second_number, multiple, texts, prompt, start } => json!({ "question": number, "file": {
             "request": request, "number": first, "secondNumber": second_number, "multiple": multiple,
             "texts": texts.iter().map(hex).collect::<Vec<_>>(), "prompt": prompt.as_ref().map(hex), "start": hex(start),

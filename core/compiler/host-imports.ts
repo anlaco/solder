@@ -11,9 +11,10 @@ import type { ValueType } from "./wasm-encoder.ts";
  * The contract's version, stamped into every module (the custom section `HOST_CONTRACT_SECTION`) and checked by every
  * host before it runs one (DT-126 §4). It is raised whenever an import is added, removed, renamed or changes its
  * signature or meaning, or a host has to do something it did not: 8, hand the panel's inbox no block while the module
- * keeps one (DT-146 §1); 9, the date and the time (DT-158); the Rust host keeps the same number (`native/solder-engine`, `HOST_CONTRACT_VERSION`).
+ * keeps one (DT-146 §1); 9, the date and the time (DT-158); 10, dialogs
+ * with a message and buttons (DT-176); the Rust host keeps the same number (`native/solder-engine`, `HOST_CONTRACT_VERSION`).
  */
-export const HOST_CONTRACT_VERSION = 9;
+export const HOST_CONTRACT_VERSION = 10;
 
 /** The name of the custom section that carries the contract's version in a module. */
 export const HOST_CONTRACT_SECTION = "solder.host_contract";
@@ -26,7 +27,7 @@ export const HOST_CONTRACT_SECTION = "solder.host_contract";
 export const CAPABILITIES = {
   clock: "the clocks of the computer",
   debugger: "the debugger",
-  dialogs: "the error dialogs",
+  dialogs: "the dialogs to the user",
   instruments: "VISA instrument I/O",
   files: "files and their dialogs",
   libraries: "the Call Library Function Node",
@@ -74,9 +75,9 @@ export const HOST_IMPORTS: HostImport[] = [
   // the node's request record, which says what to ask the instrument and where the host writes its answer
   // (native/solder-library/src/visa_record.rs, core/runtime/instrument-io.mjs).
   { modulo: "io", nombre: "visa_request", params: ["i32"], results: ["i32"], capability: "instruments" },
-  // One request of an error dialog computed inside the module (DT-141): automatic error handling's or the Simple Error
-  // Handler's record, which says what to show (native/solder-library/src/error_dialogs.rs,
-  // core/runtime/dialog-requests.mjs); the answer is the button pressed, and Stop ends the Run.
+  // One dialog to the user computed inside the module: an error's (DT-141), where Stop ends the Run, or a message with
+  // buttons (DT-176), where the host writes the one pressed; the record says what to show
+  // (native/solder-library/src/dialog_record.rs, core/runtime/dialog-requests.mjs).
   { modulo: "io", nombre: "dialog_request", params: ["i32"], results: ["i32"], capability: "dialogs" },
   // One request to the disk of a file function computed inside the module (DT-125, DT-142): the node's request record,
   // which says what to do and where the host writes its answer (native/solder-library/src/file_record.rs,

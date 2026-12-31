@@ -16,13 +16,14 @@ import { isVisible } from "../../editor/src/front-panel/panel-properties.mjs";
 import { applyPanelChange } from "../../editor/src/window/panel-changes.mjs";
 import { controlValues, sameValue } from "../../editor/src/window/run-values.mjs";
 import type { PanelDocument } from "../build/panel-document.ts";
-import type { FileQuestion } from "../../core/runtime/user-questions.ts";
+import type { ButtonQuestion, FileQuestion } from "../../core/runtime/user-questions.ts";
 
 const PANEL_DOCUMENT_FORMAT = 1;
 
 /** A question of the Run, its texts read. */
 export type RunQuestion =
   | { question: number; error: { automatic: boolean; dialogType: number; status: boolean; code: number; source: string; message: string } }
+  | { question: number; buttons: ButtonQuestion }
   | { question: number; file: FileQuestion };
 
 export interface RunEnd {
@@ -201,7 +202,8 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
   };
 }
 
-function readQuestion({ question, error, file }: any): RunQuestion {
+function readQuestion({ question, error, buttons, file }: any): RunQuestion {
   if (error) return { question, error: { ...error, source: textOf(error.source), message: textOf(error.message) } };
+  if (buttons) return { question, buttons: { message: textOf(buttons.message), buttons: buttons.buttons.map(textOf) } };
   return { question, file: { ...file, texts: file.texts.map(textOf), prompt: file.prompt === null ? null : textOf(file.prompt), start: textOf(file.start) } };
 }

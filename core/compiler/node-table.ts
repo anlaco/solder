@@ -21,6 +21,7 @@ import { timeDelay } from "./nodes/timing.ts";
 import { propertyNode } from "./nodes/property-node.ts";
 import { propertyNodeValueInside } from "./nodes/property-node-value.ts";
 import { callLibrary } from "./nodes/call-library.ts";
+import { oneButtonDialog, twoButtonDialog } from "./nodes/button-dialogs.ts";
 import { clearErrors, errorClusterFromErrorCode, findFirstError, generalErrorHandler, mergeErrors, simpleErrorHandler } from "./nodes/error-dialogs.ts";
 import { errorRing } from "./nodes/error-ring.ts";
 import { arithmetic, compare, compareInstruction, compareWithZero, compoundArithmetic, inRangeAndCoerce, logical, maxAndMin, negate, rounding } from "./nodes/arithmetic.ts";
@@ -126,6 +127,8 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   "error-ring": errorRing,
   "error-cluster-from-error-code": errorClusterFromErrorCode,
   "general-error-handler": generalErrorHandler,
+  "one-button-dialog": oneButtonDialog,
+  "two-button-dialog": twoButtonDialog,
   "find-first-error": findFirstError,
   // A DAQ task constant has a name and no record yet; the other kinds are their text (DT-076 §5, DT-087 §7).
   "daq-name-constant": (e) =>
