@@ -6,7 +6,7 @@ import { after, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { createControlInbox } from "../../core/runtime/panel-inbox-writer.mjs";
+import { createControlInbox, operationsBlock } from "../../core/runtime/panel-inbox-writer.mjs";
 import { createNodePool } from "../../core/runtime/node-pool.mjs";
 import { listOperationKey, listProperties } from "../../core/model/list-controls.ts";
 import { ERROR } from "../../core/model/types.ts";
@@ -148,19 +148,31 @@ test("with an error in, a list's rows give empty values", async () => {
 });
 
 test("the row the operator scrolled to reaches the program, and what is not a row is refused", async () => {
-  const vi = listOVI({ block: "listbox-control", className: "ListBox", rows: [{ property: "Top Row" }] }, (b) => show(b, "row", 0, "i32"));
+  // It turns until the row arrives, since a host may take the inbox once the program is under way.
+  const vi = buildOVI(CAT, (b) => {
+    b.node("list", "listbox-control");
+    b.loop("w", "while-loop");
+    b.node("node", "property-node", { class: "ListBox", link: "listbox-control_1", rows: [{ property: "Top Row" }] }, "w");
+    b.node("row", "indicator", { type: "i32" }, "w");
+    b.node("seven", "const", { type: "i32", value: 7 }, "w");
+    b.node("arrived", "equal", null, "w");
+    b.node("ms", "const", { value: 1 }, "w");
+    b.node("wait", "wait-ms", null, "w");
+    b.wire("ms.result", "wait.ms");
+    b.wire("node.row-0", "row.value");
+    b.wire("node.row-0", "arrived.x");
+    b.wire("seven.result", "arrived.y");
+    b.wire("arrived.result", "w:stop.stop");
+  });
   const key = listOperationKey(vi.id.list, "Top Row");
+  const { controles, operatorEvents, operatedSlots } = compilar(vi.g, CAT);
+  assert.equal(operatedSlots.find(({ nodo }) => nodo === key)?.tipo, "i32");
+  assert.equal(operationsBlock([{ nodo: key, value: "seven" }], controles, operatorEvents, operatedSlots).length, 0, "a text is not a row");
   const inbox = createControlInbox();
+  inbox.write(listOperationKey(vi.id.list, "Item Names"), ["forged"]);
   inbox.write(key, 7);
-  const compiled = compilar(vi.g, CAT);
-  assert.equal(compiled.operatedSlots.find(({ nodo }) => nodo === key)?.tipo, "i32");
   assert.equal((await run(vi, {}, { inbox })).row, 7);
-  assert.equal(inbox.refused, 0);
-  const wrong = createControlInbox();
-  wrong.write(key, "seven");
-  wrong.write(listOperationKey(vi.id.list, "Item Names"), ["forged"]);
-  assert.equal((await run(vi, {}, { inbox: wrong })).row, 0);
-  assert.equal(wrong.refused, 2);
+  assert.equal(inbox.refused, 1);
 });
 
 test("every property the Run keeps is in the catalog with the same type, and the catalog has no other done", () => {
