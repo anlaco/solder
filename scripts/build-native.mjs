@@ -3,10 +3,11 @@
 // `--release` builds it optimized, as `npm run dist` needs; without it, the debug build of the tests.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isRunDirectly } from "./entry-point.mjs";
+import { replaceFile } from "./replace-file.ts";
 import { ADDON_RESOURCE_FOLDER } from "../core/model/addons.ts";
 import { platformName } from "../editor/electron/installed-addons.mjs";
 import { ADDON_PATH, MEMORY_BRIDGE_PATH, addonFileName, memoryBridgeRelativePath } from "../native/solder-io-node/solder-io.mjs";
@@ -42,11 +43,11 @@ export function buildNative({ release = false } = {}) {
   const { status } = spawnSync("cargo", ["build", "--quiet", ...crateArguments, ...profileArguments], { cwd: REPOSITORY_ROOT, stdio: "inherit" });
   if (status !== 0) throw new Error(`cargo build ${crateArguments.join(" ")} failed`);
   const built = (crate) => new URL(`target/${release ? "release" : "debug"}/${cargoLibraryFileName(crate)}`, `file://${REPOSITORY_ROOT}`);
-  copyFileSync(built(ADDON_CRATE), ADDON_PATH);
+  replaceFile(built(ADDON_CRATE), ADDON_PATH);
   mkdirSync(path.dirname(MEMORY_BRIDGE_PATH), { recursive: true });
-  copyFileSync(built(MEMORY_BRIDGE_CRATE), MEMORY_BRIDGE_PATH);
+  replaceFile(built(MEMORY_BRIDGE_CRATE), MEMORY_BRIDGE_PATH);
   mkdirSync(daqLibraryFolder(), { recursive: true });
-  copyFileSync(built(DAQ_LIBRARY_CRATE), path.join(daqLibraryFolder(), cargoLibraryFileName(DAQ_LIBRARY_CRATE)));
+  replaceFile(built(DAQ_LIBRARY_CRATE), path.join(daqLibraryFolder(), cargoLibraryFileName(DAQ_LIBRARY_CRATE)));
 }
 
 /**

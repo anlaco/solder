@@ -8,13 +8,14 @@
 //   distrobox enter solder-build -- node scripts/build-application-programs.mjs
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { COMPONENTS, LIBRARY_HOST_PROGRAM, MEMORY_BRIDGE, PROGRAMS_FOLDER, PROGRAMS_VERSION, RUN_PROGRAM, SCREEN_PROGRAM } from "../application/build/application-programs.ts";
 import { isRunDirectly } from "./entry-point.mjs";
+import { replaceFile } from "./replace-file.ts";
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SCREEN_FOLDER = path.join(REPOSITORY_ROOT, "native/solder-screen");
@@ -84,7 +85,7 @@ function buildProgram({ file, crate, workspace, built }) {
   mkdirSync(path.dirname(target), { recursive: true });
   const program = path.join(ENVIRONMENT.CARGO_TARGET_DIR, "release", built);
   if (process.platform === "linux") requireOldGlibc(program);
-  copyFileSync(program, target);
+  replaceFile(program, target);
   return componentsOf(cargo(workspace, "tree", "--locked", "-p", crate, "--edges", "normal", "--prefix", "none", "--format", "{p}|{l}"));
 }
 
