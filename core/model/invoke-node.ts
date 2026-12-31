@@ -41,9 +41,9 @@ export const METHODS: Readonly<Record<string, readonly Method[]>> = {
     { name: METHOD.run, label: "Run OVI", parameters: [{ name: "wait-until-done", label: "Wait Until Done", type: "boolean", default: 1 }, { name: "auto-dispose-ref", label: "Auto Dispose Ref", type: "boolean", default: 0 }] },
     { name: METHOD.setValue, label: "Ctrl Val.Set", parameters: [CONTROL_NAME, { name: "value", label: "Value", type: VARIANT }] },
     { name: METHOD.getValue, label: "Ctrl Val.Get", parameters: [CONTROL_NAME], gives: VARIANT },
-    { name: METHOD.reinitializeAll, label: "Reinit All To Dflt", parameters: [] },
+    { name: METHOD.reinitializeAll, label: "Default Vals.Reinit All", parameters: [] },
   ],
-  [CONTROL_CLASS]: [{ name: METHOD.reinitialize, label: "Reinit To Dflt", parameters: [] }],
+  [CONTROL_CLASS]: [{ name: METHOD.reinitialize, label: "Reinit To Default", parameters: [] }],
 };
 
 export const METHOD_RESULT_PORT = "method";

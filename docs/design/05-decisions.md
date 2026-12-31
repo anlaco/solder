@@ -10771,7 +10771,7 @@ model does in one step; the 61, which no small program reaches; memory weaker th
 
 ### What is left
 
-- **The editor**: palette, look, menus, Select Method, Create ▸ Invoke Node. Until then a node can only come from a file.
+- **The editor**: palette, look, menus, Select Method, Create ▸ Invoke Node, all measured (`2026-12-31-invoke-node-look.md`). Until then a node can only come from a file.
 - **Abort OVI**, and with it what LabVIEW stops when a reference is closed: here a run without Auto Dispose Ref goes on to its end if its reference is closed, and stops with the program; a call to collect, the same ([DT-182](#dt-182)). It has not been
   written because it changes the scheduler's protocol, and that wants the search of [DT-183](#dt-183), which does not cover clones taken nor detached groups yet. **How it would go**: what is measured makes it smaller, since only a group started on its own
   can be aborted, never a call in the middle of a chain. (a) Each group knows the detached one it hangs from, taken from the clump that starts it. (b) Abort marks that one, and wakes its parked clumps, each through the exchange that its own wait has: the

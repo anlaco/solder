@@ -31,7 +31,7 @@
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 19 / 35 (54 %) | `█████░░░░░` |
+| Instruments and communication | 19 / 36 (53 %) | `█████░░░░░` |
 | Functions palette | 427 / 733 (58 %) | `██████░░░░` |
 | Controls palette | 44 / 112 (39 %) | `████░░░░░░` |
 | Windows and dialogs | 287 / 816 (35 %) | `████░░░░░░` |
