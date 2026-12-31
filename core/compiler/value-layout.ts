@@ -2,7 +2,7 @@
 // instructions that move it (wasm-types.ts, memory-ops.ts): whoever reads the bytes, a host or the screen of a built
 // application, needs this and nothing of the compiler.
 
-import { NUMERICOS, VARIANT, esArray, esCluster, esNumerico, representacion } from "../model/types.ts";
+import { NUMERICOS, VARIANT, esArray, esCluster, esNumerico, isCollection, representacion } from "../model/types.ts";
 import type { DataType, NumericType } from "../model/types.ts";
 import type { Opcode, ValueType } from "./wasm-encoder.ts";
 
@@ -22,7 +22,7 @@ export interface ClusterLayout {
 /** The WebAssembly value type a Solder type travels as, or null for one that has none. */
 export function wasmTypeOf(type: DataType | undefined): ValueType | null {
   if (type === "boolean") return "i32";
-  // A string or a variant travels as its handle, the address of its cell in the data space; a cluster or an array, as the
+  // A string, a variant or a collection travels as its handle, the address of its cell in the data space; a cluster or an array, as the
   // address of its block (DT-042).
   if (isByReference(type)) return "i32";
   if (!esNumerico(type)) return null;
@@ -53,8 +53,8 @@ export function clusterLayout(type: DataType | undefined): ClusterLayout {
   return { tam: alignUp(offset, CLUSTER_ALIGNMENT), campos };
 }
 
-/** Is a value of this type a cell that holds the address of a block: a string, a variant or an array? */
-export const isHandle = (t: DataType | undefined): boolean => t === "string" || t === VARIANT || esArray(t);
+/** Is a value of this type a cell that holds the address of a block: a string, a variant, a map, a set or an array? */
+export const isHandle = (t: DataType | undefined): boolean => t === "string" || t === VARIANT || isCollection(t) || esArray(t);
 
 /** Does a value of this type live by reference, in a cell or a block: a handle or a cluster? */
 export const isByReference = (t: DataType | undefined): boolean => isHandle(t) || esCluster(t);

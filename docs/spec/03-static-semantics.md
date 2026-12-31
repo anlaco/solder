@@ -65,6 +65,8 @@ The data types are a closed set. The schema enumerates them in
 | `string` | Text string | Implemented |
 | `array` | Sequence of elements | **See §3.3: incomplete** |
 | `cluster` | Record of named fields | **See §3.4** |
+| `{ "set": T }` | Elements of one type, in order and none twice | [DT-179](../design/05-decisions.md#dt-179): in the core |
+| `{ "map": { "key": K, "value": V } }` | Keys of one type, in order, each with a value of another | DT-179: in the core |
 | `waveform` | Signal for chart and graph | **See §3.5: not implemented** |
 | `error` | Error cluster | Reserved, DT-029 level 2 |
 | `tcp-connection` | TCP connection *refnum* | Implemented |

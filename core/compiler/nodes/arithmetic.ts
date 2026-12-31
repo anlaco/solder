@@ -3,8 +3,8 @@
 //
 // Each emitter takes the node's emitting context (`node`, compile-ovi's `e`) and returns its instructions.
 
-import { PATH, VARIANT } from "../../model/types.ts";
-import { constantOf } from "../constants.ts";
+import { PATH, VARIANT, isCollection } from "../../model/types.ts";
+import { constantOf, typeBytesOf } from "../constants.ts";
 import { callByName, callRuntimeLibrary } from "../runtime-functions.ts";
 import { i32Const, ins, opcode } from "../instructions.ts";
 import { isFloat, isSigned, narrowInteger, valueTypeOf } from "../wasm-types.ts";
@@ -34,6 +34,11 @@ export function compareInstruction(type: DataType, operation: string): Instructi
   return ins(opcode(`${wasmType}.${operation}_${type === "boolean" || isSigned(type) ? "s" : "u"}`));
 }
 
+const isEquality = (operation: string): boolean => operation === "eq" || operation === "ne";
+
+/** Leaves -1, 0 or 1: the order of two maps or two sets, as lists of what they hold, with a NaN the same as another (measured, DT-179). */
+const compareCollections = (node: NodeEmission): Instruction[] => [...node.entrada(0), ...node.entrada(1), typeBytesOf(node.logicalTIn(0)), callRuntimeLibrary("collection_compare")];
+
 /** A comparison of two inputs. */
 export function compare(node: NodeEmission, operation: string): Instruction[] {
   // Two paths are equal with the host's rules (DT-067); how LabVIEW orders paths is not measured.
@@ -45,6 +50,7 @@ export function compare(node: NodeEmission, operation: string): Instruction[] {
     if (operation !== "eq" && operation !== "ne") throw new Error("How LabVIEW orders two variants is not measured yet (DT-147).");
     return [...node.entrada(0), ...node.entrada(1), callRuntimeLibrary("variant_equal"), ...(operation === "ne" ? [ins("i32.eqz")] : [])];
   }
+  if (isCollection(node.logicalTIn(0))) return [...compareCollections(node), i32Const(0), ins(opcode(`i32.${operation}${isEquality(operation) ? "" : "_s"}`))];
   // Strings are compared byte by byte, by the host, which gives -1, 0 or 1.
   if (node.tIn(0) === "string") return [...node.entrada(0), ...node.entrada(1), callRuntimeLibrary("cmp"), i32Const(0), ins(opcode(`i32.${operation}${operation === "eq" || operation === "ne" ? "" : "_s"}`))];
   return [...node.entrada(0), ...node.entrada(1), compareInstruction(node.tIn(0), operation)];
@@ -101,6 +107,10 @@ export function maxAndMin(node: NodeEmission): Instruction[] {
   if (type === "string") {
     const [first, second] = [node.temporal("i32"), node.temporal("i32")];
     return [...node.entrada(0), ins("local.set", first), ...node.entrada(1), ins("local.set", second), ...extremeText("max", first, second), ...extremeText("min", first, second)];
+  }
+  if (isCollection(type)) {
+    const [isLess, x, y] = [node.temporal("i32"), node.entrada(0), node.entrada(1)];
+    return [...compareCollections(node), i32Const(0), ins("i32.lt_s"), ins("local.set", isLess), ...y, ...x, ins("local.get", isLess), ins("select"), ...x, ...y, ins("local.get", isLess), ins("select")];
   }
   const wasmType = valueTypeOf(type);
   const [first, second, scratch] = [node.temporal(wasmType), node.temporal(wasmType), node.temporal(wasmType)];

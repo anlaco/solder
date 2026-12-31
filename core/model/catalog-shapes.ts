@@ -27,6 +27,8 @@ export interface NumPattern {
   orPath?: boolean;
   /** Max & Min and In Range and Coerce take strings too (DT-155). */
   orString?: boolean;
+  /** Max & Min takes two maps or two sets too, and gives one of them whole (measured, DT-179). */
+  orCollection?: boolean;
 }
 /** Half the bits of a variable's number, unsigned (Split Number). */
 export interface HalfPattern {
@@ -143,6 +145,18 @@ export interface WholeArrayPattern {
   points?: true;
   defecto: DataType;
 }
+/** A set of what a pattern says (DT-179). */
+export interface SetPattern {
+  set: PortType;
+}
+/** A map, its keys and its values each of what a pattern says. */
+export interface MapPattern {
+  map: { key: PortType; value: PortType };
+}
+/** A map or a set, as it is wired (Collection Size). */
+export interface CollectionPattern {
+  collection: string;
+}
 /** The element of the array bound to the variable. */
 export interface ElementOfPattern {
   elementOf: string;
@@ -197,6 +211,9 @@ export type TypePattern =
   | FieldOfPattern
   | ArrayPattern
   | WholeArrayPattern
+  | SetPattern
+  | MapPattern
+  | CollectionPattern
   | ElementOfPattern
   | RepeatedPattern
   | UniformClusterPattern

@@ -8,7 +8,7 @@
 // the size of each dimension (I32) and its elements, a scalar element packed as the array holds it; a cluster as its
 // fields in order.
 
-import { VARIANT, dimensionsOf, esArray, flattenArrayValue, nestArrayValue } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray, isCollection, itemOfCollection, flattenArrayValue, inMemory, nestArrayValue } from "../model/types.ts";
 import { elementValueIn, isNamedCluster } from "../model/cluster-values.ts";
 import { bytesToText, textToBytes } from "../model/string-bytes.ts";
 import { arrayElement, clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
@@ -80,6 +80,8 @@ function readValue(type, reader) {
   if (type === "string") return readString(reader);
   // A variant is its bytes, which whoever shows it takes apart (variant-value.mjs).
   if (type === VARIANT) return readBytes(reader);
+  // A set is the list of its elements and a map that of its pairs, each a cluster of key and value, in order (DT-179).
+  if (isCollection(type)) return Array.from({ length: readValue("i32", reader) }, () => readValue(inMemory(itemOfCollection(type)), reader));
   if (esArray(type)) return readArray(type, reader);
   return readCluster(type, reader);
 }
@@ -133,6 +135,7 @@ function readCluster(type, reader) {
 function writeValue(type, value, writer) {
   if (!isByReference(type)) return writeScalar(type, value, writer);
   if (type === "string" || type === VARIANT) return writeString(value, writer);
+  if (isCollection(type)) return writeCollection(type, value ?? [], writer);
   if (esArray(type)) return writeArray(type, value, writer);
   clusterLayout(type).campos.forEach((field, index) => writeValue(field.tipo, elementValueIn(value, index, field.nombre), writer));
 }
@@ -156,6 +159,12 @@ function writeString(text, writer) {
   append(writer, SIZE_BYTES, (view) => view.setInt32(0, bytes.length, LITTLE_ENDIAN));
   writer.chunks.push(bytes);
   writer.length += bytes.length;
+}
+
+/** Its keys as they come, which have to be in order: the module takes no other (collection.rs). */
+function writeCollection(type, items, writer) {
+  writeValue("i32", items.length, writer);
+  for (const item of items) writeValue(inMemory(itemOfCollection(type)), item, writer);
 }
 
 function writeArray(type, value, writer) {

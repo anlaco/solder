@@ -11,9 +11,9 @@ import { EVENT_STRUCTURE, eventStructureProblems } from "../model/event-structur
 import { activeDiagram, ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
 import { ERROR_HANDLERS, LARGOS } from "./node-kinds.ts";
 import { ARRAY_HEADER_BYTES, arrayElement, elementByValue, SECOND_SIZE_OFFSET } from "./memory-ops.ts";
-import { scalarBytes, setZeroClusterAddress } from "./constants.ts";
+import { scalarBytes, setModulePlaces } from "./constants.ts";
 import { subOVIInstance } from "./subovi-calls.ts";
-import { VARIANT, dimensionsOf, esCluster, flattenArrayValue, inMemory } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esCluster, flattenArrayValue, inMemory, isCollection } from "../model/types.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { wideIntegerBits } from "../model/wide-integers.ts";
 import { clusterLayout } from "./wasm-types.ts";
@@ -67,8 +67,8 @@ function graphToCompile(withDecorations: Graph, cat: Catalog): Graph {
  */
 function scalarElementBytes(type: DataType, size: number, value: Value): Uint8Array {
   const bytes = new Uint8Array(size);
-  // A variant in a constant holds nothing: its cell is 0.
-  if (type === VARIANT) return bytes;
+  // A variant in a constant holds nothing, and a collection is empty: its cell is 0.
+  if (type === VARIANT || isCollection(type)) return bytes;
   const scalar = elementByValue(type);
   const view = new DataView(bytes.buffer);
   const number = type === "boolean" ? (value ? 1 : 0) : Number(value ?? 0);
@@ -199,12 +199,12 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   const nuevaCelda = () => bufer(4, 4);
   // El cluster «cero»: tan grande como el mayor cluster del OVI; no se escribe nunca.
   const tamMax = Math.max(0, ...[...resueltos.entradas.values(), ...resueltos.salidas.values()].filter(esCluster).map((t) => clusterLayout(t).tam));
-  setZeroClusterAddress(bufer(Math.max(tamMax, 8)));
   const cadena = (texto: string | Uint8Array) => {
     const celda = nuevaCelda();
     constantes.push({ celda, bytes: bloqueCadena(texto) });
     return celda;
   };
+  setModulePlaces(bufer(Math.max(tamMax, 8)), cadena);
   /**
    * Una constantOf de array: su bloque [n][relleno][elementos] en el data space,
    * ya escrito al instanciar, y la celda que lo apunta. Sus cadenas, en la zona

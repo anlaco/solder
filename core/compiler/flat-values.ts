@@ -4,9 +4,11 @@
 //
 // The flat form is Solder's own and is never saved: little-endian; a scalar as its WebAssembly type's width (a Boolean
 // as an i32); a string as its byte count (I32) and its bytes, and a variant as its byte form (variant_codec.rs) the same way; an array as the size of each dimension (I32) and its
-// elements, a row of fixed-size ones copied as the array holds them; a cluster as its fields in order.
+// elements, a row of fixed-size ones copied as the array holds them; a cluster as its fields in order; a map or a set as how
+// many it has (I32) and each key, in order, with its value (collection.rs).
 
-import { VARIANT, dimensionsOf, esArray, esCluster } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray, esCluster, isCollection } from "../model/types.ts";
+import { typeBytesOf } from "./constants.ts";
 import { ins, opcode } from "./instructions.ts";
 import { arrayElement, dimensionSize, elementCount, isByReference, reserveArrayAt } from "./memory-ops.ts";
 import { callMemory, callRuntimeLibrary } from "./runtime-functions.ts";
@@ -86,6 +88,7 @@ function flatWriter(cell: number, temporal: Temporal, { append = false } = {}): 
 function flattenAt(type: DataType, place: number, writer: FlatWriter, temporal: Temporal): Instruction[] {
   if (type === "string") return flattenString(place, writer, temporal);
   if (type === VARIANT) return [get(place), ins("i32.const", writer.cell), get(writer.written), callRuntimeLibrary("variant_flatten"), set(writer.written)];
+  if (isCollection(type)) return [get(place), ins("i32.const", writer.cell), get(writer.written), callRuntimeLibrary("collection_flatten"), set(writer.written)];
   if (esArray(type)) return flattenArray(type, place, writer, temporal);
   return clusterLayout(type).campos.flatMap((field) => flattenField(field, place, writer, temporal));
 }
@@ -157,6 +160,7 @@ export function unflattenFrom(type: DataType, cell: number, target: number | nul
 export function unflattenAt(type: DataType, place: number, at: number, temporal: Temporal): Instruction[] {
   if (type === "string") return unflattenString(place, at, temporal);
   if (type === VARIANT) return [get(at), get(place), callRuntimeLibrary("variant_unflatten"), set(at)];
+  if (isCollection(type)) return [get(at), get(place), typeBytesOf(type), callRuntimeLibrary("collection_unflatten"), set(at)];
   if (esArray(type)) return unflattenArray(type, place, at, temporal);
   return clusterLayout(type).campos.flatMap((field) => unflattenField(field, place, at, temporal));
 }
@@ -221,7 +225,7 @@ export function unflattenListFrom(arrayType: ArrayType, cell: number, target: nu
 
 /** The flat form of the default value of `type`: zeros, an empty string, an empty array, a cluster of defaults. */
 export function defaultFlatBytes(type: DataType): Uint8Array {
-  if (type === "string" || type === VARIANT) return new Uint8Array(SIZE_BYTES);
+  if (type === "string" || type === VARIANT || isCollection(type)) return new Uint8Array(SIZE_BYTES);
   if (esArray(type)) return new Uint8Array(dimensionsOf(type) * SIZE_BYTES);
   if (esCluster(type)) {
     const fields = clusterLayout(type).campos.map((field) => (isByReference(field.tipo) ? defaultFlatBytes(field.tipo) : new Uint8Array(widthOf(wasmTypeOf(field.tipo)))));

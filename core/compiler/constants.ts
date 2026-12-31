@@ -2,9 +2,10 @@
 //
 // A cluster constant is the module's zero cluster: one block, all zeros and empty strings, that is the default value of
 // every cluster. compile-ovi.ts reserves it once it knows the largest cluster of the OVI, and says where it is with
-// `setZeroClusterAddress`; until then it is address 0.
+// `setModulePlaces`; until then it is address 0.
 
-import { VARIANT, ERROR, esArray, esCluster } from "../model/types.ts";
+import { VARIANT, ERROR, esArray, esCluster, isCollection } from "../model/types.ts";
+import { variantTypeBytes } from "../model/variant-type.ts";
 import { wideIntegerBits } from "../model/wide-integers.ts";
 import { ins, opcode } from "./instructions.ts";
 import { isByReference } from "./memory-ops.ts";
@@ -17,10 +18,28 @@ import type { Instruction } from "./wasm-encoder.ts";
 
 let zeroClusterAddress = 0;
 
-/** Where the module being compiled keeps its zero cluster. */
-export function setZeroClusterAddress(address: number): void {
-  zeroClusterAddress = address;
+let placeOfString: (bytes: Uint8Array) => number = () => {
+  throw new Error("No OVI is being compiled: the bytes of a type have no place.");
+};
+/** The cell of each type's bytes in the OVI being compiled, by the type's JSON. */
+let cellsOfTypes = new Map<string, number>();
+
+/** Where the OVI being compiled keeps its zero cluster, and what gives a string constant its cell. */
+export function setModulePlaces(zeroCluster: number, stringPlace: (bytes: Uint8Array) => number): void {
+  zeroClusterAddress = zeroCluster;
+  placeOfString = stringPlace;
+  cellsOfTypes = new Map();
 }
+
+function cellOfType(type: DataType): number {
+  const said = JSON.stringify(type);
+  const known = cellsOfTypes.get(said) ?? placeOfString(variantTypeBytes(type));
+  cellsOfTypes.set(said, known);
+  return known;
+}
+
+/** Pushes the cell of the bytes that say `type` (core/model/variant-type.ts). */
+export const typeBytesOf = (type: DataType): Instruction => ins("i32.const", cellOfType(type));
 
 /** The empty array is handle 0, as in LabVIEW. */
 const EMPTY_ARRAY_HANDLE = 0;
@@ -59,8 +78,8 @@ export function readClusterFields(node: NodeEmission, fields: LaidOutField[]): I
 export function scalarBytes(type: DataType, value: Value | undefined): Uint8Array {
   const wasmType = wasmTypeOf(type);
   const bytes = new Uint8Array(wasmType === "f64" || wasmType === "i64" ? 8 : 4);
-  // A variant in a constant holds nothing: its cell is 0.
-  if (type === VARIANT) return bytes;
+  // A variant in a constant holds nothing, and a collection is empty: its cell is 0.
+  if (type === VARIANT || isCollection(type)) return bytes;
   const view = new DataView(bytes.buffer);
   if (wasmType === "f64") view.setFloat64(0, Number(value ?? 0), true);
   else if (wasmType === "f32") view.setFloat32(0, Number(value ?? 0), true);

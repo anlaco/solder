@@ -42,7 +42,7 @@ export interface PanelObjectEntry extends PanelData {
   slot?: number;
   resourceName?: true;
   path?: true;
-  /** Its type in the diagram, when it holds a variant (DT-147 §4) or a path in a cluster. */
+  /** Its type in the diagram, when it holds a variant (DT-147 §4), a path in a cluster, or a map or a set (DT-179). */
   takenApartAs?: DataType;
   task?: true;
   readByLocal?: true;

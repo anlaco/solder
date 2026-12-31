@@ -6,9 +6,11 @@
 // Every element of an array of strings, arrays or clusters takes at least one byte (LabVIEW has no empty cluster and no
 // array of arrays), so an array that claims more elements than bytes left is refused before its elements are walked.
 
-import { VARIANT, dimensionsOf, esArray } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray, isCollection } from "../model/types.ts";
+import { typeBytesOf } from "./constants.ts";
 import { ins } from "./instructions.ts";
 import { arrayElement, isByReference } from "./memory-ops.ts";
+import { callRuntimeLibrary } from "./runtime-functions.ts";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
 import type { Temporal } from "./compiler-shapes.ts";
@@ -43,8 +45,18 @@ export function checkFlatValue(type: DataType, at: number, end: number, ok: numb
 
 function checkAt(type: DataType, cursor: Cursor): Instruction[] {
   if (type === "string" || type === VARIANT) return checkString(cursor);
+  if (isCollection(type)) return checkCollection(type, cursor);
   if (esArray(type)) return checkArray(type, cursor);
   return clusterLayout(type).campos.flatMap((field) => checkField(field, cursor));
+}
+
+/** A map or a set, which the runtime library walks: its keys have to be in order too, and none twice. */
+function checkCollection(type: DataType, { at, end, ok, temporal }: Cursor): Instruction[] {
+  const past = temporal("i32");
+  return [
+    get(ok), ins("if"), get(at), get(end), typeBytesOf(type), callRuntimeLibrary("collection_check"), ins("local.tee", past),
+    ins("if"), get(past), set(at), ins("else"), ins("i32.const", 0), set(ok), ins("end"), ins("end"),
+  ];
 }
 
 function checkField(field: LaidOutField, cursor: Cursor): Instruction[] {

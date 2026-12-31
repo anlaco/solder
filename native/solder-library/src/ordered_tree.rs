@@ -6,8 +6,9 @@ use alloc::vec::Vec;
 
 use crate::counted::Counted;
 
-/// The most slots of a node: of 12 bytes each on wasm32, a full node fits a block of 512 bytes with room to spare.
-pub const MOST_SLOTS: usize = 32;
+/// The most slots of a node, of 12 bytes each on wasm32. A change counts one more on every slot of the nodes it copies, so of 16, 24 and 32
+/// these insert the fastest in a compiled diagram, and are looked in as fast (measured on wasmtime, 2026-12-31, DT-179).
+pub const MOST_SLOTS: usize = 16;
 /// A node left with fewer than these is joined with its neighbour.
 const FEWEST_SLOTS: usize = MOST_SLOTS / 4;
 /// A tree built at once has its nodes this full, so that the next entries do not split every one.

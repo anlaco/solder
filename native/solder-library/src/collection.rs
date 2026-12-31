@@ -8,7 +8,7 @@ use core::cmp::Ordering;
 
 use crate::counted::Counted;
 use crate::ordered_tree::{Entry, Slot, Tree};
-use crate::value_order::{order_of, take_value};
+use crate::value_order::{order_of, push_order, take_value};
 use crate::variant_codec;
 use crate::variant_convert::Lay;
 use crate::variant_equal::are_equal;
@@ -31,10 +31,10 @@ impl Key {
         if *of == Type::Text {
             return Some(Key { bytes: flat.into(), flat_end, order_start: TEXT_START });
         }
-        let order = order_of(of, flat)?;
-        let mut bytes = Vec::with_capacity(flat.len() + order.len());
+        // The order of a number takes at most twice its bytes, so most keys are written in one block.
+        let mut bytes = Vec::with_capacity(3 * flat.len());
         bytes.extend_from_slice(flat);
-        bytes.extend_from_slice(&order);
+        push_order(of, flat, &mut bytes)?;
         Some(Key { bytes: bytes.into_boxed_slice(), flat_end, order_start: flat_end })
     }
 
@@ -42,7 +42,7 @@ impl Key {
         &self.bytes[..self.flat_end as usize]
     }
 
-    fn order(&self) -> &[u8] {
+    pub fn order(&self) -> &[u8] {
         &self.bytes[self.order_start as usize..]
     }
 }
@@ -150,9 +150,9 @@ impl Collection {
         }
     }
 
-    /// What is under `key`.
-    pub fn get(&self, key: &Key) -> Option<&Held> {
-        self.tree.as_ref()?.get(key.order()).map(|item| &item.held)
+    /// What is under the key that `order` places.
+    pub fn get(&self, order: &[u8]) -> Option<&Held> {
+        self.tree.as_ref()?.get(order).map(|item| &item.held)
     }
 
     /// The key that goes first, or last.
@@ -177,13 +177,13 @@ impl Collection {
         Inserted { was_there, is_unchanged }
     }
 
-    /// Takes `key` away; what was under it.
-    pub fn remove(&mut self, key: &Key) -> Option<Held> {
-        let held = self.get(key)?.clone();
+    /// Takes away the key that `order` places; what was under it.
+    pub fn remove(&mut self, order: &[u8]) -> Option<Held> {
+        let held = self.get(order)?.clone();
         if self.len() == 1 {
             self.tree = None;
         } else {
-            self.tree.as_mut()?.to_change().delete(key.order());
+            self.tree.as_mut()?.to_change().delete(order);
         }
         Some(held)
     }

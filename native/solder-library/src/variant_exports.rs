@@ -30,7 +30,7 @@ const GET: &[u8] = b"Get Variant Attribute";
 ///
 /// # Safety
 /// `cell` is a cell of the Run's memory that holds a variant, and nobody writes it meanwhile.
-unsafe fn variant_in<'a>(cell: u32) -> &'a Variant {
+pub unsafe fn variant_in<'a>(cell: u32) -> &'a Variant {
     unsafe { &*(cell as usize as *const Variant) }
 }
 
@@ -38,7 +38,7 @@ unsafe fn variant_in<'a>(cell: u32) -> &'a Variant {
 ///
 /// # Safety
 /// `cell` is a cell of the Run's memory that holds a variant, and nobody else reads or writes it meanwhile.
-unsafe fn keep(cell: u32, variant: Variant) {
+pub unsafe fn keep_variant(cell: u32, variant: Variant) {
     // The old one is let go last: it may be all that kept what `variant` was read from.
     drop(core::mem::replace(unsafe { &mut *(cell as usize as *mut Variant) }, variant));
 }
@@ -46,12 +46,12 @@ unsafe fn keep(cell: u32, variant: Variant) {
 /// The cell `to` keeps the variant of the cell `from` too.
 #[unsafe(no_mangle)]
 pub extern "C" fn variant_copy(from: u32, to: u32) {
-    unsafe { keep(to, variant_in(from).clone()) };
+    unsafe { keep_variant(to, variant_in(from).clone()) };
 }
 
 /// The cell keeps no variant any more: an empty one.
 pub fn variant_clear(cell: u32) {
-    unsafe { keep(cell, Variant::default()) };
+    unsafe { keep_variant(cell, Variant::default()) };
 }
 
 /// Appends the variant's bytes, after their count, to the flat form in the string of `flat`, which has `written` bytes so far;
@@ -75,7 +75,7 @@ pub extern "C" fn variant_unflatten(at: u32, to: u32) -> u32 {
     const COUNT_BYTES: u32 = 4;
     let count = unsafe { *(at as usize as *const u32) };
     let block = unsafe { core::slice::from_raw_parts((at + COUNT_BYTES) as usize as *const u8, count as usize) };
-    unsafe { keep(to, variant_codec::read(block).unwrap_or_default()) };
+    unsafe { keep_variant(to, variant_codec::read(block).unwrap_or_default()) };
     at + COUNT_BYTES + count
 }
 
@@ -88,7 +88,7 @@ pub extern "C" fn variant_equal(one: u32, two: u32) -> i32 {
 /// To Variant: the variant of the flat value `data`, whose type's bytes are `type_cell`'s.
 #[unsafe(no_mangle)]
 pub extern "C" fn variant_make(type_cell: u32, data: u32, out: u32) {
-    unsafe { keep(out, Variant::new(block_bytes(type_cell), block_bytes(data))) };
+    unsafe { keep_variant(out, Variant::new(block_bytes(type_cell), block_bytes(data))) };
 }
 
 /// OldVal or NewVal of a case that handles controls of different types: the variant of the flat value in `data`, of the type and
@@ -99,7 +99,7 @@ pub extern "C" fn variant_of_event(type_cell: u32, data: u32, out: u32) {
     let (type_bytes, flat) = unsafe { (block_bytes(type_cell), block_bytes(data)) };
     let variant = Variant::new(type_bytes, flat);
     let is_variant = parse(type_bytes) == Some(Type::Variant);
-    unsafe { keep(out, if is_variant { data_as_variant(&variant).unwrap_or_default() } else { variant }) };
+    unsafe { keep_variant(out, if is_variant { data_as_variant(&variant).unwrap_or_default() } else { variant }) };
 }
 
 /// Variant To Data: the flat form of what `variant` holds as the type of `type_cell` into `out`, the type's default with
@@ -128,7 +128,7 @@ pub extern "C" fn variant_to_variant(variant: u32, out: u32, error_in: u32, erro
     let inner = if is_error { None } else { data_as_variant(unsafe { variant_in(variant) }).ok() };
     let holds_nothing = inner.is_none();
     unsafe {
-        keep(out, inner.unwrap_or_default());
+        keep_variant(out, inner.unwrap_or_default());
         if is_error {
             pass_on(error_out, error_in);
         } else if holds_nothing {
@@ -147,7 +147,7 @@ pub extern "C" fn variant_set_attribute(variant: u32, name: u32, value: u32, out
     let is_error = unsafe { has_error(error_in) };
     let is_replaced = !is_error && !name.is_empty() && changed.set_attribute(name, value.clone());
     unsafe {
-        keep(out, changed);
+        keep_variant(out, changed);
         if is_error {
             pass_on(error_out, error_in);
         } else if name.is_empty() {
@@ -167,7 +167,7 @@ pub extern "C" fn variant_delete_attribute(variant: u32, name: u32, out: u32, er
     let is_error = unsafe { has_error(error_in) };
     let is_found = !is_error && if name.is_empty() { changed.delete_attributes() } else { changed.delete_attribute(name) };
     unsafe {
-        keep(out, changed);
+        keep_variant(out, changed);
         if is_error { pass_on(error_out, error_in) } else { pass_warning(error_out, error_in) }
     }
     i32::from(is_found)
@@ -203,7 +203,7 @@ pub extern "C" fn variant_get_variant_attribute(variant: u32, name: u32, fallbac
     let is_error = unsafe { has_error(error_in) };
     let attribute = if is_error { None } else { unsafe { variant_in(variant).attribute(block_bytes(name)) } };
     unsafe {
-        keep(out, attribute.unwrap_or(variant_in(fallback)).clone());
+        keep_variant(out, attribute.unwrap_or(variant_in(fallback)).clone());
         if is_error { pass_on(error_out, error_in) } else { pass_warning(error_out, error_in) }
     }
     i32::from(attribute.is_some())
@@ -222,7 +222,7 @@ pub extern "C" fn variant_attributes(variant: u32, names: u32, values: u32, erro
         write_string_array(names, attributes.iter().map(|attribute| &*attribute.name));
         let first = new_array(values, &[attributes.len()], CELL_BYTES, BY_REFERENCE) as u32;
         for (cell, attribute) in (first..).step_by(CELL_BYTES as usize).zip(&attributes) {
-            keep(cell, attribute.value.clone());
+            keep_variant(cell, attribute.value.clone());
         }
         if is_error { pass_on(error_out, error_in) } else { pass_warning(error_out, error_in) }
     }

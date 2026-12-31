@@ -9,7 +9,7 @@
 // gates other than what is imported into it (DT-039, decision 4). The editor's
 // worker and the command line, in Node, use it the same way.
 
-import { VARIANT, flattenArrayValue, nestArrayValue } from "../model/types.ts";
+import { VARIANT, flattenArrayValue, isCollection, nestArrayValue } from "../model/types.ts";
 import { decodePath, encodePath, hostPathRules } from "../model/paths.ts";
 import { MEMORY_FULL, SCHEDULER, SHARED_MEMORY_IMPORT } from "../compiler/memory-map.ts";
 import { answerContract, checkModuleContract } from "./host-contract.mjs";
@@ -91,8 +91,8 @@ export function debugValueReader(compilado, { leerCadena, leerCluster, leerArray
     const out = compilado.debugNodes?.[nodo]?.outputs?.[salida];
     if (!out) return NO_DEBUG_VALUE;
     if (out.tipo === "string") return leerCadena(valor);
-    // A variant is a tree in memory, which only the module can write as bytes: a probe does not show it yet.
-    if (out.tipo === VARIANT) return NO_DEBUG_VALUE;
+    // A variant, a map or a set is a tree in memory, which only the module can write as bytes: a probe does not show it yet.
+    if (out.tipo === VARIANT || isCollection(out.tipo)) return NO_DEBUG_VALUE;
     if (out.disposicion) return leerCluster(valor, out.disposicion);
     if (out.elemento) return leerArray(valor, out.elemento, out.dims);
     return deWasm(valor, out.tipo);
@@ -142,7 +142,7 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
     if (c.disposicion) return leerCluster(a, c.disposicion);
     if (c.array) return leerArray(a, c.array.elemento, c.array.dims);
     if (c.tipo === "string") return leerCadena(a);
-    if (c.tipo === VARIANT) return null;
+    if (c.tipo === VARIANT || isCollection(c.tipo)) return null;
     const m = memoria();
     const w = { i32: () => m.getInt32(a, true), i64: () => m.getBigInt64(a, true), f32: () => m.getFloat32(a, true), f64: () => m.getFloat64(a, true) }[c.wasm]();
     return deWasm(w, c.tipo);
@@ -179,7 +179,7 @@ export function createHostFunctions({ compilado, pathRules = hostPathRules(), me
       const a = p + ARRAY_HEADER_BYTES + k * el.tam;
       if (el.path) return decodePath(readBytes(a));
       if (el.tipo === "string") return leerCadena(a);
-      if (el.tipo === VARIANT) return null;
+      if (el.tipo === VARIANT || isCollection(el.tipo)) return null;
       if (el.disposicion) return leerCluster(a, el.disposicion);
       return deWasm(m[LEER[el.carga]](a, true), el.tipo);
     });

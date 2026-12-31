@@ -21,8 +21,13 @@ const MOST_DEPTH: usize = 64;
 /// The bytes that place the value of type `of` whose flat form is `flat`; `None` for bytes that are not one of it.
 pub fn order_of(of: &Type, flat: &[u8]) -> Option<Vec<u8>> {
     let mut into = Vec::new();
-    push_value(of, &mut Reader::new(flat), Lay::Wide, 0, &mut into)?;
+    push_order(of, flat, &mut into)?;
     Some(into)
+}
+
+/// Appends them.
+pub fn push_order(of: &Type, flat: &[u8], into: &mut Vec<u8>) -> Option<()> {
+    push_value(of, &mut Reader::new(flat), Lay::Wide, 0, into)
 }
 
 /// The bytes of the next value of type `of`, taken from `value`.
@@ -38,7 +43,8 @@ fn pass_value(of: &Type, value: &mut Reader, lay: Lay) -> Option<()> {
         Type::Boolean => drop(value.take(boolean_bytes(lay))?),
         Type::Text | Type::Path | Type::Variant => drop(value.text()?),
         Type::Array(dimensions, element) => {
-            let count = sizes_of(*dimensions, value)?.iter().product();
+            // Sizes that say more elements than 32 bits count are of no array: their product would wrap.
+            let count = sizes_of(*dimensions, value)?.iter().try_fold(1_usize, |count, size| count.checked_mul(*size))?;
             return (0..count).try_for_each(|_| pass_value(element, value, Lay::Packed));
         }
         Type::Cluster(fields) => return fields.iter().try_for_each(|(_, field)| pass_value(field, value, Lay::Wide)),

@@ -78,8 +78,18 @@ export interface RefnumType {
   of?: DataType;
 }
 
+/** A set (DT-179): elements of one type, in order and none twice. */
+export interface SetType {
+  set: DataType;
+}
+
+/** A map (DT-179): keys of one type, as a set's elements, with a value of another under each. */
+export interface MapType {
+  map: { key: DataType; value: DataType };
+}
+
 /** A type: what a wire carries and a terminal takes (spec/03 §3). */
-export type DataType = ScalarType | ArrayType | EnumType | ClusterType | RefnumType | DaqNameType;
+export type DataType = ScalarType | ArrayType | EnumType | ClusterType | RefnumType | DaqNameType | SetType | MapType;
 
 export const DBL: NumericType = "number";
 
@@ -113,11 +123,22 @@ export const withoutOneDimension = (t: ArrayType): DataType => (dimensionsOf(t) 
  */
 export const VOID = "void";
 
+export const isSet = (t: unknown): t is SetType => !!t && typeof t === "object" && "set" in t;
+export const isMap = (t: unknown): t is MapType => !!t && typeof t === "object" && "map" in t;
+/** Is this a set or a map: a collection, as LabVIEW calls both? */
+export const isCollection = (t: unknown): t is SetType | MapType => isSet(t) || isMap(t);
+
+/** The types inside a collection: a set's element, or a map's key and value. */
+export const typesInCollection = (t: SetType | MapType): DataType[] => (isSet(t) ? [t.set] : [t.map.key, t.map.value]);
+
+/** The type of what an indexed tunnel takes out of a collection at each turn (measured, DT-179): a set's element, or a cluster of a map's key and value. */
+export const itemOfCollection = (t: SetType | MapType): DataType => (isSet(t) ? t.set : { cluster: [{ name: "key", type: t.map.key }, { name: "value", type: t.map.value }] });
+
 /** Is this an array with no element type yet? */
 export const isUndefinedArray = (t: unknown): boolean => esArray(t) && t.array === VOID;
 
 /** Does this type carry an undefined array anywhere (in a cluster field, too)? */
-export const carriesUndefinedArray = (t: unknown): boolean => isUndefinedArray(t) || (esCluster(t) && t.cluster.some((field) => carriesUndefinedArray(field.type)));
+export const carriesUndefinedArray = (t: unknown): boolean => isUndefinedArray(t) || (esCluster(t) && t.cluster.some((field) => carriesUndefinedArray(field.type))) || (isCollection(t) && typesInCollection(t).some((type) => type === VOID || carriesUndefinedArray(type)));
 
 export const esCluster = (t: unknown): t is ClusterType => !!t && typeof t === "object" && Array.isArray((t as Partial<ClusterType>).cluster);
 
@@ -183,7 +204,7 @@ export const TIME_STAMP_LAYOUT: Readonly<ClusterType> = Object.freeze<ClusterTyp
 export const VARIANT = "variant";
 
 /** Does a value of this type hold a variant, itself or inside? */
-export const holdsVariant = (t: DataType): boolean => t === VARIANT || (esArray(t) && holdsVariant(t.array)) || (esCluster(t) && t.cluster.some((field) => holdsVariant(field.type)));
+export const holdsVariant = (t: DataType): boolean => t === VARIANT || (esArray(t) && holdsVariant(t.array)) || (esCluster(t) && t.cluster.some((field) => holdsVariant(field.type))) || (isCollection(t) && typesInCollection(t).some(holdsVariant));
 
 /**
  * LabVIEW's file refnum (DT-067 §5): a scalar type of its own, laid out as a U32 that names an open file in
@@ -195,7 +216,8 @@ export const FILE_REFNUM = "file-refnum";
  * A type as the compiler lays it out in memory: a VISA resource name becomes its cluster, a path one
  * handle like a string's, whose block holds its kind and components (DT-067 §1), and a file refnum or a control
  * reference its U32, inside arrays and clusters too; every other type is itself, a variant among them: a cell with the
- * address of a counted body (DT-147, amendment of 2026-12-23).
+ * address of a counted body (DT-147, amendment of 2026-12-23). So is a collection, whatever is inside, which only the runtime
+ * library lays out, and by its types in the diagram: a path is not placed as a string (DT-179).
  */
 export function inMemory(t: DataType): DataType;
 /** A terminal whose type is not known yet (an unwired chart's) stays unknown. */
@@ -255,6 +277,8 @@ export function iguales(a: DataType | undefined, b: DataType | undefined): boole
   if (esArray(a) && esArray(b)) return dimensionsOf(a) === dimensionsOf(b) && iguales(a.array, b.array);
   if (esCluster(a) && esCluster(b)) return a.cluster.length === b.cluster.length && a.cluster.every((field, index) => iguales(field.type, b.cluster[index].type));
   if (esEnum(a) && esEnum(b)) return a.enum.length === b.enum.length && a.enum.every((x, i) => x === b.enum[i]);
+  if (isSet(a) && isSet(b)) return iguales(a.set, b.set);
+  if (isMap(a) && isMap(b)) return iguales(a.map.key, b.map.key) && iguales(a.map.value, b.map.value);
   // Two strict refnums are one type when their class and their data type are (measured: a DBL numeric's refnum wired
   // to an I32's breaks, "Class conflict", reports/2026-11-03-control-reference-subvi.md Q3).
   if (esRefnum(a) && esRefnum(b)) return a.refnum === b.refnum && (a.of === undefined) === (b.of === undefined) && (a.of === undefined || iguales(a.of, b.of));
@@ -265,6 +289,8 @@ export function iguales(a: DataType | undefined, b: DataType | undefined): boole
 export function withoutElementNames(type: DataType): DataType {
   if (esArray(type)) return { ...type, array: withoutElementNames(type.array) as ElementType };
   if (esCluster(type)) return { cluster: type.cluster.map((field) => ({ name: "", type: withoutElementNames(field.type) })) };
+  if (isSet(type)) return { set: withoutElementNames(type.set) };
+  if (isMap(type)) return { map: { key: withoutElementNames(type.map.key), value: withoutElementNames(type.map.value) } };
   return type;
 }
 
@@ -307,6 +333,9 @@ export function nombre(t: DataType | undefined): string {
   if (isNotifierRefnum(t)) return "Notifier Refnum";
   if (esRefnum(t) && t.refnum === OCCURRENCE_CLASS) return "occurrence";
   if (esRefnum(t)) return oviServerTypeName(t.refnum) ?? `${t.refnum} refnum`;
+  // Unverified: LabVIEW's words for these two in a broken wire's explanation.
+  if (isSet(t)) return `set of ${nombre(t.set)}`;
+  if (isMap(t)) return `map of ${nombre(t.map.key)} to ${nombre(t.map.value)}`;
   if (esArray(t)) return `${dimensionsOf(t) > 1 ? `${dimensionsOf(t)}D ` : ""}array of ${nombre(t.array)}`;
   if (typeof t === "string") return (NUMERICOS as Partial<Record<string, NumericInfo>>)[t]?.abrev ?? t;
   if (t && typeof t === "object" && "cluster" in t) return "cluster";

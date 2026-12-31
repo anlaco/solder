@@ -2,7 +2,7 @@
 // objects are controls, which types it can carry on a wire, and the coercion between a DAQ task and a string.
 
 import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.ts";
-import { VARIANT, dimensionsOf, esArray, esCluster, esNumerico } from "../model/types.ts";
+import { VARIANT, carriesUndefinedArray, dimensionsOf, esArray, esCluster, esNumerico, isCollection } from "../model/types.ts";
 import { ins } from "./instructions.ts";
 import { MAX_COMPILED_DIMENSIONS } from "./memory-ops.ts";
 import { clusterLayout } from "./wasm-types.ts";
@@ -20,7 +20,7 @@ export const NOTIFIER_WAITS = ["wait-on-notification", "wait-on-notification-wit
 export const LARGOS = new Set(["wait-ms", "wait-until-next-ms-multiple", "time-delay", "simple-error-handler", "general-error-handler", "one-button-dialog", "two-button-dialog", "property-node", "call-library", "global-variable", ...VISA_FUNCTIONS, ...FILE_FUNCTIONS, "enqueue-element", "enqueue-element-at-opposite-end", "dequeue-element", "preview-queue-element", ...NOTIFIER_WAITS, "wait-on-occurrence"]);
 
 
-export const PANEL_CONTROLS = ["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control", "time-stamp-control"];
+export const PANEL_CONTROLS = ["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control", "map-control", "set-control", "time-stamp-control"];
 
 /**
  * The panel objects whose value the editor holds as a VISA resource name's text alone (DT-066): the runtime
@@ -33,7 +33,7 @@ export const RESOURCE_NAME_PANEL_OBJECTS = new Set(["visa-control", "visa-indica
  * booleanos, cadenas, clusters de ellos y arrays de una o dos dimensiones de ellos.
  */
 export const escalar = (t: DataType | undefined): boolean =>
-  t === "boolean" || t === "string" || t === VARIANT || esNumerico(t) || (esCluster(t) && t.cluster.every((f) => escalar(f.type))) || (esArray(t) && dimensionsOf(t) <= MAX_COMPILED_DIMENSIONS && escalar(t.array));
+  t === "boolean" || t === "string" || t === VARIANT || (isCollection(t) && !carriesUndefinedArray(t)) || esNumerico(t) || (esCluster(t) && t.cluster.every((f) => escalar(f.type))) || (esArray(t) && dimensionsOf(t) <= MAX_COMPILED_DIMENSIONS && escalar(t.array));
 
 /** The text of the label of a panel object, which a variant of its value keeps (DT-147): its name, unless its label says another. */
 export const labelTextOf = (object: DiagramNode): string => object.label?.text ?? object.name ?? "";

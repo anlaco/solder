@@ -1,7 +1,7 @@
 // The instructions that move values in linear memory (DT-042, DT-044): atomic loads and stores, array elements and
 // their sizes, reserving an array's block, and copying strings, clusters and arrays into places of their own.
 
-import { VARIANT, dimensionsOf, esArray, esCluster } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray, esCluster, isCollection } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { callMemory, callRuntimeLibrary } from "./runtime-functions.ts";
 import { arrayElement, clusterLayout, isByReference } from "./value-layout.ts";
@@ -151,6 +151,7 @@ export function copyValueTo(t: DataType, origen: Instruction[], destino: Instruc
   // A variant is shared, not copied: the target keeps the source's too and lets go of the one it had. No other code moves the
   // address of a variant from a cell to another (DT-147, amendment of 2026-12-23 §4).
   if (t === VARIANT) return [...origen, ...destino, callRuntimeLibrary("variant_copy")];
+  if (isCollection(t)) return [...origen, ...destino, callRuntimeLibrary("collection_copy")];
   const [from, to] = [temporal("i32"), temporal("i32")];
   const addresses = [...origen, ins("local.set", from), ...destino, ins("local.set", to)];
   if (esArray(t)) return [...addresses, ...copyArrayBetween(t, from, to, temporal)];

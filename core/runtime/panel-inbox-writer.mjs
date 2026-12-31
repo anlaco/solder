@@ -9,7 +9,7 @@
 // will hand the flat bytes themselves, which only the module's checks meet.
 
 import { EMPTY_PATH, encodePath } from "../model/paths.ts";
-import { VARIANT, dimensionsOf, esArray } from "../model/types.ts";
+import { VARIANT, dimensionsOf, esArray, inMemory, isCollection, itemOfCollection } from "../model/types.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
 import { isIntegerText } from "../model/wide-integers.ts";
 import { clusterLayout, isByReference, wasmTypeOf } from "../compiler/value-layout.ts";
@@ -56,6 +56,7 @@ export function fitsType(type, value) {
   if (!isByReference(type)) return ["number", "bigint", "boolean"].includes(typeof value) || (wasmTypeOf(type) === "i64" && isIntegerText(value));
   if (type === "string") return typeof value === "string" || value instanceof Uint8Array;
   if (type === VARIANT) return value instanceof Uint8Array;
+  if (isCollection(type)) return Array.isArray(value) && value.every((item) => fitsType(inMemory(itemOfCollection(type)), item));
   if (esArray(type)) return fitsArray(type, dimensionsOf(type), value);
   if (typeof value !== "object") return false;
   return clusterLayout(type).campos.every((field, index) => fitsType(field.tipo, elementValueIn(value, index, field.nombre)));

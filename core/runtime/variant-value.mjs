@@ -8,7 +8,7 @@ import { isNamedCluster, elementValueIn } from "../model/cluster-values.ts";
 import { EMPTY_VARIANT } from "../model/control-values.ts";
 import { EMPTY_PATH, decodePath, encodePath } from "../model/paths.ts";
 import { bytesToText } from "../model/string-bytes.ts";
-import { PATH, VARIANT, dimensionsOf, esArray, esCluster, inMemory } from "../model/types.ts";
+import { PATH, VARIANT, dimensionsOf, esArray, esCluster, inMemory, isCollection, itemOfCollection } from "../model/types.ts";
 import { variantLabelOf, variantTypeBytes, variantTypeOf } from "../model/variant-type.ts";
 import { FlatReader, encodeFlatValue } from "./flat-value-codec.mjs";
 
@@ -20,6 +20,7 @@ export function shownValue(type, held) {
   if (type === "string") return bytesToText(held);
   if (type === PATH) return decodePath(held);
   if (type === VARIANT) return decodeVariant(held);
+  if (isCollection(type)) return held.map((item) => shownValue(itemOfCollection(type), item));
   if (esArray(type)) return eachElement(held, dimensionsOf(type), (element) => shownValue(type.array, element));
   if (!esCluster(type) || isNamedCluster(type)) return shownNamed(type, held);
   return type.cluster.map((field, index) => shownValue(field.type, elementValueIn(held, index, field.name)));
@@ -35,6 +36,7 @@ function shownNamed(type, held) {
 export function heldValue(type, shown) {
   if (type === PATH) return encodePath(shown ?? EMPTY_PATH);
   if (type === VARIANT) return encodeVariant(shown);
+  if (isCollection(type)) return (shown ?? []).map((item) => heldValue(itemOfCollection(type), item));
   if (esArray(type)) return eachElement(shown ?? [], dimensionsOf(type), (element) => heldValue(type.array, element));
   if (esCluster(type)) return type.cluster.map((field, index) => heldValue(field.type, elementValueIn(shown, index, field.name)));
   return shown;

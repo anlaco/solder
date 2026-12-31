@@ -4,6 +4,7 @@
 use core::cmp::Ordering;
 
 use super::{boolean, number, sizes, text};
+use crate::value_order::{order_of, take_value};
 use crate::variant_convert::{number_of, Lay, Value};
 use crate::variant_type::{Reader, Type};
 
@@ -31,6 +32,10 @@ pub fn order(one: &Type, first: &mut Reader, other: &Type, second: &mut Reader, 
                 }
             }
             Some(Ordering::Equal)
+        }
+        (Type::Set(_) | Type::Map(..), Type::Set(_) | Type::Map(..)) => {
+            let place = |of: &Type, side: &mut Reader| take_value(of, side, Lay::Wide).and_then(|flat| order_of(of, flat));
+            Some(place(one, first).cmp(&place(other, second)))
         }
         (Type::Other(_, layout), Type::Other(_, other)) => order(layout, first, other, second, lay),
         _ => Some(text(first).cmp(text(second))),

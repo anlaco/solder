@@ -3,5 +3,7 @@
 
 #[cfg(target_arch = "wasm32")]
 pub mod element;
+#[cfg(target_arch = "wasm32")]
+mod flat_form;
 pub mod order;
 pub mod search;

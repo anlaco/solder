@@ -37,6 +37,7 @@ import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, 
 import { NOTIFIER_EMITTERS } from "./nodes/notifiers.ts";
 import { OCCURRENCE_EMITTERS } from "./nodes/occurrences.ts";
 import { QUEUE_EMITTERS } from "./nodes/queues.ts";
+import { COLLECTION_EMITTERS } from "./nodes/collections.ts";
 import { VARIANT_EMITTERS } from "./nodes/variants.ts";
 import { TIME_EMITTERS } from "./nodes/time.ts";
 import { TEXT_FUNCTIONS } from "./nodes/text-functions.ts";
@@ -165,6 +166,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   "delete": (e) =>
     fileFunction(e, "delete", [...optionalHandle(e, 0), ...(e.cableada(1) ? e.entrada(1) : [i32Const(0)]), i32Const(e.cableada(1) ? 1 : 0), ...e.entrada(2), ...e.entrada(3)], ["cell", "boolean", "error"]),
   ...VARIANT_EMITTERS,
+  ...COLLECTION_EMITTERS,
   ...TEXT_FUNCTIONS,
   ...TIME_EMITTERS,
   ...FLATTEN_EMITTERS,
@@ -376,6 +378,8 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   "daq-name-control": (e) => readControl(e),
   "path-control": (e) => readControl(e),
   "variant-control": (e) => readControl(e),
+  "map-control": (e) => readControl(e),
+  "set-control": (e) => readControl(e),
   "time-stamp-control": (e) => readControl(e),
   "refnum-control": (e) => readControl(e),
   // Timing: el reloj de milisegundos de LabVIEW es un U32 que da la vuelta.

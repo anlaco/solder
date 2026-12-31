@@ -2,7 +2,7 @@
 // itself, each input written into its slot and each output read back.
 
 import { connectorPorts } from "../model/graph.ts";
-import { VARIANT, esArray, esCluster, inMemory } from "../model/types.ts";
+import { VARIANT, esArray, esCluster, inMemory, isCollection } from "../model/types.ts";
 import { constantOf } from "./constants.ts";
 import { ins, opcode } from "./instructions.ts";
 import { NULL_HANDLE, copyValueTo, isByReference, isHandle } from "./memory-ops.ts";
@@ -108,8 +108,8 @@ export function subOVIControl(node: NodeEmission, slot: SubOVISlot | undefined):
 /** The instructions that leave the value `value` of type `t`, as a constant of the module. */
 export function defaultValueCode(node: NodeEmission, t: DataType, value: Value | undefined): Instruction[] {
   if (t === "string") return [ins("i32.const", node.cadena(String(value ?? "")))];
-  // A variant control starts with the one that holds nothing (DT-147 §4).
-  if (t === VARIANT) return [ins("i32.const", NULL_HANDLE)];
+  // A variant control starts with the one that holds nothing (DT-147 §4), a map's or a set's with an empty one.
+  if (t === VARIANT || isCollection(t)) return [ins("i32.const", NULL_HANDLE)];
   if (esArray(t)) return [ins("i32.const", node.arrayConstante(t, value ?? []))];
   if (esCluster(t)) {
     const buffer = node.bufer(clusterLayout(t).tam);

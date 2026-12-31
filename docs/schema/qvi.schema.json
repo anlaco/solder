@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 22
+      "maximum": 23
     },
 
     "kind": {
@@ -278,8 +278,39 @@
         { "$ref": "#/$defs/clusterType" },
         { "$ref": "#/$defs/enumType" },
         { "$ref": "#/$defs/refnumType" },
+        { "$ref": "#/$defs/setType" },
+        { "$ref": "#/$defs/mapType" },
         { "$ref": "#/$defs/daqNameType" }
       ]
+    },
+
+    "typeInCollection": {
+      "description": "The type of a set's elements or of a map's keys or values: any type, or \"void\" in a new control or constant that has none yet.",
+      "oneOf": [{ "$ref": "#/$defs/dataType" }, { "const": "void" }]
+    },
+
+    "setType": {
+      "description": "A set (DT-179): elements of one type, in order and none twice.",
+      "type": "object",
+      "required": ["set"],
+      "additionalProperties": false,
+      "properties": { "comment": { "$ref": "#/$defs/comment" }, "set": { "$ref": "#/$defs/typeInCollection" } }
+    },
+
+    "mapType": {
+      "description": "A map (DT-179): keys of one type, each with a value of another.",
+      "type": "object",
+      "required": ["map"],
+      "additionalProperties": false,
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
+        "map": {
+          "type": "object",
+          "required": ["key", "value"],
+          "additionalProperties": false,
+          "properties": { "comment": { "$ref": "#/$defs/comment" }, "key": { "$ref": "#/$defs/typeInCollection" }, "value": { "$ref": "#/$defs/typeInCollection" } }
+        }
+      }
     },
 
     "daqNameType": {
@@ -323,7 +354,7 @@
       "additionalProperties": false,
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
-        "array": { "oneOf": [{ "$ref": "#/$defs/scalarType" }, { "$ref": "#/$defs/clusterType" }, { "$ref": "#/$defs/enumType" }, { "const": "void", "description": "An array with no element yet: a new Array or Array Constant (DT-060)." }] },
+        "array": { "oneOf": [{ "$ref": "#/$defs/scalarType" }, { "$ref": "#/$defs/clusterType" }, { "$ref": "#/$defs/enumType" }, { "$ref": "#/$defs/setType" }, { "$ref": "#/$defs/mapType" }, { "const": "void", "description": "An array with no element yet: a new Array or Array Constant (DT-060)." }] },
         "dims": { "type": "integer", "minimum": 2 }
       }
     },

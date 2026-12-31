@@ -7,8 +7,9 @@ import { arrayElement, copyValueTo, dimensionSize, isByReference, loadElement } 
 import { constantOf } from "./constants.ts";
 import { loopRowOfIteration } from "./array-rows.ts";
 import { registerElements, valuePort } from "../model/shift-register.ts";
-import { esArray, esCluster } from "../model/types.ts";
+import { esArray, esCluster, isCollection } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
+import { collectionAsArray } from "./nodes/collections.ts";
 import { createOutputTunnels } from "./loop-output-tunnels.ts";
 import { clusterLayout, valueTypeOf, wasmTypeOf } from "./wasm-types.ts";
 import { topologicalOrder } from "./clumps.ts";
@@ -143,7 +144,7 @@ export function createLoopStructures(ovi: OviCompilation): LoopStructures {
       if (nodeOf(id).config?.indexado) {
         // `m` is the length of a 1D array or the rows of a 2D one: the first word of the block either way.
         const [h, m, d] = [L("i32"), L("i32"), L("i32")];
-        c.push(...x.entrada(0), ins("local.tee", h), callMemory("longitud"), ins("local.set", m), ins("local.get", h), callMemory("datos8"), ins("local.set", d));
+        c.push(...(isCollection(x.tIn(0)) ? collectionAsArray(x.tIn(0), x.entrada(0), nuevaCelda()) : x.entrada(0)), ins("local.tee", h), callMemory("longitud"), ins("local.set", m), ins("local.get", h), callMemory("datos8"), ins("local.set", d));
         const fila = esArray(x.tOut(0)) ? { celda: nuevaCelda(), columnas: L("i32") } : null;
         if (fila) c.push(...dimensionSize(h, 1, L), ins("local.set", fila.columnas));
         indexados.push({ t: x.tOut(0), l, m, d, fila });

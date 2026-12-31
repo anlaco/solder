@@ -60,7 +60,7 @@ fn change_at_random(turns: usize, seed: u64) {
             assert_eq!(map.insert(int_key(key), held(value), Some(&I32)), Inserted { was_there: old.is_some(), is_unchanged: old == Some(value) });
         } else {
             let mut removed = Vec::new();
-            let old = map.remove(&int_key(key)).map(|held| held.write(&mut removed)).map(|_| i32::from_le_bytes(removed[..].try_into().unwrap()));
+            let old = map.remove(int_key(key).order()).map(|held| held.write(&mut removed)).map(|_| i32::from_le_bytes(removed[..].try_into().unwrap()));
             assert_eq!(old, model.remove(&key));
         }
         if turn % 97 == 0 {
@@ -105,7 +105,7 @@ fn what_a_wire_that_branched_kept_is_not_changed() {
     (0..2000).for_each(|key| drop(map.insert(int_key(key), held(key), Some(&I32))));
     let (kept, flat) = (map.clone(), flat_of(&map));
     (0..2000).step_by(3).for_each(|key| drop(map.insert(int_key(key), held(-1), Some(&I32))));
-    (0..2000).step_by(2).for_each(|key| drop(map.remove(&int_key(key))));
+    (0..2000).step_by(2).for_each(|key| drop(map.remove(int_key(key).order())));
     assert_eq!(flat_of(&kept), flat);
     assert_eq!(map.len(), 1000);
 }
@@ -116,9 +116,9 @@ fn a_set_keeps_its_first_and_ends_empty_as_it_began() {
     assert_eq!(set.insert(text_key(b"b"), Held::Nothing, None), Inserted { was_there: false, is_unchanged: false });
     assert!(set.insert(text_key(b"b"), Held::Nothing, None).was_there);
     set.insert(text_key(b""), Held::Nothing, None);
-    assert!(set.get(&text_key(b"")).is_some() && set.get(&text_key(b"a")).is_none());
-    assert!(set.remove(&text_key(b"a")).is_none());
-    [&b"b"[..], b""].iter().for_each(|key| assert!(set.remove(&text_key(key)).is_some()));
+    assert!(set.get(text_key(b"").order()).is_some() && set.get(text_key(b"a").order()).is_none());
+    assert!(set.remove(text_key(b"a").order()).is_none());
+    [&b"b"[..], b""].iter().for_each(|key| assert!(set.remove(text_key(key).order()).is_some()));
     assert!(set.is(&Collection::default()) && set.end(true).is_none());
 }
 

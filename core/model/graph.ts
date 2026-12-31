@@ -39,7 +39,7 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDe
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esError, esNumerico, graphAccepts, carriesUndefinedArray, iguales, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isNotifierRefnum, isQueueRefnum, notifierRefnum, queueRefnum } from "./types.ts";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esError, esNumerico, graphAccepts, carriesUndefinedArray, iguales, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isNotifierRefnum, isQueueRefnum, notifierRefnum, queueRefnum, isCollection, isMap, isSet, itemOfCollection } from "./types.ts";
 import type { ArrayPattern, Block, Catalog, CatalogData, DoublePattern, FoundOvi, HalfPattern, LoadedOvi, LoadedPolymorphic, NumPattern, Port, PortDeclaration, PortType, Ports, ResolvedTypes, ResolvedWire, ScalarPattern, TypeVariables, VariablePattern } from "./catalog-shapes.ts";
 import type { BorderSide, ClusterElement, ConnectedWire, Created, DiagramNode, Direction, Frame, FrameRange, FrameValue, Graph, LooseEnd, NodeConfig, NodeId, Point, Terminal, TerminalEnd, Value, Wire, WireEnd, WireId } from "./graph-shapes.ts";
 import type { ConditionalSymbols } from "./conditional-symbols.ts";
@@ -757,7 +757,7 @@ export function conectarCruzando(g: Graph, cat: Catalog, t1: Terminal, t2: Termi
   // Bajar: uno de entrada en cada estructura en la que se entra.
   for (const s of hasta.slice(comun)) {
     let t = crearTunel(g, cat, s, "in", nodoDe(g, a.nodo)!.y!);
-    if (esFor(s) && esArray(tipoDe(actual))) t = { g: cambiarNodo(t.g, t.id, (n) => ({ ...n, config: { ...n.config, indexado: true } })), id: t.id };
+    if (esFor(s) && isIndexed(tipoDe(actual))) t = { g: cambiarNodo(t.g, t.id, (n) => ({ ...n, config: { ...n.config, indexado: true } })), id: t.id };
     const c = conectar(t.g, cat, actual, { nodo: t.id, puerto: "x", dir: "in" });
     if (c.motivo) return c;
     g = c.g;
@@ -1122,6 +1122,15 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     if ("marksWired" in t) return t.is;
     if ("ifWired" in t) return sustituir(vars[t.ifWired] ? t.then : t.else, vars);
     if ("var" in t) return vars[t.var] ?? t.defecto;
+    if ("collection" in t) return vars[t.collection];
+    if ("set" in t) {
+      const element = sustituir(t.set, vars);
+      return element === undefined ? undefined : { set: element };
+    }
+    if ("map" in t) {
+      const [key, value] = [sustituir(t.map.key, vars), sustituir(t.map.value, vars)];
+      return key === undefined || value === undefined ? undefined : { map: { key, value } };
+    }
     if ("wholeArray" in t) return vars[t.wholeArray] ?? t.defecto;
     if ("elementOf" in t) return elementTypeOf(vars[t.elementOf]);
     if ("uniformCluster" in t) return vars[t.uniformCluster];
@@ -1239,6 +1248,9 @@ function joined(bound: DataType | undefined, arriving: DataType): DataType {
   return esNumerico(bound) && esNumerico(arriving) ? comun(bound, arriving) : bound;
 }
 
+/** Whether a wire of `type` that enters a For Loop is indexed from the start: an array's, a map's or a set's (measured, DT-179). */
+const isIndexed = (type: DataType | undefined): boolean => esArray(type) || isCollection(type);
+
 /** Whether Flatten To String and To XML take a value of `type`, or, with "json", Flatten To JSON: a cluster or an array, with neither paths nor enums in it nor two elements of one name (measured). */
 function canBeFlattened(type: DataType, as: "flat" | "json", isInside = false): boolean {
   if (esCluster(type)) {
@@ -1315,7 +1327,7 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
       vars[declarado.num] ??= llega;
       return;
     }
-    if (declarado.orString && llega === "string") {
+    if ((declarado.orString && llega === "string") || (declarado.orCollection && isCollection(llega))) {
       vars[declarado.num] ??= llega;
       return;
     }
@@ -1333,7 +1345,7 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     // de Case y Select aceptan clusters y cadenas; I32 con DBL da DBL; cadena con número rompe el cable.
     // A path is compared too (DT-067), never mixed with a string: the second wire breaks.
     // A Case tunnel takes any type (`anyType`): a VISA resource name or a DAQ task passes through it as in LabVIEW.
-    const isTaken = declarado.anyType || (llega === VARIANT ? declarado.variants !== undefined : llega === "boolean" || llega === "string" || llega === PATH || esNumerico(llega) || esCluster(llega));
+    const isTaken = declarado.anyType || (llega === VARIANT ? declarado.variants !== undefined : llega === "boolean" || llega === "string" || llega === PATH || esNumerico(llega) || esCluster(llega) || isCollection(llega));
     if (!isTaken) return;
     const bound = vars[declarado.escalar];
     // Compared with a plain value a variant breaks its wire, whichever was wired first (measured): the plain type stays.
@@ -1367,6 +1379,12 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     if (declarado.only && !canBeFlattened(llega, declarado.only)) return;
     if (vars[declarado.var] === undefined) vars[declarado.var] = llega;
     else if (declarado.joined) vars[declarado.var] = joined(vars[declarado.var], llega);
+  } else if ("collection" in declarado) {
+    if (isCollection(llega)) vars[declarado.collection] ??= llega;
+  } else if ("set" in declarado) {
+    if (isSet(llega)) ligar(declarado.set, llega.set, vars);
+  } else if ("map" in declarado) {
+    if (isMap(llega)) for (const part of ["key", "value"] as const) ligar(declarado.map[part], llega.map[part], vars);
   } else if ("wholeArray" in declarado) {
     const isTaken = esArray(llega) && (declarado.dims ?? [dimensionsOf(llega)]).includes(dimensionsOf(llega)) && (!declarado.points || isNumberOrPoint(llega.array));
     if (isTaken && vars[declarado.wholeArray] === undefined) vars[declarado.wholeArray] = llega;
@@ -1576,6 +1594,13 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
       const c = llegaA.get(`${n.id}.${p.name}`);
       return c && !cycleWires.has(c.id) ? salidas.get(`${c.de.nodo}.${c.de.puerto}`) : undefined;
     };
+    // An indexed tunnel takes a map or a set in order, as an array (measured, DT-179).
+    const collection = n.tipo === "tunnel-in" && n.config?.indexado ? arriving(ins[0]) : undefined;
+    if (isCollection(collection)) {
+      entradas.set(`${n.id}.${ins[0].name}`, collection);
+      salidas.set(`${n.id}.${outs[0].name}`, itemOfCollection(collection));
+      return;
+    }
     const lifted = overContainers(cat, n, ins.map(arriving)) ?? timeStampTypes(n.tipo, ins.map(arriving));
     if (lifted) {
       ins.forEach((p, input) => entradas.set(`${n.id}.${p.name}`, lifted.ins[input]));

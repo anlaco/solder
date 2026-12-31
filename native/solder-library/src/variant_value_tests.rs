@@ -118,8 +118,8 @@ fn a_change_makes_few_nodes_however_many_attributes_there_are() {
     let kept = variant.clone();
     let before = alive::here();
     variant.set_attribute(b"8000", number(-1).0);
-    // Its body, a node of each level (32 slots to a node: four at most), the attribute and its value.
-    assert!(alive::here() - before <= 7, "{} made", alive::here() - before);
+    // Its body, a node of each level (16 slots to a node, half of them full at the least when they only grow: five at most), the attribute and its value.
+    assert!(alive::here() - before <= 8, "{} made", alive::here() - before);
     drop((kept, variant));
     assert_eq!(alive::here(), 0);
 }

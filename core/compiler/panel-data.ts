@@ -3,7 +3,7 @@
 
 import { isNamedCluster } from "../model/cluster-values.ts";
 import { isDaqTask } from "../model/daq-name.ts";
-import { PATH, dimensionsOf, esArray, esCluster, holdsVariant } from "../model/types.ts";
+import { PATH, dimensionsOf, esArray, esCluster, holdsVariant, isCollection } from "../model/types.ts";
 import { arrayElement } from "./memory-ops.ts";
 import { clusterLayout, wasmTypeOf } from "./wasm-types.ts";
 import type { ArrayElement } from "./memory-ops.ts";
@@ -54,6 +54,9 @@ export function panelDataOf(t: DataType | undefined, logical: DataType | undefin
  */
 export const taskPanelData = (logicalType: DataType | undefined): { task?: true } => (isDaqTask(logicalType) ? { task: true } : {});
 
+/** Whether there is a map or a set in this type: the values inside are of the diagram's types (DT-179). */
+const holdsCollection = (type: DataType): boolean => isCollection(type) || (esArray(type) && holdsCollection(type.array)) || (esCluster(type) && type.cluster.some((field) => holdsCollection(field.type)));
+
 /** Whether there is a path in a cluster of this type, however deep. */
 const holdsPathInCluster = (type: DataType): boolean =>
   esCluster(type) ? type.cluster.some((field) => field.type === PATH || (esArray(field.type) && field.type.array === PATH) || holdsPathInCluster(field.type)) : esArray(type) && holdsPathInCluster(type.array);
@@ -63,7 +66,7 @@ const holdsPathInCluster = (type: DataType): boolean =>
  * variant, itself or inside (DT-147 §4), or a path in a cluster.
  */
 export const takenApartData = (logicalType: DataType | undefined): { takenApartAs?: DataType } =>
-  logicalType !== undefined && (holdsVariant(logicalType) || holdsPathInCluster(logicalType)) ? { takenApartAs: logicalType } : {};
+  logicalType !== undefined && (holdsVariant(logicalType) || holdsPathInCluster(logicalType) || holdsCollection(logicalType)) ? { takenApartAs: logicalType } : {};
 
 /** A cluster's layout with those of the clusters inside it, so that the host reads and writes it. */
 export function fullClusterLayout(t: ClusterType): FullClusterLayout {

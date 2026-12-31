@@ -13,11 +13,11 @@ const CELL_BYTES: usize = 4;
 const CLUSTER_ALIGNMENT: usize = 8;
 
 pub struct Element {
-    form: Form,
+    pub(super) form: Form,
     pub bytes: usize,
 }
 
-enum Form {
+pub(super) enum Form {
     Number(Number),
     Boolean,
     /// The cell of a string or a path.
@@ -29,7 +29,7 @@ enum Form {
     Cluster(Vec<Field>),
 }
 
-struct Field {
+pub(super) struct Field {
     offset: usize,
     element: Element,
 }
@@ -42,6 +42,11 @@ impl Element {
     /// The element of an array of `of`.
     pub fn of(of: &Type) -> Self {
         Self::laid_out(of, false)
+    }
+
+    /// A value of `of` on its own, as a node hands it: as in a cluster.
+    pub fn alone(of: &Type) -> Self {
+        Self::laid_out(of, true)
     }
 
     /// A number or a Boolean takes in a cluster its WebAssembly type's bytes, and in an array only its own: `wide` says which.

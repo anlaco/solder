@@ -8,7 +8,7 @@ import * as CV from "./control-values.ts";
 import { RING_STYLES, ringItems } from "./ring.ts";
 import { conectar, crearEnPanel, crearNodo, fijarConfig } from "./graph.ts";
 import { isDaqName } from "./daq-name.ts";
-import { PATH, TIME_STAMP, VARIANT, VISA_RESOURCE, esArray, esCluster, esEnum, esError, esNumerico, esRefnum, isSynchronizationRefnum } from "./types.ts";
+import { isMap, isSet, PATH, TIME_STAMP, VARIANT, VISA_RESOURCE, esArray, esCluster, esEnum, esError, esNumerico, esRefnum, isSynchronizationRefnum } from "./types.ts";
 import type { Catalog } from "./catalog-shapes.ts";
 import type { DiagramNode, Graph, NodeConfig, NodeId, Terminal } from "./graph-shapes.ts";
 import type { DataType } from "./types.ts";
@@ -67,6 +67,7 @@ function constantBlock(type: DataType | undefined): CreatedBlock | null {
   if (isDaqName(type)) return { tipo: "daq-name-constant", config: { type, value: "" } };
   if (type === PATH) return { tipo: "path-constant" };
   if (type === VARIANT) return { tipo: "variant-constant" };
+  if (isMap(type) || isSet(type)) return { tipo: isMap(type) ? "map-constant" : "set-constant", config: { type } };
   if (type === TIME_STAMP) return { tipo: "time-stamp-constant" };
   if (isSynchronizationRefnum(type)) return { tipo: "refnum-constant", config: { type } };
   if (esArray(type)) return { tipo: "arr-const", config: { type, value: [] } };
@@ -86,6 +87,7 @@ function panelBlock(type: DataType | undefined, isControl: boolean): CreatedBloc
   if (isDaqName(type)) return { tipo: `daq-name-${suffix}`, config: { type } };
   if (type === PATH) return { tipo: `path-${suffix}` };
   if (type === VARIANT) return { tipo: `variant-${suffix}` };
+  if (isMap(type) || isSet(type)) return { tipo: `${isMap(type) ? "map" : "set"}-${suffix}`, config: { type } };
   if (type === TIME_STAMP) return { tipo: `time-stamp-${suffix}` };
   // A control reference's terminal or wire makes a control refnum of its strict type (measured, reports/2026-11-03-control-reference-subvi.md Q1, Q4).
   if (esRefnum(type)) return { tipo: `refnum-${suffix}`, config: { type } };

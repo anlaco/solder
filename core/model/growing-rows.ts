@@ -19,6 +19,8 @@ export interface GrowingRows {
   default?: number;
   /** Whether a label says its row, as "dimension size 1". */
   numbered?: boolean;
+  /** A second terminal of each row, under the first: the value of Build Map's key. */
+  partner?: { prefix: string; label: string; type: PortType };
 }
 
 const rowsOf = (block: Block): GrowingRows | undefined => block.growing as GrowingRows | undefined;
@@ -32,13 +34,20 @@ export const rowCount = (cat: Catalog, node: DiagramNode): number => countIn(cat
 
 /** The rows as ports. */
 export function growingPorts(block: Block, node: DiagramNode): Port[] {
-  const { dir, prefix, label, type, numbered } = rowsOf(block)!;
-  return Array.from({ length: countIn(block, node) }, (_, row): Port => ({ name: `${prefix}${row}`, label: numbered ? `${label} ${row}` : label, type, dir }));
+  const { dir, prefix, label, type, numbered, partner } = rowsOf(block)!;
+  return Array.from({ length: countIn(block, node) }, (_, row): Port[] => [
+    { name: `${prefix}${row}`, label: numbered ? `${label} ${row}` : label, type, dir },
+    ...(partner ? [{ name: `${partner.prefix}${row}`, label: partner.label, type: partner.type, dir }] : []),
+  ]).flat();
 }
+
+/** What the name of a port of a row begins with; none for one of the fixed ones. */
+const prefixOf = (rows: GrowingRows, port: string | null | undefined): string | undefined => [rows.prefix, rows.partner?.prefix].find((prefix) => prefix !== undefined && port?.startsWith(prefix));
 
 /** The row a port is, or none for one of the fixed ones. */
 export function rowOfPort(rows: GrowingRows, port: string | null | undefined): number | undefined {
-  const row = port?.startsWith(rows.prefix) ? Number(port.slice(rows.prefix.length)) : NaN;
+  const prefix = prefixOf(rows, port);
+  const row = prefix === undefined ? NaN : Number(port!.slice(prefix.length));
   return Number.isInteger(row) ? row : undefined;
 }
 
@@ -53,7 +62,7 @@ function withRows(g: Graph, cat: Catalog, id: NodeId, count: number, newRow: (ro
     const row = end.nodo === id ? rowOfPort(rows, end.puerto) : undefined;
     if (row === undefined) return end;
     const place = newRow(row);
-    return place === undefined ? undefined : ({ ...end, puerto: `${rows.prefix}${place}` } as WireEnd);
+    return place === undefined ? undefined : ({ ...end, puerto: `${prefixOf(rows, end.puerto)}${place}` } as WireEnd);
   };
   const cables = g.cables.flatMap((wire) => {
     const [de, a] = rows.dir === "out" ? [moved(wire.de), wire.a] : [wire.de, moved(wire.a)];
