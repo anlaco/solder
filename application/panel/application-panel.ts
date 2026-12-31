@@ -36,7 +36,7 @@ export interface RunEnd {
 export type Reaction = { paint: "whole" | "changed" } | { question: RunQuestion } | { ended: RunEnd } | "close-asked" | null;
 
 /** A key as the panel reads it. */
-export type PressedKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
+export type PressedKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey"> & Partial<Pick<KeyboardEvent, "code">>;
 interface Point {
   x: number;
   y: number;

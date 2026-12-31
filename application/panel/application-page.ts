@@ -112,8 +112,8 @@ addEventListener("wheel", (event) => tellOfMouse("wheel", event));
 addEventListener("keydown", (event) => {
   if (!operable() || !(panel.hearsOperator || lock.isHolding() || panel.types(event))) return;
   event.preventDefault();
-  const { key, ctrlKey, metaKey, shiftKey, altKey } = event;
-  operate(() => panel.type({ key, ctrlKey, metaKey, shiftKey, altKey }, event) ?? []);
+  const { key, code, ctrlKey, metaKey, shiftKey, altKey } = event;
+  operate(() => panel.type({ key, code, ctrlKey, metaKey, shiftKey, altKey }, event) ?? []);
 });
 addEventListener("keyup", (event) => {
   if (panel.hearsOperator && operable()) operate(() => panel.keyUp(event));

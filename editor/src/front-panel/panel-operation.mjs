@@ -164,7 +164,7 @@ const ERASING_KEYS = new Set(["Backspace", "Delete"]);
 const withTouchedText = (panel, key) => (panel.edicion && (key.length === 1 || ERASING_KEYS.has(key)) ? { ...panel, edicion: { ...panel.edicion, touched: true } } : panel);
 
 /** What a key does to the text being typed into the panel, or null when nothing is typed or the key is not for it. */
-export function typeInPanel(p, { key, code, ctrlKey, metaKey, shiftKey, altKey }) {
+export function typeInPanel(p, { key, code = "", ctrlKey, metaKey, shiftKey, altKey }) {
   if (!p.edicion) return null;
   if (ctrlKey || metaKey) {
     // Ctrl+Enter confirms the source of an error control (labview-captures/errores/35.png).
