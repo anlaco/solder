@@ -11,7 +11,7 @@ import { flatDefault, isKeptFlat } from "./held-default.ts";
 import { ins, opcode } from "./instructions.ts";
 import { bloqueCadena } from "./linear-memory.ts";
 import { NULL_HANDLE, copyValueTo, isByReference, isHandle } from "./memory-ops.ts";
-import { FIRST_COMPILED_FUNCTION, THREAD_GLOBALS, callScheduler } from "./runtime-functions.ts";
+import { FIRST_COMPILED_FUNCTION, THREAD_GLOBALS, callMemory, callScheduler } from "./runtime-functions.ts";
 import { VALUES, namedObjects, panelValuesFunction } from "./panel-values.ts";
 import { claimFunctions, newCloneData, offsetIn, planCell, renewedWith, reserveInClone } from "./clone-data.ts";
 import { groupOfPlan } from "./scheduler-layout.ts";
@@ -304,13 +304,18 @@ export function callSubOVI(node: NodeEmission, instance: SubOVIInstance): Instru
   if (instance.lock !== null) code.push(ins("i32.const", instance.lock), callScheduler("enter_subvi"), ins("drop"));
   if (taken) code.push(ins("i32.const", taken.data.classAddress), callScheduler("acquire_clone"), ins("local.set", taken.base));
   code.push(...addressOf(instance.callerCell, taken), ins("i32.const", node.chainIndex), ins("i32.store"));
+  const held = (name: string): Instruction[] => (instance.values === null ? [] : [...addressOf(instance.values, taken), callMemory(name)]);
+  code.push(...held("lock"));
   inputs.forEach((port, i) => {
     const value = node.cableada(i) ? node.entrada(i) : defaultValueCode(node, port.logicalType, port.defaultValue);
     code.push(...storeInSlot(port.type, slotOf(instance, port), value, node.temporal, taken));
   });
   if (instance.values !== null) code.push(...addressOf(instance.values + VALUES.areThere, taken), ins("i32.const", 1), ins("i32.store"));
+  code.push(...held("unlock"));
   code.push(...runInstance(node, instance, taken));
+  code.push(...held("lock"));
   for (const port of outputs) code.push(...readOutput(node, port.type, slotOf(instance, port), taken));
+  code.push(...held("unlock"));
   if (taken) code.push(ins("i32.const", taken.data.classAddress), ins("local.get", taken.base), callScheduler("release_clone"));
   if (instance.lock !== null) code.push(ins("i32.const", instance.lock), callScheduler("leave_subvi"));
   return code;

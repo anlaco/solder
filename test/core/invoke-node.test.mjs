@@ -265,3 +265,45 @@ test("an Invoke Node with no method, with one that is not built or linked to not
     assert.ok(compilar(g, CAT).errores.some(({ motivo }) => words.test(motivo)), JSON.stringify(compilar(g, CAT).errores));
   }
 });
+
+test("texts set from one loop while another calls the OVI never mix", async () => {
+  // The lock that this is about (`withPanelHeld`, nodes/ovi-references.ts) could be taken out and this still passed: it only shows that nothing breaks.
+  const run = program({ "echo.ovi": labelled(buildOVI(CAT, (b) => {
+    b.node("given", "str-control", { value: "" });
+    b.node("taken", "str-indicator");
+    b.wire("given.result", "taken.value");
+    b.connector(["given"], ["taken"]);
+  })) }, (b) => {
+    const s = invoking(b);
+    const reference = s.open("echo.ovi");
+    b.node("turns", "const", { value: 3000, ...I32 });
+    for (const [loop, body] of [["sets", "set"], ["calls", "call"]]) {
+      b.loop(loop, "for-loop");
+      b.wire("turns.result", `${loop}:N.count`);
+      if (body === "set") {
+        b.node("setter", "invoke-node", { class: "OVI", method: "Control Value:Set" }, loop);
+        b.node("given", "str-const", { value: "given" }, loop);
+        b.node("long", "str-const", { value: "b".repeat(60000) }, loop);
+        b.wire(reference, "setter.reference");
+        b.wire("given.result", "setter.control-name");
+        b.wire("long.result", "setter.value");
+      } else {
+        b.node("caller", "subvi", { vi: `${FOLDER}echo.ovi` }, loop);
+        b.node("short", "str-const", { value: "a".repeat(50000) }, loop);
+        b.wire("short.result", "caller.str-control_1");
+        b.node("long2", "str-const", { value: "b".repeat(60000) }, loop);
+        b.shiftRegister("whole", loop);
+        b.node("isShort", "equal", null, loop);
+        b.node("isLong", "equal", null, loop);
+        b.node("either", "or-op", null, loop);
+        b.node("all", "and-op", null, loop);
+        b.node("begins", "bool-const", { value: true });
+        b.node("result", "bool-indicator");
+        for (const [from, to] of [["caller.str-indicator_1", "isShort.x"], ["short.result", "isShort.y"], ["caller.str-indicator_1", "isLong.x"], ["long2.result", "isLong.y"], ["isShort.result", "either.x"], ["isLong.result", "either.y"],
+          ["either.result", "all.x"], ["begins.result", "whole.left.init"], ["whole.left.value", "all.y"], ["all.result", "whole.right.value"], ["whole.right.result", "result.value"]]) b.wire(from, to);
+      }
+    }
+    s.end();
+  });
+  assert.deepEqual(await run({ pool }), { result: true, error: NO_ERROR });
+});

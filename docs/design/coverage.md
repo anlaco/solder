@@ -264,6 +264,7 @@
 - [ ] .NET and ActiveX
 - [x] Call By Reference, Open and Close OVI Reference, Static OVI Reference, and the OVI Refnum on the panel (DT-181, 2026-12-31)
 - [x] Start and Wait On Asynchronous Call, with the Timeout... dialog (DT-182, 2026-12-31)
+- [ ] Invoke Node: the core has Run OVI, Control Value:Set and Get and the two Reinitialize (DT-184, 2026-12-31); its editor and Abort OVI are left
 - [ ] OVI Server (Open OVI Reference, the OVI and Application classes)
 - [x] OVI Server Reference constant (This OVI, This Application) and the Application Control palette's layout, DT-090 (2026-11-14)
 - [x] One and Two Button Dialog (DT-176, 2026-12-30)

@@ -46,7 +46,7 @@ function runOvi(node: NodeEmission): Instruction[] {
     i32Const(node.oviReferences.table), get(refnum), ...node.entrada(INPUTS.second), ...errorsOf(node, errorOut), callRuntimeLibrary("invoke_run_begin"), ins("local.tee", call.reference),
     ins("if"),
     ...node.entrada(INPUTS.first), ins("if"),
-    ...makeCall(node, call, CALL_KIND.byReference, { wired: withItsValues(node, call, request), takesDefaults: false, outputs: [get(call.reference), callRuntimeLibrary("invoke_run_ended")], delivered: 0 }),
+    ...makeCall(node, call, CALL_KIND.byReference, { before: withItsValues(node, call, request), wired: [], takesDefaults: false, outputs: [], after: [get(call.reference), callRuntimeLibrary("invoke_run_ended")], delivered: 0 }),
     ins("else"), ...startCall(node.oviReferences.asynchronousCall(), call.reference, base, []), ins("end"),
     ins("end"),
     get(refnum), i32Const(errorOut),

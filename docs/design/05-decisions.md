@@ -10732,6 +10732,59 @@ model does in one step; the 61, which no small program reaches; memory weaker th
 - An answer from outside (a dialog, a file) that arrives in a later round of Run Continuously, for a call that nobody collected, would wake a clump that did not ask: `wake_external` has no number of the wait. Seen by reading, not tried.
 - A wake that comes to a clump in no phase to be woken is ignored in silence, where Go throws. The search shows that the scheduler makes none.
 
+## DT-184
+
+**The Invoke Node calls a method by its name. Run OVI is a Call By Reference with no terminals; what reaches a panel by the names of its objects goes through one function of each OVI, over the values its Local Variables share.**
+
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core. The editor does not have it yet, and Abort is not built.** It is the fourth part of
+  plan §3b's item 4, on [DT-181](#dt-181)'s references and [DT-182](#dt-182)'s calls.
+- **Measured** in LabVIEW 2026 Q3 the same day (`labview-captures/reports/2026-12-31-invoke-node.md`).
+
+### What LabVIEW does
+
+1. A node has one method: a row for it, which is an output when it gives a value, and one for each parameter. An unwired one takes its default (Wait Until Done, true; Auto Dispose Ref, false) or, with none, breaks the VI (Control Name, Value).
+2. **Control Value:Set and Get** find a control or an indicator by its label, capitals too; one that is not there is error 1. The value is converted as Variant To Data does, 91 when it cannot be. Reinitialize All reaches the indicators too.
+3. **Run VI** uses what its controls hold. One that runs already, or that the running program calls directly, is error 1000. With Auto Dispose Ref the reference is closed when the run ends, and the VI outlives who started it; without it, closing the
+   last reference or the end of that program stops it.
+4. **Abort VI** stops only a VI that was run as a top-level one: idle, or called by another, it is error 1000. Whoever waited for it in Run VI has error 1039. A VI may abort itself.
+
+### Decision
+
+1. **A block, `invoke-node`**, with `class`, `method` and `link` in its configuration. `core/model/invoke-node.ts` has the methods that run and their terminals; any other breaks the OVI and says so.
+2. **Run OVI is `makeCall` with nothing to move**, or, without waiting, a call that nobody waits for: the scheduler has nothing new. The library marks who runs, for the error 1000.
+3. **One function for each OVI that a reference can name** (`core/compiler/panel-values.ts`) gives a value, takes one or puts every default, as flat bytes, over the storage that DT-111 made for the locals of a subOVI. So the compiler writes the
+   code of each type, and the library only finds the name and converts the variant.
+4. **Every panel object of a subOVI is kept there only in a program that has such a node.** That is known once every diagram has been compiled, so the program is then compiled again; the others pay nothing.
+5. **While a call puts its inputs in or takes its outputs, nobody else is in that panel**, so that a Set from another thread does not write the same text at once.
+
+**Alternatives.** A way for the library to reach the values by an address and a type of its own: a second copy of what the compiler knows of each type. Looking for the nodes before compiling: the same walk over the whole hierarchy, written twice.
+
+**How to undo it:** revert its commits; an OVI with an Invoke Node would no longer open.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| Points 1 to 3 of what LabVIEW does, but what "What is left" says, on V8 and wasmtime | `test/core/invoke-node.test.mjs` | In use since 2026-12-31 |
+| Point 5 of the decision | Read. The test with two loops passes with the lock taken out too, so it does not prove it | **Unverified** |
+| Speed | LabVIEW: a Set 3.7 µs, a Get 1.3, a Run that waits 700. Here, not measured | **Unverified** |
+
+### What is left
+
+- **The editor**: palette, look, menus, Select Method, Create ▸ Invoke Node. Until then a node can only come from a file.
+- **Abort OVI**, and with it what LabVIEW stops when a reference is closed: here a run without Auto Dispose Ref goes on to its end if its reference is closed, and stops with the program; a call to collect, the same ([DT-182](#dt-182)). It has not been
+  written because it changes the scheduler's protocol, and that wants the search of [DT-183](#dt-183), which does not cover clones taken nor detached groups yet. **How it would go**: what is measured makes it smaller, since only a group started on its own
+  can be aborted, never a call in the middle of a chain. (a) Each group knows the detached one it hangs from, taken from the clump that starts it. (b) Abort marks that one, and wakes its parked clumps, each through the exchange that its own wait has: the
+  ticket of a queue, the timers' heap, the lock's queue of waiters; an answer from outside is let come. (c) A clump of a marked group is not resumed: it ends, and so do its dependents, up to the detached group. (d) What a clump would have given back on its way
+  (locks, clones, the calls inside a reference) is in a list of the detached group, which its end walks. First the search has to run a detached group and a clone.
+- **The panel of the OVI that runs**: Set, Get, Reinitialize All and Run by a reference to it are error 1000, which says to use a Local Variable or a Property Node. LabVIEW reaches it. An unwired reference, which in LabVIEW is the VI itself, breaks the OVI here.
+- **Reinitialize To Default** works linked to its control, not by a control reference, nor on a chart. On a latch Boolean it is not measured.
+- **Graphs and charts**, and any other type with no flat form, are not found by name.
+- **Not built**: Control Value:Get All, Make Current Values Default, the front panel's (Open, Close, Center), the images, Save, Lock State, Get OVI Dependencies, Populate Asynchronous Call Pool, and the lists' (Point To Row Column, Get Double-Clicked Row, Set Cell Value), which need the
+  place of each row, that only the window knows.
+- **Different**: each reference to a reentrant OVI has its own values, also without option 8, where LabVIEW's share them ([DT-181](#dt-181), point 2 is of calls). A Set does not say that the value changed to anybody who looks at that panel.
+- Not measured: Run by a strict reference, or while a Call By Reference is inside (here it waits its turn).
+
 ## DT-186
 
 **A list's value is the row its operator selected and a table's is its cells. All the rest that they show (items, headers, the first row, which parts are visible) is state of the panel in the Run's memory, kept as the flat bytes of each property, so the

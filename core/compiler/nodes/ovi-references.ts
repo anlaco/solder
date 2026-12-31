@@ -10,7 +10,7 @@ import { i32Const, ins, opcode } from "../instructions.ts";
 import { copyValueTo, isByReference } from "../memory-ops.ts";
 import { NO_FUNCTION, NO_LOCK, REFERENCE, TARGET, connectorSignature } from "../ovi-targets.ts";
 import { OPERATION, REQUEST, VALUES } from "../panel-values.ts";
-import { CLUMP_TYPE, THREAD_GLOBALS, callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
+import { CLUMP_TYPE, THREAD_GLOBALS, callMemory, callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
 import { onDataAt } from "../subovi-calls.ts";
 import { clusterLayout, valueTypeOf } from "../wasm-types.ts";
 import { errorPlace } from "./synchronization-emission.ts";
@@ -109,6 +109,9 @@ export const beginCall = (node: NodeEmission, refnum: Instruction[], kind: CallK
 
 /** What differs between the calls made through a reference: the wired inputs, whether the others take their defaults, and what is done with the outputs. */
 interface CallContents {
+  /** Done before anything goes in, and once everything is out: what may not be done with the panel of the OVI held (`withPanelHeld`). */
+  before?: Instruction[];
+  after?: Instruction[];
   wired: Instruction[];
   takesDefaults: boolean;
   outputs: Instruction[];
@@ -117,7 +120,7 @@ interface CallContents {
 }
 
 /** Makes the call that `call.reference` lets: waits for its turn, takes a clone, writes the inputs, runs the OVI and takes the outputs. */
-export function makeCall(node: NodeEmission, call: CallInProgress, kind: CallKind, { wired, takesDefaults, outputs, delivered }: CallContents): Instruction[] {
+export function makeCall(node: NodeEmission, call: CallInProgress, kind: CallKind, { before = [], wired, takesDefaults, outputs, after = [], delivered }: CallContents): Instruction[] {
   const [lock, isNew] = [node.temporal("i32"), node.bufer(WORD_BYTES, WORD_BYTES)];
   const whenLocked = (body: Instruction[]) => [get(lock), i32Const(NO_LOCK), ins("i32.ne"), ins("if"), ...body, ins("end")];
   return [
@@ -127,9 +130,9 @@ export function makeCall(node: NodeEmission, call: CallInProgress, kind: CallKin
     get(call.base), i32Const(NO_CALL), ins("i32.ne"), ins("if"),
     i32Const(isNew), ins("i32.load"), ins("if"), ...prepareTarget(node, call, TARGET.freshClone), ins("end"),
     ...field(call.target, TARGET.callerCell), get(call.base), ins("i32.add"), i32Const(kind === CALL_KIND.started ? NO_CALLER : node.chainIndex), ins("i32.store"),
-    ...(takesDefaults ? prepareTarget(node, call, TARGET.inputDefaults) : []), ...wired, ...valuesAreThere(call),
+    ...before, ...withPanelHeld(call, [...(takesDefaults ? prepareTarget(node, call, TARGET.inputDefaults) : []), ...wired, ...valuesAreThere(call)]),
     ...runTarget(node, call),
-    ...outputs, ins("end"),
+    ...withPanelHeld(call, outputs), ...after, ins("end"),
     ...whenLocked([get(lock), callScheduler("leave_subvi")]), get(call.reference), i32Const(kind), get(call.base), i32Const(delivered), callRuntimeLibrary("ovi_reference_end"),
   ];
 }
@@ -141,6 +144,13 @@ export function withItsValues(node: NodeEmission, call: CallInProgress, request:
 
 /** Calls the OVI's function with the request at `request`. */
 export const askPanel = (node: NodeEmission, call: CallInProgress, request: number): Instruction[] => [i32Const(request), ins("global.set", THREAD_GLOBALS.resumeValue), ...prepareTarget(node, call, TARGET.panelValues)];
+
+/** `body`, which never parks, with nobody else in the panel of the OVI: a Control Value:Set may come from another thread while a call puts its inputs there. */
+function withPanelHeld({ target, base }: CallInProgress, body: Instruction[]): Instruction[] {
+  const place = [...field(target, TARGET.values), get(base), ins("i32.add")];
+  const calling = (name: string) => [...field(target, TARGET.values), ins("if"), ...place, callMemory(name), ins("end")];
+  return body.length ? [...calling("lock"), ...body, ...calling("unlock")] : [];
+}
 
 /** What a call leaves in the controls it does not fill are its defaults, so nobody has to put them there again (panel-values.ts). */
 const valuesAreThere = ({ target, base }: CallInProgress): Instruction[] => [
