@@ -43,7 +43,14 @@ pub const HEIGHT: u32 = 36;
 const HANDLERS: u32 = 40;
 const OLD_VALUE: u32 = 44;
 const NEW_VALUE: u32 = 48;
+const LIST_COUNT: u32 = 52;
+const LIST_SLOTS: u32 = 56;
 const FLAG_LATCH: u32 = 1;
+// `LIST_SLOT` and `LIST_CHANGED`.
+const SLOT_BYTES: u32 = 12;
+const SLOT_CELL: u32 = 4;
+const SLOT_CHANGED: u32 = 8;
+const LIST_CHANGED: u32 = 10;
 // `PANEL_RECORD` (core/compiler/panel-memory.ts).
 const RECORD_LOCK: u32 = 0;
 const RECORD_DISABLED: u32 = 24;
@@ -212,8 +219,36 @@ impl LockedPanel {
             self.note_change(object, property);
         }
     }
+    /// The cell of the flat bytes of a list's `property` (DT-186), or none when the object has no such property.
+    pub fn list_slot(&self, object: PanelObject, property: u32) -> Option<ListSlot> {
+        let first = word(object.0 + LIST_SLOTS);
+        (0..word(object.0 + LIST_COUNT)).map(|place| ListSlot(first + place * SLOT_BYTES)).find(|slot| word(slot.0) == property)
+    }
+    /// Writes the flat bytes of a list's property; as `set`, a write of what it already holds is no change.
+    pub fn write_slot(&self, object: PanelObject, slot: ListSlot, bytes: &[u8]) {
+        if slot.bytes() == bytes {
+            return;
+        }
+        unsafe { write_block(slot.cell(), bytes) };
+        set_word(slot.0 + SLOT_CHANGED, 1);
+        self.note_change(object, LIST_CHANGED);
+    }
     /// The outbox reports `property` of `object` at its next walk (core/compiler/panel-state.ts).
     pub fn note_change(&self, object: PanelObject, property: u32) {
         set_word(object.0 + CHANGED, word(object.0 + CHANGED) | 1 << property);
+    }
+}
+
+/// A property of a list or a table, by the address of its slot.
+#[derive(Clone, Copy)]
+pub struct ListSlot(u32);
+
+impl ListSlot {
+    fn cell(self) -> u32 {
+        word(self.0 + SLOT_CELL)
+    }
+    /// Its flat bytes, while the panel's lock is held.
+    pub fn bytes<'a>(self) -> &'a [u8] {
+        unsafe { block_bytes(self.cell()) }
     }
 }

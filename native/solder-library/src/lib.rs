@@ -111,6 +111,9 @@ pub mod property_rows;
 pub mod instr_property_node;
 #[cfg(target_arch = "wasm32")]
 pub mod panel_state;
+pub mod list_rules;
+#[cfg(target_arch = "wasm32")]
+pub mod panel_list;
 #[cfg(target_arch = "wasm32")]
 pub mod panel_property_node;
 #[cfg(target_arch = "wasm32")]

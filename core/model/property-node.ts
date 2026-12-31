@@ -6,6 +6,7 @@
 // Measured: labview-captures/reports/2026-10-30-panel-property-node.md and 2026-10-26-visa-property-node.md.
 // A pure module, shared by the editor, the compiler and the tests.
 
+import { listClassOf } from "./list-controls.ts";
 import { VISA_RESOURCE } from "./types.ts";
 import type { DirectedPorts, PortType, PortWithoutDirection } from "./catalog-shapes.ts";
 import type { DiagramNode } from "./graph-shapes.ts";
@@ -81,7 +82,7 @@ const CLASS_OF_PANEL_BLOCK: Readonly<Record<string, string>> = Object.freeze({
 });
 
 /** The class of the implicit Property Node made from a panel block, or undefined if it cannot have one yet. */
-export const classOfPanelBlock = (blockType: string): string | undefined => CLASS_OF_PANEL_BLOCK[blockType];
+export const classOfPanelBlock = (blockType: string): string | undefined => CLASS_OF_PANEL_BLOCK[blockType] ?? listClassOf(blockType);
 
 /** Whether the node is an implicit Property Node: linked to a control, with no reference terminals. */
 export const isImplicit = (node: DiagramNode): boolean => node.tipo === PROPERTY_NODE && typeof node.config?.link === "string";

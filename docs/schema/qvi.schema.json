@@ -297,6 +297,32 @@
       "properties": { "comment": { "$ref": "#/$defs/comment" }, "set": { "$ref": "#/$defs/typeInCollection" } }
     },
 
+    "listState": {
+      "description": "What a Listbox, a Multicolumn Listbox or a Table shows besides its value (DT-186): its items and headers, how many rows it takes, what of it is visible. Only what differs from a new control's is written.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": { "description": "The items: a text each, or a row of texts each in a Multicolumn Listbox.", "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }] },
+        "symbols": { "type": "array", "items": { "type": "integer" } },
+        "disabled-items": { "type": "array", "items": { "type": "integer" } },
+        "selection-mode": { "description": "0 or 1 item, 1 item, 0 or more, 1 or more: with the last two the value is an array, and `type` says so.", "enum": [0, 1, 2, 3] },
+        "top-row": { "type": "integer", "minimum": 0 },
+        "top-left": { "description": "The first row and column shown.", "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+        "rows": { "type": "integer", "minimum": 1 },
+        "columns": { "type": "integer", "minimum": 1 },
+        "column-widths": { "description": "The width in pixels of each column whose width was changed; null for one that was not.", "type": "array", "items": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] } },
+        "column-headers": { "type": "array", "items": { "type": "string" } },
+        "row-headers": { "type": "array", "items": { "type": "string" } },
+        "column-header": { "description": "A Listbox's only header.", "type": "string" },
+        "column-headers-visible": { "type": "boolean" },
+        "row-headers-visible": { "type": "boolean" },
+        "vertical-scrollbar-visible": { "type": "boolean" },
+        "horizontal-scrollbar-visible": { "type": "boolean" },
+        "symbols-visible": { "type": "boolean" },
+        "horizontal-lines-visible": { "type": "boolean" },
+        "vertical-lines-visible": { "type": "boolean" }
+      }
+    },
     "mapType": {
       "description": "A map (DT-179): keys of one type, each with a value of another.",
       "type": "object",
@@ -536,6 +562,7 @@
             { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 }
           ]
         },
+        "list": { "$ref": "#/$defs/listState" },
         "index": {
           "description": "An array, a map or a set: the first position shown (presentation; 0 by default). An array with two dimensions stores [row, column] (DT-044).",
           "oneOf": [

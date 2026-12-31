@@ -10,6 +10,8 @@
 use crate::error_out::{has_error, pass_on, pass_warning, write};
 use crate::memory::{block_bytes, write_block};
 use crate::event_run::with_events_locked;
+use crate::list_rules::is_list_property;
+use crate::panel_list::{read_list_property, write_list_property};
 use crate::panel_state::{with_panel, PanelObject, ValueStorage, HEIGHT, LABEL, LEFT, TOP, VISIBLE, WIDTH};
 use crate::property_rows::{error_source, Row, Rows};
 
@@ -85,6 +87,8 @@ fn run_row(row: Row, object: PanelObject) -> Result<(), i32> {
         (property::VALUE_SIGNALING, _) => signal_value(object, || write_value(row, object)),
         (property::VALUE, false) if object.is_latch() => return Err(LATCH_VALUE_READ),
         (property::VALUE, false) => read_value(row, object),
+        (number, true) if is_list_property(number) => return write_list_property(row, object),
+        (number, false) if is_list_property(number) => return read_list_property(row, object),
         (_, true) => return write_state(row, object),
         (_, false) => return read_state(row, object),
     }

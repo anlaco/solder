@@ -258,7 +258,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   const inboxHolds = () => access.handleBytes(compilado.panelInbox.cell).length > 0;
   const applyInbox = () => {
     if (!inboxHolds()) {
-      const block = inbox.take(controles, compilado.operatorEvents);
+      const block = inbox.take(controles, compilado.operatorEvents, compilado.operatedSlots);
       if (!block) return;
       putBytes(compilado.panelInbox.cell, block);
     }

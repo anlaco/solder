@@ -5,6 +5,7 @@
 // the command line and the tests all start an OVI from the current values.
 
 import { EMPTY_PATH } from "./paths.ts";
+import { esArray } from "./types.ts";
 import type { DiagramNode, Graph, NodeId, Value } from "./graph-shapes.ts";
 
 /** The error cluster with no error: what an unwired `error in` carries. */
@@ -20,15 +21,15 @@ export const EMPTY_VARIANT: Value = { attributes: [] };
 /** 1904-01-01 00:00:00 UTC, which a time stamp control starts with (DT-097). */
 export const ZERO_TIME_STAMP: Value = Object.freeze({ seconds: 0n, fraction: 0n }) as unknown as Value;
 
-const EMPTY_VALUE_BY_CONTROL: Record<string, Value> = { "str-control": "", "cluster-control": NO_ERROR, "arr-control": [], "map-control": [], "set-control": [], "visa-control": "", "path-control": EMPTY_PATH, "refnum-control": NOT_A_REFNUM, "daq-name-control": "", "variant-control": EMPTY_VARIANT, "time-stamp-control": ZERO_TIME_STAMP };
+const EMPTY_VALUE_BY_CONTROL: Record<string, Value> = { "str-control": "", "cluster-control": NO_ERROR, "arr-control": [], "map-control": [], "set-control": [], "visa-control": "", "path-control": EMPTY_PATH, "refnum-control": NOT_A_REFNUM, "daq-name-control": "", "variant-control": EMPTY_VARIANT, "time-stamp-control": ZERO_TIME_STAMP, "table-control": [] };
 
-const CONTROL_TYPES = new Set(["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control", "map-control", "set-control", "time-stamp-control"]);
+const CONTROL_TYPES = new Set(["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control", "map-control", "set-control", "time-stamp-control", "listbox-control", "multicolumn-listbox-control", "table-control"]);
 
 /** Is this node a control of the front panel? */
 export const isControl = (node: DiagramNode): boolean => CONTROL_TYPES.has(node.tipo);
 
 /** The value the control `node` saves: its default, or the empty value of its type when it has none. */
-export const defaultValue = (node: DiagramNode): Value => node.config?.value ?? EMPTY_VALUE_BY_CONTROL[node.tipo] ?? 0;
+export const defaultValue = (node: DiagramNode): Value => node.config?.value ?? EMPTY_VALUE_BY_CONTROL[node.tipo] ?? (esArray(node.config?.type) ? [] : 0);
 
 /** The value the control `node` holds now, and starts a Run with. */
 export const startValue = (node: DiagramNode): Value => (hasCurrentValue(node) ? node.currentValue : defaultValue(node));

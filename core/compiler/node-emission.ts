@@ -65,7 +65,7 @@ export interface NodeEmissionPart {
 const emitterFor = (e: NodeEmission, emit: NodeEmitter): NodeEmitter => (comparesAggregates(e) ? AGGREGATE_EMITTERS[e.nodo.tipo] : isLifted(e) ? liftedFunction(emit) : emit);
 
 /** The panel blocks that are indicators: what reaches their terminal is written, never read. */
-const INDICATOR_BLOCKS = new Set(["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "variant-indicator", "map-indicator", "set-indicator", "time-stamp-indicator", "waveform-chart", "waveform-graph", "xy-graph"]);
+const INDICATOR_BLOCKS = new Set(["indicator", "bool-indicator", "str-indicator", "cluster-indicator", "arr-indicator", "visa-indicator", "path-indicator", "refnum-indicator", "daq-name-indicator", "variant-indicator", "map-indicator", "set-indicator", "time-stamp-indicator", "listbox-indicator", "multicolumn-listbox-indicator", "table-indicator", "waveform-chart", "waveform-graph", "xy-graph"]);
 
 export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
   const { cat, module, asSubOVI, instanceKey, asynchronousCalls, chainIndex, g, logicalTypes, resueltos, calls, nodeOf, llegaA, clumpDe, nuevaCelda, cadena, arrayConstante, clusterConstante, autoErrores, valor, errores, automaticos, bufer } = ovi;

@@ -8,11 +8,13 @@
 // own buffer. What each row is goes in a table, one array constant of the node.
 
 import { ERROR, VISA_RESOURCE_LAYOUT, esCluster } from "../../model/types.ts";
+import { isListPropertyNumber, listProperty } from "../../model/list-controls.ts";
 import { isByReference } from "../value-layout.ts";
-import { i32Const, ins } from "../instructions.ts";
+import { i32Const, ins, opcode } from "../instructions.ts";
+import { defaultFlatBytes, flattenInto, unflattenAt } from "../flat-values.ts";
 import { PANEL_PROPERTIES } from "../panel-state.ts";
-import { callRuntimeLibrary } from "../runtime-functions.ts";
-import { clusterLayout } from "../wasm-types.ts";
+import { callMemory, callRuntimeLibrary } from "../runtime-functions.ts";
+import { clusterLayout, valueTypeOf } from "../wasm-types.ts";
 import { FORMAT_ROW_BYTES, ROW_BITS_OFFSET, ROW_KIND, ROW_VALUE_OFFSET, readRow, rowKind, writeRow } from "./host-rows.ts";
 import { INSTR_PROPERTIES } from "./instr-properties.ts";
 import { runRequestSteps } from "./request-steps.ts";
@@ -25,6 +27,8 @@ import type { Instruction } from "../wasm-encoder.ts";
 
 /** The class of a VISA session's Property Node. */
 const VISA_CLASS = "Instr";
+/** A string block's first 4 bytes hold its byte count. */
+const BLOCK_HEADER_BYTES = 4;
 /** A row's kind in the table when its value is a cluster: property_rows.rs `KIND_CLUSTER`. */
 const CLUSTER_KIND = 5;
 /** The properties that are the object's Value: Value (Signaling) writes it and raises its Value Change (DT-146). */
@@ -43,6 +47,8 @@ interface EmittedRows {
   table: number;
   records: number;
   types: DataType[];
+  /** The rows of a list's properties, which the library moves as flat bytes in a string (DT-186). */
+  asBytes: boolean[];
   code: Instruction[];
 }
 
@@ -58,6 +64,7 @@ export function propertyNode(node: NodeEmission): Instruction[] {
     if (port.name === "reference-out") return referenceOut;
     const row = Number(port.name.slice("row-".length));
     const record = rows.records + row * FORMAT_ROW_BYTES;
+    if (rows.asBytes[row]) return readFlatRow(node, rows.types[row], record);
     return esCluster(rows.types[row]) ? [i32Const(record), ins("i32.load", ROW_VALUE_OFFSET)] : readRow(rows.types[row], record);
   };
   return [...rows.code, ...call, ...node.cat.puertos(node.nodo).out.flatMap(leaveOutput)];
@@ -68,22 +75,27 @@ function emitRows(node: NodeEmission, { class: className, rows = [] }: PropertyN
   const records = node.bufer(Math.max(1, rows.length) * FORMAT_ROW_BYTES);
   const table: number[] = [];
   const types: DataType[] = [];
+  const asBytes: boolean[] = [];
   const code = rows.flatMap((row, index) => {
     const record = records + index * FORMAT_ROW_BYTES;
     const port = (row.write ? inputs : outputs).findIndex(({ name }) => name === `row-${index}`);
     const type = row.write ? node.tIn(port) : node.tOut(port);
-    table.push(node.cadena(row.property), propertyNumber(node, className, row.property, type), row.write ? 1 : 0, esCluster(type) ? CLUSTER_KIND : rowKind(type));
+    const number = propertyNumber(node, className, row.property, type);
+    const isFlat = className !== VISA_CLASS && isListPropertyNumber(number);
+    table.push(node.cadena(row.property), number, row.write ? 1 : 0, isFlat ? ROW_KIND.string : esCluster(type) ? CLUSTER_KIND : rowKind(type));
     types.push(type);
+    asBytes.push(isFlat);
+    if (isFlat) return row.write ? writeFlatRow(node, type, record, node.entrada(port)) : prepareReadRow(node, "string", record);
     return row.write ? writeRowInput(type, record, node.entrada(port)) : prepareReadRow(node, type, record);
   });
-  return { table: node.arrayConstante({ array: "i32" }, table), records, types, code };
+  return { table: node.arrayConstante({ array: "i32" }, table), records, types, asBytes, code };
 }
 
 /** The number the runtime library knows a row's property by; a property that is not built, or a Value it cannot reach, is refused. */
 function propertyNumber(node: NodeEmission, className: string | undefined, property: string, type: DataType): number {
   const built = className !== undefined && node.cat.properties?.find(className, property)?.done;
   const numbers = className === VISA_CLASS ? INSTR_PROPERTIES : PANEL_PROPERTIES;
-  const number = Object.hasOwn(numbers, property) ? numbers[property] : undefined;
+  const number = Object.hasOwn(numbers, property) ? numbers[property] : className === VISA_CLASS ? undefined : listProperty(className, property)?.number;
   const unreachableValue = className !== VISA_CLASS && isValueProperty(number) && isByReference(type) && type !== "string";
   if (!built || number === undefined || unreachableValue) throw new Error(`The property "${property}" of the Property Node cannot run yet.`);
   return number;
@@ -91,6 +103,25 @@ function propertyNumber(node: NodeEmission, className: string | undefined, prope
 
 const writeRowInput = (type: DataType, record: number, value: Instruction[]): Instruction[] =>
   esCluster(type) ? [i32Const(record), ...value, ins("i32.store", ROW_VALUE_OFFSET)] : writeRow(type, record, value);
+
+/** The value wired to a row of a list's property, flat in a cell of the node's, which the library copies. */
+function writeFlatRow(node: NodeEmission, type: DataType, record: number, value: Instruction[]): Instruction[] {
+  const cell = node.celda();
+  return [...flattenInto(type, value, cell, node.temporal), ...writeRow("string", record, [i32Const(cell)])];
+}
+
+/** The value of the flat bytes the library left in the cell of a read row, or the default of `type` when it left none: the row did not run. */
+function readFlatRow(node: NodeEmission, type: DataType, record: number): Instruction[] {
+  const [cell, at] = [node.temporal("i32"), node.temporal("i32")];
+  const start = [
+    i32Const(record), ins("i32.load", ROW_BITS_OFFSET), ins("local.tee", cell), i32Const(node.cadena(defaultFlatBytes(type))),
+    ins("local.get", cell), callMemory("longitud"), ins("select"), ins("i32.load"), i32Const(BLOCK_HEADER_BYTES), ins("i32.add"), ins("local.set", at),
+  ];
+  if (!isByReference(type)) return [...start, ins("local.get", at), ins(opcode(`${valueTypeOf(type)}.load`))];
+  const place = node.temporal("i32");
+  const target = esCluster(type) ? node.bufer(clusterLayout(type).tam) : node.celda();
+  return [...start, i32Const(target), ins("local.set", place), ...unflattenAt(type, place, at, node.temporal), i32Const(target)];
+}
 
 /** Where a read row's string or cluster goes; any other value goes into the record itself. */
 function prepareReadRow(node: NodeEmission, type: DataType, record: number): Instruction[] {

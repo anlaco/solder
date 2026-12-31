@@ -5,7 +5,7 @@
 
 import { PANEL_LOCKS_HELD, PANEL_MAY_CLOSE, reportedProperty } from "../compiler/panel-layout.ts";
 import { decodePath } from "../model/paths.ts";
-import { FlatReader } from "./flat-value-codec.mjs";
+import { FlatReader, decodeFlatValue } from "./flat-value-codec.mjs";
 import { shownValue } from "./variant-value.mjs";
 
 const WORD_TYPE = "i32";
@@ -54,7 +54,8 @@ const eachLeaf = (value, change) => (Array.isArray(value) ? value.map((item) => 
 
 /** The next property of `object` in the outbox `reader`: `{ nodo, property, value }`. */
 function readPropertyChange(reader, object) {
-  const { name, type } = reportedProperty(reader.value("i32"));
-  const value = reader.value(type);
+  const { name, type, asBytes } = reportedProperty(reader.value("i32"), object.listClass);
+  // A list's property comes in its flat form inside a string (DT-186).
+  const value = asBytes ? decodeFlatValue(type, reader.value("string", true)) : reader.value(type);
   return { nodo: object.nodo, property: name, value: name === "Position" ? { Left: value[0], Top: value[1] } : value };
 }

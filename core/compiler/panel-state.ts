@@ -10,12 +10,14 @@
 
 import { ins } from "./instructions.ts";
 import { appendFlatInto } from "./flat-values.ts";
-import { PANEL_OBJECT, PANEL_PROPERTIES, PANEL_STATE, REPORTED_PROPERTIES } from "./panel-layout.ts";
+import { LIST_SLOT, LIST_SLOT_BYTES, PANEL_OBJECT, PANEL_PROPERTIES, PANEL_STATE, REPORTED_PROPERTIES } from "./panel-layout.ts";
+import { listOperationKey } from "../model/list-controls.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
 import { callMemory } from "./runtime-functions.ts";
 import { isByReference } from "./value-layout.ts";
 import { wasmTypeOf } from "./wasm-types.ts";
-import type { NodeId } from "../model/graph-shapes.ts";
+import type { ListClass } from "../model/list-controls.ts";
+import type { NodeId, Value } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { Temporal } from "./compiler-shapes.ts";
 import type { EventCells } from "./event-raising.ts";
@@ -36,6 +38,30 @@ export interface PanelObjectState {
   record: number;
   label: string;
   position: { Left: number; Top: number };
+  /** A list or a table: its class, for whoever reads its properties, and where each one is. */
+  listClass?: ListClass;
+  slots?: ListSlot[];
+}
+
+/** A property of a list in the module's memory, with the value the OVI saves for it. */
+export interface ListSlot {
+  property: string;
+  type: DataType;
+  address: number;
+  cell: number;
+  value: Value;
+  /** The operator changes it too, so the inbox takes it (panel-inbox.ts). */
+  operated?: true;
+}
+
+/** What the operator changes of the lists besides their values, in the order the inbox counts it. */
+export const operatedSlots = (objects: PanelObjectState[]): OperatedSlot[] => objects.flatMap(({ nodo, slots = [] }) => slots.filter(({ operated }) => operated).map(({ property, type, cell }) => ({ nodo: listOperationKey(nodo, property), tipo: type, cell })));
+
+/** One of them, as a viewer writes it: under its list's node and its name. */
+export interface OperatedSlot {
+  nodo: string;
+  tipo: DataType;
+  cell: number;
 }
 
 /** How a record holds a Value of `type`: a cluster's or an array's is not reached by a Property Node yet. */
@@ -56,6 +82,12 @@ function wordsAt(address: number, words: number[]): DataSegment {
 export const panelObjectData = (address: number, { record, latch, type, valueChange }: { record: number; latch: boolean; type: DataType | undefined; valueChange: { handlers: number; cells: EventCells } | null }): DataSegment[] => [
   wordsAt(address, [record, latch ? FLAG_LATCH : 0, valueStorageOf(type)]),
   ...(valueChange ? [wordsAt(address + PANEL_OBJECT.handlers, [valueChange.handlers, valueChange.cells.old, valueChange.cells.new])] : []),
+];
+
+/** The table of the properties of a list: the compiler writes it whole but for what has changed. */
+export const listSlotData = (object: number, slots: { number: number; address: number; cell: number }[]): DataSegment[] => [
+  wordsAt(object + PANEL_OBJECT.listCount, [slots.length, slots[0].address]),
+  ...slots.map(({ number, address, cell }) => wordsAt(address, [number, cell])),
 ];
 
 /** The table of control references of the panel's block at `state`: `references` are the addresses of their objects. */
@@ -94,7 +126,27 @@ export function panelStateToOutbox(objects: PanelObjectState[], state: number, {
       changedAt, ins("i32.atomic.load"), whole, ins("i32.or"),
       ins("if"), ...lock("lock"),
       changedAt, ins("i32.load"), ins("i32.const", everyProperty), ins("i32.const", 0), whole, ins("select"), ins("i32.or"), ins("local.set", changed), changedAt, ins("i32.const", 0), ins("i32.store"),
-      ...reported, ...lock("unlock"), ins("end"),
+      ...reported, ...(object.slots ? listToOutbox(object.slots, firstIndex + index, whole, cell, temporal) : []), ...lock("unlock"), ins("end"),
     ];
   });
+}
+
+/** The properties of a list that were written since the last walk, or all of them: each its object's index, its number and its flat bytes. */
+function listToOutbox(slots: ListSlot[], index: number, whole: Instruction, cell: number, temporal: Temporal): Instruction[] {
+  const [slot, last] = [temporal("i32"), slots[slots.length - 1].address];
+  const field = (offset: number) => [ins("local.get", slot), ins("i32.load", offset)];
+  return [
+    ins("i32.const", slots[0].address), ins("local.set", slot),
+    ins("loop"),
+    ...field(LIST_SLOT.changed), whole, ins("i32.or"),
+    ins("if"),
+    ins("local.get", slot), ins("i32.const", 0), ins("i32.store", LIST_SLOT.changed),
+    ...appendFlatInto("i32", [ins("i32.const", index)], cell, temporal),
+    ...appendFlatInto("i32", field(LIST_SLOT.number), cell, temporal),
+    ...appendFlatInto("string", field(LIST_SLOT.cell), cell, temporal),
+    ins("end"),
+    ins("local.get", slot), ins("i32.const", LIST_SLOT_BYTES), ins("i32.add"), ins("local.tee", slot),
+    ins("i32.const", last), ins("i32.le_u"), ins("br_if", 0),
+    ins("end"),
+  ];
 }

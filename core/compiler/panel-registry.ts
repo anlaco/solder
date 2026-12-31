@@ -9,11 +9,15 @@ import { mechanicalAction } from "./panel-io.ts";
 import { PATH, esCluster, inMemory } from "../model/types.ts";
 import { clusterLayout } from "./wasm-types.ts";
 import { recordBytes, slotBytes } from "./panel-memory.ts";
-import { PANEL_OBJECT_BYTES, PANEL_STATE_BYTES, panelObjectData } from "./panel-state.ts";
+import { LIST_SLOT_BYTES } from "./panel-layout.ts";
+import { PANEL_OBJECT_BYTES, PANEL_STATE_BYTES, listSlotData, panelObjectData } from "./panel-state.ts";
+import { listClassOf, listProperties, listPropertyValue } from "../model/list-controls.ts";
 import type { DiagramNode, NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { OviCompilation } from "./ovi-compilation.ts";
 import type { PanelData } from "./panel-data.ts";
+import type { ListClass, ListState } from "../model/list-controls.ts";
+import type { ListSlot } from "./panel-state.ts";
 
 /** A panel object's record (DT-063 §10) and the bytes each of its values takes there. */
 export interface PanelSlot {
@@ -145,8 +149,18 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     module.panelState ||= module.bufer(PANEL_STATE_BYTES, 4);
     const address = module.bufer(PANEL_OBJECT_BYTES, 4);
     module.datosFijos.push(...panelObjectData(address, { record, latch: !!mechanicalAction(cat, node)?.startsWith("latch"), type, valueChange: ovi.valueChangeOf(node.id) }));
-    module.panelObjects.push({ nodo: node.id, address, record, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 } });
+    const listClass = listClassOf(node.tipo);
+    module.panelObjects.push({ nodo: node.id, address, record, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 }, ...(listClass && { listClass, slots: listSlots(node, address, listClass) }) });
     return address;
+  }
+  /** The places of the properties of the list `node` (DT-186), whose block is at `object`. */
+  function listSlots(node: DiagramNode, object: number, listClass: ListClass): ListSlot[] {
+    const properties = listProperties(listClass);
+    const table = module.bufer(properties.length * LIST_SLOT_BYTES, 4);
+    const slots = properties.map((property, place) => ({ property, address: table + place * LIST_SLOT_BYTES, cell: module.bufer(4, 4) }));
+    module.datosFijos.push(...listSlotData(object, slots.map(({ property, address, cell }) => ({ number: property.number, address, cell }))));
+    const saved = node.config?.list as ListState | undefined;
+    return slots.map(({ property, address, cell }) => ({ property: property.name, type: property.type, address, cell, value: listPropertyValue(property, saved), ...(property.operated && { operated: true as const }) }));
   }
   /**
    * The panel object of the top-level OVI named `linkName` whose Value a Property Node may read and write inside the

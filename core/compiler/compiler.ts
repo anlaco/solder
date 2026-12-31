@@ -36,7 +36,7 @@ import { callChainData } from "./call-chain.ts";
 import { NotInACloneError } from "./clone-error.ts";
 import { finishClones, relocated, reserveInClone } from "./clone-data.ts";
 import { compileOVI } from "./compile-ovi.ts";
-import { controlReferenceData } from "./panel-state.ts";
+import { controlReferenceData, operatedSlots } from "./panel-state.ts";
 import { OVI_TABLE_BYTES, finishOviReferences, functionsByPlace, newOviReferences } from "./ovi-targets.ts";
 import { panelInboxFunction, panelStartFunction, reservePanelInbox } from "./panel-inbox.ts";
 import { panelOutboxFunction, reservePanelOutbox } from "./panel-outbox.ts";
@@ -47,7 +47,7 @@ import type { Clump, CompileError, ModuleState, Reserve, WasmFunction } from "./
 import type { InboxEvents, PanelInbox } from "./panel-inbox.ts";
 import type { PanelOutbox } from "./panel-outbox.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
-import type { PanelObjectState } from "./panel-state.ts";
+import type { OperatedSlot, PanelObjectState } from "./panel-state.ts";
 import { bringOpened } from "./subovi-calls.ts";
 import type { CompiledOVI } from "./subovi-calls.ts";
 import type { DataSegment, FunctionType, ModuleTree, ValueType } from "./wasm-encoder.ts";
@@ -85,6 +85,8 @@ export interface CompiledModule {
   handlesEvents: boolean;
   /** The events of the mouse and the keyboard it handles, which a viewer sends as well as the controls' changes. */
   operatorEvents: ModuleState["operatorEvents"];
+  /** What a viewer writes of the lists besides their values (DT-186), after the operator's events in the inbox. */
+  operatedSlots: OperatedSlot[];
 }
 
 /** The OVI compiled into one module, or why it cannot be. */
@@ -209,7 +211,7 @@ function functionTypeTable(): { types: FunctionType[]; typeIndex(params: ValueTy
 function panelInOutboxes(indicadores: PanelObjectEntry[], controles: PanelObjectEntry[], panel: { state: number; objects: PanelObjectState[] }, events: InboxEvents, reserve: Reserve) {
   const outbox = reservePanelOutbox(indicadores, controles, reserve, events.lockPanel);
   const inbox = reservePanelInbox(reserve);
-  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, panel, outbox), panelInboxFunction(controles, inbox, events), panelStartFunction(indicadores, inbox)] };
+  return { outbox, inbox, functions: [panelOutboxFunction(indicadores, controles, panel, outbox), panelInboxFunction(controles, inbox, events, { slots: operatedSlots(panel.objects), state: panel.state }), panelStartFunction(indicadores, inbox)] };
 }
 
 /** The static zone, from `start` behind the data space: each constant's block and the cell that points to it; and its end. */
@@ -289,5 +291,5 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
     ],
   };
   const plan = (lista: Clump[]): PlannedClump[] => lista.map((k) => ({ deps: [...k.deps], largo: k.largo }));
-  return { bytes: codificar(modulo), memoryPages: pagesFor(heapStart), modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, panelState: module.panelState, panelObjects: module.panelObjects, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames: clones.frames, firstCallFlags: clones.firstCallFlags, handlesEvents: module.eventCells !== null, operatorEvents: module.operatorEvents, globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
+  return { bytes: codificar(modulo), memoryPages: pagesFor(heapStart), modulo, controles, indicadores, clumps: plan(clumps), planes: planes.map(plan), automaticos, disposicionError: fullClusterLayout(ERROR), disposicionVisa: fullClusterLayout(VISA_RESOURCE_LAYOUT), usesInstrumentIo: !!module.usesInstrumentIo, debugFlag: module.debugFlag, debugNodes: module.debugNodes, callChain: module.callChain, panelState: module.panelState, panelObjects: module.panelObjects, panelOutbox: panelBoxes.outbox, panelInbox: panelBoxes.inbox, frames: clones.frames, firstCallFlags: clones.firstCallFlags, handlesEvents: module.eventCells !== null, operatorEvents: module.operatorEvents, operatedSlots: operatedSlots(module.panelObjects), globalItems: module.globalItems.map(({ globalKey, item, signature, slotCell }) => ({ globalKey, item, signature, slotCell })) };
 }

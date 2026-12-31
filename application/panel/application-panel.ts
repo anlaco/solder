@@ -107,7 +107,7 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
   /** The user's mouse or keyboard did what these events say, which goes to the Run before what it does to a control. */
   const raised = (events: any[]): Uint8Array[] => {
     tookLock = !!operatorEvents.lock(events);
-    return events.length ? [messageBytes(TO_RUN.WRITE, operationsBlock(events, document.controls, document.operatorEvents))] : [];
+    return events.length ? [messageBytes(TO_RUN.WRITE, operationsBlock(events, document.controls, document.operatorEvents, document.operatedSlots))] : [];
   };
   const focus = () => (state.edicion ? pointerPlace({ id: state.edicion.nodo }, state.g.nodos).object : null);
   /** The user did something: the new state, and the messages that tell the Run of it. */
@@ -147,7 +147,7 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
     /** Whether a case of the OVI answers for the window, which locks the panel until it does. */
     answersForWindow: document.operatorEvents.some(({ asks, locksPanel }) => asks && locksPanel),
     /** The question to the Run, whether the window may close. */
-    askToClose: (): Uint8Array[] => [messageBytes(TO_RUN.WRITE, operationsBlock([CLOSE_OPERATION], document.controls, document.operatorEvents))],
+    askToClose: (): Uint8Array[] => [messageBytes(TO_RUN.WRITE, operationsBlock([CLOSE_OPERATION], document.controls, document.operatorEvents, document.operatedSlots))],
     /** Whether the OVI hears the mouse and the keys, and a slow Mouse Move only the newest (panel-lock.mjs). */
     hearsOperator: operatorEvents.isWanted,
     moveLocks: operatorEvents.moveLocks,

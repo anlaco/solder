@@ -101,19 +101,26 @@ function operatorEventEntry(operatorEvent, controls, events) {
   return bytes && [controls.length + place, bytes];
 }
 
-/** The inbox entry of `value` for the control `nodeId`, `[index, bytes]`, or null when there is no such control or it is not its type. */
-function controlEntry([nodeId, value], controls) {
-  const index = controls.findIndex((control) => control.nodo === nodeId);
-  const bytes = index < 0 ? null : controlValueBytes(controls[index], value);
-  return bytes && [index, bytes];
+/**
+ * The inbox entry of `value` for the control `nodeId`, `[index, bytes]`, or null when there is no such control or it is not
+ * its type. A list's row at the top or double-clicked (`operatedSlots`, DT-186) is written as a control is, under
+ * core/model/list-controls.ts `listOperationKey`, and counted after the events.
+ */
+function controlEntry([nodeId, value], controls, events, operatedSlots) {
+  const isWritten = ({ nodo }) => nodo === nodeId;
+  const control = controls.findIndex(isWritten);
+  const slot = control < 0 ? operatedSlots.findIndex(isWritten) : -1;
+  if (control < 0 && slot < 0) return null;
+  const bytes = controlValueBytes(control < 0 ? operatedSlots[slot] : controls[control], value);
+  return bytes && [control < 0 ? controls.length + events.length + slot : control, bytes];
 }
 
 /**
  * The block of what the operator did, in order: `operations` are a control's new value, `{ nodo, value }`, or an event of
  * the mouse or the keyboard, `{ event, scope, nodo, fields }`; the tables are the module's. What fits neither is left out.
  */
-export function operationsBlock(operations, controls, events) {
-  return inboxBlock(operations.map((operation) => (operation.event ? operatorEventEntry(operation, controls, events) : controlEntry([operation.nodo, operation.value], controls))).filter(Boolean));
+export function operationsBlock(operations, controls, events, operatedSlots = []) {
+  return inboxBlock(operations.map((operation) => (operation.event ? operatorEventEntry(operation, controls, events) : controlEntry([operation.nodo, operation.value], controls, events, operatedSlots))).filter(Boolean));
 }
 
 /**
@@ -137,7 +144,7 @@ function newestOfEach(writes) {
 /**
  * A control inbox: `write(nodeId, value)` keeps what a viewer wrote to a control, and `raise(operatorEvent)` an event of
  * the mouse or the keyboard (`{ event, scope, nodo, fields }`); each tells `onWrite`, which the Run that takes from it
- * sets. `take(controls, events)` gives the block of both since the last take, for the module's tables of controls and
+ * sets. `take(controls, events, operatedSlots)` gives the block of both since the last take, for the module's tables of controls and
  * of the operator's events, or null when there is nothing: everything in order (`everyWrite`), or the newest write of
  * each control. It counts as refused what is not in the tables or has not its type's shape; `noteRefused(n)` adds what
  * the module refused; `refused` tells how many were refused in all.
@@ -164,11 +171,11 @@ export function createControlInbox() {
       // Only a module with an Event Structure hears it.
       if (this.everyWrite) keep(this, [OPERATOR_KEY, operatorEvent]);
     },
-    take(controls, events = []) {
+    take(controls, events = [], operatedSlots = []) {
       if (!pending.length) return null;
       const entries = [];
       for (const pair of this.everyWrite ? pending : newestOfEach(pending)) {
-        const entry = pair[0] === OPERATOR_KEY ? operatorEventEntry(pair[1], controls, events) : controlEntry(pair, controls);
+        const entry = pair[0] === OPERATOR_KEY ? operatorEventEntry(pair[1], controls, events) : controlEntry(pair, controls, events, operatedSlots);
         if (entry) entries.push(entry);
         else refused++;
       }

@@ -5,6 +5,7 @@ import type { CompiledModule } from "../../core/compiler/compiler.ts";
 import type { Catalog } from "../../core/model/catalog-shapes.ts";
 import type { DiagramNode, NodeId } from "../../core/model/graph-shapes.ts";
 import type { Graph } from "../../core/model/graph-shapes.ts";
+import type { ListClass } from "../../core/model/list-controls.ts";
 import type { DataType } from "../../core/model/types.ts";
 import { tipos } from "../../core/model/graph.ts";
 import { MEDIDAS } from "../../editor/src/window/window-view.mjs";
@@ -25,9 +26,10 @@ export interface PanelDocument {
   /** The tables by whose places the outbox and the inbox name the objects (core/compiler/panel-registry.ts). */
   indicators: CompiledModule["indicadores"];
   controls: CompiledModule["controles"];
-  linkedObjects: { nodo: NodeId }[];
+  linkedObjects: { nodo: NodeId; listClass?: ListClass }[];
   /** The events of the mouse and the keyboard the OVI handles, after the controls in the inbox (DT-146). */
   operatorEvents: CompiledModule["operatorEvents"];
+  operatedSlots: CompiledModule["operatedSlots"];
 }
 
 const GRAPHS = new Set(["waveform-chart", "waveform-graph", "xy-graph"]);
@@ -62,7 +64,8 @@ export function panelDocument({ graph, catalog, compiled, title }: { graph: Grap
     nodes: nodes.map(panelNode),
     graphTypes: Object.fromEntries(nodes.flatMap(typeOf)),
     indicators: compiled.indicadores, controls: compiled.controles,
-    linkedObjects: compiled.panelObjects.map(({ nodo }) => ({ nodo })),
+    linkedObjects: compiled.panelObjects.map(({ nodo, listClass }) => ({ nodo, ...(listClass && { listClass }) })),
     operatorEvents: compiled.operatorEvents,
+    operatedSlots: compiled.operatedSlots,
   };
 }
