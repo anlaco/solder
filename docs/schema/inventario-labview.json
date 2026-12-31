@@ -14488,7 +14488,7 @@
       "etiqueta": "Layout",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the Layout palette has the Tab Control, of LabVIEW's size, with its label under it",
-      "captura": "tab-control/"
+      "captura": "tab-control/new-1.png"
     },
     {
       "id": "palette.controls.modern.layout.horizontal-splitter-bar",
@@ -14496,7 +14496,7 @@
       "estado": "todo",
       "labview": "Splits the panel in two panes, one above the other.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/new-1.png"
     },
     {
       "id": "palette.controls.modern.layout.vertical-splitter-bar",
@@ -14504,7 +14504,7 @@
       "estado": "todo",
       "labview": "Splits the panel in two panes, side by side.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/new-1.png"
     },
     {
       "id": "palette.controls.modern.layout.tab-control",
@@ -14512,7 +14512,7 @@
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the Layout palette has the Tab Control, of LabVIEW's size, with its label under it",
       "bloque": "tab-control",
-      "captura": "tab-control/"
+      "captura": "tab-control/new-1.png"
     },
     {
       "id": "palette.controls.modern.layout.subpanel",
@@ -14520,7 +14520,7 @@
       "estado": "todo",
       "labview": "Shows the panel of another OVI inside this one.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/new-1.png"
     },
     {
       "id": "palette.controls.modern.layout.web-browser-control",
@@ -14528,7 +14528,7 @@
       "estado": "todo",
       "labview": "Shows a page of the Web on the panel.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/new-1.png"
     },
     {
       "id": "palette.controls.modern.io",
@@ -41194,14 +41194,14 @@
       "etiqueta": "Tab Control",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.visible-items",
       "etiqueta": "Visible Items",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.visible-items.label",
@@ -41209,7 +41209,7 @@
       "estado": "todo",
       "labview": "Shows or hides the label.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.visible-items.caption",
@@ -41217,7 +41217,7 @@
       "estado": "todo",
       "labview": "Shows or hides the caption.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.visible-items.page-labels-display",
@@ -41225,7 +41225,7 @@
       "estado": "todo",
       "labview": "Shows a box that says the page and goes through them.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.visible-items.tabs",
@@ -41233,7 +41233,7 @@
       "estado": "todo",
       "labview": "Shows or hides the tabs.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.find-terminal",
@@ -41241,14 +41241,14 @@
       "estado": "todo",
       "labview": "Points out the control's terminal on the diagram.",
       "necesita": "resaltar-terminal",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control.change-to-indicator",
       "etiqueta": "Change to Indicator",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.make-type-def",
@@ -41256,7 +41256,7 @@
       "estado": "todo",
       "labview": "Turns the object into a type definition saved separately.",
       "necesita": "definiciones-de-tipo",
-      "captura": "tab-control/",
+      "captura": "tab-control/menu-tab.png",
       "separado": true
     },
     {
@@ -41265,7 +41265,7 @@
       "estado": "todo",
       "labview": "Edits the object's description and tip strip.",
       "necesita": "descripciones",
-      "captura": "tab-control/",
+      "captura": "tab-control/menu-tab.png",
       "separado": true
     },
     {
@@ -41273,7 +41273,7 @@
       "etiqueta": "Create",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/",
+      "captura": "tab-control/menu-tab.png",
       "separado": true
     },
     {
@@ -41281,21 +41281,21 @@
       "etiqueta": "Local Variable",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.create.reference",
       "etiqueta": "Reference",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.create.property-node",
       "etiqueta": "Property Node",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.create.invoke-node",
@@ -41303,7 +41303,7 @@
       "estado": "todo",
       "labview": "Creates an Invoke Node linked to the control.",
       "necesita": "nodos-de-metodos",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.create.cluster-from-selection",
@@ -41311,35 +41311,35 @@
       "estado": "todo",
       "labview": "Bundles the selected controls into a cluster.",
       "necesita": "tipo-cluster",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.replace",
       "etiqueta": "Replace",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.data-operations",
       "etiqueta": "Data Operations",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.data-operations.reinitialize-to-default-value",
       "etiqueta": "Reinitialize to Default Value",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.data-operations.make-current-value-default",
       "etiqueta": "Make Current Value Default",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.data-operations.cut-data",
@@ -41347,7 +41347,7 @@
       "estado": "todo",
       "labview": "Cuts the current value to the clipboard.",
       "necesita": "copiar-datos",
-      "captura": "tab-control/",
+      "captura": "tab-control/menu-tab.png",
       "separado": true
     },
     {
@@ -41356,7 +41356,7 @@
       "estado": "todo",
       "labview": "Copies the current value to the clipboard.",
       "necesita": "copiar-datos",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.data-operations.paste-data",
@@ -41364,14 +41364,14 @@
       "estado": "todo",
       "labview": "Pastes a value from the clipboard.",
       "necesita": "copiar-datos",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.advanced",
       "etiqueta": "Advanced",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.advanced.key-navigation",
@@ -41379,7 +41379,7 @@
       "estado": "todo",
       "labview": "Chooses how the keyboard reaches the control.",
       "necesita": "menus-contextuales",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-adv.png"
     },
     {
       "id": "context.tab-control.advanced.synchronous-display",
@@ -41387,14 +41387,14 @@
       "estado": "todo",
       "labview": "Makes the panel redraw the control each time its value changes.",
       "necesita": "menus-contextuales",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-adv.png"
     },
     {
       "id": "context.tab-control.advanced.customize",
       "etiqueta": "Customize...",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-adv.png"
     },
     {
       "id": "context.tab-control.advanced.run-time-shortcut-menu",
@@ -41402,7 +41402,7 @@
       "estado": "todo",
       "labview": "Chooses the menu the control shows when the VI runs.",
       "necesita": "menus-contextuales",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-adv.png"
     },
     {
       "id": "context.tab-control.advanced.hide-control",
@@ -41410,7 +41410,7 @@
       "estado": "todo",
       "labview": "Hides the control on the panel.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/",
+      "captura": "tab-control/menu-adv.png",
       "separado": true
     },
     {
@@ -41419,7 +41419,97 @@
       "estado": "todo",
       "labview": "Enables, disables or greys the control.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-adv.png"
+    },
+    {
+      "id": "context.tab-control.advanced.hide-page",
+      "etiqueta": "Hide Page",
+      "estado": "todo",
+      "labview": "Hides the page shown and its tab.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png"
+    },
+    {
+      "id": "context.tab-control.advanced.page-enabled-state",
+      "etiqueta": "Page Enabled State",
+      "estado": "todo",
+      "labview": "Enables or disables the page shown.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png"
+    },
+    {
+      "id": "context.tab-control.advanced.show-hidden-page",
+      "etiqueta": "Show Hidden Page",
+      "estado": "todo",
+      "labview": "Shows again a hidden page.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png"
+    },
+    {
+      "id": "context.tab-control.advanced.make-page-caption-match-label",
+      "etiqueta": "Make Page Caption Match Label",
+      "estado": "todo",
+      "labview": "The text of a tab is the name of its page.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png",
+      "separado": true
+    },
+    {
+      "id": "context.tab-control.advanced.auto-grow",
+      "etiqueta": "Auto Grow",
+      "estado": "todo",
+      "labview": "The page grows to hold what is dropped on it.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png"
+    },
+    {
+      "id": "context.tab-control.advanced.size-to-fit",
+      "etiqueta": "Size To Fit",
+      "estado": "todo",
+      "labview": "Makes the page as small as what it holds.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png"
+    },
+    {
+      "id": "context.tab-control.advanced.allow-multiple-colors",
+      "etiqueta": "Allow Multiple Colors",
+      "estado": "todo",
+      "labview": "Each page may have a color of its own.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png"
+    },
+    {
+      "id": "context.tab-control.advanced.allow-multiple-rows",
+      "etiqueta": "Allow Multiple Rows",
+      "estado": "todo",
+      "labview": "Tabs that do not fit go in another row.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png",
+      "separado": true
+    },
+    {
+      "id": "context.tab-control.advanced.tab-size",
+      "etiqueta": "Tab Size",
+      "estado": "todo",
+      "labview": "How wide the tabs are.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png"
+    },
+    {
+      "id": "context.tab-control.advanced.tab-layout",
+      "etiqueta": "Tab Layout",
+      "estado": "todo",
+      "labview": "Text, image or both on the tabs.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png"
+    },
+    {
+      "id": "context.tab-control.advanced.tab-location",
+      "etiqueta": "Tab Location",
+      "estado": "todo",
+      "labview": "On which side of the page the tabs are.",
+      "necesita": "panel-frontal",
+      "captura": "tab-control/menu-adv.png"
     },
     {
       "id": "context.tab-control.fit-control-to-pane",
@@ -41427,7 +41517,7 @@
       "estado": "todo",
       "labview": "Makes the control as big as its pane.",
       "necesita": "ajuste-al-panel",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.scale-object-with-pane",
@@ -41435,7 +41525,7 @@
       "estado": "todo",
       "labview": "Makes the control grow with its pane.",
       "necesita": "ajuste-al-panel",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.remove-tab-control",
@@ -41443,14 +41533,14 @@
       "estado": "todo",
       "labview": "Takes the Tab Control away and leaves what is on the page shown.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.add-page-after",
       "etiqueta": "Add Page After",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menu adds, copies and takes away pages, and what is on them goes along",
-      "captura": "tab-control/",
+      "captura": "tab-control/menu-tab.png",
       "separado": true
     },
     {
@@ -41458,21 +41548,21 @@
       "etiqueta": "Add Page Before",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menu adds, copies and takes away pages, and what is on them goes along",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.duplicate-page",
       "etiqueta": "Duplicate Page",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menu adds, copies and takes away pages, and what is on them goes along",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.remove-page",
       "etiqueta": "Remove Page",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menu adds, copies and takes away pages, and what is on them goes along",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.go-to-other-page",
@@ -41480,7 +41570,7 @@
       "estado": "todo",
       "labview": "A submenu with the pages, which shows the one chosen.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/",
+      "captura": "tab-control/menu-tab.png",
       "separado": true
     },
     {
@@ -41489,7 +41579,7 @@
       "estado": "todo",
       "labview": "Opens a dialog with the pages, to put them in another order.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.reorder-controls-in-page",
@@ -41497,7 +41587,7 @@
       "estado": "todo",
       "labview": "Sets the order the Tab key follows on the page.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/menu-tab.png"
     },
     {
       "id": "context.tab-control.properties",
@@ -41505,7 +41595,7 @@
       "estado": "todo",
       "labview": "Opens the object's properties dialog.",
       "necesita": "propiedades",
-      "captura": "tab-control/",
+      "captura": "tab-control/menu-tab.png",
       "separado": true
     },
     {
@@ -41513,7 +41603,7 @@
       "etiqueta": "Tab Control Terminal",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.visible-items",
@@ -41521,7 +41611,7 @@
       "estado": "todo",
       "labview": "Which parts of the terminal are shown: its label.",
       "necesita": "etiquetas",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.find-control",
@@ -41529,7 +41619,7 @@
       "estado": "todo",
       "labview": "Shows the object on the panel, selected.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.make-type-def",
@@ -41537,7 +41627,7 @@
       "estado": "todo",
       "labview": "Makes a type definition of it.",
       "necesita": "definiciones-de-tipo",
-      "captura": "tab-control/",
+      "captura": "tab-control/diag.png",
       "separado": true
     },
     {
@@ -41546,7 +41636,7 @@
       "estado": "todo",
       "labview": "Hides the object on the panel.",
       "necesita": "panel-frontal",
-      "captura": "tab-control/",
+      "captura": "tab-control/diag.png",
       "separado": true
     },
     {
@@ -41554,7 +41644,7 @@
       "etiqueta": "Change to Indicator",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.change-to-constant",
@@ -41562,7 +41652,7 @@
       "estado": "todo",
       "labview": "Makes it a constant of the diagram.",
       "necesita": "menus-contextuales",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.description-and-tip",
@@ -41570,7 +41660,7 @@
       "estado": "todo",
       "labview": "Opens the dialog of the description and the tip.",
       "necesita": "descripciones",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.numeric-palette",
@@ -41578,7 +41668,7 @@
       "estado": "todo",
       "labview": "Opens, as a submenu, the Numeric palette.",
       "necesita": "menus-contextuales",
-      "captura": "tab-control/",
+      "captura": "tab-control/diag.png",
       "separado": true
     },
     {
@@ -41586,28 +41676,28 @@
       "etiqueta": "Create",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.create.local-variable",
       "etiqueta": "Local Variable",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.create.reference",
       "etiqueta": "Reference",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.create.property-node",
       "etiqueta": "Property Node",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.create.invoke-node",
@@ -41615,7 +41705,7 @@
       "estado": "todo",
       "labview": "Creates an Invoke Node linked to the control.",
       "necesita": "nodos-de-metodos",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.data-operations",
@@ -41623,7 +41713,7 @@
       "estado": "todo",
       "labview": "Submenu to copy, paste and empty its data.",
       "necesita": "copiar-datos",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.advanced",
@@ -41631,14 +41721,14 @@
       "estado": "todo",
       "labview": "Submenu of advanced options.",
       "necesita": "menus-contextuales",
-      "captura": "tab-control/"
+      "captura": "tab-control/diag.png"
     },
     {
       "id": "context.tab-control-terminal.view-as-icon",
       "etiqueta": "View As Icon",
       "estado": "built",
       "prueba": "test/editor/tab-control.test.mjs::the menus have LabVIEW's rows, and what an indicator says otherwise",
-      "captura": "tab-control/",
+      "captura": "tab-control/diag.png",
       "separado": true
     },
     {
@@ -41647,7 +41737,7 @@
       "estado": "todo",
       "labview": "Opens the object's properties dialog.",
       "necesita": "propiedades",
-      "captura": "tab-control/",
+      "captura": "tab-control/diag.png",
       "separado": true
     },
     {

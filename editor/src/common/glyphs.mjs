@@ -16,6 +16,7 @@ import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nod
 import { SPECIAL_BLOCKS, specialFunctionGlyphs } from "./special-function-glyphs.mjs";
 import { ELEMENTARY_BLOCKS, ELEMENTARY_NODE_SIZE, elementaryGlyphs } from "./elementary-glyphs.mjs";
 import { variantGlyphs } from "./variant-glyphs.mjs";
+import { tabDrawing } from "./tab-glyphs.ts";
 import { listDrawing } from "./list-glyphs.ts";
 import { COLORES } from "../../../core/model/types.ts";
 import { CONNECTOR_PATTERNS, patternNumbered } from "../../../core/model/connector-patterns.ts";
@@ -2230,6 +2231,7 @@ Object.assign(CONTROLES, {
   "real-matrix": svg48(ampliar(1.15, matriz("DBL", "#ff6633"))),
   "complex-matrix": svg48(ampliar(1.15, matriz("CDB", "#ff6633"))),
   set: svg48(ampliar(1.15, `<circle cx="19" cy="24" r="10" fill="none" stroke="#6a6a6a" stroke-width="1.4"/><circle cx="29" cy="24" r="10" fill="none" stroke="#6a6a6a" stroke-width="1.4"/>`)),
+  "tab-control": svg48(ampliar(1.15, tabDrawing())),
   listbox: svg48(ampliar(1.15, listDrawing("listbox-control"))),
   "multicolumn-listbox": svg48(ampliar(1.15, listDrawing("multicolumn-listbox-control"))),
   table: svg48(ampliar(1.15, listDrawing("table-control"))),

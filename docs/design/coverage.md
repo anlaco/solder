@@ -35,7 +35,7 @@
 | Functions palette | 427 / 733 (58 %) | `██████░░░░` |
 | Controls palette | 45 / 117 (38 %) | `████░░░░░░` |
 | Windows and dialogs | 287 / 816 (35 %) | `████░░░░░░` |
-| Right-click menus | 1093 / 3598 (30 %) | `███░░░░░░░` |
+| Right-click menus | 1093 / 3609 (30 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -371,5 +371,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 1093 / 3598 (30 %) | `███░░░░░░░` |
+| Every right-click menu captured | 1093 / 3609 (30 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

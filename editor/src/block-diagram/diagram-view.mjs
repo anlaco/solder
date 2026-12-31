@@ -38,6 +38,7 @@ import * as CollectionView from "./collection-view.ts";
 import { isListPanelObject } from "../../../core/model/list-controls.ts";
 import { LIST_TERMINAL_MENU } from "../front-panel/list-menus.ts";
 import { TAB_TERMINAL_MENU } from "../front-panel/tab-menus.ts";
+import { tabTerminalDrawing } from "../common/tab-glyphs.ts";
 import { isTab } from "../../../core/model/tab-control.ts";
 import { listTerminalDrawing } from "../common/list-glyphs.ts";
 import * as CarriedWire from "./carried-wire.ts";
@@ -1607,6 +1608,9 @@ function nodo(n, d, ctx, resueltos, elegido) {
       // A list's icon says I32 even when its value is an array; only the small one tells them apart (measured).
       : isListPanelObject(n) && !n.vista?.compacto
       ? G.terminalPanelIcono(control, aspecto(tipo).color, hoja === "string" ? "abc" : nombre(hoja), listTerminalDrawing(n.tipo))
+      // A Tab Control's has no word under its picture (measured).
+      : isTab(n) && !n.vista?.compacto
+      ? G.terminalPanelIcono(control, aspecto(tipo).color, "", tabTerminalDrawing())
       : isUndefinedArray(tipo)
       ? (n.vista?.compacto ? G.terminalArrayCompacto(control, COLOR_UNDEFINED_ARRAY, "") : G.terminalArrayIndefinido(control))
       : esArray(tipo)
