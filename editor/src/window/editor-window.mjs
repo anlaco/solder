@@ -107,6 +107,7 @@ import { panelStyleFromQuery } from "../front-panel/panel-style.mjs";
 import { followPanelStyle } from "../front-panel/panel-style-live.mjs";
 import { applyWindowStyle } from "../front-panel/window-stylesheet.mjs";
 import { buildHierarchy } from "./hierarchy-client.mjs";
+import { onlyShowsOtherPages } from "../../../core/model/tab-control.ts";
 import { changesWhatIsShown, isShown } from "../front-panel/tab-panel.ts";
 import * as PP from "../front-panel/panel-properties.mjs";
 import { compilar, runnableOVI } from "../../../core/compiler/compiler.ts";
@@ -246,6 +247,11 @@ function quieto(g, stepName, move) {
   const shared = conDiagrama ? g : graphs.fold(g);
   // A gesture that ends as it began, as a handle pressed and let go, is no step.
   if (shared !== historial.base && JSON.stringify(shared) === JSON.stringify(historial.base)) historial = H.replaceCurrent(historial, shared);
+  if (!ejecutando && shared !== historial.base && onlyShowsOtherPages(historial.base, shared)) {
+    historial = H.replaceCurrent(historial, shared);
+    if (shared !== publicado) publicarGrafo(shared, { markModified: false, change: { kind: H.CHANGE.REPLACE } });
+    return;
+  }
   const name = stepName ?? (ejecutando || shared === historial.base ? undefined : nameOfStep(historial.base, shared));
   // The values of a Run are not steps to undo.
   if (!ejecutando && shared !== historial.base) {

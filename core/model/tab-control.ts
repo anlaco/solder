@@ -123,3 +123,10 @@ export function withPageNamed(g: Graph, tabId: NodeId, index: number, name: stri
   const { currentValue, config } = tabOf(g, tabId);
   return withPageNames(g, tabId, names, Number(currentValue ?? config?.value ?? 0), (page) => page);
 }
+
+/** Whether `after` is `before` but for the pages its Tab Controls show: looking at another page is no edit (measured). */
+export function onlyShowsOtherPages(before: Graph, after: Graph): boolean {
+  if (before === after || !after.nodos.some(isTab)) return false;
+  const withoutShown = (g: Graph): string => JSON.stringify({ ...g, nodos: g.nodos.map((node) => (isTab(node) ? { ...node, currentValue: undefined } : node)) });
+  return withoutShown(before) === withoutShown(after);
+}

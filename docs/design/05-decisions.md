@@ -10799,7 +10799,7 @@ pages.**
 
 1. **The value** is an enum of 32 bits with the names of the pages. A value out of them is brought to the first or the last.
 2. **The position of what is on a page is the panel's**, when a program reads it and when the Tab Control is resized from its top left corner: what it holds stays where it was.
-3. **While editing**, a press on a tab shows its page, selects nothing and is no change to the VI: it opens again on its default page. A double click types the name. The page's inside is as the free panel; its edge is the object.
+3. **While editing**, a press on a tab shows its page, selects nothing and is no change to the VI, nor a step to undo: it opens again on its default page. A double click types the name. The page's inside is as the free panel; its edge is the object.
 4. **A page added** takes the lowest free "Page n", is shown, and its name is being typed. A copied one goes after the original, which stays shown. Remove Page asks nothing and takes what is on the page.
 
 ### Decision

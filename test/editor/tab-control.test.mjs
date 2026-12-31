@@ -3,6 +3,7 @@
 // labview-captures/reports/2026-12-31-tab-control.md (local evidence, never committed).
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import * as CV from "../../core/model/control-values.ts";
@@ -14,6 +15,7 @@ import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import * as PC from "../../editor/src/front-panel/panel-clipboard.mjs";
 import * as PO from "../../editor/src/front-panel/panel-operation.mjs";
 import * as TP from "../../editor/src/front-panel/tab-panel.ts";
+import { onlyShowsOtherPages } from "../../core/model/tab-control.ts";
 import { CAT, INV } from "../helpers.mjs";
 
 const CTX = D.contexto(CAT, D.glifosPorBloque(INV), ".");
@@ -47,6 +49,15 @@ test("a new Tab Control has two pages, shows the first and its wire is an enum w
   const { salidas } = Gr.tipos(p.g, CAT);
   assert.deepEqual(salidas.get(`${named(p, "Tab Control").id}.result`), { enum: ["Page 1", "Page 2"] });
   assert.equal(CV.currentValue(named(p, "Tab Control")), 0);
+});
+
+test("looking at another page is no edit, and moving what is on it is", () => {
+  const p = withTab();
+  assert.equal(onlyShowsOtherPages(p.g, showPage(p, 1).g), true);
+  assert.equal(onlyShowsOtherPages(p.g, drag(p, "Numeric", OUTSIDE).g), false);
+  assert.equal(onlyShowsOtherPages(p.g, p.g), false);
+  const windowSource = readFileSync(new URL("../../editor/src/window/editor-window.mjs", import.meta.url), "utf8");
+  assert.match(windowSource, /onlyShowsOtherPages\(historial\.base, shared\)\) \{\n {4}historial = H\.replaceCurrent/);
 });
 
 test("what is dropped on a page is on it, with its terminal on the diagram, and what is dropped outside is not", () => {
