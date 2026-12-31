@@ -2113,6 +2113,14 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 > their order. A disabled item is not selected, and a press past the last item clears the selection where the mode lets it. Then the arrows, Home, End and the pages move the selection, with Shift a range; Ctrl moves alone, and the space bar adds the row; letters find the item that begins so; Escape and Tab
 > leave the list. In a Table a press types in the cell, never in a header, and the value changes when the text is taken; Tab and Shift+Tab go beside. The wheel goes three rows a notch.
 
+> **Rule 187 — Tree (DT-187).** Measured in `labview-captures/reports/2026-12-31-tree-look.md` and `-tree-operation.md`; tests: `test/editor/tree-panel.test.mjs`. What rule 186 says of the lists holds but for this.
+> **While editing**, a press on the symbol opens or closes its item, one left of the text makes the item the value, and any other types. The text typed becomes the item's tag, with "_1" when another has it. Shift+Return puts a new item after the one typed, always at the
+> root. The menu's Delete Item takes the children too; Outdent Item takes the siblings that follow as children, and is greyed for a Child-Only item that has them; Close All Items closes the ones with nothing inside too.
+> **While it runs**, a disabled item takes the keys and clears the selection, but in the modes that need one. The items selected come in the order they were selected in, and with Limit Multiselect to Siblings, a new one's, only those inside the same item go together: a
+> press with Ctrl on another moves the keys, and where the next range starts. Without Allow Selection of Parent Items only Child-Only items are selected. A double click opens or closes an item with children. Right opens it, or goes to its first child; Left closes it, or
+> goes to its parent; + and - open and close. A page goes to the edge of the view and then a page on, past what cannot be selected. The space bar adds the item where several can be. Escape does nothing; Tab leaves. An item hidden stays selected.
+> **Ours:** all is done as the button is pressed, where LabVIEW waits for the release to take an item away with Ctrl or to leave one of several.
+
 ## The Tab Control
 
 > **Rule 188 — The Tab Control (DT-188).** Measured in `labview-captures/reports/2026-12-31-tab-control.md`; tests: `test/editor/tab-control.test.mjs`.

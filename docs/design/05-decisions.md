@@ -10889,9 +10889,11 @@ to know a structure that grows; the price of the flat value is that adding an it
 
 ### What is left
 
-- **Greyed:** dragging items, the item symbols, Focus Item, Sibling Multiselect, Edit Position, colors and fonts of cells, Ensure Visible, Sort Children, the custom symbols, Double Click and Point To Row Column.
-- **Guessed, not measured:** the arrow keys Right and Left (open, close, go to the child or the parent), the error of moving an unknown item (1136), what closing every item does to one that has children later, and what a selection does with the tags that a
-  closed item hides (a press forgets them).
+- **Greyed:** dragging items while running, which LabVIEW lets a new Tree do (an item let go on another becomes its first child); the item symbols, Edit Items..., Focus Item, Edit Position, colors and fonts of cells, Ensure Visible, Sort Children, the custom
+  symbols, Double Click and Point To Row Column; and the drawings of the symbol other than Default, which a program can ask for and show as Default.
+- **Different:** what LabVIEW does as the button is let go is done at the press (rule 187); a program that opens or closes items above the view leaves the first item where it was, and not the number of rows above, as an operator does.
+- **Not measured:** which parameters of the methods LabVIEW requires (all may be left unwired here); the order of a Tree's methods in Select Method; the error of moving an unknown item (1136); the row headers' width. After Shift+Return and Escape LabVIEW leaves
+  an item with an empty tag; here it has "_1".
 
 ## DT-188
 
