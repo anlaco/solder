@@ -16881,7 +16881,7 @@
       "etiqueta": "Invoke Node",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-run-header.png"
     },
     {
       "id": "context.invoke-node.find",
@@ -16889,7 +16889,7 @@
       "estado": "todo",
       "labview": "Finds the linked control, its terminal or the other Invoke Nodes of the control.",
       "necesita": "buscar-y-reemplazar",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-implicit-find.png"
     },
     {
       "id": "context.invoke-node.find.control",
@@ -16897,7 +16897,7 @@
       "estado": "todo",
       "labview": "Shows the control of the control the node is linked to.",
       "necesita": "buscar-y-reemplazar",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-implicit-find.png"
     },
     {
       "id": "context.invoke-node.find.terminal",
@@ -16905,7 +16905,7 @@
       "estado": "todo",
       "labview": "Shows the terminal of the control the node is linked to.",
       "necesita": "buscar-y-reemplazar",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-implicit-find.png"
     },
     {
       "id": "context.invoke-node.find.invoke-nodes",
@@ -16913,7 +16913,7 @@
       "estado": "todo",
       "labview": "Lists the other Invoke Nodes linked to the control (greyed in LabVIEW with one).",
       "necesita": "buscar-y-reemplazar",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-implicit-find.png"
     },
     {
       "id": "context.invoke-node.visible-items",
@@ -16921,7 +16921,7 @@
       "estado": "todo",
       "labview": "Shows or hides the node's label and its terminals.",
       "necesita": "etiquetas",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-visible.png"
     },
     {
       "id": "context.invoke-node.visible-items.label",
@@ -16929,7 +16929,7 @@
       "estado": "todo",
       "labview": "Shows or hides the label of the node.",
       "necesita": "etiquetas",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-visible.png"
     },
     {
       "id": "context.invoke-node.help-for-invoke-node",
@@ -16937,7 +16937,7 @@
       "estado": "todo",
       "labview": "Opens the help of the Invoke Node.",
       "necesita": "ayuda-contextual",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-run-header.png"
     },
     {
       "id": "context.invoke-node.help-for-method",
@@ -16945,7 +16945,7 @@
       "estado": "todo",
       "labview": "Opens the help of the method.",
       "necesita": "ayuda-contextual",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-run-header.png"
     },
     {
       "id": "context.invoke-node.examples",
@@ -16953,7 +16953,7 @@
       "estado": "todo",
       "labview": "Opens the examples of the Invoke Node (greyed in LabVIEW).",
       "necesita": "ejemplos",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-run-header.png"
     },
     {
       "id": "context.invoke-node.description-and-tip",
@@ -16961,14 +16961,14 @@
       "estado": "todo",
       "labview": "Edits the node's description and tip.",
       "necesita": "descripciones",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-run-header.png"
     },
     {
       "id": "context.invoke-node.add-breakpoint",
       "etiqueta": "Add Breakpoint",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
-      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "captura": "invoke-node/look/menu-run-header.png",
       "separado": true
     },
     {
@@ -16976,7 +16976,7 @@
       "etiqueta": "Select Method",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Select Method ▸ lists the methods, ticks the current one and greys those that do not run",
-      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "captura": "invoke-node/look/menu-run-header.png",
       "separado": true
     },
     {
@@ -16985,7 +16985,7 @@
       "estado": "todo",
       "labview": "Opens the Application Control palette.",
       "necesita": "paleta-application-control-en-menu",
-      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "captura": "invoke-node/look/menu-run-header.png",
       "separado": true
     },
     {
@@ -16994,35 +16994,35 @@
       "estado": "todo",
       "labview": "Opens the palette of the row's type (Numeric Palette).",
       "necesita": "menus-contextuales",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-w_name_left.png"
     },
     {
       "id": "context.invoke-node.create",
       "etiqueta": "Create",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-run-header.png"
     },
     {
       "id": "context.invoke-node.create.constant",
       "etiqueta": "Constant",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Create on a parameter makes its constant and its control",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-create.png"
     },
     {
       "id": "context.invoke-node.create.control",
       "etiqueta": "Control",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Create on a parameter makes its constant and its control",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-create.png"
     },
     {
       "id": "context.invoke-node.create.indicator",
       "etiqueta": "Indicator",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Create on a parameter makes its constant and its control",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-create.png"
     },
     {
       "id": "context.invoke-node.create.property-for-class",
@@ -17030,7 +17030,7 @@
       "estado": "todo",
       "labview": "The properties of the class of the node.",
       "necesita": "referencias-de-control",
-      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "captura": "invoke-node/look/menu-sub-create.png",
       "separado": true
     },
     {
@@ -17038,7 +17038,7 @@
       "etiqueta": "Method for OVI Class",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Method for OVI Class ▸ of a reference makes a node of its class",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-create.png"
     },
     {
       "id": "context.invoke-node.create.channel-writer",
@@ -17046,7 +17046,7 @@
       "estado": "todo",
       "labview": "Creates a channel writer for the row's terminal.",
       "necesita": "canales",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-create.png"
     },
     {
       "id": "context.invoke-node.create.all-controls-and-indicators",
@@ -17054,7 +17054,7 @@
       "estado": "todo",
       "labview": "Creates a control or indicator for every unwired terminal of the node.",
       "necesita": "menus-contextuales",
-      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "captura": "invoke-node/look/menu-sub-create.png",
       "separado": true
     },
     {
@@ -17063,7 +17063,7 @@
       "estado": "todo",
       "labview": "Creates a constant for every unwired input of the node.",
       "necesita": "menus-contextuales",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-create.png"
     },
     {
       "id": "context.invoke-node.replace",
@@ -17071,14 +17071,14 @@
       "estado": "todo",
       "labview": "Replaces the node with another one.",
       "necesita": "menus-contextuales",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-replace.png"
     },
     {
       "id": "context.invoke-node.select-class",
       "etiqueta": "Select Class",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
-      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "captura": "invoke-node/look/menu-run-header.png",
       "separado": true
     },
     {
@@ -17086,14 +17086,14 @@
       "etiqueta": "VI Server",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-class.png"
     },
     {
       "id": "context.invoke-node.select-class.vi-server.application",
       "etiqueta": "Application",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-selectclass-viserver.png"
     },
     {
       "id": "context.invoke-node.select-class.vi-server.generic",
@@ -17101,7 +17101,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-selectclass-viserver.png"
     },
     {
       "id": "context.invoke-node.select-class.vi-server.project",
@@ -17109,7 +17109,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-selectclass-viserver.png"
     },
     {
       "id": "context.invoke-node.select-class.vi-server.project-item",
@@ -17117,7 +17117,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-selectclass-viserver.png"
     },
     {
       "id": "context.invoke-node.select-class.vi-server.scene",
@@ -17125,7 +17125,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-selectclass-viserver.png"
     },
     {
       "id": "context.invoke-node.select-class.vi-server.variable",
@@ -17133,14 +17133,14 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-selectclass-viserver.png"
     },
     {
       "id": "context.invoke-node.select-class.vi-server.ovi",
       "etiqueta": "OVI",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-selectclass-viserver.png"
     },
     {
       "id": "context.invoke-node.select-class.vi-server.strictly-typed-ovis",
@@ -17148,7 +17148,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-selectclass-viserver.png"
     },
     {
       "id": "context.invoke-node.select-class.visa",
@@ -17156,7 +17156,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-class.png"
     },
     {
       "id": "context.invoke-node.select-class.net-core",
@@ -17164,7 +17164,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-class.png"
     },
     {
       "id": "context.invoke-node.select-class.ivi",
@@ -17172,7 +17172,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-class.png"
     },
     {
       "id": "context.invoke-node.select-class.imaq",
@@ -17180,7 +17180,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-class.png"
     },
     {
       "id": "context.invoke-node.select-class.xml-parser",
@@ -17188,7 +17188,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-class.png"
     },
     {
       "id": "context.invoke-node.select-class.datasocket",
@@ -17196,7 +17196,7 @@
       "estado": "todo",
       "labview": "A class that the Invoke Node can be of.",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-class.png"
     },
     {
       "id": "context.invoke-node.downcast-to-class",
@@ -17204,14 +17204,14 @@
       "estado": "todo",
       "labview": "Narrows the node's class to a more specific one (greyed).",
       "necesita": "clases-de-referencias",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-run-header.png"
     },
     {
       "id": "context.invoke-node.name-format",
       "etiqueta": "Name Format",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-run-header.png"
     },
     {
       "id": "context.invoke-node.name-format.no-names",
@@ -17219,14 +17219,14 @@
       "estado": "todo",
       "labview": "The rows show no names, only their terminals (not measured).",
       "necesita": "formato-de-nombres",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-nameformat.png"
     },
     {
       "id": "context.invoke-node.name-format.short-names",
       "etiqueta": "Short Names",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-nameformat.png"
     },
     {
       "id": "context.invoke-node.name-format.long-names",
@@ -17234,7 +17234,7 @@
       "estado": "todo",
       "labview": "The rows show the properties' long names (not measured).",
       "necesita": "formato-de-nombres",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-sub-nameformat.png"
     },
     {
       "id": "context.invoke-node.disconnect-from-control",
@@ -17242,21 +17242,21 @@
       "estado": "todo",
       "labview": "The node stops being linked and takes a reference to the control.",
       "necesita": "metodos-por-referencia",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-implicit-header.png"
     },
     {
       "id": "context.invoke-node.link-to",
       "etiqueta": "Link to",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-run-header.png"
     },
     {
       "id": "context.invoke-node.link-to.pane",
       "etiqueta": "Pane",
       "estado": "built",
       "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-linkto-pane.png"
     },
     {
       "id": "context.invoke-node.link-to.pane.pane",
@@ -17264,7 +17264,7 @@
       "estado": "todo",
       "labview": "Links the node to the pane itself, whose properties it then offers.",
       "necesita": "referencias-de-control",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/menu-linkto-pane.png"
     },
     {
       "id": "context.invoke-node.use-utf-8-overrides-when-available",
@@ -17272,7 +17272,7 @@
       "estado": "todo",
       "labview": "Reads and writes the UTF-8 versions of the text properties.",
       "necesita": "utf8",
-      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "captura": "invoke-node/look/menu-run-header.png",
       "separado": true
     },
     {
@@ -17281,7 +17281,7 @@
       "estado": "todo",
       "labview": "Removes the node and wires through it.",
       "necesita": "menus-contextuales",
-      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "captura": "invoke-node/look/menu-run-header.png",
       "separado": true
     },
     {
@@ -17290,7 +17290,7 @@
       "estado": "todo",
       "labview": "Opens the node's properties dialog.",
       "necesita": "propiedades",
-      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "captura": "invoke-node/look/menu-run-header.png",
       "separado": true
     },
     {
@@ -17299,7 +17299,7 @@
       "estado": "todo",
       "labview": "A method of the class, which the node calls.",
       "necesita": "metodos-pendientes",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/select-method-vi.png"
     },
     {
       "id": "context.method-by-reference-not-done",
@@ -17307,7 +17307,7 @@
       "estado": "todo",
       "labview": "A method of the control that a reference names.",
       "necesita": "metodos-por-referencia",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/create-invoke-num.png"
     },
     {
       "id": "context.methods-of-class-not-done",
@@ -17315,7 +17315,7 @@
       "estado": "todo",
       "labview": "The methods of the class.",
       "necesita": "metodos-pendientes",
-      "captura": "reports/2026-12-31-invoke-node-look.md"
+      "captura": "invoke-node/look/select-method-vi.png"
     },
     {
       "id": "context.instr-property-node",
