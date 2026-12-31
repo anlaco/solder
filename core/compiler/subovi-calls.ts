@@ -11,8 +11,9 @@ import { flatDefault, isKeptFlat } from "./held-default.ts";
 import { ins, opcode } from "./instructions.ts";
 import { bloqueCadena } from "./linear-memory.ts";
 import { NULL_HANDLE, copyValueTo, isByReference, isHandle } from "./memory-ops.ts";
-import { FIRST_COMPILED_FUNCTION, THREAD_GLOBALS, callScheduler } from "./runtime-functions.ts";
-import { claimFunctions, newCloneData, offsetIn, planCell, reserveInClone } from "./clone-data.ts";
+import { FIRST_COMPILED_FUNCTION, THREAD_GLOBALS, callMemory, callScheduler } from "./runtime-functions.ts";
+import { VALUES, namedObjects, panelValuesFunction } from "./panel-values.ts";
+import { claimFunctions, newCloneData, offsetIn, planCell, renewedWith, reserveInClone } from "./clone-data.ts";
 import { groupOfPlan } from "./scheduler-layout.ts";
 import { clusterLayout, valueTypeOf } from "./wasm-types.ts";
 import type { Catalog, LoadedOvi, Port } from "../model/catalog-shapes.ts";
@@ -21,6 +22,8 @@ import type { DataType } from "../model/types.ts";
 import type { CloneData } from "./clone-data.ts";
 import type { Clump, CompileError, FunctionBody, ModuleState, NodeEmission, Temporal } from "./compiler-shapes.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
+import type { NamedObject } from "./panel-values.ts";
+import type { SharedStorage } from "./subovi-panel.ts";
 import type { CallSurroundings, Instruction, ValueType } from "./wasm-encoder.ts";
 
 /** A connector terminal's slot in a subOVI instance's data space, and the in-memory type of what it holds. */
@@ -54,6 +57,12 @@ export interface SubOVIInstance {
    */
   inputDefaults(): number | null;
   freshClone(): number | null;
+  /** What Control Value:Set and the other methods reach by name (DT-184): the function (panel-values.ts), its place, and the objects; none unless the program has them. */
+  panelValues(): number | null;
+  values: number | null;
+  named: NamedObject[];
+  /** Some diagram calls it, so it cannot be run by a reference while the program goes on. */
+  isCalled: boolean;
 }
 
 /** Whether a call to the instance may leave the caller's clump waiting: for its turn, for its clumps or for what is inside it. */
@@ -63,7 +72,7 @@ const callMayPark = ({ lock, plan, mayPark }: SubOVIInstance): boolean => lock !
 export type ConstantPlaces = Pick<NodeEmission, "cadena" | "arrayConstante" | "clusterConstante" | "bufer" | "celda">;
 
 /** What compiling one OVI gives: its clumps and panel objects, or why it cannot be compiled. */
-export type CompiledOVI = { errores: CompileError[] } | { errores?: undefined; clumps: Clump[]; controles: PanelObjectEntry[]; indicadores: PanelObjectEntry[]; places: ConstantPlaces; calls: SubOVIInstance[] };
+export type CompiledOVI = { errores: CompileError[] } | { errores?: undefined; clumps: Clump[]; controles: PanelObjectEntry[]; indicadores: PanelObjectEntry[]; places: ConstantPlaces; calls: SubOVIInstance[]; reached: SharedStorage[] };
 
 /** compileOVI, as subOVIInstance is given it. */
 export type CompileCallee = (graph: Graph, cat: Catalog, module: ModuleState, asSubOVI: Map<string, SubOVISlot> | null, instanceKey: string, chainIndex: number) => CompiledOVI;
@@ -76,7 +85,9 @@ export type CompileCallee = (graph: Graph, cat: Catalog, module: ModuleState, as
  * non-reentrant one, since its call sites may run on different threads, and any that waits. `compileCallee` is compileOVI, passed in so that the two modules do not import each other.
  */
 export function subOVIInstance(callee: LoadedOvi, node: DiagramNode, module: ModuleState, callerKey: string, compileCallee: CompileCallee): SubOVIInstance | { errores: CompileError[] } {
-  return compiledInstance(callee, `${callerKey}/${node.id}`, module, compileCallee);
+  const instance = compiledInstance(callee, `${callerKey}/${node.id}`, module, compileCallee);
+  if (!("errores" in instance)) instance.isCalled = true;
+  return instance;
 }
 
 /**
@@ -110,7 +121,7 @@ export function instanceOf(callee: LoadedOvi, callSite: string | null, module: M
     instance.mayPark = compiled.calls.some(callMayPark);
     placeFunctions(instance, compiled.clumps, module, { serializes: reentrancy !== PREALLOCATED && !ownClone });
     claimFunctions(module, module.clone, compiledBefore);
-    Object.assign(instance, functionsForReferences(callee, instance, compiled.places, module));
+    Object.assign(instance, functionsForReferences(callee, instance, compiled, module));
     return instance;
   } finally {
     module.clone = callerClone;
@@ -138,12 +149,20 @@ function newInstance(callee: LoadedOvi, key: string, clone: CloneData | null, mo
   // thread's stack, however deep it goes (DT-180).
   const plan = isRecursive(callee) ? module.planes.push([]) - 1 : null;
   if (plan !== null && clone) planCell(clone, plan);
-  return { key, slots, ...chainEntry(oviNameOf(callee.key ?? ""), module), lock: null, direct: null, plan, mayPark: true, clone, inputDefaults: () => null, freshClone: () => null };
+  return { key, slots, ...chainEntry(oviNameOf(callee.key ?? ""), module), lock: null, direct: null, plan, mayPark: true, clone, inputDefaults: () => null, freshClone: () => null, panelValues: () => null, values: placeForValues(module), named: [], isCalled: false };
+}
+
+/** The place of panel-values.ts in an instance; a clone that a new reference takes begins with its defaults. */
+function placeForValues(module: ModuleState): number | null {
+  if (!module.references.reachesPanels) return null;
+  const place = module.bufer(VALUES.bytes, VALUES.bytes);
+  renewedWith(module, () => [ins("i32.const", place + VALUES.areThere), ins("i32.const", 0), ins("i32.store")]);
+  return place;
 }
 
 /** The functions that only a reference to the OVI uses, compiled when they are first asked for. */
-function functionsForReferences(callee: LoadedOvi, instance: SubOVIInstance, places: ConstantPlaces, module: ModuleState): Pick<SubOVIInstance, "inputDefaults" | "freshClone"> {
-  const { clone } = instance;
+function functionsForReferences(callee: LoadedOvi, instance: SubOVIInstance, { places, reached }: Extract<CompiledOVI, { places: ConstantPlaces }>, module: ModuleState): Pick<SubOVIInstance, "inputDefaults" | "freshClone" | "panelValues" | "named"> {
+  const { clone, values } = instance;
   const compiledOnce = (compile: () => FunctionBody): (() => number | null) => {
     let index: number | null | undefined;
     return () => {
@@ -162,7 +181,8 @@ function functionsForReferences(callee: LoadedOvi, instance: SubOVIInstance, pla
     const cuerpo = connectorPorts(callee).in.flatMap((port) => storeInSlot(portType(port), slotOf(instance, port), defaultValueCode(node, port.type as DataType, port.defaultValue), node.temporal));
     return { locales, cuerpo };
   };
-  return { inputDefaults: compiledOnce(inputDefaults), freshClone: compiledOnce(() => clone?.renewal ?? { locales: [], cuerpo: [] }) };
+  const panelValues = values === null ? () => null : compiledOnce(() => panelValuesFunction(reached, values, places));
+  return { panelValues, named: values === null ? [] : namedObjects(reached), inputDefaults: compiledOnce(inputDefaults), freshClone: compiledOnce(() => clone?.renewal ?? { locales: [], cuerpo: [] }) };
 }
 
 /**
@@ -284,12 +304,18 @@ export function callSubOVI(node: NodeEmission, instance: SubOVIInstance): Instru
   if (instance.lock !== null) code.push(ins("i32.const", instance.lock), callScheduler("enter_subvi"), ins("drop"));
   if (taken) code.push(ins("i32.const", taken.data.classAddress), callScheduler("acquire_clone"), ins("local.set", taken.base));
   code.push(...addressOf(instance.callerCell, taken), ins("i32.const", node.chainIndex), ins("i32.store"));
+  const held = (name: string): Instruction[] => (instance.values === null ? [] : [...addressOf(instance.values, taken), callMemory(name)]);
+  code.push(...held("lock"));
   inputs.forEach((port, i) => {
     const value = node.cableada(i) ? node.entrada(i) : defaultValueCode(node, port.logicalType, port.defaultValue);
     code.push(...storeInSlot(port.type, slotOf(instance, port), value, node.temporal, taken));
   });
+  if (instance.values !== null) code.push(...addressOf(instance.values + VALUES.areThere, taken), ins("i32.const", 1), ins("i32.store"));
+  code.push(...held("unlock"));
   code.push(...runInstance(node, instance, taken));
+  code.push(...held("lock"));
   for (const port of outputs) code.push(...readOutput(node, port.type, slotOf(instance, port), taken));
+  code.push(...held("unlock"));
   if (taken) code.push(ins("i32.const", taken.data.classAddress), ins("local.get", taken.base), callScheduler("release_clone"));
   if (instance.lock !== null) code.push(ins("i32.const", instance.lock), callScheduler("leave_subvi"));
   return code;

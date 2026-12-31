@@ -26,6 +26,9 @@ export interface OviReferences {
   known: Map<string, LoadedOvi>;
   /** Some node opens references by path or name, so all that is known is a target; without one, only what a static reference names. */
   opens: boolean;
+  /** Some Invoke Node reaches the controls and indicators of an OVI by name (DT-184): known once compiled, and then it is compiled again with them kept. */
+  invokes: boolean;
+  reachesPanels: boolean;
   /** The OVI of each Static OVI Reference, in the order of their refnums. */
   statics: LoadedOvi[];
   /** Where a clone of the OVI that makes each kind of asynchronous call takes what it is given, by that OVI's key (asynchronous-calls.ts). */
@@ -40,13 +43,16 @@ export interface AsynchronousCallPlaces {
 
 /** The library's Table, Target and Reference (ovi_references.rs), by word. */
 const TABLE_WORDS = 5;
-const REFERENCE_WORDS = 12;
-/** A target's words: the first seven are the library's, the rest the calling node's (nodes/ovi-references.ts). */
+const REFERENCE_WORDS = 14;
+/** A target's words: the first seven and the last six are the library's, the rest the calling node's (nodes/ovi-references.ts). */
 export const TARGET = {
   signature: 0, cloneClass: 4, lock: 8, chainEntry: 12, name: 16, path: 20, sharesClones: 24,
   callerCell: 28, slots: 32, direct: 36, group: 40, inputDefaults: 44, freshClone: 48, ownGroup: 52,
+  objects: 56, objectCount: 60, values: 64, panelValues: 68, isCalled: 72, running: 76,
 };
-const TARGET_BYTES = 56;
+const TARGET_BYTES = 80;
+/** One of its objects, for the library: the cells of its name and of the bytes of its type. */
+const OBJECT_WORDS = 2;
 /** The words of a `Reference` the node reads. */
 export const REFERENCE = { target: 0, lock: 4, startedLock: 8, holdsRun: 16 };
 /** Of a reference whose calls take no lock. */
@@ -59,7 +65,7 @@ const STATIC_NUMBER_SHIFT = 16;
 const TOP_LEVEL_CHAIN_INDEX = 0;
 
 /** Those of a new module; its table is reserved once it has its data space. */
-export const newOviReferences = (): OviReferences => ({ table: 0, known: new Map(), opens: false, statics: [], asynchronousCalls: new Map() });
+export const newOviReferences = (reachesPanels: boolean): OviReferences => ({ invokes: false, reachesPanels, table: 0, known: new Map(), opens: false, statics: [], asynchronousCalls: new Map() });
 export const OVI_TABLE_BYTES = TABLE_WORDS * WORD_BYTES;
 
 /** The refnum of one more Static OVI Reference, to `ovi`: its number over the bits that the refnums of those opened use for their slot. */
@@ -91,16 +97,18 @@ function compileTargets(module: ModuleState, compileCallee: CompileCallee): Comp
 }
 
 /** The words of an OVI's target. `clumpCount` is how many places of the module's table are the clumps', before its direct functions. */
-function targetWords(module: ModuleState, { ovi, instance }: CompiledTarget, text: (text: string) => number): (clumpCount: number) => Record<keyof typeof TARGET, number> {
+function targetWords(module: ModuleState, { ovi, instance }: CompiledTarget, text: (text: string | Uint8Array) => number): (clumpCount: number) => Record<keyof typeof TARGET, number> {
   const ports = connectorPorts(ovi);
   const names = { signature: connectorSignature(strictOviReference(ports)), name: text((ovi.key ?? "").split(/[\\/]/).pop() ?? ""), path: text(ovi.key ?? ""), sharesClones: ovi.g.vi?.execution?.reentrancy === SHARED_CLONE ? 1 : 0 };
-  const none = { cloneClass: 0, lock: 0, chainEntry: TOP_LEVEL_CHAIN_INDEX, callerCell: 0, slots: 0, direct: NO_FUNCTION, group: 0, inputDefaults: NO_FUNCTION, freshClone: NO_FUNCTION, ownGroup: 0 };
+  const none = { cloneClass: 0, lock: 0, chainEntry: TOP_LEVEL_CHAIN_INDEX, callerCell: 0, slots: 0, direct: NO_FUNCTION, group: 0, inputDefaults: NO_FUNCTION, freshClone: NO_FUNCTION, ownGroup: 0, objects: 0, objectCount: 0, values: 0, panelValues: NO_FUNCTION, isCalled: 0, running: 0 };
   if (!instance) return () => ({ ...names, ...none });
   const { clone } = instance;
   const place = (address: number): number => (clone ? offsetIn(clone, address) : address);
   const slots = module.staticBuffer((ports.in.length + ports.out.length) * WORD_BYTES, WORD_BYTES);
   [...ports.in, ...ports.out].forEach((port, index) => module.datosFijos.push({ desde: slots + index * WORD_BYTES, bytes: i32(place(instance.slots.get(port.name)!.address)) }));
-  const [inputDefaults, freshClone] = [instance.inputDefaults(), instance.freshClone()];
+  const [inputDefaults, freshClone, panelValues] = [instance.inputDefaults(), instance.freshClone(), instance.panelValues()];
+  const objects = module.staticBuffer(instance.named.length * OBJECT_WORDS * WORD_BYTES, WORD_BYTES);
+  instance.named.flatMap(({ name, typeBytes }) => [text(name), text(typeBytes)]).forEach((cell, index) => module.datosFijos.push({ desde: objects + index * WORD_BYTES, bytes: i32(cell) }));
   const inTable = (clumpCount: number, direct: number | null): number => (direct === null ? NO_FUNCTION : clumpCount + direct);
   // The group is read from a place in both cases: the clone's for this plan, or the target's own word.
   const group = clone && instance.plan !== null ? place(planCell(clone, instance.plan)) : null;
@@ -108,6 +116,7 @@ function targetWords(module: ModuleState, { ovi, instance }: CompiledTarget, tex
     ...names, cloneClass: clone?.classAddress ?? 0, lock: instance.lock ?? 0, chainEntry: place(instance.chainIndex), callerCell: place(instance.callerCell), slots,
     direct: inTable(clumpCount, instance.direct), group: group ?? OWN_GROUP, inputDefaults: inTable(clumpCount, inputDefaults), freshClone: inTable(clumpCount, freshClone),
     ownGroup: instance.plan === null ? 0 : groupOfPlan(instance.plan),
+    objects, objectCount: instance.named.length, values: instance.values === null ? 0 : place(instance.values), panelValues: inTable(clumpCount, panelValues), isCalled: instance.isCalled ? 1 : 0, running: 0,
   });
 }
 
@@ -123,7 +132,7 @@ export function finishOviReferences(module: ModuleState, compileCallee: CompileC
   if (!references.opens && references.statics.length === 0) return null;
   const compiled = compileTargets(module, compileCallee);
   if ("errores" in compiled) return { errores: errorsOf(compiled) };
-  const text = (value: string): number => {
+  const text = (value: string | Uint8Array): number => {
     const cell = module.staticBuffer(WORD_BYTES, WORD_BYTES);
     module.constantes.push({ celda: cell, bytes: bloqueCadena(value) });
     return cell;

@@ -11,7 +11,8 @@ import { EVENT_STRUCTURE, eventStructureProblems } from "../model/event-structur
 import { activeDiagram, ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
 import { ERROR_HANDLERS, LARGOS } from "./node-kinds.ts";
 import { asynchronousCallOf } from "./asynchronous-calls.ts";
-import { START_ASYNCHRONOUS_CALL, UNLINKED_REFERENCE_REASON, isUnlinkedReference } from "../model/ovi-references.ts";
+import { METHOD, invokeNodeProblems, isInvokeOf } from "../model/invoke-node.ts";
+import { START_ASYNCHRONOUS_CALL, UNLINKED_REFERENCE_REASON, isUnlinkedReference, strictOviReference } from "../model/ovi-references.ts";
 import { ARRAY_HEADER_BYTES, arrayElement, elementByValue, SECOND_SIZE_OFFSET } from "./memory-ops.ts";
 import { scalarBytes, setModulePlaces } from "./constants.ts";
 import { subOVIInstance } from "./subovi-calls.ts";
@@ -103,6 +104,12 @@ function compileCallees(g: Graph, cat: Catalog, module: ModuleState, instanceKey
   for (const n of g.nodos.filter((x) => x.tipo === START_ASYNCHRONOUS_CALL)) {
     const wiredPorts = new Set(g.cables.filter(({ a }) => a.nodo === n.id).map(({ a }) => a.puerto as string));
     const call = asynchronousCallOf(n, wiredPorts, cat, module, compileOVI);
+    if ("errores" in call) return { errores: call.errores };
+    asynchronousCalls.set(n.id, call);
+  }
+  // Run OVI without waiting is a call that nobody waits for, with no inputs (DT-184).
+  for (const n of g.nodos.filter((x) => isInvokeOf(x, METHOD.run))) {
+    const call = asynchronousCallOf({ ...n, config: { type: strictOviReference({ in: [], out: [] }) } }, new Set(), cat, module, compileOVI);
     if ("errores" in call) return { errores: call.errores };
     asynchronousCalls.set(n.id, call);
   }
@@ -278,7 +285,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   ovi.prepareEvents();
   for (const id of arriba) ovi.emitirEn(id, clumps[clumpIndexOf(clumpRaiz, id)]);
   if (errores.length) return { errores };
-  return { clumps, controles, indicadores, places: { cadena, arrayConstante, clusterConstante, bufer, celda: nuevaCelda }, calls: [...calls.values()] };
+  return { clumps, controles, indicadores, places: { cadena, arrayConstante, clusterConstante, bufer, celda: nuevaCelda }, calls: [...calls.values()], reached: ovi.reachedStorages() };
 }
 
 /**
@@ -313,6 +320,7 @@ function whyNotRunnable(g: Graph, cat: Catalog, resueltos: ResolvedTypes): Compi
   errores.push(...caseStructureProblems(g, resueltos).map(({ node, text }) => ({ nodo: node, motivo: text })));
   errores.push(...formulaFaults(g, resueltos));
   errores.push(...g.nodos.filter(isUnlinkedReference).map((node) => ({ nodo: node.id, motivo: UNLINKED_REFERENCE_REASON })));
+  errores.push(...invokeNodeProblems(g).map(({ node, text }) => ({ nodo: node, motivo: text })));
   for (const register of partlyInitializedRegisters(g)) errores.push({ nodo: register.id, motivo: PARTLY_INITIALIZED_REASON });
   // DT-060: an array with no element has no type to emit, nor has whatever receives it.
   for (const n of undefinedArrayNodes(g)) errores.push({ nodo: n.id, motivo: `"${n.label?.text ?? n.name}" is an array with no element: its type is undefined.` });

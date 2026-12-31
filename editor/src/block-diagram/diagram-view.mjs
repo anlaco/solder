@@ -44,6 +44,7 @@ import { listTerminalDrawing } from "../common/list-glyphs.ts";
 import * as CarriedWire from "./carried-wire.ts";
 import * as RefnumGlyphs from "../common/refnum-glyphs.ts";
 import * as SynchronizationNodes from "./synchronization-nodes.ts";
+import * as Invoke from "./invoke-node-view.ts";
 import * as OviReferences from "./ovi-reference-nodes.ts";
 import * as OviReferenceMenus from "./ovi-reference-menus.ts";
 import * as VariantNodes from "./variant-nodes.mjs";
@@ -694,6 +695,7 @@ export function caja(n, ctx, edicion, g) {
   if (UN.isByName(n)) return { x: n.x, y: n.y, ...UN.unbundleSize(n, ctx.cat, ctx.medir) };
   if (BN.isBundleNode(n)) return { x: n.x, y: n.y, ...BN.size(n) };
   if (PN.isPropertyNode(n)) return { x: n.x, y: n.y, ...PN.propertyNodeSize(n, ctx.cat, ctx.medir) };
+  if (Invoke.isInvokeNode(n)) return { x: n.x, y: n.y, ...Invoke.invokeNodeSize(n, ctx.medir) };
   if (CL.isCallLibraryNode(n)) return { x: n.x, y: n.y, ...CL.callLibrarySize(n) };
   if (FB.isFeedbackNode(n)) return { x: n.x, y: n.y, ...FB.feedbackSize(n) };
   if (LV.isLocalVariable(n)) return { x: n.x, y: n.y, ...LV.localVariableSize(n, g) };
@@ -829,6 +831,7 @@ export function terminales(n, ctx, edicion, g) {
   if (BN.isBundleNode(n)) return BN.terminals(n, k, ctx.cat);
   if (VN.isVisaNode(n)) return VN.visaTerminals(n, k, ctx.cat);
   if (PN.isPropertyNode(n)) return PN.propertyNodeTerminals(n, k, ctx.cat);
+  if (Invoke.isInvokeNode(n)) return Invoke.invokeNodeTerminals(n, k, ctx.cat);
   if (CL.isCallLibraryNode(n)) return CL.callLibraryTerminals(n, k);
   if (FB.isFeedbackNode(n)) return FB.feedbackTerminals(n, k, feedbackLoopBox(n, g, ctx));
   if (LV.isLocalVariable(n)) return LV.localVariableTerminals(n, k);
@@ -1235,7 +1238,7 @@ export function contenido(d0, ctx, resueltos) {
       fantasma = `<div class="rectangulo-estructura" style="left:${px(x)};top:${px(y)};width:${px(Math.abs(accion.x - accion.esquina.x))};height:${px(Math.abs(accion.y - accion.esquina.y))}"></div>`;
     }
   } else if (accion?.tipo === "colocar" && accion.x !== undefined) {
-    const n = { id: "fantasma", tipo: accion.bloque, x: accion.x, y: accion.y, ...(isSubOVI({ tipo: accion.bloque }) || PN.isPropertyNode({ tipo: accion.bloque }) || CR.isControlReference({ tipo: accion.bloque }) || VSR.isOviServerReference({ tipo: accion.bloque }) || LV.isLocalVariable({ tipo: accion.bloque }) || GV.isGlobalVariable({ tipo: accion.bloque }) ? { config: accion.config } : {}) };
+    const n = { id: "fantasma", tipo: accion.bloque, x: accion.x, y: accion.y, ...(isSubOVI({ tipo: accion.bloque }) || PN.isPropertyNode({ tipo: accion.bloque }) || Invoke.isInvokeNode({ tipo: accion.bloque }) || CR.isControlReference({ tipo: accion.bloque }) || VSR.isOviServerReference({ tipo: accion.bloque }) || LV.isLocalVariable({ tipo: accion.bloque }) || GV.isGlobalVariable({ tipo: accion.bloque }) ? { config: accion.config } : {}) };
     fantasma = `<div class="fantasma">${nodo(n, { g, seleccion: [] }, ctx, null, false)}</div>`;
   }
   const lista = d.lista ? listaAbierta(d, ctx, resueltos) : "";
@@ -1644,6 +1647,9 @@ function nodo(n, d, ctx, resueltos, elegido) {
   } else if (PN.isPropertyNode(n)) {
     const graph = d.completo ?? d.g;
     cuerpo = `<div class="glifo-formato">${PN.propertyNodeBody(graph, ctx.cat, n, k)}</div>${PN.linkedLabel(graph, n)}${PN.rowZones(n, k)}`;
+  } else if (Invoke.isInvokeNode(n)) {
+    const graph = d.completo ?? d.g;
+    cuerpo = `<div class="glifo-formato">${Invoke.invokeNodeBody(graph, ctx.cat, n, k)}</div>${PN.labelAbove(graph, n.config?.link)}${Invoke.invokeRowStrips(n, k)}`;
   } else if (CL.isCallLibraryNode(n)) {
     cuerpo = `<div class="glifo-formato">${CL.callLibraryBody(n, k)}</div>`;
   } else if (FB.isFeedbackNode(n)) {
@@ -2144,6 +2150,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (VN.isVisaNode(n)) return puerto === VN.RESOURCE_PORT ? VN.RESOURCE_TERMINAL_MENU : VN.BODY_MENU;
   // The Property Node: one menu for its header and its rows, the rows of a row shown only on a row (DT-072 §7).
   if (PN.isPropertyNode(n)) return PN.menuRoot(n);
+  if (Invoke.isInvokeNode(n)) return "context.invoke-node";
   // The Call Library Function Node has one menu for the whole node (reports/2026-11-06-clfn.md "Right-click"), and a parameter's
   // terminal has its own (reports/2026-11-15-daqname-menus.md Q4).
   if (CL.isCallLibraryNode(n)) return CLT.isParameterPort(puerto) ? CLT.TERMINAL_MENU_ROOT : CL.MENU_ROOT;

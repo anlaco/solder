@@ -6,6 +6,7 @@
 import { borrar, etiquetaLibre, withAllItHolds } from "./graph.ts";
 import { isFreeLabel } from "./free-label.ts";
 import { EVENT_STRUCTURE, eventControl, eventFrames, handledEvents } from "./event-structure.ts";
+import { INVOKE_NODE } from "./invoke-node.ts";
 import { PROPERTY_NODE } from "./property-node.ts";
 import { pagePlaceOf, withPage } from "./tab-control.ts";
 import type { DiagramNode, Graph, NodeId, PagePlace, Wire } from "./graph-shapes.ts";
@@ -86,7 +87,7 @@ export function pasteFragment(g: Graph, fragment: Fragment, { dx = 0, dy = 0, pa
     }
     return node;
   });
-  relinkPastedPropertyNodes(fragment.nodes, pastedNodes);
+  relinkPastedNodes(fragment.nodes, pastedNodes);
   const shiftBends = (bends: number[] | undefined) => bends?.map((value, i) => value + (i % 2 === 0 ? dx : dy));
   const pastedWires = fragment.wires.map((c) => {
     // A copied wire has both its ends on copied nodes (`copyFragment`).
@@ -113,15 +114,15 @@ function pageOfCopy(g: Graph, original: DiagramNode, newId: ReadonlyMap<NodeId, 
   return isStillThere ? page : undefined;
 }
 
-/** The blocks linked to a panel control by its node name: the Property Node and the control reference (DT-072). */
-const LINKED_BLOCKS = new Set([PROPERTY_NODE, "control-reference"]);
+/** The blocks linked to a panel control by its node name: the Property Node and the control reference (DT-072), and the Invoke Node (DT-184). */
+const LINKED_BLOCKS = new Set([PROPERTY_NODE, "control-reference", INVOKE_NODE]);
 
 /**
- * A Property Node or a control reference is linked to its control by the control's node name (DT-072 §1, §2), and a
+ * A Property Node, an Invoke Node or a control reference is linked to its control by the control's node name (DT-072 §1, §2), and a
  * pasted node gets a new name: a node pasted with its control follows the copy of the control; pasted alone, it stays
  * linked to the original (unverified: LabVIEW's paste into another VI was not measured).
  */
-function relinkPastedPropertyNodes(originals: DiagramNode[], pasted: DiagramNode[]): void {
+function relinkPastedNodes(originals: DiagramNode[], pasted: DiagramNode[]): void {
   const newName = new Map(originals.map((node, index) => [node.name, pasted[index]!.name]));
   for (const node of pasted) {
     const link = LINKED_BLOCKS.has(node.tipo) ? node.config?.link : undefined;

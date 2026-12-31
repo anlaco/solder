@@ -1638,7 +1638,7 @@ and the edits of the rows) and `property-node-menus.mjs` (the menus). Tests: `te
 > The list is taller than most windows (~1000 px in LabVIEW, which scrolls it): any menu taller than the window shows the window's
 > height and scrolls with the wheel (`menuScroll`); LabVIEW's scroll arrow at the bottom is not drawn.
 > **Done:** Property Node ▸ on those menus; the rest of Create ▸ is greyed with its reason (`variables-y-feedback`,
-> `referencias-de-control`, `nodos-de-metodos`, `canales`, `tipo-cluster`). The string control's and indicator's terminals and the
+> `referencias-de-control`, `canales`, `tipo-cluster`; Invoke Node ▸ is done, rule 184). The string control's and indicator's terminals and the
 > numeric indicator's panel object have no captured menu: there, the node is reached by Link to ▸ Pane ▸. Tested.
 
 > **Rule 116 — Placing the node.** Picking a property on a terminal makes an implicit node, `{ class, link: <the control's node name>,
@@ -2094,6 +2094,15 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 > **Start and Wait On Asynchronous Call (DT-182)**, measured in `2026-12-31-asynchronous-calls.md`, part 1, adapt in the same way: Start has the connector's inputs and Wait its outputs. Timeout..., only in Wait's menu, asks for the milliseconds it
 > waits; −1, the first one, is for ever, and a lower one becomes −1. Neither the node nor its help shows it. Tests: `test/editor/asynchronous-call-nodes.test.mjs`.
 > **Unverified:** the menu of Close Reference (Open OVI Reference's), how the nodes hang from the cursor, what Create ▸ Constant makes (a refnum constant of the same type), and the wire's end at a cell of the middle columns.
+
+> **Rule 184 — Invoke Node (DT-184).** Measured in `labview-captures/reports/2026-12-31-invoke-node-look.md`; tests: `test/editor/invoke-node.test.mjs`.
+> **Making one:** from the palette it is of the class App with no method; Create ▸ Invoke Node ▸ a method, on a panel object or its terminal, makes one linked to it; Create ▸ Method for OVI Class ▸, on a Static OVI Reference, This OVI or another node, one
+> with an unwired reference. **Its class** is that of the reference wired to it, taken as the edit is settled (rule 144), and stays when the wire goes; with nothing wired, Select Class ▸ VI Server ▸ (Application and OVI) and Link to ▸ Pane ▸ change it.
+> **Select Method ▸** has LabVIEW's list for an OVI, and for a control what every one has and what a string, an array and a Listbox add. The method in use is ticked. One that does not run is greyed and says why; Reinitialize To Default runs linked to
+> the control, not by a reference to it. **Menus:** the header and the method's row have the node's; a parameter's terminal is the half of its row at its side, and only there are the palette of its type and Constant, Control and Indicator.
+> Create SubOVI is refused with a linked node whose control stays outside.
+> **Ours, not measured:** with another method, a wire stays on the terminal of the same name, and the others are left broken with a loose end; a method that the new class has not is let go; a node linked by Link to ▸ gets Reinitialize To Default at once; the
+> node hangs from the cursor by its middle, and from the panel's menu it lands beside the terminal. **Unverified:** the methods of the application (none listed), of the graphs, a Multicolumn Listbox and a Table (only what every control has).
 
 ## The lists and the table
 

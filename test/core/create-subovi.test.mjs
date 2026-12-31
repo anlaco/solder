@@ -107,6 +107,21 @@ test("the pattern is the first with room for the inputs and the outputs, and it 
   assert.equal(connectorFor({ inputs: 28, outputs: 1 }), null);
 });
 
+test("an Invoke Node linked to a control that stays outside refuses it: a method cannot be called by a reference to a control yet (DT-184)", () => {
+  const ovi = labelled((b) => {
+    b.node("level", "control", { value: 1 });
+    b.node("reset", "invoke-node", { class: "Control", method: "Reinitialize To Default", link: "level" });
+    b.node("one", "const", { value: 1 });
+    b.node("more", "add");
+    b.wire("one.result", "more.a");
+    b.wire("one.result", "more.b");
+  });
+  const link = ovi.g.nodos.find((node) => node.id === ovi.id.level).name;
+  ovi.g = Gr.fijarConfig(ovi.g, ovi.id.reset, { link });
+  assert.match(take(ovi, "reset", "more").refused, /Invoke Node calls a method of "level"/);
+  assert.equal(take(ovi, "more").refused, undefined);
+});
+
 test("over 28 terminals it is refused, and so is part of a loop with something outside it", () => {
   const ovi = labelled((b) => {
     b.node("build", "build-array", { inputs: 29 });

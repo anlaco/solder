@@ -438,6 +438,7 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   4. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, asynchronous calls; recursion and shared clones.
      *2026-12-31: recursion and shared clones, measured and built in the core and in OVI Properties ([DT-180](05-decisions.md#dt-180)); not debugged inside. The same day, Static OVI Reference, Open and
      Close Reference and Call By Reference in the core ([DT-181](05-decisions.md#dt-181)), measured but for what it lists; and then in the editor. Read again as an adversary at the end of the day: eight faults mended, one of them in every beta since 0.10.0 ([DT-180](05-decisions.md#dt-180)'s amendment). Then the asynchronous calls, Start and Wait On, measured and built in the core and in the editor ([DT-182](05-decisions.md#dt-182)). And the scheduler's protocol gone over whole, mended and checked in every order ([DT-183](05-decisions.md#dt-183)). **Next: the Invoke Node**, of which nothing is measured.*
+     *The night of that day, the Invoke Node in the core ([DT-184](05-decisions.md#dt-184)): Run OVI, Control Value:Set and Get, and the two Reinitialize; and then in the editor. Abort OVI is left.*
   5. The Event Structure's stage B: dynamic registration and user events.
   6. The panel controls: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
   7. Core 2's lessons 1 to 3 tried in Solder. *Put off by the developer on 2026-12-31, with Core 1's.*

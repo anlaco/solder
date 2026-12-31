@@ -347,6 +347,10 @@ A `subvi` node calls another OVI; its ports are the connector of that OVI (spec/
 > - The Run ends when the top-level OVI and every forgotten call have ended. A call to be collected stops with the Run.
 > - Closing the reference lets go of its waits, error 1039. A call to be collected that has not begun is not made; a forgotten one is.
 
+> **Rule 19g — The Invoke Node** (DT-184, `test/core/invoke-node.test.mjs`).
+> Run OVI runs an OVI with what its controls hold, and waits for it unless Wait Until Done is false; it is error 1000 when it runs already or a diagram of the program calls it. Control Value:Set and Get find a control
+> or an indicator by its label (error 1) and convert the value as Variant To Data (error 91). With Auto Dispose Ref the reference is closed when the run ends. An error in does nothing and passes.
+
 ## 6. Observable behavior in the edge cases
 
 This section exists because **the golden corpus compares displayed values**, and

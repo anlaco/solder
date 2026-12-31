@@ -74,7 +74,7 @@ test("the Application Control palette has LabVIEW's 5 x 5 grid and places the OV
   assert.deepEqual(cells.map((site) => [site.fila, site.columna, site.e.etiqueta]), GRID.flatMap((row, r) => row.map((label, c) => [r, c, label])));
   // The OVI Server Reference is row 3, column 4; with it are done the references to OVIs (DT-181, DT-182), and the rest are greyed holes that say why.
   const done = cells.filter((site) => !esHueco(site.e));
-  assert.deepEqual(done.map((site) => [site.fila + 1, site.columna + 1, site.e.bloque]), [[1, 2, "open-ovi-reference"], [1, 3, "static-ovi-reference"], [1, 4, "close-reference"], [2, 3, "call-by-reference"], [2, 4, "start-asynchronous-call"], [2, 5, "wait-on-asynchronous-call"], [3, 4, OVI_SERVER_REFERENCE]]);
+  assert.deepEqual(done.map((site) => [site.fila + 1, site.columna + 1, site.e.bloque]), [[1, 2, "open-ovi-reference"], [1, 3, "static-ovi-reference"], [1, 4, "close-reference"], [2, 2, "invoke-node"], [2, 3, "call-by-reference"], [2, 4, "start-asynchronous-call"], [2, 5, "wait-on-asynchronous-call"], [3, 4, OVI_SERVER_REFERENCE]]);
   assert.ok(CAT.bloque(OVI_SERVER_REFERENCE));
   for (const { e } of cells.filter((site) => esHueco(site.e))) {
     const { labview, solder } = INV.explicacion(e);
@@ -136,10 +136,10 @@ test("its menu has LabVIEW's rows in order, with the ones not done greyed", () =
   // Visible Items ▸ Label is ticked, as LabVIEW's is by default; showing and hiding it is not done.
   assert.deepEqual(shown(menuRows(hover(menu, `${root}.visible-items`), `${root}.visible-items`)), ["Label"]);
   assert.ok(ticked(menu).includes("visible-items.label"));
-  // Create ▸: Control and Indicator are greyed because LabVIEW crashed on them (not measured); nothing in it is done yet.
+  // Create ▸: Control and Indicator are greyed because LabVIEW crashed on them (not measured); the methods are done (DT-184).
   const create = menuRows(hover(menu, `${root}.create`), `${root}.create`);
   assert.deepEqual(shown(create), ["Constant", "Control", "Indicator", "---", "Property for OVI Class", "Method for OVI Class", "Channel Writer...", "---", "All Controls and Indicators", "All Constants"]);
-  assert.deepEqual(enabled(create), []);
+  assert.deepEqual(enabled(create), ["Method for OVI Class"]);
   const linkTo = menuRows(hover(menu, `${root}.link-to`), `${root}.link-to`);
   assert.deepEqual(shown(linkTo), ["This Application", "This OVI", "---", "Pane"]);
   assert.deepEqual(enabled(linkTo), ["This Application", "This OVI"]);

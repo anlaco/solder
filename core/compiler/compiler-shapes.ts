@@ -88,10 +88,14 @@ export interface NodeEmission {
     /** Who handles the object's Value Change, which Value (Signaling) raises (DT-146); null when nobody does. */
     valueChange(target: PanelValueTarget): { handlers: number; cells: EventCells } | null;
   };
+  /** The code that gives a panel object its default again (DT-184). */
+  reinitialize(link: string, node: NodeEmission): Instruction[];
   registerControlReference(linkName: string | null | undefined): number;
   /** The references to OVIs of the module (DT-181): where their table is, a refnum for this node's static one, and that this node opens others. */
   oviReferences: {
     table: number; staticRefnum(ovi: LoadedOvi): number; opensOthers(): void;
+    /** That this node reaches the panel of an OVI by the names of its objects (DT-184). */
+    reachesPanels(): void;
     /** Of the OVI that makes an asynchronous call: the places where it takes what it is given (DT-182). */
     takesCallAt(places: AsynchronousCallPlaces): void;
     /** Of a Start Asynchronous Call: the OVI that will make its call. */

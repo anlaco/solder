@@ -3,16 +3,18 @@
 // runtime library's (native/solder-library/src/asynchronous_calls.rs).
 
 import { MAKE_ASYNCHRONOUS_CALL } from "../asynchronous-calls.ts";
+import type { AsynchronousCall } from "../asynchronous-calls.ts";
 import { offsetIn, planCell } from "../clone-data.ts";
 import { appendFlatInto, flattenInto } from "../flat-values.ts";
 import { i32Const, ins, opcode } from "../instructions.ts";
 import { copyValueTo, isByReference } from "../memory-ops.ts";
 import { REFERENCE } from "../ovi-targets.ts";
+import { REQUEST } from "../panel-values.ts";
 import { callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
 import { CALL_BY_REFERENCE, START_ASYNCHRONOUS_CALL, WAIT_ON_ASYNCHRONOUS_CALL, callByReferencePorts } from "../../model/ovi-references.ts";
 import { esCluster, inMemory } from "../../model/types.ts";
 import { clusterLayout, valueTypeOf } from "../wasm-types.ts";
-import { CALL_KIND, beginCall, field, makeCall, movedTerminal, newCall, signatureOf, slotAddress, writeInput } from "./ovi-references.ts";
+import { CALL_KIND, beginCall, field, makeCall, movedTerminal, newCall, signatureOf, slotAddress, withItsValues, writeInput } from "./ovi-references.ts";
 import { WAIT_RECORD, beginAndWait, defaultElement, errorPlace, readElement, word } from "./synchronization-emission.ts";
 import type { ClusterType, DataType } from "../../model/types.ts";
 import type { NodeEmission, NodeEmitter } from "../compiler-shapes.ts";
@@ -28,9 +30,20 @@ const FIRST_CONNECTOR_PORT = 2;
 const get = (local: number) => ins("local.get", local);
 const load = (type: DataType): Instruction => ins(opcode(`${valueTypeOf(type)}.load`));
 
+/** Leaves the call of `reference` going on its own in a clone of the OVI that makes it, whose inputs `inputs` writes. */
+export function startCall({ clone, plan, places }: AsynchronousCall, reference: number, base: number, inputs: Instruction[]): Instruction[] {
+  const inClone = (place: number): Instruction[] => [get(base), i32Const(offsetIn(clone, place)), ins("i32.add")];
+  return [
+    i32Const(clone.classAddress), callScheduler("acquire_clone"), ins("local.set", base),
+    ...inClone(places.reference), get(reference), ins("i32.store"), ...inputs,
+    ...inClone(planCell(clone, plan)), ins("i32.load"), i32Const(clone.classAddress), ...field(reference, REFERENCE.holdsRun), callScheduler("start_detached"),
+  ];
+}
+
 /** Start Asynchronous Call: inputs reference, error in and the connector's; outputs reference out and error out. */
 function startAsynchronousCall(node: NodeEmission): Instruction[] {
-  const { clone, plan, places, wired } = node.oviReferences.asynchronousCall();
+  const asynchronousCall = node.oviReferences.asynchronousCall();
+  const { clone, places, wired } = asynchronousCall;
   const [refnum, reference, base, errorOut] = [node.temporal("i32"), node.temporal("i32"), node.temporal("i32"), errorPlace(node)];
   const inClone = (place: number): Instruction[] => [get(base), i32Const(offsetIn(clone, place)), ins("i32.add")];
   const inputs = wired.flatMap((terminal, index) => {
@@ -42,10 +55,7 @@ function startAsynchronousCall(node: NodeEmission): Instruction[] {
   return [
     ...node.entrada(0), ins("local.set", refnum),
     ...beginCall(node, [get(refnum)], CALL_KIND.started, errorOut), ins("local.tee", reference), ins("if"),
-    i32Const(clone.classAddress), callScheduler("acquire_clone"), ins("local.set", base),
-    ...inClone(places.reference), get(reference), ins("i32.store"), ...inputs,
-    ...inClone(planCell(clone, plan)), ins("i32.load"), i32Const(clone.classAddress), ...field(reference, REFERENCE.holdsRun), callScheduler("start_detached"),
-    ins("end"),
+    ...startCall(asynchronousCall, reference, base, inputs), ins("end"),
     get(refnum), i32Const(errorOut),
   ];
 }
@@ -71,7 +81,7 @@ function makeAsynchronousCall(node: NodeEmission): Instruction[] {
   });
   return [
     i32Const(places.reference), ins("i32.load"), ins("local.set", call.reference),
-    ...makeCall(node, call, CALL_KIND.started, { wired: inputs, takesDefaults: wired.length < connectorInputs.length, outputs: flattened, delivered: outputs }),
+    ...makeCall(node, call, CALL_KIND.started, { before: connectorInputs.length === 0 ? withItsValues(node, call, node.bufer(REQUEST.bytes)) : [], wired: inputs, takesDefaults: wired.length < connectorInputs.length, outputs: flattened, after: [get(call.reference), callRuntimeLibrary("invoke_run_ended")], delivered: outputs }),
   ];
 }
 

@@ -18,7 +18,7 @@
 //
 // Pure geometry, drawing and the choices of its menus, like diagram-view.mjs: no DOM.
 
-import { esCluster, esError, aspecto, esArray, esNumerico } from "../../../core/model/types.ts";
+import { esCluster, esError, aspecto, esArray, esNumerico, VARIANT } from "../../../core/model/types.ts";
 import { resizeUnbundleRows, tipos } from "../../../core/model/graph.ts";
 
 export const BLOCK = "unbundle-by-name";
@@ -238,6 +238,7 @@ export function typePaletteLabel(type) {
   if (type === "string") return "String Palette";
   if (esNumerico(type)) return "Numeric Palette";
   if (esArray(type)) return "Array Palette";
+  if (type === VARIANT) return "Variant Palette";
   if (esError(type)) return "Dialog & User Interface Palette";
   return null;
 }

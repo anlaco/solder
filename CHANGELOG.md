@@ -17,6 +17,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
   OVI's terminals. Each reference to a reentrant OVI has a clone of its own, as in LabVIEW. Open OVI Reference opens the OVIs that are part of the program. The OVI Refnum is in the Controls palette.
 - **Asynchronous calls** (DT-182): Application Control has Start Asynchronous Call, which starts the OVI of a reference and goes on, and Wait On Asynchronous Call, which gives its outputs when it ends; Timeout... in its menu says how long it waits.
   Open OVI Reference takes the options 0x80 (call and forget), 0x100 (call and collect) and 0x40 (many calls at once), as in LabVIEW.
+- **Invoke Node** (DT-184): a node of Application Control that calls a method. By a reference to an OVI it runs it (Run OVI), sets or gets the value of one of its controls by its label, and gives them all their defaults; Create ▸ Invoke Node on a control or an
+  indicator makes one that gives it its default. The node takes the class of the reference wired to it, and Select Method lists LabVIEW's methods, those that do not run yet greyed.
 - **Shared clones and recursion** (DT-180): OVI Properties ▸ Execution ▸ Shared clone reentrant execution works, and an OVI that has it can call itself, directly or through others, as in LabVIEW. Such an OVI is not debugged yet: no
   probes nor breakpoints inside it.
 - **Fixed: a program with several loops could stop with "The OVI can no longer go on"** when nothing was wrong, very rarely, in any OVI whose loops call subOVIs or wait on queues. In every beta since 0.10.0.

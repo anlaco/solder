@@ -107,7 +107,7 @@ test("the control reference constant looks as measured and its wire is teal", ()
   const create = menuRows(hover(menu, "context.control-reference.create"), "context.control-reference.create");
   assert.deepEqual(shown(create), ["Constant", "Control", "Indicator", "---", "Property for Digital (strict) Class", "Method for Digital (strict) Class", "Channel Writer...", "---", "All Controls and Indicators", "All Constants"]);
   // Control and Indicator make a control refnum (in LabVIEW they close the program); Constant is not done.
-  assert.deepEqual(create.filter((r) => !r.greyed).map((r) => r.label), ["Control", "Indicator", "Property for Digital (strict) Class"]);
+  assert.deepEqual(create.filter((r) => !r.greyed).map((r) => r.label), ["Control", "Indicator", "Property for Digital (strict) Class", "Method for Digital (strict) Class"]);
   // It is saved and opened with its class and link.
   const reopened = leer(aTexto(placed.g, CAT), CAT);
   assert.deepEqual(reopened.nodos.find((n) => n.tipo === "control-reference").config, reference.config);

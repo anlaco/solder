@@ -18,6 +18,8 @@ import { PROPERTY_NODE, isImplicit } from "../../../core/model/property-node.ts"
 import { COLORES, aspecto, esCluster, esEnum } from "../../../core/model/types.ts";
 import { fijarConfig, linkedControlType } from "../../../core/model/graph.ts";
 import { strictHeaderText } from "./control-references.mjs";
+import * as Frame from "./reference-node-frame.ts";
+import { FRAME_COLOR, ROW_INSIDE, ROW_PITCH, TERMINAL_ZONE, escapeText, pixels } from "./reference-node-frame.ts";
 
 export { PROPERTY_NODE };
 
@@ -35,12 +37,6 @@ const NO_PROPERTY_TEXT = "Property";
 
 // ——— Geometry ———
 
-const FRAME = 1;
-/** The cream inside of the header: 8 px on an implicit node, 17 on an explicit one (18 with the frame above). */
-const IMPLICIT_HEADER = 8;
-const EXPLICIT_HEADER = 17;
-export const ROW_PITCH = 16;
-const ROW_INSIDE = ROW_PITCH - 1;
 /** The narrowest node: an implicit one with "Value" is 38 px wide, an Instr one 66 (both measured). */
 const IMPLICIT_MIN_WIDTH = 38;
 const EXPLICIT_MIN_WIDTH = 66;
@@ -50,18 +46,8 @@ const EXPLICIT_MIN_WIDTH = 66;
  * labview-captures/property-node-panel/solder-compare/). Calibrated against the editor's font, as Unbundle By Name's names are.
  */
 const TEXT_SIDE_ROOM = 4;
-/** A row's wire leaves this far under the row's top inside pixel (y 309 for the row starting at 302). */
-const WIRE_BELOW_ROW_TOP = 7;
-/** Where the header's terminals take their wires, from the node's top (unverified: the middle of their glyphs). */
-const IMPLICIT_ERROR_Y = 5;
-const EXPLICIT_REFERENCE_Y = 4;
-const EXPLICIT_ERROR_Y = 13;
-/** The square clicked to wire a header terminal; a row's terminal is as tall as the row. */
-const TERMINAL_ZONE = 8;
-
-/** The top of the first row: the frame, the header and the line under it. */
-const headerHeight = (node) => FRAME + (isImplicit(node) ? IMPLICIT_HEADER : EXPLICIT_HEADER) + FRAME;
-const rowTop = (node, row) => headerHeight(node) + ROW_PITCH * row;
+const headerHeight = (node) => Frame.headerHeight(isImplicit(node));
+const rowTop = (node, row) => Frame.rowTopOf(isImplicit(node), row);
 
 export const rowsOf = (node) => node.config?.rows ?? [];
 
@@ -111,11 +97,7 @@ export function propertyNodeGrabPoint(config, cat, measure) {
 }
 
 /** Where each terminal is, relative to the node: the header's at the middle of their glyphs, a row's at its wire. */
-function terminalY(node, portName) {
-  if (portName === "reference" || portName === "reference-out") return EXPLICIT_REFERENCE_Y;
-  if (portName === "error-in" || portName === "error-out") return isImplicit(node) ? IMPLICIT_ERROR_Y : EXPLICIT_ERROR_Y;
-  return rowTop(node, rowOfPort(portName)) + WIRE_BELOW_ROW_TOP;
-}
+const terminalY = (node, portName) => Frame.headerTerminalY(isImplicit(node), portName) ?? rowTop(node, rowOfPort(portName)) + Frame.WIRE_BELOW_ROW_TOP;
 
 /** The terminals as the editor wants them (see `terminales` in diagram-view.mjs): inputs on the left edge, outputs on the right. */
 export function propertyNodeTerminals(node, box, cat) {
@@ -144,42 +126,15 @@ export function keepCentre(before, after, cat, measure, nodeId) {
 
 // ——— Drawing ———
 
-/** The frame (#4c4c3d) and the header (#ffffcc) are the nodes' colours of the theme (Old School: LabVIEW's). */
-const FRAME_COLOR = "var(--format-node-border)";
-const HEADER_COLOR = "var(--node-fill)";
-const ROW_COLOR = "#ffffff";
 const ARROW_COLOR = "#000000";
-const GLYPH_COLOR = FRAME_COLOR;
 /** "Instr" in the header of an Instr node (dz.png, read at 8x: a brownish red). */
 const CLASS_NAME_COLOR = "#8d4c58";
 /** The rows of Position and Bounds, clusters of numbers (n3_z.png). */
 const CLUSTER_ROW_COLOR = "#993300";
 /** A row whose property is not chosen or not known. */
 const UNTYPED_ROW_COLOR = "#000000";
-/**
- * The bar in the header of an implicit node: 12 x 5 px at x 13 on a 38 px node, so 26 px narrower than it, on a white
- * backing as wide and the header's whole height (y 1..8, v3_z.png).
- */
-const BAR = { x: 13, y: 2, alto: 5, narrower: 26 };
-const BAR_BACKING = { y: 1, alto: 8, color: "#ffffff" };
-
-/** Draws a small picture given as rows of `#` (drawn anew, not NI's bitmaps) as one path of 1 px squares. */
-export function pixels(rows, x0, y0, color) {
-  let path = "";
-  rows.forEach((line, y) => [...line].forEach((cell, x) => (cell === "#" ? (path += `M${x0 + x} ${y0 + y}h1v1h-1z`) : null)));
-  return `<path d="${path}" fill="${color}"/>`;
-}
-
-/** The error glyph, a question mark and an exclamation mark, 5 x 6 (read on v3_z.png at x 4..8, y 2..7). */
-export const ERROR_GLYPH = ["##.##", ".#.##", "##.##", "#..##", ".....", "#..##"];
-/** The reference glyph of an explicit node: a sheet with a folded corner, 5 x 6 (dz.png). */
-const REFERENCE_GLYPH = ["###..", "#.##.", "#.###", "#...#", "#...#", "#####"];
 /** The instrument glyph before "Instr": a key, 11 x 6 at (14, 5) (dz.png). */
 const KEY_GLYPH = [".......###.", ".......###.", "########..#", "#######....", "########..#", ".......###."];
-const GLYPH_WIDTH = 5;
-/** Where the implicit header's error glyphs sit: x 4 and 8 px in from the right edge, y 2 (v3_z.png). */
-const ERROR_GLYPH_SPOT = { left: 4, fromRight: 8, top: 2 };
-
 /** The type of the value a row reads or writes: the property's, or the linked control's for Value. */
 function rowType(graph, cat, node, row) {
   const property = rowProperty(node, cat, row);
@@ -205,53 +160,20 @@ function arrow(node, box, row) {
   return `<path d="M${left} ${middle - 3.5}L${left + 3} ${middle}L${left} ${middle + 3.5}Z" fill="${ARROW_COLOR}"/>`;
 }
 
-function implicitHeader(graph, cat, node, box) {
-  const barWidth = Math.max(0, box.ancho - BAR.narrower);
-  return (
-    pixels(ERROR_GLYPH, ERROR_GLYPH_SPOT.left, ERROR_GLYPH_SPOT.top, GLYPH_COLOR) +
-    `<rect x="${BAR.x}" y="${BAR_BACKING.y}" width="${barWidth}" height="${BAR_BACKING.alto}" fill="${BAR_BACKING.color}"/>` +
-    `<rect x="${BAR.x}" y="${BAR.y}" width="${barWidth}" height="${BAR.alto}" fill="${barColor(graph, cat, node)}"/>` +
-    pixels(ERROR_GLYPH, box.ancho - ERROR_GLYPH_SPOT.fromRight, ERROR_GLYPH_SPOT.top, GLYPH_COLOR)
-  );
-}
-
-/** An explicit header's glyphs (dz.png): the sheet over the error glyph at x 4 and 8 px in from the right, y 2 and 11. */
-const EXPLICIT_GLYPH_SPOT = { left: 4, fromRight: 8, referenceTop: 2, errorTop: 11 };
-
 function headerTextElement(node) {
   const { left, baseline } = isControlClass(node) ? STRICT_HEADER_TEXT : HEADER_TEXT;
   return `<text class="clase-nodo" x="${left}" y="${baseline}" fill="${isControlClass(node) ? FRAME_COLOR : CLASS_NAME_COLOR}">${escapeText(headerText(node))}</text>`;
 }
 
-function explicitHeader(node, box) {
-  const { left, fromRight, referenceTop, errorTop } = EXPLICIT_GLYPH_SPOT;
-  const right = box.ancho - fromRight;
-  return (
-    pixels(REFERENCE_GLYPH, left, referenceTop, GLYPH_COLOR) +
-    pixels(ERROR_GLYPH, left, errorTop, GLYPH_COLOR) +
-    pixels(KEY_GLYPH, 14, 5, GLYPH_COLOR) +
-    headerTextElement(node) +
-    pixels(REFERENCE_GLYPH, right, referenceTop, GLYPH_COLOR) +
-    pixels(ERROR_GLYPH, right, errorTop, GLYPH_COLOR)
-  );
-}
-
 /** The body of the node: frame, header, rows with their texts and arrows. */
 export function propertyNodeBody(graph, cat, node, box) {
-  const header = headerHeight(node);
-  let rows = "";
-  rowsOf(node).forEach((_, row) => {
+  const linked = isImplicit(node);
+  const header = linked ? Frame.linkedHeader(box.ancho, barColor(graph, cat, node)) : Frame.referenceHeader(box.ancho, pixels(KEY_GLYPH, 14, 5, FRAME_COLOR) + headerTextElement(node));
+  const rows = rowsOf(node).map((_, row) => {
     const top = rowTop(node, row);
-    rows += `<line x1="1" y1="${top - 0.5}" x2="${box.ancho - 1}" y2="${top - 0.5}" stroke="${FRAME_COLOR}"/>`;
-    rows += `<text class="nombre-propiedad" x="${box.ancho / 2}" y="${top + ROW_INSIDE / 2}" fill="${rowColor(graph, cat, node, row)}">${escapeText(rowText(node, cat, row))}</text>`;
-    rows += arrow(node, box, row);
+    return Frame.rowLine(top, box.ancho) + Frame.rowText(top, box.ancho, rowColor(graph, cat, node, row), rowText(node, cat, row)) + arrow(node, box, row);
   });
-  return (
-    `<svg class="formato" viewBox="0 0 ${box.ancho} ${box.alto}">` +
-    `<rect x="0.5" y="0.5" width="${box.ancho - 1}" height="${box.alto - 1}" fill="${ROW_COLOR}" stroke="${FRAME_COLOR}" stroke-width="1"/>` +
-    `<rect x="1" y="1" width="${box.ancho - 2}" height="${header - 2}" fill="${HEADER_COLOR}"/>` +
-    `<g shape-rendering="crispEdges">${isImplicit(node) ? implicitHeader(graph, cat, node, box) : explicitHeader(node, box)}${rows}</g></svg>`
-  );
+  return Frame.nodeFrame(box, linked, header, rows.join(""));
 }
 
 /** The label of the control an implicit node is linked to, drawn above the node (§Q2), or nothing. */
@@ -267,13 +189,7 @@ export function labelAbove(graph, linkName) {
 export const labelWithText = (text) => (text ? `<div class="etiqueta-enlace">${escapeText(text)}</div>` : "");
 
 /** The strip of every row, whose right-click is the row's menu; coordinates relative to the node. */
-export function rowZones(node, box) {
-  return rowsOf(node)
-    .map((_, row) => `<div class="fila-propiedad" data-nodo="${node.id}" data-fila-propiedad="${row}" style="left:1px;top:${rowTop(node, row)}px;width:${box.ancho - 2}px;height:${ROW_INSIDE}px"></div>`)
-    .join("");
-}
-
-const escapeText = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const rowZones = (node, box) => Frame.rowStrips(node.id, box.ancho, isImplicit(node), rowsOf(node).length);
 
 // ——— The menus the catalog fills ———
 

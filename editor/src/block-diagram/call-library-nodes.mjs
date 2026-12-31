@@ -17,7 +17,7 @@
 
 import { CALL_LIBRARY, DATA_TYPES, callLibraryConfig, callLibraryPorts } from "../../../core/model/call-library.ts";
 import { aspecto, nombre } from "../../../core/model/types.ts";
-import { ERROR_GLYPH, pixels } from "./property-nodes.mjs";
+import { ERROR_GLYPH, pixels } from "./reference-node-frame.ts";
 
 export { CALL_LIBRARY };
 

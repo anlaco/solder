@@ -7,6 +7,7 @@
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
+use core::cell::Cell;
 
 use crate::asynchronous_calls::{Prepared, Started};
 use crate::error_out::{has_error, is_called_from, pass_on, pass_warning, source_of, write};
@@ -21,6 +22,9 @@ unsafe extern "C" {
     fn acquire_clone(class: u32) -> u32;
     fn release_clone(class: u32, clone: u32);
 }
+
+#[path = "invoke_node.rs"]
+mod invoke_node;
 
 /// LabVIEW's codes (measured, but for those said).
 mod codes {
@@ -86,6 +90,17 @@ pub struct Target {
     path: u32,
     /// Its clones are those that direct calls take too: it is a shared-clone one, not a preallocated.
     shares_clones: u32,
+    /// Words that only the node reads.
+    _of_the_node: [u32; 7],
+    /// Its controls and indicators, for the methods that name them (invoke_node.rs).
+    objects: u32,
+    object_count: u32,
+    _values: u32,
+    _panel_values: u32,
+    /// Some diagram of the program calls it.
+    is_called: u32,
+    /// The Run in which Run OVI has it going, when it is not reentrant.
+    running: Cell<u32>,
 }
 
 impl Target {
@@ -117,13 +132,16 @@ pub struct Reference {
     closed: u32,
     /// What it was opened to do besides being called, none for most.
     prepared: Option<Box<Prepared>>,
+    /// Whether Run OVI has it going, and what then becomes of the reference; and its refnum (invoke_node.rs).
+    run: u32,
+    run_refnum: u32,
 }
 
 const _: () = assert!(core::mem::offset_of!(Reference, held) as u32 % DYNAMIC_ID_BYTES == 0);
 
 impl Reference {
     fn new(target: *const Target, generation: u32) -> Self {
-        Self { target, lock: 0, started_lock: 0, clone: 0, holds_run: 0, held: 0, first_waiter: NO_WAITER, last_waiter: NO_WAITER, generation, calls: 0, closed: 0, prepared: None }
+        Self { target, lock: 0, started_lock: 0, clone: 0, holds_run: 0, held: 0, first_waiter: NO_WAITER, last_waiter: NO_WAITER, generation, calls: 0, closed: 0, prepared: None, run: 0, run_refnum: 0 }
     }
 
     fn target(&self) -> &Target {
@@ -429,6 +447,7 @@ fn would_wait_for_itself(reference: &Reference, chain_index: i32) -> bool {
 pub extern "C" fn ovi_reference_enter(reference: &mut Reference, kind: u32, is_new: &mut u32) -> u32 {
     with_tables(|_tables| {
         if kind == STARTED && reference.closed != 0 && reference.holds_run == 0 {
+            reference.run_ended();
             return NO_CALL;
         }
         let (clone, new) = reference.take_clone(kind);
