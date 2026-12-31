@@ -42,6 +42,8 @@ import * as CR from "./control-references.mjs";
 import * as CC from "./cluster-constant.mjs";
 import * as CCM from "./cluster-constant-menus.mjs";
 import * as VSR from "./ovi-server-references.mjs";
+import * as OviReferences from "./ovi-reference-nodes.ts";
+import * as OviReferenceMenus from "./ovi-reference-menus.ts";
 import * as EI from "./edit-items-dialog.mjs";
 import { RING_REPRESENTATION } from "../../../core/model/ring.ts";
 import * as RI from "./ring-items-dialog.mjs";
@@ -132,6 +134,7 @@ const grabPoint = (block, ctx, config, graph) => {
   if (CR.isControlReference({ tipo: block }) && config) return CR.referenceGrabPoint(config, ctx.medir);
   // So does the OVI Server Reference constant (reports/2026-11-14-vi-server-reference.md "Placed"; unverified how it hangs).
   if (VSR.isOviServerReference({ tipo: block })) return VSR.grabPoint(config, ctx.medir);
+  if (OviReferences.isOviReferenceNode({ tipo: block })) return OviReferences.oviReferenceGrabPoint(block);
   if (FN.isFormatNode({ tipo: block }, ctx.cat)) return FN.formatNodeGrabPoint(block, ctx.cat);
   // An Express OVI hangs by the middle of its node (DT-069).
   if (ExpressNodes.isExpressNode({ tipo: block }, ctx.cat)) return ExpressNodes.expressGrabPoint(block);
@@ -1821,6 +1824,9 @@ export function orden(d, id, ctx, inv) {
     if (polymorphicGraph) return cerrar(polymorphicGraph);
   }
   const ultimo = id.slice(id.lastIndexOf(".") + 1);
+  // Strictly Typed OVI Reference of a static one (DT-181).
+  const strictToggled = OviReferenceMenus.menuCommand(d, id);
+  if (strictToggled) return strictToggled;
   // Link to ▸ of an OVI Server Reference constant changes its class.
   const linked = VSR.isOviServerReference(nodoPor(d.g, nodo)) ? VSR.menuCommand(d, id, ctx.medir) : null;
   if (linked) return linked;
@@ -2123,6 +2129,7 @@ function nodeVariants(d, ctx) {
   if (n && BN.isBundleNode(n) && ctx) return BM.menuVariants(d, ctx, n);
   if (PN.isPropertyNode(n) && ctx) return PNM.nodeVariants(d, ctx);
   if (VSR.isOviServerReference(n)) return VSR.menuVariants(n);
+  if (n && n.tipo in OviReferenceMenus.MENU_ROOTS) return OviReferenceMenus.menuVariants(d);
   if (n && FM.isFeedbackMenu(r)) return FM.menuVariants(d, ctx);
   if (n && r === "context.shift-register") return SR.menuVariants(d);
   if (n && LVM.isLocalVariableMenu(r) && ctx) return LVM.menuVariants(d, ctx);
@@ -2332,6 +2339,7 @@ function ownMarks(d, ctx) {
   if (PN.isPropertyNode(n) && ctx) for (const mark of PNM.marks(d, ctx)) m.add(mark);
   if (CL.isCallLibraryNode(n)) for (const mark of r === CLT.TERMINAL_MENU_ROOT ? CLT.NAME_FORMAT_MARKS : CL.NAME_FORMAT_MARKS) m.add(mark);
   if (VSR.isOviServerReference(n)) for (const mark of VSR.menuMarks(n)) m.add(mark);
+  for (const mark of OviReferenceMenus.menuMarks(d)) m.add(mark);
   if (FB.isFeedbackNode(n)) for (const mark of FM.menuMarks(n)) m.add(mark);
   for (const mark of EVM.menuMarks(d)) m.add(mark);
   if (LV.isLocalVariable(n)) for (const mark of LVM.menuMarks(d)) m.add(mark);

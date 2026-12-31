@@ -789,6 +789,9 @@ rules 115–119.
   growing about its centre when the text changes; its label above it shows the same text; its terminal is at the middle of the right
   edge and its wire is `#007F7F`, 1 px, solid. Solder's first reads "This OVI" (DT-071). Code:
   `editor/src/block-diagram/ovi-server-references.mjs`. **Unverified:** the width of "This OVI" (a letter wider than the measured text).
+- **References to OVIs** (`2026-12-31-ovi-references.md`, part 1; DT-181): Static OVI Reference, a white page 36 × 48 with a `#007F7F` edge and its corner folded, a small arrow, the 32 × 32 icon at (2, 13), a `#999999` "?" when linked to
+  nothing, and a `#FF6633` star when strict. Open OVI Reference and Close Reference, 32 × 32. Call By Reference, 43 × 61: a header of 19 px in the nodes' cream, and the connector pane at (5, 23), 32 px here and 33 in LabVIEW. Their wire is
+  `#007F7F`, 1 px. On the panel, a page of the control refnum's size and greys. Code: `editor/src/common/ovi-reference-glyphs.ts`, `editor/src/block-diagram/ovi-reference-nodes.ts`.
 - **Control refnum** (same report, Q2): on the panel a 36 × 48 grey page (`#B3B3B3`) with its top right corner folded and a
   `#595959` edge on the right and at the bottom, a miniature numeric control ("1.23") and a small red-orange star under it; it shows
   no value, before or while running (`2026-11-03-control-reference-subvi.md` Q4). On the diagram a terminal: a teal (`#007F7F`)

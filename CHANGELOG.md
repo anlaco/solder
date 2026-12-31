@@ -9,7 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
-- **References to OVIs, in the core** (DT-181): Static OVI Reference, Open OVI Reference, Close Reference and Call By Reference run, with a clone for each reference to a reentrant OVI, as in LabVIEW. They are not in the palettes yet.
+- **References to OVIs** (DT-181): Application Control has Static OVI Reference, Open OVI Reference, Close Reference and Call By Reference. A static reference is linked to an OVI from its menu; strictly typed, it can be wired to a Call By Reference, which takes the
+  OVI's terminals. Each reference to a reentrant OVI has a clone of its own, as in LabVIEW. Open OVI Reference opens the OVIs that are part of the program. The OVI Refnum is in the Controls palette.
 - **Shared clones and recursion** (DT-180): OVI Properties ▸ Execution ▸ Shared clone reentrant execution works, and an OVI that has it can call itself, directly or through others, as in LabVIEW. Such an OVI is not debugged yet: no
   probes nor breakpoints inside it.
 - **Fixed:** a shift register whose initial value and next value were numbers of different types, such as a DBL and an I32, stopped the OVI from running. It now takes the wider type, as in LabVIEW.

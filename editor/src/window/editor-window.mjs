@@ -31,6 +31,7 @@ import * as DC from "../block-diagram/diagram-clipboard.mjs";
 import * as ED from "../block-diagram/diagram-editing.mjs";
 import * as LVM from "../block-diagram/local-variable-menus.mjs";
 import * as GVM from "../block-diagram/global-variable-menus.mjs";
+import * as OviReferenceMenus from "../block-diagram/ovi-reference-menus.ts";
 import { GLOBAL_KIND, GLOBAL_VARIABLE, isGlobalText, placedGlobalConfig } from "../../../core/model/global-variable.ts";
 import { unknownGlobalKeys } from "../block-diagram/global-variable-geometry.mjs";
 import { instrumentIoPort } from "./run-io.mjs";
@@ -310,7 +311,9 @@ function rebuildHierarchy(g) {
   follower.know(result.typeDefinitions);
   setHierarchyKeys(calledKeys(result));
   // A polymorphic node on Automatic follows what is wired, with the new hierarchy (DT-074).
-  return Gr.aflojarCablesHuerfanos(Gr.adaptPolymorphicNodes(g, cat), cat, placeOfOldTerminal);
+  const loosened = Gr.aflojarCablesHuerfanos(Gr.adaptPolymorphicNodes(g, cat), cat, placeOfOldTerminal);
+  // A Call By Reference takes the connector that the OVI of its reference has now (DT-181), as after any edit (settleEdit).
+  return followWiredClusters(loosened, cat, placeOfOldTerminal);
 }
 
 /**
@@ -345,7 +348,7 @@ async function withHierarchyTextsOf(g) {
 }
 
 /** Does this graph have a subOVI node whose callee this window does not know yet? */
-const faltaSubOVI = (g) => g.nodos.some((n) => SN.isSubOVI(n) && !cat.findSubOVI?.(n.config?.vi));
+const faltaSubOVI = (g) => g.nodos.some((n) => SN.namesOVI(n) && !cat.findSubOVI?.(n.config?.vi));
 
 /** The name this OVI goes by now, in error sources, the toolbar and the debugging windows: it changes when the OVI is saved. */
 const currentOVIName = () => Paths.oviDisplayName(oviKey, oviInfo.name);
@@ -1545,13 +1548,13 @@ function guardarEnPortapapeles(fragment) {
 /** The fragment as it reads in this OVI: the paths of its subOVIs are relative to the file it came from. */
 function fragmentoParaEsteOVI({ oviKey: origen, fragment }) {
   if (origen === oviKey) return fragment;
-  const nodes = fragment.nodes.map((n) => (SN.isSubOVI(n) ? { ...n, config: { ...n.config, vi: Paths.rebaseStoredPath(n.config.vi, origen, oviKey) } } : n));
+  const nodes = fragment.nodes.map((n) => (SN.namesOVI(n) ? { ...n, config: { ...n.config, vi: Paths.rebaseStoredPath(n.config.vi, origen, oviKey) } } : n));
   return { ...fragment, nodes };
 }
 
 /** A pasted subOVI must be known before it is drawn: its file is read, like Select an OVI... does. */
 async function conocerSubOVIs(fragment) {
-  const faltan = fragment.nodes.filter((n) => SN.isSubOVI(n) && !cat.findSubOVI?.(n.config.vi));
+  const faltan = fragment.nodes.filter((n) => SN.namesOVI(n) && !cat.findSubOVI?.(n.config.vi));
   for (const n of faltan) {
     const { texts } = await window.solder.textosDeOVI(Paths.resolveRelative(oviKey, n.config.vi, oviLibRoot));
     subOVITexts = { ...subOVITexts, ...texts };
@@ -1897,6 +1900,21 @@ async function seleccionarOVI() {
   pintar();
 }
 
+/**
+ * Browse for Path... of a Static OVI Reference (DT-181): the file dialog, then the reference names the OVI chosen, which is read with
+ * this one as a subOVI's is. Only an OVI can be called by reference: a type definition, a polymorphic OVI and a global are refused.
+ */
+async function linkStaticReference(nodeId) {
+  const absolutePath = await window.solder?.elegirOVI();
+  if (!absolutePath) return;
+  const { texts } = await window.solder.textosDeOVI(absolutePath);
+  if (!Paths.isOVIFile(absolutePath) || isGlobalText(texts[absolutePath])) return window.solder.error("A Static OVI Reference can only be linked to an OVI.");
+  subOVITexts = { ...subOVITexts, ...texts };
+  const linked = Gr.fijarConfig(dia.g, nodeId, { vi: Paths.storedPathFor(oviKey, absolutePath, oviLibRoot) });
+  setGraphAndRest(rebuildHierarchy(linked));
+  pintar();
+}
+
 /** The Global Variable `config` hangs from the cursor until a click drops it; `g` is the diagram over its new hierarchy. */
 function carryGlobalNode(g, config) {
   dia = ED.coger({ ...dia, g }, GLOBAL_VARIABLE, config);
@@ -2027,7 +2045,7 @@ function abrirPolimorfico(nodeId) {
   if (polymorphic) window.solder?.abrirRuta(polymorphic.key);
 }
 
-/** Opens the windows of the OVI that a `subvi` node calls (or brings them forward if they are open). */
+/** Opens the windows of the OVI that a `subvi` node calls or a static reference names (or brings them forward if they are open). */
 function abrirSubOVI(nodeId) {
   const file = SN.fileToOpen(grafo().nodos.find((n) => n.id === nodeId), cat, oviKey, oviLibRoot);
   if (file) window.solder?.abrirRuta(file);
@@ -2241,13 +2259,13 @@ function cambiar(nuevo) {
  * pick, its wires to terminals the new instance lacks left loose (DT-074). The adaptation belongs to the edit that
  * caused it, not to an undo step of its own. A Bundle or Unbundle follows the cluster wired to it, so after every edit —a
  * wire, a deleted node, an element of a Cluster Constant, a reorder, a Change to, a paste— it takes the wired cluster's
- * type again (DT-098); the undo and redo restore graphs that were already settled. `before` is the view the edit started from.
+ * type again (DT-098), and a Call By Reference the connector of the reference wired to it (DT-181); the undo and redo restore graphs that were already settled. `before` is the view the edit started from.
  */
 function settleEdit(before, view) {
   // The Front Panel's graph is unfolded: these rules read the OVI as it is shared, clusters whole (DT-106).
   const shared = (g) => (conPanel ? graphs.fold(g) : g);
   const pruned = pruneConnector(shared(view.g), cat);
-  const followed = followWiredClusters(pruned, cat);
+  const followed = followWiredClusters(pruned, cat, ED.terminalPlacer(ctx, pruned));
   const g = PolymorphicNodes.settlePolymorphicNodes(shared(before.g), followed, cat, ED.terminalPlacer(ctx, shared(before.g)));
   if (g === shared(view.g)) return view;
   return { ...view, g: conPanel ? graphs.unfold(g) : g };
@@ -2956,6 +2974,11 @@ addEventListener("click", (ev) => {
       if (globalVariableRequest) {
         cambiarActual({ ...actual, menu: null });
         return openGlobalOfNode(globalVariableRequest.node);
+      }
+      const referenceToLink = conDiagrama && OviReferenceMenus.nodeToLink(actual, id);
+      if (referenceToLink) {
+        cambiarActual({ ...actual, menu: null });
+        return linkStaticReference(referenceToLink);
       }
       const orden = ORDENES_CONTEXTUALES[ultimo(id)] ?? DEBUG_CONTEXT_ORDERS[ultimo(id)];
       if (orden) {

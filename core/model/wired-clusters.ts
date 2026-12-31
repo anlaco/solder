@@ -5,13 +5,19 @@
 // A wire stays on the row of its index: when the cluster changes, row 0's wire stays on row 0 even if a different
 // element is there now, and breaks if its type no longer fits (Q4, measured). The wires of rows that no longer exist go
 // away, as Index Array's do when its dimensions shrink (unverified for Bundle and Unbundle: LabVIEW's were not wired).
+// A Call By Reference (DT-181) keeps in the same way a copy of the strict reference wired to it, and its terminals are that
+// connector's. It keeps the copy when the wire goes or brings a reference that is not strict, as its terminals stay.
+//
 // The editor calls this after each change of the graph; the compiler never does, and a stale copy breaks the wire
 // instead of being read with the wrong layout (cluster-node-ports.ts).
 
 import { tipos } from "./graph.ts";
 import { areSameWithNames, esCluster } from "./types.ts";
 import { bundleRowCount, rowOfPort } from "./cluster-node-ports.ts";
+import { withCallAdapted } from "./call-by-reference-adaptation.ts";
+import { CALL_BY_REFERENCE } from "./ovi-references.ts";
 import type { Catalog, ResolvedTypes } from "./catalog-shapes.ts";
+import type { PlaceOf } from "./call-by-reference-adaptation.ts";
 import type { DiagramNode, Graph, NodeConfig, Wire } from "./graph-shapes.ts";
 import type { ClusterType } from "./types.ts";
 
@@ -45,7 +51,7 @@ function onVanishedRow(wire: Wire, node: DiagramNode, count: number): boolean {
 }
 
 /** One pass: each node whose copy differs from what is wired takes it. Returns the graph, unchanged when all agree. */
-function refreshOnce(g: Graph, cat: Catalog): Graph {
+function refreshOnce(g: Graph, cat: Catalog, placeOf: PlaceOf | undefined): Graph {
   const resolved = tipos(g, cat);
   let changed = g;
   for (const node of g.nodos.filter((candidate) => candidate.tipo in CLUSTER_PORT)) {
@@ -59,17 +65,19 @@ function refreshOnce(g: Graph, cat: Catalog): Graph {
       cables: changed.cables.filter((wire) => !onVanishedRow(wire, node, count)),
     };
   }
+  for (const call of g.nodos.filter((candidate) => candidate.tipo === CALL_BY_REFERENCE)) changed = withCallAdapted(changed, call, resolved, placeOf);
   return changed;
 }
 
 /**
- * The graph with every Bundle and Unbundle following the cluster wired to it. A change can reach further down (an
- * Unbundle fed by a Bundle that just changed), so passes repeat until nothing changes, at most once per node.
+ * The graph with every Bundle and Unbundle following the cluster wired to it, and every Call By Reference the strict
+ * reference wired to it. A change can reach further down (an Unbundle fed by a Bundle that just changed), so passes repeat
+ * until nothing changes, at most once per node. `placeOf` says where a terminal that a call loses was, for its wire's loose end.
  */
-export function followWiredClusters(g: Graph, cat: Catalog): Graph {
+export function followWiredClusters(g: Graph, cat: Catalog, placeOf?: PlaceOf): Graph {
   let current = g;
   for (let pass = 0; pass <= g.nodos.length; pass++) {
-    const next = refreshOnce(current, cat);
+    const next = refreshOnce(current, cat, placeOf);
     if (next === current) return current;
     current = next;
   }

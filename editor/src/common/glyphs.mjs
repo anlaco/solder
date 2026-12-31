@@ -9,6 +9,8 @@ import { synchronizationSize } from "../block-diagram/synchronization-nodes.ts";
 import { queueGlyphs } from "./queue-glyphs.mjs";
 import { COLLECTION_NODES } from "../block-diagram/collection-node-places.ts";
 import { collectionGlyphs } from "./collection-glyphs.ts";
+import { REFERENCE_FUNCTION_NODES } from "../block-diagram/ovi-reference-nodes.ts";
+import { oviReferenceGlyphs } from "./ovi-reference-glyphs.ts";
 import { notifierGlyphs } from "./notifier-glyphs.ts";
 import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nodes.mjs";
 import { SPECIAL_BLOCKS, specialFunctionGlyphs } from "./special-function-glyphs.mjs";
@@ -3110,13 +3112,21 @@ Object.assign(SUBPALETAS, {
 const APPLICATION_CONTROL_TEAL = "#007f7f";
 const applicationControlTile = (word) => svg48(caja(0.75, 0.75, 47.25, 47.25, NODE_FILL, 1.5, NODE_BORDER) + texto48(24, 24, word, word.length <= 3 ? 14 : 9));
 const APPLICATION_CONTROL_WORDS = {
-  "open-application-reference": "APP", "open-ovi-reference": "OPEN", "static-ovi-reference": "STAT", "close-reference": "CLOSE",
-  "get-command-line-arguments-vi": "ARGS", "property-node": "PROP", "invoke-node": "INV", "call-by-reference": "CALL",
+  "open-application-reference": "APP",
+  "get-command-line-arguments-vi": "ARGS", "property-node": "PROP", "invoke-node": "INV",
   "start-asynchronous-call": "START", "wait-on-asynchronous-call": "WAIT", "to-more-specific-class": "SPEC", "to-more-generic-class": "GEN",
   "class-specifier-constant": "CLS", "call-chain": "CHAIN", "get-drag-drop-data": "DRAG", stop: "STOP", "quit-labview": "QUIT",
   "set-control-values-by-index": "SET", "get-control-values-by-index": "GET",
 };
 for (const [slug, word] of Object.entries(APPLICATION_CONTROL_WORDS)) FUNCIONES[slug] ??= applicationControlTile(word);
+// The references to OVIs (DT-181), drawn in ovi-reference-glyphs.ts.
+const OVI_REFERENCE_GLYPHS = oviReferenceGlyphs({ ...SYNCHRONIZATION_DRAWING, star, conectorPane, iconoOVI });
+Object.assign(FUNCIONES, OVI_REFERENCE_GLYPHS.functions);
+for (const [block, { size: [ancho, alto] }] of Object.entries(REFERENCE_FUNCTION_NODES)) {
+  CAJAS[block] = [0, 0, ancho * 1.5, alto * 1.5];
+  TAMANOS[block] = [ancho, alto];
+}
+export const { staticReference: staticReferenceGlyph, callByReference: callByReferenceGlyph, pane: strictReferencePane } = OVI_REFERENCE_GLYPHS;
 FUNCIONES["ovi-server-reference"] = svg48(
   caja(4, 15, 44, 33, NODE_FILL, 2.5, APPLICATION_CONTROL_TEAL) +
     `<path d="M12 28Q11 22 14 20L17 17" fill="none" stroke="#000" stroke-width="2.4"/>` + poligono([[15, 16], [21, 16], [21, 22]], "#000") +

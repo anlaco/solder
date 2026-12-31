@@ -1859,8 +1859,8 @@ Tests: `test/editor/daq-name-controls.test.mjs`.
 > Reference, Get Command Line Arguments.vi; row 2: Property Node, Invoke Node, Call By Reference, Start Asynchronous Call, Wait On
 > Asynchronous Call; row 3: To More Specific Class, To More Generic Class, Class Specifier Constant, OVI Server Reference, Call Chain;
 > row 4: Get Drag Drop Data, Stop, Quit LabVIEW, Set Control Values by Index, Get Control Values by Index; row 5: the subpalettes Palette
-> Editing, CPU Information, Memory Control, OVI Scripting, Application Builder; LabVIEW's VI is OVI, DT-071). Only the **OVI Server
-> Reference** (row 3, column 4) is done; every other cell is greyed with its reason. Placed it is the constant **This OVI**
+> Editing, CPU Information, Memory Control, OVI Scripting, Application Builder; LabVIEW's VI is OVI, DT-071). Done are the **OVI Server
+> Reference** (row 3, column 4) and the references to OVIs (rule 150); every other cell is greyed with its reason. Placed it is the constant **This OVI**
 > (`vi-server-reference`, `config: { type: { refnum: "OVI" } }`), drawn as the control reference constant (rule 120) with a teal
 > (`#007F7F`) frame and text, 19 px tall, its width from its text (52 px "This VI", 102 px "This Application" in LabVIEW), its label above it
 > showing the same text and its terminal at the middle of the right edge; the wire is the refnums' teal, 1 px. Its menu
@@ -2083,3 +2083,12 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 
 > **Rule 148 — Time stamps on the panel (DT-158).** Two lines, the time with milliseconds and the date, in the order of the system; 0 shows `00:00:00,000` and `DD/MM/YY`. Typing a time, a date or both changes what is
 > typed and leaves the rest, and a text that is neither changes nothing. A control has its arrows and, to its right, the button of its calendar.
+
+## The references to OVIs
+
+> **Rule 150 — Static OVI Reference, Open OVI Reference, Close Reference and Call By Reference (DT-181).** Measured in `labview-captures/reports/2026-12-31-ovi-references.md`, part 1; tests: `test/editor/ovi-reference-nodes.test.mjs`.
+> **Linking:** Browse for Path... on a static reference opens the file dialog and links it to the OVI chosen; a type definition, a polymorphic OVI and a global are refused. Strictly Typed OVI Reference, a check mark, puts the OVI's connector in the
+> type and an orange star on the node. Both are one step of undo. Linked to nothing it shows a "?", breaks the OVI, and its Strictly Typed and Open Front Panel are greyed. **Adapting:** a Call By Reference takes the connector of the strict reference
+> wired to it as the edit is settled (rule 144), and keeps it when the wire goes or brings one that is not strict, whose wire is broken. When the connector changes, a wire stays on its cell of the pane, if there is a terminal of the same direction
+> there; if not, it is left broken with a loose end (**unverified**: LabVIEW's was not measured). **On the panel**, the refnum of an OVI is a page with the connector pane of a strict one, or with an icon.
+> **Unverified:** the menu of Close Reference (Open OVI Reference's), how the nodes hang from the cursor, what Create ▸ Constant makes (a refnum constant of the same type), and the wire's end at a cell of the middle columns.

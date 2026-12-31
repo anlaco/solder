@@ -1,10 +1,12 @@
-// The look of the refnums of queues, notifiers and occurrences (DT-170): the page that is their control, indicator and constant, and
+// The look of the refnums of queues, notifiers and occurrences (DT-170) and of OVIs (DT-181): the page that is their control, indicator and constant, and
 // the mark their terminals carry. Sizes, places and colours measured in LabVIEW 2026 Q3 (labview-captures/reports/2026-12-27-synchronization-look.md
-// §3, §4); the drawings are ours.
+// §3, §4; 2026-12-31-ovi-references.md, part 1); the drawings are ours.
 
 import { COLORES, NOTIFIER_CLASS, OCCURRENCE_CLASS, QUEUE_CLASS, aspecto, isSynchronizationRefnum, nombre } from "../../../core/model/types.ts";
+import { isOviReference, isStrictOviReference } from "../../../core/model/ovi-references.ts";
 import type { DataType, RefnumType } from "../../../core/model/types.ts";
 import { escapeHtml } from "./escape-html.ts";
+import { iconoOVI, strictReferencePane } from "./glyphs.mjs";
 
 const BLACK = "#000000";
 const WHITE = "#ffffff";
@@ -20,6 +22,7 @@ const NOTIFIER_DISC = "#ffcc00";
 /** The page of a refnum with a type for its data, and of an occurrence's, which carries none. */
 const PAGE_WITH_DATA = { width: 76, height: 48 };
 const PAGE_WITHOUT_DATA = { width: 21, height: 27 };
+const OVI_PAGE = { width: 36, height: 48 };
 /** The small terminal that says the type of the data: its type cell, and one narrow cell more for each that comes before it. */
 const DATA_CELL = { width: 32, height: 16, y: 27 };
 const NARROW_CELL_WIDTH = 7;
@@ -28,7 +31,15 @@ const NARROW_CELL_WIDTH = 7;
 const TYPE_WORDS: Readonly<Record<string, string>> = { string: "abc", boolean: "TF" };
 const typeWord = (type: DataType): string => (typeof type === "string" ? TYPE_WORDS[type] : undefined) ?? nombre(type);
 
-export const refnumPageSize = (type: RefnumType) => (type.refnum === OCCURRENCE_CLASS ? PAGE_WITHOUT_DATA : PAGE_WITH_DATA);
+/** The refnums whose page is drawn here; a control reference's is another (glyphs.mjs). */
+export const hasPageOfItsOwn = (type: unknown): type is RefnumType => isSynchronizationRefnum(type as DataType) || isOviReference(type);
+
+const isOviRefnum = (type: RefnumType): boolean => isOviReference(type);
+
+export function refnumPageSize(type: RefnumType) {
+  if (isOviRefnum(type)) return OVI_PAGE;
+  return type.refnum === OCCURRENCE_CLASS ? PAGE_WITHOUT_DATA : PAGE_WITH_DATA;
+}
 
 const line = (points: string, color: string, width = 1, fill = "none") => `<path d="${points}" fill="${fill}" stroke="${color}" stroke-width="${width}"/>`;
 
@@ -50,6 +61,14 @@ const MARKS: Readonly<Record<string, { draw(x: number, y: number): string; page:
   [OCCURRENCE_CLASS]: { draw: occurrenceMark, page: [7, 15], terminal: [15, 16] },
 };
 
+/** What an OVI's refnum shows at (x, y), `side` px wide: the connector pane of a strict one, an OVI's icon when it is not. */
+const oviMark = (type: RefnumType, x: number, y: number, side: number): string =>
+  (strictReferencePane(type) ?? iconoOVI()).replace("<svg ", `<svg x="${x}" y="${y}" width="${side}" height="${side}" `);
+const OVI_MARK_ON_PAGE: [number, number, number] = [2, 13, 32];
+/** On the terminal the pane fills its frame, as LabVIEW's does; the icon stands on the page. */
+const PANE_ON_TERMINAL: [number, number, number] = [3, 3, 32];
+const ICON_ON_TERMINAL: [number, number, number] = [11, 13, 16];
+
 /** The type of the data, as the cell of a terminal at the right of the page; a queue's has two narrow cells before it. */
 function dataCell(type: DataType, narrowCells: number): string {
   const { color } = aspecto(type);
@@ -66,9 +85,9 @@ function page(type: RefnumType, { face, light, dark }: typeof PANEL_PAGE): strin
   const [right, bottom, fold] = [width - 0.5, height - 0.5, width - FOLD - 0.5];
   const sheet = `<path d="M0.5 0.5H${fold}L${right} ${FOLD + 0.5}V${bottom}H0.5Z" fill="${face}"/>` + line(`M0.5 ${bottom}V0.5H${fold}`, light) + line(`M${right} ${FOLD}V${bottom}H0.5`, dark);
   const corner = line(`M${fold} 0.5V${FOLD + 0.5}H${right}`, dark) + line(`M${fold} 0.5L${right} ${FOLD + 0.5}`, light === dark ? dark : light);
-  const mark = MARKS[type.refnum]!;
+  const mark = isOviRefnum(type) ? oviMark(type, ...OVI_MARK_ON_PAGE) : MARKS[type.refnum]!.draw(...MARKS[type.refnum]!.page);
   const data = type.of === undefined ? "" : dataCell(type.of, type.refnum === QUEUE_CLASS ? 2 : 0);
-  return `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">${sheet}${corner}${mark.draw(...mark.page)}${data}</svg>`;
+  return `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">${sheet}${corner}${mark}${data}</svg>`;
 }
 
 /** The control and the indicator of a refnum on the panel, which are alike and show no value. */
@@ -77,6 +96,7 @@ export const refnumConstantPage = (type: RefnumType): string => page(type, CONST
 
 /** What the page of the 38 x 38 terminal of `type` holds, or undefined for a control reference, whose terminal has a drawing of its own. */
 export function refnumTerminalMark(type: DataType | undefined): string | undefined {
+  if (isOviReference(type)) return oviMark(type, ...(isStrictOviReference(type) ? PANE_ON_TERMINAL : ICON_ON_TERMINAL));
   if (!isSynchronizationRefnum(type)) return undefined;
   const mark = MARKS[type.refnum]!;
   return mark.draw(...mark.terminal);

@@ -2,10 +2,14 @@
 // has (DT-045). Pure, over the graph and the catalog view of the OVI.
 
 import { cellAnchor } from "../../../core/model/connector.ts";
+import { isLinkedStaticReference } from "./ovi-reference-nodes.ts";
 import { resolveRelative } from "../common/ovi-paths.mjs";
 import { isPolymorphicPath, polymorphicNodeConfig, readPolymorphic } from "../../../core/model/polymorphic.ts";
 
 export const isSubOVI = (node) => node?.tipo === "subvi";
+
+/** The nodes that name an OVI's file (`config.vi`), which is read with the OVI they are in: a call, and a linked static reference (DT-181). */
+export const namesOVI = (node) => isSubOVI(node) || isLinkedStaticReference(node);
 
 /** The node as it is placed from Select an OVI...: `storedPath` is what the caller stores (see common/ovi-paths.mjs). */
 export const subOVIConfig = (storedPath) => ({ vi: storedPath });
@@ -28,7 +32,7 @@ export const portsWithAnchors = (node, cat) => {
 };
 
 /**
- * The file that double-clicking a subOVI node or Open Front Panel opens: the OVI it stores, resolved against its
+ * The file that double-clicking a subOVI node, or Open Front Panel on it or on a static reference, opens: the OVI it stores, resolved against its
  * caller; for a polymorphic node the instance it calls now, not the `.sdp` (DT-074, measured). Null for a node with no OVI.
  */
 export function fileToOpen(node, cat, callerKey, oviLibRoot = "") {

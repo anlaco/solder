@@ -10502,7 +10502,7 @@ it is kept in the module as the flat bytes a panel would send, and read there ea
 
 **A reference to an OVI names a target: a record of how to call it, which the compiler writes for every OVI of the program that can be named. Call By Reference calls what the record says. Each reference to a reentrant OVI has a clone of its own.**
 
-- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core; the editor's part is not.** It is the second part
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core and in the editor.** It is the second part
   of plan §3b's item 4, on [DT-180](#dt-180)'s clones and [DT-170](#dt-170)'s table of refnums.
 - **Measured** in LabVIEW 2026 Q3 the same day (`labview-captures/reports/2026-12-31-ovi-references.md`), but for what "What is left" says.
 
@@ -10526,6 +10526,9 @@ it is kept in the module as the flat bytes a panel would send, and read there ea
 7. **What can be opened is what is in the program**: what it calls, what a Static OVI Reference is linked to, and what a Path Constant wired straight into Open OVI Reference names. A path worked out while it runs finds only those; any other is error 7,
    whose text says so.
 
+8. **In the editor**, a Call By Reference adapts where every edit is settled, with the Bundle that follows its cluster (DT-098), and when the OVI it names is saved with another connector: there is never a node left behind what is wired to it, so Adapt
+   to Reference Input is always greyed. A wire follows its cell of the pane, and one whose cell has nothing left is broken with a loose end (DT-046), so nothing that was drawn is lost. What LabVIEW does with it is not measured.
+
 **Alternatives.** An adapter compiled for each OVI and each call site: it grows with their product, and a reference does not know its OVI. Compiling an OVI when it is opened: the Runtime has no compiler, and the module's memory and table would have to be
 shared by several modules. That is the way to plug-ins, a decision of its own; the target record is what such a module would register.
 
@@ -10537,11 +10540,13 @@ shared by several modules. That is the way to plug-ins, a decision of its own; t
 |---|---|---|
 | State shared or apart, closing, the errors, the default of an unwired input, recursion by reference | `test/core/ovi-references.test.mjs` | In use since 2026-12-31 |
 | A call by reference gives what the diagram does, two at once | `test/core/compiler-properties.test.mjs`, "called by reference"; 600 more diagrams that day on V8 | In use since 2026-12-31 |
+| The palette, the look, the menus, linking, adapting, the refnum on the panel, and a drawn OVI that is saved, read and run | `test/editor/ovi-reference-nodes.test.mjs` | In use since 2026-12-31 |
 | Speed, wasmtime: a call by reference 173 ns, a direct one 80; open, call and close, 1.3 µs | Measured on 2026-12-31, no test | Measured; LabVIEW's is not |
 
 ### What is left
 
-- **The editor's part**: palette, drawing, menus, wires, linking an OVI, adapting the node, the refnum on the panel. The look and the menus are measured.
+- **In the editor**, greyed: Call Setup..., the OVI Server ▸ of a call with no reference (what each choice does is not measured), and Property and Method for the class. A double click on a static reference does nothing: LabVIEW's is not measured.
+  On a call with nothing wired, LabVIEW has Replace ▸ and Create ▸ in each other's place; here the menu is always that of a wired one.
 - **Not measured, since LabVIEW hung** on a VI of the measurement that called itself with no end. Decided by what follows from the rest: two calls at once by one reference take turns; a static reference to a reentrant OVI is as one opened; error 1000;
   which default an unwired input takes (the called OVI's); that Close Reference closes with an error in.
 - Whether a strict reference wired into one that is not has a coercion dot.

@@ -1,7 +1,9 @@
 // A type as the Context Help window writes it: a tree with a line for each element (labview-captures/reports/2026-12-25-context-help.md §5).
 
 import { NUMERICOS, PATH, TIME_STAMP, VARIANT, VISA_RESOURCE, aspecto, dimensionsOf, esArray, esCluster, esEnum, esNumerico, esRefnum, isNotifierRefnum, isQueueRefnum, limites, nombre } from "../../../core/model/types.ts";
-import type { DataType } from "../../../core/model/types.ts";
+import { cellCount } from "../../../core/model/connector.ts";
+import { isOviReference, isStrictOviReference } from "../../../core/model/ovi-references.ts";
+import type { ConnectorOfType, DataType } from "../../../core/model/types.ts";
 import type { TypeLine } from "./help-content.ts";
 
 /** What LabVIEW calls each width. DBL, I32 and U32 were measured; the others follow them (unverified). */
@@ -21,8 +23,21 @@ function typeText(type: DataType): string {
   if (type === "boolean") return "boolean (TRUE or FALSE)";
   if (esArray(type)) return `${dimensionsOf(type)}D array of`;
   if (esCluster(type)) return `cluster of ${type.cluster.length} element${type.cluster.length === 1 ? "" : "s"}`;
+  // Measured, with VI for OVI (labview-captures/references/callref-help-wire-*.png).
+  if (isOviReference(type)) return isStrictOviReference(type) ? "Strictly typed OVI Reference" : "Generic OVI Reference";
   return nombre(type);
 }
+
+/** A strict reference's connector: a line for each of its terminals in their order, with nothing on those that have nothing (measured). */
+function connectorLines({ pattern, terminals }: ConnectorOfType, depth: number): TypeLine[] {
+  const plain = (text: string, lineDepth: number): TypeLine => ({ depth: lineDepth, name: "", type: `(${text})`, color: UNUSED_COLOR });
+  return [plain("function", depth), ...Array.from({ length: cellCount(pattern) }, (_, index) => {
+    const terminal = terminals.find(({ cell }) => cell === index);
+    return terminal ? typeLines(terminal.type, terminal.label, depth + 1) : [plain("void", depth + 1)];
+  }).flat()];
+}
+/** The frame of what has no type: black (measured). */
+const UNUSED_COLOR = "#000000";
 
 /** What an unnamed value is called at the top of its tree, as LabVIEW calls what a palette gives with no other label. */
 function genericName(type: DataType): string {
@@ -40,5 +55,6 @@ export function typeLines(type: DataType, name = genericName(type), depth = 0): 
   if (esArray(type)) return [line, ...typeLines(type.array, undefined, depth + 1)];
   if (esCluster(type)) return [line, ...type.cluster.flatMap((field) => typeLines(field.type, field.name, depth + 1))];
   if ((isQueueRefnum(type) || isNotifierRefnum(type)) && type.of !== undefined) return [line, ...typeLines(type.of, "", depth + 1)];
+  if (isStrictOviReference(type)) return [line, ...connectorLines(type.connector, depth + 1)];
   return [line];
 }

@@ -31,11 +31,11 @@
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 17 / 34 (50 %) | `█████░░░░░` |
-| Functions palette | 421 / 733 (57 %) | `██████░░░░` |
-| Controls palette | 40 / 107 (37 %) | `████░░░░░░` |
+| Instruments and communication | 18 / 34 (53 %) | `█████░░░░░` |
+| Functions palette | 425 / 733 (58 %) | `██████░░░░` |
+| Controls palette | 41 / 107 (38 %) | `████░░░░░░` |
 | Windows and dialogs | 284 / 813 (35 %) | `███░░░░░░░` |
-| Right-click menus | 965 / 3291 (29 %) | `███░░░░░░░` |
+| Right-click menus | 988 / 3346 (30 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -262,7 +262,7 @@
 - [x] Call Library Function Node (shared libraries), DT-080 (2026-11-06; `.wasm` modules later)
 - [x] The Call Library Function Node's parameter terminal menu, with Create greyed on an unwired Adapt to Type parameter (2026-11-15)
 - [ ] .NET and ActiveX
-- [ ] Call By Reference, Open and Close OVI Reference, Static OVI Reference (DT-181: in the core since 2026-12-31, not in the editor)
+- [x] Call By Reference, Open and Close OVI Reference, Static OVI Reference, and the OVI Refnum on the panel (DT-181, 2026-12-31)
 - [ ] OVI Server (Open OVI Reference, the OVI and Application classes)
 - [x] OVI Server Reference constant (This OVI, This Application) and the Application Control palette's layout, DT-090 (2026-11-14)
 - [x] One and Two Button Dialog (DT-176, 2026-12-30)
@@ -293,7 +293,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ Dialog & User Interface | 10 / 23 (43 %) | `████░░░░░░` |
 | Programming ▸ Synchronization | 21 / 25 (84 %) | `████████░░` |
 | Programming ▸ Graphics & Sound | not captured yet | |
-| Programming ▸ Application Control | 1 / 25 (4 %) | `░░░░░░░░░░` |
+| Programming ▸ Application Control | 5 / 25 (20 %) | `██░░░░░░░░` |
 | Programming ▸ Report Generation | not captured yet | |
 | Measurement I/O | not captured yet | |
 | Instrument I/O ▸ Instrument Drivers | not captured yet | |
@@ -324,7 +324,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Modern ▸ I/O | 8 / 19 (42 %) | `████░░░░░░` |
 | Modern ▸ Variant & Class | 1 / 2 (50 %) | `█████░░░░░` |
 | Modern ▸ Decorations | not captured yet | |
-| Modern ▸ Refnum | 1 / 13 (8 %) | `█░░░░░░░░░` |
+| Modern ▸ Refnum | 2 / 13 (15 %) | `██░░░░░░░░` |
 | Fuse Design System | not captured yet | |
 | Silver | not captured yet | |
 | System | not captured yet | |
@@ -369,5 +369,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 965 / 3291 (29 %) | `███░░░░░░░` |
+| Every right-click menu captured | 988 / 3346 (30 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

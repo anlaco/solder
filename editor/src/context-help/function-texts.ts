@@ -332,6 +332,10 @@ export const FUNCTION_TEXTS: Readonly<Record<string, string>> = Object.freeze({
   "wait-on-occurrence": "Waits until an occurrence is set, as long as ms timeout says; −1 is for ever. With ignore previous, a set from before does not count.",
 
   // ——— Application Control, Instrument I/O and libraries ———
+  "static-ovi-reference": "A reference to an OVI chosen while the diagram is drawn, which is loaded with this one. Browse for Path... in its menu chooses it. Strictly typed, it carries the OVI's connector, and Call By Reference can call it.",
+  "open-ovi-reference": "Gives a reference to the OVI of a path. To call it with Call By Reference, wire to the type specifier a strict reference with the same connector.\nThe OVI has to be part of the program: called by it, named by a Static OVI Reference or by a path constant wired here.",
+  "close-reference": "Closes a reference: from then on it names nothing. A static reference is never closed.",
+  "call-by-reference": "Calls the OVI of a strict reference. The node takes the terminals of the reference wired to it; a terminal with no wire takes the default of the OVI called.",
   "vi-server-reference": "A reference to this OVI or to this application, for a Property Node.",
   "control-reference": "A reference to a control or an indicator of this front panel, for a Property Node or a subOVI.",
   "property-node": "Reads or writes properties of what it is linked to, from top to bottom. Click a row to choose the property.",

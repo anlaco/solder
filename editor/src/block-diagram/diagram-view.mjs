@@ -38,6 +38,8 @@ import * as CollectionView from "./collection-view.ts";
 import * as CarriedWire from "./carried-wire.ts";
 import * as RefnumGlyphs from "../common/refnum-glyphs.ts";
 import * as SynchronizationNodes from "./synchronization-nodes.ts";
+import * as OviReferences from "./ovi-reference-nodes.ts";
+import * as OviReferenceMenus from "./ovi-reference-menus.ts";
 import * as VariantNodes from "./variant-nodes.mjs";
 import * as ExpressNodes from "./express-nodes.mjs";
 import * as SpreadsheetNodes from "./spreadsheet-nodes.mjs";
@@ -170,7 +172,7 @@ export const CONSTANTES = {
   "time-stamp-constant": { editable: true, cadena: true, timeStamp: true, texto: (n, ctx) => timeStampText(n.config?.value, ctx.separador) },
   // A variant that holds nothing: an empty box (reports/2026-12-24-variant-look-diagram.md Q5).
   "variant-constant": { variant: true, texto: () => "" },
-  // Not A Refnum of a queue, a notifier or an occurrence (DT-170): the page of its type.
+  // Not A Refnum of a queue, a notifier, an occurrence (DT-170) or an OVI (DT-181): the page of its type.
   "refnum-constant": { refnum: true, texto: () => "" },
   // A map or a set (DT-179): how many it has and the first of them.
   "map-constant": { collection: true, texto: () => "" },
@@ -680,6 +682,7 @@ export function caja(n, ctx, edicion, g) {
     return { x: n.x, y: n.y, ancho: M.ancho, alto: M.alto };
   }
   if (isSubOVI(n)) return { x: n.x, y: n.y, ancho: PANE_SIZE, alto: PANE_SIZE };
+  if (OviReferences.isOviReferenceNode(n)) return { x: n.x, y: n.y, ...OviReferences.oviReferenceSize(n) };
   if (FN.isFormatNode(n, ctx.cat)) return { x: n.x, y: n.y, ...FN.formatNodeSize(n, ctx.cat) };
   if (ExpressNodes.isExpressNode(n, ctx.cat)) return ExpressNodes.expressBox(n, ctx.cat);
   if (UN.isByName(n)) return { x: n.x, y: n.y, ...UN.unbundleSize(n, ctx.cat, ctx.medir) };
@@ -811,6 +814,7 @@ export function terminales(n, ctx, edicion, g) {
   if (isClusterConstant(n)) return [outputTerminal(n, "")];
   if (FV.isFormulaNode(n)) return FV.formulaTerminals(n, k, ctx.medir);
   if (isSubOVI(n)) return terminalesSubOVI(n, k, ctx);
+  if (OviReferences.isOviReferenceNode(n)) return OviReferences.oviReferenceTerminals(n, k, ctx.cat);
   if (MN.hasMeasuredTerminals(n)) return MN.measuredTerminals(n, k, ctx.cat);
   if (SF.isSpecialFunction(n)) return SF.specialFunctionTerminals(n, k, ctx.cat);
   if (FN.isFormatNode(n, ctx.cat)) return FN.formatNodeTerminals(n, k, ctx.cat);
@@ -1613,6 +1617,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-terminal-panel">${glifo}</div>`;
   } else if (isSubOVI(n)) {
     cuerpo = `<div class="glifo-subvi">${subOVIIcon(n, ctx.cat)}</div>`;
+  } else if (OviReferences.isOviReferenceNode(n)) {
+    cuerpo = `<div class="glifo-formato">${oviReferenceBody(n, ctx.cat)}</div>`;
   } else if (FN.isFormatNode(n, ctx.cat)) {
     cuerpo = `<div class="glifo-formato">${FN.formatNodeBody(n, k, ctx.cat, resueltos)}</div>`;
   } else if (ER.isErrorRing(n)) {
@@ -1825,6 +1831,12 @@ function subOVIIcon(node, cat) {
   const polymorphic = cat.polymorphicOf?.(node);
   if (polymorphic) return PolymorphicNodes.iconHtml(polymorphic.polymorphic);
   return cat.findSubOVI?.(node.config?.vi) ? G.iconoOVI() : G.ICONO_OVI_FALTA;
+}
+
+/** The picture of a Static OVI Reference, with the icon of the OVI it is linked to, or of a Call By Reference. */
+function oviReferenceBody(node, cat) {
+  if (OviReferences.isCallByReference(node)) return G.callByReferenceGlyph(node.config?.type);
+  return G.staticReferenceGlyph(OviReferences.isLinkedStaticReference(node) ? subOVIIcon(node, cat) : null, !!node.config?.strict);
 }
 
 /**
@@ -2071,6 +2083,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (n.tipo in MENU_ESTRUCTURA) return MENU_ESTRUCTURA[n.tipo];
   if (PolymorphicNodes.isPolymorphicNode(n)) return PolymorphicNodes.MENU_ROOT;
   if (isSubOVI(n)) return "context.subvi";
+  if (OviReferenceMenus.MENU_ROOTS[n.tipo]) return OviReferenceMenus.MENU_ROOTS[n.tipo];
   // An Express OVI has one menu for every one (DT-069 §6); its terminals keep the function's.
   if (!puerto && cat && ExpressNodes.isExpressNode(n, cat)) return ExpressNodes.isIconView(n) ? ExpressNodes.EXPRESS_ICON_MENU : ExpressNodes.EXPRESS_MENU;
   // An enum has its own menus, measured with the panel control, the indicator and the

@@ -111,11 +111,12 @@ export const borderTerminalPort = (node, ctx) => (node.tipo.startsWith("loop-") 
  * its body is its one terminal (seen: its Create ▸ Constant, Control and Indicator are enabled, reports/2026-11-03-
  * control-references.md Q3); so is a Local Variable's (its menu's Create rows act on its one terminal, look report Q5) and a
  * Global Variable's (reports/2026-11-30-global-variable-look.md Q3: a constant made on it joins its left border);
+ * so is a Static OVI Reference (measured: "the whole box is the terminal", reports/2026-12-31-ovi-references.md);
  * so is a DAQ name constant's, whose menu has Create ▸ (reports/2026-11-06-daqmx-types.md); and a
  * Bundle's body stands for its output cluster (reports/2026-11-17-bundle-unbundle.md Q6). Other nodes have none.
  */
 export const bodyTerminalPort = (node) => BODY_TERMINAL[node?.tipo];
-const BODY_TERMINAL = { "control-reference": "reference", "daq-name-constant": "result", bundle: "result", "local-variable": "value", "global-variable": "value" };
+const BODY_TERMINAL = { "control-reference": "reference", "daq-name-constant": "result", bundle: "result", "local-variable": "value", "global-variable": "value", "static-ovi-reference": "reference" };
 
 /**
  * The panel object that an input terminal of a subOVI call stands for (the selected instance's, for a polymorphic

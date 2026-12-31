@@ -57,8 +57,10 @@ export function callByReferencePorts(node: DiagramNode): Ports {
 }
 
 /** The port of a Call By Reference for terminal `index` of its connector, and back. */
-export const connectorPortName = (index: number): string => `terminal-${index}`;
-export const connectorIndexOf = (portName: string): number => Number(portName.slice("terminal-".length));
+const CONNECTOR_PORT = "terminal-";
+export const connectorPortName = (index: number): string => `${CONNECTOR_PORT}${index}`;
+export const isConnectorPort = (portName: string): boolean => portName.startsWith(CONNECTOR_PORT);
+export const connectorIndexOf = (portName: string): number => Number(portName.slice(CONNECTOR_PORT.length));
 
 /** The Static OVI References of a diagram that are linked to an OVI: what they name is loaded and compiled with it. */
 export const linkedStaticReferences = (graph: Graph): DiagramNode[] => graph.nodos.filter((node) => node.tipo === STATIC_OVI_REFERENCE && typeof node.config?.vi === "string");

@@ -51,9 +51,9 @@ test("the functions of notifiers and occurrences are placed from their palettes"
 test("the Occurrence Refnum is placed from Controls Modern Refnum", () => {
   assert.deepEqual(cells(REFNUMS).map(([row, column]) => [row, column]), [[1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [2, 1], [2, 2], [2, 3], [2, 5], [3, 1], [3, 2], [3, 3], [3, 5]]);
   const done = INV.hijos(REFNUMS).filter((entry) => entry.bloque);
-  assert.deepEqual(done.map((entry) => entry.etiqueta), ["Occurrence Refnum"]);
+  assert.deepEqual(done.map((entry) => entry.etiqueta), ["OVI Refnum", "Occurrence Refnum"]);
   for (const { id } of INV.hijos(REFNUMS)) assert.ok(ultimo(id) === "thumbtack" || G.CONTROLES[ultimo(id)], `${id} has an icon`);
-  const [{ bloque, config }] = done;
+  const { bloque, config } = done.at(-1);
   let p = FP.coger(FP.inicial(Gr.nuevo()), bloque, config);
   p = FP.pulsar(FP.moverA(p, CTX, { x: 80, y: 80 }), CTX, { tipo: "fondo" }, { x: 80, y: 80 });
   const [placed] = p.g.nodos;
