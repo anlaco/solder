@@ -110,11 +110,14 @@ function writeFlatRow(node: NodeEmission, type: DataType, record: number, value:
   return [...flattenInto(type, value, cell, node.temporal), ...writeRow("string", record, [i32Const(cell)])];
 }
 
-/** The value of the flat bytes the library left in the cell of a read row, or the default of `type` when it left none: the row did not run. */
-function readFlatRow(node: NodeEmission, type: DataType, record: number): Instruction[] {
+/** The value of a read row, whose record says its cell. */
+const readFlatRow = (node: NodeEmission, type: DataType, record: number): Instruction[] => valueFlatIn(node, type, [i32Const(record), ins("i32.load", ROW_BITS_OFFSET)]);
+
+/** The value of the flat bytes the library left in the cell that `cellAt` leaves, or the default of `type` when it left none: what gives it did not run. */
+export function valueFlatIn(node: NodeEmission, type: DataType, cellAt: Instruction[]): Instruction[] {
   const [cell, at] = [node.temporal("i32"), node.temporal("i32")];
   const start = [
-    i32Const(record), ins("i32.load", ROW_BITS_OFFSET), ins("local.tee", cell), i32Const(node.cadena(defaultFlatBytes(type))),
+    ...cellAt, ins("local.tee", cell), i32Const(node.cadena(defaultFlatBytes(type))),
     ins("local.get", cell), callMemory("longitud"), ins("select"), ins("i32.load"), i32Const(BLOCK_HEADER_BYTES), ins("i32.add"), ins("local.set", at),
   ];
   if (!isByReference(type)) return [...start, ins("local.get", at), ins(opcode(`${valueTypeOf(type)}.load`))];

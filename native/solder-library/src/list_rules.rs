@@ -4,7 +4,7 @@
 use alloc::vec::Vec;
 
 /// The first number of a list's property: core/model/list-controls.ts `FIRST_NUMBER`.
-const FIRST_NUMBER: u32 = 32;
+pub const FIRST_NUMBER: u32 = 32;
 /// The numbers of the properties whose value has rules, by their place in that file's table.
 pub const ITEM_NAMES: u32 = FIRST_NUMBER;
 pub const ITEM_SYMBOLS: u32 = FIRST_NUMBER + 1;

@@ -11,7 +11,7 @@ import type { PanelState } from "./list-editing.ts";
 import { changedRows, disabledItemsOf, hasArrayValue, isListPanelObject, rowsOf, selectionModeOf, visibleParts, withListState } from "./list-panel.ts";
 import type { Cell } from "./list-panel.ts";
 
-const MENU_OF_CLASS: Readonly<Record<ListClass, string>> = { ListBox: "context.listbox", MulticolumnListbox: "context.multicolumn-listbox", Table: "context.table" };
+const MENU_OF_CLASS: Readonly<Record<ListClass, string>> = { ListBox: "context.listbox", MulticolumnListbox: "context.multicolumn-listbox", Table: "context.table", TreeControl: "context.tree" };
 const MENUS = new Set(Object.values(MENU_OF_CLASS));
 export const LIST_TERMINAL_MENU = "context.list-terminal";
 export const LIST_MENUS = MENUS;

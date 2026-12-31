@@ -310,11 +310,11 @@
     },
 
     "listState": {
-      "description": "What a Listbox, a Multicolumn Listbox or a Table shows besides its value (DT-186): its items and headers, how many rows it selects, what of it is visible. Only what differs from a new control's is written.",
+      "description": "What a Listbox, a Multicolumn Listbox, a Table (DT-186) or a Tree (DT-187) shows besides its value: its items and headers, how many rows it selects, what of it is visible. Only what differs from a new control's is written.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "items": { "description": "The items: a text each, or a row of texts each in a Multicolumn Listbox.", "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }] },
+        "items": { "description": "The items: a text each, a row of texts each in a Multicolumn Listbox, or an item each in a Tree.", "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }, { "type": "array", "items": { "$ref": "#/$defs/treeItem" }, "minItems": 1 }] },
         "symbols": { "type": "array", "items": { "type": "integer" } },
         "disabled-items": { "type": "array", "items": { "type": "integer" } },
         "selection-mode": { "description": "0 or 1 item, 1 item, 0 or more, 1 or more: the last two only when the value is an array.", "enum": [0, 1, 2, 3] },
@@ -331,7 +331,28 @@
         "symbols-visible": { "type": "boolean" },
         "entire-rows": { "description": "Highlight Entire Row: the selection covers the whole row, not only the text.", "type": "boolean" },
         "horizontal-lines-visible": { "type": "boolean" },
-        "vertical-lines-visible": { "type": "boolean" }
+        "vertical-lines-visible": { "type": "boolean" },
+        "closed": { "description": "Tree: the tags of the items that are closed; the others are open.", "type": "array", "items": { "type": "string" } },
+        "top-item": { "description": "Tree: the tag of the first item shown and the first column.", "type": "array" },
+        "hierarchy-lines-visible": { "type": "boolean" },
+        "symbol-type": { "description": "Tree: the expand and contract symbols: None, LabVIEW, Mac OS, Windows, Default (4, a new one's).", "enum": [0, 1, 2, 3, 4] },
+        "symbol-at-root": { "type": "boolean" },
+        "selects-parents": { "description": "Tree: whether an item with children can be selected.", "type": "boolean" }
+      }
+    },
+    "treeItem": {
+      "description": "An item of a Tree (DT-187), in the order in which they show: the children of one are those after it that are further in.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string" },
+        "cells": { "description": "The texts of the columns after the first.", "type": "array", "items": { "type": "string" } },
+        "tag": { "description": "What the Tree's value says when it is selected; by default, its text.", "type": "string" },
+        "indent": { "description": "How far in it is; 0 by default.", "type": "integer", "minimum": 0 },
+        "child-only": { "description": "It takes no children.", "type": "boolean" },
+        "disabled": { "type": "boolean" },
+        "symbol": { "description": "The item symbol; 0, none.", "type": "integer" }
       }
     },
     "mapType": {

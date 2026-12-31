@@ -898,6 +898,350 @@
    ],
    "color": "#0000ff"
   },
+  "TreeControl": {
+   "parent": "Control",
+   "groups": [
+    [
+     {
+      "name": "Active Cell",
+      "submenu": [
+       {
+        "name": "Active Cell"
+       },
+       {
+        "name": "Active Column Number",
+        "short": "ActiveColNum",
+        "access": "read-write",
+        "type": "i32",
+        "done": true
+       },
+       {
+        "name": "Cell Background Color"
+       },
+       {
+        "name": "Cell Font"
+       },
+       {
+        "name": "Cell Foreground Color"
+       },
+       {
+        "name": "Cell Justification"
+       },
+       {
+        "name": "Cell Size"
+       },
+       {
+        "name": "Position"
+       },
+       {
+        "name": "String",
+        "short": "Cell String",
+        "access": "read-write",
+        "type": "string",
+        "done": true
+       }
+      ]
+     },
+     {
+      "name": "Active Item",
+      "submenu": [
+       {
+        "name": "Child-Only?",
+        "short": "Child-Only?",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Disabled?",
+        "short": "Disabled?",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Indent Level",
+        "short": "Indent Level",
+        "access": "read-write",
+        "type": "i32",
+        "done": true
+       },
+       {
+        "name": "Open?",
+        "short": "Open?",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Row Number",
+        "short": "ActiveItemRowNumber",
+        "access": "read-write",
+        "type": "i32",
+        "done": true
+       },
+       {
+        "name": "Symbol Index",
+        "short": "Symbol",
+        "access": "read-write",
+        "type": "i32",
+        "done": true
+       },
+       {
+        "name": "Tag",
+        "short": "ActiveItemTag",
+        "access": "read-write",
+        "type": "string",
+        "done": true
+       }
+      ]
+     },
+     {
+      "name": "All Tags",
+      "short": "All Tags",
+      "access": "read",
+      "type": {
+       "array": "string"
+      },
+      "done": true
+     },
+     {
+      "name": "Allow Editing Cells"
+     },
+     {
+      "name": "Allow Selection of Parent Items",
+      "short": "Allow Selection of Parent Items",
+      "access": "read-write",
+      "type": "boolean",
+      "done": true
+     },
+     {
+      "name": "Alternate Row Background Color"
+     },
+     {
+      "name": "Alternating Row Colors"
+     },
+     {
+      "name": "Autosizing Row Height"
+     },
+     {
+      "name": "Column Header Strings[]",
+      "short": "ColHdrs[]",
+      "access": "read-write",
+      "type": {
+       "array": "string"
+      },
+      "done": true
+     },
+     {
+      "name": "Content Rect Bounds"
+     },
+     {
+      "name": "Content Rect Position"
+     },
+     {
+      "name": "Displayed Items",
+      "short": "DispItems",
+      "access": "read",
+      "type": {
+       "array": "string"
+      },
+      "done": true
+     },
+     {
+      "name": "Drag/Drop",
+      "submenu": [
+       {
+        "name": "Allow Drag and Drop Outside Control"
+       },
+       {
+        "name": "Allow Dragging"
+       },
+       {
+        "name": "Allow Dragging of Parent Items"
+       },
+       {
+        "name": "Allow Dropping"
+       },
+       {
+        "name": "Allow Dropping Between Items"
+       },
+       {
+        "name": "Drag Mode"
+       }
+      ]
+     },
+     {
+      "name": "Edit Position"
+     },
+     {
+      "name": "Expand/Contract Symbol",
+      "submenu": [
+       {
+        "name": "Show Symbol at Root",
+        "short": "Show Symbol at Root",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Symbol Type",
+        "short": "Symbol Type",
+        "access": "read-write",
+        "type": {
+         "enum": [
+          "None",
+          "LabVIEW",
+          "Mac OS",
+          "Windows",
+          "Default"
+         ]
+        },
+        "done": true
+       }
+      ]
+     },
+     {
+      "name": "Focus Item"
+     },
+     {
+      "name": "Keyboard Mode"
+     },
+     {
+      "name": "Multiple Line Input"
+     },
+     {
+      "name": "Number of Columns",
+      "short": "NumCols",
+      "access": "read-write",
+      "type": "u32",
+      "done": true
+     },
+     {
+      "name": "Number of Rows",
+      "short": "NumRows",
+      "access": "read-write",
+      "type": "u32",
+      "done": true
+     },
+     {
+      "name": "Row Header Strings[]",
+      "short": "RowHdrs[]",
+      "access": "read-write",
+      "type": {
+       "array": "string"
+      },
+      "done": true
+     },
+     {
+      "name": "Select Entire Rows",
+      "short": "SelectEntireRows",
+      "access": "read-write",
+      "type": "boolean",
+      "done": true
+     },
+     {
+      "name": "Selection Color"
+     },
+     {
+      "name": "Selection Mode",
+      "short": "SelMode",
+      "access": "read-write",
+      "type": "i32",
+      "done": true
+     },
+     {
+      "name": "Sibling Multiselect"
+     },
+     {
+      "name": "Size"
+     },
+     {
+      "name": "Top Left Visible Cell",
+      "short": "TopLeft",
+      "access": "read-write",
+      "type": {
+       "cluster": [
+        {
+         "name": "Node",
+         "type": "string"
+        },
+        {
+         "name": "Column",
+         "type": "i32"
+        }
+       ]
+      },
+      "done": true
+     },
+     {
+      "name": "Visible Items",
+      "submenu": [
+       {
+        "name": "Column Headers Visible",
+        "short": "ColHdrVis",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Hierarchy Lines Visible",
+        "short": "HierarchyLinesVis",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Horizontal Lines Visible",
+        "short": "Horizontal Lines Visible",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Horizontal Scrollbar Visible",
+        "short": "HScrollVis",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Row Headers Visible",
+        "short": "RowHdrVis",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Symbols Visible",
+        "short": "SymsVis",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Vertical Lines Visible",
+        "short": "Vertical Lines Visible",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       },
+       {
+        "name": "Vertical Scrollbar Visible",
+        "short": "VScrollVis",
+        "access": "read-write",
+        "type": "boolean",
+        "done": true
+       }
+      ]
+     },
+     {
+      "name": "Word Wrap"
+     }
+    ]
+   ],
+   "color": "#0000ff"
+  },
   "Table": {
    "parent": "Control",
    "groups": [

@@ -47,7 +47,7 @@ function shown<T>(node: DiagramNode, name: string): T {
   return listPropertyValue(property, stateOf(node)) as T;
 }
 
-const HEADERS_VISIBLE = { ListBox: "Visible Items:Column Header Visible", MulticolumnListbox: "Visible Items:Column Headers Visible", Table: "Visible Items:Column Headers Visible" };
+const HEADERS_VISIBLE = { ListBox: "Visible Items:Column Header Visible", MulticolumnListbox: "Visible Items:Column Headers Visible", Table: "Visible Items:Column Headers Visible", TreeControl: "Visible Items:Column Headers Visible" };
 
 /** Which parts of the list show. A Listbox has neither row headers, nor a horizontal bar, nor lines between columns. */
 export function visibleParts(node: DiagramNode) {

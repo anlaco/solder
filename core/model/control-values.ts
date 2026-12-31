@@ -23,7 +23,7 @@ export const ZERO_TIME_STAMP: Value = Object.freeze({ seconds: 0n, fraction: 0n 
 
 const EMPTY_VALUE_BY_CONTROL: Record<string, Value> = { "str-control": "", "cluster-control": NO_ERROR, "arr-control": [], "map-control": [], "set-control": [], "visa-control": "", "path-control": EMPTY_PATH, "refnum-control": NOT_A_REFNUM, "daq-name-control": "", "variant-control": EMPTY_VARIANT, "time-stamp-control": ZERO_TIME_STAMP, "table-control": [] };
 
-const CONTROL_TYPES = new Set(["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control", "map-control", "set-control", "time-stamp-control", "listbox-control", "multicolumn-listbox-control", "table-control", "tab-control"]);
+const CONTROL_TYPES = new Set(["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control", "map-control", "set-control", "time-stamp-control", "listbox-control", "multicolumn-listbox-control", "table-control", "tab-control", "tree-control"]);
 
 /** Is this node a control of the front panel? */
 export const isControl = (node: DiagramNode): boolean => CONTROL_TYPES.has(node.tipo);
