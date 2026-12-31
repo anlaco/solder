@@ -1151,7 +1151,11 @@
       "done": true
      },
      {
-      "name": "Sibling Multiselect"
+      "name": "Sibling Multiselect",
+      "short": "Sibling Multiselect",
+      "access": "read-write",
+      "type": "boolean",
+      "done": true
      },
      {
       "name": "Size"
@@ -1188,7 +1192,13 @@
         "name": "Hierarchy Lines Visible",
         "short": "HierarchyLinesVis",
         "access": "read-write",
-        "type": "boolean",
+        "type": {
+         "enum": [
+          "Visible",
+          "Invisible",
+          "OS Default"
+         ]
+        },
         "done": true
        },
        {

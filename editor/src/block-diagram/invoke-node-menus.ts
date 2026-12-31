@@ -6,7 +6,7 @@
 import { classOfPanelBlock } from "../../../core/model/property-node.ts";
 import { crearNodo, fijarConfig, tipos } from "../../../core/model/graph.ts";
 import { linkInvokeTo, selectClass, selectMethod } from "../../../core/model/invoke-node-edits.ts";
-import { CONTROL_CLASS, INVOKE_NODE, METHOD, OVI_CLASS, UNSET_CLASS, canReinitialize, invokeConfig, isLinkedInvoke, methodOf } from "../../../core/model/invoke-node.ts";
+import { CONTROL_CLASS, INVOKE_NODE, METHOD, OVI_CLASS, UNSET_CLASS, canReinitialize, invokeConfig, isLinkedInvoke, linkedClassOf, methodOf, runsByReference } from "../../../core/model/invoke-node.ts";
 import { OVI_SERVER_REFERENCE } from "../../../core/model/ovi-server-reference.ts";
 import { STATIC_OVI_REFERENCE } from "../../../core/model/ovi-references.ts";
 import { esError } from "../../../core/model/types.ts";
@@ -57,11 +57,12 @@ function creationOf(d: DiagramState, node: DiagramNode, cat: Catalog): Creation 
   const className = classOfReferenceNode(node);
   if (className !== undefined) {
     const row = `${root}.create.method-for-class`;
-    return { row, className, link: null, rows: methodRows(methodMenuOf(className), row, { runs: (method) => canRun(className, method) }) };
+    return { row, className, link: null, rows: methodRows(methodMenuOf(className), row, { runs: (method) => canRun(className, method) && runsByReference(method) }) };
   }
   if (!cat.bloque(node.tipo).panel) return null;
   const row = `${root}.create.invoke-node`;
-  return { row, className: CONTROL_CLASS, link: node.name ?? null, rows: methodRows(methodMenuOf(CONTROL_CLASS, node.tipo), row, { runs: (method) => canReinitialize(node) && canRun(CONTROL_CLASS, method) }) };
+  const linkedClass = linkedClassOf(node.tipo);
+  return { row, className: linkedClass, link: node.name ?? null, rows: methodRows(methodMenuOf(linkedClass, node.tipo), row, { runs: (method) => canReinitialize(node) && canRun(linkedClass, method) }) };
 }
 
 /** Which entry explains each method that cannot be picked: Reinitialize To Default runs, but not by a reference. */
@@ -102,10 +103,10 @@ const CREATE_ON_TERMINAL = ["constant", "control", "indicator", "channel-writer"
 
 const linkedObject = (d: DiagramState, node: DiagramNode): DiagramNode | undefined => d.g.nodos.find(({ name }) => name === node.config?.link);
 
-/** Select Method ▸, with the lists of the node's class. A control's class by reference runs none. */
+/** Select Method ▸, with the lists of the node's class. By a reference, not all of them run. */
 const methodsOfNode = (d: DiagramState, node: DiagramNode): MethodRows => {
   const className = String(node.config?.class);
-  return methodRows(methodMenuOf(className, linkedObject(d, node)?.tipo), SELECT_METHOD, { browse: true, current: node.config?.method as string | null, runs: (method) => canRun(className, method) });
+  return methodRows(methodMenuOf(className, linkedObject(d, node)?.tipo), SELECT_METHOD, { browse: true, current: node.config?.method as string | null, runs: (method) => canRun(className, method) && (isLinkedInvoke(node) || runsByReference(method)) });
 };
 
 /** The panel objects that Link to ▸ Pane ▸ lists, by their label. */
@@ -190,8 +191,9 @@ function edited(d: DiagramState, id: string, ctx: Context, node: DiagramNode, pl
   if (className) return selectClass(d.g, nodeId, className, placeOf);
   const object = linkable(d, ctx.cat).find(({ name }) => id === `${PANE}.${name}`);
   if (!object) return null;
-  // A node with no method gets the only one that a panel object runs, so that the link is of use at once (LabVIEW's was not looked at).
-  return selectMethod(linkInvokeTo(d.g, nodeId, object.name!, placeOf), nodeId, METHOD.reinitialize, placeOf);
+  // A node with no method gets the one that every panel object runs, so that the link is of use at once (LabVIEW's was not looked at).
+  const linked = linkInvokeTo(d.g, nodeId, object.name!, placeOf);
+  return methodOf(linked.nodos.find((candidate) => candidate.id === nodeId)!) ? linked : selectMethod(linked, nodeId, METHOD.reinitialize, placeOf);
 }
 
 /** The commands of the node's menu, each one step of undo; the node keeps its middle. The new state, or null when `id` is not one of them. */

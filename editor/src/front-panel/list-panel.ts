@@ -9,7 +9,8 @@ import { currentValue } from "../../../core/model/control-values.ts";
 import type { DiagramNode, Value } from "../../../core/model/graph-shapes.ts";
 import { NO_ROW, isListPanelObject, listClassOf, listProperties, listPropertyValue } from "../../../core/model/list-controls.ts";
 import type { ListState } from "../../../core/model/list-controls.ts";
-import { disabledRows, editedTree, firstTreeCell, rowsOfTags, tagsOfRows, topItemAt, toggledRow, treeRows, typedInRow, unselectableRows } from "./tree-panel.ts";
+import { disabledRows, firstTreeCell, insertedAfterRow, rowsOfTags, tagsOfRows, topItemAt, toggledRow, treeMargin, treeRows, typedInRow, unselectableRows } from "./tree-panel.ts";
+import type { TreeMargin } from "./tree-panel.ts";
 
 export { isListPanelObject } from "../../../core/model/list-controls.ts";
 
@@ -30,6 +31,9 @@ const LISTBOX_BOTTOM_STRIP = 2;
 const TABLE_ROW = 19;
 export const LINE = 1;
 const COLUMN_WIDTH = 50;
+/** A Tree's rows have no line until Horizontal Lines draws it, and its first column is the widest (2026-12-31-tree-look.md §1). */
+const TREE_ROW = 17;
+const TREE_COLUMN_WIDTHS = { first: 69, others: 34 };
 /** The second line that parts a Table's headers from its cells, and the space before it. */
 const HEADER_GAP = 2;
 const SMALLEST_COLUMN = 5;
@@ -134,7 +138,19 @@ export interface ListGeometry {
 
 const widthsOf = (node: DiagramNode) => (stateOf(node)["column-widths"] ?? []) as (number | null)[];
 /** The width of a column, its line apart. The row headers' is the column -1. */
-export const columnWidth = (node: DiagramNode, column: number): number => widthsOf(node)[column + 1] ?? COLUMN_WIDTH;
+export const columnWidth = (node: DiagramNode, column: number): number => widthsOf(node)[column + 1] ?? defaultColumnWidth(node, column);
+
+function defaultColumnWidth(node: DiagramNode, column: number): number {
+  if (!isTree(node) || column === NO_ROW) return COLUMN_WIDTH;
+  return column === 0 ? TREE_COLUMN_WIDTHS.first : TREE_COLUMN_WIDTHS.others;
+}
+
+/** How tall a row and the header are, and the line that each ends in. */
+function rowMetrics(node: DiagramNode): { row: number; rowLine: number; header: number; headerLine: number } {
+  if (isListbox(node)) return { row: LISTBOX_ROW, rowLine: 0, header: TABLE_ROW, headerLine: 0 };
+  if (!isTree(node)) return { row: TABLE_ROW, rowLine: LINE, header: TABLE_ROW, headerLine: LINE };
+  return visibleParts(node).horizontalLines ? { row: TABLE_ROW, rowLine: LINE, header: TREE_ROW, headerLine: LINE } : { row: TREE_ROW, rowLine: 0, header: TREE_ROW, headerLine: LINE };
+}
 
 export function geometryOf(node: DiagramNode, box: PanelBox): ListGeometry {
   const parts = visibleParts(node);
@@ -144,9 +160,9 @@ export function geometryOf(node: DiagramNode, box: PanelBox): ListGeometry {
     width: Math.max(1, box.ancho - 2 * FRAME - (parts.verticalBar ? BAR_THICKNESS : 0)),
     height: Math.max(1, box.alto - 2 * FRAME - (listbox ? LISTBOX_BOTTOM_STRIP : parts.horizontalBar ? BAR_THICKNESS : 0)),
   };
-  const rowHeight = listbox ? LISTBOX_ROW : TABLE_ROW;
+  const { row: rowHeight, header } = rowMetrics(node);
   const gap = isTable(node) ? HEADER_GAP : 0;
-  const headerHeight = parts.columnHeaders ? TABLE_ROW + gap : 0;
+  const headerHeight = parts.columnHeaders ? header + gap : 0;
   const rowHeaderWidth = parts.rowHeaders ? columnWidth(node, NO_ROW) + LINE + gap : 0;
   const first = firstCell(node);
   const rows = Math.max(1, Math.ceil((content.height - headerHeight) / rowHeight));
@@ -161,6 +177,7 @@ function columnsShown(node: DiagramNode, first: number, width: number): number {
 
 /** The height or the width that shows `count` rows or columns, for the property that says how many. */
 function sizeShowing(node: DiagramNode, box: PanelBox, { rows, columns }: { rows?: number; columns?: number }): { w?: number; h?: number } {
+  if (isTree(node)) return rows !== undefined ? { h: rows * rowMetrics(node).row + TREE_ROW + 2 * FRAME + BAR_THICKNESS } : { w: TREE_COLUMN_WIDTHS.first + LINE + (columns! - 1) * (TREE_COLUMN_WIDTHS.others + LINE) + 2 * FRAME + BAR_THICKNESS };
   // LabVIEW gives a table two pixels more than its lines take, and counts its headers among its rows (measured).
   if (rows !== undefined) return { h: isListbox(node) ? rows * LISTBOX_ROW + 2 * FRAME + LISTBOX_BOTTOM_STRIP : rows * TABLE_ROW + 2 * FRAME + BAR_THICKNESS + 2 };
   if (columns !== undefined) return { w: columns * (COLUMN_WIDTH + LINE) + 2 * FRAME + BAR_THICKNESS + 2 };
@@ -170,9 +187,9 @@ function sizeShowing(node: DiagramNode, box: PanelBox, { rows, columns }: { rows
 /** The box of a cell inside the content, or null when it does not show. */
 function cellBox(node: DiagramNode, geometry: ListGeometry, { row, column }: Cell): Box | null {
   const { content, rowHeight, headerHeight, rowHeaderWidth, first } = geometry;
-  const line = isListbox(node) ? 0 : LINE;
+  const metrics = rowMetrics(node);
   const y = row === NO_ROW ? 0 : headerHeight + (row - first.row) * rowHeight;
-  const height = (row === NO_ROW ? TABLE_ROW : rowHeight) - line;
+  const height = row === NO_ROW ? metrics.header - metrics.headerLine : rowHeight - metrics.rowLine;
   if ((row === NO_ROW ? !headerHeight : row < first.row) || y >= content.height) return null;
   if (isListbox(node)) return { x: 0, y, width: content.width, height };
   if (column === NO_ROW) return rowHeaderWidth ? { x: 0, y, width: columnWidth(node, NO_ROW), height } : null;
@@ -184,7 +201,7 @@ function cellBox(node: DiagramNode, geometry: ListGeometry, { row, column }: Cel
 
 // ——— What is drawn ———
 
-export interface DrawnCell extends Cell { box: Box; text: string; kind: "cell" | "column-header" | "row-header" | "corner"; isSelected: boolean; isDisabled: boolean; hasCursor: boolean; tree?: { indent: number; symbol: "open" | "closed" | null } }
+export interface DrawnCell extends Cell { box: Box; text: string; kind: "cell" | "column-header" | "row-header" | "corner"; isSelected: boolean; isDisabled: boolean; hasCursor: boolean; tree?: TreeMargin }
 
 export interface BarState { box: Box; isVertical: boolean; track: number; thumb: { at: number; length: number } | null; canGoBack: boolean; canGoOn: boolean }
 
@@ -205,7 +222,7 @@ export function drawnList(node: DiagramNode, box: PanelBox, values?: ShownValues
     const kind = row === NO_ROW ? (column === NO_ROW ? "corner" : "column-header") : column === NO_ROW ? "row-header" : "cell";
     // Only the first column shows the selection, unless the whole row does (measured).
     const isSelected = kind === "cell" && row < count && selected.has(row) && (entireRows || column === 0);
-    return [{ row, column, box: place, text: cellText(node, { row, column }, values), kind, isSelected, isDisabled: kind === "cell" && disabled.has(row), hasCursor: kind === "cell" && row === cursor && (entireRows || column === 0), ...(kind === "cell" && column === 0 && rowsOfTree?.[row] && { tree: { indent: rowsOfTree[row].item.indent, symbol: rowsOfTree[row].symbol } }) }];
+    return [{ row, column, box: place, text: cellText(node, { row, column }, values), kind, isSelected, isDisabled: kind === "cell" && disabled.has(row), hasCursor: kind === "cell" && row === cursor && (entireRows || column === 0), ...(kind === "cell" && column === 0 && rowsOfTree?.[row] && { tree: treeMargin(node, rowsOfTree, row, geometry.rowHeight) }) }];
   });
   return { content: geometry.content, cells, dividers: dividersOf(node, geometry), bars: barsOf(node, box, values), parts, entireRows };
 }
@@ -329,7 +346,8 @@ export function typedCell(node: DiagramNode, cell: Cell, text: string, values?: 
 
 /** The items or the value with a row or a column put in before `at`, or taken away. */
 export function changedRows(node: DiagramNode, change: "insert-row" | "delete-row" | "insert-column" | "delete-column" | "delete-all", at: number, values?: ShownValues): { node: DiagramNode } | { value: string[][] } {
-  if (isTree(node)) return { node: withListState(node, editedTree(node, change === "delete-all" ? change : change === "insert-row" ? "insert-before" : "delete-item", at) ?? {}) };
+  // Of a Tree's rows only Shift+Return asks: the menu has its own (tree-menus.ts).
+  if (isTree(node)) return { node: change === "insert-row" ? withListState(node, insertedAfterRow(node, at - 1)) : node };
   const rows = rowsOf(node, values);
   const width = Math.max(1, ...rows.map((row) => row.length));
   const spliced = <T>(list: T[], ...added: T[]) => [...list.slice(0, at), ...added, ...list.slice(at + (added.length ? 0 : 1))];

@@ -437,9 +437,13 @@
 .sd-panel .sd-list .sd-vertical-lines .sd-cell { box-shadow: 1px 0 0 #7f7f7f; }
 .sd-panel .sd-list .sd-horizontal-lines.sd-vertical-lines .sd-cell { box-shadow: 1px 0 0 #7f7f7f, 0 1px 0 #7f7f7f, 1px 1px 0 #7f7f7f; }
 .sd-panel .sd-list .sd-column-header, .sd-panel .sd-list .sd-row-header { background: #ffffff; font-weight: 400; }
-.sd-panel .sd-multicolumn-listbox .sd-column-header, .sd-panel .sd-listbox .sd-column-header { background: linear-gradient(#cccccc, #b0b0b0); }
+.sd-panel .sd-multicolumn-listbox .sd-column-header, .sd-panel .sd-listbox .sd-column-header, .sd-panel .sd-tree .sd-column-header { background: linear-gradient(#cccccc, #b0b0b0); }
 .sd-panel .sd-list .sd-chosen > .sd-value, .sd-panel .sd-entire-rows .sd-chosen { background: #0000ff; color: #ffffff; border-radius: 0; }
 .sd-panel .sd-list .sd-cell.sd-off { opacity: 1; color: #a0a0a0; }
+.sd-panel .sd-tree { --sd-tree-line: #bdbdbd; }
+.sd-panel .sd-tree .sd-vertical-lines .sd-cell { box-shadow: 1px 0 0 #bcbcbc; }
+.sd-panel .sd-tree .sd-horizontal-lines.sd-vertical-lines .sd-cell { box-shadow: 1px 0 0 #bcbcbc, 0 1px 0 #bcbcbc, 1px 1px 0 #bcbcbc; }
+.sd-panel .sd-tree .sd-vertical-lines .sd-column-header { box-shadow: 1px 0 0 #7a7a7a, 0 1px 0 #7a7a7a; }
 
 /* ——— Map and Set ———
    Measured at 1:1 (labview-captures/reports/2026-12-31-collections-panel.md §1 and §2): a frame sunk in three shades with the box of the

@@ -2,7 +2,7 @@
 // Reinitialize All go through a function of the OVI named (panel-values.ts), on the clone of the reference. What each may do is the
 // runtime library's (native/solder-library/src/invoke_node.rs).
 
-import { METHOD, methodOf } from "../../model/invoke-node.ts";
+import { METHOD, isTreeMethod, methodOf } from "../../model/invoke-node.ts";
 import { i32Const, ins } from "../instructions.ts";
 import { REFERENCE, TARGET } from "../ovi-targets.ts";
 import { OPERATION, REQUEST } from "../panel-values.ts";
@@ -10,6 +10,7 @@ import { callRuntimeLibrary } from "../runtime-functions.ts";
 import { startCall } from "./asynchronous-calls.ts";
 import { CALL_KIND, askPanel, field, makeCall, newCall, prepareTarget, withItsValues } from "./ovi-references.ts";
 import { errorPlace } from "./synchronization-emission.ts";
+import { treeMethod } from "./tree-methods.ts";
 import type { NodeEmission } from "../compiler-shapes.ts";
 import type { Instruction } from "../wasm-encoder.ts";
 
@@ -21,6 +22,7 @@ export function invokeNode(node: NodeEmission): Instruction[] {
   const method = methodOf(node.nodo)?.name;
   if (method === METHOD.reinitialize) return reinitializeControl(node);
   if (method === METHOD.run) return runOvi(node);
+  if (isTreeMethod(method)) return treeMethod(node);
   return throughThePanel(node, OPERATIONS[method ?? ""]);
 }
 

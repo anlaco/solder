@@ -59,7 +59,7 @@ test("List, Table & Tree has the three, with LabVIEW's names, sizes and terminal
     assert.deepEqual([only(p).tipo, only(p).label.text, sizeOf(p)], [`${name}-control`, label, size]);
     assert.match(D.contenido(ED.recibir(ED.inicial(), p.g), CTX, Gr.tipos(p.g, CAT)), new RegExp(`>${tag}<`), `the terminal of ${name}`);
   }
-  for (const name of ["tree", "ex-table"]) assert.ok(esHueco(INV.entrada(`${FOLDER}.${name}`)), name);
+  assert.ok(esHueco(INV.entrada(`${FOLDER}.ex-table`)));
 });
 
 test("a list shows as many rows as fit, the last one cut, and its selection in the first column", () => {
@@ -184,6 +184,11 @@ test("Change to Control turns an indicator into a control and back", () => {
     assert.equal(only(flipped).tipo, `${kind}-indicator`);
     assert.equal(only(pick(flipped, "change-to-indicator")).tipo, `${kind}-control`);
   }
+});
+
+test("a list whose value became an array is read again with an empty one", () => {
+  const { g } = pick(listbox(["a"]), "selection-mode.data-type.array");
+  assert.deepEqual(leer(aTexto(g, CAT), CAT).nodos[0].config.value, []);
 });
 
 test("Create ▸ Property Node lists the properties of each class and makes the node", () => {

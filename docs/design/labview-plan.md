@@ -440,7 +440,7 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
      Close Reference and Call By Reference in the core ([DT-181](05-decisions.md#dt-181)), measured but for what it lists; and then in the editor. Read again as an adversary at the end of the day: eight faults mended, one of them in every beta since 0.10.0 ([DT-180](05-decisions.md#dt-180)'s amendment). Then the asynchronous calls, Start and Wait On, measured and built in the core and in the editor ([DT-182](05-decisions.md#dt-182)). And the scheduler's protocol gone over whole, mended and checked in every order ([DT-183](05-decisions.md#dt-183)). **Next: the Invoke Node**, of which nothing is measured.*
      *The night of that day, the Invoke Node in the core ([DT-184](05-decisions.md#dt-184)): Run OVI, Control Value:Set and Get, and the two Reinitialize; and then in the editor. Abort OVI is left.*
   5. The Event Structure's stage B: dynamic registration and user events.
-  6. The panel controls: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
+  6. The panel controls: Listbox, Multicolumn Listbox, Table, Tree, Tab Control. *Done on 2026-12-31 (DT-186 to DT-188).*
   7. Core 2's lessons 1 to 3 tried in Solder. *Put off by the developer on 2026-12-31, with Core 1's.*
 
   The primitives of other phases (files, TCP and UDP, the Waveform and Complex types) stay in theirs: classes need none of them. A real test bench as a milestone was proposed and put off: none is available before February 2027.
@@ -1113,7 +1113,7 @@ one that may come from the architecture is diagnosed first, since later work bui
    5. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, Start and Wait On
       Asynchronous Call; recursion and shared clones.
    6. The panel controls an interface needs: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
-      *2026-12-31: Listbox, Multicolumn Listbox and Table done ([DT-186](05-decisions.md#dt-186)), and Tab Control ([DT-188](05-decisions.md#dt-188)); of the Tree ([DT-187](05-decisions.md#dt-187)), the core and the drawing, its palette, menu and methods left.*
+      *2026-12-31: Listbox, Multicolumn Listbox and Table done ([DT-186](05-decisions.md#dt-186)), Tab Control ([DT-188](05-decisions.md#dt-188)) and the Tree with its methods on the Invoke Node ([DT-187](05-decisions.md#dt-187)).*
    7. Core 2's lessons 1 to 3 tried in Solder: producer/consumer, the event-driven state machine, a queued message
       handler.
 2b. **Libraries and classes** (brought forward from phase 4 by the developer on 2026-12-25, [DT-105](05-decisions.md#dt-105)'s amendment of that day): after phase 2, whose recursion and shared clones

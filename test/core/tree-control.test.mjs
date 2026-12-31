@@ -3,23 +3,16 @@
 // tried in native/solder-library/src/tree_items_tests.rs; here, that a node reaches them over the panel's memory.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.ts";
-import { ins } from "../../core/compiler/instructions.ts";
-import { NODE_EMITTERS } from "../../core/compiler/node-table.ts";
-import { TREE_METHODS, treeMethod } from "../../core/compiler/nodes/tree-methods.ts";
-import { clusterLayout } from "../../core/compiler/wasm-types.ts";
-import { cargarCatalogo } from "../../core/model/graph.ts";
 import { listProperty } from "../../core/model/list-controls.ts";
 import { escribir, leer } from "../../core/model/ovi-format.ts";
 import { displayedItems, storedTreeItems, treeItemsFrom, withoutItem } from "../../core/model/tree-items.ts";
+import { TREE_METHODS } from "../../core/model/tree-methods.ts";
 import { ERROR } from "../../core/model/types.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, buildOVI } from "../helpers.mjs";
-
-const [BLOCKS, PROPERTIES] = ["blocks", "properties"].map((name) => JSON.parse(readFileSync(new URL(`../../docs/schema/${name}.json`, import.meta.url), "utf8")));
 
 const NO_ERROR = { status: false, code: 0, source: "" };
 const TAGS = { array: "string" };
@@ -71,7 +64,7 @@ test("a Tree's value is the tag selected, or the tags, kept as they come", async
 
 test("the properties made of the items: all the tags, the ones displayed, and those of the active item", async () => {
   const active = ["Active Item:Row Number", "Active Item:Open?", "Active Item:Disabled?", "Active Item:Child-Only?", "Active Item:Indent Level", "Active Item:Symbol Index", "Active Cell:String"];
-  assert.deepEqual(await properties(LIST, ["All Tags", "Displayed Items", "Top Left Visible Cell", "Selection Mode", "Expand/Contract Symbol:Symbol Type"]), { values: [["Alpha", "Beta", "Gamma"], ["Alpha", "Gamma"], ["Alpha", 0], 0, 4], code: 0 });
+  assert.deepEqual(await properties(LIST, ["All Tags", "Displayed Items", "Top Left Visible Cell", "Selection Mode", "Expand/Contract Symbol:Symbol Type", "Visible Items:Hierarchy Lines Visible", "Sibling Multiselect"]), { values: [["Alpha", "Beta", "Gamma"], ["Alpha", "Gamma"], ["Alpha", 0], 0, 4, 0, true], code: 0 });
   assert.deepEqual(await properties(LIST, active, [["Active Item:Tag", "Beta"]]), { values: [1, true, false, false, 1, 3, "Beta"], code: 0 });
   assert.deepEqual((await properties(LIST, ["Active Cell:String"], [["Active Item:Row Number", 0], ["Active Cell:Active Column Number", 1]])).values, ["1"]);
   assert.deepEqual((await properties(LIST, ["Active Item:Tag", "Active Cell:String"])), { values: ["", ""], code: 0 });
@@ -88,37 +81,21 @@ test("what a program writes of the active item, and what LabVIEW refuses", async
   assert.equal((await properties({}, ["Top Left Visible Cell"])).code, 1136, "of a Tree with no items");
 });
 
-// ——— The methods: the Invoke Node is not in this branch, so a node of the test's own calls them (nodes/tree-methods.ts) ———
+// ——— The methods, called by an Invoke Node linked to the Tree, and by one with a reference to it ———
 
-const TEST_NODE = "tree-method-test";
-/** The catalog with a node for `method`, whose ports are the method's: `in-0`…, `given` and the errors. */
-function catalogWith(method) {
-  const { parameters, gives } = TREE_METHODS[method];
-  const error = { type: ERROR };
-  return cargarCatalogo({ ...BLOCKS, blocks: { ...BLOCKS.blocks, [TEST_NODE]: {
-    cat: "app-control", desc: "", in: [...parameters.map(({ type }, index) => ({ name: `in-${index}`, type })), { name: "error-in", ...error, default: {} }], out: [{ name: "error-out", ...error }, ...(gives ? [{ name: "given", type: gives }] : [])],
-  } } }, PROPERTIES);
-}
-NODE_EMITTERS[TEST_NODE] = (e) => {
-  const { method, link } = e.nodo.config;
-  const count = TREE_METHODS[method].parameters.length;
-  const errorOut = e.bufer(clusterLayout(ERROR).tam);
-  const { run: code, given } = treeMethod(e, { method, link, reference: [ins("i32.const", 0)], arguments: Array.from({ length: count }, (_, index) => e.entrada(index)), errorIn: e.entrada(count), errorOut });
-  return [...code, ins("i32.const", errorOut), ...given];
-};
 const CONTROL_OF = { string: "str-control", i32: "control", boolean: "bool-control" };
 
 /** Runs `method` on a Tree with `list` and gives what it gives, the code of its error, and the Tree's tags and values then. */
-async function call(list, method, inputs) {
-  const cat = catalogWith(method);
-  const { parameters, gives } = TREE_METHODS[method];
-  const vi = buildOVI(cat, (b) => {
+async function call(list, method, inputs, { byReference = false } = {}) {
+  const { parameters, gives } = TREE_METHODS.find(({ name }) => name === method);
+  const vi = buildOVI(CAT, (b) => {
     b.node("tree", "tree-control", { list });
-    b.node("call", TEST_NODE, { method, link: "tree-control_1" });
-    parameters.forEach(({ type }, index) => { b.node(`i${index}`, CONTROL_OF[type] ?? "arr-control", { type }); b.wire(`i${index}.result`, `call.in-${index}`); });
+    b.node("call", "invoke-node", { class: "TreeControl", method, link: byReference ? null : "tree-control_1" });
+    if (byReference) { b.node("reference", "control-reference", { type: { refnum: "TreeControl" }, link: "tree-control_1" }); b.wire("reference.reference", "call.reference"); }
+    inputs.forEach((_, index) => { const { name, type } = parameters[index]; b.node(`i${index}`, CONTROL_OF[type] ?? "arr-control", { type }); b.wire(`i${index}.result`, `call.${name}`); });
     b.node("error", "cluster-indicator", { type: ERROR, style: "error-out" });
     b.wire("call.error-out", "error.value");
-    if (gives) { b.node("given", INDICATOR_OF[gives] ?? "arr-indicator", { type: gives }); b.wire("call.given", "given.value"); }
+    if (gives) { b.node("given", INDICATOR_OF[gives] ?? "arr-indicator", { type: gives }); b.wire("call.method", "given.value"); }
     b.node("node", "property-node", { class: "TreeControl", link: "tree-control_1", rows: [{ property: "All Tags" }, { property: "Displayed Items" }] });
     b.wire("call.error-out", "node.error-in");
     b.node("nodeError", "cluster-indicator", { type: ERROR, style: "error-out" });
@@ -128,7 +105,7 @@ async function call(list, method, inputs) {
     b.wire("node.row-0", "tags.value");
     b.wire("node.row-1", "displayed.value");
   });
-  const shown = await run(vi, Object.fromEntries(inputs.map((value, index) => [`i${index}`, value])), cat);
+  const shown = await run(vi, Object.fromEntries(inputs.map((value, index) => [`i${index}`, value])));
   return { given: shown.given, code: shown.error.code, tags: shown.tags, displayed: shown.displayed };
 }
 
@@ -140,6 +117,18 @@ test("Add Item, Add Item to End, Add Multiple Items to End and Delete Item fill 
   assert.deepEqual((await call(LIST, "Edit Tree Items:Delete Item", ["Alpha", false])).tags, ["Beta", "Gamma"]);
   assert.deepEqual((await call(LIST, "Edit Tree Items:Delete Item", ["Alpha", true])).tags, ["Gamma"]);
   assert.deepEqual((await call(LIST, "Edit Tree Items:Delete Item", ["", false])).tags, []);
+});
+
+test("a method is called by a reference too, and a parameter with nothing wired is 0, FALSE or nothing", async () => {
+  assert.deepEqual(await call(LIST, "Edit Tree Items:Add Item", ["Alpha", 0, "New"], { byReference: true }), { given: "New", code: 0, tags: ["Alpha", "New", "Beta", "Gamma"], displayed: ["Alpha", "Gamma"] });
+  assert.deepEqual((await call(LIST, "Edit Tree Items:Delete Item", [])).tags, [], "an empty tag is every item");
+  assert.equal((await call(LIST, "Open/Close:All", [true])).displayed.length, 3);
+});
+
+test("a Tree's method on something else, or Reinitialize To Default by a reference, breaks the OVI", () => {
+  const reasons = (config) => compilar(buildOVI(CAT, (b) => { b.node("tree", "tree-control"); b.node("other", "control"); b.node("call", "invoke-node", config); }).g, CAT).errores.map(({ motivo }) => motivo).join();
+  assert.match(reasons({ class: "TreeControl", method: "Open/Close:All", link: "control_1" }), /is a Tree's/);
+  assert.match(reasons({ class: "TreeControl", method: "Reinitialize To Default", link: null }), /by a reference yet/);
 });
 
 test("a method that fails gives nothing and its error", async () => {

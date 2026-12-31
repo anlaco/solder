@@ -122,6 +122,21 @@ test("an Invoke Node linked to a control that stays outside refuses it: a method
   assert.equal(take(ovi, "more").refused, undefined);
 });
 
+test("a Tree's method goes on a reference to the Tree, which comes in from the caller (DT-187)", async () => {
+  const ovi = labelled((b) => {
+    b.node("tree", "tree-control", { list: { items: [["old", [], "old", 0, false, false, 0]] } });
+    b.node("add", "invoke-node", { class: "TreeControl", method: "Edit Tree Items:Add Item", link: b.nodeName("tree") });
+    b.node("text", "str-control", { value: "new" });
+    b.node("tag", "str-indicator");
+    b.wire("text.result", "add.left-cell-string");
+    b.wire("add.method", "tag.value");
+  });
+  const created = take(ovi, "add");
+  assert.equal(created.refused, undefined);
+  assert.equal(created.subOvi.nodos.find(({ tipo }) => tipo === "invoke-node").config.link, null);
+  assert.equal((await sameResults(ovi, created, { text: "new" }, ["tag"]))[ovi.id.tag], "new");
+});
+
 test("over 28 terminals it is refused, and so is part of a loop with something outside it", () => {
   const ovi = labelled((b) => {
     b.node("build", "build-array", { inputs: 29 });

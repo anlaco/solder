@@ -31,11 +31,11 @@
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 20 / 37 (54 %) | `█████░░░░░` |
+| Instruments and communication | 21 / 38 (55 %) | `██████░░░░` |
 | Functions palette | 428 / 733 (58 %) | `██████░░░░` |
-| Controls palette | 45 / 117 (38 %) | `████░░░░░░` |
+| Controls palette | 46 / 117 (39 %) | `████░░░░░░` |
 | Windows and dialogs | 287 / 816 (35 %) | `████░░░░░░` |
-| Right-click menus | 1134 / 3656 (31 %) | `███░░░░░░░` |
+| Right-click menus | 1175 / 3725 (32 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -265,6 +265,7 @@
 - [x] Call By Reference, Open and Close OVI Reference, Static OVI Reference, and the OVI Refnum on the panel (DT-181, 2026-12-31)
 - [x] Start and Wait On Asynchronous Call, with the Timeout... dialog (DT-182, 2026-12-31)
 - [x] Invoke Node: Run OVI, Control Value:Set and Get and the two Reinitialize, in the core and in the editor (DT-184, 2026-12-31)
+- [x] Invoke Node: a Tree's methods, to fill it and go through it (DT-187, 2026-12-31)
 - [ ] Invoke Node: Abort OVI and the other methods, greyed in its menu (DT-184)
 - [ ] OVI Server (Open OVI Reference, the OVI and Application classes)
 - [x] OVI Server Reference constant (This OVI, This Application) and the Application Control palette's layout, DT-090 (2026-11-14)
@@ -320,7 +321,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Modern ▸ Boolean | 10 / 13 (77 %) | `████████░░` |
 | Modern ▸ String & Path | 4 / 5 (80 %) | `████████░░` |
 | Modern ▸ Data Containers | 6 / 8 (75 %) | `████████░░` |
-| Modern ▸ List, Table & Tree | 3 / 5 (60 %) | `██████░░░░` |
+| Modern ▸ List, Table & Tree | 4 / 5 (80 %) | `████████░░` |
 | Modern ▸ Graph | 3 / 21 (14 %) | `█░░░░░░░░░` |
 | Modern ▸ Ring & Enum | 3 / 5 (60 %) | `██████░░░░` |
 | Modern ▸ Layout | 1 / 5 (20 %) | `██░░░░░░░░` |
@@ -373,5 +374,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 1134 / 3656 (31 %) | `███░░░░░░░` |
+| Every right-click menu captured | 1175 / 3725 (32 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

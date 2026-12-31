@@ -1,5 +1,5 @@
 // A Listbox, a Multicolumn Listbox and a Table operated while their OVI runs (DT-186): what the mouse and the keys select in the first two,
-// how the third is typed into and how all of them scroll. Measured in LabVIEW 2026 Q3 for Linux:
+// how the third is typed into and how all of them scroll. What is a Tree's own is tree-operation.ts's. Measured in LabVIEW 2026 Q3 for Linux:
 // labview-captures/reports/2026-12-31-panel-lists.md, part 2.
 //
 // Pure functions over the panel's state (front-panel.mjs), used by the editor's window and by the screen of a built application.
@@ -9,14 +9,16 @@ import type { DiagramNode, NodeId, Value } from "../../../core/model/graph-shape
 import { NO_ROW, SELECTION_MODE, listClassOf, takesSeveralRows } from "../../../core/model/list-controls.ts";
 import { nodeOf, scrolledList, takeTypedCell, typeInCell, withNode } from "./list-editing.ts";
 import type { BoxOf, ListTarget, PanelState, TypedCell } from "./list-editing.ts";
-import { firstCell, geometryOf, isListPanelObject, isTree, revealing, rowsOf, selectedRows, selectionModeOf, showingFirst, unselectableRowsOf, valueOfRows, wholeRowsOf, withRowToggled } from "./list-panel.ts";
-import { isClosedRow, isOpenableRow, parentRow } from "./tree-panel.ts";
+import { firstCell, geometryOf, isListPanelObject, isTree, revealing, rowsOf, selectedRows, selectionModeOf, showingFirst, unselectableRowsOf, valueOfRows, wholeRowsOf } from "./list-panel.ts";
+import { addedAtCursor, branchKey, movedItemRow, movedToItem, pressedItem, rowOfTag, selectedTags, toggledItem, valueOfTags } from "./tree-operation.ts";
+import type { TreeCursor, TreeSelection } from "./tree-operation.ts";
+import { isOpenableRow } from "./tree-panel.ts";
 import type { Cell } from "./list-panel.ts";
 
-/** Where the keys of the operator go: the list, the row they are at, the one a range starts from and what was typed to find an item. */
-export interface ListCursor { nodo: NodeId; row: number; anchor: number; prefix?: { text: string; at: number } }
+/** Where the keys of the operator go: the list, the row they are at, the one a range starts from and what was typed to find an item. A Tree's rows are told by their items. */
+export interface ListCursor { nodo: NodeId; row: number; anchor: number; item?: TreeCursor; prefix?: { text: string; at: number } }
 export type OperatedPanel = PanelState & { listCursor?: ListCursor | null };
-export interface Modifiers { shift?: boolean; ctrl?: boolean }
+export interface Modifiers { shift?: boolean; ctrl?: boolean; twice?: boolean }
 interface Point { x: number; y: number }
 export interface PressedKey { key: string; code?: string; shiftKey?: boolean; ctrlKey?: boolean; timeStamp?: number }
 
@@ -89,9 +91,10 @@ export function pressListWhileRunning<State extends OperatedPanel>(p: State, tar
   // The bars take the keys away from the rows (measured).
   if (target.tipo === "barra" || target.tipo === "paso") return { ...(scrolledList(p, target, point, boxOf) ?? p), listCursor: null };
   // The symbol of an item opens or closes it, an indicator's too, and selects nothing.
-  if (target.symbol) return withNode(p, withRowToggled(node, target.cell!.row));
+  if (target.symbol) return withNode(p, toggledItem(node, target.cell!.row));
   // A header selects nothing, and a divider moves only with Moveable Column Separators, which Solder does not have yet (measured).
   if (target.tipo !== "celda-lista" || !isControl(node) || target.cell!.row <= NO_ROW) return undefined;
+  if (isTree(node)) return pressedTree(p, node, target.cell!.row, modifiers);
   if (!isTable(node)) return pressedRow(p, node, target.cell!.row, modifiers);
   return target.cell!.column <= NO_ROW ? undefined : { ...typeInCell(p, node.id, target.cell!, false), listCursor: null };
 }
@@ -142,27 +145,63 @@ export function keyOnList<State extends OperatedPanel>(p: State, pressed: Presse
   const cursor = p.listCursor;
   const node = cursor ? p.g.nodos.find((candidate) => candidate.id === cursor.nodo) : undefined;
   if (!cursor || !isListPanelObject(node) || !node) return null;
+  if (isTree(node)) return keyOnTree(p, node, pressed, boxOf);
   if (pressed.key === "Escape" || pressed.key === "Tab") return { ...p, listCursor: null };
   if (!rowsOf(node).length) return null;
-  const branch = isTree(node) ? branchKey(node, cursor.row, pressed.key) : null;
-  if (branch) return typeof branch === "number" ? movedTo(p, node, branch - 1, pressed, boxOf) : withNode(p, branch);
   const row = movedRow(node, p, cursor.row, pressed.key, boxOf);
   if (row !== null) return movedTo(p, node, row, pressed, boxOf);
   if (pressed.key === " " && !cursor.prefix) return isScalarMode(node) || unselectableRowsOf(node).includes(cursor.row) ? p : withSelection(p, node, inOrder([...chosenRows(p, node), cursor.row]));
   return pressed.key.length === 1 && !pressed.ctrlKey ? foundByName(p, node, pressed, boxOf) : null;
 }
 
-/** What a key does to a Tree's item: the Tree with it open or closed, or one more than the row to go to; null when it is not one of its keys. */
-function branchKey(node: DiagramNode, row: number, key: string): DiagramNode | number | null {
-  const isOpenable = isOpenableRow(node, row);
-  const isClosed = isClosedRow(node, row);
-  if (key === "ArrowRight") return isOpenable && isClosed ? withRowToggled(node, row) : isOpenable ? row + 2 : node;
-  if (key === "ArrowLeft") return isOpenable && !isClosed ? withRowToggled(node, row) : parentRow(node, row) + 1;
-  return null;
+// ——— A Tree ———
+
+/** The row the keys are at, -1 when a closed item hides it. */
+export const cursorRow = (node: DiagramNode, cursor: ListCursor): number => (cursor.item ? rowOfTag(node, cursor.item.tag) : cursor.row);
+
+const tagsIn = (p: OperatedPanel, node: DiagramNode) => selectedTags(node, p.valores?.[node.id]);
+
+/** The panel with what an operation left selected in the Tree `node` and the item its keys are at. */
+function withTreeSelection<State extends OperatedPanel>(p: State, node: DiagramNode, { tags, cursor }: TreeSelection): State {
+  const before = tagsIn(p, node);
+  const listCursor = { nodo: node.id, row: 0, anchor: 0, ...(cursor && { item: cursor }) };
+  if (tags.length === before.length && tags.every((tag, place) => tag === before[place])) return { ...p, listCursor };
+  const { [node.id]: _shown, ...valores } = p.valores ?? {};
+  return { ...p, g: setCurrentValue(p.g, node.id, valueOfTags(node, tags)), valores, listCursor };
+}
+
+const itemCursor = (p: OperatedPanel, node: DiagramNode): TreeCursor | null => (p.listCursor?.nodo === node.id ? p.listCursor.item ?? null : null);
+
+/** A press on a row of a Tree; the second of a double click opens or closes the item (measured). */
+function pressedTree<State extends OperatedPanel>(p: State, node: DiagramNode, row: number, modifiers: Modifiers): State {
+  if (modifiers.twice && isOpenableRow(node, row)) return withNode(p, toggledItem(node, row));
+  return withTreeSelection(p, node, pressedItem(node, tagsIn(p, node), itemCursor(p, node), row, modifiers));
+}
+
+function treeMovedTo<State extends OperatedPanel>(p: State, node: DiagramNode, row: number, modifiers: Modifiers, boxOf: BoxOf): State {
+  const moved = withTreeSelection(p, node, movedToItem(node, tagsIn(p, node), itemCursor(p, node) ?? { tag: "", anchorTag: "" }, row, modifiers));
+  const after = nodeOf(moved, node.id);
+  return withNode(moved, showingFirst(after, revealing(after, boxOf(after), moved.valores, row)));
+}
+
+/** What a key does to the Tree that has the keys: Escape and Return nothing, and Tab leaves it (measured). */
+function keyOnTree<State extends OperatedPanel>(p: State, node: DiagramNode, pressed: PressedKey, boxOf: BoxOf): State | null {
+  const { key } = pressed;
+  const { prefix } = p.listCursor!;
+  if (key === "Tab") return { ...p, listCursor: null };
+  if (!rowsOf(node).length) return null;
+  const cursor = itemCursor(p, node) ?? { tag: "", anchorTag: "" };
+  const branch = branchKey(node, cursor, key);
+  if (branch !== null) return typeof branch === "number" ? movedTo(p, node, branch, { key }, boxOf) : withNode(p, branch);
+  const row = movedItemRow(node, cursor, key, wholeRowsOf(node, boxOf(node)));
+  if (row !== null) return movedTo(p, node, row, pressed, boxOf);
+  if (key === " " && !prefix) return withTreeSelection(p, node, { tags: addedAtCursor(node, tagsIn(p, node), cursor), cursor });
+  return key.length === 1 && !pressed.ctrlKey ? foundByName(p, node, pressed, boxOf) : p;
 }
 
 /** The cursor of the list at `row`, which shows, with what that selects: with Ctrl nothing and with Shift a range, where several rows can be. */
 function movedTo<State extends OperatedPanel>(p: State, node: DiagramNode, row: number, { shiftKey, ctrlKey }: PressedKey, boxOf: BoxOf): State {
+  if (isTree(node)) return treeMovedTo(p, node, row, { shift: shiftKey, ctrl: ctrlKey }, boxOf);
   const { anchor } = p.listCursor!;
   const several = !isScalarMode(node);
   const isDisabled = unselectableRowsOf(node).includes(row);
@@ -182,7 +221,7 @@ function foundByName<State extends OperatedPanel>(p: State, node: DiagramNode, {
   const names = rowsOf(node).map(([name]) => name ?? "");
   const disabled = unselectableRowsOf(node);
   // One letter, or the same again, looks past the row the cursor is at; a longer text may still be that row's.
-  const from = cursor.row + (repeats ? 1 : 0);
+  const from = Math.max(0, cursorRow(node, cursor)) + (repeats ? 1 : 0);
   const wanted = repeats && !names.some((name) => name.startsWith(text)) ? key : text;
   const found = names.map((_, step) => (from + step) % names.length).find((row) => names[row].startsWith(wanted) && !disabled.includes(row));
   const moved = found === undefined ? p : movedTo(p, node, found, { key }, boxOf);

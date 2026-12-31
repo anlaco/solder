@@ -240,7 +240,7 @@ export function listHtml(frame, { kind, drawn: { content, cells, dividers, bars,
   const cellOf = (cell) => {
     const { row, column, box, isSelected, isDisabled } = cell;
     const classes = [LIST_CELL_CLASS[cell.kind], ...(isSelected ? ["sd-chosen"] : []), ...(isDisabled ? ["sd-off"] : []), ...(cell.hasCursor ? ["sd-cursor"] : [])];
-    return `<span class="${classes.join(" ")}" data-list-cell="${row},${column}"${isSelected ? ` aria-selected="true"` : ""} style="${placeStyle(box)}">${cell.tree ? treeSymbolHtml(cell.tree) : ""}<span class="sd-value">${cellHtml(cell)}</span></span>`;
+    return `<span class="${classes.join(" ")}" data-list-cell="${row},${column}"${isSelected ? ` aria-selected="true"` : ""} style="${placeStyle(box)}">${cell.tree ? treeMarginHtml(cell.tree) : ""}<span class="sd-value">${cellHtml(cell)}</span></span>`;
   };
   const dividerOf = ({ column, x, height }) => `<span class="sd-divider" data-divider="${column}" style="left:${px(x)};height:${px(height)}"></span>`;
   const lines = [...(parts.horizontalLines ? ["sd-horizontal-lines"] : []), ...(parts.verticalLines ? ["sd-vertical-lines"] : [])];
@@ -249,8 +249,9 @@ export function listHtml(frame, { kind, drawn: { content, cells, dividers, bars,
   return objectFrame({ ...frame, kind: "list", classes }, inside + bars.map((bar) => scrollBar(bar, bar.isVertical ? "fila" : "columna")).join(""));
 }
 
-/** The room of a Tree's item before its text (DT-187): how far in it is, and the symbol that opens or closes it, if it has children. */
-const treeSymbolHtml = ({ indent, symbol }) => `<span class="sd-tree-room" style="--sd-indent:${indent}">${symbol ? `<span class="sd-tree-symbol sd-tree-${symbol}" data-tree-symbol></span>` : ""}</span>`;
+/** What a Tree's item has before its text (DT-187): the lines to the others and the symbol that opens or closes it, if it has children. */
+const treeMarginHtml = ({ width, symbol, symbolLeft, lines }) =>
+  `<span class="sd-tree-margin" data-tree-margin style="width:${px(width)}">${lines ? `<svg class="sd-tree-lines" aria-hidden="true"><path d="${lines}" transform="translate(0.5 0.5)"/></svg>` : ""}${symbol ? `<span class="sd-tree-symbol sd-tree-${symbol}" style="left:${px(symbolLeft)}" data-tree-symbol></span>` : ""}</span>`;
 
 /** A Tab Control (DT-188): its tabs and the page it shows, `page`, over which the panel draws what is on it. `tabs`: from tab-panel.ts. */
 export function tabHtml(frame, { tabs, page, nameHtml }) {

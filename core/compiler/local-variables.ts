@@ -3,7 +3,7 @@
 // compileOVI (compile-ovi.ts): `ovi` is the state of the OVI being compiled, shared by its parts.
 
 import { linkedObject, localVariableProblems, localsOf, writesItsObject } from "../model/local-variable.ts";
-import { INVOKE_NODE } from "../model/invoke-node.ts";
+import { METHOD, isInvokeOf } from "../model/invoke-node.ts";
 import { inMemory } from "../model/types.ts";
 import { defaultValueCode } from "./subovi-calls.ts";
 import { createSubOVIPanel, readShared, writeShared } from "./subovi-panel.ts";
@@ -94,7 +94,7 @@ export function createLocalVariables(ovi: OviCompilation): LocalVariables {
 
   // In a subOVI, the objects a local reaches keep the value their terminal and their locals share (subovi-panel.ts).
   const reachedByLocals = new Set(localsOf(g).map((local) => linkedObject(g, local)?.id).filter(Boolean));
-  for (const { tipo, config } of g.nodos) if (tipo === INVOKE_NODE && config?.link) reachedByLocals.add(objectNamed(config.link).id);
+  for (const node of g.nodos) if (isInvokeOf(node, METHOD.reinitialize) && node.config?.link) reachedByLocals.add(objectNamed(node.config.link).id);
   const panelObjects = () => g.nodos.filter(({ tipo }) => ovi.cat.bloque(tipo).panel);
   /** The type of a panel object in the diagram: its terminal's, or its own when nothing says it. */
   function typeOfObject(object: DiagramNode): DataType {

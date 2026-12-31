@@ -3,6 +3,7 @@
 // (core/model/invoke-node.ts METHODS); the rest are greyed and say why.
 
 import { METHODS } from "../../../core/model/invoke-node.ts";
+import { TREE_CLASS } from "../../../core/model/tree-methods.ts";
 
 /** A method, or a submenu with its name and what is in it. Its id is its path: "Control Value:Set". */
 type MethodItem = string | readonly [name: string, items: readonly MethodItem[]];
@@ -26,17 +27,24 @@ const CONTROL_METHODS: MethodMenu = [["Object Highlight"], ["Attach DataSocket",
 const STRING_METHODS: MethodMenu = [["Append String", "Byte Offset from Point", "Get Nth Line", "Size to Text"]];
 const ARRAY_METHODS: MethodMenu = [["Export Data to Clipboard", "Export Data to Excel"]];
 const LISTBOX_METHODS: MethodMenu = [[["Custom Item Symbols", ["Get Symbol", "Get Symbol Array", "Revert All To Built In Symbols", "Revert To Built In Symbol", "Set To Custom Symbol", "Set To Custom Symbol Array"]], "Get Double-Clicked Row", "Point to Row"]];
+/** A Tree's, by their names (labview-captures/reports/2026-12-31-tree-methods.md); their order in the menu was not looked at: alphabetical, as the others. */
+const TREE_METHODS: MethodMenu = [[
+  ["Custom Item Symbols", ["Get Symbol", "Get Symbol Array", "Revert All To Built In Symbols", "Revert To Built In Symbol", "Set To Custom Symbol", "Set To Custom Symbol Array"]], "Double Click",
+  ["Edit Tree Items", ["Add Item", "Add Item to End", "Add Multiple Items to End", "Delete Item", "Move Item", "Set Tag", "Sort Children"]],
+  ["Navigate Tree", ["Get Child", "Get Next Item", "Get Parent Item", "Get Path", "Get Previous Item"]], ["Open/Close", ["All", "Ensure Visible", "Item"]], "Point to Row Column",
+]];
 
-/** What some of them add. Only these and the numeric's and the Boolean's, which add nothing, were read. */
+/** What some of them add. Only these and the numeric's and the Boolean's, which add nothing, are known. */
 const OWN_METHODS: Readonly<Record<string, MethodMenu>> = {
   "str-control": STRING_METHODS, "str-indicator": STRING_METHODS, "arr-control": ARRAY_METHODS, "arr-indicator": ARRAY_METHODS,
-  "listbox-control": LISTBOX_METHODS, "listbox-indicator": LISTBOX_METHODS,
+  "listbox-control": LISTBOX_METHODS, "listbox-indicator": LISTBOX_METHODS, "tree-control": TREE_METHODS, "tree-indicator": TREE_METHODS,
 };
+const OF_CLASS: Readonly<Record<string, MethodMenu>> = { [TREE_CLASS]: TREE_METHODS };
 
 /** The methods of an object of the class `className`; those of a panel object, with what its block adds. The application's were not read: none. */
 export function methodMenuOf(className: string, panelBlock?: string): MethodMenu {
   if (className === "OVI") return OVI_METHODS;
-  return className === "Application" ? [] : [...CONTROL_METHODS, ...(OWN_METHODS[panelBlock ?? ""] ?? [])];
+  return className === "Application" ? [] : [...CONTROL_METHODS, ...(OWN_METHODS[panelBlock ?? ""] ?? OF_CLASS[className] ?? [])];
 }
 
 /** Whether the core runs the method of that class. */

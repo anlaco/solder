@@ -334,7 +334,8 @@
         "vertical-lines-visible": { "type": "boolean" },
         "closed": { "description": "Tree: the tags of the items that are closed; the others are open.", "type": "array", "items": { "type": "string" } },
         "top-item": { "description": "Tree: the tag of the first item shown and the first column.", "type": "array" },
-        "hierarchy-lines-visible": { "type": "boolean" },
+        "hierarchy-lines": { "type": "integer", "minimum": 0, "maximum": 2 },
+        "siblings-only": { "type": "boolean" },
         "symbol-type": { "description": "Tree: the expand and contract symbols: None, LabVIEW, Mac OS, Windows, Default (4, a new one's).", "enum": [0, 1, 2, 3, 4] },
         "symbol-at-root": { "type": "boolean" },
         "selects-parents": { "description": "Tree: whether an item with children can be selected.", "type": "boolean" }

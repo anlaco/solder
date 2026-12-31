@@ -1706,7 +1706,11 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     if (n.tipo === INVOKE_NODE) {
       const wire = llegaA.get(`${n.id}.reference`);
       const type = wire && salidas.get(`${wire.de.nodo}.${wire.de.puerto}`);
-      if (esRefnum(type) && type.refnum === n.config?.class) salidas.set(`${n.id}.reference-out`, type);
+      if (esRefnum(type) && type.refnum === n.config?.class) {
+        salidas.set(`${n.id}.reference-out`, type);
+        // A control's reference carries the type of its control (DT-187); a strict OVI's connector is told apart by `conversion`.
+        if (type.of !== undefined) entradas.set(`${n.id}.reference`, type);
+      }
     }
     for (const p of outs) if (!salidas.has(`${n.id}.${p.name}`)) salidas.set(`${n.id}.${p.name}`, tipoDeSalida(p.type, vars, n, ins, (puerto) => entradas.get(`${n.id}.${puerto}`), (puerto) => llegaA.has(`${n.id}.${puerto}`)));
   };

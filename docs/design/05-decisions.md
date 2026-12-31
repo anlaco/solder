@@ -10869,12 +10869,10 @@ them (adding, deleting, moving, opening) is done by the runtime library on that 
 2. **The items are one property of the Run**, flat bytes in a slot, and in the file `list.items`, an object for each with only what differs from a new one. **The closed ones are another**, the list of their tags, because the operator changes it while
    a program may be changing the items: neither can undo what the other did.
 3. **All Tags, Displayed Items and the Active Item properties are not kept**: the library makes them of the items when they are read (`panel_tree.rs`).
-4. **The methods are one function of the library**, `tree_method(number, object, refnum, inputs, answer, error in, error out, chain)`, whose inputs come flat in LabVIEW's order. `core/compiler/nodes/tree-methods.ts` has the table of the methods, with
-   their inputs and what they give, and `treeMethod`, which emits the call. The rules are in `tree_items.rs`, without the panel's memory, and are tried there. A test calls them from a node of its own, because the Invoke Node is on another branch.
+4. **The methods are one function of the library**, `tree_method(number, object, refnum, inputs, answer, error in, error out, chain)`, whose inputs come flat in LabVIEW's order. The rules are in `tree_items.rs`, without the panel's memory, and are tried there.
+   **They are methods of the Invoke Node ([DT-184](#dt-184)):** `core/model/tree-methods.ts` has their table, which gives the node its terminals, and `core/compiler/nodes/tree-methods.ts` emits the call, on the Tree the node is linked to or on the one its refnum
+   names. A node linked to a Tree is of the class `TreeControl`, and has Reinitialize To Default too, which still does not run by a reference.
 5. **An item one level above the root is refused** (error 1088). LabVIEW takes an indentation of -1 and crashes afterwards.
-
-**To join them with the Invoke Node ([DT-184](#dt-184)):** give `METHODS` a class `TreeControl` with the rows of `TREE_METHODS`; in `nodes/invoke-node.ts`, a method of that class calls `treeMethod` with the node's link (or its refnum, with `link: null`), its inputs
-and its error, and leaves the refnum, the error and `given`.
 
 **Alternatives.** Children inside their parent: each change of level would move a branch from one place to another, and LabVIEW's own order (All Tags, Row Number) is the flat one. A slot for each item: the outbox, the inbox and a new Run would each have had
 to know a structure that grows; the price of the flat value is that adding an item copies the others, so many are better added with Add Multiple Items to End, as in LabVIEW.
@@ -10891,8 +10889,6 @@ to know a structure that grows; the price of the flat value is that adding an it
 
 ### What is left
 
-- **The editor is half done:** a Tree is drawn, opened, typed into and operated, but it is not in the palette nor has its menu: both wait for what was measured of LabVIEW's look, menu and operation to be put in. Until then it only comes from a file.
-- **The methods are not on the Invoke Node** yet (above, how to join them).
 - **Greyed:** dragging items, the item symbols, Focus Item, Sibling Multiselect, Edit Position, colors and fonts of cells, Ensure Visible, Sort Children, the custom symbols, Double Click and Point To Row Column.
 - **Guessed, not measured:** the arrow keys Right and Left (open, close, go to the child or the parent), the error of moving an unknown item (1136), what closing every item does to one that has children later, and what a selection does with the tags that a
   closed item hides (a press forgets them).

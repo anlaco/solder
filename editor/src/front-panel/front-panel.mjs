@@ -62,6 +62,7 @@ import * as COM from "./collection-menus.ts";
 import * as LP from "./list-panel.ts";
 import * as LE from "./list-editing.ts";
 import * as LM from "./list-menus.ts";
+import * as LO from "./list-operation.ts";
 import * as TP from "./tab-panel.ts";
 import { withPageNamed } from "../../../core/model/tab-control.ts";
 import * as TM from "./tab-menus.ts";
@@ -639,7 +640,7 @@ function drawObject(n, ctx, selected, p, resolvedTypes, asElement) {
   }
   if (control?.refnum) return HC.refnumHtml(frame, hasPageOfItsOwn(n.config?.type) ? refnumPanelPage(n.config.type) : undefined);
   if (control?.collection) return HC.collectionHtml(frame, { isMap: isMap(collectionTypeOf(n)), countBox: COL.COUNT_BOX, drawn: COL.drawnCollection(n, p.valores, ctx) });
-  if (control?.list) return HC.listHtml(frame, { kind: control.list, drawn: LP.drawnList(n, box, p.valores, p.listCursor?.nodo === n.id ? p.listCursor.row : undefined), cellHtml: (cell) => typedOrText(LE.isTypedCell(editing, cell) ? editing : null, cell.text) });
+  if (control?.list) return HC.listHtml(frame, { kind: control.list, drawn: LP.drawnList(n, box, p.valores, p.listCursor?.nodo === n.id ? LO.cursorRow(n, p.listCursor) : undefined), cellHtml: (cell) => typedOrText(LE.isTypedCell(editing, cell) ? editing : null, cell.text) });
   if (control?.tab) return HC.tabHtml(frame, { tabs: TP.drawnTabs(n, p.valores, ctx.medir), page: { x: 0, y: TP.TAB_MEASURES.tabHeight, width: box.ancho, height: box.alto - TP.TAB_MEASURES.tabHeight }, nameHtml: (tab) => typedOrText(editing?.tab === tab.index ? editing : null, tab.name) });
   if (control?.isVariant) return variantObject(n, ctx, frame, p.valores);
   if (control?.booleano) return HC.booleanHtml(frame, { style: n.config?.style ?? "push-button", on: encendido(n, p.valores) });

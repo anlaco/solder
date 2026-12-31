@@ -53,6 +53,7 @@ const cellOf = (type: "i32" | "u32"): DataType => ({ cluster: [{ name: "Row", ty
 
 /** The expand and contract symbols, in LabVIEW's order. */
 const SYMBOL_TYPE: DataType = { enum: ["None", "LabVIEW", "Mac OS", "Windows", "Default"] };
+const LINES_VISIBILITY: DataType = { enum: ["Visible", "Invisible", "OS Default"] };
 /** The item and the column at the top left of a Tree. */
 const TREE_CELL: DataType = { cluster: [{ name: "Node", type: "string" }, { name: "Column", type: "i32" }] };
 
@@ -103,7 +104,7 @@ const PROPERTIES: readonly Omit<ListProperty, "number">[] = [
   { name: "Closed Items", key: "closed", type: STRINGS, initial: [], operated: true },
   { name: "Active Item:Tag", type: "string", initial: "" },
   { name: "Active Cell:Active Column Number", type: "i32", initial: 0 },
-  { name: "Visible Items:Hierarchy Lines Visible", key: "hierarchy-lines-visible", type: "boolean", initial: false },
+  { name: "Visible Items:Hierarchy Lines Visible", key: "hierarchy-lines", type: LINES_VISIBILITY, initial: 0 },
   { name: "Expand/Contract Symbol:Symbol Type", key: "symbol-type", type: SYMBOL_TYPE, initial: 4 },
   { name: "Expand/Contract Symbol:Show Symbol at Root", key: "symbol-at-root", type: "boolean", initial: true },
   { name: "Allow Selection of Parent Items", key: "selects-parents", type: "boolean", initial: true },
@@ -117,6 +118,7 @@ const PROPERTIES: readonly Omit<ListProperty, "number">[] = [
   { name: "Active Item:Indent Level", type: "i32", initial: 0, computed: true },
   { name: "Active Item:Symbol Index", type: "i32", initial: 0, computed: true },
   { name: "Active Cell:String", type: "string", initial: "", computed: true },
+  { name: "Sibling Multiselect", key: "siblings-only", type: "boolean", initial: true },
 ];
 
 const NUMBERED: readonly ListProperty[] = PROPERTIES.map((property, place) => ({ ...property, number: FIRST_NUMBER + place }));
@@ -140,7 +142,7 @@ const OF_CLASS: Readonly<Record<ListClass, Readonly<Record<string, Partial<ListP
     "Top Left Visible Cell": { key: "top-item", type: TREE_CELL, initial: ["", 0] }, "Active Item:Tag": {}, "Active Cell:Active Column Number": {},
     "Visible Items:Column Headers Visible": { initial: true }, "Visible Items:Row Headers Visible": {}, "Visible Items:Vertical Scrollbar Visible": {}, "Visible Items:Horizontal Scrollbar Visible": {}, "Visible Items:Symbols Visible": { initial: true },
     "Visible Items:Horizontal Lines Visible": { initial: false }, "Visible Items:Vertical Lines Visible": {}, "Visible Items:Hierarchy Lines Visible": {}, "Expand/Contract Symbol:Symbol Type": {}, "Expand/Contract Symbol:Show Symbol at Root": {},
-    "Allow Selection of Parent Items": {}, "Select Entire Rows": {}, "All Tags": {}, "Displayed Items": {},
+    "Allow Selection of Parent Items": {}, "Select Entire Rows": {}, "Sibling Multiselect": {}, "All Tags": {}, "Displayed Items": {},
     "Active Item:Row Number": {}, "Active Item:Open?": {}, "Active Item:Disabled?": {}, "Active Item:Child-Only?": {}, "Active Item:Indent Level": {}, "Active Item:Symbol Index": {}, "Active Cell:String": {},
   },
 });

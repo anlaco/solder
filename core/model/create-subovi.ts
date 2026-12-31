@@ -8,7 +8,7 @@ import { withoutEventsOf } from "./event-structure.ts";
 import { withPage } from "./tab-control.ts";
 import { conectado, crearEnPanel, crearNodo, shiftedBends, tipos } from "./graph.ts";
 import { linkedObject, writesItsObject } from "./local-variable.ts";
-import { isLinkedInvoke } from "./invoke-node.ts";
+import { isLinkedInvoke, runsByReference } from "./invoke-node.ts";
 import { PROPERTY_NODE, classOfPanelBlock, isImplicit } from "./property-node.ts";
 import { typeDefinitionOfSource } from "./type-definition-wires.ts";
 import { PATH, TIME_STAMP, VARIANT, VISA_RESOURCE, esArray, esCluster, esEnum, esError, esNumerico, esRefnum, isQueueRefnum, strictRefnum } from "./types.ts";
@@ -207,7 +207,7 @@ class SubOviMaker {
         continue;
       }
       if (!object) continue;
-      if (isInvoke) return { inner: g, linked, problem: `An Invoke Node calls a method of "${object.label?.text ?? object.name}", which cannot be called by a reference to it yet. Leave that node out of the selection.` };
+      if (isInvoke && !runsByReference(String(node.config?.method))) return { inner: g, linked, problem: `An Invoke Node calls a method of "${object.label?.text ?? object.name}", which cannot be called by a reference to it yet. Leave that node out of the selection.` };
       const className = classOfPanelBlock(object.tipo);
       if (!className) return { inner: g, linked, problem: `"${object.label?.text ?? object.name}" is used through a local variable or a node linked to it, and Solder cannot take a reference to a control of its kind yet. Leave that node out of the selection, or wire the control.` };
       const type = strictRefnum(className, this.typeOfObject(object));

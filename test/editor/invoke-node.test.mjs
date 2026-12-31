@@ -182,7 +182,7 @@ test("a change of method keeps the middle of the node and the wire of a terminal
 
 test("Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel", () => {
   const ids = INV.entradas.filter(({ id, estado }) => id.endsWith(".create.invoke-node") && estado === "built").map(({ id }) => id.replace(".create.invoke-node", ""));
-  assert.equal(ids.length, 28);
+  assert.equal(ids.length, 31);
   const { d, id } = withPanelObject("control");
   for (const root of ids) {
     const command = `${root}.create.invoke-node.reinitialize-to-default`;

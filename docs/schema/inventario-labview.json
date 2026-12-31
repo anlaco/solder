@@ -660,7 +660,7 @@
       "ref": "labview-captures/reports/2026-12-31-ovi-references.md"
     },
     "metodos-pendientes": {
-      "desc": "the methods of the Invoke Node not done yet. Those that run are Run OVI, Control Value:Set and Get, Default Values:Reinitialize All To Default, and Reinitialize To Default of a control",
+      "desc": "the methods of the Invoke Node not done yet. Those that run are Run OVI, Control Value:Set and Get, Default Values:Reinitialize All To Default, Reinitialize To Default of a control, and those of a Tree but Sort Children, Ensure Visible, Double Click, Point to Row Column and the custom symbols",
       "ref": "design/05-decisions.md DT-184"
     },
     "metodos-por-referencia": {
@@ -14209,9 +14209,9 @@
     {
       "id": "palette.controls.modern.list-table-and-tree.tree",
       "etiqueta": "Tree",
-      "estado": "todo",
-      "labview": "A list of items with items inside.",
-      "necesita": "panel-frontal",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::it is in the palette with LabVIEW's name, size and terminal",
+      "bloque": "tree-control",
       "captura": "lists/pal_modern_lists.png"
     },
     {
@@ -41721,9 +41721,8 @@
     {
       "id": "context.tab-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "tab-control/menu-tab.png"
     },
     {
@@ -42123,9 +42122,8 @@
     {
       "id": "context.tab-control-terminal.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "tab-control/diag.png"
     },
     {
@@ -43036,6 +43034,595 @@
       "labview": "Opens the object's properties dialog.",
       "necesita": "propiedades",
       "captura": "lists/mont_mu.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree",
+      "etiqueta": "Tree",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::its menu has LabVIEW's rows, ticks and greyed ones",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the label.",
+      "necesita": "etiquetas",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.visible-items.caption",
+      "etiqueta": "Caption",
+      "estado": "todo",
+      "labview": "Shows or hides the caption.",
+      "necesita": "etiquetas",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.visible-items.vertical-scrollbar",
+      "etiqueta": "Vertical Scrollbar",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.visible-items.horizontal-scrollbar",
+      "etiqueta": "Horizontal Scrollbar",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.visible-items.row-headers",
+      "etiqueta": "Row Headers",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.visible-items.column-headers",
+      "etiqueta": "Column Headers",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.visible-items.vertical-lines",
+      "etiqueta": "Vertical Lines",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.visible-items.horizontal-lines",
+      "etiqueta": "Horizontal Lines",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.visible-items.hierarchy-line-visibility",
+      "etiqueta": "Hierarchy Line Visibility",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.visible-items.hierarchy-line-visibility.visible",
+      "etiqueta": "Visible",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-hier.png"
+    },
+    {
+      "id": "context.tree.visible-items.hierarchy-line-visibility.invisible",
+      "etiqueta": "Invisible",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-hier.png"
+    },
+    {
+      "id": "context.tree.visible-items.hierarchy-line-visibility.default",
+      "etiqueta": "Default",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-hier.png"
+    },
+    {
+      "id": "context.tree.visible-items.symbols",
+      "etiqueta": "Symbols",
+      "estado": "todo",
+      "labview": "Shows a symbol before each item.",
+      "necesita": "etiquetas",
+      "captura": "tree/one-visible.png"
+    },
+    {
+      "id": "context.tree.find-terminal",
+      "etiqueta": "Find Terminal",
+      "estado": "todo",
+      "labview": "Points out the control's terminal on the diagram.",
+      "necesita": "resaltar-terminal",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::its menu has LabVIEW's rows, ticks and greyed ones",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the control into an array of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the object into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "tree/menu-one-full.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "tree/menu-one-full.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name",
+      "captura": "tree/menu-one-full.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.create.local-variable",
+      "etiqueta": "Local Variable",
+      "estado": "built",
+      "prueba": "test/editor/local-variable-menus.test.mjs::Create Local Variable on a control or indicator, on its terminal or its panel object, makes a writing local linked by node name",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.create.reference",
+      "etiqueta": "Reference",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Create ▸ Property Node and Invoke Node list the Tree's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.create.property-node",
+      "etiqueta": "Property Node",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Create ▸ Property Node and Invoke Node list the Tree's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.create.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Create ▸ Property Node and Invoke Node list the Tree's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.create.cluster-from-selection",
+      "etiqueta": "Cluster from Selection",
+      "estado": "todo",
+      "labview": "Bundles the selected controls into a cluster.",
+      "necesita": "tipo-cluster",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.replace",
+      "etiqueta": "Replace",
+      "estado": "built",
+      "prueba": "test/editor/panel-replace.test.mjs::replacing_keeps_the_node_and_its_wire,_the_label,_the_representation_and_the_value;_a_Text_Ring_shows_<n>_when_no_item_has_it",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Data Operations goes back to the default tag and keeps the one selected as the default",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.data-operations.reinitialize-to-default-value",
+      "etiqueta": "Reinitialize to Default Value",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Data Operations goes back to the default tag and keeps the one selected as the default",
+      "captura": "tree/one-dataops.png"
+    },
+    {
+      "id": "context.tree.data-operations.make-current-value-default",
+      "etiqueta": "Make Current Value Default",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Data Operations goes back to the default tag and keeps the one selected as the default",
+      "captura": "tree/one-dataops.png"
+    },
+    {
+      "id": "context.tree.data-operations.cut-data",
+      "etiqueta": "Cut Data",
+      "estado": "todo",
+      "labview": "Cuts the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "tree/one-dataops.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.data-operations.copy-data",
+      "etiqueta": "Copy Data",
+      "estado": "todo",
+      "labview": "Copies the current value to the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "tree/one-dataops.png"
+    },
+    {
+      "id": "context.tree.data-operations.paste-data",
+      "etiqueta": "Paste Data",
+      "estado": "todo",
+      "labview": "Pastes a value from the clipboard.",
+      "necesita": "copiar-datos",
+      "captura": "tree/one-dataops.png"
+    },
+    {
+      "id": "context.tree.advanced",
+      "etiqueta": "Advanced",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.advanced.key-navigation",
+      "etiqueta": "Key Navigation...",
+      "estado": "todo",
+      "labview": "Chooses how the keyboard reaches the control.",
+      "necesita": "menus-contextuales",
+      "captura": "tree/one-advanced.png"
+    },
+    {
+      "id": "context.tree.advanced.synchronous-display",
+      "etiqueta": "Synchronous Display",
+      "estado": "todo",
+      "labview": "Makes the panel redraw the control each time its value changes.",
+      "necesita": "menus-contextuales",
+      "captura": "tree/one-advanced.png"
+    },
+    {
+      "id": "context.tree.advanced.customize",
+      "etiqueta": "Customize...",
+      "estado": "built",
+      "prueba": "test/editor/customize-control.test.mjs::Advanced Customize... opens a copy of the object it is on, in every panel menu that has it",
+      "captura": "tree/one-advanced.png"
+    },
+    {
+      "id": "context.tree.advanced.run-time-shortcut-menu",
+      "etiqueta": "Run-Time Shortcut Menu",
+      "estado": "todo",
+      "labview": "Chooses the menu the control shows when the VI runs.",
+      "necesita": "menus-contextuales",
+      "captura": "tree/one-advanced.png"
+    },
+    {
+      "id": "context.tree.advanced.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the control on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "tree/one-advanced.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.advanced.enabled-state",
+      "etiqueta": "Enabled State",
+      "estado": "todo",
+      "labview": "Enables, disables or greys the control.",
+      "necesita": "panel-frontal",
+      "captura": "tree/one-advanced.png"
+    },
+    {
+      "id": "context.tree.fit-control-to-pane",
+      "etiqueta": "Fit Control to Pane",
+      "estado": "todo",
+      "labview": "Makes the control as big as its pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.scale-object-with-pane",
+      "etiqueta": "Scale Object with Pane",
+      "estado": "todo",
+      "labview": "Makes the control grow with its pane.",
+      "necesita": "ajuste-al-panel",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.representation",
+      "etiqueta": "Representation",
+      "estado": "todo",
+      "labview": "How the text of the items is encoded.",
+      "necesita": "utf8",
+      "captura": "tree/menu-one-full.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.moveable-column-separators",
+      "etiqueta": "Moveable Column Separators",
+      "estado": "todo",
+      "labview": "Lets the operator widen the columns.",
+      "necesita": "panel-frontal",
+      "captura": "tree/menu-one-full.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.row-options",
+      "etiqueta": "Row Options",
+      "estado": "todo",
+      "labview": "How tall the rows are, their colors and whether their text wraps.",
+      "necesita": "formato-de-texto",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.editable-cells",
+      "etiqueta": "Editable Cells",
+      "estado": "todo",
+      "labview": "Lets the operator type in the items.",
+      "necesita": "panel-frontal",
+      "captura": "tree/menu-one-full.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.selection-mode",
+      "etiqueta": "Selection Mode",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Selection Mode and Data Type make the value a tag or an array of them",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.selection-mode.0-or-1-item",
+      "etiqueta": "0 or 1 Item",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Selection Mode and Data Type make the value a tag or an array of them",
+      "captura": "tree/one-selmode.png"
+    },
+    {
+      "id": "context.tree.selection-mode.1-item",
+      "etiqueta": "1 Item",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Selection Mode and Data Type make the value a tag or an array of them",
+      "captura": "tree/one-selmode.png"
+    },
+    {
+      "id": "context.tree.selection-mode.0-or-more-items",
+      "etiqueta": "0 or More Items",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Selection Mode and Data Type make the value a tag or an array of them",
+      "captura": "tree/one-selmode.png"
+    },
+    {
+      "id": "context.tree.selection-mode.1-or-more-items",
+      "etiqueta": "1 or More Items",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Selection Mode and Data Type make the value a tag or an array of them",
+      "captura": "tree/one-selmode.png"
+    },
+    {
+      "id": "context.tree.selection-mode.highlight-entire-row",
+      "etiqueta": "Highlight Entire Row",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Selection Mode and Data Type make the value a tag or an array of them",
+      "captura": "tree/one-selmode.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.selection-mode.data-type",
+      "etiqueta": "Data Type",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Selection Mode and Data Type make the value a tag or an array of them",
+      "captura": "tree/one-selmode.png"
+    },
+    {
+      "id": "context.tree.selection-mode.data-type.scalar",
+      "etiqueta": "Scalar",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Selection Mode and Data Type make the value a tag or an array of them",
+      "captura": "tree/one-datatype.png"
+    },
+    {
+      "id": "context.tree.selection-mode.data-type.array",
+      "etiqueta": "Array",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::Selection Mode and Data Type make the value a tag or an array of them",
+      "captura": "tree/one-datatype.png"
+    },
+    {
+      "id": "context.tree.selection-mode.allow-selection-of-parent-items",
+      "etiqueta": "Allow Selection of Parent Items",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-selmode.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.selection-mode.limit-multiselect-to-siblings",
+      "etiqueta": "Limit Multiselect to Siblings",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::with several items, only siblings are selected together unless the menu says otherwise",
+      "captura": "tree/one-selmode.png"
+    },
+    {
+      "id": "context.tree.drag-and-drop",
+      "etiqueta": "Drag and Drop",
+      "estado": "todo",
+      "labview": "Lets the operator drag the items.",
+      "necesita": "panel-frontal",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.keyboard-mode",
+      "etiqueta": "Keyboard Mode",
+      "estado": "todo",
+      "labview": "Whether finding an item by typing tells capitals apart.",
+      "necesita": "panel-frontal",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.item-symbol",
+      "etiqueta": "Item Symbol",
+      "estado": "todo",
+      "labview": "Picks the symbol before the item.",
+      "necesita": "etiquetas",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.expand-contract-symbol-type",
+      "etiqueta": "Expand/Contract Symbol Type",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/menu-one-full.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.expand-contract-symbol-type.show-at-indent-level-0",
+      "etiqueta": "Show at Indent Level 0",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-expand.png"
+    },
+    {
+      "id": "context.tree.expand-contract-symbol-type.none",
+      "etiqueta": "None",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-expand.png",
+      "separado": true
+    },
+    {
+      "id": "context.tree.expand-contract-symbol-type.labview",
+      "etiqueta": "LabVIEW",
+      "estado": "todo",
+      "labview": "Another drawing of the symbol that opens and closes an item.",
+      "necesita": "panel-frontal",
+      "captura": "tree/one-expand.png"
+    },
+    {
+      "id": "context.tree.expand-contract-symbol-type.mac-os",
+      "etiqueta": "Mac OS",
+      "estado": "todo",
+      "labview": "Another drawing of the symbol that opens and closes an item.",
+      "necesita": "panel-frontal",
+      "captura": "tree/one-expand.png"
+    },
+    {
+      "id": "context.tree.expand-contract-symbol-type.windows",
+      "etiqueta": "Windows",
+      "estado": "todo",
+      "labview": "Another drawing of the symbol that opens and closes an item.",
+      "necesita": "panel-frontal",
+      "captura": "tree/one-expand.png"
+    },
+    {
+      "id": "context.tree.expand-contract-symbol-type.default",
+      "etiqueta": "Default",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu shows and hides the lines and the symbols, and says which items can be selected",
+      "captura": "tree/one-expand.png"
+    },
+    {
+      "id": "context.tree.edit-items",
+      "etiqueta": "Edit Items...",
+      "estado": "todo",
+      "labview": "Opens a dialog to edit the items, their tags and marks.",
+      "necesita": "panel-frontal",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.indent-item",
+      "etiqueta": "Indent Item",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu changes the items as LabVIEW's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.outdent-item",
+      "etiqueta": "Outdent Item",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu changes the items as LabVIEW's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.delete-item",
+      "etiqueta": "Delete Item",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu changes the items as LabVIEW's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.delete-all-items",
+      "etiqueta": "Delete All Items",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu changes the items as LabVIEW's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.open-all-items",
+      "etiqueta": "Open All Items",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu changes the items as LabVIEW's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.close-all-items",
+      "etiqueta": "Close All Items",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu changes the items as LabVIEW's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.insert-item-before",
+      "etiqueta": "Insert Item Before",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu changes the items as LabVIEW's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.disable-item",
+      "etiqueta": "Disable Item",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu changes the items as LabVIEW's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.child-only-item",
+      "etiqueta": "Child-Only Item",
+      "estado": "built",
+      "prueba": "test/editor/tree-panel.test.mjs::the menu changes the items as LabVIEW's",
+      "captura": "tree/menu-one-full.png"
+    },
+    {
+      "id": "context.tree.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "tree/menu-one-full.png",
       "separado": true
     },
     {

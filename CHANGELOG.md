@@ -9,6 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- **Tree** (DT-187): Controls ▸ Modern ▸ List, Table & Tree has it. Its items, some inside others, are typed on the panel; the menu puts them in, takes them away, moves them in and out, disables them, and opens and closes them. Its value is the tag of the item
+  selected, or an array of tags. A program fills it and goes through it with the Invoke Node (Add Item, Add Multiple Items to End, Delete Item, Move Item, Open/Close, Get Parent, Get Child...), linked to the Tree or by a reference to it, and a Property Node reads and writes the rest.
 - **Tab Control** (DT-188): Controls ▸ Modern ▸ Layout has it. Controls, indicators and labels dropped or dragged over a page are on it, and only the page shown is seen, in the editor and in a built application. Its value is the page, an enum with
   the names of the pages, so a program reads it, changes it and has an event when it changes. Its menu adds, copies and takes away pages, and a double click on a tab types its name.
 - **Listbox, Multicolumn Listbox and Table** (DT-186): Controls ▸ Modern ▸ List, Table & Tree has the three. Their items, headers and cells are typed on the panel, their columns widen by dragging, and the menu puts rows in, takes them away or disables them, shows headers, lines and bars, and says

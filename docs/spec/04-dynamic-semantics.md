@@ -350,6 +350,7 @@ A `subvi` node calls another OVI; its ports are the connector of that OVI (spec/
 > **Rule 19g — The Invoke Node** (DT-184, `test/core/invoke-node.test.mjs`).
 > Run OVI runs an OVI with what its controls hold, and waits for it unless Wait Until Done is false; it is error 1000 when it runs already or a diagram of the program calls it. Control Value:Set and Get find a control
 > or an indicator by its label (error 1) and convert the value as Variant To Data (error 91). With Auto Dispose Ref the reference is closed when the run ends. An error in does nothing and passes.
+> A Tree's methods (DT-187, `test/core/tree-control.test.mjs`) act on the Tree the node is linked to or on the one of its reference; one that fails changes nothing and gives nothing. A parameter with nothing wired is 0, FALSE or nothing.
 
 ## 6. Observable behavior in the edge cases
 

@@ -2,7 +2,7 @@
 // from the reference wired to it, as LabVIEW's takes it ("App" becomes "VI" once a reference to a VI is wired).
 
 import { APPLICATION_CLASS } from "./ovi-server-reference.ts";
-import { CONTROL_CLASS, INVOKE_NODE, OVI_CLASS, METHODS, invokeConfig, invokeNodePorts, isLinkedInvoke } from "./invoke-node.ts";
+import { INVOKE_NODE, OVI_CLASS, METHODS, invokeConfig, invokeNodePorts, isLinkedInvoke, linkedClassOf } from "./invoke-node.ts";
 import { movedWires } from "./moved-terminals.ts";
 import { esRefnum } from "./types.ts";
 import type { Catalog, ResolvedTypes } from "./catalog-shapes.ts";
@@ -37,7 +37,8 @@ export function selectClass(g: Graph, id: string, className: string, placeOf?: P
 
 /** Link to ▸ a panel object, by its node name. */
 export function linkInvokeTo(g: Graph, id: string, link: string, placeOf?: PlaceOf): Graph {
-  return withConfig(g, id, invokeConfig(CONTROL_CLASS, methodIn(g, id, CONTROL_CLASS), link), placeOf);
+  const className = linkedClassOf(g.nodos.find(({ name }) => name === link)!.tipo);
+  return withConfig(g, id, invokeConfig(className, methodIn(g, id, className), link), placeOf);
 }
 
 /** The class that the reference wired to the node gives it, undefined when none is, or it is one of something with no methods here. */
