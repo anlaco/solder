@@ -30,6 +30,8 @@ const RULES = {
   "listbox-indicator": { sides: BOTH_AXES, smallest: { width: 40, height: 44 } },
   "multicolumn-listbox-control": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
   "multicolumn-listbox-indicator": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
+  "tree-control": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
+  "tree-indicator": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
   "table-control": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
   "table-indicator": { sides: BOTH_AXES, smallest: { width: 60, height: 60 } },
   "tab-control": { sides: BOTH_AXES, smallest: { width: 40, height: 40 } },

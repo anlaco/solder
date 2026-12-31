@@ -9,7 +9,8 @@ import type { DiagramNode, NodeId, Value } from "../../../core/model/graph-shape
 import { NO_ROW, SELECTION_MODE, listClassOf, takesSeveralRows } from "../../../core/model/list-controls.ts";
 import { nodeOf, scrolledList, takeTypedCell, typeInCell, withNode } from "./list-editing.ts";
 import type { BoxOf, ListTarget, PanelState, TypedCell } from "./list-editing.ts";
-import { disabledItemsOf, firstCell, geometryOf, hasArrayValue, isListPanelObject, revealing, rowsOf, selectedRows, selectionModeOf, showingFirst, wholeRowsOf } from "./list-panel.ts";
+import { firstCell, geometryOf, isListPanelObject, isTree, revealing, rowsOf, selectedRows, selectionModeOf, showingFirst, unselectableRowsOf, valueOfRows, wholeRowsOf, withRowToggled } from "./list-panel.ts";
+import { isClosedRow, isOpenableRow, parentRow } from "./tree-panel.ts";
 import type { Cell } from "./list-panel.ts";
 
 /** Where the keys of the operator go: the list, the row they are at, the one a range starts from and what was typed to find an item. */
@@ -38,13 +39,13 @@ const between = (one: number, other: number) => Array.from({ length: Math.abs(on
 function pressedOne(node: DiagramNode, current: number[], row: number, { ctrl }: Modifiers): number[] {
   const isOptional = selectionModeOf(node) === SELECTION_MODE.zeroOrOne;
   if (row >= rowsOf(node).length) return isOptional && !ctrl ? [] : current;
-  if (disabledItemsOf(node).includes(row)) return current;
+  if (unselectableRowsOf(node).includes(row)) return current;
   return ctrl && isOptional && current.includes(row) ? [] : [row];
 }
 
 /** The rows a press selects in a mode of several, in the order of the rows, and where the next range starts. */
 function pressedSeveral(node: DiagramNode, current: number[], row: number, anchor: number, { ctrl, shift }: Modifiers): Selection {
-  const disabled = disabledItemsOf(node);
+  const disabled = unselectableRowsOf(node);
   const needsOne = selectionModeOf(node) === SELECTION_MODE.oneOrMore;
   if (row >= rowsOf(node).length || disabled.includes(row)) return { rows: ctrl || needsOne || (shift && !disabled.includes(row)) ? current : [], anchor };
   if (shift) {
@@ -61,7 +62,7 @@ const sameRows = (one: number[], other: number[]) => one.length === other.length
 /** The panel with `rows` selected in the list `node`; the same one when they were already. */
 function withSelection<State extends OperatedPanel>(p: State, node: DiagramNode, rows: number[]): State {
   if (sameRows(rows, chosenRows(p, node))) return p;
-  const value: Value = hasArrayValue(node) ? rows : rows[0] ?? NO_ROW;
+  const value: Value = valueOfRows(node, rows);
   const { [node.id]: _shown, ...valores } = p.valores ?? {};
   return { ...p, g: setCurrentValue(p.g, node.id, value), valores };
 }
@@ -87,6 +88,8 @@ export function pressListWhileRunning<State extends OperatedPanel>(p: State, tar
   const node = nodeOf(p, target.id);
   // The bars take the keys away from the rows (measured).
   if (target.tipo === "barra" || target.tipo === "paso") return { ...(scrolledList(p, target, point, boxOf) ?? p), listCursor: null };
+  // The symbol of an item opens or closes it, an indicator's too, and selects nothing.
+  if (target.symbol) return withNode(p, withRowToggled(node, target.cell!.row));
   // A header selects nothing, and a divider moves only with Moveable Column Separators, which Solder does not have yet (measured).
   if (target.tipo !== "celda-lista" || !isControl(node) || target.cell!.row <= NO_ROW) return undefined;
   if (!isTable(node)) return pressedRow(p, node, target.cell!.row, modifiers);
@@ -141,17 +144,28 @@ export function keyOnList<State extends OperatedPanel>(p: State, pressed: Presse
   if (!cursor || !isListPanelObject(node) || !node) return null;
   if (pressed.key === "Escape" || pressed.key === "Tab") return { ...p, listCursor: null };
   if (!rowsOf(node).length) return null;
+  const branch = isTree(node) ? branchKey(node, cursor.row, pressed.key) : null;
+  if (branch) return typeof branch === "number" ? movedTo(p, node, branch - 1, pressed, boxOf) : withNode(p, branch);
   const row = movedRow(node, p, cursor.row, pressed.key, boxOf);
   if (row !== null) return movedTo(p, node, row, pressed, boxOf);
-  if (pressed.key === " " && !cursor.prefix) return isScalarMode(node) || disabledItemsOf(node).includes(cursor.row) ? p : withSelection(p, node, inOrder([...chosenRows(p, node), cursor.row]));
+  if (pressed.key === " " && !cursor.prefix) return isScalarMode(node) || unselectableRowsOf(node).includes(cursor.row) ? p : withSelection(p, node, inOrder([...chosenRows(p, node), cursor.row]));
   return pressed.key.length === 1 && !pressed.ctrlKey ? foundByName(p, node, pressed, boxOf) : null;
+}
+
+/** What a key does to a Tree's item: the Tree with it open or closed, or one more than the row to go to; null when it is not one of its keys. */
+function branchKey(node: DiagramNode, row: number, key: string): DiagramNode | number | null {
+  const isOpenable = isOpenableRow(node, row);
+  const isClosed = isClosedRow(node, row);
+  if (key === "ArrowRight") return isOpenable && isClosed ? withRowToggled(node, row) : isOpenable ? row + 2 : node;
+  if (key === "ArrowLeft") return isOpenable && !isClosed ? withRowToggled(node, row) : parentRow(node, row) + 1;
+  return null;
 }
 
 /** The cursor of the list at `row`, which shows, with what that selects: with Ctrl nothing and with Shift a range, where several rows can be. */
 function movedTo<State extends OperatedPanel>(p: State, node: DiagramNode, row: number, { shiftKey, ctrlKey }: PressedKey, boxOf: BoxOf): State {
   const { anchor } = p.listCursor!;
   const several = !isScalarMode(node);
-  const isDisabled = disabledItemsOf(node).includes(row);
+  const isDisabled = unselectableRowsOf(node).includes(row);
   const shown = withNode(p, showingFirst(node, revealing(node, boxOf(node), p.valores, row)));
   const at = (nextAnchor: number): State => ({ ...shown, listCursor: { nodo: node.id, row, anchor: nextAnchor } });
   if (several && ctrlKey && !shiftKey) return at(row);
@@ -166,7 +180,7 @@ function foundByName<State extends OperatedPanel>(p: State, node: DiagramNode, {
   const text = goesOn ? cursor.prefix!.text + key : key;
   const repeats = [...text].every((letter) => letter === key);
   const names = rowsOf(node).map(([name]) => name ?? "");
-  const disabled = disabledItemsOf(node);
+  const disabled = unselectableRowsOf(node);
   // One letter, or the same again, looks past the row the cursor is at; a longer text may still be that row's.
   const from = cursor.row + (repeats ? 1 : 0);
   const wanted = repeats && !names.some((name) => name.startsWith(text)) ? key : text;

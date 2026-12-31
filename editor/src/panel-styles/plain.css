@@ -272,6 +272,11 @@
 .sd-panel .sd-list .sd-cell.sd-off { color: var(--sd-muted); opacity: 0.6; }
 /* Where the operator's keys are: a dotted outline round the text, or the row (measured). */
 .sd-panel .sd-list:not(.sd-entire-rows) .sd-cursor > .sd-value, .sd-panel .sd-entire-rows .sd-cursor { outline: 1px dotted currentColor; outline-offset: -1px; }
+.sd-panel .sd-tree .sd-cell > .sd-tree-room { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; width: calc(15px + 16px * var(--sd-indent)); }
+.sd-panel .sd-tree-symbol { flex: none; width: 15px; height: 15px; display: grid; place-items: center; }
+.sd-panel .sd-tree-symbol::before { content: ""; width: 0; height: 0; border-style: solid; border-color: transparent; }
+.sd-panel .sd-tree-closed::before { border-width: 4px 0 4px 6px; border-left-color: currentColor; }
+.sd-panel .sd-tree-open::before { border-width: 6px 4px 0 4px; border-top-color: currentColor; }
 .sd-panel .sd-list .sd-divider { position: absolute; top: 0; width: 5px; margin-left: -2px; cursor: col-resize; }
 
 /* ——— Tab Control ———

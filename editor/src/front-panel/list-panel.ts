@@ -9,6 +9,7 @@ import { currentValue } from "../../../core/model/control-values.ts";
 import type { DiagramNode, Value } from "../../../core/model/graph-shapes.ts";
 import { NO_ROW, isListPanelObject, listClassOf, listProperties, listPropertyValue } from "../../../core/model/list-controls.ts";
 import type { ListState } from "../../../core/model/list-controls.ts";
+import { disabledRows, editedTree, firstTreeCell, rowsOfTags, tagsOfRows, topItemAt, toggledRow, treeRows, typedInRow, unselectableRows } from "./tree-panel.ts";
 
 export { isListPanelObject } from "../../../core/model/list-controls.ts";
 
@@ -34,6 +35,7 @@ const HEADER_GAP = 2;
 const SMALLEST_COLUMN = 5;
 
 const isListbox = (node: DiagramNode) => listClassOf(node.tipo) === "ListBox";
+export const isTree = (node: DiagramNode) => listClassOf(node.tipo) === "TreeControl";
 const isTable = (node: DiagramNode) => listClassOf(node.tipo) === "Table";
 
 /** The size a new one has. */
@@ -68,6 +70,7 @@ export function visibleParts(node: DiagramNode) {
 /** The texts of the list by rows: a Listbox's items are rows of one, a Table's its value. */
 export function rowsOf(node: DiagramNode, values?: ShownValues): string[][] {
   if (isTable(node)) return ((values?.[node.id] ?? currentValue(node) ?? []) as string[][]);
+  if (isTree(node)) return treeRows(node).map(({ item }) => [item.text, ...item.cells]);
   const items = shown<(string | string[])[]>(node, "Item Names");
   return items.map((item) => (Array.isArray(item) ? item : [item]));
 }
@@ -85,17 +88,30 @@ export function cellText(node: DiagramNode, { row, column }: Cell, values?: Show
 /** The rows selected, in the order of the value; none of a Table, whose selection is its operator's (not built). */
 export function selectedRows(node: DiagramNode, values?: ShownValues): number[] {
   if (isTable(node)) return [];
+  if (isTree(node)) return rowsOfTags(node, values?.[node.id] ?? currentValue(node));
   const held = values?.[node.id] ?? currentValue(node) ?? (hasArrayValue(node) ? [] : 0);
   return (Array.isArray(held) ? held : [held]).map(Number);
 }
 
+/** The value that says that `rows` are selected: their numbers, or a Tree's tags. */
+export function valueOfRows(node: DiagramNode, rows: number[]): Value {
+  if (isTree(node)) return tagsOfRows(node, rows, hasArrayValue(node));
+  return hasArrayValue(node) ? rows : rows[0] ?? NO_ROW;
+}
+
+/** A Tree with the item in `row` open if it was closed, or closed. */
+export const withRowToggled = (node: DiagramNode, row: number): DiagramNode => withListState(node, toggledRow(node, row));
+
 /** Whether the value is every row selected and not only one. */
 export const hasArrayValue = (node: DiagramNode): boolean => typeof node.config?.type === "object";
 export const selectionModeOf = (node: DiagramNode): number => shown<number>(node, "Selection Mode");
-export const disabledItemsOf = (node: DiagramNode): number[] => (isTable(node) ? [] : shown<number[]>(node, "Disabled Items"));
+export const disabledItemsOf = (node: DiagramNode): number[] => (isTable(node) ? [] : isTree(node) ? disabledRows(node) : shown<number[]>(node, "Disabled Items"));
+/** The rows its operator cannot select. */
+export const unselectableRowsOf = (node: DiagramNode): number[] => (isTree(node) ? unselectableRows(node) : disabledItemsOf(node));
 
 /** The first row and column shown. */
 export function firstCell(node: DiagramNode): Cell {
+  if (isTree(node)) return firstTreeCell(node);
   if (isListbox(node)) return { row: shown<number>(node, "Top Row"), column: 0 };
   const [row, column] = shown<[number, number]>(node, isTable(node) ? "Index Values" : "Top Left Visible Cell");
   return { row, column };
@@ -168,7 +184,7 @@ function cellBox(node: DiagramNode, geometry: ListGeometry, { row, column }: Cel
 
 // ——— What is drawn ———
 
-export interface DrawnCell extends Cell { box: Box; text: string; kind: "cell" | "column-header" | "row-header" | "corner"; isSelected: boolean; isDisabled: boolean; hasCursor: boolean }
+export interface DrawnCell extends Cell { box: Box; text: string; kind: "cell" | "column-header" | "row-header" | "corner"; isSelected: boolean; isDisabled: boolean; hasCursor: boolean; tree?: { indent: number; symbol: "open" | "closed" | null } }
 
 export interface BarState { box: Box; isVertical: boolean; track: number; thumb: { at: number; length: number } | null; canGoBack: boolean; canGoOn: boolean }
 
@@ -182,13 +198,14 @@ export function drawnList(node: DiagramNode, box: PanelBox, values?: ShownValues
   const disabled = new Set(disabledItemsOf(node));
   const count = rowsOf(node, values).length;
   const entireRows = !!stateOf(node)["entire-rows"];
+  const rowsOfTree = isTree(node) ? treeRows(node) : null;
   const cells = cellsShown(geometry, parts).flatMap(({ row, column }): DrawnCell[] => {
     const place = cellBox(node, geometry, { row, column });
     if (!place) return [];
     const kind = row === NO_ROW ? (column === NO_ROW ? "corner" : "column-header") : column === NO_ROW ? "row-header" : "cell";
     // Only the first column shows the selection, unless the whole row does (measured).
     const isSelected = kind === "cell" && row < count && selected.has(row) && (entireRows || column === 0);
-    return [{ row, column, box: place, text: cellText(node, { row, column }, values), kind, isSelected, isDisabled: kind === "cell" && disabled.has(row), hasCursor: kind === "cell" && row === cursor && (entireRows || column === 0) }];
+    return [{ row, column, box: place, text: cellText(node, { row, column }, values), kind, isSelected, isDisabled: kind === "cell" && disabled.has(row), hasCursor: kind === "cell" && row === cursor && (entireRows || column === 0), ...(kind === "cell" && column === 0 && rowsOfTree?.[row] && { tree: { indent: rowsOfTree[row].item.indent, symbol: rowsOfTree[row].symbol } }) }];
   });
   return { content: geometry.content, cells, dividers: dividersOf(node, geometry), bars: barsOf(node, box, values), parts, entireRows };
 }
@@ -270,6 +287,7 @@ function pageTowards({ thumb }: BarState, along: number, whole: number): number 
 
 /** The node showing `cell` first; at the start, nothing is kept. */
 export function showingFirst(node: DiagramNode, { row, column }: Cell): DiagramNode {
+  if (isTree(node)) return withListState(node, { "top-item": topItemAt(node, row, column) });
   return withListState(node, isListbox(node) ? { "top-row": row || undefined } : { "top-left": row || column ? [row, column] : undefined });
 }
 
@@ -304,12 +322,14 @@ const itemsFrom = (node: DiagramNode, rows: string[][]): Value => (isListbox(nod
 export function typedCell(node: DiagramNode, cell: Cell, text: string, values?: ShownValues): { node: DiagramNode } | { value: string[][] } {
   if (cell.row === NO_ROW) return { node: withListState(node, isListbox(node) ? { "column-header": text } : { "column-headers": withText(columnHeadersOf(node), cell.column, text) }) };
   if (cell.column === NO_ROW) return { node: withListState(node, { "row-headers": withText(rowHeadersOf(node), cell.row, text) }) };
+  if (isTree(node)) return { node: withListState(node, typedInRow(node, cell.row, cell.column, text)) };
   const rows = withCell(rowsOf(node, values), cell, text);
   return isTable(node) ? { value: rows } : { node: withListState(node, { items: itemsFrom(node, rows) }) };
 }
 
 /** The items or the value with a row or a column put in before `at`, or taken away. */
 export function changedRows(node: DiagramNode, change: "insert-row" | "delete-row" | "insert-column" | "delete-column" | "delete-all", at: number, values?: ShownValues): { node: DiagramNode } | { value: string[][] } {
+  if (isTree(node)) return { node: withListState(node, editedTree(node, change === "delete-all" ? change : change === "insert-row" ? "insert-before" : "delete-item", at) ?? {}) };
   const rows = rowsOf(node, values);
   const width = Math.max(1, ...rows.map((row) => row.length));
   const spliced = <T>(list: T[], ...added: T[]) => [...list.slice(0, at), ...added, ...list.slice(at + (added.length ? 0 : 1))];

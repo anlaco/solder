@@ -16,6 +16,17 @@ const vertical = (x: number, y: number, height: number) => `<path d="M${x} ${y}v
 const horizontal = (x: number, y: number, width: number) => `<path d="M${x} ${y}h${width}" stroke="${EDGE}" stroke-width="0.8"/>`;
 const thirds = [1, 2];
 
+/** A Tree's: an item with three under it, each with its line and its box. */
+function branches(x: number, y: number, width: number, height: number): string {
+  const step = height / 5;
+  const box = Math.max(2.5, step / 2);
+  const item = (level: number, row: number) => {
+    const [left, middle] = [x + 3 + level * (width / 5), y + (row + 0.75) * step];
+    return rect(left, middle - box / 2, box, box, row === 1 ? CHOSEN : PAPER, EDGE) + `<path d="M${left + box + 2} ${middle}h${width * 0.4}" stroke="${TEXT}" stroke-width="1.5"/>`;
+  };
+  return item(0, 0) + [1, 2].map((row) => item(1, row)).join("") + item(0, 3) + vertical(x + 3 + box / 2, y + 0.75 * step + box / 2, 1.8 * step);
+}
+
 /** The picture of the block inside the box `width` by `height` at (x, y). */
 function drawing(tipo: string, x: number, y: number, width: number, height: number): string {
   const frame = rect(x, y, width, height, PAPER, EDGE);
@@ -23,6 +34,7 @@ function drawing(tipo: string, x: number, y: number, width: number, height: numb
     const letter = (text: string, place: number) => `<text x="${x + (width * ((place % 3) + 0.5)) / 3}" y="${y + (height * (Math.floor(place / 3) + 0.5)) / 3}" font-size="${height / 3.6}" fill="#000000" text-anchor="middle" dominant-baseline="central" font-family="sans-serif">${text}</text>`;
     return frame + thirds.map((part) => vertical(x + (width * part) / 3, y, height) + horizontal(x, y + (height * part) / 3, width)).join("") + LETTERS.map(letter).join("");
   }
+  if (listClassOf(tipo) === "TreeControl") return frame + branches(x, y, width, height);
   const bar = Math.max(3, width / 8);
   const rowHeight = height / 5;
   const rows = Array.from({ length: 5 }, (_, row) => (row === 1 ? rect(x + 0.5, y + row * rowHeight, width - bar - 1, rowHeight, CHOSEN) : "") + `<path d="M${x + 2} ${y + (row + 0.5) * rowHeight}h${width - bar - 5}" stroke="${TEXT}" stroke-width="1" stroke-dasharray="1.6 1"/>`).join("");

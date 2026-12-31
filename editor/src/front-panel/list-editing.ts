@@ -7,7 +7,7 @@
 import { setCurrentValue } from "../../../core/model/control-values.ts";
 import type { DiagramNode, Graph, NodeId, Value } from "../../../core/model/graph-shapes.ts";
 import { NO_ROW, listClassOf } from "../../../core/model/list-controls.ts";
-import { barsOf, cellText, changedRows, columnWidth, revealing, scrolledTo, showingFirst, typedCell, withColumnWidth } from "./list-panel.ts";
+import { barsOf, cellText, changedRows, columnWidth, revealing, scrolledTo, showingFirst, typedCell, withColumnWidth, withRowToggled } from "./list-panel.ts";
 import type { Cell, PanelBox } from "./list-panel.ts";
 
 export interface TypedCell { nodo: NodeId; valor: true; listCell: Cell; texto: string; shown: string; todo: boolean }
@@ -21,7 +21,7 @@ export interface PanelState {
   [key: string]: unknown;
 }
 
-export interface ListTarget { tipo: string; id: NodeId; cell?: Cell; column?: number; paso?: number; eje?: string }
+export interface ListTarget { tipo: string; id: NodeId; cell?: Cell; symbol?: boolean; column?: number; paso?: number; eje?: string }
 interface Point { x: number; y: number }
 export type BoxOf = (node: DiagramNode) => PanelBox;
 
@@ -91,6 +91,7 @@ export function navigate<State extends PanelState>(p: State, key: string, boxOf:
  * widening its column. Null for what is the object's own, as for a cell of one already selected, which the press moves.
  */
 export function pressInList<State extends PanelState>(p: State, target: ListTarget, point: Point, boxOf: BoxOf): State | null {
+  if (target.symbol) return withNode(p, withRowToggled(nodeOf(p, target.id), target.cell!.row));
   if (target.tipo === "celda-lista") return p.seleccion.includes(target.id) || !takesText(nodeOf(p, target.id), target.cell!) ? null : typeInCell(p, target.id, target.cell!, false);
   if (target.tipo === "divisor-lista") return dividerPressed(p, target, point);
   return scrolledList(p, target, point, boxOf);

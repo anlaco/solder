@@ -1977,7 +1977,7 @@ const condicionDe = (g, id) => {
 
 const PANEL_ARRAY_KINDS = ["arr-control", "arr-indicator"];
 /** The panel objects whose terminal Change to Control and Change to Indicator flip: the arrays and the DAQ names (DT-076 §5). */
-const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "variant-indicator", "time-stamp-control", "time-stamp-indicator", "map-control", "map-indicator", "set-control", "set-indicator", "listbox-control", "listbox-indicator", "multicolumn-listbox-control", "multicolumn-listbox-indicator", "table-control", "table-indicator", "tab-control", "tab-indicator"];
+const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "tree-control", "tree-indicator", "variant-indicator", "time-stamp-control", "time-stamp-indicator", "map-control", "map-indicator", "set-control", "set-indicator", "listbox-control", "listbox-indicator", "multicolumn-listbox-control", "multicolumn-listbox-indicator", "table-control", "table-indicator", "tab-control", "tab-indicator"];
 const NUMERIC_ELEMENT_ROOT = "context.panel-array-element";
 const hasMeasuredTerminals = (node) => node?.tipo === "arr-const" || PANEL_ARRAY_KINDS.includes(node?.tipo);
 

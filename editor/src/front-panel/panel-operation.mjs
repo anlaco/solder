@@ -37,7 +37,7 @@ export function panelTarget(el) {
   const cell = el.closest("[data-list-cell]");
   if (cell) {
     const [row, column] = cell.dataset.listCell.split(",").map(Number);
-    return { tipo: "celda-lista", id: objectOf(cell), cell: { row, column } };
+    return { tipo: "celda-lista", id: objectOf(cell), cell: { row, column }, ...(el.closest("[data-tree-symbol]") && { symbol: true }) };
   }
   // A tab of a Tab Control (DT-188).
   const tab = el.closest("[data-tab]");

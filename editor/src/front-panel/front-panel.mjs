@@ -117,6 +117,8 @@ export const CONTROLES = {
   "listbox-indicator": { etiqueta: "Listbox", incrementador: false, list: "listbox" },
   "multicolumn-listbox-control": { etiqueta: "Multicolumn Listbox", incrementador: false, list: "multicolumn-listbox" },
   "multicolumn-listbox-indicator": { etiqueta: "Multicolumn Listbox", incrementador: false, list: "multicolumn-listbox" },
+  "tree-control": { etiqueta: "Tree", incrementador: false, list: "tree" },
+  "tree-indicator": { etiqueta: "Tree", incrementador: false, list: "tree" },
   "table-control": { etiqueta: "Table Control", incrementador: false, list: "table" },
   "table-indicator": { etiqueta: "Table Control", incrementador: false, list: "table" },
   // A Tab Control (DT-188), whose pages hold other objects.
