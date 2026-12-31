@@ -9,6 +9,11 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- Licensing (DT-177, DT-178, pending review by an intellectual property lawyer): the copyright holder is Angel Laforga
+  Olabarria (ANLACO); the Contributor License Agreement 1.1 keeps Solder under the AGPL for ever and gives contributors
+  their rights back if that promise is broken; the `.ovi` format's specification is under CC-BY-4.0 and its schemas
+  under Apache-2.0, free for anyone to implement; `TRADEMARKS.md`, `NOTICE`, `REUSE.toml`, and a licence check of
+  every file and dependency in CI.
 - **Create SubOVI** (DT-164), as in LabVIEW: Edit ▸ Create SubOVI makes an OVI of what is selected on the block diagram and puts a call to it in its place, with its controls, its indicators and its connector; and Create ▸ Create SubOVI from
   Selected Wires, one that wires pass through. It warns of a loop with its Stop button and of an Event Structure, and offers an OVI apart when the call would wait for itself.
 - **Undo and Redo as in LabVIEW** (DT-165): one history for the Front Panel and the Block Diagram, so that what is done in one is undone or done again from the other; a Run is no longer a step, and leaves what could be done again; the Edit menu
