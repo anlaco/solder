@@ -71,7 +71,7 @@ fn sizes_of(dimensions: usize, value: &mut Reader) -> Option<Vec<usize>> {
 
 fn push_value(of: &Type, value: &mut Reader, lay: Lay, depth: usize, into: &mut Vec<u8>) -> Option<()> {
     match of {
-        Type::Number(_) | Type::Enum(_) => push_number(number_of(of), read_number(number_of(of), value, lay).ok()?, into),
+        Type::Number(_) | Type::Enum(_) => into.extend_from_slice(number_order(number_of(of), read_number(number_of(of), value, lay).ok()?).bytes()),
         Type::Boolean => into.push(u8::from(value.take(boolean_bytes(lay))?.iter().any(|&byte| byte != 0))),
         Type::Text => push_ended_text(value.text()?, into),
         Type::Path => push_path(value.text()?, into)?,
@@ -117,9 +117,29 @@ fn push_rows(sizes: &[usize], element: &Type, value: &mut Reader, depth: usize, 
     Some(())
 }
 
+/// The most bytes that place a number.
+const MOST_NUMBER_BYTES: usize = 8;
+
+/// The bytes that place a number, in no block of the heap: most keys are one, and are looked for much more than they are put in.
+pub struct NumberOrder {
+    bytes: [u8; MOST_NUMBER_BYTES],
+    start: usize,
+}
+
+impl NumberOrder {
+    /// Those of the value of type `of` whose flat form is `flat`; `None` for what is not a number.
+    pub fn of(of: &Type, flat: &[u8]) -> Option<Self> {
+        let Type::Number(number) = of else { return None };
+        Some(number_order(*number, read_number(*number, &mut Reader::new(flat), Lay::Wide).ok()?))
+    }
+
+    pub fn bytes(&self) -> &[u8] {
+        &self.bytes[self.start..]
+    }
+}
+
 /// A number from its highest byte, moved so that the least of its type is all zeros.
-fn push_number(number: Number, value: Value, into: &mut Vec<u8>) {
-    let bytes = number.packed_bytes();
+fn number_order(number: Number, value: Value) -> NumberOrder {
     let bits = match value {
         Value::Integer(integer) => (integer - crate::variant_convert::range(number).0) as u64,
         Value::Float(float) if float.is_nan() => u64::MAX,
@@ -127,7 +147,7 @@ fn push_number(number: Number, value: Value, into: &mut Vec<u8>) {
         Value::Float(float) if number == Number::Sgl => u64::from(ordered_bits((float as f32 + 0.0).to_bits())),
         Value::Float(float) => ordered_bits_wide((float + 0.0).to_bits()),
     };
-    into.extend_from_slice(&bits.to_be_bytes()[8 - bytes..]);
+    NumberOrder { bytes: bits.to_be_bytes(), start: MOST_NUMBER_BYTES - number.packed_bytes() }
 }
 
 /// The bits of a float, in the order of the floats: the greater a negative one's, the lesser it is.

@@ -299,6 +299,22 @@ export const FUNCTION_TEXTS: Readonly<Record<string, string>> = Object.freeze({
   "dequeue-element": "Takes the element at the front of a queue. If there is none it waits as long as timeout says; −1 is for ever.",
   "flush-queue": "Takes every element out of a queue and gives them in an array.",
 
+  // ——— Maps and sets ———
+  "build-map": "Makes a map of pairs of a key and its value. Of keys that are alike, the last value stays.",
+  "insert-into-map": "Puts a value under a key of a map, in place of the one that was there.",
+  "remove-from-map": "Takes a key and its value out of a map, and gives the value.",
+  "look-in-map": "Gives the value under a key of a map, or default value if the key is not there.",
+  "read-map-max-and-min-keys": "Gives the last key of a map and the first, in the order the map keeps them.",
+  "map-constant": "An empty map. Put a constant in each of its two places to say the types of the key and of the value.",
+  "build-set": "Makes a set of elements. Those that are alike go in once.",
+  "insert-into-set": "Puts an element in a set, if it is not there already.",
+  "remove-from-set": "Takes an element out of a set.",
+  "element-of-set": "Says whether a set has an element.",
+  "read-set-max-and-min": "Gives the last element of a set and the first, in the order the set keeps them.",
+  "set-constant": "An empty set. Put a constant inside to say the type of its elements.",
+  "collection-size": "Says how many pairs a map has, or how many elements a set.",
+  "empty-collection": "Says whether a map or a set has nothing in it.",
+
   // ——— Notifiers ———
   "obtain-notifier": "Gives a notifier for data of the type wired. Another Obtain Notifier with the same name gives the same notifier.",
   "send-notification": "Puts a notification in a notifier, in place of the one before. Every node that waits on it goes on with it.",

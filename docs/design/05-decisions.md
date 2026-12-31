@@ -10315,7 +10315,7 @@ is recorded in `REUSE.toml`, and the dependencies' licences are checked in CI.**
 them one by one gives LabVIEW's order: the tree never knows what its keys are.**
 
 - **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day: the tree, the order and the flat form, in the runtime
-  library; and the types, the functions and the indexing tunnel, in the model and the compiler ("The compiler's part"). Not begun: the editor** ("What is left"). Extends [DT-147](#dt-147); applies [DT-120](#dt-120), [DT-121](#dt-121) and [DT-170](#dt-170) §6. Measured first
+  library; and the types, the functions and the indexing tunnel, in the model and the compiler ("The compiler's part"). The editor's Block Diagram the same day ("The editor's part"); not its panel** ("What is left"). Extends [DT-147](#dt-147); applies [DT-120](#dt-120), [DT-121](#dt-121) and [DT-170](#dt-170) §6. Measured first
   (labview-captures/reports/2026-12-31-collections.md, LabVIEW for Linux).
 
 ### What was measured
@@ -10368,6 +10368,19 @@ A variant's attributes, in the same tree, are gathered faster too: 1.7 µs each 
 **The target of twice LabVIEW's is met inserting and missed looking a number up, 3.2 times; a string is at 1.7.** An insert is mostly the nodes it copies, since the old map is still kept: the last use of a wire (DT-147 §9) takes that away. In a look, what
 costs is not known yet: each key compared is three addresses away from its slot, and the order of the key is written in a block of its own. To be measured before it is changed.
 
+### The editor's part: the Block Diagram (2026-12-31)
+
+Measured first (labview-captures/reports/2026-12-31-collections-look.md).
+
+- **A constant is born typed**, a map of string to I32 and a set of string, as in LabVIEW: its palette's entry says it. `void` is left for what a file says or a tool makes.
+- **A constant dropped on the place of the element, the key or the value gives it its type** and goes; it is empty again. In LabVIEW the key's place was not tried: it does as the other two.
+- **The wire** has three rows of a pattern of 8 px, in the colour of the element or of the value; an array's, four.
+- **A constant shows `Size: 0` and its first place, greyed.** LabVIEW's holds elements only by Paste Data (typing does not work there either); Solder has no Paste Data yet, so its constants are empty, and the compiler needs no more.
+- **Build Map and Build Set grow** from both edges, by a row; their menu has no Add Input, as LabVIEW's has none.
+
+**A number's order is made in no block of the heap when it is looked for** (`NumberOrder`): 0.67 µs a look before and 0.58 after, on wasmtime with 100 000 I32 keys, and 0.48 and 0.42 on V8. It is still 2.3 times LabVIEW's 0.25. What is left is the
+walk itself: comparing only the first 4 bytes, tried, gave 0.53. The next step would be to keep the flat key and a small value in the slot, which makes every node bigger: not done.
+
 ### Contrasted with
 
 - **A comparison for each type of key**, written by the compiler or read from the type at every step of a search: no bytes to keep, but every search walks the type some twenty times, and the library cannot call into the diagram's code.
@@ -10385,9 +10398,10 @@ costs is not known yet: each key compared is three addresses away from its slot,
 
 | Piece | State |
 |---|---|
-| Looking a number up within twice LabVIEW's time | 3.2 times it: find what costs, then change it |
+| Looking a number up within twice LabVIEW's time | 2.3 times it (3.2 before `NumberOrder`): the walk of the tree is what is left |
 | A constant or a control with something inside; a probe | not begun |
-| The editor: palettes, icons, wires, constants, the controls Map and Set | not begun. Sizes and terminals are measured; icons, wires, menus and the panel are not |
+| The editor's Front Panel: the controls and indicators Map and Set, drawn, scrolled, widened and given their types | measured (labview-captures/reports/2026-12-31-collections-panel.md: LabVIEW takes no typing in them); not begun: Create ▸ Control on a terminal makes one, drawn as a number |
+| A constant's Paste Data, Auto Arrange Key Value, its bar and its stretching | not begun |
 
 ### Verification
 
@@ -10400,10 +10414,13 @@ costs is not known yet: each key compared is three addresses away from its slot,
 | A variant's attributes do the same on the shared tree | `variant_value_tests.rs` and `variant_codec_tests.rs`, unchanged | In use since 2026-12-31 |
 | Each function gives what LabVIEW gave; keys of every type measured, in a set, in a map, in a variant and out again; the wires that break; a loop's tunnel; the comparisons | `test/core/collections.test.mjs`, on one thread and on a pool | In use since 2026-12-31 |
 | Diagrams of maps of sets give what copying them whole would, and leave nothing behind: registers, Select, Feedback Node, clusters, arrays, variants, loops that index | `test/core/collection-diagrams.test.mjs`, random diagrams (planted: the map that comes in taken and not shared; the old one not let go; each fails) | In use since 2026-12-31 |
-| A set or a map as an array's element is copied and cleared (`array/element.rs`) | the same, by Build Array and Index Array; its comparison in a sort is **unverified** | In use since 2026-12-31 |
+| A set or a map as an array's element is copied and cleared (`array/element.rs`) | the same, by Build Array and Index Array; its comparison in a sort: `collections.test.mjs` | In use since 2026-12-31 |
 | Bytes that a viewer writes with keys out of order or twice change nothing | `collections.test.mjs` | In use since 2026-12-31 |
 | A map through a subOVI, a local and a queue, and in a file | `collections.test.mjs` | In use since 2026-12-31 |
-| A map or a set through a global, a notifier or an event | — | **Unverified**: they go by the same copies and flat form, with no test of their own |
+| A map through a notifier and a global | `collections.test.mjs` | In use since 2026-12-31 |
+| A map or a set in an event | — | **Unverified** |
+| Palettes, sizes, terminals, rows, wire, constants, types by dropping, menus of the diagram | `test/editor/collection-nodes.test.mjs` | In use since 2026-12-31 |
+| Where the wire's pattern begins; the key's place; the menu of a set's terminal (read on a map's) | — | **Unverified** in LabVIEW |
 | LabVIEW: numbers and a variant together in Build Map; a While Loop's indexed tunnel | — | **Unverified** |
 | The order of refnums, enums inside variants, SGL, paths and clusters inside variants | — | **Unverified** in LabVIEW: by the codes of its types |
 

@@ -7,6 +7,8 @@ import { DEFAULT_PATTERN, cellRect } from "../../../core/model/connector.ts";
 import { FILE_NODE_SIZE } from "../block-diagram/file-nodes.mjs";
 import { synchronizationSize } from "../block-diagram/synchronization-nodes.ts";
 import { queueGlyphs } from "./queue-glyphs.mjs";
+import { COLLECTION_NODES } from "../block-diagram/collection-node-places.ts";
+import { collectionGlyphs } from "./collection-glyphs.ts";
 import { notifierGlyphs } from "./notifier-glyphs.ts";
 import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nodes.mjs";
 import { SPECIAL_BLOCKS, specialFunctionGlyphs } from "./special-function-glyphs.mjs";
@@ -2288,7 +2290,8 @@ for (const [id, w, h, r, t] of [
 
 /** The word of each node that grows by rows, and its drawing at a height of so many px (DT-154). */
 const GROWING_ARRAY_WORDS = { "reshape-array": ["[m×n]", 8], "interleave-1d-arrays": ["[∷]", 11], "decimate-1d-array": ["[⋮]", 11], "match-regular-expression": ["re", 11] };
-export function growingNodeGlyph(block, height) {
+export function growingNodeGlyph(block, height, rows) {
+  if (COLLECTION_BLOCKS_THAT_GROW.includes(block)) return COLLECTION_GLYPHS.growing(block, height, rows);
   const [word, size] = GROWING_ARRAY_WORDS[block];
   return svg(caja(0.5, 0.5, 31.5, height - 0.5, NODE_FILL, 1, NODE_BORDER) + texto(16, height / 2, word, Math.min(size, height - 1), INK, 700), `0 0 32 ${height}`);
 }
@@ -2930,6 +2933,19 @@ for (const [block, icon] of Object.entries({ ...QUEUE_GLYPHS.functions, ...NOTIF
   TAMANOS[block] = [ancho, alto];
 }
 
+// The functions of Collection (DT-179), the constants and the folders, drawn in collection-glyphs.ts.
+const COLLECTION_GLYPHS = collectionGlyphs(SYNCHRONIZATION_DRAWING);
+const COLLECTION_BLOCKS_THAT_GROW = ["build-map", "build-set"];
+/** Two rows in the palette, as LabVIEW's icon has them; one when placed. */
+const BUILD_ICON_ROWS = 2;
+const BUILD_ICON_SIDE = 32;
+Object.assign(FUNCIONES, COLLECTION_GLYPHS.functions, COLLECTION_GLYPHS.constants, COLLECTION_GLYPHS.pending);
+for (const block of COLLECTION_BLOCKS_THAT_GROW) FUNCIONES[block] = COLLECTION_GLYPHS.growing(block, BUILD_ICON_SIDE, BUILD_ICON_ROWS);
+for (const [block, { size: [ancho, alto] }] of Object.entries(COLLECTION_NODES)) {
+  CAJAS[block] = [0, 0, ancho * 1.5, alto * 1.5];
+  TAMANOS[block] = [ancho, alto];
+}
+
 // The variant functions (DT-147), the constant and the terminals, drawn in variant-glyphs.mjs.
 const VARIANT_GLYPHS = variantGlyphs({ svg, linea, caja, poligono, ink: INK, paper: PAPER, nodeFill: NODE_FILL, nodeBorder: NODE_BORDER, arrow: TERMINAL_DIRECTION_ARROW, variant: COLORES.variant });
 export const terminalVariant = VARIANT_GLYPHS.terminal;
@@ -2967,7 +2983,7 @@ Object.assign(SUBPALETAS, {
   "tdms-advanced-synchronous-i-o": fileFolder("SYNC"), "tdms-advanced-asynchronous-i-o": fileFolder("ASYNC"), "storage-dataplugin": fileFolder("DATA"),
   "advanced-storage": fileFolder("DATA+"), zip: fileFolder("ZIP"), xml: fileFolder("XML"), "labview-schema": fileFolder("SCHEMA"), "waveform-file-i-o": fileFolder("WFM"),
   "advanced-file-functions": fileFolder("ADV"), datalog: fileFolder("LOG"), "packed-library": fileFolder("PKG"),
-  "queue-operations": QUEUE_GLYPHS.folder, ...NOTIFIER_GLYPHS.folders, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder, ...ELEMENTARY_GLYPHS.folders,
+  "queue-operations": QUEUE_GLYPHS.folder, ...NOTIFIER_GLYPHS.folders, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder, ...ELEMENTARY_GLYPHS.folders, ...COLLECTION_GLYPHS.folders,
 });
 
 // ——— The control refnum (DT-072 §2), drawn anew after reports/2026-11-03-control-references.md Q2 ———

@@ -42,7 +42,7 @@ export interface HelpSource {
 
 const NO_DESCRIPTION = "No description available.";
 /** The constants whose value is typed on the diagram: they have no help of a function (measured on a DBL and a string). */
-const TYPED_CONSTANTS = new Set(["const", "num-const", "str-const", "bool-const", "enum-const", "ring-const", "arr-const", "cluster-constant", "error-cluster-constant", "path-constant", "time-stamp-constant", "variant-constant", "refnum-constant", "visa-resource-constant", "daq-name-constant"]);
+const TYPED_CONSTANTS = new Set(["const", "num-const", "str-const", "bool-const", "enum-const", "ring-const", "arr-const", "cluster-constant", "error-cluster-constant", "map-constant", "set-constant", "path-constant", "time-stamp-constant", "variant-constant", "refnum-constant", "visa-resource-constant", "daq-name-constant"]);
 /** The terminals of functions that LabVIEW calls optional, grey and out of sight until they are asked for. Only Wait (ms) was measured. */
 const OPTIONAL_TERMINALS: Readonly<Record<string, readonly string[]>> = { "wait-ms": ["result"] };
 /** What the palette calls a node by one of its uses. */

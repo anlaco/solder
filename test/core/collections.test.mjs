@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
 import { compilar } from "../../core/compiler/compiler.ts";
+import { GLOBAL_KIND } from "../../core/model/global-variable.ts";
 import { tipos } from "../../core/model/graph.ts";
 import { PATH_KIND } from "../../core/model/paths.ts";
 import { aTexto, leer } from "../../core/model/ovi-format.ts";
@@ -201,6 +202,12 @@ test("two maps or two sets are compared whole, a NaN the same as another", async
   assert.deepEqual((await call("equal", { x: [clusters, [[NaN]]], y: [clusters, [[NaN]]] }, { result: "boolean" }, { "compare-aggregates": true })).result, true);
 });
 
+test("Sort 1D Array orders an array of sets as the comparisons do", async () => {
+  const type = { array: { set: "i32" } };
+  const { result } = await call("sort-1d-array", { array: [type, [[2], [1, 3], [], [1, 2], [1]]] }, { result: type });
+  assert.deepEqual(result, [[], [1], [1, 2], [1, 3], [2]]);
+});
+
 test("what goes into no map breaks its wire", () => {
   const wires = (type, block, port, config) => broken((b) => {
     b.node("map", "map-control", { type: INT_MAP });
@@ -284,6 +291,48 @@ test("a map goes whole through a queue, a Local Variable and a subOVI", async ()
   const module = compilar(g, cat);
   assert.equal(module.errores, undefined, JSON.stringify(module.errores));
   assert.deepEqual((await ejecutar(module, { [id.in]: map }, { runHost: "javascript" }))[id.out], [["b", 2]]);
+});
+
+test("a map goes whole through a notifier and a Global Variable", async () => {
+  const map = [["a", 1], ["b", 2]];
+  const type = TEXT_MAP;
+  const { notified } = await run((b) => {
+    b.node("in", "map-control", { type });
+    b.node("notifier", "obtain-notifier");
+    b.wire("in.result", "notifier.notification-data-type");
+    b.node("send", "send-notification");
+    b.wire("notifier.notifier-out", "send.notifier");
+    b.wire("in.result", "send.notification");
+    b.node("wait", "wait-on-notification");
+    b.wire("send.notifier-out", "wait.notifier");
+    b.wire("send.error-out", "wait.error-in");
+    b.node("notified", "map-indicator", { type });
+    b.wire("wait.notification", "notified.value");
+  }, { in: map });
+  assert.deepEqual(notified, map);
+
+  const path = "collections/Globals.ovi";
+  const labelled = (graph) => ({ ...graph, vi: { kind: GLOBAL_KIND }, nodos: graph.nodos.map((node) => ({ ...node, label: { text: "kept" } })) });
+  const built = buildOVI(CAT, (b) => b.node("kept", "map-control", { type }));
+  const cat = callerCatalog({ [path]: { ...built, g: labelled(built.g) } });
+  const alone = async (build, values = () => ({})) => {
+    const { g, id } = buildOVI(cat, build);
+    const module = compilar(g, cat);
+    assert.equal(module.errores, undefined, JSON.stringify(module.errores));
+    return (await ejecutar(module, values(id), { runHost: "javascript" }))[id.out];
+  };
+  const read = (b) => {
+    b.node("global", "global-variable", { global: path, item: "kept", write: false });
+    b.node("out", "map-indicator", { type });
+    b.wire("global.value", "out.value");
+  };
+  assert.deepEqual(await alone(read), []);
+  await alone((b) => {
+    b.node("in", "map-control", { type });
+    b.node("global", "global-variable", { global: path, item: "kept", write: true });
+    b.wire("in.result", "global.value");
+  }, (id) => ({ [id.in]: map }));
+  for (const time of ["first", "second"]) assert.deepEqual(await alone(read), map, `the ${time} OVI that reads it`);
 });
 
 test("a file keeps the types of maps and sets", () => {

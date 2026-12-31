@@ -211,6 +211,11 @@ const REJILLAS = {
   "palette.functions.programming.synchronization.notifier-operations": { columnas: 5, celdas: { "wait-on-notification": [1, 2] } },
   "palette.functions.programming.synchronization.notifier-operations.advanced-notifier-waiting": { columnas: 2, celdas: {} },
   "palette.functions.programming.synchronization.occurrences": { columnas: 3, celdas: {} },
+  // Collection and its folders (labview-captures/palettes-gap/map-palette.png, set-palette.png).
+  "palette.functions.programming.collection": { columnas: 2, celdas: {} },
+  "palette.functions.programming.collection.map": { columnas: 5, celdas: {} },
+  "palette.functions.programming.collection.map.registration-map": { columnas: 3, celdas: {} },
+  "palette.functions.programming.collection.set": { columnas: 5, celdas: { "set-union": [2, 0] } },
   "palette.controls.modern.refnum": { columnas: 5, celdas: { "datasocket-refnum": [1, 4], "event-callback-refnum": [2, 4] } },
   // Queue Operations: 5 columns, nine functions; the second row has four (the same report).
   "palette.functions.programming.synchronization.queue-operations": { columnas: 5, celdas: {} },

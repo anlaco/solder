@@ -2,6 +2,7 @@
 // §A) and those of String, Comparison and Timing (string-node-places.mjs, time-node-places.mjs), and how those of variable rows grow. LabVIEW 2026 Q3 for Linux.
 
 import { canAddRow, canRemoveRow, growingRows, rowCount, rowOfPort, withRowAdded, withRowCount, withRowRemoved } from "../../../core/model/growing-rows.ts";
+import { COLLECTION_NODES } from "./collection-node-places.ts";
 import * as CS from "./cluster-size-dialog.mjs";
 import { DIALOG_NODES } from "./dialog-node-places.ts";
 import { ERROR_NODES } from "./error-node-places.mjs";
@@ -11,7 +12,7 @@ import { STRING_NODES } from "./string-node-places.mjs";
 import { TIME_NODES } from "./time-node-places.mjs";
 
 /** The nodes whose terminals were measured one by one, each a rectangle. */
-const PLACED_NODES = { ...PRIMITIVE_NODES, ...STRING_NODES, ...TIME_NODES, ...ERROR_NODES, ...DIALOG_NODES };
+const PLACED_NODES = { ...PRIMITIVE_NODES, ...STRING_NODES, ...TIME_NODES, ...ERROR_NODES, ...DIALOG_NODES, ...COLLECTION_NODES };
 
 const WIDTH = 32;
 const HALF = WIDTH / 2;
@@ -42,11 +43,14 @@ const FIXED = {
   "insert-into-sorted-array": { size: [32, 32], in: cells(0, 1), out: cells(0) },
 };
 
-/** The nodes that grow: the height over the rows, and which side has them; the first row of Reshape Array is under its array. */
+/** The nodes that grow: the height over the rows, that of a row where it is not one terminal, and which side has them; the first row of Reshape Array is under its array. */
 const GROWING = {
   "reshape-array": { over: 19, columns: (count) => ({ in: column(HALF, 18, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
   "interleave-1d-arrays": { over: 1, columns: (count) => ({ in: column(HALF, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
   "decimate-1d-array": { over: 1, columns: (count) => ({ in: whole(), out: column(HALF, ...Array(count).fill(ROW_HEIGHT)) }) },
+  // A row of Build Map is a key and its value (labview-captures/reports/2026-12-31-collections.md).
+  "build-map": { over: 1, row: 2 * ROW_HEIGHT, columns: (count) => ({ in: column(HALF, ...Array(2 * count).fill(ROW_HEIGHT)), out: whole() }) },
+  "build-set": { over: 1, columns: (count) => ({ in: column(HALF, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
   "match-regular-expression": { over: STRING_NODES["match-regular-expression"].size[1] },
 };
 /** The terminal of a submatch: its left side and its width; the first is under error out. */
@@ -55,9 +59,13 @@ const SUBMATCH = { x: 23, width: 9, top: 40 };
 export const hasMeasuredTerminals = (node) => node.tipo in FIXED || node.tipo in GROWING || node.tipo in PLACED_NODES || isErrorRing(node);
 export const isGrowing = (node) => node?.tipo in GROWING;
 
+/** How many rows a node that grows has. */
+export const rowsOf = (node, cat) => rowCount(cat, node);
+const rowHeight = (node) => GROWING[node.tipo].row ?? ROW_HEIGHT;
+
 export function growingNodeSize(node, cat) {
   if (!isGrowing(node)) return { ancho: FIXED[node.tipo].size[0], alto: FIXED[node.tipo].size[1] };
-  return { ancho: WIDTH, alto: GROWING[node.tipo].over + ROW_HEIGHT * rowCount(cat, node) };
+  return { ancho: WIDTH, alto: GROWING[node.tipo].over + rowHeight(node) * rowCount(cat, node) };
 }
 
 /** The top and the height of each terminal of a column, in a node `height` high. */
@@ -138,11 +146,11 @@ export function growthHandles(node, box) {
 export function stretchedNode(g, cat, id, side, dy) {
   const node = g.nodos.find((candidate) => candidate.id === id);
   const fromAbove = side === "arriba";
-  const steps = Math.round(dy / ROW_HEIGHT) * (fromAbove ? -1 : 1);
+  const steps = Math.round(dy / rowHeight(node)) * (fromAbove ? -1 : 1);
   const grown = withRowCount(g, cat, id, rowCount(cat, node) + steps, fromAbove);
   if (!fromAbove) return grown;
   const added = rowCount(cat, grown.nodos.find((candidate) => candidate.id === id)) - rowCount(cat, node);
-  return { ...grown, nodos: grown.nodos.map((candidate) => (candidate.id === id ? { ...candidate, y: candidate.y - added * ROW_HEIGHT } : candidate)) };
+  return { ...grown, nodos: grown.nodos.map((candidate) => (candidate.id === id ? { ...candidate, y: candidate.y - added * rowHeight(node) } : candidate)) };
 }
 
 // ——— Menus ———

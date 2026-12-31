@@ -354,6 +354,8 @@ export interface WireLook {
   checkered?: boolean;
   /** Its inner row is white with one pixel of its colour every four (a time stamp's, measured in reports/2026-12-25-time-and-compare.md §2). */
   speckled?: boolean;
+  /** Its rows are a pattern of 8 px in its colour (a map's or a set's, measured in reports/2026-12-31-collections-look.md §3). */
+  collection?: boolean;
   /** What a queue or a notifier carries: its wire goes inside the refnum's (measured, reports/2026-12-27-synchronization-look.md §5). */
   carried?: DataType;
 }
@@ -377,8 +379,11 @@ export function aspecto(t: DataType): WireLook {
   const base = esArray(t) ? aspecto(t.array).color : colorEscalar(t);
   // A path, alone or in an array, is dashed three on and one off in its colour (measured, reports/2026-10-26-path-type.md §2).
   // A variant, alone or in an array: checkered inside (measured, reports/2026-12-24-variant-look-diagram.md Q4).
-  return { color: base, dimension, ...(isPathOrArrayOfPaths(t) ? { dashed: true } : {}), ...(isVariantOrArrayOfVariants(t) ? { checkered: true } : {}), ...(isTimeStampOrArrayOfThem(t) ? { speckled: true } : {}) };
+  return { color: base, dimension, ...(isPathOrArrayOfPaths(t) ? { dashed: true } : {}), ...(isVariantOrArrayOfVariants(t) ? { checkered: true } : {}), ...(isTimeStampOrArrayOfThem(t) ? { speckled: true } : {}), ...(isCollectionOrArrayOfThem(t) ? { collection: true } : {}) };
 }
+
+/** Is this type a map or a set, or an array of them? */
+const isCollectionOrArrayOfThem = (t: DataType): boolean => (esArray(t) ? isCollectionOrArrayOfThem(t.array) : isCollection(t));
 
 /** Is this type a variant, or an array whose elements are variants? */
 const isVariantOrArrayOfVariants = (t: DataType): boolean => (esArray(t) ? isVariantOrArrayOfVariants(t.array) : t === VARIANT);
@@ -437,6 +442,9 @@ function colorEscalar(t: DataType): string {
   if (t === FILE_REFNUM) return COLORES.path;
   // A control reference's wire is the same teal, 1 px and solid (measured, reports/2026-11-03-control-references.md Q2).
   if (esRefnum(t)) return COLORES.path;
+  // A set has its element's colour and a map its value's (measured, reports/2026-12-31-collections-look.md §3).
+  if (isSet(t)) return aspecto(t.set).color;
+  if (isMap(t)) return aspecto(t.map.value).color;
   return COLORES.otro;
 }
 

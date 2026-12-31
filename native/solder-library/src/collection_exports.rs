@@ -12,7 +12,7 @@ use core::cmp::Ordering;
 use crate::array::element::Element;
 use crate::collection::{Collection, Held, Key};
 use crate::memory::{block_bytes, extend_block, memory_full, new_array};
-use crate::value_order::{order_of, take_value};
+use crate::value_order::{order_of, take_value, NumberOrder};
 use crate::variant_convert::{default_of, Lay};
 use crate::variant_exports::{keep_variant, variant_in};
 use crate::variant_type::{parse, Reader, Type};
@@ -39,12 +39,17 @@ unsafe fn to_change(from: u32, out: u32) -> Collection {
     if from == out { core::mem::take(unsafe { &mut *(out as usize as *mut Collection) }) } else { unsafe { collection_in(from) }.clone() }
 }
 
-/// The bytes that place the key at `at` in a tree of keys of type `of` (Key::order).
-unsafe fn placing<'a>(of: &Type, at: u32) -> Cow<'a, [u8]> {
+/// Does `task` with the bytes that place the key at `at` in a tree of keys of type `of` (Key::order); `None` for one that has none.
+unsafe fn with_order<R>(of: &Type, at: u32, task: impl FnOnce(&[u8]) -> Option<R>) -> Option<R> {
     if *of == Type::Text {
-        return Cow::Borrowed(unsafe { block_bytes(at) });
+        return task(unsafe { block_bytes(at) });
     }
-    Cow::Owned(order_of(of, &unsafe { Element::alone(of).flat(at as usize) }).unwrap_or_default())
+    let element = Element::alone(of);
+    let flat = unsafe { element.flat(at as usize) };
+    match NumberOrder::of(of, &flat) {
+        Some(order) => task(order.bytes()),
+        None => task(&order_of(of, &flat)?),
+    }
 }
 
 /// The value at `at` as a map keeps it.
@@ -123,7 +128,7 @@ pub extern "C" fn collection_insert(from: u32, key_type: u32, key: u32, held_typ
 pub extern "C" fn collection_remove(from: u32, key_type: u32, key: u32, held_type: u32, held: u32, out: u32) -> i32 {
     let (Some(key_of), held_of) = (unsafe { (type_in(key_type), type_in(held_type)) }) else { return 0 };
     let mut changed = unsafe { to_change(from, out) };
-    let removed = changed.remove(&unsafe { placing(&key_of, key) });
+    let removed = unsafe { with_order(&key_of, key, |order| changed.remove(order)) };
     if let Some(of) = &held_of {
         let element = Element::alone(of);
         match &removed {
@@ -139,7 +144,7 @@ pub extern "C" fn collection_remove(from: u32, key_type: u32, key: u32, held_typ
 #[unsafe(no_mangle)]
 pub extern "C" fn collection_look(from: u32, key_type: u32, key: u32, held_type: u32, otherwise: u32, held: u32) -> i32 {
     let (Some(key_of), held_of) = (unsafe { (type_in(key_type), type_in(held_type)) }) else { return 0 };
-    let found = unsafe { collection_in(from) }.get(&unsafe { placing(&key_of, key) });
+    let found = unsafe { with_order(&key_of, key, |order| collection_in(from).get(order)) };
     if let Some(of) = &held_of {
         let element = Element::alone(of);
         match found {

@@ -9,7 +9,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
-- **Maps and sets** (DT-179), so far in the compiler only: their types, their functions, the constants and the For Loop that indexes one run as in LabVIEW from an `.ovi` file; the editor's palettes come next. The file format goes to version 23.
+- **Maps and sets** (DT-179): Programming ▸ Collection has LabVIEW's Map and Set, with their native functions, the constants, the wire and Build Map and Build Set that grow. A constant dropped into a map or a set gives it its type. A For Loop indexes one. Their controls and indicators on the panel are not drawn yet, and what is of `vi.lib` is greyed.
 - Licensing (DT-177, DT-178, pending review by an intellectual property lawyer): the copyright holder is Angel Laforga
   Olabarria (ANLACO); the Contributor License Agreement 1.1 keeps Solder under the AGPL for ever and gives contributors
   their rights back if that promise is broken; the `.ovi` format's specification is under CC-BY-4.0 and its schemas

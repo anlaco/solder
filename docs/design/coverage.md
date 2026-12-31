@@ -32,10 +32,10 @@
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 17 / 33 (52 %) | `█████░░░░░` |
-| Functions palette | 405 / 708 (57 %) | `██████░░░░` |
+| Functions palette | 421 / 733 (57 %) | `██████░░░░` |
 | Controls palette | 38 / 107 (36 %) | `████░░░░░░` |
 | Windows and dialogs | 283 / 813 (35 %) | `███░░░░░░░` |
-| Right-click menus | 943 / 3168 (30 %) | `███░░░░░░░` |
+| Right-click menus | 945 / 3208 (29 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -64,7 +64,7 @@
 - [ ] Variant
 - [ ] Classes (LVOOP)
 - [ ] Type definitions (`.ctl`) (made, linked, followed and opened in the control editor, 2026-11-23; created from New and Customize Control..., placed with Select a Control... and from the project, 2026-11-25; missing: the Review and Update window)
-- [ ] Sets and maps
+- [ ] Sets and maps (done in the core and on the Block Diagram, 2026-12-31; their panel controls are missing)
 - [ ] Physical units on numbers
 - [x] Broken wires and the broken Run arrow, with the Error List
 
@@ -286,7 +286,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ String | 64 / 66 (97 %) | `██████████` |
 | Programming ▸ Comparison | 26 / 29 (90 %) | `█████████░` |
 | Programming ▸ Waveform | not captured yet | |
-| Programming ▸ Collection | not captured yet | |
+| Programming ▸ Collection | 16 / 25 (64 %) | `██████░░░░` |
 | Programming ▸ File I/O | 19 / 135 (14 %) | `█░░░░░░░░░` |
 | Programming ▸ Timing | 14 / 15 (93 %) | `█████████░` |
 | Programming ▸ Dialog & User Interface | 10 / 23 (43 %) | `████░░░░░░` |
@@ -368,5 +368,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 943 / 3168 (30 %) | `███░░░░░░░` |
+| Every right-click menu captured | 945 / 3208 (29 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

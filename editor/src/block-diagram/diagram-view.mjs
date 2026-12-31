@@ -33,6 +33,8 @@ import { localVariableBody } from "./local-variable-view.mjs";
 import * as GV from "./global-variable-geometry.mjs";
 import { globalVariableBody } from "./global-variable-view.mjs";
 import * as FileNodes from "./file-nodes.mjs";
+import { isCollectionObject } from "../common/collection-typing.ts";
+import * as CollectionView from "./collection-view.ts";
 import * as CarriedWire from "./carried-wire.ts";
 import * as RefnumGlyphs from "../common/refnum-glyphs.ts";
 import * as SynchronizationNodes from "./synchronization-nodes.ts";
@@ -65,7 +67,7 @@ import { SOURCE_STUB, effectiveBends } from "./wire-reroute.mjs";
 import { CONSTANTES_MATEMATICAS } from "../../../core/model/math-constants.ts";
 import { isErrorFrameValue, isNoError } from "../../../core/model/error-case.ts";
 import { shownText } from "../../../core/model/backslash-codes.ts";
-import { COLORES, CONSTANT_DIGITS, PATH, VARIANT, VISA_RESOURCE, aspecto, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.ts";
+import { COLORES, CONSTANT_DIGITS, PATH, VARIANT, VISA_RESOURCE, aspecto, isCollection, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.ts";
 import { clippedTo } from "./auto-grow.mjs";
 import { shadowsOn } from "./shadows-view.mjs";
 import { GRAPH_KINDS, labelShown } from "../front-panel/graph-state.mjs";
@@ -170,6 +172,9 @@ export const CONSTANTES = {
   "variant-constant": { variant: true, texto: () => "" },
   // Not A Refnum of a queue, a notifier or an occurrence (DT-170): the page of its type.
   "refnum-constant": { refnum: true, texto: () => "" },
+  // A map or a set (DT-179): how many it has and the first of them.
+  "map-constant": { collection: true, texto: () => "" },
+  "set-constant": { collection: true, texto: () => "" },
   ...Object.fromEntries(Object.entries(G.SIGNOS_CADENA).map(([id, signo]) => [id, { cadena: true, texto: () => signo }])),
   // La constante de error (labview-captures/errores/202.png): tres celdas, status, code y source;
   // un clic en la del status la alterna, y un doble clic en las otras escribe en ellas.
@@ -654,6 +659,9 @@ export function cajaEtiqueta(n, ctx, edicion, g) {
   return Et.caja(n, "diagrama", caja(n, ctx, edicion, g), etiquetaPorDefecto(n, ctx), ctx.medir, edicion);
 }
 
+/** The type of a Map or Set Constant, or of a control or an indicator of one. */
+export const collectionType = (n, ctx) => n.config?.type ?? ctx.cat.bloque(n.tipo).config.default.type;
+
 /**
  * La caja de un nodo: su posición es la esquina de la tinta de su icono. `g`, el diagrama en que está, sólo lo necesita un Local
  * Variable, cuyo ancho es el de la etiqueta de su objeto (DT-111); sin él se mide como un local sin objeto.
@@ -720,6 +728,7 @@ export function caja(n, ctx, edicion, g) {
     return { x: n.x, y: n.y, ancho: width, alto: height };
   }
   if (c?.variant) return { x: n.x, y: n.y, ...VariantNodes.VARIANT_CONSTANT_SIZE };
+  if (c?.collection) return { x: n.x, y: n.y, ...CollectionView.constantSize(collectionType(n, ctx)) };
   if (c?.timeStamp) return { x: n.x, y: n.y, ancho: Math.max(TIME_STAMP_CONSTANT.width, ...textoConstante(n, ctx, edicion).split("\n").map((line) => anchoTexto(line) + MEDIDAS_CADENA.horizontal)), alto: TIME_STAMP_CONSTANT.height };
   if (c?.cadena) {
     const M = MEDIDAS_CADENA;
@@ -1036,9 +1045,9 @@ const checkeredArrayRows = (points, color) =>
  */
 export function wireWidth(type) {
   if (isUndefinedArray(type)) return 2;
-  const { dimension, error, squiggle, dashed, cluster, checkered, speckled, carried } = aspecto(type);
+  const { dimension, error, squiggle, dashed, cluster, checkered, speckled, collection, carried } = aspecto(type);
   if (carried !== undefined) return CarriedWire.width(carried);
-  if (checkered || speckled) return dimension === 0 ? 3 : 4;
+  if (checkered || speckled || collection) return dimension === 0 ? 3 : 4;
   if (squiggle) return 2;
   if (dashed) return PATH_WIRE_ROWS[dimension] ? dimension + 2 : 3;
   if (cluster || error) return 3;
@@ -1056,8 +1065,9 @@ function trazo(route, tipo) {
   // An array with no element yet: 2 px like any 1D wire, each pixel row dashed 2 on and 2 off in black, the second
   // row one pixel ahead of the first (measured at 1:1 on labview-captures/array-typing/const-wire.png).
   if (isUndefinedArray(tipo)) return UNDEFINED_ARRAY_ROWS.map(([shift, dashOffset]) => `<polyline points="${points}" transform="translate(${shift} ${shift})" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="${dashOffset}" ${crisp}/>`).join("");
-  const { color, dimension, error, squiggle, dashed, cluster, checkered, speckled, carried } = aspecto(tipo);
+  const { color, dimension, error, squiggle, dashed, cluster, checkered, speckled, collection, carried } = aspecto(tipo);
   if (carried !== undefined) return CarriedWire.strokes(r, puntos(r), carried, squiggleRows);
+  if (collection) return CollectionView.wireStrokes(points, color, dimension > 0);
   if (squiggle) return squiggleRows(r, color);
   if (dashed && PATH_WIRE_ROWS[dimension]) return dashedRows(r, color, PATH_WIRE_ROWS[dimension]);
   // How an array of time stamps is drawn is not measured: as one of variants.
@@ -1551,6 +1561,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = pathConstant(n, ctx, d.edicion);
   } else if (c?.refnum) {
     cuerpo = RefnumGlyphs.refnumConstantPage(n.config.type);
+  } else if (c?.collection) {
+    cuerpo = CollectionView.constantBody(collectionType(n, ctx), ctx.separador);
   } else if (c?.variant) {
     cuerpo = `<div class="constante" style="box-sizing:border-box;border:1px solid ${COLORES.variant}"></div>`;
   } else if (c) {
@@ -1571,6 +1583,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
       ? G.terminalRefnum(control, RefnumGlyphs.refnumTerminalMark(tipo))
       : isPathTerminal(n)
       ? G.terminalPath(control, !!n.vista?.compacto)
+      : isCollection(tipo)
+      ? CollectionView.terminal(tipo, control, !!n.vista?.compacto)
       : isVariantTerminal(n)
       ? G.terminalVariant(control, !!n.vista?.compacto)
       : isTimeStampTerminal(n)
@@ -1632,7 +1646,7 @@ function nodo(n, d, ctx, resueltos, elegido) {
   } else if (esExpresion(n)) {
     cuerpo = expresion(n, k, ctx, resueltos, d.edicion);
   } else if (MN.isGrowing(n)) {
-    cuerpo = `<div class="glifo-nodo" style="left:0;top:0;width:${px(k.ancho)};height:${px(k.alto)}">${G.growingNodeGlyph(n.tipo, k.alto)}</div>`;
+    cuerpo = `<div class="glifo-nodo" style="left:0;top:0;width:${px(k.ancho)};height:${px(k.alto)}">${G.growingNodeGlyph(n.tipo, k.alto, MN.rowsOf(n, ctx.cat))}</div>`;
   } else if (esCompuesto(n, ctx)) {
     cuerpo = compuesto(n, k, ctx);
   } else if (n.vista?.terminales && resueltos) {
@@ -2079,6 +2093,8 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   // The menu of a variant's terminals was not read; the constant's was (reports/2026-12-24-variant-look-diagram.md Q7).
   if (isVariantTerminal(n)) return null;
   if (CONSTANTES[n.tipo]?.variant) return "context.variant-constant";
+  if (CONSTANTES[n.tipo]?.collection) return `context.${n.tipo}`;
+  if (isCollectionObject(n)) return COLLECTION_TERMINAL_MENU;
   if (n.tipo === "control") return "context.numeric-control";
   if (n.tipo === "bool-control") return "context.boolean-control-terminal";
   // El menú de la constante booleana no está capturado.
@@ -2121,6 +2137,8 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   return CONSTANTES[n.tipo]?.editable ? "context.numeric-constant" : CONSTANTES[n.tipo] ? null : "context.function";
 }
 
+/** Of a map and of a set, as a map indicator's was read (reports/2026-12-31-collections-look.md §6). */
+export const COLLECTION_TERMINAL_MENU = "context.collection-terminal";
 export const PANEL_ARRAY_TERMINAL_MENU = "context.panel-array-terminal";
 
 /** The type tag of a compact array terminal whose element is not numeric: the scalar terminals' tags, unverified for arrays. */

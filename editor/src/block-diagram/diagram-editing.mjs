@@ -30,7 +30,7 @@
 
 import * as ER from "./error-ring-node.mjs";
 import * as ErrorRingDialog from "./error-ring-dialog.mjs";
-import { CONSTANTES, MEDIDAS_ARRAY_2D, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, grosorBorde, tamBorde, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, sinkBoxOf, terminales, wireBends } from "./diagram-view.mjs";
+import { COLLECTION_TERMINAL_MENU, CONSTANTES, MEDIDAS_ARRAY_2D, collectionType, MEDIDAS_ARRAY_INDEFINIDA, MEDIDAS_ESTRUCTURA, PANEL_ARRAY_TERMINAL_MENU, PASO_ENTRADAS_DOS_DIMENSIONES, anchoElementoArray, tipoElementoArray, valoresArray, MEDIDAS_SECUENCIA, TAM_BORDE, ERROR_SELECTOR, activoDe, anchoSecuencia, anchosMarcos, borderFaceFor, caja, cajaEtiqueta, codosPorDefecto, dentroDe, esApilada, esBooleano, esBorde, esCase, esEstructura, esFlat, esSecuencia, grosorBorde, tamBorde, etiquetaMarco, selectorKind, extremos, visibles, izquierdasMarcos, marcoEnX, marcosDe, medidasCompuesto, moverTramo, rama, ruta, sinkBoxOf, terminales, wireBends } from "./diagram-view.mjs";
 import * as FN from "./format-nodes.mjs";
 import * as UN from "./unbundle-by-name.mjs";
 import * as BN from "./bundle-nodes.mjs";
@@ -96,6 +96,8 @@ import { CONTEXT_REGION, REGION_MINIMUM, createContextRegion, isContextRegion } 
 import { connectedToMovedOutInitializer, initializersInTheirLoops, isMovedOutInitializerWire } from "./feedback-node-edits.mjs";
 import { insertedFeedbackNode } from "./feedback-node-insertion.mjs";
 import { copyFragment, pasteFragment } from "../../../core/model/clipboard.ts";
+import { typeGivenBy, typedCollection } from "../common/collection-typing.ts";
+import { placeAt } from "./collection-view.ts";
 import { constantElementType, constantForElement, emptyArrayAgain, flipArrayKind, isEmptyArrayShell, setArrayRepresentation, typeEmptyArray } from "../common/array-typing.mjs";
 import { typedValue } from "../../../core/model/backslash-codes.ts";
 import { CONSTANT_DIGITS, DBL, NUMERICOS, PATH, POR_ABREVIATURA, VISA_RESOURCE, convertirValor, esArray, isUndefinedArray, esEntero, esEnum, esError, esNumerico, formatear, leerElemento, leerNumero } from "../../../core/model/types.ts";
@@ -199,12 +201,23 @@ function emptyShellAt(g, ctx, p, except = new Set()) {
   return holders.at(-1)?.id;
 }
 
+/** The Map or Set Constant at `p` with the constant `id` dropped into the place there (DT-179), and that constant gone; null when there is none, or it gives no type. */
+function givingCollectionItsType(g, ctx, p, id) {
+  const held = typeGivenBy(g.nodos.find((n) => n.id === id));
+  if (held === undefined) return null;
+  const placeOf = (n) => placeAt(collectionType(n, ctx), p.x - n.x, p.y - n.y);
+  const collection = g.nodos.filter((n) => n.id !== id && ["map-constant", "set-constant"].includes(n.tipo) && placeOf(n)).at(-1);
+  return collection ? { g: typedCollection(Gr.borrar(g, [id]), collection.id, placeOf(collection), held), id: collection.id } : null;
+}
+
 /** A loose constant dragged onto an empty Array Constant nests in it: the constant goes and the array takes its type (its wires, if any, go too: unverified). */
 function nestDraggedConstant(d, ctx, p) {
   const [movedId, ...others] = d.seleccion;
   const moved = d.g.nodos.find((n) => n.id === movedId);
   const elementType = !others.length && constantElementType(moved);
   const shellId = elementType && emptyShellAt(d.g, ctx, p, new Set([movedId]));
+  const collection = !others.length && givingCollectionItsType(d.g, ctx, p, movedId);
+  if (collection) return { ...d, g: collection.g, seleccion: [collection.id], accion: null };
   if (!shellId) return null;
   return { ...d, g: typeEmptyArray(Gr.borrar(d.g, [movedId]), shellId, elementType), seleccion: [shellId], accion: null };
 }
@@ -245,6 +258,8 @@ function colocar(d, ctx, p) {
   const shellId = emptyShellAt(g, ctx, p, new Set([id]));
   const elementType = shellId && constantElementType(g.nodos.find((n) => n.id === id));
   if (elementType) return { ...d, g: typeEmptyArray(d.g, shellId, elementType), seleccion: [shellId], accion: null, aviso: null };
+  const collection = givingCollectionItsType(g, ctx, p, id);
+  if (collection) return { ...d, g: collection.g, seleccion: [collection.id], accion: null, aviso: null };
   // Dropped on a Cluster Constant's interior, a numeric, Boolean or string constant becomes its element (DT-095).
   const absorbed = CC.absorbDropped({ ...d, g }, ctx, id, p);
   if (absorbed) return absorbed;
@@ -1946,7 +1961,7 @@ const condicionDe = (g, id) => {
 
 const PANEL_ARRAY_KINDS = ["arr-control", "arr-indicator"];
 /** The panel objects whose terminal Change to Control and Change to Indicator flip: the arrays and the DAQ names (DT-076 §5). */
-const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "variant-indicator", "time-stamp-control", "time-stamp-indicator"];
+const FLIPPABLE_PANEL_KINDS = [...PANEL_ARRAY_KINDS, "daq-name-control", "daq-name-indicator", "variant-control", "variant-indicator", "time-stamp-control", "time-stamp-indicator", "map-control", "map-indicator", "set-control", "set-indicator"];
 const NUMERIC_ELEMENT_ROOT = "context.panel-array-element";
 const hasMeasuredTerminals = (node) => node?.tipo === "arr-const" || PANEL_ARRAY_KINDS.includes(node?.tipo);
 
@@ -2014,6 +2029,16 @@ function arrayVariants(n, root) {
   if (dimensions >= MAX_EDITOR_DIMENSIONS) variants.redirigidos.set(`${root}.add-dimension`, "context.array-dimensions-limit");
   if (n.tipo === "arr-indicator") variants.rotulos.set(`${root}.change-to-indicator`, "Change to Control");
   return variants;
+}
+
+/** The rows of the menu of a map's or a set's terminal that name what it is: its palette, and an indicator's own words. */
+function collectionTerminalVariants(n) {
+  const row = (name) => `${COLLECTION_TERMINAL_MENU}.${name}`;
+  const isIndicator = n.tipo.endsWith("-indicator");
+  return {
+    ocultos: new Set([row(n.tipo.startsWith("map-") ? "set-palette" : "map-palette")]),
+    rotulos: new Map(isIndicator ? [[row("find-control"), "Find Indicator"], [row("hide-control"), "Hide Indicator"], [row("change-to-indicator"), "Change to Control"]] : []),
+  };
 }
 
 /**
@@ -2102,6 +2127,7 @@ function nodeVariants(d, ctx) {
   if (n && (r === PolymorphicNodes.MENU_ROOT || r === PolymorphicNodes.RING_MENU_ROOT) && ctx) return PolymorphicNodes.menuVariants(n, ctx.cat, r === PolymorphicNodes.MENU_ROOT ? PolymorphicNodes.SELECT_TYPE_ROW : r);
   // LabVIEW greys Advanced on the terminals of a VISA resource name (reports/2026-10-26-visa-resource-name-look.md Q5; why is unverified).
   if (r === "context.visa-control-terminal" || r === "context.visa-indicator-terminal") return { desactivados: new Set([`${r}.advanced`]) };
+  if (n && r === COLLECTION_TERMINAL_MENU) return collectionTerminalVariants(n);
   if (n && PATH_INDICATOR_ROOTS.has(r) && n.tipo === "path-indicator") return pathIndicatorVariants(r);
   if (n && (r === VM.PANEL_MENU || r === VM.TIME_STAMP_MENU)) return VM.menuVariants(n);
   if (n && isDaqNamePanelMenu(r)) return daqNameMenuVariants(n, r);

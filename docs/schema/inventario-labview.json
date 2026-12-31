@@ -9208,10 +9208,260 @@
     {
       "id": "palette.functions.programming.collection",
       "etiqueta": "Collection",
-      "estado": "todo",
-      "labview": "Manipulate collections of data.",
-      "necesita": "bloques",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::Collection and its folders have LabVIEW's cells",
       "captura": "paletas/functions-programming.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.thumbtack",
+      "etiqueta": "Thumbtack",
+      "estado": "todo",
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "paletas/functions-programming.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map",
+      "etiqueta": "Map",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::Collection and its folders have LabVIEW's cells",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.thumbtack",
+      "etiqueta": "Thumbtack",
+      "estado": "todo",
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.build-map",
+      "etiqueta": "Build Map",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "build-map",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.insert-into-map",
+      "etiqueta": "Insert Into Map",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "insert-into-map",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.remove-from-map",
+      "etiqueta": "Remove From Map",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "remove-from-map",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.look-in-map",
+      "etiqueta": "Look In Map",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "look-in-map",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.read-map-max-and-min-keys",
+      "etiqueta": "Read Map Max & Min Keys",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "read-map-max-and-min-keys",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.map-constant",
+      "etiqueta": "Map Constant",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "map-constant",
+      "config": {
+        "type": {
+          "map": {
+            "key": "string",
+            "value": "i32"
+          }
+        }
+      },
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.collection-size",
+      "etiqueta": "Collection Size",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "collection-size",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.empty-collection",
+      "etiqueta": "Empty Collection?",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "empty-collection",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.convert-map-to-array",
+      "etiqueta": "Convert Map To Array",
+      "estado": "todo",
+      "labview": "Gives the keys and the values of a map as an array of clusters.",
+      "necesita": "bloques",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.in-place-map-access",
+      "etiqueta": "In Place Map Access",
+      "estado": "todo",
+      "labview": "Changes the value of a key inside an In Place Element Structure, with no copy.",
+      "necesita": "bloques",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.map.registration-map",
+      "etiqueta": "Registration Map",
+      "estado": "todo",
+      "labview": "A folder of VIs that keep who has registered under a name.",
+      "necesita": "bloques",
+      "captura": "palettes-gap/map-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set",
+      "etiqueta": "Set",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::Collection and its folders have LabVIEW's cells",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.thumbtack",
+      "etiqueta": "Thumbtack",
+      "estado": "todo",
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.build-set",
+      "etiqueta": "Build Set",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "build-set",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.insert-into-set",
+      "etiqueta": "Insert Into Set",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "insert-into-set",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.remove-from-set",
+      "etiqueta": "Remove From Set",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "remove-from-set",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.element-of-set",
+      "etiqueta": "Element of Set?",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "element-of-set",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.read-set-max-and-min",
+      "etiqueta": "Read Set Max & Min",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "read-set-max-and-min",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.set-constant",
+      "etiqueta": "Set Constant",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "set-constant",
+      "config": {
+        "type": {
+          "set": "string"
+        }
+      },
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.collection-size",
+      "etiqueta": "Collection Size",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "collection-size",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.empty-collection",
+      "etiqueta": "Empty Collection?",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the functions and the constants are placed from their palettes",
+      "bloque": "empty-collection",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.convert-set-to-array",
+      "etiqueta": "Convert Set To Array",
+      "estado": "todo",
+      "labview": "Gives the elements of a set as an array.",
+      "necesita": "bloques",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.set-union",
+      "etiqueta": "Set Union.vim",
+      "estado": "todo",
+      "labview": "The elements that are in either of two sets.",
+      "necesita": "bloques",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.set-intersection",
+      "etiqueta": "Set Intersection.vim",
+      "estado": "todo",
+      "labview": "The elements that are in both of two sets.",
+      "necesita": "bloques",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.set-cartesian-product",
+      "etiqueta": "Set Cartesian Product.vim",
+      "estado": "todo",
+      "labview": "Every pair of an element of one set and one of another.",
+      "necesita": "bloques",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.set-difference",
+      "etiqueta": "Set Difference.vim",
+      "estado": "todo",
+      "labview": "The elements of one set that are not in another.",
+      "necesita": "bloques",
+      "captura": "palettes-gap/set-palette.png"
+    },
+    {
+      "id": "palette.functions.programming.collection.set.set-symmetric-difference",
+      "etiqueta": "Set Symmetric Difference.vim",
+      "estado": "todo",
+      "labview": "The elements that are in one of two sets and not in both.",
+      "necesita": "bloques",
+      "captura": "palettes-gap/set-palette.png"
     },
     {
       "id": "palette.functions.programming.file-io",
@@ -39033,6 +39283,359 @@
       "necesita": "propiedades",
       "separado": true,
       "captura": "variant/look/menu-vconst.png"
+    },
+    {
+      "id": "context.map-constant",
+      "etiqueta": "Map Constant",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::a constant is born typed, empty, with LabVIEW's size and menu",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts are shown: the label, the size, the scroll bar and the arrow.",
+      "necesita": "etiquetas",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.change-to-control",
+      "etiqueta": "Change to Control",
+      "estado": "todo",
+      "labview": "Makes the constant a control.",
+      "necesita": "panel-frontal",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "todo",
+      "labview": "Makes the constant an indicator.",
+      "necesita": "panel-frontal",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Makes it an array of them.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Makes a type definition of the constant.",
+      "necesita": "definiciones-de-tipo",
+      "separado": true,
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Opens the dialog of the description and the tip.",
+      "necesita": "descripciones",
+      "separado": true,
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.map-palette",
+      "etiqueta": "Map Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Map palette.",
+      "necesita": "menus-contextuales",
+      "separado": true,
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.create",
+      "etiqueta": "Create",
+      "estado": "todo",
+      "labview": "Creates a control, a constant or an indicator wired to it.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the constant by another node.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "todo",
+      "labview": "Submenu to copy, paste and empty its data.",
+      "necesita": "copiar-datos",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Submenu of advanced options.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.auto-arrange-key-value",
+      "etiqueta": "Auto Arrange Key Value",
+      "estado": "todo",
+      "labview": "Puts the value beside the key or under it.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.map-constant.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the properties of the constant.",
+      "necesita": "propiedades",
+      "separado": true,
+      "captura": "collections/look/menu-mapconst.png"
+    },
+    {
+      "id": "context.set-constant",
+      "etiqueta": "Set Constant",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::a constant is born typed, empty, with LabVIEW's size and menu",
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts are shown: the label, the size, the scroll bar.",
+      "necesita": "etiquetas",
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.change-to-control",
+      "etiqueta": "Change to Control",
+      "estado": "todo",
+      "labview": "Makes the constant a control.",
+      "necesita": "panel-frontal",
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "todo",
+      "labview": "Makes the constant an indicator.",
+      "necesita": "panel-frontal",
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Makes it an array of them.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Makes a type definition of the constant.",
+      "necesita": "definiciones-de-tipo",
+      "separado": true,
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Opens the dialog of the description and the tip.",
+      "necesita": "descripciones",
+      "separado": true,
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.set-palette",
+      "etiqueta": "Set Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Set palette.",
+      "necesita": "menus-contextuales",
+      "separado": true,
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.create",
+      "etiqueta": "Create",
+      "estado": "todo",
+      "labview": "Creates a control, a constant or an indicator wired to it.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the constant by another node.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "todo",
+      "labview": "Submenu to copy, paste and empty its data.",
+      "necesita": "copiar-datos",
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Submenu of advanced options.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.set-constant.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the properties of the constant.",
+      "necesita": "propiedades",
+      "separado": true,
+      "captura": "collections/look/menu-setconst.png"
+    },
+    {
+      "id": "context.collection-terminal",
+      "etiqueta": "Map or Set Terminal",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the terminal of a control becomes an indicator's from its menu, and back, and is drawn small without View As Icon",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Which parts of the terminal are shown: its label.",
+      "necesita": "etiquetas",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.find-control",
+      "etiqueta": "Find Control",
+      "estado": "todo",
+      "labview": "Shows the object on the panel, selected.",
+      "necesita": "panel-frontal",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Makes a type definition of it.",
+      "necesita": "definiciones-de-tipo",
+      "separado": true,
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.hide-control",
+      "etiqueta": "Hide Control",
+      "estado": "todo",
+      "labview": "Hides the object on the panel.",
+      "necesita": "panel-frontal",
+      "separado": true,
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the terminal of a control becomes an indicator's from its menu, and back, and is drawn small without View As Icon",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Makes it an array of them.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.change-to-constant",
+      "etiqueta": "Change to Constant",
+      "estado": "todo",
+      "labview": "Makes it a constant of the diagram.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Opens the dialog of the description and the tip.",
+      "necesita": "descripciones",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.map-palette",
+      "etiqueta": "Map Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Map palette.",
+      "necesita": "menus-contextuales",
+      "separado": true,
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.set-palette",
+      "etiqueta": "Set Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Set palette.",
+      "necesita": "menus-contextuales",
+      "separado": true,
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.create",
+      "etiqueta": "Create",
+      "estado": "todo",
+      "labview": "Creates objects related to it.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "todo",
+      "labview": "Submenu to copy, paste and empty its data.",
+      "necesita": "copiar-datos",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Submenu of advanced options.",
+      "necesita": "menus-contextuales",
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.view-as-icon",
+      "etiqueta": "View As Icon",
+      "estado": "built",
+      "prueba": "test/editor/collection-nodes.test.mjs::the terminal of a control becomes an indicator's from its menu, and back, and is drawn small without View As Icon",
+      "separado": true,
+      "captura": "collections/look/termmenu.png"
+    },
+    {
+      "id": "context.collection-terminal.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the object's properties dialog.",
+      "necesita": "propiedades",
+      "separado": true,
+      "captura": "collections/look/termmenu.png"
     },
     {
       "id": "context.path-constant",
