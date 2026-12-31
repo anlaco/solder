@@ -1112,7 +1112,7 @@ one that may come from the architecture is diagnosed first, since later work bui
    5. References: Invoke Node, Open/Close Reference, Static OVI Reference, Call By Reference, Start and Wait On
       Asynchronous Call; recursion and shared clones.
    6. The panel controls an interface needs: Listbox, Multicolumn Listbox, Table, Tree, Tab Control.
-      *2026-12-31: Listbox, Multicolumn Listbox and Table done ([DT-186](05-decisions.md#dt-186)), and Tab Control ([DT-188](05-decisions.md#dt-188)); Tree left.*
+      *2026-12-31: Listbox, Multicolumn Listbox and Table done ([DT-186](05-decisions.md#dt-186)), and Tab Control ([DT-188](05-decisions.md#dt-188)); of the Tree ([DT-187](05-decisions.md#dt-187)), the core and the drawing, its palette, menu and methods left.*
    7. Core 2's lessons 1 to 3 tried in Solder: producer/consumer, the event-driven state machine, a queued message
       handler.
 2b. **Libraries and classes** (brought forward from phase 4 by the developer on 2026-12-25, [DT-105](05-decisions.md#dt-105)'s amendment of that day): after phase 2, whose recursion and shared clones

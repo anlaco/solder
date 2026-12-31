@@ -10787,6 +10787,57 @@ The items as part of the value: LabVIEW's wire carries the row, not the text.
 - **A press on a cell of a Table while another is being typed** takes the text and goes on in the new one. In LabVIEW it takes the text; whether it opens the new one at once was not looked at.
 - Not measured: the smallest size of each, the pages of the bars of the last two, what a listbox of "0 or 1 Item" does with a disabled one, the Silver, System and Classic looks.
 
+## DT-187
+
+**A Tree's value is the tag of the item its operator selected. Its items are state of the panel, like a list's ([DT-186](#dt-186)): one value that holds them all in the order in which they show, each saying how far in it is. What a program does to
+them (adding, deleting, moving, opening) is done by the runtime library on that value.**
+
+- **Status:** Accepted on 2026-12-31 by the session of the Tree and the Tab Control, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. It is of plan §3b's phase 2, item 6.
+- **Measured** in LabVIEW 2026 Q3 for Linux that day: the data, the properties and the methods by script (`labview-captures/reports/2026-12-31-tree-methods.md`); the look, the menu and the typing, and the operation, on the screen (`-tree-look.md`,
+  `-tree-operation.md`).
+
+### What LabVIEW does
+
+1. **The value** is a string, the tag, and any text stays, with an item of that tag or without it; deleting the item does not change it. With several, an array of tags, kept as it came.
+2. **An item** has a text, the texts of the other columns, a tag of its own, a symbol, and two marks: disabled, and child only, which takes no children. A new one is open. A tag that is taken gets "_1", "_2"...; with none asked for, the text is the tag.
+3. **The Active Item properties** are of the item whose tag was written to Active Item:Tag, or of the last one added. Of a tag that is not there, error 1136.
+4. **Add Multiple Items to End** adds all or none. **Delete Item** leaves the children in the place of the item unless told to take them too; with an empty tag it takes every item.
+
+### Decision
+
+1. **Two blocks**, `tree-control` and `tree-indicator`, of the class `TreeControl` in `core/model/list-controls.ts`'s table: what draws, scrolls, types into and selects the rows of a list works on a Tree, whose rows are the items that no closed one
+   hides (`editor/src/front-panel/tree-panel.ts`).
+2. **The items are one property of the Run**, flat bytes in a slot, and in the file `list.items`, an object for each with only what differs from a new one. **The closed ones are another**, the list of their tags, because the operator changes it while
+   a program may be changing the items: neither can undo what the other did.
+3. **All Tags, Displayed Items and the Active Item properties are not kept**: the library makes them of the items when they are read (`panel_tree.rs`).
+4. **The methods are one function of the library**, `tree_method(number, object, refnum, inputs, answer, error in, error out, chain)`, whose inputs come flat in LabVIEW's order. `core/compiler/nodes/tree-methods.ts` has the table of the methods, with
+   their inputs and what they give, and `treeMethod`, which emits the call. The rules are in `tree_items.rs`, without the panel's memory, and are tried there. A test calls them from a node of its own, because the Invoke Node is on another branch.
+5. **An item one level above the root is refused** (error 1088). LabVIEW takes an indentation of -1 and crashes afterwards.
+
+**To join them with the Invoke Node ([DT-184](#dt-184)):** give `METHODS` a class `TreeControl` with the rows of `TREE_METHODS`; in `nodes/invoke-node.ts`, a method of that class calls `treeMethod` with the node's link (or its refnum, with `link: null`), its inputs
+and its error, and leaves the refnum, the error and `given`.
+
+**Alternatives.** Children inside their parent: each change of level would move a branch from one place to another, and LabVIEW's own order (All Tags, Row Number) is the flat one. A slot for each item: the outbox, the inbox and a new Run would each have had
+to know a structure that grows; the price of the flat value is that adding an item copies the others, so many are better added with Add Multiple Items to End, as in LabVIEW.
+
+**How to undo it:** revert its commits; an OVI with a Tree would no longer open.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| The rules of every method, one by one | `native/solder-library/src/tree_items_tests.rs` | In use since 2026-12-31 |
+| The value, the properties, the methods over the panel's memory, the file | `test/core/tree-control.test.mjs` | In use since 2026-12-31 |
+| Drawing, opening, typing, the menu, selecting, the palette | `test/editor/tree-panel.test.mjs` | In use since 2026-12-31 |
+
+### What is left
+
+- **The editor is half done:** a Tree is drawn, opened, typed into and operated, but it is not in the palette nor has its menu: both wait for what was measured of LabVIEW's look, menu and operation to be put in. Until then it only comes from a file.
+- **The methods are not on the Invoke Node** yet (above, how to join them).
+- **Greyed:** dragging items, the item symbols, Focus Item, Sibling Multiselect, Edit Position, colors and fonts of cells, Ensure Visible, Sort Children, the custom symbols, Double Click and Point To Row Column.
+- **Guessed, not measured:** the arrow keys Right and Left (open, close, go to the child or the parent), the error of moving an unknown item (1136), what closing every item does to one that has children later, and what a selection does with the tags that a
+  closed item hides (a press forgets them).
+
 ## DT-188
 
 **A Tab Control's value is the page it shows. What its pages hold are objects of the panel like any other, and each of them says which page it is on, in the presentation part of the file: the compiler, the wires and the events know nothing of
@@ -10838,5 +10889,3 @@ to the page: every function that measures, moves or selects on the panel would h
 - **The properties of its own class are greyed**, Pages among them, whose references are of a class (Page) that Solder does not have: a program cannot hide or disable a page yet. Value, Visible, Disabled, Position and the rest of every control work.
 - **The arrows on a tab with the key focus** do not change the page.
 - Not measured: the Replace submenu, the terminal's submenus, the Silver, System and Classic looks.
-
-**The Tree (DT-187) is not made.** Its data are measured (`2026-12-31-tree-data.md`): a string, the tag, and an item added goes first among its siblings with its tag made unique. Its look, menus and operation are not.
