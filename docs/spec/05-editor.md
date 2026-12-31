@@ -2092,3 +2092,12 @@ Stage (d), 2026-11-17: Bundle and Unbundle on the Block Diagram, measured in `la
 > wired to it as the edit is settled (rule 144), and keeps it when the wire goes or brings one that is not strict, whose wire is broken. When the connector changes, a wire stays on its cell of the pane, if there is a terminal of the same direction
 > there; if not, it is left broken with a loose end (**unverified**: LabVIEW's was not measured). **On the panel**, the refnum of an OVI is a page with the connector pane of a strict one, or with an icon.
 > **Unverified:** the menu of Close Reference (Open OVI Reference's), how the nodes hang from the cursor, what Create ▸ Constant makes (a refnum constant of the same type), and the wire's end at a cell of the middle columns.
+
+## The lists and the table
+
+> **Rule 186 — Listbox, Multicolumn Listbox and Table (DT-186).** Measured in `labview-captures/reports/2026-12-31-panel-lists.md`; tests: `test/editor/list-panel.test.mjs`.
+> **While editing**, a press on an item, a header or a cell of a control not yet selected types in it, a double click takes all its text, and Escape leaves it as it was. Return takes the text and goes on in the cell below, or from a column header in the next one;
+> Shift+Return, in a listbox, puts an empty item in there first; the numeric keypad's Enter takes the text and selects the object. Text past the last row or column makes it, with empty ones between. The arrows of a bar go one row or column. A divider widens its column,
+> to the pixel. **While it runs**, a press selects in a listbox at once: in the modes of one item that row, with Ctrl none in "0 or 1 Item"; in those of several that row alone, with Ctrl one more or one less, with Shift the rows from the last press without it. Rows come in
+> their order. A disabled item is not selected, and a press past the last item clears the selection where the mode lets it. Then the arrows, Home, End and the pages move the selection, with Shift a range; Ctrl moves alone, and the space bar adds the row; letters find the item that begins so; Escape and Tab
+> leave the list. In a Table a press types in the cell, never in a header, and the value changes when the text is taken; Tab and Shift+Tab go beside. The wheel goes three rows a notch.

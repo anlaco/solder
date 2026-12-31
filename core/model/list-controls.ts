@@ -28,16 +28,12 @@ export const isListPanelObject = (node: DiagramNode | undefined): boolean => lis
 
 /** Selection Mode's values (measured: its number, and the menu's order). */
 export const SELECTION_MODE = Object.freeze({ zeroOrOne: 0, one: 1, zeroOrMore: 2, oneOrMore: 3 });
-export type SelectionMode = 0 | 1 | 2 | 3;
 
 export const takesSeveralRows = (mode: number): boolean => mode >= SELECTION_MODE.zeroOrMore;
 
 /** The types a list's value may have: the row selected, or every row selected. The mode does not say which, but a scalar takes only one row (measured). */
 export const SCALAR_SELECTION: DataType = "i32";
 export const ARRAY_SELECTION: DataType = { array: "i32" };
-
-/** The rows of a Table: an array of strings of two dimensions. */
-export const TABLE_TYPE: DataType = { array: "string", dims: 2 };
 
 /** The row of no selection, the row of the headers and every row, as LabVIEW counts them. */
 export const NO_ROW = -1;
@@ -119,9 +115,6 @@ export const listProperty = (className: string | undefined, name: string): ListP
 
 /** Whether `number` is a property of a list's, which the module keeps as flat bytes. */
 export const isListPropertyNumber = (number: number | undefined): boolean => number !== undefined && number >= FIRST_NUMBER;
-
-/** What a property holds by its name, for any class: the numbers a module's outbox gives back. */
-export const listPropertyNamed = (name: string): ListProperty | undefined => NUMBERED.find((property) => property.name === name);
 
 /** A list's state by the keys of `config.list`. */
 export type ListState = Readonly<Record<string, Value>>;

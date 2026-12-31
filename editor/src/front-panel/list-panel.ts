@@ -31,7 +31,7 @@ export const LINE = 1;
 const COLUMN_WIDTH = 50;
 /** The second line that parts a Table's headers from its cells, and the space before it. */
 const HEADER_GAP = 2;
-export const SMALLEST_COLUMN = 5;
+const SMALLEST_COLUMN = 5;
 
 const isListbox = (node: DiagramNode) => listClassOf(node.tipo) === "ListBox";
 const isTable = (node: DiagramNode) => listClassOf(node.tipo) === "Table";
@@ -72,7 +72,7 @@ export function rowsOf(node: DiagramNode, values?: ShownValues): string[][] {
   return items.map((item) => (Array.isArray(item) ? item : [item]));
 }
 
-export const columnHeadersOf = (node: DiagramNode): string[] => (isListbox(node) ? [shown<string>(node, "Column Header String")] : shown<string[]>(node, "Column Header Strings[]"));
+const columnHeadersOf = (node: DiagramNode): string[] => (isListbox(node) ? [shown<string>(node, "Column Header String")] : shown<string[]>(node, "Column Header Strings[]"));
 const rowHeadersOf = (node: DiagramNode): string[] => (isListbox(node) ? [] : shown<string[]>(node, "Row Header Strings[]"));
 
 /** The text of a cell, a header's too: empty where there is none. */
@@ -144,7 +144,7 @@ function columnsShown(node: DiagramNode, first: number, width: number): number {
 }
 
 /** The height or the width that shows `count` rows or columns, for the property that says how many. */
-export function sizeShowing(node: DiagramNode, box: PanelBox, { rows, columns }: { rows?: number; columns?: number }): { w?: number; h?: number } {
+function sizeShowing(node: DiagramNode, box: PanelBox, { rows, columns }: { rows?: number; columns?: number }): { w?: number; h?: number } {
   // LabVIEW gives a table two pixels more than its lines take, and counts its headers among its rows (measured).
   if (rows !== undefined) return { h: isListbox(node) ? rows * LISTBOX_ROW + 2 * FRAME + LISTBOX_BOTTOM_STRIP : rows * TABLE_ROW + 2 * FRAME + BAR_THICKNESS + 2 };
   if (columns !== undefined) return { w: columns * (COLUMN_WIDTH + LINE) + 2 * FRAME + BAR_THICKNESS + 2 };
@@ -152,7 +152,7 @@ export function sizeShowing(node: DiagramNode, box: PanelBox, { rows, columns }:
 }
 
 /** The box of a cell inside the content, or null when it does not show. */
-export function cellBox(node: DiagramNode, geometry: ListGeometry, { row, column }: Cell): Box | null {
+function cellBox(node: DiagramNode, geometry: ListGeometry, { row, column }: Cell): Box | null {
   const { content, rowHeight, headerHeight, rowHeaderWidth, first } = geometry;
   const line = isListbox(node) ? 0 : LINE;
   const y = row === NO_ROW ? 0 : headerHeight + (row - first.row) * rowHeight;

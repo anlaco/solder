@@ -7,7 +7,7 @@
 import { setCurrentValue } from "../../../core/model/control-values.ts";
 import type { DiagramNode, Graph, NodeId, Value } from "../../../core/model/graph-shapes.ts";
 import { NO_ROW, listClassOf } from "../../../core/model/list-controls.ts";
-import { barsOf, cellText, changedRows, columnWidth, rowsOf, revealing, scrolledTo, showingFirst, typedCell, withColumnWidth } from "./list-panel.ts";
+import { barsOf, cellText, changedRows, columnWidth, revealing, scrolledTo, showingFirst, typedCell, withColumnWidth } from "./list-panel.ts";
 import type { Cell, PanelBox } from "./list-panel.ts";
 
 export interface TypedCell { nodo: NodeId; valor: true; listCell: Cell; texto: string; shown: string; todo: boolean }
@@ -27,7 +27,7 @@ export type BoxOf = (node: DiagramNode) => PanelBox;
 
 const VERTICAL_AXIS = "fila";
 /** The keys that leave a cell for another: Return goes on, and with Shift it puts a new item in (measured). */
-export const NEXT_CELL_KEY = "Enter";
+const NEXT_CELL_KEY = "Enter";
 export const NEW_ITEM_KEY = "Shift+Enter";
 export const TAKE_KEY = "NumpadEnter";
 export const NAVIGATING_KEYS = new Set([NEXT_CELL_KEY, NEW_ITEM_KEY, TAKE_KEY]);
@@ -97,7 +97,7 @@ export function pressInList<State extends PanelState>(p: State, target: ListTarg
 }
 
 /** The press on a divider, which the drag that follows widens its column by. */
-export const dividerPressed = <State extends PanelState>(p: State, { id, column }: ListTarget, { x }: Point): State =>
+const dividerPressed = <State extends PanelState>(p: State, { id, column }: ListTarget, { x }: Point): State =>
   ({ ...p, edicion: null, accion: { tipo: "estirar-columna", nodo: id, column, x0: x, width: columnWidth(nodeOf(p, id), column!) } });
 
 /** A press on an arrow or on the track of a bar of the list, or null for any other part. */
@@ -117,6 +117,3 @@ export function columnDragged<State extends PanelState>(p: State, { x }: Point):
   const { nodo, column, x0, width } = p.accion as unknown as { nodo: NodeId; column: number; x0: number; width: number };
   return withNode(p, withColumnWidth(nodeOf(p, nodo), column, width + x - x0));
 }
-
-/** Whether `cell` holds an item or a row of the value, so that a menu can take it away or grey it. */
-export const holdsItem = (p: PanelState, id: NodeId, cell: Cell | undefined): boolean => cell !== undefined && cell.row >= 0 && cell.row < rowsOf(nodeOf(p, id), p.valores).length;

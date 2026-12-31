@@ -87,7 +87,7 @@ export function pressListWhileRunning<State extends OperatedPanel>(p: State, tar
   const node = nodeOf(p, target.id);
   // The bars take the keys away from the rows (measured).
   if (target.tipo === "barra" || target.tipo === "paso") return { ...(scrolledList(p, target, point, boxOf) ?? p), listCursor: null };
-  // A divider moves only in a list whose menu says so, which Solder has not yet: the press is on the row, but that is another cell's.
+  // A header selects nothing, and a divider moves only with Moveable Column Separators, which Solder does not have yet (measured).
   if (target.tipo !== "celda-lista" || !isControl(node) || target.cell!.row <= NO_ROW) return undefined;
   if (!isTable(node)) return pressedRow(p, node, target.cell!.row, modifiers);
   return target.cell!.column <= NO_ROW ? undefined : { ...typeInCell(p, node.id, target.cell!, false), listCursor: null };
