@@ -22,8 +22,6 @@ const LONG_FUNCTIONS = {
   "case-structure.ts::emitirCase": 118,
   "compile-ovi.ts::compileOVI": 172,
   "compiler.ts::assemble": 68,
-  "expression-parser.ts::analizar": 102,
-  "expression-parser.ts::atomo": 36,
   "linear-memory.ts::funcionesMemoria": 177,
   "loop-structures.ts::emitirEstructura": 96,
   "node-emission.ts::contexto": 50,
@@ -32,11 +30,9 @@ const LONG_FUNCTIONS = {
   "nodes/arrays.ts::indexArray2d": 40,
   "pool-scheduler.ts::schedulerFunctions": 438,
   "scheduler-layout.ts::schedulerData": 48,
-  "stackless-tree.ts::liveAfterParkCalls": 33,
   "stackless.ts::emitSequence": 38,
   "stackless.ts::emitStructure": 39,
   "stackless.ts::emitVersion": 289,
-  "wasm-encoder.ts::codificar": 43,
 };
 
 /**

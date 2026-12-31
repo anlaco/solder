@@ -45,6 +45,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Fixed:** the refnum of a queue that an uninitialized shift register kept from one run to the next could name another queue of the new run. It is now error 1, as any refnum that is no longer valid.
 - **One Button Dialog and Two Button Dialog** (DT-176), in Functions ▸ Programming ▸ Dialog & User Interface: a message with your own buttons, in a window of its own. The rest of the OVI goes on while it is open, and those of parallel
   branches are open at once, as in LabVIEW. A message taller than the screen has a scroll bar, where LabVIEW cuts it. In the command line, with nobody to ask, they answer as if closed.
+- **Fixed:** an Expression Node with a very long formula, of thousands of terms, did not compile ("Maximum call stack size exceeded"). One with more than 256 parentheses, signs or powers one inside another now says it is nested too deep.
+- **Large block diagrams compile faster and with less memory**: 100 loops one inside another take 0.8 s, from 2.9 s, and give the same program.
 - The `.ovi` and `.octl` go to version 22: older files open as they were, and an older Solder does not open one saved by this version.
 - **Fixed:** wrong results at the edges of some numeric functions, found by running 21,000 cases in LabVIEW and in Solder. Scale By Power Of 2 gave infinity when only 2^n was too large; Logical Shift moved to the right by a very large
   unsigned count; Mantissa & Exponent gave 0 for the smallest numbers and an exponent for infinity and NaN; Sign of NaN was 0; Rotate of a negative float, Swap Bytes and Swap Words of a float, Split Number of a negative I8 and a

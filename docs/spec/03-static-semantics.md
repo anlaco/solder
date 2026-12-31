@@ -291,7 +291,8 @@ same order the compiler needs anyway.
 
 > **Rule 2d.** If a type variable appears in several input ports, all of them
 > **MUST** bind it to the same type. `build-array` with `a: number` and
-> `b: string` is an error.
+> `b: string` is an error. Two numerics of different representation are not: they
+> take their common type, as in Rule 2f.
 
 > **Rule 2e.** If a type variable cannot be bound —because the port that
 > determines it has no wire— the OVI **MUST NOT** compile, and the error **MUST**
@@ -527,9 +528,9 @@ fails when it is broken.)*
 | 1 unknown port = error | Test "un puerto que no existe es un error"; the `check` case is missing | **Verified in the editor** |
 | 2 strict equality, conversion between numerics | Tests `test/core/types.test.mjs` and `palettes.test.mjs` (coercion, broken wire) | **Verified in the editor** |
 | 2f common type | Test "el tipo común sigue la regla de LabVIEW" | **Verified in the editor** |
-| 2b `array`/`cluster` without parameter | **Negative schema cases** | ✅ **Verified** |
+| 2b `array`/`cluster` without parameter | Negative schema cases (`docs/schema/examples/casos-no-validos.json`), run by `test/core/schema-validation.test.mjs` | ✅ **Verified** |
 | 2c forward propagation | Test: `index-array` on `array<string>` returns `string` | Pending |
-| 2d same variable, same type | Test: `build-array(number, string)` is an error | Pending |
+| 2d same variable, same type | `test/core/array-typing.test.mjs`: Build Array of a number and a string is an error, of an I32 and a DBL gives DBL | ✅ **Verified** |
 | 2e unbound variable | Test: the error points at the unconnected port | Pending |
 | 5b no direct boundary crossings | `test/core/hand-written-files.test.mjs` (into a loop, out of it, between frames of a Case): the wire is broken; not yet a test per row of the §5.1 table | **Verified in part** |
 | 5c tunnel with exactly one wire on its side | Test | Pending |

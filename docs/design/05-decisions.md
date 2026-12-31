@@ -7288,8 +7288,8 @@ Case frame needs `match` or `default` (spec/02 §5.2), but a Case needs no Defau
 cover it, as the repository's examples show); an `.octl` object needs only `kind`; an `.sdproj` item may carry
 `unsaved-ovi` instead of `path`. The generated validators (`core/model/schema/*.mjs`, `npm run schemas`) import
 nothing; the message picks Ajv's deepest error and names its object (`core/model/schema-errors.mjs`). The connector
-rules of §5 and a subOVI output marked `required` are the `.ovi` reader's own checks. Left: the doc example
-`docs/schema/examples/escalar-array.qvi.json` is a stale version-1 file, outside the four formats.
+rules of §5 and a subOVI output marked `required` are the `.ovi` reader's own checks. The doc example
+`docs/schema/examples/escalar-array.qvi.json`, a stale version-1 file then, was brought up to date on 2026-12-31 and is now run by a test, as the other two.
 
 ### Amendment of 2026-12-24: a file the editor saves always opens
 

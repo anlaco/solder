@@ -357,6 +357,20 @@ test("un expression node calcula su fórmula", async () => {
   assert.match(compilar(malo.g, CAT).errores[0].motivo, /only one variable is allowed/);
 });
 
+test("an expression as long as wanted compiles, and one nested too deep says so in a short message (issue #10)", async () => {
+  const wired = (expression) => vi([["x", "const", { value: 2 }], ["f", "expression-node", { expression }], ["r", "indicator"]], [["x.result", "f.x"], ["f.result", "r.value"]]);
+  const TERMS = 20000;
+  assert.equal((await correr(wired(Array(TERMS).fill("x").join("+")))).r, 2 * TERMS);
+  assert.equal((await correr(wired(`100${"-x".repeat(TERMS)}`))).r, 100 - 2 * TERMS, "from the left");
+  const nested = (levels) => `${"(".repeat(levels)}x${")".repeat(levels)}`;
+  assert.equal((await correr(wired(nested(256)))).r, 2);
+  for (const tooDeep of [nested(257), nested(5000), `${"-".repeat(5000)}x`, `x${"**x".repeat(5000)}`, `${"abs(".repeat(5000)}x${")".repeat(5000)}`]) {
+    const [{ motivo }] = compilar(wired(tooDeep).g, CAT).errores;
+    assert.match(motivo, /nested too deep/);
+    assert.ok(motivo.length < 200, `the message does not repeat the whole expression: ${motivo.length} characters`);
+  }
+});
+
 // bool-control lee un booleano del panel y bool-indicator lo escribe, por las
 // importaciones del panel como los numéricos: el booleano viaja como i32 0/1.
 test("un control booleano se lee del panel y un indicador booleano lo recibe", async () => {

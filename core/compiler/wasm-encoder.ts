@@ -10,6 +10,8 @@
 // threads have done; one `memory.init` per segment copies it. A function's parameters are those of its type, before its
 // locals.
 
+import { ByteWriter } from "./byte-writer.ts";
+
 /** A WebAssembly value type. */
 export type ValueType = "i32" | "i64" | "f32" | "f64";
 
@@ -179,132 +181,151 @@ const IMPORT_MEMORY = 0x02;
 const ACTIVE_SEGMENT = 0x00;
 const PASSIVE_SEGMENT = 0x01;
 
-/** An unsigned integer in LEB128. */
-function uleb(n: number): number[] {
-  const r: number[] = [];
-  do {
-    let b = n & 0x7f;
-    n >>>= 7;
-    if (n) b |= 0x80;
-    r.push(b);
-  } while (n);
-  return r;
+/** The bytes that `write` writes. */
+function bytesOf(write: (out: ByteWriter) => void): Uint8Array {
+  const out = new ByteWriter();
+  write(out);
+  return out.written();
 }
+const uleb = (value: number): Uint8Array => bytesOf((out) => out.unsigned(value));
+const nombreBytes = (name: string): Uint8Array => bytesOf((out) => out.appendSized(new TextEncoder().encode(name)));
 
-/** A signed integer in LEB128; `n` may be a BigInt (for i64). */
-function sleb(n: number | bigint): number[] {
-  let v = BigInt(n);
-  const r: number[] = [];
-  for (;;) {
-    const b = Number(v & 0x7fn);
-    v >>= 7n;
-    if ((v === 0n && !(b & 0x40)) || (v === -1n && b & 0x40)) {
-      r.push(b);
-      return r;
-    }
-    r.push(b | 0x80);
-  }
-}
+/** How many items there are, then each one. */
+const vector = (items: ArrayLike<number>[]): Uint8Array =>
+  bytesOf((out) => {
+    out.unsigned(items.length);
+    for (const item of items) out.append(item);
+  });
 
-function flotante(n: number, bytes: 4 | 8): number[] {
-  const b = new DataView(new ArrayBuffer(bytes));
-  if (bytes === 4) b.setFloat32(0, n, true);
-  else b.setFloat64(0, n, true);
-  return [...new Uint8Array(b.buffer)];
-}
+const INDEXED = new Set<Opcode>(["local.get", "local.set", "local.tee", "global.get", "global.set", "call", "br", "br_if", "data.drop"]);
+/** Those with an index and then a zero: call_indirect names the type of what it calls and table 0; memory.init, its data segment and memory 0. */
+const INDEXED_OVER_ZERO = new Set<Opcode>(["call_indirect", "memory.init"]);
 
-const nombreBytes = (s: string): number[] => {
-  const b = [...new TextEncoder().encode(s)];
-  return [...uleb(b.length), ...b];
-};
-const vector = (items: (number | number[])[]): number[] => [...uleb(items.length), ...items.flat()];
-const seccion = (id: number, contenido: number[]): number[] => [id, ...uleb(contenido.length), ...contenido];
-
-function instruccion({ op, arg }: Instruction): number[] {
-  const cod: number[] = OPS[op];
-  if (!cod) throw new Error(`unknown WebAssembly instruction: ${op}`);
+function writeInstruction(out: ByteWriter, { op, arg }: Instruction): void {
+  const opcodeBytes: number[] = OPS[op];
+  if (!opcodeBytes) throw new Error(`unknown WebAssembly instruction: ${op}`);
   if (typeof arg === "object") throw new Error(`the call to the runtime library's "${arg.library}" was not resolved`);
-  if (op === "i32.const" || op === "i64.const") return [...cod, ...sleb(arg ?? 0)];
-  if (op === "f32.const") return [...cod, ...flotante(Number(arg), 4)];
-  if (op === "f64.const") return [...cod, ...flotante(Number(arg), 8)];
-  const index = Number(arg);
-  if (["local.get", "local.set", "local.tee", "global.get", "global.set", "call", "br", "br_if"].includes(op)) return [...cod, ...uleb(index)];
+  out.append(opcodeBytes);
   const alignment = ALINEACION[op];
-  if (alignment !== undefined) return [...cod, ...uleb(alignment), ...uleb(Number(arg ?? 0))];
-  // call_indirect names the type of the function it calls, then table 0.
-  if (op === "call_indirect") return [...cod, ...uleb(index), 0x00];
-  // memory.init names its data segment, then memory 0; data.drop, only the segment.
-  if (op === "memory.init") return [...cod, ...uleb(index), 0x00];
-  if (op === "data.drop") return [...cod, ...uleb(index)];
-  return cod;
-}
-
-/** A function's body with its size: its locals grouped by consecutive type, then its code. */
-function encodeBody(f: ModuleFunction): number[] {
-  // A function of the runtime library comes already encoded, its locals included (library-join.ts, DT-121).
-  if (f.rawBody) return [...uleb(f.rawBody.length), ...f.rawBody];
-  const grupos: [number, ValueType][] = [];
-  for (const t of f.locales) {
-    const last = grupos.at(-1);
-    if (last && last[1] === t) last[0]++;
-    else grupos.push([1, t]);
+  if (op === "i32.const" || op === "i64.const") out.signed(arg ?? 0);
+  else if (op === "f32.const") out.float(Number(arg), 4);
+  else if (op === "f64.const") out.float(Number(arg), 8);
+  else if (INDEXED.has(op)) out.unsigned(Number(arg));
+  else if (alignment !== undefined) {
+    out.unsigned(alignment);
+    out.unsigned(Number(arg ?? 0));
+  } else if (INDEXED_OVER_ZERO.has(op)) {
+    out.unsigned(Number(arg));
+    out.byte(0x00);
   }
-  const cuerpo = [...vector(grupos.map(([n, t]) => [...uleb(n), TIPOS_VALOR[t]])), ...f.cuerpo.flatMap(instruccion), 0x0b];
-  return [...uleb(cuerpo.length), ...cuerpo];
 }
 
-/** A custom section (id 0): its name, then its bytes, which no engine reads (the WebAssembly specification, §5.5.3). */
-const customSection = ({ nombre, bytes }: CustomSection): number[] => seccion(0, [...nombreBytes(nombre), ...bytes]);
+/** The locals of a function, grouped by consecutive type. */
+function localGroups(locals: ValueType[]): Uint8Array {
+  const groups: [number, ValueType][] = [];
+  for (const type of locals) {
+    const last = groups.at(-1);
+    if (last && last[1] === type) last[0]++;
+    else groups.push([1, type]);
+  }
+  return vector(groups.map(([count, type]) => [...uleb(count), TIPOS_VALOR[type]]));
+}
+
+/** A function's body: its locals, then its code. One of the runtime library comes already encoded, its locals included (library-join.ts, DT-121). */
+function encodeBody(f: ModuleFunction): ArrayLike<number> {
+  return f.rawBody ?? bytesOf((out) => {
+    out.append(localGroups(f.locales));
+    for (const instruction of f.cuerpo) writeInstruction(out, instruction);
+    out.byte(OPS.end[0]);
+  });
+}
+
+/** The code of every function, each with its size. */
+const codeSection = (functions: ModuleFunction[]): Uint8Array =>
+  bytesOf((out) => {
+    out.unsigned(functions.length);
+    for (const f of functions) out.appendSized(encodeBody(f));
+  });
+
+/** What the module takes from the host: functions, then its memory. */
+function importEntries({ importaciones, memoria }: ModuleTree): number[][] {
+  const functions = importaciones.map((i) => [...nombreBytes(i.modulo), ...nombreBytes(i.nombre), IMPORT_FUNCTION, ...uleb(i.tipo)]);
+  const imported = memoria?.importada;
+  return imported ? [...functions, [...nombreBytes(imported.modulo), ...nombreBytes(imported.nombre), IMPORT_MEMORY, ...limitesMemoria(memoria)]] : functions;
+}
+
+const exportEntries = (m: ModuleTree): number[][] => [
+  ...m.exportaciones.map((e) => [...nombreBytes(e.nombre), 0x00, ...uleb(e.funcion)]),
+  ...(m.globalesExportadas ?? []).map((e) => [...nombreBytes(e.nombre), 0x03, ...uleb(e.global)]),
+  ...(m.memoria ? [[...nombreBytes("memoria"), 0x02, 0x00]] : []),
+];
+
+/** A global's start value, zero, as a constant expression without its end. */
+const ZERO_OF: Record<ValueType, number[]> = { i32: [0x41, 0], i64: [0x42, 0], f32: [0x43, 0, 0, 0, 0], f64: [0x44, 0, 0, 0, 0, 0, 0, 0, 0] };
+/** Each global is mutable and starts at zero: its type, 0x01 and the constant expression. */
+const globalEntries = (types: ValueType[] = []): number[][] => types.map((type) => [TIPOS_VALOR[type], 0x01, ...ZERO_OF[type], 0x0b]);
+
+const FUNCREF = 0x70;
+/** A module with a table has it even when empty: its call_indirect needs table 0 to exist. */
+const tableEntries = (m: ModuleTree): number[][] => [m.tabla, m.libraryTable].flatMap((table) => (table ? [[FUNCREF, NO_MAXIMUM, ...uleb(table.length)]] : []));
+
+/** One active segment fills the first table from position 0; those of the library's follow it. */
+const elementEntries = ({ tabla, libraryTable }: ModuleTree): number[][] =>
+  tabla?.length ? [[ACTIVE_SEGMENT, 0x41, 0x00, 0x0b, ...vector(tabla.map(uleb))], ...(libraryTable ?? []).flatMap(librarySegment)] : [];
+
+const dataEntry = ({ desde, bytes }: DataSegment, isPassive: boolean | undefined): Uint8Array =>
+  bytesOf((out) => {
+    out.byte(isPassive ? PASSIVE_SEGMENT : ACTIVE_SEGMENT);
+    if (!isPassive) {
+      out.append(OPS["i32.const"]);
+      out.signed(desde);
+      out.append(OPS.end);
+    }
+    out.appendSized(bytes);
+  });
+
+/** A custom section's content: its name, then its bytes, which no engine reads (the WebAssembly specification, §5.5.3). */
+const customContent = ({ nombre, bytes }: CustomSection): Uint8Array =>
+  bytesOf((out) => {
+    out.append(nombreBytes(nombre));
+    out.append(bytes);
+  });
+
+const MAGIC_AND_VERSION = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
 
 /** The module in binary, ready for `WebAssembly.instantiate`. */
 export function codificar(m: ModuleTree): Uint8Array {
-  const tipos = m.tipos.map((t) => [0x60, ...vector(t.params.map((p) => [TIPOS_VALOR[p]])), ...vector(t.results.map((r) => [TIPOS_VALOR[r]]))]);
-  const memoriaImportada = m.memoria?.importada;
-  const importedMemory = memoriaImportada && m.memoria;
-  const importaciones = [
-    ...m.importaciones.map((i) => [...nombreBytes(i.modulo), ...nombreBytes(i.nombre), IMPORT_FUNCTION, ...uleb(i.tipo)]),
-    ...(memoriaImportada && importedMemory ? [[...nombreBytes(memoriaImportada.modulo), ...nombreBytes(memoriaImportada.nombre), IMPORT_MEMORY, ...limitesMemoria(importedMemory)]] : []),
-  ];
-  const funciones = m.funciones.map((f) => uleb(f.tipo));
-  // Each global is mutable and starts at zero: its type, 0x01 and the constant expression.
-  const cero: Record<ValueType, number[]> = { i32: [0x41, 0], i64: [0x42, 0], f32: [0x43, 0, 0, 0, 0], f64: [0x44, 0, 0, 0, 0, 0, 0, 0, 0] };
-  const globales = (m.globales ?? []).map((t) => [TIPOS_VALOR[t], 0x01, ...cero[t], 0x0b]);
-  const exportaciones = [
-    ...m.exportaciones.map((e) => [...nombreBytes(e.nombre), 0x00, ...uleb(e.funcion)]),
-    ...(m.globalesExportadas ?? []).map((e) => [...nombreBytes(e.nombre), 0x03, ...uleb(e.global)]),
-    ...(m.memoria ? [[...nombreBytes("memoria"), 0x02, 0x00]] : []),
-  ];
-  const memoria = m.memoria && !memoriaImportada ? limitesMemoria(m.memoria) : null;
-  const FUNCREF = 0x70;
-  // A module with a table has it even when empty: its call_indirect needs table 0 to exist.
-  const tables = [m.tabla, m.libraryTable].flatMap((table) => (table ? [[FUNCREF, NO_MAXIMUM, ...uleb(table.length)]] : []));
-  // One active segment fills the table from position 0.
-  const elementos = m.tabla?.length ? [ACTIVE_SEGMENT, 0x41, 0x00, 0x0b, ...vector(m.tabla.map((funcion) => uleb(funcion)))] : null;
-  const datos = (m.datos ?? []).map((d): number[] =>
-    m.datosPasivos ? [PASSIVE_SEGMENT, ...uleb(d.bytes.length), ...d.bytes] : [ACTIVE_SEGMENT, 0x41, ...sleb(d.desde), 0x0b, ...uleb(d.bytes.length), ...d.bytes]);
-  const codigo = m.funciones.map(encodeBody);
-  return new Uint8Array([
-    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-    ...seccion(1, vector(tipos)),
-    ...(importaciones.length ? seccion(2, vector(importaciones)) : []),
-    ...seccion(3, vector(funciones)),
-    ...(tables.length ? seccion(4, vector(tables)) : []),
-    ...(memoria ? seccion(5, vector([memoria])) : []),
-    ...(globales.length ? seccion(6, vector(globales)) : []),
-    ...(exportaciones.length ? seccion(7, vector(exportaciones)) : []),
-    ...(elementos ? seccion(9, vector([elementos, ...(m.libraryTable ?? []).flatMap(librarySegment)])) : []),
-    // The data count, which memory.init needs before the code is read.
-    ...(m.datosPasivos && datos.length ? seccion(12, uleb(datos.length)) : []),
-    ...seccion(10, vector(codigo)),
-    ...(datos.length ? seccion(11, vector(datos)) : []),
-    ...(m.seccionesPropias ?? []).map(customSection).flat(),
-  ]);
+  const { datos = [], datosPasivos, memoria } = m;
+  const out = new ByteWriter();
+  const section = (id: number, content: Uint8Array) => {
+    out.byte(id);
+    out.appendSized(content);
+  };
+  const sectionOf = (id: number, entries: ArrayLike<number>[]) => {
+    if (entries.length) section(id, vector(entries));
+  };
+  out.append(MAGIC_AND_VERSION);
+  section(1, vector(m.tipos.map((t) => [0x60, ...vector(t.params.map((p) => [TIPOS_VALOR[p]])), ...vector(t.results.map((r) => [TIPOS_VALOR[r]]))])));
+  sectionOf(2, importEntries(m));
+  section(3, vector(m.funciones.map((f) => uleb(f.tipo))));
+  sectionOf(4, tableEntries(m));
+  sectionOf(5, memoria && !memoria.importada ? [limitesMemoria(memoria)] : []);
+  sectionOf(6, globalEntries(m.globales));
+  sectionOf(7, exportEntries(m));
+  sectionOf(9, elementEntries(m));
+  // The data count, which memory.init needs before the code is read.
+  if (datosPasivos && datos.length) section(12, uleb(datos.length));
+  section(10, codeSection(m.funciones));
+  sectionOf(11, datos.map((segment) => dataEntry(segment, datosPasivos)));
+  for (const custom of m.seccionesPropias ?? []) section(0, customContent(custom));
+  return out.written().slice();
 }
 
 /** The segment that puts one function in the library's table, at its address. */
 function librarySegment(target: number | undefined, address: number): number[][] {
-  const [ACTIVE_IN_TABLE, SECOND_TABLE, I32_CONST, END, FUNCTIONS] = [0x02, 0x01, 0x41, 0x0b, 0x00];
-  return target === undefined ? [] : [[ACTIVE_IN_TABLE, ...uleb(SECOND_TABLE), I32_CONST, ...sleb(address), END, FUNCTIONS, ...vector([uleb(target)])]];
+  const [ACTIVE_IN_TABLE, SECOND_TABLE, FUNCTIONS] = [0x02, 0x01, 0x00];
+  const at = bytesOf((out) => out.signed(address));
+  return target === undefined ? [] : [[ACTIVE_IN_TABLE, ...uleb(SECOND_TABLE), ...OPS["i32.const"], ...at, ...OPS.end, FUNCTIONS, ...vector([uleb(target)])]];
 }
 
 /** The module in WAT text, to read it. */

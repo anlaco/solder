@@ -79,3 +79,11 @@ test("a typed I32 array constant into a DBL array indicator gets a coercion dot 
   assert.equal(wire.coercion, true);
   assert.ok(!compilar(built.graph, CAT).errores);
 });
+
+test("Build Array of a number and a string is an error, and of two numerics takes their common type (spec/03 Rule 2d)", () => {
+  const joined = (second) => vi([["a", "const", { value: 1, type: "i32" }], second, ["join", "build-array", { inputs: 2 }]], [["a.result", "join.element-0"], ["b.result", "join.element-1"]]);
+  assert.match(compilar(joined(["b", "str-const", { value: "x" }]).graph, CAT).errores[0].motivo, /Incompatible types/);
+  const { graph, resolved, ids } = joined(["b", "const", { value: 2.5 }]);
+  assert.equal(compilar(graph, CAT).errores, undefined);
+  assert.deepEqual(resolved.salidas.get(`${ids.join}.result`), { array: "number" });
+});

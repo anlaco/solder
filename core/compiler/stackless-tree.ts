@@ -98,48 +98,6 @@ export function parse(body: Instruction[]): Root {
   return root;
 }
 
-const sameSet = (first: Set<number>, second: Set<number>) => first.size === second.size && [...first].every((local) => second.has(local));
-const union = (first: Set<number>, second: Set<number>) => new Set([...first, ...second]);
-
-/**
- * For each park call, the locals that are read after it before being written again: the only
- * ones it has to save. Saving every local would keep them all alive across the whole function,
- * and the engine would then spill a loop's values out of its registers.
- */
-export function liveAfterParkCalls(tree: Root, isParkCall: (instruction: Instruction) => boolean): Map<Instruction, Set<number>> {
-  const liveAtLabel = new Map<Label, Set<number>>(); // a structure → the locals live where a branch to it goes
-  const liveAfter = new Map<Instruction, Set<number>>();
-  const liveAtTarget = (target: Label) => (target === tree ? new Set<number>() : liveAtLabel.get(target) ?? new Set<number>());
-  function backward(items: Item[], liveOut: Set<number>): Set<number> {
-    let live = new Set(liveOut);
-    for (let index = items.length - 1; index >= 0; index--) {
-      const item = items[index];
-      if (isStructure(item) && item.op === "loop") {
-        // A branch to a loop goes back to its start: the body's own live-in, to a fixed point.
-        let entry = liveAtLabel.get(item) ?? new Set<number>();
-        for (;;) {
-          liveAtLabel.set(item, entry);
-          const next = union(entry, backward(item.body, live));
-          if (sameSet(next, entry)) break;
-          entry = next;
-        }
-        live = new Set(entry);
-      } else if (isStructure(item)) {
-        liveAtLabel.set(item, live);
-        const thenIn = backward(item.body, live);
-        live = union(thenIn, item.elseBody ? backward(item.elseBody, live) : live);
-      } else if (isBranch(item)) live = item.op === "br" ? new Set(liveAtTarget(item.target)) : union(live, liveAtTarget(item.target));
-      else if (item.op === "return" || item.op === "unreachable") live = new Set();
-      else if (item.op === "local.get") live.add(Number(item.arg));
-      else if (item.op === "local.set" || item.op === "local.tee") live.delete(Number(item.arg));
-      else if (isParkCall(item)) liveAfter.set(item, new Set(live));
-    }
-    return live;
-  }
-  backward(tree.body, new Set());
-  return liveAfter;
-}
-
 /** The park points inside a structure: the first, the last, and the last of its `then` branch. */
 export interface ParkRange {
   first: number;

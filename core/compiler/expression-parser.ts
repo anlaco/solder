@@ -1,19 +1,14 @@
-// La expresión de un Expression Node: una fórmula de una sola variable, como
-// «x*2+1» o «sqrt(a)**2». Se analiza a un árbol que el compilador emite.
+// The expression of an Expression Node: a formula of one variable, as "x*2+1" or "sqrt(a)**2", parsed to a tree that the compiler emits.
 //
-// La sintaxis es la del Formula Node de LabVIEW, que es la de C, comprobada en
-// LabVIEW 2026 Q3 (labview-captures/expresion/):
-// - `**` es la potencia, asociativa por la derecha y más fuerte que el menos de
-//   delante: -x**2 = -(x**2) y x**3**2 = x**9.
-// - `^` es el o exclusivo bit a bit, más débil que + y -, y sólo vale con
-//   enteros: con un DBL, LabVIEW da «Integer type required».
-// - `%` es el resto truncado, como fmod de C (-2.5 % 2 = -0.5).
-// - Números con decimales y exponente. La constante `pi`.
-// - Las funciones de FUNCIONES, con su número de argumentos.
-// Sin hacer: la coma como operador, las comparaciones, los lógicos, los
-// desplazamientos y `sizeOfDim`, que espera a los arrays.
+// Its syntax is that of LabVIEW's Formula Node, which is C's, checked in LabVIEW 2026 Q3 (labview-captures/expresion/):
+// - `**` is the power, from the right and tighter than a minus before it: -x**2 = -(x**2) and x**3**2 = x**9.
+// - `^` is the bitwise exclusive or, looser than + and -, and only for integers: with a DBL, LabVIEW says "Integer type required".
+// - `%` is the truncated remainder, as C's fmod (-2.5 % 2 = -0.5).
+// - Numbers with decimals and an exponent. The constant `pi`.
+// - The functions of FUNCIONES, with their number of arguments.
+// Not done: the comma as an operator, comparisons, logic, shifts and `sizeOfDim`, which waits for arrays.
 //
-// Módulo puro: lo usan el compilador, el ejecutor y el editor.
+// A pure module: the compiler, the runtime and the editor use it.
 
 import type { Opcode } from "./wasm-encoder.ts";
 
@@ -32,7 +27,6 @@ export type ExpressionTree =
 export interface ExpressionFunction {
   args: number;
   wasm?: Opcode;
-  js?: (...args: number[]) => number;
   module?: string;
 }
 
@@ -42,61 +36,50 @@ export type ParsedExpression = { ast: ExpressionTree; variable: string | null; x
 /** A token: a number, a name or an operator. */
 type Token = { t: "num"; v: number } | { t: "id"; v: string } | { t: "op"; v: string };
 
-/** frexp en base 2: x = m * 2^e, con 1 <= |m| < 2; 0, Inf y NaN dan (x, 0). */
-function partir(x: number): [number, number] {
-  if (x === 0 || !Number.isFinite(x)) return [x, 0];
-  let e = Math.floor(Math.log2(Math.abs(x)));
-  let m = x / 2 ** e;
-  if (Math.abs(m) >= 2) [m, e] = [m / 2, e + 1];
-  if (Math.abs(m) < 1) [m, e] = [m * 2, e - 1];
-  return [m, e];
-}
-
 /**
  * The functions of the Expression Node's context help, with their number of arguments. `wasm` is the instruction that
- * computes one; without it the runtime library computes it inside the module, correctly rounded (`fn_<name>`,
- * native/solder-library/src/math_exports.rs, DT-123), and `js` is the reference the tests and `evaluar` use; `module`
- * names a function every module carries (rand's generator, numeric-functions.ts). Measured in LabVIEW: sinc(x) = sin(x)/x; int
- * rounds to even; intrz truncates; mod and rem both truncate, as `%`; getexp and getman split in base 2 (-2.5 → 1 and
- * -1.25).
+ * computes one; `module` names a function every module carries (rand's generator, numeric-functions.ts); without either
+ * the runtime library computes it inside the module, correctly rounded (`fn_<name>`,
+ * native/solder-library/src/math_exports.rs, DT-123). Measured in LabVIEW: sinc(x) = sin(x)/x; int rounds to even; intrz
+ * truncates; mod and rem both truncate, as `%`; getexp and getman split in base 2 (-2.5 → 1 and -1.25).
  */
 export const FUNCIONES = {
   abs: { args: 1, wasm: "f64.abs" },
-  acos: { args: 1, js: Math.acos },
-  acosh: { args: 1, js: Math.acosh },
-  asin: { args: 1, js: Math.asin },
-  asinh: { args: 1, js: Math.asinh },
-  atan: { args: 1, js: Math.atan },
-  atanh: { args: 1, js: Math.atanh },
+  acos: { args: 1 },
+  acosh: { args: 1 },
+  asin: { args: 1 },
+  asinh: { args: 1 },
+  atan: { args: 1 },
+  atanh: { args: 1 },
   ceil: { args: 1, wasm: "f64.ceil" },
-  cos: { args: 1, js: Math.cos },
-  cosh: { args: 1, js: Math.cosh },
-  cot: { args: 1, js: (x: number) => 1 / Math.tan(x) },
-  csc: { args: 1, js: (x: number) => 1 / Math.sin(x) },
-  exp: { args: 1, js: Math.exp },
-  expm1: { args: 1, js: Math.expm1 },
+  cos: { args: 1 },
+  cosh: { args: 1 },
+  cot: { args: 1 },
+  csc: { args: 1 },
+  exp: { args: 1 },
+  expm1: { args: 1 },
   floor: { args: 1, wasm: "f64.floor" },
-  getexp: { args: 1, js: (x: number) => partir(x)[1] },
-  getman: { args: 1, js: (x: number) => partir(x)[0] },
+  getexp: { args: 1 },
+  getman: { args: 1 },
   int: { args: 1, wasm: "f64.nearest" },
   intrz: { args: 1, wasm: "f64.trunc" },
-  ln: { args: 1, js: Math.log },
-  lnp1: { args: 1, js: Math.log1p },
-  log: { args: 1, js: Math.log10 },
-  log2: { args: 1, js: Math.log2 },
+  ln: { args: 1 },
+  lnp1: { args: 1 },
+  log: { args: 1 },
+  log2: { args: 1 },
   max: { args: 2, wasm: "f64.max" },
   min: { args: 2, wasm: "f64.min" },
-  mod: { args: 2, js: (x: number, y: number) => x % y },
-  rand: { args: 0, module: "random_number", js: Math.random },
-  rem: { args: 2, js: (x: number, y: number) => x % y },
-  sec: { args: 1, js: (x: number) => 1 / Math.cos(x) },
-  sign: { args: 1, js: Math.sign },
-  sin: { args: 1, js: Math.sin },
-  sinc: { args: 1, js: (x: number) => (x === 0 ? 1 : Math.sin(x) / x) },
-  sinh: { args: 1, js: Math.sinh },
+  mod: { args: 2 },
+  rand: { args: 0, module: "random_number" },
+  rem: { args: 2 },
+  sec: { args: 1 },
+  sign: { args: 1 },
+  sin: { args: 1 },
+  sinc: { args: 1 },
+  sinh: { args: 1 },
   sqrt: { args: 1, wasm: "f64.sqrt" },
-  tan: { args: 1, js: Math.tan },
-  tanh: { args: 1, js: Math.tanh },
+  tan: { args: 1 },
+  tanh: { args: 1 },
 } satisfies Record<string, ExpressionFunction>;
 
 /** The name of a function of the Expression Node. */
@@ -104,154 +87,135 @@ export type FunctionName = keyof typeof FUNCIONES;
 
 const isFunctionName = (name: string): name is FunctionName => Object.hasOwn(FUNCIONES, name);
 
-/** Las de la ayuda que aún no se pueden usar, con el motivo. */
-const PENDIENTES: Record<string, string> = { sizeOfDim: "waits for arrays" };
+/** Those of the help that cannot be used yet, with the reason. */
+const PENDING_FUNCTIONS: Record<string, string> = { sizeOfDim: "waits for arrays" };
 
-const CONSTANTES: Record<string, number> = { pi: Math.PI };
-
-function lexemas(texto: string): Token[] {
-  const r: Token[] = [];
-  const re = /\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_]\w*)|(\*\*|.))/gy;
-  let m;
-  let fin = 0;
-  while (fin < texto.length && (m = re.exec(texto))) {
-    fin = re.lastIndex;
-    if (m[1] !== undefined) r.push({ t: "num", v: Number(m[1]) });
-    else if (m[2] !== undefined) r.push({ t: "id", v: m[2] });
-    else if (m[3] !== undefined && m[3].trim()) r.push({ t: "op", v: m[3] });
-  }
-  return r;
-}
+const CONSTANTS: Record<string, number> = { pi: Math.PI };
 
 /**
- * Analiza una expresión. Devuelve `{ ast, variable, xor }` —`variable` es el
- * nombre de la única variable, o null si no usa ninguna; `xor`, si usa `^`, que
- * sólo vale con enteros— o `{ error }` con el motivo. El árbol: `{ n: número }`,
- * `{ var }`, `{ op, a, b }`, `{ neg, a }`, `{ fn, args }`.
+ * How many parentheses, calls, signs and powers may be open at once. Each one is a level of recursion here and in the
+ * compiler, so without a limit the stack of whoever calls would decide it (issue #10). The limit is Solder's own,
+ * the one clang puts on brackets; LabVIEW's is not measured. A sum or a product of any length nests nothing.
  */
-export function analizar(texto: string): ParsedExpression {
-  const toks = lexemas(texto);
-  let i = 0;
-  let variable: string | null = null;
-  let xor = false;
-  const error = (m: string): never => {
-    throw new Error(m);
-  };
-  const ver = (): Token | undefined => toks[i];
-  const op = (c: string) => ver()?.t === "op" && ver()?.v === c;
+const DEEPEST_NESTING = 256;
 
-  function oExclusivo(): ExpressionTree {
-    let a = suma();
-    while (op("^")) {
-      i++;
-      xor = true;
-      a = { op: "^", a, b: suma() };
-    }
-    return a;
+function tokensOf(text: string): Token[] {
+  const tokens: Token[] = [];
+  const pattern = /\s*(?:(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)|([A-Za-z_]\w*)|(\*\*|.))/gy;
+  for (const [, number, name, operator] of text.matchAll(pattern)) {
+    if (number !== undefined) tokens.push({ t: "num", v: Number(number) });
+    else if (name !== undefined) tokens.push({ t: "id", v: name });
+    else if (operator.trim()) tokens.push({ t: "op", v: operator });
   }
-  function suma(): ExpressionTree {
-    let a = producto();
-    while (op("+") || op("-")) {
-      const o = toks[i++].v as BinaryOperator;
-      a = { op: o, a, b: producto() };
-    }
-    return a;
-  }
-  function producto(): ExpressionTree {
-    let a = unario();
-    while (op("*") || op("/") || op("%")) {
-      const o = toks[i++].v as BinaryOperator;
-      a = { op: o, a, b: unario() };
-    }
-    return a;
-  }
-  function unario(): ExpressionTree {
-    if (op("-")) {
-      i++;
-      return { neg: true as const, a: unario() };
-    }
-    if (op("+")) {
-      i++;
-      return unario();
-    }
-    return potencia();
-  }
-  function potencia(): ExpressionTree {
-    const a = atomo();
-    if (op("**")) {
-      i++;
-      // Asociativa por la derecha; el exponente puede llevar signo.
-      return { op: "**", a, b: unario() };
-    }
-    return a;
-  }
-  function atomo(): ExpressionTree {
-    const t = toks[i++];
-    if (!t) return error("the expression ends too early");
-    if (t.t === "num") return { n: t.v };
-    if (t.t === "id") {
-      if (op("(")) {
-        if (Object.hasOwn(PENDIENTES, t.v)) error(`the function "${t.v}" ${PENDIENTES[t.v]}`);
-        if (!isFunctionName(t.v)) return error(`the function "${t.v}" does not exist`);
-        const f: ExpressionFunction = FUNCIONES[t.v];
-        i++;
-        const args: ExpressionTree[] = [];
-        if (!op(")")) {
-          args.push(oExclusivo());
-          while (op(",")) {
-            i++;
-            args.push(oExclusivo());
-          }
-        }
-        if (!op(")")) error("a closing parenthesis is missing");
-        i++;
-        if (args.length !== f.args) error(`"${t.v}" takes ${f.args} argument${f.args === 1 ? "" : "s"}`);
-        return { fn: t.v, args };
-      }
-      if (Object.hasOwn(CONSTANTES, t.v)) return { n: CONSTANTES[t.v] };
-      if (variable !== null && variable !== t.v) error(`only one variable is allowed: "${variable}" and "${t.v}"`);
-      variable = t.v;
-      return { var: t.v };
-    }
-    if (t.v === "(") {
-      const a = oExclusivo();
-      if (!op(")")) error("a closing parenthesis is missing");
-      i++;
-      return a;
-    }
-    return error(`unexpected "${t.v}"`);
-  }
+  return tokens;
+}
 
+/** The expression `text` as a tree, with the name of its one variable (null when it has none) and whether it uses `^`; or why it is not valid. */
+export function analizar(text: string): ParsedExpression {
+  if (!text.trim()) return { error: "the expression is empty" };
   try {
-    if (!texto.trim()) return { error: "the expression is empty" };
-    const ast = oExclusivo();
-    if (i < toks.length) error(`unexpected "${toks[i].v}"`);
-    return { ast, variable, xor };
-  } catch (e) {
-    return { error: (e as Error).message };
+    return new ExpressionReader(tokensOf(text)).whole();
+  } catch (error) {
+    return { error: (error as Error).message };
   }
 }
 
-/** El o exclusivo de dos valores enteros guardados en DBL. */
-const oExcl = (a: number, b: number): number => Number(BigInt(Math.round(a)) ^ BigInt(Math.round(b)));
-
-/** Evalúa el árbol con un valor para la variable: la referencia contra la que se prueba el compilador. */
-export function evaluar(ast: ExpressionTree, x: number): number {
-  if ("n" in ast) return ast.n;
-  if ("var" in ast) return x;
-  if ("neg" in ast) return -evaluar(ast.a, x);
-  if ("fn" in ast) {
-    const args = ast.args.map((a) => evaluar(a, x));
-    const f: ExpressionFunction = FUNCIONES[ast.fn];
-    if (f.js) return f.js(...args);
-    const byInstruction: Record<string, (...values: number[]) => number> = { abs: Math.abs, ceil: Math.ceil, floor: Math.floor, sqrt: Math.sqrt, intrz: Math.trunc, max: Math.max, min: Math.min, int: redondearPar };
-    return byInstruction[ast.fn](...args);
+/** Reads the tokens by recursive descent, a method for each precedence, from the loosest to the tightest. */
+class ExpressionReader {
+  private readonly tokens: Token[];
+  private position = 0;
+  private nesting = 0;
+  private variable: string | null = null;
+  private usesXor = false;
+  constructor(tokens: Token[]) {
+    this.tokens = tokens;
   }
-  const [a, b] = [evaluar(ast.a, x), evaluar(ast.b, x)];
-  return { "+": a + b, "-": a - b, "*": a * b, "/": a / b, "%": a % b, "**": a ** b, "^": oExcl(a, b) }[ast.op];
-}
 
-function redondearPar(v: number): number {
-  const r = Math.round(v);
-  return r - v === 0.5 && r % 2 !== 0 ? r - 1 : r;
+  whole(): ParsedExpression {
+    const ast = this.exclusiveOr();
+    if (this.position < this.tokens.length) throw new Error(`unexpected "${this.tokens[this.position].v}"`);
+    return { ast, variable: this.variable, xor: this.usesXor };
+  }
+
+  /** Takes the next token if it is one of `operators`. */
+  private accept<Operator extends string>(...operators: Operator[]): Operator | null {
+    const next = this.tokens[this.position];
+    const found = next?.t === "op" ? operators.find((operator) => operator === next.v) : undefined;
+    if (found === undefined) return null;
+    this.position++;
+    return found;
+  }
+
+  private closeParenthesis(): void {
+    if (!this.accept(")")) throw new Error("a closing parenthesis is missing");
+  }
+
+  /** What `read` gives, one level deeper. */
+  private nested(read: () => ExpressionTree): ExpressionTree {
+    if (++this.nesting > DEEPEST_NESTING) throw new Error(`it is nested too deep, more than ${DEEPEST_NESTING} levels`);
+    const tree = read();
+    this.nesting--;
+    return tree;
+  }
+
+  /** Operands of `operand` with any of `operators` between, from the left. */
+  private leftToRight(operand: () => ExpressionTree, ...operators: BinaryOperator[]): ExpressionTree {
+    let tree = operand();
+    for (let op = this.accept(...operators); op; op = this.accept(...operators)) tree = { op, a: tree, b: operand() };
+    return tree;
+  }
+
+  private exclusiveOr(): ExpressionTree {
+    const sum = () => this.leftToRight(product, "+", "-");
+    const product = () => this.leftToRight(() => this.signed(), "*", "/", "%");
+    const tree = this.leftToRight(sum, "^");
+    this.usesXor ||= "op" in tree && tree.op === "^";
+    return tree;
+  }
+
+  private signed(): ExpressionTree {
+    const sign = this.accept("-", "+");
+    if (!sign) return this.power();
+    const operand = this.nested(() => this.signed());
+    return sign === "-" ? { neg: true, a: operand } : operand;
+  }
+
+  /** From the right, and the exponent may have a sign. */
+  private power(): ExpressionTree {
+    const base = this.atom();
+    return this.accept("**") ? { op: "**", a: base, b: this.nested(() => this.signed()) } : base;
+  }
+
+  private atom(): ExpressionTree {
+    const token = this.tokens[this.position++];
+    if (!token) throw new Error("the expression ends too early");
+    if (token.t === "num") return { n: token.v };
+    if (token.t === "id") return this.accept("(") ? this.call(token.v) : this.named(token.v);
+    if (token.v !== "(") throw new Error(`unexpected "${token.v}"`);
+    const inside = this.nested(() => this.exclusiveOr());
+    this.closeParenthesis();
+    return inside;
+  }
+
+  private named(name: string): ExpressionTree {
+    if (Object.hasOwn(CONSTANTS, name)) return { n: CONSTANTS[name] };
+    if (this.variable !== null && this.variable !== name) throw new Error(`only one variable is allowed: "${this.variable}" and "${name}"`);
+    this.variable = name;
+    return { var: name };
+  }
+
+  /** The call of `name`, its opening parenthesis already taken. */
+  private call(name: string): ExpressionTree {
+    if (Object.hasOwn(PENDING_FUNCTIONS, name)) throw new Error(`the function "${name}" ${PENDING_FUNCTIONS[name]}`);
+    if (!isFunctionName(name)) throw new Error(`the function "${name}" does not exist`);
+    const args: ExpressionTree[] = [];
+    if (!this.accept(")")) {
+      do args.push(this.nested(() => this.exclusiveOr()));
+      while (this.accept(","));
+      this.closeParenthesis();
+    }
+    const taken = FUNCIONES[name].args;
+    if (args.length !== taken) throw new Error(`"${name}" takes ${taken} argument${taken === 1 ? "" : "s"}`);
+    return { fn: name, args };
+  }
 }

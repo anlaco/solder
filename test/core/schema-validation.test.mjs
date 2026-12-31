@@ -11,10 +11,13 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { FORMATS, validatorModule } from "../../scripts/build-schema-validators.mjs";
+import { compilar } from "../../core/compiler/compiler.ts";
+import { startValue } from "../../core/model/control-values.ts";
 import { ErrorOvi, VERSION, leer } from "../../core/model/ovi-format.ts";
 import { PolymorphicFileError, readPolymorphic } from "../../core/model/polymorphic.ts";
 import { ProjectFileError, readProject } from "../../core/model/project.ts";
 import { readTypeDefinition } from "../../core/model/type-definition.ts";
+import { ejecutar } from "../../core/runtime/runtime.mjs";
 import { CAT, RAIZ, leer as leerJson } from "../helpers.mjs";
 
 /** An OVI in today's format: an indicator `r` on the panel and on the diagram, plus what the case adds. */
@@ -205,6 +208,21 @@ for (const caso of corpus.casos) {
       (error) => error instanceof ErrorOvi && error.message.length > 0 && !error.message.includes("\n"),
       `"${caso.nombre}" must be refused with a one-line message: ${caso.porque}`,
     );
+  });
+}
+
+// ——— The specification's examples (spec/02 §7) ———
+
+const EXAMPLES = { "suma-basica": 8, "while-loop-suma": 45, "escalar-array": [12, true] }; // a cluster, its elements in order
+
+for (const [example, expected] of Object.entries(EXAMPLES)) {
+  test(`the example ${example} of the specification reads, compiles and gives its result`, async () => {
+    const graph = leer(leerJson(`docs/schema/examples/${example}.qvi.json`), CAT);
+    const compiled = compilar(graph, CAT);
+    assert.equal(compiled.errores, undefined);
+    const nodes = new Map(graph.nodos.map((node) => [node.id, node]));
+    const controls = Object.fromEntries(compiled.controles.map(({ nodo }) => [nodo, startValue(nodes.get(nodo))]));
+    assert.deepEqual(Object.values(await ejecutar(compiled, controls)), [expected]);
   });
 }
 

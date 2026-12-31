@@ -36,6 +36,11 @@
       "doc": { "solder": 14, "block-diagram": { "nodes": [{ "name": "a b", "type": "add" }] } }
     },
     {
+      "nombre": "name of 65 characters",
+      "porque": "A name has 64 characters at most (spec/02 §3.1)",
+      "doc": { "solder": 14, "block-diagram": { "nodes": [{ "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "type": "add" }] } }
+    },
+    {
       "nombre": "nombre que empieza por dígito",
       "porque": "Un nombre empieza por letra o subrayado (spec/02 §3.1)",
       "doc": { "solder": 14, "block-diagram": { "nodes": [{ "name": "1x", "type": "add" }] } }
@@ -175,6 +180,15 @@
         "solder": 14,
         "front-panel": [{ "name": "c", "role": "control", "type": { "cluster": [{ "name": "a" }] } }],
         "block-diagram": {}
+      }
+    },
+    {
+      "nombre": "array of arrays",
+      "porque": "An array never has arrays as its elements: it says its dimensions in `dims` (DT-044, spec/03 §3.3)",
+      "doc": {
+        "solder": 14,
+        "front-panel": [{ "name": "m", "role": "control", "type": { "array": { "array": "number" } } }],
+        "block-diagram": { "nodes": [{ "name": "m", "type": "arr-control" }] }
       }
     },
     {

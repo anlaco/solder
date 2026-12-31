@@ -27,42 +27,37 @@
   "block-diagram": {
     "nodes": [
       { "name": "factor", "type": "control" },
-      { "name": "datos", "type": "control" },
+      { "name": "datos", "type": "arr-control" },
       { "name": "n", "type": "array-size" },
+      { "name": "cero", "type": "const", "config": { "default": 0 } },
       { "name": "cierto", "type": "bool-const", "config": { "default": true } },
       {
         "name": "pack",
         "type": "bundle",
-        "config": {
-          "type": {
-            "cluster": [
-              { "name": "total", "type": "number" },
-              { "name": "ok", "type": "boolean" }
-            ]
-          }
-        }
+        "config": { "rows": 2 }
       },
       { "name": "resumen", "type": "cluster-indicator" }
     ],
     "wires": [
-      { "from": "datos.result", "to": "n.arr" },
-      { "from": "factor.result", "to": "for_1.factor" },
-      { "from": "datos.result", "to": "for_1.datos" },
-      { "from": "for_1.acc", "to": "pack.total" },
-      { "from": "cierto.result", "to": "pack.ok" },
-      { "from": "pack.result", "to": "resumen.in" }
+      { "from": "datos.result", "to": "n.array" },
+      { "from": "n.size", "to": "for_1.N" },
+      { "from": "cero.result", "to": "for_1.acc" },
+      { "from": "factor.result", "to": "for_1.factor-in" },
+      { "from": "datos.result", "to": "for_1.datos-in" },
+      { "from": "for_1.acc", "to": "pack.campo-0" },
+      { "from": "cierto.result", "to": "pack.campo-1" },
+      { "from": "pack.result", "to": "resumen.value" }
     ],
     "structures": [
       {
         "name": "for_1",
         "kind": "for-loop",
-        "count": "n.result",
         "tunnels": [
-          { "name": "factor", "type": "number", "dir": "in" },
-          { "name": "datos", "type": { "array": "number" }, "dir": "in" }
+          { "name": "factor-in", "type": "number", "dir": "in" },
+          { "name": "datos-in", "type": { "array": "number" }, "dir": "in" }
         ],
         "shift-registers": [
-          { "name": "acc", "type": "number", "init": 0.0 }
+          { "name": "acc", "type": "number" }
         ],
         "body": {
           "nodes": [
@@ -71,10 +66,10 @@
             { "name": "sum", "type": "add" }
           ],
           "wires": [
-            { "from": "for_1.datos", "to": "elem.arr" },
+            { "from": "for_1.datos-in", "to": "elem.array" },
             { "from": "for_1.i", "to": "elem.index" },
-            { "from": "elem.result", "to": "esc.a" },
-            { "from": "for_1.factor", "to": "esc.b" },
+            { "from": "elem.element", "to": "esc.a" },
+            { "from": "for_1.factor-in", "to": "esc.b" },
             { "from": "acc.left", "to": "sum.a" },
             { "from": "esc.result", "to": "sum.b" },
             { "from": "sum.result", "to": "acc.right" }
@@ -87,6 +82,7 @@
     "diagram": {
       "factor": { "x": 40, "y": 40, "label": { "text": "Factor" } },
       "datos": { "x": 40, "y": 100, "label": { "text": "Datos" } },
+      "cero": { "x": 160, "y": 200, "label": { "text": "", "visible": false } },
       "n": { "x": 160, "y": 100, "label": { "text": "N", "visible": false } },
       "for_1": { "x": 260, "y": 40, "w": 320, "h": 200, "label": { "text": "For Loop" } },
       "elem": { "x": 40, "y": 60, "label": { "text": "", "visible": false } },

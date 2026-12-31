@@ -35,12 +35,12 @@
 // reaches a loop at its next yield. Both keep the locals in the same frame, so a clump that parked in one goes on in the
 // other, but at a hook, which only the second has.
 //
-// Frame layout: [point number, i32, its sign bit set at a debugger's hook][padding][local 0][local 1]…, each
-// local in 8 bytes.
+// Frame layout: [point number, i32, its sign bit set at a debugger's hook][padding][local 0][local 1]…, each local in 8 bytes.
 
 import { ins, opcode } from "./instructions.ts";
 import { AT_HOOK, clearFrame, frameBytes, hasHooks, homedInFrame, hookCalls, localSlot, withoutHooks } from "./stackless-debugging.ts";
-import { calleeOf, isBranch, isStructure, liveAfterParkCalls, numberParkPoints, parkRanges, parse, stackEffect, TERMINATORS } from "./stackless-tree.ts";
+import { liveAfterParkCalls } from "./stackless-liveness.ts";
+import { calleeOf, isBranch, isStructure, numberParkPoints, parkRanges, parse, stackEffect, TERMINATORS } from "./stackless-tree.ts";
 import type { Item, Label, ParkRange, Root, Structure } from "./stackless-tree.ts";
 import type { FunctionType, Instruction, Opcode, ValueType } from "./wasm-encoder.ts";
 
@@ -130,7 +130,7 @@ interface FunctionParts {
   frame: number;
   resumeAt: number;
   pointOf: Map<Instruction, number>;
-  liveAfter: Map<Instruction, Set<number>>;
+  liveAfter: Map<Instruction, number[]>;
   atHook: Set<Item>;
 }
 
@@ -145,7 +145,7 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
   const parts: FunctionParts = {
     ownLocals: f.locales, newLocal, frame, resumeAt, pointOf: numberParkPoints(tree, isParkCall),
     // From the whole body, hooks included: what one version saves, the other may go on with.
-    liveAfter: liveAfterParkCalls(tree, isParkCall),
+    liveAfter: liveAfterParkCalls(tree, f.locales.length, isParkCall),
     atHook: flag === null ? new Set() : hookCalls(tree, flag),
   };
   const inRegisters = (body: Root, nesting: number) => [...restoreLocals(parts), ...emitVersion({ tree: body, localsInFrame: false, nesting }, parts, context)];
@@ -208,7 +208,7 @@ function emitVersion(version: Version, parts: FunctionParts, context: RewriteCon
   const setPoint = (point: number) => [ins("i32.const", 0), ins("i32.const", point), ins("i32.store", frame)];
   /** The live locals saved, unless they are in the frame already, the point kept, and out. */
   const park = (call: Instruction) => {
-    const live = localsInFrame ? [] : [...(liveAfter.get(call) ?? [])].sort((first, second) => first - second);
+    const live = localsInFrame ? [] : liveAfter.get(call) ?? [];
     const save = live.flatMap((local) => [ins("i32.const", 0), ins("local.get", local), ins(opcode(`${ownLocals[local]}.store`), localSlot(frame, local))]);
     return [...save, ...setPoint(pointNumber(call)), ins("return")];
   };

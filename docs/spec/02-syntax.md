@@ -77,7 +77,8 @@ forced keeping two identities in sync and produced hacks such as the pseudo-`id`
 identifier, the problem disappears.)*
 
 A `name` **MUST** match `^[A-Za-z_][A-Za-z0-9_-]*$` and **MUST NOT** contain
-dots: the dot is the separator of section 3.2.
+dots: the dot is the separator of section 3.2. It has 64 characters at most. A shift
+register or a tunnel **MUST NOT** be named `i`: `structure.i` is the iteration terminal.
 
 ### 3.2 The endpoints of a wire are `name.port`
 
@@ -172,8 +173,11 @@ definition is recursive and the type carries its full shape inside:
 { "name": "resumen", "type": { "cluster": [
       { "name": "total", "type": "number"  },
       { "name": "ok",    "type": "boolean" } ] } }
-{ "name": "matriz",  "type": { "array": { "array": "number" } } }
+{ "name": "matriz",  "type": { "array": "number", "dims": 2 } }
 ```
+
+An array never has arrays as its elements: one of more dimensions says how many in `dims` (DT-044,
+[`03-static-semantics.md`](03-static-semantics.md) §3.3).
 
 `array` and `cluster` **MUST NOT** appear without their parameter. The
 compatibility rules are in [`03-static-semantics.md`](03-static-semantics.md) §3.
@@ -369,7 +373,7 @@ The frames of a `diagram-disable-structure` say `"enabled": true` on the one tha
 A frame declares `match` or `default`. One with neither is a frame whose selector is still empty, as Add Case leaves it
 in a string case: the file is valid, since unfinished work is saved like any other, and the OVI does not run.
 
-A value in `match` is a Boolean, an integer (an enum item by its number), a string, or a
+A value in `match` is a Boolean, an integer, a string, an enum item by its name (DT-049), or a
 range `{ "min": …, "max": … }` of integers or of strings (spec/04 Rules 17b and 17d). A Case
 with a string selector and **Case Insensitive Match** on carries `"case-insensitive": true`
 on the structure; it is not written when off.
@@ -408,15 +412,12 @@ violated.)*
 | [`../schema/examples/suma-basica.qvi.json`](../schema/examples/suma-basica.qvi.json) | A real simple OVI validates |
 | [`../schema/examples/while-loop-suma.qvi.json`](../schema/examples/while-loop-suma.qvi.json) | Structures, shift registers and terminals validate |
 | [`../schema/examples/escalar-array.qvi.json`](../schema/examples/escalar-array.qvi.json) | Composite types (`array`, `cluster`) and tunnels validate |
-| [`../schema/examples/casos-no-validos.json`](../schema/examples/casos-no-validos.json) | **33 cases that the reader MUST refuse** (run by `test/core/schema-validation.test.mjs`, DT-132) |
+| [`../schema/examples/casos-no-validos.json`](../schema/examples/casos-no-validos.json) | **The cases that the reader MUST refuse** (each one run by `test/core/schema-validation.test.mjs`, DT-132) |
 
 The last one is what keeps the schema from going soft over time: a schema
 that accepts everything would pass the positive examples just as well.
 
-**Status verified on 2026-07-28:** the 3 examples validate and the 22 negative
-cases are rejected, against `jsonschema` 0.49.
-
-**Pending:** bring this check to CI once `solder check` exists.
+Both are run by `npm test`, on every change (`test/core/schema-validation.test.mjs`).
 
 ## 8. What this document leaves open
 

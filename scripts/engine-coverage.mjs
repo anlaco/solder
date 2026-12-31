@@ -44,7 +44,7 @@ const MOVED_INSIDE = {
   io: ["file_open", "file_close", "file_write_text", "file_read_text", "file_size", "file_delete", "file_write_spreadsheet", "file_read_spreadsheet", "file_dialog",
     // A control's or an indicator's properties (DT-143) and the Call Library Function Node (DT-144).
     "property_node", "call_library"],
-  math: [...Object.entries(FUNCIONES).filter(([, f]) => f.js && !f.module).map(([name]) => `fn_${name}`), "pow", "random"],
+  math: [...Object.entries(FUNCIONES).filter(([, f]) => !f.wasm && !f.module).map(([name]) => `fn_${name}`), "pow", "random"],
 };
 
 /** Every import and every piece, native or bridged, with the counts by family; what moved inside counts as done. */
