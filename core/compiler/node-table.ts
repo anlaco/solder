@@ -35,6 +35,7 @@ import { NOT_A_REFNUM } from "../model/control-values.ts";
 import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.ts";
 import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.ts";
 import { NOTIFIER_EMITTERS } from "./nodes/notifiers.ts";
+import { invokeNode } from "./nodes/invoke-node.ts";
 import { ASYNCHRONOUS_CALL_EMITTERS } from "./nodes/asynchronous-calls.ts";
 import { OVI_REFERENCE_EMITTERS } from "./nodes/ovi-references.ts";
 import { OCCURRENCE_EMITTERS } from "./nodes/occurrences.ts";
@@ -144,6 +145,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   "visa-read": (e) => visaFunction(e, "read", [0, 1], { resourceOut: true, buffer: true, count: true }),
   "visa-close": (e) => visaFunction(e, "close", [0], {}),
   // A node of Value rows alone is computed inside the module (DT-126 §6); any other is run by the host row by row.
+  "invoke-node": invokeNode,
   "property-node": (e) => propertyNodeValueInside(e) ?? propertyNode(e),
   "call-library": (e) => callLibrary(e),
   // A control reference is the refnum its control's state is found by (DT-072 §2).

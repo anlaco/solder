@@ -9,7 +9,8 @@ import { constantOf } from "../constants.ts";
 import { i32Const, ins, opcode } from "../instructions.ts";
 import { copyValueTo, isByReference } from "../memory-ops.ts";
 import { NO_FUNCTION, NO_LOCK, REFERENCE, TARGET, connectorSignature } from "../ovi-targets.ts";
-import { CLUMP_TYPE, callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
+import { OPERATION, REQUEST, VALUES } from "../panel-values.ts";
+import { CLUMP_TYPE, THREAD_GLOBALS, callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
 import { onDataAt } from "../subovi-calls.ts";
 import { clusterLayout, valueTypeOf } from "../wasm-types.ts";
 import { errorPlace } from "./synchronization-emission.ts";
@@ -75,7 +76,7 @@ function whenTargetHas(target: number, offset: number, body: Instruction[], othe
 }
 
 /** Calls a function of the target's that prepares its clone, and never parks; nothing when it has none. */
-function prepareTarget(node: NodeEmission, { target, base }: CallInProgress, offset: number): Instruction[] {
+export function prepareTarget(node: NodeEmission, { target, base }: CallInProgress, offset: number): Instruction[] {
   const { before, after } = onDataAt(base, node.temporal("i32"));
   return whenTargetHas(target, offset, [...before, ...field(target, offset), ins("call_indirect", CLUMP_TYPE), ...after]);
 }
@@ -126,12 +127,25 @@ export function makeCall(node: NodeEmission, call: CallInProgress, kind: CallKin
     get(call.base), i32Const(NO_CALL), ins("i32.ne"), ins("if"),
     i32Const(isNew), ins("i32.load"), ins("if"), ...prepareTarget(node, call, TARGET.freshClone), ins("end"),
     ...field(call.target, TARGET.callerCell), get(call.base), ins("i32.add"), i32Const(kind === CALL_KIND.started ? NO_CALLER : node.chainIndex), ins("i32.store"),
-    ...(takesDefaults ? prepareTarget(node, call, TARGET.inputDefaults) : []), ...wired,
+    ...(takesDefaults ? prepareTarget(node, call, TARGET.inputDefaults) : []), ...wired, ...valuesAreThere(call),
     ...runTarget(node, call),
     ...outputs, ins("end"),
     ...whenLocked([get(lock), callScheduler("leave_subvi")]), get(call.reference), i32Const(kind), get(call.base), i32Const(delivered), callRuntimeLibrary("ovi_reference_end"),
   ];
 }
+
+/** Makes sure that the controls of the OVI have their values before it runs: what was set, or their defaults the first time. */
+export function withItsValues(node: NodeEmission, call: CallInProgress, request: number): Instruction[] {
+  return [i32Const(request), i32Const(OPERATION.begin), ins("i32.store", REQUEST.operation), ...askPanel(node, call, request)];
+}
+
+/** Calls the OVI's function with the request at `request`. */
+export const askPanel = (node: NodeEmission, call: CallInProgress, request: number): Instruction[] => [i32Const(request), ins("global.set", THREAD_GLOBALS.resumeValue), ...prepareTarget(node, call, TARGET.panelValues)];
+
+/** What a call leaves in the controls it does not fill are its defaults, so nobody has to put them there again (panel-values.ts). */
+const valuesAreThere = ({ target, base }: CallInProgress): Instruction[] => [
+  ...field(target, TARGET.values), ins("if"), ...field(target, TARGET.values), get(base), ins("i32.add"), i32Const(1), ins("i32.store", VALUES.areThere), ins("end"),
+];
 
 export const newCall = (node: NodeEmission): CallInProgress => ({ reference: node.temporal("i32"), target: node.temporal("i32"), base: node.temporal("i32") });
 

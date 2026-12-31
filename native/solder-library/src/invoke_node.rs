@@ -1,0 +1,169 @@
+//! The Invoke Node of a reference to an OVI (DT-184), as core/compiler/nodes/invoke-node.ts calls it. A child of ovi_references.rs, whose references and
+//! errors it shares. Measured: labview-captures/reports/2026-12-31-invoke-node.md.
+
+use super::*;
+use crate::memory::write_block;
+use crate::variant_convert::data_as;
+use crate::variant_exports::{variant_clear, variant_in, variant_make};
+use crate::variant_type::parse;
+
+const INVOKE: &[u8] = b"Invoke Node";
+const RUN: &[u8] = b"Run OVI";
+/// The methods that reach a panel, by the operation of their request (core/compiler/panel-values.ts OPERATION).
+const METHODS: [&[u8]; 3] = [b"Default Values:Reinitialize All To Default", b"Control Value:Set", b"Control Value:Get"];
+const SET: u32 = 1;
+const GET: u32 = 2;
+const NO_SUCH_CONTROL: i32 = 1;
+const OTHER_TYPE: i32 = 91;
+/// How a reference was run: not at all, or to go on after it, or to be closed with it.
+const NOT_RUN: u32 = 0;
+const KEEP: u32 = 1;
+const DISPOSE: u32 = 2;
+
+/// The value of a control that is in a panel somebody looks at is not reached from here yet.
+const TOP_LEVEL_PANEL: &[u8] = b"\n\nThe controls of the OVI that runs are reached by its Local Variables and Property Nodes.";
+
+/// What the calling node asks of the OVI's own function (panel-values.ts REQUEST).
+#[repr(C)]
+pub struct Request {
+    operation: u32,
+    object: u32,
+    flat: u32,
+    type_cell: u32,
+    clone: u32,
+    is_new: u32,
+}
+
+/// A control or an indicator (ovi-targets.ts): the cells of its name and of the bytes of its type.
+#[repr(C)]
+struct NamedObject {
+    name: u32,
+    type_bytes: u32,
+}
+
+impl Target {
+    fn objects(&self) -> &[NamedObject] {
+        if self.object_count == 0 { &[] } else { unsafe { core::slice::from_raw_parts(self.objects as *const NamedObject, self.object_count as usize) } }
+    }
+}
+
+/// A failure of the method `method`, as LabVIEW joins it to the source (measured); `more` goes on its own paragraph.
+fn failure_of(method: &[u8], code: i32, more: &[u8]) -> Failure {
+    Failure { code, detail: [b"\n<APPEND>\nMethod Name: <b>" as &[u8], method, b"</b>", more].concat() }
+}
+
+fn with_path(target: &Target) -> Vec<u8> {
+    [b"\n\nOVI Path: <b>" as &[u8], unsafe { block_bytes(target.path) }, b"</b>"].concat()
+}
+
+/// The reference `refnum` names, with one more call inside; `top_level` is the failure of the OVI that runs, which has nothing to call.
+fn reference_of(table: &Table, refnum: u32, top_level: impl Fn() -> Failure, check: impl FnOnce(&mut Reference) -> Result<(), Failure>) -> Result<u32, Failure> {
+    with_tables(|tables| {
+        if refnum == THIS_OVI {
+            return Err(top_level());
+        }
+        let found = match table.static_of(refnum) {
+            Some(reference) => reference,
+            None => match tables.ovis.0.object(refnum) {
+                Ok(opened) => unsafe { &mut *opened.0 },
+                Err(_) => return Err(Failure::of(codes::INVALID_REFNUM)),
+            },
+        };
+        if found.target().is_running() {
+            return Err(top_level());
+        }
+        check(found)?;
+        found.calls += 1;
+        Ok(found as *mut Reference as u32)
+    })
+}
+
+/// Control Value:Set and Get and Reinitialize All: finds the object `name`, makes the variant of a Set the flat bytes of its type, and takes the reference's
+/// clone; the `Reference`, for `ovi_reference_end`, or 0 when nothing is asked. The node calls the OVI's function in between.
+#[unsafe(no_mangle)]
+pub extern "C" fn invoke_panel_begin(table: &Table, refnum: u32, name: u32, variant: u32, request: &mut Request, incoming: u32, outgoing: u32, chain_index: i32) -> u32 {
+    Errors { incoming, outgoing, chain_index }.around(INVOKE, || {
+        let method = METHODS[request.operation as usize];
+        reference_of(table, refnum, || failure_of(method, codes::RUNNING, TOP_LEVEL_PANEL), |reference| {
+            if request.operation == SET || request.operation == GET {
+                let asked = unsafe { block_bytes(name) };
+                if asked.is_empty() {
+                    return Err(failure_of(method, NO_SUCH_CONTROL, b"\n\nno name provided"));
+                }
+                let objects = reference.target().objects();
+                let Some(index) = objects.iter().position(|object| unsafe { block_bytes(object.name) } == asked) else {
+                    return Err(failure_of(method, NO_SUCH_CONTROL, &[b"\n\n\"", asked, b"\" not found"].concat()));
+                };
+                request.object = index as u32;
+                request.type_cell = objects[index].type_bytes;
+            }
+            if request.operation == SET {
+                let wanted = parse(unsafe { block_bytes(request.type_cell) });
+                let Some(flat) = wanted.and_then(|wanted| data_as(unsafe { variant_in(variant) }, &wanted).ok()) else {
+                    return Err(failure_of(method, OTHER_TYPE, b""));
+                };
+                unsafe { write_block(request.flat, &flat) };
+            }
+            let (clone, is_new) = reference.take_clone(CALLED);
+            (request.clone, request.is_new) = (clone, u32::from(is_new));
+            Ok(())
+        })
+    })
+}
+
+/// The variant that Control Value:Get gives: the value whose flat bytes the request has, labelled with the control's name, or one that holds nothing.
+#[unsafe(no_mangle)]
+pub extern "C" fn invoke_value_got(reference: u32, request: &Request, out: u32) {
+    if reference == 0 { variant_clear(out) } else { variant_make(request.type_cell, request.flat, out) }
+}
+
+/// Run OVI: the `Reference` of an OVI that nothing runs and that no diagram of the program calls, marked as running; 0 when it is not to be run.
+#[unsafe(no_mangle)]
+pub extern "C" fn invoke_run_begin(table: &Table, refnum: u32, disposes: i32, incoming: u32, outgoing: u32, chain_index: i32) -> u32 {
+    Errors { incoming, outgoing, chain_index }.around(INVOKE, || {
+        reference_of(table, refnum, || failure_of(RUN, codes::RUNNING, b""), |reference| {
+            let target = reference.target();
+            let is_reentrant = target.clone_class != 0;
+            if reference.run != NOT_RUN || !is_reentrant && (target.is_called != 0 || target.running.get() == run_generation()) {
+                return Err(failure_of(RUN, codes::RUNNING, &with_path(target)));
+            }
+            if !is_reentrant {
+                target.running.set(run_generation());
+            }
+            reference.run = if disposes != 0 { DISPOSE } else { KEEP };
+            reference.run_refnum = refnum;
+            reference.holds_run |= u32::from(disposes != 0);
+            Ok(())
+        })
+    })
+}
+
+impl Reference {
+    /// What it ran has ended, or is not to begin; whether the reference is to be closed with it.
+    pub(super) fn run_ended(&mut self) -> bool {
+        if self.run != NOT_RUN && self.target().clone_class == 0 {
+            self.target().running.set(0);
+        }
+        core::mem::replace(&mut self.run, NOT_RUN) == DISPOSE
+    }
+}
+
+/// The OVI that `reference` ran, if it ran one, has ended; the reference still has the call inside, so it only goes with it.
+#[unsafe(no_mangle)]
+pub extern "C" fn invoke_run_ended(reference: &mut Reference) {
+    with_tables(|tables| {
+        if reference.run_ended() && let Ok(opened) = tables.ovis.0.release(reference.run_refnum, false) {
+            opened.into_iter().for_each(Opened::close);
+        }
+    });
+}
+
+/// The error in passes out of a method that cannot fail; whether it runs, with no error in.
+#[unsafe(no_mangle)]
+pub extern "C" fn invoke_may_go_on(incoming: u32, outgoing: u32) -> i32 {
+    unsafe {
+        let is_error = has_error(incoming);
+        if is_error { pass_on(outgoing, incoming) } else { pass_warning(outgoing, incoming) }
+        i32::from(!is_error)
+    }
+}

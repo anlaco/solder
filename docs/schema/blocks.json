@@ -646,6 +646,10 @@
                    "config": { "class": { "type": "string", "value": "Numeric" }, "link": { "type": "string", "value": null },
                                "rows": { "type": "propertyRows", "value": [] }, "ignore-errors": { "type": "boolean", "value": false } },
                    "side-effect": true },
+    "invoke-node": { "cat": "application-control", "desc": "Invoke Node (DT-184): calls a method of its class. OVI's takes a reference to one; a control's or an indicator's is linked to it by its node name (labview-captures/reports/2026-12-31-invoke-node.md)",
+                   "in": "dynamic:invoke-node", "out": "dynamic:invoke-node", "dynamic-ports": true,
+                   "config": { "class": { "type": "string", "value": "OVI" }, "method": { "type": "string", "value": null }, "link": { "type": "string", "value": null } },
+                   "side-effect": true },
 
     "call-library": { "cat": "libraries-executables", "desc": "Call Library Function Node (DT-080): calls a function of a native library (.dll, .so, .dylib) through the I/O process, or of a WebAssembly module. Its configuration names the library, the function, the thread, the calling convention, the error checking, the return value and the parameters; its terminals are path in/out (with Specify path on diagram), error in/out always, the return value and an input and an output per parameter (labview-captures/reports/2026-11-06-clfn.md). A library named in the dialog that cannot load breaks the OVI; a path wired on the diagram fails at run time with 7, 12 or 15; a fault in the code is 1097 (2026-11-06-clfn-run.md)",
                    "in": "dynamic:call-library", "out": "dynamic:call-library", "dynamic-ports": true,

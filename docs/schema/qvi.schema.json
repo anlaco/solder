@@ -840,8 +840,12 @@
               "description": "For property-node: the class whose properties it offers (DT-072), a class of docs/schema/properties.json.",
               "type": "string"
             },
+            "method": {
+              "description": "For invoke-node: the method it calls (DT-184); null while none is selected.",
+              "type": ["string", "null"]
+            },
             "link": {
-              "description": "For property-node: the name of the panel control an implicit node is linked to (never its label); null for a node with a reference wired. For control-reference: the name of the panel control the reference points at. For local-variable: the name of the panel control or indicator it reads or writes (DT-111); null while no item is selected.",
+              "description": "For property-node: the name of the panel control an implicit node is linked to (never its label); null for a node with a reference wired. For control-reference: the name of the panel control the reference points at. For local-variable: the name of the panel control or indicator it reads or writes (DT-111); null while no item is selected. For invoke-node: the name of the panel object whose method it calls (DT-184); null for one with a reference.",
               "type": ["string", "null"]
             },
             "write": {

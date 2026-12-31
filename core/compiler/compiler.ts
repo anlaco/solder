@@ -105,8 +105,20 @@ const TOP_LEVEL_CHAIN_INDEX = 0;
  * tiene. With a catalog from a hierarchy (`conSubOVIs`), its subOVIs are compiled
  * into the same module (DT-045).
  */
-export function compilar(g: Graph, cat: Catalog, { name, key }: { name?: string; key?: string } = {}): Compilation {
-  const module = newModule(g);
+export function compilar(g: Graph, cat: Catalog, names: { name?: string; key?: string } = {}): Compilation {
+  // Whether every panel object has to be kept is known when all the diagrams have been seen, and it changes what they compile to.
+  const once = compiledWith(g, cat, names, false);
+  return once.reachesPanels ? compiledWith(g, cat, names, true).compilation : once.compilation;
+}
+
+/** `compilar`, keeping or not the panels of the subOVIs where an Invoke Node reaches them (DT-184); and whether one does. */
+function compiledWith(g: Graph, cat: Catalog, names: { name?: string; key?: string }, reachesPanels: boolean): { compilation: Compilation; reachesPanels: boolean } {
+  const module = newModule(g, reachesPanels);
+  const compilation = compiledInto(module, g, cat, names);
+  return { compilation, reachesPanels: module.references.invokes };
+}
+
+function compiledInto(module: ModuleState, g: Graph, cat: Catalog, { name, key }: { name?: string; key?: string }): Compilation {
   module.references.table = module.staticBuffer(OVI_TABLE_BYTES, 4);
   if (key !== undefined) module.references.known.set(key, { key, g, cat });
   module.callChain.push({ name: name ?? null, callerCell: null });
@@ -142,9 +154,9 @@ function dataSpaceReserver(module: Pick<ModuleState, "space">): Reserve {
  * globals, the subplans run by the host, the nodes that may raise the automatic
  * error dialog and the functions of synchronous subOVIs, called directly.
  */
-function newModule(topLevel: Graph): ModuleState {
+function newModule(topLevel: Graph, reachesPanels: boolean): ModuleState {
   const state: Omit<ModuleState, "bufer" | "staticBuffer" | "debugFlag"> = {
-    topLevel, references: newOviReferences(), space: 0, // DT-181; bytes of the data space already reserved
+    topLevel, references: newOviReferences(reachesPanels), space: 0, // DT-181; bytes of the data space already reserved
     globales: [],
     constantes: [], // { celda, bytes }
     datosFijos: [], // { desde, bytes }: escalares de las constantes de cluster

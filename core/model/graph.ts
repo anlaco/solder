@@ -34,6 +34,7 @@ import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variab
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
 import { isDaqTask } from "./daq-name.ts";
+import { invokeNodePorts, invokeNodeProblems } from "./invoke-node.ts";
 import { STATIC_OVI_REFERENCE, callByReferencePorts, callByReferenceWireReason, isClosedReference, isOviReference, isUnlinkedReference, staticReferenceType } from "./ovi-references.ts";
 import { THIS_OVI_TYPE } from "./ovi-server-reference.ts";
 import { FEEDBACK_STORE, feedbackTypeHints, loopOfInitializer, withFeedbackHalves, withNodeTerminals, wiredTerminals } from "./feedback-node.ts";
@@ -88,6 +89,8 @@ export function cargarCatalogo(datos: CatalogData, propertiesData?: PropertiesDa
       if (b[dir] === "dynamic:call-library") return callLibraryPorts(nodo)[dir].map((p) => ({ ...p, dir }));
       // A Call By Reference: a terminal for each of the connector it has adapted to (DT-181).
       if (b[dir] === "dynamic:call-by-reference") return callByReferencePorts(nodo)[dir];
+      // An Invoke Node: those of its method (DT-184).
+      if (b[dir] === "dynamic:invoke-node") return invokeNodePorts(nodo)[dir];
       // A Local Variable: its one terminal, an input when it writes and an output when it reads (DT-111).
       if (b[dir] === "dynamic:local-variable") return localVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
       // An event data node: one output per row, the item it shows (DT-146).
@@ -1784,7 +1787,7 @@ export function ejecutable(diagram: Graph, cat: Catalog, resolved: ResolvedTypes
   const { g, resolved: resueltos } = activeDiagram(diagram, cat, resolved);
   if ([...resueltos.cables.values()].some((c) => c.roto)) return false;
   if (undefinedArrayNodes(g).length || nodesWithUndefinedInput(g, resueltos).size) return false;
-  if (eventStructureProblems(g).length || partlyInitializedRegisters(g).length || caseStructureProblems(g, resueltos).length || g.nodos.some(isUnlinkedReference)) return false;
+  if (eventStructureProblems(g).length || partlyInitializedRegisters(g).length || caseStructureProblems(g, resueltos).length || g.nodos.some(isUnlinkedReference) || invokeNodeProblems(g).length) return false;
   if (g.nodos.some((node) => isFormulaNode(node) && formulaFault(node, resueltos))) return false;
   const llegan = wiredTerminals(g);
   return g.nodos.every((n) => cat.bloque(n.tipo).panel || cat.puertos(n).in.every((p) => !requerido(g, n, p) || llegan.has(`${n.id}.${p.name}`)));

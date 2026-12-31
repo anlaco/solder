@@ -3,6 +3,7 @@
 
 import { DAQ_TASK_LAYOUT, isDaqTask } from "../model/daq-name.ts";
 import { VARIANT, carriesUndefinedArray, dimensionsOf, esArray, esCluster, esNumerico, isCollection } from "../model/types.ts";
+import { INVOKE_NODE } from "../model/invoke-node.ts";
 import { MAKE_ASYNCHRONOUS_CALL } from "./asynchronous-calls.ts";
 import { ins } from "./instructions.ts";
 import { MAX_COMPILED_DIMENSIONS } from "./memory-ops.ts";
@@ -18,7 +19,7 @@ export const FILE_FUNCTIONS = new Set(["open-create-replace-file", "close-file",
 /** The functions that wait for a notification (DT-170). */
 export const NOTIFIER_WAITS = ["wait-on-notification", "wait-on-notification-with-notifier-history", "wait-on-notification-from-multiple", "wait-on-notification-from-multiple-with-notifier-history"] as const;
 /** The nodes that take time: each runs in its own clump and yields while it waits. */
-export const LARGOS = new Set(["wait-ms", "wait-until-next-ms-multiple", "time-delay", "simple-error-handler", "general-error-handler", "one-button-dialog", "two-button-dialog", "property-node", "call-library", "global-variable", ...VISA_FUNCTIONS, ...FILE_FUNCTIONS, "enqueue-element", "enqueue-element-at-opposite-end", "dequeue-element", "preview-queue-element", ...NOTIFIER_WAITS, "wait-on-occurrence", "call-by-reference", "wait-on-asynchronous-call", MAKE_ASYNCHRONOUS_CALL]);
+export const LARGOS = new Set(["wait-ms", "wait-until-next-ms-multiple", "time-delay", "simple-error-handler", "general-error-handler", "one-button-dialog", "two-button-dialog", "property-node", "call-library", "global-variable", ...VISA_FUNCTIONS, ...FILE_FUNCTIONS, "enqueue-element", "enqueue-element-at-opposite-end", "dequeue-element", "preview-queue-element", ...NOTIFIER_WAITS, "wait-on-occurrence", "call-by-reference", "wait-on-asynchronous-call", INVOKE_NODE, MAKE_ASYNCHRONOUS_CALL]);
 
 
 export const PANEL_CONTROLS = ["control", "bool-control", "str-control", "cluster-control", "arr-control", "visa-control", "path-control", "refnum-control", "daq-name-control", "variant-control", "map-control", "set-control", "time-stamp-control", "listbox-control", "multicolumn-listbox-control", "table-control"];
