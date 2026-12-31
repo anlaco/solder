@@ -21,59 +21,11 @@ import { typeLines } from "../../editor/src/context-help/type-lines.ts";
 import * as P from "../../editor/src/front-panel/front-panel.mjs";
 import { buildHierarchy } from "../../editor/src/window/hierarchy-client.mjs";
 import { CAT, INV, buildOVI } from "../helpers.mjs";
+import { CTX, TEXTS, greyed, inHierarchy, labels, labelsOf, menuOn, only, placedOn, referenceAndCall, rowsOf, settled, textOf, wired, withInputsWired, withReferenceWired } from "./ovi-reference-scenes.mjs";
 
 const PALETTE = "palette.functions.programming.application-control";
 const BLOCKS = ["open-ovi-reference", "static-ovi-reference", "close-reference", "call-by-reference"];
-const BACKGROUND = { tipo: "fondo" };
-const contextOf = (cat) => D.contexto(cat, D.glifosPorBloque(INV), ".", (text) => [...text].length * 6);
-const CTX = contextOf(CAT);
 const TEAL = "#007f7f";
-
-// ——— Building a diagram as a user does ———
-
-/** The controls and the indicator with their labels, which the builder does not give. */
-const LABELS = { control_1: "left", control_2: "right", indicator_1: "result" };
-const labelled = (g) => ({ ...g, nodos: g.nodos.map((node) => (node.name in LABELS ? { ...node, label: { text: LABELS[node.name] } } : node)) });
-
-/** `left` op `right` = `result`, on cells 11, 5 and 3 of the pane unless `cells` says otherwise. */
-const operation = (block, cells = [11, 5, 3]) => labelled(buildOVI(CAT, (b) => {
-  b.node("left", "control", { type: "i32", value: 0 });
-  b.node("right", "control", { type: "i32", value: 0 });
-  b.node("op", block);
-  b.node("result", "indicator", { type: "i32" });
-  b.wire("left.result", "op.a");
-  b.wire("right.result", "op.b");
-  b.wire("op.result", "result.value");
-  b.connector([{ name: "left", cell: cells[0] }, { name: "right", cell: cells[1] }], [{ name: "result", cell: cells[2] }]);
-}).g);
-const textOf = (g) => Q.aTexto(g, CAT);
-const TEXTS = { "/p/add.ovi": textOf(operation("add")), "/p/subtract.ovi": textOf(operation("sub")), "/p/turned.ovi": textOf(operation("add", [5, 11, 0])) };
-
-/** The diagram `g` of /p/main.ovi with what it calls, as the window has it. */
-const inHierarchy = (g, texts = TEXTS) => buildHierarchy({ rootKey: "/p/main.ovi", rootGraph: g, texts, baseCatalog: CAT, readOVI: Q.leer });
-
-const placedOn = (d, ctx, block, at) => ED.pulsar(ED.moverA(ED.coger(d, block), ctx, at), ctx, BACKGROUND, at);
-const only = (g, block) => g.nodos.find((node) => node.tipo === block);
-
-/** A static reference to `path` and a Call By Reference on a diagram, and the catalog that knows the OVI. */
-function referenceAndCall(path = "add.ovi", strict = true, texts = TEXTS) {
-  let d = placedOn(ED.inicial(), CTX, "static-ovi-reference", { x: 60, y: 100 });
-  d = placedOn(d, CTX, "call-by-reference", { x: 260, y: 100 });
-  const g = Gr.fijarConfig(d.g, only(d.g, "static-ovi-reference").id, { vi: path, ...(strict && { strict: true }) });
-  const { catalog, errors } = inHierarchy(g, texts);
-  return { d: { ...d, g }, cat: catalog, ctx: contextOf(catalog), errors, source: only(g, "static-ovi-reference").id, call: only(g, "call-by-reference").id };
-}
-
-/** As the window settles an edit. */
-const settled = (d, { cat, ctx }) => ({ ...d, g: followWiredClusters(d.g, cat, ED.terminalPlacer(ctx, d.g)) });
-const wired = (scene, from, fromPort, to, toPort, d = scene.d) => {
-  const made = Gr.conectar(d.g, scene.cat, { nodo: from, puerto: fromPort, dir: "out" }, { nodo: to, puerto: toPort, dir: "in" });
-  assert.ok(!made.motivo, made.motivo);
-  return settled({ ...d, g: made.g }, scene);
-};
-/** The scene with the reference wired to the call. */
-const withReferenceWired = (scene) => ({ ...scene, d: wired(scene, scene.source, "reference", scene.call, "reference") });
-const labelsOf = (cat, g, id, dir) => cat.puertos(g.nodos.find((node) => node.id === id))[dir].map((port) => port.label);
 
 // ——— The palette, the look and the terminals ———
 
@@ -127,15 +79,6 @@ test("a static reference is linked to nothing, to an OVI or to one that is not t
 
 // ——— The menus ———
 
-const menuOn = (d, id, port = null) => ED.abrirMenu(d, D.menuDe(d.g.nodos.find((node) => node.id === id), port, d.g, false, CAT), id, 0, 0, port);
-
-/** The rows of the open menu: each with a line before it when it has one. */
-function rowsOf(d, ctx) {
-  const html = D.menuContextual(INV, { ...d.menu, x: 0, y: 0 }, ED.marcados(d, ctx), ctx.medir, ED.variantes(d, ctx));
-  return [...html.matchAll(/(<div class="separador-menu"[^>]*><\/div>)?<div class="item-menu([^"]*)" data-id="([^"]+)"[^>]*><span class="texto-menu"[^>]*>([^<]*)</g)].map(([, line, classes, , label]) => ({ label: line ? `| ${label}` : label, greyed: /hueco|desactivado/.test(classes) }));
-}
-const labels = (rows) => rows.map(({ label }) => label);
-const greyed = (rows, label) => rows.find((row) => row.label.replace("| ", "") === label).greyed;
 const HEAD = ["Visible Items", "Help", "Examples", "Description and Tip...", "| Add Breakpoint", "| Application Control Palette"];
 
 test("the menus have LabVIEW's rows in its order", () => {
@@ -200,18 +143,6 @@ test("a reference that is not strict breaks the wire, and the call keeps what it
   assert.match(Gr.tipos(loose.g, scene.cat).cables.get(wire.id).roto, /must be a strict OVI reference/);
   assert.deepEqual(labelsOf(scene.cat, loose.g, scene.call, "in").slice(2), ["left", "right"]);
 });
-
-/** The scene with a constant wired to `left` and another to `right`. */
-function withInputsWired(scene) {
-  let { d } = scene;
-  for (const [index, y] of [[0, 200], [1, 240]]) {
-    d = placedOn(d, scene.ctx, "num-const", { x: 60, y });
-    const { id } = d.g.nodos.at(-1);
-    d = { ...d, g: Gr.fijarConfig(d.g, id, { type: "i32", value: 7 - 2 * index }) };
-    d = wired(scene, id, "result", scene.call, `terminal-${index}`, d);
-  }
-  return { ...scene, d };
-}
 
 /** The scene after its reference is linked to another OVI. */
 function relinked(scene, path) {

@@ -15,6 +15,7 @@ import * as CH from "../front-panel/chart-history-dialog.mjs";
 import * as TSD from "../front-panel/time-stamp-dialog.mjs";
 import * as CLD from "../block-diagram/call-library-dialog.mjs";
 import * as CD from "../block-diagram/configure-condition-dialog.mjs";
+import * as AsynchronousCallTimeout from "../block-diagram/asynchronous-call-timeout-dialog.ts";
 import * as CS from "../block-diagram/cluster-size-dialog.mjs";
 import * as ERD from "../block-diagram/error-ring-dialog.mjs";
 import * as FD from "../block-diagram/feedback-node-dialog.mjs";
@@ -40,6 +41,7 @@ export const DIALOGS = [
   { field: "errorRingDialog", side: "diagram", mod: ERD },
   { field: "conditionDialog", side: "diagram", mod: CD },
   { field: "clusterSizeDialog", side: "diagram", mod: CS },
+  { field: "asynchronousCallTimeoutDialog", side: "diagram", mod: AsynchronousCallTimeout },
   { field: "feedbackDialog", side: "diagram", mod: FD },
   { field: "selectItemDialog", side: "diagram", mod: SI },
   { field: "selectItemDialog", side: "panel", mod: SI },
