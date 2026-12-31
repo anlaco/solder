@@ -19,7 +19,7 @@ import { PATH, VARIANT } from "../../../core/model/types.ts";
 import { browseFolderGlyph, calendarGlyph, pathCellGlyph, refnumPageGlyph, visaIoGlyph } from "../common/glyphs.mjs";
 
 /** Every kind of object an HTML panel draws: each one has rules in plain.css (DT-058 §3, a test checks it). */
-export const PLAIN_KINDS = ["numeric", "enum", "ring", "string", "visa", "path", "variant", "boolean", "error-cluster", "cluster", "array", "collection", "list", "waveform-chart", "waveform-graph", "xy-graph"];
+export const PLAIN_KINDS = ["numeric", "enum", "ring", "string", "visa", "path", "variant", "boolean", "error-cluster", "cluster", "array", "collection", "list", "tab-control", "waveform-chart", "waveform-graph", "xy-graph"];
 
 /** The parts that are only ornament in Plain: hidden by plain.css, shown by the style that draws them (a test checks it). */
 export const ORNAMENT_CLASSES = ["sd-art", "sd-visa-glyph", "sd-path-glyph", "sd-radix", "sd-code-arrows", "sd-scrollbar", "sd-frame", "sd-plot-frame", "sd-swatch-frame"];

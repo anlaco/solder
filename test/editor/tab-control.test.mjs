@@ -40,7 +40,7 @@ function drag(p, label, to) {
   return P.soltar(P.moverA(taken, CTX, to), CTX, { tipo: "fondo" }, to);
 }
 const drawn = (p) => { const html = P.contenido(p, CTX); return p.g.nodos.filter((node) => html.includes(`data-nodo="${node.id}"`)).map((node) => node.label.text); };
-const menu = (p, row, place) => ED.menuCommand(ED.abrirMenuDelPanel(p, P.menuDe(named(p, "Tab Control")), named(p, "Tab Control").id, 0, 0, place), `${MENU}.${row}`);
+const menu = (p, row, place) => ED.orden(ED.abrirMenuDelPanel(p, P.menuDe(named(p, "Tab Control")), named(p, "Tab Control").id, 0, 0, place), `${MENU}.${row}`, CTX);
 
 test("a new Tab Control has two pages, shows the first and its wire is an enum with their names", () => {
   const p = withTab();

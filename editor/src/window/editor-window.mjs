@@ -617,9 +617,10 @@ let lastResolvedTypes;
 function paintChangedValues() {
   if (!lastResolvedTypes || changesWhatIsShown(pan.g, valuesToRepaint)) return false;
   for (const nodeId of valuesToRepaint) {
+    if (!PP.isVisible(pan.runProps, nodeId)) continue;
     // Nor has one on a page of a Tab Control that is not shown (DT-188).
     const node = pan.g.nodos.find((candidate) => candidate.id === nodeId);
-    if (!PP.isVisible(pan.runProps, nodeId) || (node && !isShown(pan.g, node, pan.valores))) continue;
+    if (node && !isShown(pan.g, node, pan.valores)) continue;
     const element = document.querySelector(`.lienzo [data-nodo="${CSS.escape(nodeId)}"]`);
     const html = element && P.objectHtml(pan, ctx, nodeId, lastResolvedTypes);
     if (!html || !morphOuterHtml(element, html)) return false;

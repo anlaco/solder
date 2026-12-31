@@ -10786,3 +10786,37 @@ The items as part of the value: LabVIEW's wire carries the row, not the text.
 - **Capitals are told apart when an item is found by typing**, as measured on Linux; on Windows LabVIEW's System Default may not.
 - **A press on a cell of a Table while another is being typed** takes the text and goes on in the new one. In LabVIEW it takes the text; whether it opens the new one at once was not looked at.
 - Not measured: the smallest size of each, the pages of the bars of the last two, what a listbox of "0 or 1 Item" does with a disabled one, the Silver, System and Classic looks.
+
+## DT-188
+
+**A Tab Control's value is the page it shows. What its pages hold are objects of the panel like any other, and each of them says which page it is on, in the presentation part of the file: the compiler, the wires and the events know nothing of
+pages.**
+
+- **Status:** Accepted on 2026-12-31 by the session of the Tree and the Tab Control, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. It is of plan §3b's phase 2, item 6.
+- **Not measured yet** in LabVIEW: another session had it. What rests on that is in "What is left", and its menu and its palette entry wait for it, since they are copied and never made up.
+
+### Decision
+
+1. **Two blocks**, `tab-control` and `tab-indicator`. Their type is an enum with the names of the pages, so a Case Structure wired to one has them in its selector, and a constant of it is an enum constant.
+2. **Membership is of the object, not of the Tab Control**: `layout.panel.<name>.page` is `{ "tab": "<name of the Tab Control>", "index": 0 }`, and a free label has it too. In the graph it is `panel.page`, with the Tab Control's id. The module compiled is the
+   same with pages and without them, and a test says so.
+3. **An object's place is still the panel's**, not the page's. Moving the Tab Control, or stretching it by its left or its top, moves what is on every page of it.
+4. **Where the mouse lets an object go says its page**, as with a cluster ([DT-106](#dt-106)): from the palette, dragged or pasted, over a page it is on that page, and outside it is on the panel. Nothing of it changes but `page`: its terminal and its
+   wires stay. A Tab Control goes on a page of another one, never of its own.
+5. **Of a page that is not shown nothing is drawn**, and so nothing of it can be pressed or selected. Its controls keep their values and a program reads and writes them as ever; while it runs, a value that comes for one of them paints nothing.
+   A new value of the Tab Control paints the whole panel. What is on a page is drawn after its Tab Control and cut by the page's edge.
+6. **Copying, cutting and deleting a Tab Control takes what is on its pages**, on the panel and from its terminal on the diagram; so does taking a page away, whose wires stay broken, as those of a deleted control.
+7. **A built application** draws its panel with the same functions, so it needs nothing of its own.
+
+**Alternatives.** The contents inside the Tab Control, as a cluster's elements are: a control on a page has its terminal on the diagram, so each reader of the graph (compiler, events, Property Nodes, connector) would have had to look inside. Places relative
+to the page: every function that measures, moves or selects on the panel would have needed to know the page. A Tab Control with the list of what each page holds: two places to keep right when an object is deleted or renamed.
+
+**How to undo it:** revert its commits; an OVI with a Tab Control would no longer open.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| The value in a Run; the same module with pages and without; copying, cutting and deleting | `test/core/tab-control.test.mjs` | In use since 2026-12-31 |
+| Dropping, dragging in and out, drawing, nesting, clusters on a page, the clipboard, the file, the menu, operating it | `test/editor/tab-control.test.mjs` | In use since 2026-12-31 |
+| A built application shows the page's objects alone, and keeps what comes for the others | `test/application/application-panel.test.mjs` | In use since 2026-12-31 |

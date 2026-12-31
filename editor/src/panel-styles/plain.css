@@ -274,6 +274,14 @@
 .sd-panel .sd-list:not(.sd-entire-rows) .sd-cursor > .sd-value, .sd-panel .sd-entire-rows .sd-cursor { outline: 1px dotted currentColor; outline-offset: -1px; }
 .sd-panel .sd-list .sd-divider { position: absolute; top: 0; width: 5px; margin-left: -2px; cursor: col-resize; }
 
+/* ——— Tab Control ———
+   Its tabs and the page under them; what is on the page is drawn over it, as objects of the panel (DT-188). */
+.sd-panel .sd-tab-control .sd-page { position: absolute; box-sizing: border-box; background: var(--sd-surface); box-shadow: inset 0 0 0 1px var(--sd-line); border-radius: 0 0 var(--sd-radius) var(--sd-radius); }
+.sd-panel .sd-tab-control .sd-tab { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: pre; padding: 0 2px; background: var(--sd-recess); color: var(--sd-muted); box-shadow: inset 0 0 0 1px var(--sd-line-soft); border-radius: var(--sd-radius) var(--sd-radius) 0 0; cursor: pointer; }
+.sd-panel .sd-tab-control .sd-tab.sd-chosen { background: var(--sd-surface); color: var(--sd-ink); box-shadow: inset 1px 0 0 var(--sd-line), inset -1px 0 0 var(--sd-line), inset 0 1px 0 var(--sd-line); }
+.sd-panel .sd-tab-control .sd-tab > .sd-value { overflow: hidden; text-overflow: ellipsis; }
+.sd-panel .sd-indicator.sd-tab-control .sd-tab { cursor: default; }
+
 /* ——— Waveform Chart, Waveform Graph and XY Graph ——— */
 
 .sd-panel .sd-waveform-chart svg,

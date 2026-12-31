@@ -56,6 +56,7 @@ const EVERY_KIND = [
   ["arr-control", { type: { array: "boolean" }, value: [true] }, "array"],
   ["arr-control", { type: { array: "i32", dims: 2 }, value: [[1, 2], [3, 4]] }, "array"],
   ["listbox-control", { type: "i32", value: 1, list: { items: ["a", "b"], "column-headers-visible": true } }, "list"],
+  ["tab-control", { value: 1 }, "tab-control"],
   ["multicolumn-listbox-indicator", { type: "i32", value: 0, list: { items: [["a", "b"]], "entire-rows": true } }, "list"],
   ["table-control", { value: [["a", "b"]], list: { "row-headers-visible": true } }, "list"],
   ["map-control", { type: { map: { key: "string", value: "i32" } }, value: [["a", 1], ["b", 2]] }, "collection"],
