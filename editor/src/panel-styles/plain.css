@@ -276,8 +276,8 @@
 .sd-panel .sd-tree .sd-cell:has(> .sd-tree-margin) { padding-left: 0; }
 .sd-panel .sd-tree-margin { flex: none; align-self: stretch; position: relative; }
 .sd-panel .sd-tree-lines { position: absolute; inset: 0; width: calc(100% + 4px); height: 100%; overflow: visible; pointer-events: none; }
-.sd-panel .sd-tree-lines path { fill: none; stroke: var(--sd-tree-line, var(--sd-line)); stroke-dasharray: 1 1; shape-rendering: crispEdges; }
-.sd-panel .sd-tree-symbol { position: absolute; top: 4px; box-sizing: border-box; width: 9px; height: 9px; border: 1px solid var(--sd-tree-line, var(--sd-line)); background: linear-gradient(currentColor, currentColor) center / 5px 1px no-repeat, var(--sd-surface); }
+.sd-panel .sd-tree-lines path { fill: none; stroke: var(--sd-tree-line, color-mix(in srgb, var(--sd-ink) 45%, var(--sd-surface))); stroke-dasharray: 1 1; shape-rendering: crispEdges; }
+.sd-panel .sd-tree-symbol { position: absolute; top: 4px; box-sizing: border-box; width: 9px; height: 9px; border: 1px solid var(--sd-tree-line, color-mix(in srgb, var(--sd-ink) 45%, var(--sd-surface))); background: linear-gradient(currentColor, currentColor) center / 5px 1px no-repeat, var(--sd-surface); }
 .sd-panel .sd-tree-closed { background: linear-gradient(currentColor, currentColor) center / 5px 1px no-repeat, linear-gradient(currentColor, currentColor) center / 1px 5px no-repeat, var(--sd-surface); }
 .sd-panel .sd-list .sd-divider { position: absolute; top: 0; width: 5px; margin-left: -2px; cursor: col-resize; }
 
