@@ -5,6 +5,7 @@
 
 import { copyValueTo, isByReference } from "./memory-ops.ts";
 import { constantOf } from "./constants.ts";
+import { renewedWith } from "./clone-data.ts";
 import { esCluster } from "../model/types.ts";
 import { ins, opcode } from "./instructions.ts";
 import { clusterLayout, valueTypeOf } from "./wasm-types.ts";
@@ -71,6 +72,7 @@ export function createFeedbackNodes(ovi: OviCompilation): FeedbackNodes {
     };
     const initializerWired = llegaA.has(`${id}.initializer`);
     if (initializerWired && state.loop === null) module.firstCallFlags.push(state.initialized);
+    renewedWith(module, () => [ins("i32.const", state.initialized), ins("i32.const", 0), ins("i32.store")]);
     states.set(id, state);
     return state;
   }

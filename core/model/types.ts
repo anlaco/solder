@@ -76,6 +76,23 @@ export interface ClusterType {
 export interface RefnumType {
   refnum: string;
   of?: DataType;
+  /** A strict OVI reference's (DT-181): the connector of the OVIs it can name. */
+  connector?: ConnectorOfType;
+}
+
+/** The connector a strict OVI reference carries: its pattern and what is on each of its terminals. */
+export interface ConnectorOfType {
+  pattern?: number;
+  terminals: ConnectorTerminalOfType[];
+}
+
+export interface ConnectorTerminalOfType {
+  name: string;
+  label: string;
+  dir: "in" | "out";
+  cell?: number;
+  type: DataType;
+  connection?: "required" | "recommended" | "optional";
 }
 
 /** A set (DT-179): elements of one type, in order and none twice. */
@@ -281,8 +298,15 @@ export function iguales(a: DataType | undefined, b: DataType | undefined): boole
   if (isMap(a) && isMap(b)) return iguales(a.map.key, b.map.key) && iguales(a.map.value, b.map.value);
   // Two strict refnums are one type when their class and their data type are (measured: a DBL numeric's refnum wired
   // to an I32's breaks, "Class conflict", reports/2026-11-03-control-reference-subvi.md Q3).
-  if (esRefnum(a) && esRefnum(b)) return a.refnum === b.refnum && (a.of === undefined) === (b.of === undefined) && (a.of === undefined || iguales(a.of, b.of));
+  if (esRefnum(a) && esRefnum(b)) return a.refnum === b.refnum && (a.of === undefined) === (b.of === undefined) && (a.of === undefined || iguales(a.of, b.of)) && sameConnector(a.connector, b.connector);
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Whether two strict OVI references name OVIs of one connector: the pattern, and the direction, place and type of each terminal; never their labels. */
+function sameConnector(one: ConnectorOfType | undefined, other: ConnectorOfType | undefined): boolean {
+  if (!one || !other) return one === other;
+  return one.pattern === other.pattern && one.terminals.length === other.terminals.length
+    && one.terminals.every((terminal, index) => terminal.dir === other.terminals[index].dir && terminal.cell === other.terminals[index].cell && iguales(terminal.type, other.terminals[index].type));
 }
 
 /** The type with no names for its elements: the same for every type `iguales` takes for one. */
@@ -290,6 +314,7 @@ export function withoutElementNames(type: DataType): DataType {
   if (esArray(type)) return { ...type, array: withoutElementNames(type.array) as ElementType };
   if (esCluster(type)) return { cluster: type.cluster.map((field) => ({ name: "", type: withoutElementNames(field.type) })) };
   if (isSet(type)) return { set: withoutElementNames(type.set) };
+  if (esRefnum(type) && type.connector) return { ...type, connector: { ...type.connector, terminals: type.connector.terminals.map(({ dir, cell, type: carried }) => ({ name: "", label: "", dir, cell, type: withoutElementNames(carried) })) } };
   if (isMap(type)) return { map: { key: withoutElementNames(type.map.key), value: withoutElementNames(type.map.value) } };
   return type;
 }
@@ -306,6 +331,8 @@ export const areSameWithNames = (one: DataType | undefined, other: DataType | un
 export function conversion(desde: DataType, hacia: DataType): Conversion {
   if (iguales(desde, hacia)) return "igual";
   if (hacia === VARIANT) return "coercion";
+  // A strict OVI reference goes where one that is not strict does, never the reverse (measured for the reverse; whether LabVIEW draws a dot is not).
+  if (esRefnum(desde) && esRefnum(hacia) && desde.refnum === hacia.refnum && desde.connector && !hacia.connector) return "coercion";
   if (esNumerico(desde) && esNumerico(hacia)) return "coercion";
   // An array wired into one of variants breaks. In LabVIEW, Insert Into Array and Replace Array Subset convert it element by
   // element (measured, 2026-12-23-variant-structures-and-nodes.md §3); a plain wire is not measured.
@@ -332,6 +359,8 @@ export function nombre(t: DataType | undefined): string {
   // As the queue's, and an occurrence's in small letters (measured, reports/2026-12-27-synchronization-look.md §6).
   if (isNotifierRefnum(t)) return "Notifier Refnum";
   if (esRefnum(t) && t.refnum === OCCURRENCE_CLASS) return "occurrence";
+  // As LabVIEW's Context Help names its wire (measured, DT-181).
+  if (esRefnum(t) && t.connector) return "Strictly typed OVI Reference";
   if (esRefnum(t)) return oviServerTypeName(t.refnum) ?? `${t.refnum} refnum`;
   // Unverified: LabVIEW's words for these two in a broken wire's explanation.
   if (isSet(t)) return `set of ${nombre(t.set)}`;

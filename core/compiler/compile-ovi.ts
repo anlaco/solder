@@ -10,6 +10,7 @@ import { formulaFault, formulaHasLoops, isFormulaNode } from "../model/formula/f
 import { EVENT_STRUCTURE, eventStructureProblems } from "../model/event-structure.ts";
 import { activeDiagram, ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
 import { ERROR_HANDLERS, LARGOS } from "./node-kinds.ts";
+import { UNLINKED_REFERENCE_REASON, isUnlinkedReference } from "../model/ovi-references.ts";
 import { ARRAY_HEADER_BYTES, arrayElement, elementByValue, SECOND_SIZE_OFFSET } from "./memory-ops.ts";
 import { scalarBytes, setModulePlaces } from "./constants.ts";
 import { subOVIInstance } from "./subovi-calls.ts";
@@ -258,7 +259,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   ovi.prepareEvents();
   for (const id of arriba) ovi.emitirEn(id, clumps[clumpIndexOf(clumpRaiz, id)]);
   if (errores.length) return { errores };
-  return { clumps, controles, indicadores };
+  return { clumps, controles, indicadores, places: { cadena, arrayConstante, clusterConstante, bufer, celda: nuevaCelda } };
 }
 
 /**
@@ -292,6 +293,7 @@ function whyNotRunnable(g: Graph, cat: Catalog, resueltos: ResolvedTypes): Compi
   }
   errores.push(...caseStructureProblems(g, resueltos).map(({ node, text }) => ({ nodo: node, motivo: text })));
   errores.push(...formulaFaults(g, resueltos));
+  errores.push(...g.nodos.filter(isUnlinkedReference).map((node) => ({ nodo: node.id, motivo: UNLINKED_REFERENCE_REASON })));
   for (const register of partlyInitializedRegisters(g)) errores.push({ nodo: register.id, motivo: PARTLY_INITIALIZED_REASON });
   // DT-060: an array with no element has no type to emit, nor has whatever receives it.
   for (const n of undefinedArrayNodes(g)) errores.push({ nodo: n.id, motivo: `"${n.label?.text ?? n.name}" is an array with no element: its type is undefined.` });

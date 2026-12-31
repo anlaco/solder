@@ -37,6 +37,7 @@ import { NotInACloneError } from "./clone-error.ts";
 import { finishClones, relocated, reserveInClone } from "./clone-data.ts";
 import { compileOVI } from "./compile-ovi.ts";
 import { controlReferenceData } from "./panel-state.ts";
+import { OVI_TABLE_BYTES, finishOviReferences, functionsByPlace, newOviReferences } from "./ovi-targets.ts";
 import { panelInboxFunction, panelStartFunction, reservePanelInbox } from "./panel-inbox.ts";
 import { panelOutboxFunction, reservePanelOutbox } from "./panel-outbox.ts";
 import type { Catalog } from "../model/catalog-shapes.ts";
@@ -47,6 +48,7 @@ import type { InboxEvents, PanelInbox } from "./panel-inbox.ts";
 import type { PanelOutbox } from "./panel-outbox.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
 import type { PanelObjectState } from "./panel-state.ts";
+import { bringOpened } from "./subovi-calls.ts";
 import type { CompiledOVI } from "./subovi-calls.ts";
 import type { DataSegment, FunctionType, ModuleTree, ValueType } from "./wasm-encoder.ts";
 
@@ -101,12 +103,19 @@ const TOP_LEVEL_CHAIN_INDEX = 0;
  * tiene. With a catalog from a hierarchy (`conSubOVIs`), its subOVIs are compiled
  * into the same module (DT-045).
  */
-export function compilar(g: Graph, cat: Catalog, { name }: { name?: string } = {}): Compilation {
-  const module = newModule();
+export function compilar(g: Graph, cat: Catalog, { name, key }: { name?: string; key?: string } = {}): Compilation {
+  const module = newModule(g);
+  module.references.table = module.staticBuffer(OVI_TABLE_BYTES, 4);
+  if (key !== undefined) module.references.known.set(key, { key, g, cat });
   module.callChain.push({ name: name ?? null, callerCell: null });
+  bringOpened(g, cat, module);
   try {
     const vi = compileOVI(g, cat, module, null, "", TOP_LEVEL_CHAIN_INDEX);
-    return vi.errores === undefined ? assemble(module, vi) : { errores: vi.errores };
+    if (vi.errores !== undefined) return { errores: vi.errores };
+    const references = finishOviReferences(module, compileOVI);
+    if (references && "errores" in references) return { errores: references.errores };
+    references?.write(vi.clumps.length + module.planes.flat().length);
+    return assemble(module, vi);
   } catch (error) {
     if (!(error instanceof NotInACloneError)) throw error;
     return { errores: [{ motivo: `An OVI with shared-clone reentrancy has something that does not run in a clone yet (DT-180): ${error.message}.` }] };
@@ -131,9 +140,9 @@ function dataSpaceReserver(module: Pick<ModuleState, "space">): Reserve {
  * globals, the subplans run by the host, the nodes that may raise the automatic
  * error dialog and the functions of synchronous subOVIs, called directly.
  */
-function newModule(): ModuleState {
+function newModule(topLevel: Graph): ModuleState {
   const state: Omit<ModuleState, "bufer" | "staticBuffer" | "debugFlag"> = {
-    space: 0, // bytes of the data space already reserved
+    topLevel, references: newOviReferences(), space: 0, // DT-181; bytes of the data space already reserved
     globales: [],
     constantes: [], // { celda, bytes }
     datosFijos: [], // { desde, bytes }: escalares de las constantes de cluster
@@ -267,8 +276,8 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
     globalesExportadas: [{ nombre: "parking", global: THREAD_GLOBALS.parking }, { nombre: "resumeValue", global: THREAD_GLOBALS.resumeValue }],
     // The host contract's version, as a little-endian u32, which every host checks before running the module (DT-126 §4).
     seccionesPropias: [{ nombre: HOST_CONTRACT_SECTION, bytes: i32(HOST_CONTRACT_VERSION) }],
-    // call_indirect reaches clump `id` at position `id`.
-    tabla: schedulerClumps.map((_, id) => firstClumpFunction + id), libraryTable: library.table,
+    // call_indirect reaches clump `id` at position `id`, and behind them the functions a reference calls.
+    tabla: [...schedulerClumps.map((_, id) => firstClumpFunction + id), ...functionsByPlace(module)], libraryTable: library.table,
     memoria: { paginas: pagesFor(heapStart), maximo: MAXIMUM_PAGES, compartida: true, importada: SHARED_MEMORY_IMPORT },
     datos,
     datosPasivos: true,

@@ -67,6 +67,7 @@ The data types are a closed set. The schema enumerates them in
 | `cluster` | Record of named fields | **See §3.4** |
 | `{ "set": T }` | Elements of one type, in order and none twice | [DT-179](../design/05-decisions.md#dt-179) |
 | `{ "map": { "key": K, "value": V } }` | Keys of one type, in order, each with a value of another | DT-179 |
+| `{ "refnum": "OVI", "connector": C }` | A strict reference to an OVI with the connector `C`: its pattern, and each terminal's cell, direction and type | [DT-181](../design/05-decisions.md#dt-181) |
 | `waveform` | Signal for chart and graph | **See §3.5: not implemented** |
 | `error` | Error cluster | Reserved, DT-029 level 2 |
 | `tcp-connection` | TCP connection *refnum* | Implemented |

@@ -864,7 +864,7 @@ async function ejecutarOVI({ stepFirst = false, continuous = false } = {}) {
   const g = grafo();
   // A VI that cannot run opens the Error list, as the broken arrow does in LabVIEW (REPORT.md §5).
   if (errorRows().length) return openErrorList();
-  const c = compilar(g, cat, { name: currentOVIName() });
+  const c = compilar(g, cat, { name: currentOVIName(), key: oviKey });
   if (c.errores) return window.solder?.avisar("The OVI cannot run.", c.errores.map((e) => e.motivo).join("\n"));
   const debugging = allowsDebugging(g) ? { plan: buildDebugPlan(g, c.debugNodes, ctx, inv), config: DS.controllerConfig(debug, g), stepFirst } : null;
   if (!run) return window.solder?.avisar("The OVI cannot run.", "There is no run service: Solder runs OVIs only in its own application.");
@@ -1328,7 +1328,7 @@ function errorRows() {
   const problems = hierarchyProblems();
   const problemsKey = JSON.stringify(problems);
   if (errorRowsCache.graph === g && errorRowsCache.hierarchy === problemsKey) return errorRowsCache.rows;
-  const compiled = compilar(g, cat, { name: currentOVIName() });
+  const compiled = compilar(g, cat, { name: currentOVIName(), key: oviKey });
   const rows = EL.collect({ graph: g, catalog: cat, resolved: Gr.tipos(g, cat), hierarchyErrors: problems, compileErrors: compiled.errores ?? [], inventory: inv, oviName: ctx.oviName, untitledGlobalName: (key) => untitledGlobalNames.get(key) });
   errorRowsCache = { graph: g, hierarchy: problemsKey, rows };
   return rows;

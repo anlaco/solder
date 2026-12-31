@@ -5,6 +5,7 @@
 import { callMemory, callScheduler } from "./runtime-functions.ts";
 import { arrayElement, copyValueTo, dimensionSize, isByReference, loadElement } from "./memory-ops.ts";
 import { constantOf } from "./constants.ts";
+import { renewedWith } from "./clone-data.ts";
 import { loopRowOfIteration } from "./array-rows.ts";
 import { registerElements, valuePort } from "../model/shift-register.ts";
 import { esArray, esCluster, isCollection } from "../model/types.ts";
@@ -86,6 +87,8 @@ export function createLoopStructures(ovi: OviCompilation): LoopStructures {
     const ahora = Array.from({ length: registerElements(node) }, () => L(vt));
     const isUninitialized = ahora.some((_, element) => !x.cableada(element));
     const register: ShiftRegister = { izq: id, der: other, ahora, nuevo: L(vt), vt, freePlace: isByReference(t) ? L("i32") : null, t, guardado: isUninitialized ? bufer(SAVED_ELEMENT_BYTES * (ahora.length + 1)) : null };
+    const { guardado } = register;
+    if (guardado !== null) renewedWith(ovi.module, () => Array.from({ length: ahora.length + 1 }, (_, index) => savedPlace(guardado, index)).flatMap((place) => [ins("i32.const", place), ins("i64.const", 0n), ins("i64.store")]));
     k.cuerpo.push(...(register.freePlace === null ? initialValues(register, x) : initialPlaces(register, register.freePlace, x)));
     ahora.forEach((local, element) => valor.set(`${id}.${valuePort(element)}`, { local, clump: k }));
     return register;
@@ -98,6 +101,7 @@ export function createLoopStructures(ovi: OviCompilation): LoopStructures {
   /** The elements' places and the free one: those kept, or on the first entry (a zero) one each; then the wired values are copied in. */
   function initialPlaces({ ahora, t, guardado }: ShiftRegister, freePlace: number, x: NodeContext): Instruction[] {
     const places = [...ahora, freePlace].map((local, index) => ({ local, index, address: placeFor(t) }));
+    if (guardado !== null) renewedWith(ovi.module, (temporal) => places.flatMap(({ address }) => copyValueTo(t, constantOf(t, 0), [ins("i32.const", address)], temporal)));
     const chosen = places.flatMap(({ local, index, address }) =>
       guardado === null
         ? [ins("i32.const", address), ins("local.set", local)]

@@ -332,6 +332,14 @@ A `subvi` node calls another OVI; its ports are the connector of that OVI (spec/
 > - Unverified: the timing of two parallel calls to a non-reentrant subOVI that waits (the capture compared their
 >   timer values, 1000 ms apart, not the total time); here they take turns, as NI documents.
 
+> **Rule 19e — References to OVIs** (DT-181, `test/core/ovi-references.test.mjs`).
+>
+> - Call By Reference runs as a subOVI's call does. With an error in, or when its reference names nothing (1026), it makes no call and its outputs are their types' defaults.
+> - References to a non-reentrant OVI share its data space with every other call to it. Each reference to a reentrant one has its own, new in each Run.
+> - A reference closed names nothing. A static one cannot be closed, and closing it is no error.
+> - Only an OVI of the program can be opened: one that it calls, that a Static OVI Reference is linked to, or that a Path Constant wired to Open OVI Reference names. Any other path is error 7, and any other name 1004.
+> - Unverified: two calls at once by one reference take turns, and one that would wait for itself is error 1000.
+
 ## 6. Observable behavior in the edge cases
 
 This section exists because **the golden corpus compares displayed values**, and

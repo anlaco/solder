@@ -10497,3 +10497,55 @@ it is kept in the module as the flat bytes a panel would send, and read there ea
 - A recursion without end takes the memory until the Run stops; LabVIEW's limit is not measured.
 - An OVI dropped on its own diagram has not been tried in the editor.
 - Inline subOVI.
+
+## DT-181
+
+**A reference to an OVI names a target: a record of how to call it, which the compiler writes for every OVI of the program that can be named. Call By Reference calls what the record says. Each reference to a reentrant OVI has a clone of its own.**
+
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core; the editor's part is not.** It is the second part
+  of plan §3b's item 4, on [DT-180](#dt-180)'s clones and [DT-170](#dt-170)'s table of refnums.
+- **Measured** in LabVIEW 2026 Q3 the same day (`labview-captures/reports/2026-12-31-ovi-references.md`), but for what "What is left" says.
+
+### What LabVIEW does
+
+1. A Static VI Reference is linked to a VI; strict, its type carries the VI's connector. Call By Reference takes only a strict one. Linked to none, it breaks the VI.
+2. References to a non-reentrant VI share its state. Each one opened to a reentrant VI, shared clone or preallocated, has its own, new in each Run.
+3. Errors: 7 no such file, 1004 a name that is not in memory, 1031 another connector, 1096 option 8 on a non-reentrant VI, 1026 a reference that names nothing. Closing a static reference does nothing.
+
+### Decision
+
+1. **The type** of a strict reference is `{ "refnum": "OVI", "connector": { pattern, terminals } }`. Two are one type when the pattern and each terminal's cell, direction and type are the same; the labels do not count. It joins version 23 of the
+   file, which no release has written yet.
+2. **Call By Reference keeps the connector it has adapted to** (`config.type`), as LabVIEW's node does: its terminals do not go when its wire does. They are named by their place, not by the control's name, which could be one of the node's own.
+3. **A target** (`core/compiler/ovi-targets.ts`) says where each terminal's slot is, the lock, the class of its clones, and what runs it: a place of the module's table or a group of clumps. The node fills the slots, as a subOVI's call does. So nothing
+   is copied twice, and an OVI compiled in another module could register one some day.
+4. **The refnums** are in the runtime library (`native/solder-library/src/ovi_references.rs`), under the lock of the queues' tables. A static reference's has slot 0, which the table never gives, and its record in the module's data.
+5. **The clone** is taken from DT-180's pool at the first call and goes back when the reference is closed and no call is inside. A function of the class makes a used one new: its uninitialized registers and its Feedback Nodes. A preallocated-clone
+   OVI has a class of its own for its references, since how many there will be is not known.
+6. **One reference, one call at a time**: a call takes the reference's lock. A call that would wait for itself for ever, because its OVI is already in its chain of callers, is error 1000.
+7. **What can be opened is what is in the program**: what it calls, what a Static OVI Reference is linked to, and what a Path Constant wired straight into Open OVI Reference names. A path worked out while it runs finds only those; any other is error 7,
+   whose text says so.
+
+**Alternatives.** An adapter compiled for each OVI and each call site: it grows with their product, and a reference does not know its OVI. Compiling an OVI when it is opened: the Runtime has no compiler, and the module's memory and table would have to be
+shared by several modules. That is the way to plug-ins, a decision of its own; the target record is what such a module would register.
+
+**How to undo it:** revert its commit; an OVI with one of these nodes would no longer open.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| State shared or apart, closing, the errors, the default of an unwired input, recursion by reference | `test/core/ovi-references.test.mjs` | In use since 2026-12-31 |
+| A call by reference gives what the diagram does, two at once | `test/core/compiler-properties.test.mjs`, "called by reference"; 600 more diagrams that day on V8 | In use since 2026-12-31 |
+| Speed, wasmtime: a call by reference 173 ns, a direct one 80; open, call and close, 1.3 µs | Measured on 2026-12-31, no test | Measured; LabVIEW's is not |
+
+### What is left
+
+- **The editor's part**: palette, drawing, menus, wires, linking an OVI, adapting the node, the refnum on the panel. The look and the menus are measured.
+- **Not measured, since LabVIEW hung** on a VI of the measurement that called itself with no end. Decided by what follows from the rest: two calls at once by one reference take turns; a static reference to a reentrant OVI is as one opened; error 1000;
+  which default an unwired input takes (the called OVI's); that Close Reference closes with an error in.
+- Whether a strict reference wired into one that is not has a coercion dot.
+- Options other than 8 are error 1: those of asynchronous calls come with them.
+- The application reference and the password are taken and not used: there is one application, and Solder has no passwords.
+- An application built by the App Builder keeps the paths of the computer it was built on: a path worked out from its folder finds nothing.
+- A polymorphic OVI in a Static OVI Reference is an error; LabVIEW's is not measured.

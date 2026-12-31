@@ -92,28 +92,38 @@ pub unsafe fn pass_warning(outgoing: u32, incoming: u32) {
     }
 }
 
+/// An OVI in a call chain: the address of its entry, [name][where its caller is written].
+struct Chained {
+    at: usize,
+    entry: usize,
+    in_clone: bool,
+}
+
+/// The OVIs from the one at `index` up to the top level.
+unsafe fn callers_from(index: usize) -> impl Iterator<Item = Chained> {
+    let table = unsafe { word(CALL_CHAIN_ADDRESS) } as usize;
+    // An OVI in a clone (DT-180) is named by the address of an entry of its own, always beyond the table.
+    let chained = move |at: usize| Chained { at, entry: if at >= table { at } else { table + at * ENTRY_BYTES }, in_clone: at >= table };
+    core::iter::successors(Some(chained(index)), move |called| {
+        let caller = unsafe { word(called.entry + CALLER_CELL) };
+        if called.in_clone {
+            return Some(chained(caller as usize));
+        }
+        (caller != NO_CALLER).then(|| chained(unsafe { word(caller as usize) } as usize))
+    })
+}
+
+/// Whether the OVI at `wanted`, an index of the table or a clone's entry, is the one at `index` or one it is called from.
+pub unsafe fn is_called_from(index: usize, wanted: usize) -> bool {
+    unsafe { callers_from(index) }.any(|called| called.at == wanted)
+}
+
 /// The names of the OVIs from the one at `index` up to the top level, joined by "->"; an unnamed one is left out.
 pub unsafe fn call_chain(index: usize) -> Vec<u8> {
-    let table = unsafe { word(CALL_CHAIN_ADDRESS) } as usize;
-    let mut names: Vec<&[u8]> = Vec::new();
-    let mut at = index;
-    loop {
-        // An OVI in a clone (DT-180) is named by the address of an entry of its own, always beyond the table.
-        let in_clone = at >= table;
-        let entry = if in_clone { at } else { table + at * ENTRY_BYTES };
-        let name = unsafe { word(entry) } as usize;
-        if name != 0 {
-            let length = unsafe { word(name) } as usize;
-            names.push(unsafe { core::slice::from_raw_parts((name + STRING_HEADER_BYTES) as *const u8, length) });
-        }
-        if in_clone {
-            at = unsafe { word(entry + CALLER_CELL) } as usize;
-            continue;
-        }
-        let caller_cell = unsafe { word(entry + CALLER_CELL) };
-        if caller_cell == NO_CALLER {
-            return names.join(b"->".as_slice());
-        }
-        at = unsafe { word(caller_cell as usize) } as usize;
-    }
+    let name_of = |called: Chained| {
+        let name = unsafe { word(called.entry) } as usize;
+        (name != 0).then(|| unsafe { core::slice::from_raw_parts((name + STRING_HEADER_BYTES) as *const u8, word(name) as usize) })
+    };
+    let names: Vec<&[u8]> = unsafe { callers_from(index) }.filter_map(name_of).collect();
+    names.join(b"->".as_slice())
 }

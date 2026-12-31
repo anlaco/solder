@@ -326,7 +326,32 @@
       "type": "object",
       "required": ["refnum"],
       "additionalProperties": false,
-      "properties": { "comment": { "$ref": "#/$defs/comment" }, "refnum": { "type": "string" }, "of": { "$ref": "#/$defs/dataType" } }
+      "properties": { "comment": { "$ref": "#/$defs/comment" }, "refnum": { "type": "string" }, "of": { "$ref": "#/$defs/dataType" }, "connector": { "$ref": "#/$defs/connectorOfType" } }
+    },
+
+    "connectorOfType": {
+      "description": "The connector a strict OVI reference carries (DT-181): its pattern and what is on each of its terminals, in the order of a call's: the inputs, then the outputs.",
+      "type": "object",
+      "required": ["terminals"],
+      "additionalProperties": false,
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
+        "pattern": { "type": "integer", "minimum": 0 },
+        "terminals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "label", "dir", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "comment": { "$ref": "#/$defs/comment" },
+              "name": { "type": "string" }, "label": { "type": "string" }, "dir": { "enum": ["in", "out"] },
+              "cell": { "type": "integer", "minimum": 0 }, "type": { "$ref": "#/$defs/dataType" },
+              "connection": { "enum": ["required", "recommended", "optional"] }
+            }
+          }
+        }
+      }
     },
 
     "enumType": {
@@ -612,6 +637,7 @@
             "comment": { "$ref": "#/$defs/comment" },
             "default": { "description": "For constant blocks: their value. An I64 or U64 is a JSON number with all its digits (DT-122)." },
             "typedef": { "$ref": "#/$defs/typeDefinitionLink" },
+            "strict": { "description": "For static-ovi-reference (DT-181): its refnum carries the connector of its OVI (Strictly Typed OVI Reference). Left out when it does not.", "type": "boolean" },
             "formula": {
               "description": "For formula-node (DT-152, version 17): its text and its terminals, variables of the text in the order they were added; `input-0` and `output-0` are their ports.",
               "type": "object",
@@ -634,7 +660,7 @@
               "$ref": "#/$defs/dataType"
             },
             "vi": {
-              "description": "For subvi: the path of the OVI it calls, relative to the caller's file (absolute while the caller has none), or a symbolic `<ovilib>/…` path into Solder's ovi.lib (DT-073).",
+              "description": "For subvi, the path of the OVI it calls, and for static-ovi-reference (DT-181) that of the one it is linked to, relative to the caller's file (absolute while the caller has none), or a symbolic `<ovilib>/…` path into Solder's ovi.lib (DT-073).",
               "type": "string"
             },
             "instance": {

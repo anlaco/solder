@@ -27,7 +27,7 @@ export function isKeptFlat(type: DataType | undefined, value: any): boolean {
 }
 
 /** The instructions that leave `value`, one that `isKeptFlat`, in a place of `node`'s, and its address. `type` is the diagram's. */
-export function flatDefault(node: NodeEmission, type: DataType, value: Value): Instruction[] {
+export function flatDefault(node: Pick<NodeEmission, "cadena" | "bufer" | "celda" | "temporal">, type: DataType, value: Value): Instruction[] {
   const layout = inMemory(type);
   const bytes = node.cadena(encodeFlatValue(layout, heldValue(type, value)));
   const place = esCluster(layout) ? node.bufer(clusterLayout(layout).tam) : node.celda();

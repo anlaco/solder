@@ -9,6 +9,7 @@
 // symbolic `<ovilib>/…` path instead (DT-073, core/model/ovi-lib.ts), which a
 // rebase leaves alone: it does not depend on where the caller is.
 
+import { OPEN_OVI_REFERENCE, PATH_CONSTANT, STATIC_OVI_REFERENCE, oviPathOfConstant } from "../../../core/model/ovi-references.ts";
 import { OVI_EXTENSIONS, isOviLibPath, oviLibPathFor, resolveOviLibPath } from "../../../core/model/ovi-lib.ts";
 import { POLYMORPHIC_EXTENSION, isPolymorphicPath } from "../../../core/model/polymorphic.ts";
 import { GLOBAL_VARIABLE } from "../../../core/model/global-variable.ts";
@@ -151,7 +152,9 @@ export function rebaseStoredPath(storedPath, fromKey, toKey) {
   return relativeBetween(directoryOf(toKey), namedPath(fromKey, storedPath));
 }
 
-const isSubOVINode = (node) => node?.tipo === "subvi" && typeof node.config?.vi === "string";
+/** The blocks linked to an OVI by `config.vi`: a call, and a static reference (DT-181). */
+const OVI_LINKED_BLOCKS = new Set(["subvi", STATIC_OVI_REFERENCE]);
+const isSubOVINode = (node) => OVI_LINKED_BLOCKS.has(node?.tipo) && typeof node.config?.vi === "string";
 
 /** An object's type definition link (DT-096), stored like a subOVI's path: relative to the OVI that follows it. */
 const hasTypeDefinitionPath = (holder) => typeof holder?.typedef?.path === "string";
@@ -240,11 +243,11 @@ export function typeDefinitionPathsInFile(file) {
   return paths;
 }
 
-/** Calls `visit` with every `subvi` node of a `.qvi` as an object (its structures and frames included). */
+/** Calls `visit` with every call and static reference to an OVI of a `.qvi` as an object (its structures and frames included). */
 function eachFileSubOVINode(value, visit) {
   if (Array.isArray(value)) return value.forEach((item) => eachFileSubOVINode(item, visit));
   if (!value || typeof value !== "object") return;
-  if (value.type === "subvi" && typeof value.config?.vi === "string") visit(value);
+  if (OVI_LINKED_BLOCKS.has(value.type) && typeof value.config?.vi === "string") visit(value);
   for (const inner of Object.values(value)) eachFileSubOVINode(inner, visit);
 }
 
@@ -268,6 +271,28 @@ export function globalPathsInFile(file) {
   const paths = [];
   eachFileGlobalNode(file["block-diagram"], (node) => paths.push(node.config.global));
   return paths;
+}
+
+/** Calls `visit` with every node of an `.ovi` as an object, those inside its structures included. */
+function eachFileNode(value, visit) {
+  if (Array.isArray(value)) return value.forEach((item) => eachFileNode(item, visit));
+  if (!value || typeof value !== "object") return;
+  if (typeof value.type === "string") visit(value);
+  for (const inner of Object.values(value)) eachFileNode(inner, visit);
+}
+
+/**
+ * The whole paths of OVIs in the Path Constants of an `.ovi` (as an object) that opens references: one wired to Open OVI Reference brings
+ * its OVI into the program (DT-181). Which are wired is seen when the hierarchy is loaded; one that cannot be read is no fault of the file.
+ */
+export function openedPathsInFile(file) {
+  let opens = false;
+  const paths = [];
+  eachFileNode(file["block-diagram"], (node) => {
+    if (node.type === OPEN_OVI_REFERENCE) opens = true;
+    if (node.type === PATH_CONSTANT) paths.push(oviPathOfConstant(node.config?.default));
+  });
+  return opens ? paths.filter((path) => path !== null) : [];
 }
 
 /** The text of a `.qvi` with its subOVI paths rebased, formatted as the writer does (core/model/ovi-format.ts). */
@@ -381,12 +406,13 @@ export async function readHierarchyTexts(rootKey, rootText, readText, oviLibRoot
     } catch {
       continue;
     }
-    for (const stored of storedCalleePaths(key, file)) {
+    const opened = openedPathsInFile(file);
+    for (const stored of [...storedCalleePaths(key, file), ...opened]) {
       const calleeKey = resolveRelative(key, stored, oviLibRoot);
       if (visited.has(calleeKey)) continue;
       visited.add(calleeKey);
       const calleeText = await readText(calleeKey);
-      if (calleeText === null) missing.push(calleeKey);
+      if (calleeText === null) missing.push(...(opened.includes(stored) ? [] : [calleeKey]));
       else {
         texts[calleeKey] = calleeText;
         queue.push({ key: calleeKey, text: calleeText });

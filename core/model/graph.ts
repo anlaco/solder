@@ -34,8 +34,10 @@ import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variab
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
 import { isDaqTask } from "./daq-name.ts";
+import { STATIC_OVI_REFERENCE, callByReferencePorts, callByReferenceWireReason, isClosedReference, isOviReference, isUnlinkedReference, staticReferenceType } from "./ovi-references.ts";
+import { THIS_OVI_TYPE } from "./ovi-server-reference.ts";
 import { FEEDBACK_STORE, feedbackTypeHints, loopOfInitializer, withFeedbackHalves, withNodeTerminals, wiredTerminals } from "./feedback-node.ts";
-import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, noInstanceFitsDetail, renamedByCell, selectedInstance } from "./polymorphic.ts";
+import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, isLoadedOvi, noInstanceFitsDetail, renamedByCell, selectedInstance } from "./polymorphic.ts";
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
@@ -84,6 +86,8 @@ export function cargarCatalogo(datos: CatalogData, propertiesData?: PropertiesDa
       if (b[dir] === "dynamic:property-rows") return (properties?.ports(nodo) ?? { in: [{ name: "error-in", label: "error in (no error)", type: "error", default: 0 }], out: [{ name: "error-out", label: "error out", type: "error" }] })[dir].map((p) => ({ ...p, dir }));
       // The Call Library Function Node: path, error, the return value and a row per parameter (DT-080).
       if (b[dir] === "dynamic:call-library") return callLibraryPorts(nodo)[dir].map((p) => ({ ...p, dir }));
+      // A Call By Reference: a terminal for each of the connector it has adapted to (DT-181).
+      if (b[dir] === "dynamic:call-by-reference") return callByReferencePorts(nodo)[dir];
       // A Local Variable: its one terminal, an input when it writes and an output when it reads (DT-111).
       if (b[dir] === "dynamic:local-variable") return localVariablePorts(nodo, dir).map((p) => ({ ...p, dir }));
       // An event data node: one output per row, the item it shows (DT-146).
@@ -223,7 +227,14 @@ export function conSubOVIs(cat: Catalog, findSubOVI: (relativePath: string | und
     const callee = nodo.tipo === "subvi" ? findSubOVI(nodo.config?.vi) : null;
     return callee?.polymorphic ? (callee as LoadedPolymorphic) : null;
   };
+  /** A Static OVI Reference: strict, its type is the connector of the OVI it is linked to. */
+  const staticReferencePorts = (nodo: DiagramNode): Ports => {
+    const linked = typeof nodo.config?.vi === "string" ? findSubOVI(nodo.config.vi) : null;
+    const type = staticReferenceType(nodo, isLoadedOvi(linked) ? connectorPorts(linked) : null);
+    return { in: [], out: cat.puertos(nodo).out.map((port) => ({ ...port, type })) };
+  };
   const puertos = (nodo: DiagramNode): Ports => {
+    if (nodo.tipo === STATIC_OVI_REFERENCE) return staticReferencePorts(nodo);
     if (nodo.tipo !== "subvi") return cat.puertos(nodo);
     const callee = calleeOf(nodo);
     if (!callee) return { in: [], out: [] };
@@ -1107,6 +1118,8 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     if ("texto" in t) return vars[t.texto] ?? "string";
     // A path or a string: Build Path's name, which with nothing wired is a path (as since LabVIEW 2020),
     // and Empty String/Path?, which is a string.
+    if ("oviReference" in t) return vars[t.oviReference] ?? THIS_OVI_TYPE;
+    if ("anyReference" in t) return vars[t.anyReference] ?? THIS_OVI_TYPE;
     if ("pathOrString" in t) return vars[t.pathOrString] ?? t.defecto ?? PATH;
     // A file function's `file`: a path or a file refnum; with nothing wired, a path (the dialog).
     if ("pathOrRefnum" in t) return vars[t.pathOrRefnum] ?? PATH;
@@ -1355,6 +1368,10 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
   } else if ("texto" in declarado) {
     if (llega !== "string" && !esNumerico(llega)) return;
     if (vars[declarado.texto] === undefined) vars[declarado.texto] = llega;
+  } else if ("oviReference" in declarado) {
+    if (isOviReference(llega)) vars[declarado.oviReference] ??= llega;
+  } else if ("anyReference" in declarado) {
+    if (isClosedReference(llega)) vars[declarado.anyReference] ??= llega;
   } else if ("pathOrString" in declarado) {
     if ((llega === PATH || llega === "string") && vars[declarado.pathOrString] === undefined) vars[declarado.pathOrString] = llega;
   } else if ("stampOrNumber" in declarado) {
@@ -1710,7 +1727,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     else if (puertoDestino(c)?.acepta && !graphAccepts(puertoDestino(c)!.acepta!, desde)) roto = `This ${puertoDestino(c)!.acepta!.replace("-", " ")} does not accept ${nombre(desde)}.`;
     else {
       const conv = conversion(desde, hacia);
-      if (!conv) roto = flattenedWireReason(puertoDestino(c)?.type, desde) ?? polymorphicWireReason(g, cat, c, salidas, hacia) ?? `Incompatible types: the terminal expects ${nombre(hacia)} and the wire carries ${nombre(desde)}.`;
+      if (!conv) roto = callByReferenceWireReason(nodeById.get(c.a.nodo), c.a.puerto, desde) ?? flattenedWireReason(puertoDestino(c)?.type, desde) ?? polymorphicWireReason(g, cat, c, salidas, hacia) ?? `Incompatible types: the terminal expects ${nombre(hacia)} and the wire carries ${nombre(desde)}.`;
       coercion = conv === "coercion" && !puertoDestino(c)?.["without-dot"];
     }
     cables.set(c.id, { tipo: desde, coercion, roto });
@@ -1767,7 +1784,7 @@ export function ejecutable(diagram: Graph, cat: Catalog, resolved: ResolvedTypes
   const { g, resolved: resueltos } = activeDiagram(diagram, cat, resolved);
   if ([...resueltos.cables.values()].some((c) => c.roto)) return false;
   if (undefinedArrayNodes(g).length || nodesWithUndefinedInput(g, resueltos).size) return false;
-  if (eventStructureProblems(g).length || partlyInitializedRegisters(g).length || caseStructureProblems(g, resueltos).length) return false;
+  if (eventStructureProblems(g).length || partlyInitializedRegisters(g).length || caseStructureProblems(g, resueltos).length || g.nodos.some(isUnlinkedReference)) return false;
   if (g.nodos.some((node) => isFormulaNode(node) && formulaFault(node, resueltos))) return false;
   const llegan = wiredTerminals(g);
   return g.nodos.every((n) => cat.bloque(n.tipo).panel || cat.puertos(n).in.every((p) => !requerido(g, n, p) || llegan.has(`${n.id}.${p.name}`)));

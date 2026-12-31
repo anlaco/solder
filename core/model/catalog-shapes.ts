@@ -58,6 +58,14 @@ export interface ScalarPattern {
 export interface TextPattern {
   texto: string;
 }
+/** A terminal that takes an OVI reference, strict or not, or a reference of any class that Close Reference closes (DT-181). */
+export interface OviReferencePattern {
+  oviReference: string;
+}
+export interface AnyReferencePattern {
+  anyReference: string;
+}
+
 export interface PathOrStringPattern {
   pathOrString: string;
   defecto?: DataType;
@@ -194,6 +202,8 @@ export type TypePattern =
   | LogicalPattern
   | ScalarPattern
   | TextPattern
+  | OviReferencePattern
+  | AnyReferencePattern
   | PathOrStringPattern
   | PathOrRefnumPattern
   | NumberOrTaskPattern

@@ -2,6 +2,8 @@
 // itself, each input written into its slot and each output read back.
 
 import { connectorPorts } from "../model/graph.ts";
+import { constantPathsOpened } from "../model/ovi-references.ts";
+import { isLoadedOvi } from "../model/polymorphic.ts";
 import { PREALLOCATED, SHARED_CLONE, isRecursive } from "../model/recursion.ts";
 import { VARIANT, esArray, esCluster, inMemory, isCollection } from "../model/types.ts";
 import { constantOf } from "./constants.ts";
@@ -16,9 +18,9 @@ import type { Catalog, LoadedOvi, Port } from "../model/catalog-shapes.ts";
 import type { DiagramNode, Graph, Value } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
 import type { CloneData } from "./clone-data.ts";
-import type { Clump, CompileError, ModuleState, NodeEmission, Temporal } from "./compiler-shapes.ts";
+import type { Clump, CompileError, FunctionBody, ModuleState, NodeEmission, Temporal } from "./compiler-shapes.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
-import type { Instruction } from "./wasm-encoder.ts";
+import type { Instruction, ValueType } from "./wasm-encoder.ts";
 
 /** A connector terminal's slot in a subOVI instance's data space, and the in-memory type of what it holds. */
 export interface SubOVISlot {
@@ -40,10 +42,19 @@ export interface SubOVIInstance {
   plan: number | null;
   /** The data of its clones, when it is a shared-clone OVI (DT-180): a call takes one, and its slots are places of it. */
   clone: CloneData | null;
+  /**
+   * The indices among the direct functions of two that only a reference uses (DT-181), each compiled the first time it is asked for: what puts every
+   * control's default in its slot, and what makes a used clone new, null when there is nothing to do.
+   */
+  inputDefaults(): number | null;
+  freshClone(): number | null;
 }
 
+/** What a constant of a node needs of the OVI it is in. */
+export type ConstantPlaces = Pick<NodeEmission, "cadena" | "arrayConstante" | "clusterConstante" | "bufer" | "celda">;
+
 /** What compiling one OVI gives: its clumps and panel objects, or why it cannot be compiled. */
-export type CompiledOVI = { errores: CompileError[] } | { errores?: undefined; clumps: Clump[]; controles: PanelObjectEntry[]; indicadores: PanelObjectEntry[] };
+export type CompiledOVI = { errores: CompileError[] } | { errores?: undefined; clumps: Clump[]; controles: PanelObjectEntry[]; indicadores: PanelObjectEntry[]; places: ConstantPlaces };
 
 /** compileOVI, as subOVIInstance is given it. */
 export type CompileCallee = (graph: Graph, cat: Catalog, module: ModuleState, asSubOVI: Map<string, SubOVISlot> | null, instanceKey: string, chainIndex: number) => CompiledOVI;
@@ -56,15 +67,26 @@ export type CompileCallee = (graph: Graph, cat: Catalog, module: ModuleState, as
  * non-reentrant one, since its call sites may run on different threads, and any that waits. `compileCallee` is compileOVI, passed in so that the two modules do not import each other.
  */
 export function subOVIInstance(callee: LoadedOvi, node: DiagramNode, module: ModuleState, callerKey: string, compileCallee: CompileCallee): SubOVIInstance | { errores: CompileError[] } {
+  return compiledInstance(callee, `${callerKey}/${node.id}`, module, compileCallee);
+}
+
+/**
+ * The instance of `callee` that the call site `callSite` calls, or, with none, that references to it call (DT-181): of a preallocated-clone
+ * OVI that is one with clones, since each reference has its own and how many there will be is not known.
+ */
+export function compiledInstance(callee: LoadedOvi, callSite: string | null, module: ModuleState, compileCallee: CompileCallee): SubOVIInstance | { errores: CompileError[] } {
   const reentrancy = callee.g.vi?.execution?.reentrancy;
   const calleeKey = callee.key ?? "";
-  const key = reentrancy === PREALLOCATED ? `${calleeKey}@${callerKey}/${node.id}` : calleeKey;
+  module.references.known.set(calleeKey, callee);
+  bringOpened(callee.g, callee.cat, module);
+  const isOneForEachCall = reentrancy === PREALLOCATED && callSite !== null;
+  const key = reentrancy === PREALLOCATED ? `${calleeKey}@${callSite ?? "references"}` : calleeKey;
   const existing = module.instances.get(key);
   if (existing) return existing;
   // Whose data it runs on: its own clones', its caller's when each call site has an instance, else the module's.
   const callerClone = module.clone;
-  const ownClone = reentrancy === SHARED_CLONE ? newCloneData(module) : null;
-  module.clone = ownClone ?? (reentrancy === PREALLOCATED ? callerClone : null);
+  const ownClone = reentrancy === SHARED_CLONE || (reentrancy === PREALLOCATED && !isOneForEachCall) ? newCloneData(module) : null;
+  module.clone = ownClone ?? (isOneForEachCall ? callerClone : null);
   const compiledBefore = { plans: module.planes.length, direct: module.directFunctions.length };
   try {
     const instance = newInstance(callee, key, ownClone, module);
@@ -73,9 +95,18 @@ export function subOVIInstance(callee: LoadedOvi, node: DiagramNode, module: Mod
     if (compiled.errores) return { errores: compiled.errores.map((error) => ({ ...error, vi: calleeKey })) };
     placeFunctions(instance, compiled.clumps, module, { serializes: reentrancy !== PREALLOCATED && !ownClone });
     claimFunctions(module, module.clone, compiledBefore);
+    Object.assign(instance, functionsForReferences(callee, instance, compiled.places, module));
     return instance;
   } finally {
     module.clone = callerClone;
+  }
+}
+
+/** The OVIs that `graph` opens by a Path Constant are of the program (DT-181), when they exist. */
+export function bringOpened(graph: Graph, cat: Catalog, module: ModuleState): void {
+  for (const path of constantPathsOpened(graph)) {
+    const opened = cat.findGlobal?.(path) ?? null;
+    if (isLoadedOvi(opened)) module.references.known.set(opened.key ?? "", opened);
   }
 }
 
@@ -92,7 +123,31 @@ function newInstance(callee: LoadedOvi, key: string, clone: CloneData | null, mo
   // thread's stack, however deep it goes (DT-180).
   const plan = isRecursive(callee) ? module.planes.push([]) - 1 : null;
   if (plan !== null && clone) planCell(clone, plan);
-  return { key, slots, ...chainEntry(oviNameOf(callee.key ?? ""), module), lock: null, direct: null, plan, clone };
+  return { key, slots, ...chainEntry(oviNameOf(callee.key ?? ""), module), lock: null, direct: null, plan, clone, inputDefaults: () => null, freshClone: () => null };
+}
+
+/** The functions that only a reference to the OVI uses, compiled when they are first asked for. */
+function functionsForReferences(callee: LoadedOvi, instance: SubOVIInstance, places: ConstantPlaces, module: ModuleState): Pick<SubOVIInstance, "inputDefaults" | "freshClone"> {
+  const { clone } = instance;
+  const compiledOnce = (compile: () => FunctionBody): (() => number | null) => {
+    let index: number | null | undefined;
+    return () => {
+      if (index !== undefined) return index;
+      const compiledFor = module.clone;
+      module.clone = clone;
+      const body = compile();
+      module.clone = compiledFor;
+      index = body.cuerpo.length === 0 ? null : module.directFunctions.push({ ...body, ...(clone && { clone }) }) - 1;
+      return index;
+    };
+  };
+  const inputDefaults = (): FunctionBody => {
+    const locales: ValueType[] = [];
+    const node = { ...places, temporal: (type: ValueType) => locales.push(type) - 1 };
+    const cuerpo = connectorPorts(callee).in.flatMap((port) => storeInSlot(portType(port), slotOf(instance, port), defaultValueCode(node, port.type as DataType, port.defaultValue), node.temporal));
+    return { locales, cuerpo };
+  };
+  return { inputDefaults: compiledOnce(inputDefaults), freshClone: compiledOnce(() => clone?.renewal ?? { locales: [], cuerpo: [] }) };
 }
 
 /**
@@ -161,7 +216,7 @@ export function subOVIControl(node: NodeEmission, slot: SubOVISlot | undefined):
 }
 
 /** The instructions that leave `value`, of the diagram's type `type`, as a constant of the module. */
-export function defaultValueCode(node: NodeEmission, type: DataType, value: Value | undefined): Instruction[] {
+export function defaultValueCode(node: ConstantPlaces & Pick<NodeEmission, "temporal">, type: DataType, value: Value | undefined): Instruction[] {
   if (value !== undefined && isKeptFlat(type, value)) return flatDefault(node, type, value);
   const t = inMemory(type);
   if (t === "string") return [ins("i32.const", node.cadena(String(value ?? "")))];

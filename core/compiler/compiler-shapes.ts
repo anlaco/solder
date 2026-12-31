@@ -1,11 +1,12 @@
 // The shapes the compiler's modules share, as types only: this module has no code that runs (DT-135). The field names
 // are Spanish where the runtime or the tests read them, and stay so.
 
-import type { Catalog } from "../model/catalog-shapes.ts";
-import type { DiagramNode, NodeId, Value } from "../model/graph-shapes.ts";
+import type { Catalog, LoadedOvi } from "../model/catalog-shapes.ts";
+import type { DiagramNode, Graph, NodeId, Value } from "../model/graph-shapes.ts";
 import type { ArrayType, DataType } from "../model/types.ts";
 import type { CloneData } from "./clone-data.ts";
 import type { EventCells, OperatorEventEntry } from "./event-raising.ts";
+import type { OviReferences } from "./ovi-targets.ts";
 import type { PanelData } from "./panel-data.ts";
 import type { PanelSlot, PanelValueAccess, PanelValueTarget } from "./panel-registry.ts";
 import type { PanelObjectState } from "./panel-state.ts";
@@ -86,6 +87,8 @@ export interface NodeEmission {
     valueChange(target: PanelValueTarget): { handlers: number; cells: EventCells } | null;
   };
   registerControlReference(linkName: string | null | undefined): number;
+  /** The references to OVIs of the module (DT-181): where their table is, a refnum for this node's static one, and that this node opens others. */
+  oviReferences: { table: number; staticRefnum(ovi: LoadedOvi): number; opensOthers(): void };
   /** A control of the top-level OVI: its record in the panel's memory. */
   controlRecord?: number;
 }
@@ -173,6 +176,9 @@ export interface ModuleState {
   /** The flags of the Feedback Nodes that initialize on the first call, cleared every Run (DT-109). */
   firstCallFlags: number[];
   globalItems: GlobalItem[];
+  /** What its nodes can name by a reference (DT-181), and the diagram of the top-level OVI, which is never called. */
+  references: OviReferences;
+  topLevel: Graph;
   /** The data of each shared-clone OVI (DT-180), and those of the one being compiled now, null when it is not one. */
   clones: CloneData[];
   clone: CloneData | null;

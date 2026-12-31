@@ -28,7 +28,7 @@ import { NONE, addHeader, forEach, get, header, ifThen, k, loadHeader, onVirtual
 import { dequeFunctions, slot, slotsOf } from "./scheduler-deques.ts";
 import { cloneFunctions } from "./clone-functions.ts";
 import { groupFunctions } from "./scheduler-groups.ts";
-import { CLUMP, CLUMP_BYTES, DEQUE, DEQUE_BYTES, GROUP, LOCK, LOCK_BYTES, PARK_KIND, RUN_STATUS, STATE, TIMER, TIMER_BYTES, TIMER_HEAP_HEADER_BYTES } from "./scheduler-layout.ts";
+import { CLUMP, CLUMP_BYTES, DEQUE, DEQUE_BYTES, GROUP, LOCK, PARK_KIND, RUN_STATUS, STATE, TIMER, TIMER_BYTES, TIMER_HEAP_HEADER_BYTES } from "./scheduler-layout.ts";
 import type { HeaderField } from "./scheduler-layout.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
 import type { Instruction, ValueType } from "./wasm-encoder.ts";
@@ -62,7 +62,6 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
   return [
     ...groupFunctions({ fn, call }),
     ...cloneFunctions({ fn, call }),
-    fn("lock_record", ["i32"], ["i32"], [], [...readHeader("subOVILocks"), get(0), k(LOCK_BYTES), ins("i32.mul"), ins("i32.add")]),
     ...dequeFunctions({ fn, call }),
 
     // notify_work(all): there is something new to do; wakes one sleeping thread, or all of them.

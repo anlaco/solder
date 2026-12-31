@@ -21,6 +21,7 @@
 
 import { conSubOVIs } from "./graph.ts";
 import { GLOBAL_VARIABLE } from "./global-variable.ts";
+import { constantPathsOpened, linkedStaticReferences } from "./ovi-references.ts";
 import { recursionProblem } from "./recursion.ts";
 import { isLoadedOvi, isPolymorphicPath } from "./polymorphic.ts";
 import { missingTypeDefinitionReason, typeDefinitionInstances } from "./type-definition.ts";
@@ -125,6 +126,9 @@ export function loadHierarchy(rootKey: string, baseCatalog: Catalog, { resolvePa
     // Subvi and global nodes whose ports nobody asked for while reading (no wires) are loaded too.
     // `conSubOVIs` gave the catalog both finders.
     for (const node of g.nodos.filter((n) => n.tipo === "subvi")) cat.findSubOVI!(node.config?.vi as string | undefined);
+    for (const node of linkedStaticReferences(g)) cat.findSubOVI!(node.config!.vi as string);
+    // What is not there is the error of opening it, when the program runs.
+    for (const path of constantPathsOpened(g)) cat.findGlobal!(path);
     for (const node of g.nodos.filter((n) => n.tipo === GLOBAL_VARIABLE)) cat.findGlobal!(node.config?.global as string | undefined);
     loadTypeDefinitionsOf(key, g);
     loading.delete(key);

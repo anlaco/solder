@@ -112,7 +112,7 @@ if (orden === "save-as") {
   process.exit(0);
 }
 const { graph: g, catalog: rootCatalog } = document;
-const c = compilar(g, rootCatalog, { name: path.basename(fichero) });
+const c = compilar(g, rootCatalog, { name: path.basename(fichero), key: path.resolve(fichero) });
 if (c.errores) fail(compileErrorLines(c.errores, g, fichero));
 
 if (orden === "check") {

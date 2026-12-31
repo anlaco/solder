@@ -10,7 +10,7 @@ import { CELL_BYTES, CLONE_CLASS, CLONE_CLASS_BYTES } from "./clone-functions.ts
 import { NotInACloneError } from "./clone-error.ts";
 import { ins } from "./instructions.ts";
 import { groupOfPlan } from "./scheduler-layout.ts";
-import type { FunctionBody, ModuleState } from "./compiler-shapes.ts";
+import type { FunctionBody, ModuleState, Temporal } from "./compiler-shapes.ts";
 import type { DataSegment, Instruction } from "./wasm-encoder.ts";
 
 /** Where the places of the first shared-clone OVI begin: over what 32 bits hold, so that none passes for an address or a constant. */
@@ -28,13 +28,15 @@ export interface CloneData {
   plans: { plan: number; cell: number }[];
   /** The places of the words that are 0 at the start of every Run. */
   cleared: number[];
+  /** Forgets what one use of a clone leaves for the next, its uninitialized registers': a reference's clone begins with none (DT-181). */
+  renewal: FunctionBody;
 }
 
 export const isClonePlace = (address: number): boolean => address >= CLONE_ORIGIN;
 
 /** The data of one more shared-clone OVI of `module`. */
 export function newCloneData(module: ModuleState): CloneData {
-  const clone = { origin: CLONE_ORIGIN + module.clones.length * CLONE_SPAN, space: 0, classAddress: module.staticBuffer(CLONE_CLASS_BYTES), plans: [], cleared: [] };
+  const clone: CloneData = { origin: CLONE_ORIGIN + module.clones.length * CLONE_SPAN, space: 0, classAddress: module.staticBuffer(CLONE_CLASS_BYTES), plans: [], cleared: [], renewal: { locales: [], cuerpo: [] } };
   module.clones.push(clone);
   return clone;
 }
@@ -44,6 +46,13 @@ export function reserveInClone(clone: CloneData, bytes: number, alignment: numbe
   const offset = Math.ceil(clone.space / alignment) * alignment;
   clone.space = offset + bytes;
   return clone.origin + offset;
+}
+
+/** Adds to what makes a used clone new the instructions `emit` gives, with the means to reserve their locals; nothing when no clone is being compiled. */
+export function renewedWith({ clone }: ModuleState, emit: (temporal: Temporal) => Instruction[]): void {
+  if (!clone) return;
+  const { renewal } = clone;
+  renewal.cuerpo.push(...emit((type) => renewal.locales.push(type) - 1));
 }
 
 /** The instructions that leave the group of `plan`: the module's own, or the one the running clone has for it. */

@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 use crate::memory::{block_bytes, write_block};
 use crate::notifier_table::{News, NotificationWaits, NotifierTable};
 use crate::occurrence_table::OccurrenceTable;
+use crate::ovi_references::OpenedReferences;
 use crate::queue_table::{ElementWaits, QueueTable};
 use crate::wait_record::{put_news, WaitRecord};
 use crate::waits::{Waiter, Waits, Wake};
@@ -38,11 +39,12 @@ pub struct TablesOfRun {
     pub queues: QueueTable,
     pub notifiers: NotifierTable,
     pub occurrences: OccurrenceTable,
+    pub ovis: OpenedReferences,
 }
 
 impl TablesOfRun {
     fn of_next_run(self, generation: u32) -> Self {
-        Self { generation, queues: self.queues.of_next_run(), notifiers: self.notifiers.of_next_run(), occurrences: self.occurrences.of_next_run() }
+        Self { generation, queues: self.queues.of_next_run(), notifiers: self.notifiers.of_next_run(), occurrences: self.occurrences.of_next_run(), ovis: self.ovis.of_next_run() }
     }
 }
 
@@ -54,9 +56,14 @@ pub fn with_tables<T>(operation: impl FnOnce(&mut TablesOfRun) -> T) -> T {
     result
 }
 
+/// The number of the Run (scheduler-layout.ts).
+pub fn run_generation() -> u32 {
+    unsafe { *(RUN_GENERATION as *const u32) }
+}
+
 unsafe fn tables_of_this_run() -> &'static mut TablesOfRun {
     let held = TABLES as *mut *mut TablesOfRun;
-    let generation = unsafe { *(RUN_GENERATION as *const u32) };
+    let generation = run_generation();
     let current = unsafe { *held };
     if !current.is_null() && unsafe { (*current).generation } == generation {
         return unsafe { &mut *current };

@@ -1,0 +1,138 @@
+// The OVIs of a program that a reference can name (DT-181), and the Static OVI References. The runtime library finds a refnum's
+// target by the table written here (native/solder-library/src/ovi_references.rs), and Call By Reference calls what the target says,
+// not knowing which OVI it is: where each terminal of its connector is, and the places in the module's table of what runs it.
+//
+// The table is of the whole program, so it is written when every OVI has been compiled; the nodes only have its address.
+
+import { FIRST_COMPILED_FUNCTION } from "./runtime-functions.ts";
+import { compiledInstance } from "./subovi-calls.ts";
+import { elementTypeId } from "./nodes/synchronization-emission.ts";
+import { connectorPorts } from "../model/graph.ts";
+import { strictOviReference } from "../model/ovi-references.ts";
+import { offsetIn, planCell } from "./clone-data.ts";
+import { bloqueCadena, i32 } from "./linear-memory.ts";
+import { groupOfPlan } from "./scheduler-layout.ts";
+import type { LoadedOvi } from "../model/catalog-shapes.ts";
+import type { CompileError, ModuleState } from "./compiler-shapes.ts";
+import type { CompileCallee, SubOVIInstance } from "./subovi-calls.ts";
+
+const WORD_BYTES = 4;
+
+/** What the program's nodes know of the references of a module: where its table is, and the OVIs and constants it will hold. */
+export interface OviReferences {
+  table: number;
+  /** Every OVI that something of the program calls or refers to, by its key: Open OVI Reference finds them all. */
+  known: Map<string, LoadedOvi>;
+  /** Some node opens references by path or name, so all that is known is a target; without one, only what a static reference names. */
+  opens: boolean;
+  /** The OVI of each Static OVI Reference, in the order of their refnums. */
+  statics: LoadedOvi[];
+}
+
+/** The library's Table, Target and Reference (ovi_references.rs), by word. */
+const TABLE_WORDS = 5;
+const REFERENCE_WORDS = 10;
+/** A target's words: the first six are the library's, the rest the calling node's (nodes/ovi-references.ts). */
+export const TARGET = {
+  signature: 0, cloneClass: 4, lock: 8, chainEntry: 12, name: 16, path: 20,
+  callerCell: 24, slots: 28, direct: 32, group: 36, inputDefaults: 40, freshClone: 44, ownGroup: 48,
+};
+const TARGET_BYTES = 52;
+/** The words of a `Reference` the node reads. */
+export const REFERENCE = { target: 0, lock: 4, isNew: 12 };
+/** A place of the table of functions that is of none. */
+export const NO_FUNCTION = -1;
+
+const STATIC_NUMBER_SHIFT = 16;
+/** The place of the top-level OVI in the call chain: it is running as long as the program is. */
+const TOP_LEVEL_CHAIN_INDEX = 0;
+
+/** Those of a new module; its table is reserved once it has its data space. */
+export const newOviReferences = (): OviReferences => ({ table: 0, known: new Map(), opens: false, statics: [] });
+export const OVI_TABLE_BYTES = TABLE_WORDS * WORD_BYTES;
+
+/** The refnum of one more Static OVI Reference, to `ovi`: its number over the bits that the refnums of those opened use for their slot. */
+export function staticRefnum(module: ModuleState, ovi: LoadedOvi): number {
+  return module.references.statics.push(ovi) << STATIC_NUMBER_SHIFT;
+}
+
+/** The number that tells one connector from another: only equality matters. */
+export const connectorSignature = (type: Parameters<typeof elementTypeId>[0]): number => elementTypeId(type);
+
+/** An OVI and the instance that a reference to it calls; the top-level OVI has none, since it is never called. */
+interface CompiledTarget {
+  ovi: LoadedOvi;
+  instance: SubOVIInstance | null;
+}
+
+/** Compiles every OVI a reference can name, those that they bring in too; or why one cannot be. */
+function compileTargets(module: ModuleState, compileCallee: CompileCallee): CompiledTarget[] | Extract<ReturnType<typeof compiledInstance>, { errores: unknown }> {
+  const { references } = module;
+  const compiled = new Map<string, CompiledTarget>();
+  const pending = (): LoadedOvi | undefined => [...references.statics, ...(references.opens ? references.known.values() : [])].find((ovi) => !compiled.has(ovi.key ?? ""));
+  for (let ovi = pending(); ovi; ovi = pending()) {
+    const isTopLevel = ovi.g === module.topLevel;
+    const instance = isTopLevel ? null : compiledInstance(ovi, null, module, compileCallee);
+    if (instance && "errores" in instance) return instance;
+    compiled.set(ovi.key ?? "", { ovi, instance });
+  }
+  return [...compiled.values()];
+}
+
+/** The words of an OVI's target. `clumpCount` is how many places of the module's table are the clumps', before its direct functions. */
+function targetWords(module: ModuleState, { ovi, instance }: CompiledTarget, text: (text: string) => number): (clumpCount: number) => Record<keyof typeof TARGET, number> {
+  const ports = connectorPorts(ovi);
+  const names = { signature: connectorSignature(strictOviReference(ports)), name: text((ovi.key ?? "").split(/[\\/]/).pop() ?? ""), path: text(ovi.key ?? "") };
+  const none = { cloneClass: 0, lock: 0, chainEntry: TOP_LEVEL_CHAIN_INDEX, callerCell: 0, slots: 0, direct: NO_FUNCTION, group: 0, inputDefaults: NO_FUNCTION, freshClone: NO_FUNCTION, ownGroup: 0 };
+  if (!instance) return () => ({ ...names, ...none });
+  const { clone } = instance;
+  const place = (address: number): number => (clone ? offsetIn(clone, address) : address);
+  const slots = module.staticBuffer((ports.in.length + ports.out.length) * WORD_BYTES, WORD_BYTES);
+  [...ports.in, ...ports.out].forEach((port, index) => module.datosFijos.push({ desde: slots + index * WORD_BYTES, bytes: i32(place(instance.slots.get(port.name)!.address)) }));
+  const [inputDefaults, freshClone] = [instance.inputDefaults(), instance.freshClone()];
+  const inTable = (clumpCount: number, direct: number | null): number => (direct === null ? NO_FUNCTION : clumpCount + direct);
+  // The group is read from a place in both cases: the clone's for this plan, or the target's own word.
+  const group = clone && instance.plan !== null ? place(planCell(clone, instance.plan)) : null;
+  return (clumpCount) => ({
+    ...names, cloneClass: clone?.classAddress ?? 0, lock: instance.lock ?? 0, chainEntry: place(instance.chainIndex), callerCell: place(instance.callerCell), slots,
+    direct: inTable(clumpCount, instance.direct), group: group ?? OWN_GROUP, inputDefaults: inTable(clumpCount, inputDefaults), freshClone: inTable(clumpCount, freshClone),
+    ownGroup: instance.plan === null ? 0 : groupOfPlan(instance.plan),
+  });
+}
+
+/** Stands for the address of the target's own word `ownGroup`, until it has one. */
+const OWN_GROUP = -1;
+
+/**
+ * Compiles what the references of the module can name and reserves its table; `write(clumpCount)` puts it in the module's data when every
+ * function has its place. Null when no node of the program has to do with references.
+ */
+export function finishOviReferences(module: ModuleState, compileCallee: CompileCallee): { errores: ReturnType<typeof errorsOf> } | { write(clumpCount: number): void } | null {
+  const { references } = module;
+  if (!references.opens && references.statics.length === 0) return null;
+  const compiled = compileTargets(module, compileCallee);
+  if ("errores" in compiled) return { errores: errorsOf(compiled) };
+  const text = (value: string): number => {
+    const cell = module.staticBuffer(WORD_BYTES, WORD_BYTES);
+    module.constantes.push({ celda: cell, bytes: bloqueCadena(value) });
+    return cell;
+  };
+  const targets = module.staticBuffer(compiled.length * TARGET_BYTES, WORD_BYTES);
+  const statics = module.staticBuffer(references.statics.length * REFERENCE_WORDS * WORD_BYTES, 8);
+  const words = compiled.map((target) => targetWords(module, target, text));
+  const word = (address: number, value: number) => module.datosFijos.push({ desde: address, bytes: i32(value) });
+  [targets, TARGET_BYTES, compiled.length, statics, references.statics.length].forEach((value, index) => word(references.table + index * WORD_BYTES, value));
+  const targetOf = (ovi: LoadedOvi): number => targets + TARGET_BYTES * compiled.findIndex((target) => target.ovi.key === ovi.key);
+  references.statics.forEach((ovi, index) => word(statics + index * REFERENCE_WORDS * WORD_BYTES + REFERENCE.target, targetOf(ovi)));
+  return {
+    write: (clumpCount) => words.forEach((of, index) => {
+      const address = targets + index * TARGET_BYTES;
+      for (const [field, value] of Object.entries(of(clumpCount))) word(address + TARGET[field as keyof typeof TARGET], value === OWN_GROUP && field === "group" ? address + TARGET.ownGroup : value);
+    }),
+  };
+}
+
+const errorsOf = ({ errores }: { errores: CompileError[] }) => errores;
+
+/** The functions of the module that its table has after the clumps: those a target names by place. */
+export const functionsByPlace = (module: ModuleState): number[] => (module.references.opens || module.references.statics.length ? module.directFunctions.map((_, index) => FIRST_COMPILED_FUNCTION + index) : []);

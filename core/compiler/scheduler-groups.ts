@@ -2,7 +2,7 @@
 // a clone's (DT-180), which are made while the Run goes on.
 
 import { ins } from "./instructions.ts";
-import { CLUMP, CLUMP_BYTES, DYNAMIC_ID_BYTES, GROUP, GROUP_BYTES } from "./scheduler-layout.ts";
+import { CLUMP, CLUMP_BYTES, DYNAMIC_ID_BYTES, GROUP, GROUP_BYTES, LOCK_BYTES } from "./scheduler-layout.ts";
 import { forEach, get, header, ifThen, k, loadHeader, readHeader, set, tee } from "./scheduler-code.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
 import type { SchedulerTools } from "./scheduler-code.ts";
@@ -22,6 +22,8 @@ function recordFunctions({ fn, call }: SchedulerTools): RuntimeFunction[] {
   return [
     fn("clump_record", ["i32"], ["i32"], [], recordIn("clumps", "clumpCount", CLUMP_BYTES)),
     fn("group_record", ["i32"], ["i32"], [], recordIn("groups", "groupCount", GROUP_BYTES)),
+    // A subOVI's lock, or the one of a reference (DT-181), which is made while the Run goes on.
+    fn("lock_record", ["i32"], ["i32"], [], recordIn("subOVILocks", "lockCount", LOCK_BYTES)),
     // group_member(group record, index) → the id of its clump `index`.
     fn("group_member", ["i32", "i32"], ["i32"], ["i32"], [
       get(0), ins("i32.load", GROUP.first), tee(2), get(1), k(1), k(MEMBER_STRIDE), ...isStatic(2, "clumpCount"), ins("select"), ins("i32.mul"), ins("i32.add"),

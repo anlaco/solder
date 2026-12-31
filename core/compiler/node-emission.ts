@@ -2,7 +2,8 @@
 // Part of compileOVI (compile-ovi.ts): `ovi` is the state of the OVI being compiled, shared by its parts; a part
 // calls another's functions through it, when they are called.
 
-import { groupReference } from "./clone-data.ts";
+import { groupReference, renewedWith } from "./clone-data.ts";
+import { staticRefnum } from "./ovi-targets.ts";
 import { ERROR_HANDLERS, FILE_FUNCTIONS, PANEL_CONTROLS, VISA_FUNCTIONS, daqTaskCoercion, escalar, labelTextOf } from "./node-kinds.ts";
 import { callMemory } from "./runtime-functions.ts";
 import { dimensionSize, elementCount, isByReference, reserveArray } from "./memory-ops.ts";
@@ -74,6 +75,11 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
   const linkPanelObject: OviCompilation["linkPanelObject"] = (...args) => ovi.linkPanelObject(...args);
   // What a Property Node needs to read and write Value inside the module (DT-126 §6).
   const panelValue: NodeEmission["panelValue"] = { target: (...args) => ovi.panelValueTarget(...args), register: (...args) => ovi.registerPanelValue(...args), valueChange: ({ node }) => ovi.valueChangeOf(node.id) };
+
+  const oviReferences: NodeEmission["oviReferences"] = {
+    table: module.references.table, staticRefnum: (callee) => staticRefnum(module, callee),
+    opensOthers: () => { module.references.opens = true; },
+  };
 
   // The outputs another clump reads need a crossing cell.
   const cruzan = new Set<string>(g.cables.filter((c) => clumpDe(c.de.nodo) !== clumpDe(c.a.nodo)).map((c) => `${c.de.nodo}.${c.de.puerto}`));
@@ -200,9 +206,10 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
   function emissionOf({ n, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, nuevoLocal }: NodeContext): NodeEmission {
     const firstCallFlag = (flag = bufer(4, 4)): number => {
       module.firstCallFlags.push(flag);
+      renewedWith(module, () => [ins("i32.const", flag), ins("i32.const", 0), ins("i32.store")]);
       return flag;
     };
-    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, groupReference: (plan) => groupReference(module, plan), firstCallFlag, linkPanelObject, panelValue, registerControlReference };
+    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, groupReference: (plan) => groupReference(module, plan), firstCallFlag, linkPanelObject, panelValue, registerControlReference, oviReferences };
   }
 
   /** The emitter of node `n`: its own part's for a subOVI call, a Feedback Node, a variable or a subOVI's control; else the table's. */

@@ -14,6 +14,7 @@ import { test } from "node:test";
 import { withoutDebugging } from "../../application/build/application-files.ts";
 import { compilar } from "../../core/compiler/compiler.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
+import { connectorPortName, strictOviReference } from "../../core/model/ovi-references.ts";
 import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 import { asShown, interestingValues } from "./numeric-oracle.mjs";
 import { FINAL, PLACEMENTS, buildDiagram, buildIteratedDiagram, expectedAfterTurns, expectedValues, randomDiagram, randomSource, resolveTypes } from "./random-diagrams.mjs";
@@ -77,22 +78,29 @@ test("a random numeric diagram shows what the reference evaluator computes, wher
   assert.ok(onlySeed !== null || checked >= (seeds.length * PLACEMENTS.length) / 2, `only ${checked} placements had types that resolve`);
 });
 
-/** An OVI that calls `built` twice at once, each call with controls and indicators of its own: "0:c1", "1:o2". */
-function twoCallsAtOnce(diagram, built, execution) {
+/** An OVI that calls `built` twice at once, each call with controls and indicators of its own: "0:c1", "1:o2"; `byReference`, by a Call By Reference. */
+function twoCallsAtOnce(diagram, built, execution, byReference) {
   const nameOf = (built_name) => built.g.nodos.find((node) => node.id === built.id[built_name]).name;
   const connector = { inputs: diagram.controls.map(({ name }) => nameOf(name)), outputs: built.shown.map(({ indicator }) => nameOf(indicator)) };
   const cat = callerCatalog({ "called.ovi": { g: { ...built.g, vi: { ...built.g.vi, execution, connector } } } });
+  const ports = cat.puertos({ tipo: "subvi", config: { vi: "called.ovi" } });
+  const portOf = (name) => (byReference ? connectorPortName([...ports.in, ...ports.out].findIndex((port) => port.name === name)) : name);
   const caller = buildOVI(cat, (b) => {
     for (const call of [0, 1]) {
-      b.node(`${call}`, "subvi", { vi: "called.ovi" });
+      if (byReference) {
+        // Each call has a reference of its own, so a clone of its own (DT-181).
+        b.node(`reference ${call}`, "static-ovi-reference", { vi: "called.ovi", strict: true });
+        b.node(`${call}`, "call-by-reference", { type: strictOviReference(ports) });
+        b.wire(`reference ${call}.reference`, `${call}.reference`);
+      } else b.node(`${call}`, "subvi", { vi: "called.ovi" });
       for (const { name, type } of diagram.controls) {
         b.node(`${call}:${name}`, "control", { type });
-        b.wire(`${call}:${name}.result`, `${call}.${nameOf(name)}`);
+        b.wire(`${call}:${name}.result`, `${call}.${portOf(nameOf(name))}`);
       }
       for (const { indicator } of built.shown) {
         const { tipo, config } = built.g.nodos.find((node) => node.id === built.id[indicator]);
         b.node(`${call}:${indicator}`, tipo, config);
-        b.wire(`${call}.${nameOf(indicator)}`, `${call}:${indicator}.value`);
+        b.wire(`${call}.${portOf(nameOf(indicator))}`, `${call}:${indicator}.value`);
       }
     }
   });
@@ -102,11 +110,11 @@ function twoCallsAtOnce(diagram, built, execution) {
 const PLACEMENTS_IN_A_SUBOVI = PLACEMENTS.filter(({ structure }) => structure !== "event-structure"); // its Property Node links a control of the top level
 
 /** Two calls at once to `diagram` as a subOVI of shared clones (DT-180): each gives what the evaluator does for its own panel. */
-async function checkSharedClones(diagram, placement, panels, context) {
+async function checkSharedClones(diagram, placement, panels, context, byReference = false) {
   const built = buildDiagram(diagram, placement, CAT);
   const types = resolveTypes(built, CAT);
   if (!types) return false;
-  const { caller, cat } = twoCallsAtOnce(diagram, built, { reentrancy: "shared-clone" });
+  const { caller, cat } = twoCallsAtOnce(diagram, built, { reentrancy: "shared-clone" }, byReference);
   const compiled = compilar(caller.g, cat);
   assert.ok(!compiled.errores, `${context}, ${placement.name}: ${JSON.stringify(compiled.errores)}`);
   const keptBetweenRuns = {};
@@ -124,13 +132,13 @@ async function checkSharedClones(diagram, placement, panels, context) {
   return true;
 }
 
-test("a random diagram in two shared clones at once gives each call its own values", async () => {
+for (const byReference of [false, true]) test(`a random diagram in two shared clones at once${byReference ? ", called by reference," : ""} gives each call its own values`, async () => {
   let checked = 0;
   for (const seed of seeds) {
     const random = randomSource(seed);
     const diagram = randomDiagram(random, CAT);
     const panels = Array.from({ length: PANELS_PER_DIAGRAM }, () => randomPanel(diagram, random));
-    if (await checkSharedClones(diagram, random.pick(PLACEMENTS_IN_A_SUBOVI), panels, `seed ${seed} (${describe(diagram)})`)) checked++;
+    if (await checkSharedClones(diagram, random.pick(PLACEMENTS_IN_A_SUBOVI), panels, `seed ${seed} (${describe(diagram)})`, byReference)) checked++;
   }
   assert.ok(onlySeed !== null || checked >= seeds.length / 2, `only ${checked} diagrams had types that resolve`);
 });
