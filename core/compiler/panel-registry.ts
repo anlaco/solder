@@ -11,6 +11,7 @@ import { clusterLayout } from "./wasm-types.ts";
 import { recordBytes, slotBytes } from "./panel-memory.ts";
 import { LIST_SLOT_BYTES } from "./panel-layout.ts";
 import { PANEL_OBJECT_BYTES, PANEL_STATE_BYTES, listSlotData, panelObjectData } from "./panel-state.ts";
+import { isTab, pagesOf } from "../model/tab-control.ts";
 import { listClassOf, listProperties, listPropertyValue } from "../model/list-controls.ts";
 import type { DiagramNode, NodeId } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
@@ -148,7 +149,7 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     if (known) return known.address;
     module.panelState ||= module.bufer(PANEL_STATE_BYTES, 4);
     const address = module.bufer(PANEL_OBJECT_BYTES, 4);
-    module.datosFijos.push(...panelObjectData(address, { record, latch: !!mechanicalAction(cat, node)?.startsWith("latch"), type, valueChange: ovi.valueChangeOf(node.id) }));
+    module.datosFijos.push(...panelObjectData(address, { record, latch: !!mechanicalAction(cat, node)?.startsWith("latch"), type, pages: isTab(node) ? pagesOf(node).length : 0, valueChange: ovi.valueChangeOf(node.id) }));
     const listClass = listClassOf(node.tipo);
     module.panelObjects.push({ nodo: node.id, address, record, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 }, ...(listClass && { listClass, slots: listSlots(node, address, listClass) }) });
     return address;

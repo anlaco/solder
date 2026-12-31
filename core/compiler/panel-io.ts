@@ -8,6 +8,7 @@ import { atomicLoad, atomicStore, copyValueTo, isByReference } from "./memory-op
 import { PANEL_RECORD } from "./panel-memory.ts";
 import { callMemory } from "./runtime-functions.ts";
 import { clusterLayout, valueTypeOf, wasmTypeOf } from "./wasm-types.ts";
+import { isTab, pagesOf } from "../model/tab-control.ts";
 import type { Catalog } from "../model/catalog-shapes.ts";
 import type { DiagramNode, Value } from "../model/graph-shapes.ts";
 import type { DataType } from "../model/types.ts";
@@ -28,6 +29,16 @@ export function mechanicalAction(catalog: Catalog, panelNode: DiagramNode): stri
   const styled: Value = byStyle && style !== undefined && Object.hasOwn(byStyle, style) ? byStyle[style] : undefined;
   // Mechanical actions are words ("latch-when-released"…): blocks.json and the file hold nothing else there.
   return (panelNode.config?.mechanical ?? styled ?? byDefault.value) as string | undefined;
+}
+
+/**
+ * What the panel object `object` keeps of the `value` a diagram writes to it, by its terminal, a Local Variable or a Property
+ * Node: a Tab Control, its last page when the value is past it (DT-188); any other object, the value.
+ */
+export function valueKeptBy(object: DiagramNode, value: Instruction[], temporal: Temporal): Instruction[] {
+  if (!isTab(object)) return value;
+  const [page, last] = [temporal("i32"), ins("i32.const", pagesOf(object).length - 1)];
+  return [...value, ins("local.tee", page), last, ins("local.get", page), last, ins("i32.le_u"), ins("select")];
 }
 
 /**

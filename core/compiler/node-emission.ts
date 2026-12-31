@@ -9,7 +9,7 @@ import { callMemory } from "./runtime-functions.ts";
 import { dimensionSize, elementCount, isByReference, reserveArray } from "./memory-ops.ts";
 import { ERROR_FIELDS, constantOf } from "./constants.ts";
 import { callSubOVI, storeInSlot, subOVIControl } from "./subovi-calls.ts";
-import { writeIndicator } from "./panel-io.ts";
+import { valueKeptBy, writeIndicator } from "./panel-io.ts";
 import { LOCAL_VARIABLE } from "../model/local-variable.ts";
 import { GLOBAL_VARIABLE } from "../model/global-variable.ts";
 import { dimensionsOf, esArray, iguales } from "../model/types.ts";
@@ -196,19 +196,20 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
    * its value (DT-111 §3).
    */
   function emitIndicator(id: NodeId, k: FunctionBody, context: NodeContext): void {
-    const { n, tIn, logicalTIn, entrada, nuevoLocal } = context;
+    const { n, tIn, logicalTIn, nuevoLocal } = context;
+    const kept = () => valueKeptBy(n, context.entrada(0), nuevoLocal);
     if (asSubOVI && ovi.reachedByLocal(id)) {
       k.cuerpo.push(...ovi.writeSubOVIObject(emissionOf(context)));
       return;
     }
     if (asSubOVI) {
       const slot = n.name === undefined ? undefined : asSubOVI.get(n.name);
-      if (slot) k.cuerpo.push(...storeInSlot(tIn(0), slot, entrada(0), nuevoLocal));
+      if (slot) k.cuerpo.push(...storeInSlot(tIn(0), slot, kept(), nuevoLocal));
       return;
     }
     const historyLength = n.tipo === "waveform-chart" ? Number(n.config?.historyLength ?? DEFAULT_CHART_HISTORY) : null;
     const { record, slot } = registerIndicator(id, tIn(0), logicalTIn(0), historyLength);
-    k.cuerpo.push(...writeIndicator(record, slot, tIn(0), entrada(0), nuevoLocal, historyLength), ...debugHook(id, []));
+    k.cuerpo.push(...writeIndicator(record, slot, tIn(0), kept(), nuevoLocal, historyLength), ...debugHook(id, []));
   }
 
   /** The emitting context a node emitter is given (compiler-shapes.ts NodeEmission). */
@@ -227,7 +228,10 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
     if (n.tipo === FEEDBACK_NODE) return ovi.emitFeedbackRead;
     if (n.tipo === LOCAL_VARIABLE) return ovi.emitLocalVariable;
     if (n.tipo === GLOBAL_VARIABLE) return ovi.emitGlobalVariable;
-    if (asSubOVI && PANEL_CONTROLS.includes(n.tipo)) return ovi.reachedByLocal(id) ? ovi.readSubOVIObject : (e) => subOVIControl(e, n.name === undefined ? undefined : asSubOVI.get(n.name));
+    if (asSubOVI && PANEL_CONTROLS.includes(n.tipo)) {
+      const read = ovi.reachedByLocal(id) ? ovi.readSubOVIObject : (e: NodeEmission) => subOVIControl(e, n.name === undefined ? undefined : asSubOVI.get(n.name));
+      return (e) => valueKeptBy(n, read(e), e.temporal);
+    }
     return NODE_EMITTERS[n.tipo];
   }
 

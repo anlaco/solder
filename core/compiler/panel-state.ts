@@ -27,6 +27,8 @@ export { PANEL_OBJECT, PANEL_OBJECT_BYTES, PANEL_PROPERTIES, PANEL_STATE, PANEL_
 
 /** A latch Boolean, whose Value cannot be read (error 1193). */
 const FLAG_LATCH = 1;
+/** Where the flags hold how many pages a Tab Control has, which its Value never passes; 0 for any other object. */
+const FLAG_PAGES_SHIFT = 16;
 
 /** How the object's record holds its Value, as panel_state.rs `ValueStorage` numbers it. */
 const VALUE_STORAGE = { f64: 0, f32: 1, i32: 2, i64: 3, string: 4, other: 5 };
@@ -79,8 +81,8 @@ function wordsAt(address: number, words: number[]): DataSegment {
 }
 
 /** The fields of the object's block at `address` that the compiler writes. */
-export const panelObjectData = (address: number, { record, latch, type, valueChange }: { record: number; latch: boolean; type: DataType | undefined; valueChange: { handlers: number; cells: EventCells } | null }): DataSegment[] => [
-  wordsAt(address, [record, latch ? FLAG_LATCH : 0, valueStorageOf(type)]),
+export const panelObjectData = (address: number, { record, latch, pages, type, valueChange }: { record: number; latch: boolean; pages: number; type: DataType | undefined; valueChange: { handlers: number; cells: EventCells } | null }): DataSegment[] => [
+  wordsAt(address, [record, (latch ? FLAG_LATCH : 0) | (pages << FLAG_PAGES_SHIFT), valueStorageOf(type)]),
   ...(valueChange ? [wordsAt(address + PANEL_OBJECT.handlers, [valueChange.handlers, valueChange.cells.old, valueChange.cells.new])] : []),
 ];
 

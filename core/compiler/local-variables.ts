@@ -6,7 +6,7 @@ import { linkedObject, localVariableProblems, localsOf, writesItsObject } from "
 import { createSubOVIPanel, readShared, writeShared } from "./subovi-panel.ts";
 import { DEFAULT_CHART_HISTORY } from "../model/chart-history.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
-import { mechanicalAction, readControl, writeIndicator } from "./panel-io.ts";
+import { mechanicalAction, readControl, valueKeptBy, writeIndicator } from "./panel-io.ts";
 import { PANEL_CONTROLS } from "./node-kinds.ts";
 import { ins } from "./instructions.ts";
 import { atomicLoad } from "./memory-ops.ts";
@@ -68,12 +68,12 @@ export function createLocalVariables(ovi: OviCompilation): LocalVariables {
     const logicalType = writes ? e.logicalTIn(0) : e.logicalTOut(0);
     if (isControl) {
       const record = ovi.registerControl(object.id, type, logicalType, { writtenByDiagram: writes });
-      if (writes) return writeIndicator(record, ovi.panelRecordOf(object.id, type).slot, type, e.entrada(0), e.temporal);
+      if (writes) return writeIndicator(record, ovi.panelRecordOf(object.id, type).slot, type, valueKeptBy(object, e.entrada(0), e.temporal), e.temporal);
       return readControl({ ...e, nodo: object, controlRecord: record });
     }
     const historyLength = historyOf(object);
     const { record, slot } = ovi.registerIndicator(object.id, type, logicalType, historyLength, { readByLocal: !writes });
-    if (writes) return writeIndicator(record, slot, type, e.entrada(0), e.temporal, historyLength);
+    if (writes) return writeIndicator(record, slot, type, valueKeptBy(object, e.entrada(0), e.temporal), e.temporal, historyLength);
     if (historyLength) return readLastChartPoint(record, slot, type, historyLength);
     return readControl({ ...e, nodo: object, controlRecord: record });
   }
@@ -86,8 +86,8 @@ export function createLocalVariables(ovi: OviCompilation): LocalVariables {
   /** A local of a subOVI: it reads and writes the storage its object's terminal shares (Q4). */
   function emitSubOVILocal(e: NodeEmission): Instruction[] {
     const object = objectOf(e.nodo);
-    if (writesItsObject(e.nodo)) return writeShared(subOVIStorage(object, e.tIn(0), e.logicalTIn(0)), e.entrada(0), e);
-    return readShared(subOVIStorage(object, e.tOut(0), e.logicalTOut(0)), e);
+    if (writesItsObject(e.nodo)) return writeShared(subOVIStorage(object, e.tIn(0), e.logicalTIn(0)), valueKeptBy(object, e.entrada(0), e.temporal), e);
+    return valueKeptBy(object, readShared(subOVIStorage(object, e.tOut(0), e.logicalTOut(0)), e), e.temporal);
   }
 
   return {
@@ -97,7 +97,7 @@ export function createLocalVariables(ovi: OviCompilation): LocalVariables {
     /** A subOVI control's terminal, reached by a local: its shared value. */
     readSubOVIObject: (e) => readShared(subOVIStorage(e.nodo, e.tOut(0), e.logicalTOut(0)), e),
     /** A subOVI indicator's terminal, reached by a local: written into its shared value, the caller's slot if it has one. */
-    writeSubOVIObject: (e) => writeShared(subOVIStorage(e.nodo, e.tIn(0), e.logicalTIn(0)), e.entrada(0), e),
+    writeSubOVIObject: (e) => writeShared(subOVIStorage(e.nodo, e.tIn(0), e.logicalTIn(0)), valueKeptBy(e.nodo, e.entrada(0), e.temporal), e),
   };
 }
 

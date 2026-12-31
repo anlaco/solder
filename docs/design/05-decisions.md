@@ -10814,6 +10814,7 @@ pages.**
    A new value of the Tab Control paints the whole panel. What is on a page is drawn after its Tab Control and cut by the page's edge.
 6. **Copying, cutting and deleting a Tab Control takes what is on its pages**, on the panel and from its terminal on the diagram; so does taking a page away, whose wires stay broken, as those of a deleted control.
 7. **A built application** draws its panel with the same functions, so it needs nothing of its own.
+8. **A value past the last page is kept as the last one** when a diagram writes it, by the terminal, a Local Variable, a Property Node or a reference (`valueKeptBy` in panel-io.ts, and `PanelObject::kept` in the library), as LabVIEW does.
 
 **Alternatives.** The contents inside the Tab Control, as a cluster's elements are: a control on a page has its terminal on the diagram, so each reader of the graph (compiler, events, Property Nodes, connector) would have had to look inside. Places relative
 to the page: every function that measures, moves or selects on the panel would have needed to know the page. A Tab Control with the list of what each page holds: two places to keep right when an object is deleted or renamed.
@@ -10831,7 +10832,6 @@ to the page: every function that measures, moves or selects on the panel would h
 ### What is left
 
 - **The enum has 16 bits**, as every enum of Solder, and LabVIEW's 32: seen in what Flatten To String gives and in the type of a sum.
-- **A value past the last page** that a program writes shows the last page but is kept as it was written; LabVIEW keeps the last one.
 - **The page does not grow** to hold what is let go half out of it (LabVIEW's Auto Grow, on in a new one); it is cut by the edge.
 - **Tabs that do not fit get narrower**; LabVIEW starts a second row above.
 - **Greyed in the menu:** Go To Other Page, Swap Pages (a dialog to put the pages in order), Reorder Controls In Page, Remove Tab Control, hiding and disabling a page, the size, layout and place of the tabs, the images, Tabs and Page Labels Display.

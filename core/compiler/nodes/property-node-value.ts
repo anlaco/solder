@@ -9,7 +9,7 @@ import { constantOf, ERROR_FIELDS } from "../constants.ts";
 import { changeRaisingEvent } from "../event-raising.ts";
 import { ins } from "../instructions.ts";
 import { isByReference } from "../memory-ops.ts";
-import { readControl, writeIndicator } from "../panel-io.ts";
+import { readControl, valueKeptBy, writeIndicator } from "../panel-io.ts";
 import { valueTypeOf } from "../wasm-types.ts";
 import type { Port } from "../../model/catalog-shapes.ts";
 import type { PropertyRow } from "../../model/property-node.ts";
@@ -72,7 +72,7 @@ export function propertyNodeValueInside(node: NodeEmission): Instruction[] | nul
   const rowCode = rows.flatMap((row, index) => {
     const portName = `row-${index}`;
     if (row.write) {
-      const value = node.entrada(inputs.findIndex((port) => port.name === portName));
+      const value = valueKeptBy(target.node, node.entrada(inputs.findIndex((port) => port.name === portName)), node.temporal);
       const handled = row.property === SIGNALING ? node.panelValue.valueChange(target) : null;
       return handled ? signalValue(node, { record, type: target.type, ...handled }, value) : writeIndicator(record, slot, target.type, value, node.temporal);
     }

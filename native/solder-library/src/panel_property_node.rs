@@ -112,7 +112,7 @@ fn write_value(row: Row, object: PanelObject) {
         ValueStorage::F64 | ValueStorage::I64 => object.set_scalar(row.bits(), true),
         ValueStorage::F32 => object.set_scalar(i64::from((f64::from_bits(row.bits() as u64) as f32).to_bits()), false),
         ValueStorage::I32 if row.is_boolean() => object.set_scalar(i64::from(row.boolean()), false),
-        ValueStorage::I32 => object.set_scalar(row.bits(), false),
+        ValueStorage::I32 => object.set_scalar(object.kept(row.bits()), false),
         ValueStorage::String => object.write_string(|cell| unsafe { write_block(cell, row.string()) }),
         ValueStorage::Other => {}
     }

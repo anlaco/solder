@@ -46,6 +46,7 @@ const NEW_VALUE: u32 = 48;
 const LIST_COUNT: u32 = 52;
 const LIST_SLOTS: u32 = 56;
 const FLAG_LATCH: u32 = 1;
+const FLAG_PAGES_SHIFT: u32 = 16;
 // `LIST_SLOT` and `LIST_CHANGED`.
 const SLOT_BYTES: u32 = 12;
 const SLOT_CELL: u32 = 4;
@@ -94,6 +95,13 @@ impl PanelObject {
 
     pub fn is_latch(self) -> bool {
         word(self.0 + FLAGS) & FLAG_LATCH != 0
+    }
+    /// What the object keeps of `bits`, a Value of 32 bits: a Tab Control, its last page when it is past it (DT-188).
+    pub fn kept(self, bits: i64) -> i64 {
+        match word(self.0 + FLAGS) >> FLAG_PAGES_SHIFT {
+            0 => bits,
+            pages => i64::from((bits as u32).min(pages - 1)),
+        }
     }
     pub fn value_storage(self) -> ValueStorage {
         match word(self.0 + VALUE_STORAGE) {

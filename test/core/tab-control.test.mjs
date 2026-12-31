@@ -8,7 +8,7 @@ import { compilar } from "../../core/compiler/compiler.ts";
 import { copyFragment, cutFragment, pasteFragment } from "../../core/model/clipboard.ts";
 import { withPageNamed } from "../../core/model/tab-control.ts";
 import { ejecutar } from "../../core/runtime/runtime.mjs";
-import { CAT, buildOVI } from "../helpers.mjs";
+import { CAT, buildOVI, callerCatalog } from "../helpers.mjs";
 
 const PAGES = { enum: ["Setup", "Run", "Results"] };
 
@@ -54,4 +54,54 @@ test("a page takes any name but an empty one or one of another page", () => {
   assert.deepEqual(namesAfter(1, "Go"), ["Setup", "Go", "Results"]);
   assert.equal(withPageNamed(g, id.tab, 1, "Setup"), g);
   assert.equal(withPageNamed(g, id.tab, 1, ""), g);
+});
+
+test("a value past the last page is kept as the last one, whoever writes it: a terminal, a local or a Property Node", async () => {
+  const LAST = 2;
+  const written = (write) => buildOVI(CAT, (b) => {
+    b.node("tab", "tab-indicator", { type: PAGES });
+    b.node("number", "control", { type: "u16" });
+    write(b);
+  });
+  const programs = {
+    terminal: (b) => b.wire("number.result", "tab.value"),
+    local: (b) => { b.node("writer", "local-variable", { link: b.nodeName("tab"), write: true }); b.wire("number.result", "writer.value"); },
+    property: (b) => { b.node("writer", "property-node", { class: "TabControl", link: b.nodeName("tab"), rows: [{ property: "Value", write: true }] }); b.wire("number.result", "writer.row-0"); },
+    "property beside another": (b) => { b.node("writer", "property-node", { class: "TabControl", link: b.nodeName("tab"), rows: [{ property: "Value", write: true }, { property: "Visible" }] }); b.wire("number.result", "writer.row-0"); },
+    reference: (b) => {
+      b.node("reference", "control-reference", { type: { refnum: "TabControl" }, link: b.nodeName("tab") });
+      b.node("writer", "property-node", { class: "TabControl", link: null, rows: [{ property: "Value", write: true }] });
+      b.wire("reference.reference", "writer.reference");
+      b.wire("number.result", "writer.row-0");
+    },
+  };
+  for (const [name, write] of Object.entries(programs)) {
+    const vi = written(write);
+    const compiled = compilar(vi.g, CAT);
+    assert.ok(!compiled.errores, `${name}: ${JSON.stringify(compiled.errores)}`);
+    assert.equal((await ejecutar(compiled, { [vi.id.number]: 7 }))[vi.id.tab], LAST, name);
+  }
+});
+
+test("a subOVI's Tab Control keeps its last page too, for what its caller gives and for what its diagram writes", async () => {
+  const sub = buildOVI(CAT, (b) => {
+    b.node("given", "tab-control", { type: PAGES });
+    b.node("shown", "tab-indicator", { type: { enum: ["One", "Two"] } });
+    b.node("local", "local-variable", { link: b.nodeName("given"), write: false });
+    b.node("asLocal", "indicator", { type: "u16" });
+    b.wire("given.result", "shown.value");
+    b.wire("local.value", "asLocal.value");
+    b.connector(["given"], ["shown", "asLocal"]);
+  });
+  const cat = callerCatalog({ "sub.qvi": sub });
+  const main = buildOVI(cat, (b) => {
+    b.node("number", "control", { type: "u16" });
+    b.node("call", "subvi", { vi: "sub.qvi" });
+    b.wire("number.result", `call.${sub.g.nodos[0].name}`);
+    for (const [name, output] of [["shown", 1], ["asLocal", 3]]) { b.node(name, "indicator", { type: "u16" }); b.wire(`call.${sub.g.nodos[output].name}`, `${name}.value`); }
+  });
+  const compiled = compilar(main.g, cat);
+  assert.ok(!compiled.errores, JSON.stringify(compiled.errores));
+  const written = await ejecutar(compiled, { [main.id.number]: 7 });
+  assert.deepEqual([written[main.id.shown], written[main.id.asLocal]], [1, 2]);
 });
