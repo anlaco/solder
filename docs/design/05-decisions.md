@@ -10736,7 +10736,7 @@ model does in one step; the 61, which no small program reaches; memory weaker th
 
 **The Invoke Node calls a method by its name. Run OVI is a Call By Reference with no terminals; what reaches a panel by the names of its objects goes through one function of each OVI, over the values its Local Variables share.**
 
-- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core. The editor does not have it yet, and Abort is not built.** It is the fourth part of
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day in the core and in the editor. Abort is not built.** It is the fourth part of
   plan §3b's item 4, on [DT-181](#dt-181)'s references and [DT-182](#dt-182)'s calls.
 - **Measured** in LabVIEW 2026 Q3 the same day (`labview-captures/reports/2026-12-31-invoke-node.md`).
 
@@ -10757,7 +10757,11 @@ model does in one step; the 61, which no small program reaches; memory weaker th
 4. **Every panel object of a subOVI is kept there only in a program that has such a node.** That is known once every diagram has been compiled, so the program is then compiled again; the others pay nothing.
 5. **While a call puts its inputs in or takes its outputs, nobody else is in that panel**, so that a Set from another thread does not write the same text at once.
 
-**Alternatives.** A way for the library to reach the values by an address and a type of its own: a second copy of what the compiler knows of each type. Looking for the nodes before compiling: the same walk over the whole hierarchy, written twice.
+6. **In the editor its class follows the reference wired to it**, as the edit is settled, like a Call By Reference's connector: `class` is saved, so a file says by itself what the node is. The core, not the editor, says which methods run
+   (`METHODS`); the editor has LabVIEW's lists and greys the rest. The frame is drawn by one module with the Property Node's.
+7. **With another method a wire stays on the terminal of the same name**, and any other is left broken with a loose end, as [DT-181](#dt-181)'s do (ours: LabVIEW's was not measured).
+
+**Alternatives.** The class only from the wire, not saved: the node would change as a wire is cut. A way for the library to reach the values by an address and a type of its own: a second copy of what the compiler knows of each type. Looking for the nodes before compiling: the same walk over the whole hierarchy, written twice.
 
 **How to undo it:** revert its commits; an OVI with an Invoke Node would no longer open.
 
@@ -10766,12 +10770,14 @@ model does in one step; the 61, which no small program reaches; memory weaker th
 | Statement | Mechanism | Status |
 |---|---|---|
 | Points 1 to 3 of what LabVIEW does, but what "What is left" says, on V8 and wasmtime | `test/core/invoke-node.test.mjs` | In use since 2026-12-31 |
+| Points 6 and 7, the look, the terminals and the menus | `test/editor/invoke-node.test.mjs`, `test/core/create-subovi.test.mjs` | In use since 2026-12-31 |
 | Point 5 of the decision | Read. The test with two loops passes with the lock taken out too, so it does not prove it | **Unverified** |
 | Speed | LabVIEW: a Set 3.7 µs, a Get 1.3, a Run that waits 700. Here, not measured | **Unverified** |
 
 ### What is left
 
-- **The editor**: palette, look, menus, Select Method, Create ▸ Invoke Node, all measured (`2026-12-31-invoke-node-look.md`). Until then a node can only come from a file.
+- **In the editor**: Name Format ▸, Visible Items ▸ Label, Browse... and Find ▸, greyed as the Property Node's; Disconnect From Control, which needs a method by a control reference; the methods of the application, not measured; clicking the method's row to
+  choose it, which was not looked at in LabVIEW.
 - **Abort OVI**, and with it what LabVIEW stops when a reference is closed: here a run without Auto Dispose Ref goes on to its end if its reference is closed, and stops with the program; a call to collect, the same ([DT-182](#dt-182)). It has not been
   written because it changes the scheduler's protocol, and that wants the search of [DT-183](#dt-183), which does not cover clones taken nor detached groups yet. **How it would go**: what is measured makes it smaller, since only a group started on its own
   can be aborted, never a call in the middle of a chain. (a) Each group knows the detached one it hangs from, taken from the clump that starts it. (b) Abort marks that one, and wakes its parked clumps, each through the exchange that its own wait has: the

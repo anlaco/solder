@@ -1,15 +1,17 @@
 // The Invoke Node (DT-184): one method of a class. An OVI's takes a reference to it (DT-181); a panel object's is linked to it, as an implicit Property Node is
 // (DT-072). Its terminals come from the method: a row for the method itself, which is an output when it gives a value, and one for each parameter.
 
-import { THIS_OVI_TYPE } from "./ovi-server-reference.ts";
+import { APPLICATION_CLASS, OVI_CLASS } from "./ovi-server-reference.ts";
 import { VARIANT } from "./types.ts";
 import type { Port, Ports } from "./catalog-shapes.ts";
 import type { DiagramNode, Graph } from "./graph-shapes.ts";
 import type { DataType } from "./types.ts";
 
 export const INVOKE_NODE = "invoke-node";
-export const OVI_CLASS = "OVI";
-/** The class whose methods every panel object has. */
+export { OVI_CLASS };
+/** The class of a node from the palette, until it is wired or another is chosen (measured: "App", with no method). */
+export const UNSET_CLASS = APPLICATION_CLASS;
+/** The class of a node linked to a panel object: the one whose methods every panel object has. */
 export const CONTROL_CLASS = "Control";
 
 export const METHOD = {
@@ -53,15 +55,22 @@ export const methodOf = (node: DiagramNode): Method | undefined => METHODS[Strin
 
 export const isInvokeOf = (node: DiagramNode, ...methods: string[]): boolean => node.tipo === INVOKE_NODE && methods.includes(String(node.config?.method));
 
+/** Whether it is linked to a panel object, and so has no reference (LabVIEW's implicit node). */
+export const isLinkedInvoke = (node: DiagramNode): boolean => node.tipo === INVOKE_NODE && node.config?.class === CONTROL_CLASS;
+
+/** The configuration of a node of `className` with `method`, or with none if that class does not have it. */
+export const invokeConfig = (className: string, method: string | null, link: string | null = null) => ({ class: className, method, link });
+
 /** The ports of an Invoke Node: the reference's, unless it is linked to a panel object, the error's and the method's. */
 export function invokeNodePorts(node: DiagramNode): Ports {
   const method = methodOf(node);
-  const hasReference = node.config?.class === OVI_CLASS;
+  const hasReference = !isLinkedInvoke(node);
+  const reference: DataType = { refnum: String(node.config?.class ?? UNSET_CLASS) };
   const parameters = (method?.parameters ?? []).map(({ name, label, type, default: unwired }): Port => ({ name, label, type, dir: "in", ...(unwired !== undefined && { optional: true, default: unwired }) }));
   return {
-    in: [...(hasReference ? [{ name: "reference", label: "reference", type: THIS_OVI_TYPE, dir: "in" } as Port] : []), { name: "error-in", label: "error in (no error)", type: "error", default: 0, dir: "in" }, ...parameters],
+    in: [...(hasReference ? [{ name: "reference", label: "reference", type: reference, dir: "in" } as Port] : []), { name: "error-in", label: "error in (no error)", type: "error", default: 0, dir: "in" }, ...parameters],
     out: [
-      ...(hasReference ? [{ name: "reference-out", label: "reference out", type: THIS_OVI_TYPE, dir: "out" } as Port] : []), { name: "error-out", label: "error out", type: "error", dir: "out" },
+      ...(hasReference ? [{ name: "reference-out", label: "reference out", type: reference, dir: "out" } as Port] : []), { name: "error-out", label: "error out", type: "error", dir: "out" },
       ...(method?.gives ? [{ name: METHOD_RESULT_PORT, label: method.label, type: method.gives, dir: "out" } as Port] : []),
     ],
   };
@@ -75,9 +84,14 @@ export function invokeNodeProblems(graph: Graph): { node: string; text: string }
   });
 }
 
+/** A chart's history is not its default's place. */
+export const canReinitialize = (object: DiagramNode): boolean => object.tipo !== "waveform-chart";
+
 function problemOf(node: DiagramNode, graph: Graph): string | null {
   if (!node.config?.method) return "Invoke Node: no method is selected.";
   if (!methodOf(node)) return `The method "${node.config.method}" of the Invoke Node cannot run yet.`;
-  if (node.config.class !== OVI_CLASS && !graph.nodos.some(({ name }) => name === node.config?.link)) return "Invoke Node: it is linked to no control or indicator.";
-  return null;
+  if (!isLinkedInvoke(node)) return null;
+  const object = graph.nodos.find(({ name }) => name === node.config?.link);
+  if (!object) return "Invoke Node: it is linked to no control or indicator.";
+  return canReinitialize(object) ? null : "Invoke Node: Reinitialize To Default of a chart cannot run yet.";
 }

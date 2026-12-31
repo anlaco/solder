@@ -31,11 +31,11 @@
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 19 / 36 (53 %) | `█████░░░░░` |
-| Functions palette | 427 / 733 (58 %) | `██████░░░░` |
+| Instruments and communication | 20 / 37 (54 %) | `█████░░░░░` |
+| Functions palette | 428 / 733 (58 %) | `██████░░░░` |
 | Controls palette | 44 / 112 (39 %) | `████░░░░░░` |
 | Windows and dialogs | 287 / 816 (35 %) | `████░░░░░░` |
-| Right-click menus | 1076 / 3546 (30 %) | `███░░░░░░░` |
+| Right-click menus | 1117 / 3593 (31 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -264,7 +264,8 @@
 - [ ] .NET and ActiveX
 - [x] Call By Reference, Open and Close OVI Reference, Static OVI Reference, and the OVI Refnum on the panel (DT-181, 2026-12-31)
 - [x] Start and Wait On Asynchronous Call, with the Timeout... dialog (DT-182, 2026-12-31)
-- [ ] Invoke Node: the core has Run OVI, Control Value:Set and Get and the two Reinitialize (DT-184, 2026-12-31); its editor and Abort OVI are left
+- [x] Invoke Node: Run OVI, Control Value:Set and Get and the two Reinitialize, in the core and in the editor (DT-184, 2026-12-31)
+- [ ] Invoke Node: Abort OVI and the other methods, greyed in its menu (DT-184)
 - [ ] OVI Server (Open OVI Reference, the OVI and Application classes)
 - [x] OVI Server Reference constant (This OVI, This Application) and the Application Control palette's layout, DT-090 (2026-11-14)
 - [x] One and Two Button Dialog (DT-176, 2026-12-30)
@@ -295,7 +296,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ Dialog & User Interface | 10 / 23 (43 %) | `████░░░░░░` |
 | Programming ▸ Synchronization | 21 / 25 (84 %) | `████████░░` |
 | Programming ▸ Graphics & Sound | not captured yet | |
-| Programming ▸ Application Control | 7 / 25 (28 %) | `███░░░░░░░` |
+| Programming ▸ Application Control | 8 / 25 (32 %) | `███░░░░░░░` |
 | Programming ▸ Report Generation | not captured yet | |
 | Measurement I/O | not captured yet | |
 | Instrument I/O ▸ Instrument Drivers | not captured yet | |
@@ -372,5 +373,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 1076 / 3546 (30 %) | `███░░░░░░░` |
+| Every right-click menu captured | 1117 / 3593 (31 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

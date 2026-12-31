@@ -15,9 +15,10 @@ import { tipos } from "./graph.ts";
 import { areSameWithNames, esCluster } from "./types.ts";
 import { bundleRowCount, rowOfPort } from "./cluster-node-ports.ts";
 import { withCallAdapted } from "./call-by-reference-adaptation.ts";
+import { withInvokeClassesFollowed } from "./invoke-node-edits.ts";
 import { callsByConnector } from "./ovi-references.ts";
 import type { Catalog, ResolvedTypes } from "./catalog-shapes.ts";
-import type { PlaceOf } from "./call-by-reference-adaptation.ts";
+import type { PlaceOf } from "./moved-terminals.ts";
 import type { DiagramNode, Graph, NodeConfig, Wire } from "./graph-shapes.ts";
 import type { ClusterType } from "./types.ts";
 
@@ -66,12 +67,12 @@ function refreshOnce(g: Graph, cat: Catalog, placeOf: PlaceOf | undefined): Grap
     };
   }
   for (const call of g.nodos.filter((candidate) => callsByConnector(candidate))) changed = withCallAdapted(changed, call, resolved, placeOf);
-  return changed;
+  return withInvokeClassesFollowed(changed, cat, resolved, placeOf);
 }
 
 /**
  * The graph with every Bundle and Unbundle following the cluster wired to it, and every Call By Reference the strict
- * reference wired to it. A change can reach further down (an Unbundle fed by a Bundle that just changed), so passes repeat
+ * reference wired to it, and every Invoke Node the class of its reference. A change can reach further down (an Unbundle fed by a Bundle that just changed), so passes repeat
  * until nothing changes, at most once per node. `placeOf` says where a terminal that a call loses was, for its wire's loose end.
  */
 export function followWiredClusters(g: Graph, cat: Catalog, placeOf?: PlaceOf): Graph {

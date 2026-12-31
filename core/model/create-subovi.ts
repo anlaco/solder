@@ -7,6 +7,7 @@ import { blockForTerminal } from "./create-on-terminal.ts";
 import { withoutEventsOf } from "./event-structure.ts";
 import { conectado, crearEnPanel, crearNodo, shiftedBends, tipos } from "./graph.ts";
 import { linkedObject, writesItsObject } from "./local-variable.ts";
+import { isLinkedInvoke } from "./invoke-node.ts";
 import { PROPERTY_NODE, classOfPanelBlock, isImplicit } from "./property-node.ts";
 import { typeDefinitionOfSource } from "./type-definition-wires.ts";
 import { PATH, TIME_STAMP, VARIANT, VISA_RESOURCE, esArray, esCluster, esEnum, esError, esNumerico, esRefnum, isQueueRefnum, strictRefnum } from "./types.ts";
@@ -191,8 +192,9 @@ class SubOviMaker {
     let g = inner;
     for (const node of inner.nodos) {
       const isLocal = node.tipo === "local-variable";
-      if (!isLocal && !isImplicit(node) && !isReferenceOfThisOvi(node)) continue;
-      const object = isLocal || isImplicit(node) ? linkedObject(this.g, node) : undefined;
+      const isInvoke = isLinkedInvoke(node);
+      if (!isLocal && !isInvoke && !isImplicit(node) && !isReferenceOfThisOvi(node)) continue;
+      const object = isLocal || isInvoke || isImplicit(node) ? linkedObject(this.g, node) : undefined;
       if (object && this.boundary.taken.has(object.id)) continue;
       const original = this.byId.get(node.id)!;
       const { x, y } = this.boxOf(original);
@@ -204,6 +206,7 @@ class SubOviMaker {
         continue;
       }
       if (!object) continue;
+      if (isInvoke) return { inner: g, linked, problem: `An Invoke Node calls a method of "${object.label?.text ?? object.name}", which cannot be called by a reference to it yet. Leave that node out of the selection.` };
       const className = classOfPanelBlock(object.tipo);
       if (!className) return { inner: g, linked, problem: `"${object.label?.text ?? object.name}" is used through a local variable or a node linked to it, and Solder cannot take a reference to a control of its kind yet. Leave that node out of the selection, or wire the control.` };
       const type = strictRefnum(className, this.typeOfObject(object));

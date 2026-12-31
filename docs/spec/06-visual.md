@@ -793,6 +793,9 @@ rules 115–119.
   nothing, and a `#FF6633` star when strict. Open OVI Reference and Close Reference, 32 × 32. Call By Reference, 43 × 61: a header of 19 px in the nodes' cream, and the connector pane at (5, 23), 32 px here and 33 in LabVIEW.
   Start and Wait On Asynchronous Call are the same node with a solid triangle and an hourglass for its arrow, and the cells of the side they have no terminals for in white (`2026-12-31-asynchronous-calls.md`, part 1; DT-182). Their wire is
   `#007F7F`, 1 px. On the panel, a page of the control refnum's size and greys. Code: `editor/src/common/ovi-reference-glyphs.ts`, `editor/src/block-diagram/ovi-reference-nodes.ts`.
+- **Invoke Node** (`2026-12-31-invoke-node-look.md`; DT-184): the Property Node's frame, `#4C4C3D`, and header, `#FFFFCC`, with a striped arrow at x 14 and the class centred after it; 19 px and 16 for each row, the method's first. Texts centred, in the
+  colour of the type; a parameter that may be left unwired on `#EEEEEE`; a tick of 1 × 3 px, 3 px in from the side of the terminal, and no arrows. Linked, a header of 8 px with a bar of the type's colour, 26 px in all, and the control's label above. Code:
+  `editor/src/block-diagram/invoke-node-view.ts`, `reference-node-frame.ts` (shared with the Property Node).
 - **Control refnum** (same report, Q2): on the panel a 36 × 48 grey page (`#B3B3B3`) with its top right corner folded and a
   `#595959` edge on the right and at the bottom, a miniature numeric control ("1.23") and a small red-orange star under it; it shows
   no value, before or while running (`2026-11-03-control-reference-subvi.md` Q4). On the diagram a terminal: a teal (`#007F7F`)

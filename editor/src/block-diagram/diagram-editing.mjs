@@ -42,6 +42,8 @@ import * as CR from "./control-references.mjs";
 import * as CC from "./cluster-constant.mjs";
 import * as CCM from "./cluster-constant-menus.mjs";
 import * as VSR from "./ovi-server-references.mjs";
+import { invokeNodeGrabPoint, isInvokeNode } from "./invoke-node-view.ts";
+import * as InvokeMenus from "./invoke-node-menus.ts";
 import * as OviReferences from "./ovi-reference-nodes.ts";
 import * as OviReferenceMenus from "./ovi-reference-menus.ts";
 import * as EI from "./edit-items-dialog.mjs";
@@ -123,6 +125,7 @@ const AGARRE = { x: 4, y: 4 };
 const grabPoint = (block, ctx, config, graph) => {
   // A Property Node hangs by its centre, and its size is its rows' (DT-072 §7).
   if (PN.isPropertyNode({ tipo: block }) && config) return PN.propertyNodeGrabPoint(config, ctx.cat, ctx.medir);
+  if (isInvokeNode({ tipo: block })) return invokeNodeGrabPoint(config, ctx.medir);
   // The Call Library Function Node hangs by its middle (unverified, as the Property Node's).
   if (block === CL.CALL_LIBRARY) return CL.callLibraryGrabPoint({ tipo: block, config });
   // The Feedback Node hangs by its middle too (unverified).
@@ -1836,6 +1839,9 @@ export function orden(d, id, ctx, inv) {
   // The Property Node's own menu, and Create ▸ Property Node ▸ or Property for Instr Class ▸ on a control (DT-072 §7).
   const propertyNodeResult = PN.isPropertyNode(nodoPor(d.g, nodo)) ? PNM.nodeCommand(d, id, ctx) : PNM.createCommand(d, id, ctx, coger);
   if (propertyNodeResult) return propertyNodeResult;
+  // The Invoke Node's own menu, and Create ▸ Invoke Node ▸ or Method for … Class ▸ on what has methods (DT-184).
+  const invokeNodeResult = (isInvokeNode(nodoPor(d.g, nodo)) && InvokeMenus.nodeCommand(d, id, ctx, terminalPlacer(ctx, d.g))) || (ctx && InvokeMenus.createCommand(d, id, ctx, coger));
+  if (invokeNodeResult) return invokeNodeResult;
   const unbundleResult = unbundleCommand(d, id, ctx);
   if (unbundleResult) return unbundleResult;
   if (id.endsWith(".visible-items.terminals")) return cerrar(Gr.alternarTerminales(d.g, nodo));
@@ -2131,6 +2137,7 @@ function nodeVariants(d, ctx) {
   if (UN.isByName(n)) return unbundleVariants(d, ctx, n);
   if (n && BN.isBundleNode(n) && ctx) return BM.menuVariants(d, ctx, n);
   if (PN.isPropertyNode(n) && ctx) return PNM.nodeVariants(d, ctx);
+  if (isInvokeNode(n) && ctx) return InvokeMenus.nodeVariants(d, ctx);
   if (VSR.isOviServerReference(n)) return VSR.menuVariants(n);
   if (n && n.tipo in OviReferenceMenus.MENU_ROOTS) return OviReferenceMenus.menuVariants(d);
   if (n && FM.isFeedbackMenu(r)) return FM.menuVariants(d, ctx);
@@ -2286,7 +2293,7 @@ const ownVariants = (d, ctx, inv) =>
     ? graphMenuVariants(d)
     : CCM.isClusterConstantMenu(d)
     ? CCM.menuVariants(d)
-    : [createVariants(d, ctx), wireMenuVariants(d, ctx), d.menu && ctx ? PNM.createVariants(d, ctx) : {}, PanelReplace.replaceVariants(d, inv, ctx)].reduce(mergeVariants, nodeVariants(d, ctx));
+    : [createVariants(d, ctx), wireMenuVariants(d, ctx), d.menu && ctx ? PNM.createVariants(d, ctx) : {}, d.menu && ctx ? InvokeMenus.createVariants(d, ctx) : {}, PanelReplace.replaceVariants(d, inv, ctx)].reduce(mergeVariants, nodeVariants(d, ctx));
 
 /**
  * What LabVIEW ticks in the menus of a VISA resource name, by the menu's root (reports/2026-10-26-visa-resource-name-look.md
@@ -2342,6 +2349,7 @@ function ownMarks(d, ctx) {
   for (const mark of pathMenuMarks(r, n)) m.add(`${r}.${mark}`);
   if (isDaqNamePanelMenu(r)) for (const mark of daqNameMenuMarks(n, r)) m.add(mark);
   if (PN.isPropertyNode(n) && ctx) for (const mark of PNM.marks(d, ctx)) m.add(mark);
+  if (isInvokeNode(n)) for (const mark of InvokeMenus.menuMarks(d)) m.add(mark);
   if (CL.isCallLibraryNode(n)) for (const mark of r === CLT.TERMINAL_MENU_ROOT ? CLT.NAME_FORMAT_MARKS : CL.NAME_FORMAT_MARKS) m.add(mark);
   if (VSR.isOviServerReference(n)) for (const mark of VSR.menuMarks(n)) m.add(mark);
   for (const mark of OviReferenceMenus.menuMarks(d)) m.add(mark);

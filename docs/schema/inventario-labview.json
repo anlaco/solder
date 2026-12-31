@@ -502,10 +502,6 @@
     "clases-de-referencias": {
       "desc": "choosing another class of reference for a Property Node (the server classes, VISA, ActiveX, .NET, IVI, IMAQ, DataSocket) and downcasting it"
     },
-    "nodos-de-metodos": {
-      "desc": "the Invoke Node, which calls the methods of a reference",
-      "ref": "design/labview-plan.md §3b step 4"
-    },
     "formato-de-nombres": {
       "desc": "the Long Names and No Names formats of a Property Node's rows, not measured yet",
       "ref": "design/05-decisions.md DT-072 (unverified)"
@@ -662,6 +658,14 @@
     "conector-sin-referencia": {
       "desc": "choosing the connector of a Call By Reference with no reference wired to it. What the menu of LabVIEW does with each choice is not measured",
       "ref": "labview-captures/reports/2026-12-31-ovi-references.md"
+    },
+    "metodos-pendientes": {
+      "desc": "the methods of the Invoke Node not done yet. Those that run are Run OVI, Control Value:Set and Get, Default Values:Reinitialize All To Default, and Reinitialize To Default of a control",
+      "ref": "design/05-decisions.md DT-184"
+    },
+    "metodos-por-referencia": {
+      "desc": "calling a method of a control by a reference to it. With the node linked to the control (Create ▸ Invoke Node on the control) Reinitialize To Default runs",
+      "ref": "design/05-decisions.md DT-184"
     }
   },
   "entradas": [
@@ -11447,10 +11451,10 @@
     {
       "id": "palette.functions.programming.application-control.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Calls a method of a reference's class.",
-      "necesita": "nodos-de-metodos",
-      "captura": "appref/palette-full.png"
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::it is placed from Application Control as App, with no method",
+      "captura": "appref/palette-full.png",
+      "bloque": "invoke-node"
     },
     {
       "id": "palette.functions.programming.application-control.call-by-reference",
@@ -16660,9 +16664,8 @@
     {
       "id": "context.property-node.create.method-for-class",
       "etiqueta": "Method for Digital (strict) Class",
-      "estado": "todo",
-      "labview": "The methods of the class of the node's own reference.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::the methods of a control by its reference are greyed and say why",
       "captura": "property-node-panel/cr.png"
     },
     {
@@ -16872,6 +16875,447 @@
       "necesita": "propiedades",
       "captura": "property-node-panel/rm.png",
       "separado": true
+    },
+    {
+      "id": "context.invoke-node",
+      "etiqueta": "Invoke Node",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.find",
+      "etiqueta": "Find",
+      "estado": "todo",
+      "labview": "Finds the linked control, its terminal or the other Invoke Nodes of the control.",
+      "necesita": "buscar-y-reemplazar",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.find.control",
+      "etiqueta": "Control",
+      "estado": "todo",
+      "labview": "Shows the control of the control the node is linked to.",
+      "necesita": "buscar-y-reemplazar",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.find.terminal",
+      "etiqueta": "Terminal",
+      "estado": "todo",
+      "labview": "Shows the terminal of the control the node is linked to.",
+      "necesita": "buscar-y-reemplazar",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.find.invoke-nodes",
+      "etiqueta": "Invoke Nodes",
+      "estado": "todo",
+      "labview": "Lists the other Invoke Nodes linked to the control (greyed in LabVIEW with one).",
+      "necesita": "buscar-y-reemplazar",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "todo",
+      "labview": "Shows or hides the node's label and its terminals.",
+      "necesita": "etiquetas",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the label of the node.",
+      "necesita": "etiquetas",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.help-for-invoke-node",
+      "etiqueta": "Help For Invoke Node",
+      "estado": "todo",
+      "labview": "Opens the help of the Invoke Node.",
+      "necesita": "ayuda-contextual",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.help-for-method",
+      "etiqueta": "Help For Method",
+      "estado": "todo",
+      "labview": "Opens the help of the method.",
+      "necesita": "ayuda-contextual",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Opens the examples of the Invoke Node (greyed in LabVIEW).",
+      "necesita": "ejemplos",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the node's description and tip.",
+      "necesita": "descripciones",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
+      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "separado": true
+    },
+    {
+      "id": "context.invoke-node.select-method",
+      "etiqueta": "Select Method",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Select Method ▸ lists the methods, ticks the current one and greys those that do not run",
+      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "separado": true
+    },
+    {
+      "id": "context.invoke-node.application-control-palette",
+      "etiqueta": "Application Control Palette",
+      "estado": "todo",
+      "labview": "Opens the Application Control palette.",
+      "necesita": "paleta-application-control-en-menu",
+      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "separado": true
+    },
+    {
+      "id": "context.invoke-node.type-palette",
+      "etiqueta": "Type Palette",
+      "estado": "todo",
+      "labview": "Opens the palette of the row's type (Numeric Palette).",
+      "necesita": "menus-contextuales",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create on a parameter makes its constant and its control",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create on a parameter makes its constant and its control",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create on a parameter makes its constant and its control",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.create.property-for-class",
+      "etiqueta": "Property for Digital (strict) Class",
+      "estado": "todo",
+      "labview": "The properties of the class of the node.",
+      "necesita": "referencias-de-control",
+      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "separado": true
+    },
+    {
+      "id": "context.invoke-node.create.method-for-class",
+      "etiqueta": "Method for OVI Class",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Method for OVI Class ▸ of a reference makes a node of its class",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Creates a channel writer for the row's terminal.",
+      "necesita": "canales",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "todo",
+      "labview": "Creates a control or indicator for every unwired terminal of the node.",
+      "necesita": "menus-contextuales",
+      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "separado": true
+    },
+    {
+      "id": "context.invoke-node.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "todo",
+      "labview": "Creates a constant for every unwired input of the node.",
+      "necesita": "menus-contextuales",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the node with another one.",
+      "necesita": "menus-contextuales",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class",
+      "etiqueta": "Select Class",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
+      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "separado": true
+    },
+    {
+      "id": "context.invoke-node.select-class.vi-server",
+      "etiqueta": "VI Server",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.vi-server.application",
+      "etiqueta": "Application",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.vi-server.generic",
+      "etiqueta": "Generic",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.vi-server.project",
+      "etiqueta": "Project",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.vi-server.project-item",
+      "etiqueta": "ProjectItem",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.vi-server.scene",
+      "etiqueta": "Scene",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.vi-server.variable",
+      "etiqueta": "Variable",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.vi-server.ovi",
+      "etiqueta": "OVI",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.vi-server.strictly-typed-ovis",
+      "etiqueta": "Strictly Typed OVIs",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.visa",
+      "etiqueta": "VISA",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.net-core",
+      "etiqueta": ".NET Core",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.ivi",
+      "etiqueta": "IVI",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.imaq",
+      "etiqueta": "IMAQ",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.xml-parser",
+      "etiqueta": "XML Parser",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.select-class.datasocket",
+      "etiqueta": "DataSocket",
+      "estado": "todo",
+      "labview": "A class that the Invoke Node can be of.",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.downcast-to-class",
+      "etiqueta": "Downcast to Class",
+      "estado": "todo",
+      "labview": "Narrows the node's class to a more specific one (greyed).",
+      "necesita": "clases-de-referencias",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.name-format",
+      "etiqueta": "Name Format",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.name-format.no-names",
+      "etiqueta": "No Names",
+      "estado": "todo",
+      "labview": "The rows show no names, only their terminals (not measured).",
+      "necesita": "formato-de-nombres",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.name-format.short-names",
+      "etiqueta": "Short Names",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::the menus have LabVIEW's rows in its order",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.name-format.long-names",
+      "etiqueta": "Long Names",
+      "estado": "todo",
+      "labview": "The rows show the properties' long names (not measured).",
+      "necesita": "formato-de-nombres",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.disconnect-from-control",
+      "etiqueta": "Disconnect From Control",
+      "estado": "todo",
+      "labview": "The node stops being linked and takes a reference to the control.",
+      "necesita": "metodos-por-referencia",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.link-to",
+      "etiqueta": "Link to",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.link-to.pane",
+      "etiqueta": "Pane",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Select Class ▸ and Link to ▸ change what the node is of",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.link-to.pane.pane",
+      "etiqueta": "Pane",
+      "estado": "todo",
+      "labview": "Links the node to the pane itself, whose properties it then offers.",
+      "necesita": "referencias-de-control",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.invoke-node.use-utf-8-overrides-when-available",
+      "etiqueta": "Use UTF-8 Overrides When Available",
+      "estado": "todo",
+      "labview": "Reads and writes the UTF-8 versions of the text properties.",
+      "necesita": "utf8",
+      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "separado": true
+    },
+    {
+      "id": "context.invoke-node.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and wires through it.",
+      "necesita": "menus-contextuales",
+      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "separado": true
+    },
+    {
+      "id": "context.invoke-node.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "reports/2026-12-31-invoke-node-look.md",
+      "separado": true
+    },
+    {
+      "id": "context.method-not-done",
+      "etiqueta": "Method",
+      "estado": "todo",
+      "labview": "A method of the class, which the node calls.",
+      "necesita": "metodos-pendientes",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.method-by-reference-not-done",
+      "etiqueta": "Method",
+      "estado": "todo",
+      "labview": "A method of the control that a reference names.",
+      "necesita": "metodos-por-referencia",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
+    },
+    {
+      "id": "context.methods-of-class-not-done",
+      "etiqueta": "Methods",
+      "estado": "todo",
+      "labview": "The methods of the class.",
+      "necesita": "metodos-pendientes",
+      "captura": "reports/2026-12-31-invoke-node-look.md"
     },
     {
       "id": "context.instr-property-node",
@@ -17203,9 +17647,8 @@
     {
       "id": "context.control-reference.create.method-for-class",
       "etiqueta": "Method for Digital (strict) Class",
-      "estado": "todo",
-      "labview": "The methods of the control's class, as an Invoke Node fed by the reference.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::the methods of a control by its reference are greyed and say why",
       "captura": "control-reference/rm-cr.png"
     },
     {
@@ -17367,9 +17810,8 @@
     {
       "id": "context.vi-server-reference.create.method-for-class",
       "etiqueta": "Method for OVI Class",
-      "estado": "todo",
-      "labview": "The methods of the reference's class, as an Invoke Node fed by the reference.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Method for OVI Class ▸ of a reference makes a node of its class",
       "captura": "appref/menu-create.png"
     },
     {
@@ -17549,9 +17991,8 @@
     {
       "id": "context.static-ovi-reference.create.method-for-class",
       "etiqueta": "Method for OVI Class",
-      "estado": "todo",
-      "labview": "The methods of the reference's class, as an Invoke Node fed by the reference.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Method for OVI Class ▸ of a reference makes a node of its class",
       "captura": "references/callref-menu-static-nonstrict-create.png"
     },
     {
@@ -20928,9 +21369,8 @@
     {
       "id": "context.ring-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "property-node-panel/pc2.png"
     },
     {
@@ -21288,9 +21728,8 @@
     {
       "id": "context.ring-indicator.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "property-node-panel/pc2.png"
     },
     {
@@ -21970,9 +22409,8 @@
     {
       "id": "context.numeric-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "property-node-panel/m2.png"
     },
     {
@@ -22326,9 +22764,8 @@
     {
       "id": "context.numeric-indicator.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "property-node-panel/ind-c.png"
     },
     {
@@ -22634,9 +23071,8 @@
     {
       "id": "context.boolean-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "property-node-panel/pc2.png"
     },
     {
@@ -22925,9 +23361,8 @@
     {
       "id": "context.cluster-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the cluster.",
-      "necesita": "nodos-de-metodos"
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel"
     },
     {
       "id": "context.cluster-control.create.cluster-from-selection",
@@ -23702,9 +24137,8 @@
     {
       "id": "context.boolean-control-terminal.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "property-node-panel/bool-b.png"
     },
     {
@@ -23937,9 +24371,8 @@
     {
       "id": "context.boolean-indicator.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "property-node-panel/pc2.png"
     },
     {
@@ -24173,9 +24606,8 @@
     {
       "id": "context.numeric-panel-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "property-node-panel/pc2.png"
     },
     {
@@ -29682,7 +30114,7 @@
       "etiqueta": "Invoke Node",
       "estado": "todo",
       "labview": "An invoke node of the object.",
-      "necesita": "menus-contextuales",
+      "necesita": "metodos-pendientes",
       "captura": "graphs/16-chart-menu-create.png"
     },
     {
@@ -30294,7 +30726,7 @@
       "etiqueta": "Invoke Node",
       "estado": "todo",
       "labview": "An invoke node of the object.",
-      "necesita": "menus-contextuales",
+      "necesita": "metodos-pendientes",
       "captura": "graphs/16-chart-menu-create.png"
     },
     {
@@ -30907,7 +31339,7 @@
       "etiqueta": "Invoke Node",
       "estado": "todo",
       "labview": "An invoke node of the object.",
-      "necesita": "menus-contextuales",
+      "necesita": "metodos-pendientes",
       "captura": "graphs/16-chart-menu-create.png"
     },
     {
@@ -35207,9 +35639,8 @@
     {
       "id": "context.visa-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the control.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "visa/resource-name-pm-cr-z.png"
     },
     {
@@ -35783,9 +36214,8 @@
     {
       "id": "context.visa-control-terminal.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the object.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "visa/resource-name-tm-cr-z2.png"
     },
     {
@@ -36321,9 +36751,8 @@
     {
       "id": "context.visa-indicator-terminal.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the object.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "visa/resource-name-tm-cr-z2.png"
     },
     {
@@ -36855,9 +37284,8 @@
     {
       "id": "context.daq-name-control-terminal.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Makes an Invoke Node of the object.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "visa/resource-name-tm2z.png"
     },
     {
@@ -37092,9 +37520,8 @@
     {
       "id": "context.daq-name-indicator-terminal.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Makes an Invoke Node of the object.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "visa/resource-name-tm2z.png"
     },
     {
@@ -37299,9 +37726,8 @@
     {
       "id": "context.daq-task-name-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "daqname-menus/m1.png"
     },
     {
@@ -37617,9 +38043,8 @@
     {
       "id": "context.daq-name-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "daqname-menus/m2.png"
     },
     {
@@ -39198,9 +39623,8 @@
     {
       "id": "context.path-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the control.",
-      "necesita": "nodos-de-propiedades",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "file-io/path/menu-ctl-subs-x2.png"
     },
     {
@@ -39472,9 +39896,8 @@
     {
       "id": "context.variant-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the control.",
-      "necesita": "nodos-de-propiedades"
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel"
     },
     {
       "id": "context.variant-control.create.cluster-from-selection",
@@ -39773,9 +40196,8 @@
     {
       "id": "context.collection-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the control.",
-      "necesita": "nodos-de-propiedades"
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel"
     },
     {
       "id": "context.collection-control.create.cluster-from-selection",
@@ -40472,9 +40894,8 @@
     {
       "id": "context.time-stamp-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "An Invoke Node of the control.",
-      "necesita": "nodos-de-propiedades"
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel"
     },
     {
       "id": "context.time-stamp-control.create.cluster-from-selection",
@@ -41282,9 +41703,8 @@
     {
       "id": "context.listbox.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "lists/m_one.png"
     },
     {
@@ -41717,9 +42137,8 @@
     {
       "id": "context.multicolumn-listbox.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "lists/mont_mu.png"
     },
     {
@@ -42174,9 +42593,8 @@
     {
       "id": "context.table.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "lists/mont_ce.png"
     },
     {
@@ -42545,9 +42963,8 @@
     {
       "id": "context.list-terminal.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Creates an Invoke Node linked to the control.",
-      "necesita": "nodos-de-metodos",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "lists/bd_icons.png"
     },
     {
@@ -44856,9 +45273,8 @@
     {
       "id": "context.string-control.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Invoke Node, in Create.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "string-menus/ctl-panel-normal.png"
     },
     {
@@ -45241,9 +45657,8 @@
     {
       "id": "context.string-indicator.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Invoke Node, in Create.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "string-menus/ind-panel-normal.png"
     },
     {
@@ -45642,9 +46057,8 @@
     {
       "id": "context.string-control-terminal.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Invoke Node, in Create.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "string-menus/ctl-term.png"
     },
     {
@@ -45907,9 +46321,8 @@
     {
       "id": "context.string-indicator-terminal.create.invoke-node",
       "etiqueta": "Invoke Node",
-      "estado": "todo",
-      "labview": "Invoke Node, in Create.",
-      "necesita": "menus-contextuales",
+      "estado": "built",
+      "prueba": "test/editor/invoke-node.test.mjs::Create ▸ Invoke Node ▸ makes a node linked to the object, from its terminal and from the panel",
       "captura": "string-menus/ind-term.png"
     },
     {
