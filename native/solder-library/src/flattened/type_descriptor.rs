@@ -34,7 +34,7 @@ pub fn describe(of: &Type, name: &[u8]) -> Vec<u16> {
     let (code, content) = match of {
         Type::Number(number) => (1 + NUMBERS.iter().position(|known| known == number).unwrap_or(0) as u16, Vec::new()),
         Type::Boolean => (BOOLEAN, Vec::new()),
-        Type::Text | Type::Variant => (STRING, ANY_SIZE.to_vec()),
+        Type::Text | Type::Variant | Type::Set(_) | Type::Map(..) => (STRING, ANY_SIZE.to_vec()),
         Type::Path => (PATH, ANY_SIZE.to_vec()),
         Type::Enum(items) => {
             let mut names = Vec::new();

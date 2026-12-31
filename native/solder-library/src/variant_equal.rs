@@ -60,10 +60,12 @@ fn is_data_equal(one: &Variant, two: &Variant, waiting: &mut Waiting) -> bool {
     }
 }
 
-fn is_type_equal(one: &Type, two: &Type) -> bool {
+pub fn is_type_equal(one: &Type, two: &Type) -> bool {
     match (one, two) {
         (Type::Array(dimensions, element), Type::Array(other_dimensions, other_element)) => dimensions == other_dimensions && is_type_equal(element, other_element),
         (Type::Cluster(fields), Type::Cluster(other_fields)) => fields.len() == other_fields.len() && fields.iter().zip(other_fields).all(|((_, field), (_, other))| is_type_equal(field, other)),
+        (Type::Set(element), Type::Set(other)) => is_type_equal(element, other),
+        (Type::Map(key, value), Type::Map(other_key, other_value)) => is_type_equal(key, other_key) && is_type_equal(value, other_value),
         (one, two) => one == two,
     }
 }
@@ -97,6 +99,20 @@ fn is_value_equal(of: &Type, one: &mut Reader, two: &mut Reader, is_packed: bool
             return all_equal((0..count).map(|_| &**element), one, two, true, waiting);
         }
         Type::Cluster(fields) => return all_equal(fields.iter().map(|(_, field)| field), one, two, false, waiting),
+        // Both are in the order of their keys, so equal ones go side by side.
+        Type::Set(_) | Type::Map(..) => {
+            let size = one.count()?;
+            if size != two.count()? {
+                return Some(false);
+            }
+            let (key, value) = match of {
+                Type::Set(element) => (element, None),
+                Type::Map(key, value) => (key, Some(value)),
+                _ => return None,
+            };
+            let types = (0..size).flat_map(|_| [Some(key), value]).flatten().map(|of| &**of);
+            return all_equal(types, one, two, false, waiting);
+        }
         Type::Other(_, layout) => return is_value_equal(layout, one, two, is_packed, waiting),
     })
 }

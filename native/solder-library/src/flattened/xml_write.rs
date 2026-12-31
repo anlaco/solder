@@ -23,7 +23,7 @@ pub fn tag_of(of: &Type) -> &'static [u8] {
         Type::Number(Number::Sgl) => b"SGL",
         Type::Number(Number::Dbl) => b"DBL",
         Type::Boolean => b"Boolean",
-        Type::Text | Type::Variant => b"String",
+        Type::Text | Type::Variant | Type::Set(_) | Type::Map(..) => b"String",
         Type::Path => b"Path",
         Type::Enum(_) => b"EW",
         Type::Array(..) => b"Array",

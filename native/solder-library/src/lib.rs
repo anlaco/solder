@@ -53,7 +53,9 @@ pub mod queue_exports;
 pub mod scan;
 pub mod spreadsheet;
 pub mod text;
-pub mod attribute_tree;
+pub mod collection;
+pub mod ordered_tree;
+pub mod value_order;
 pub mod counted;
 pub mod variant_codec;
 pub mod variant_convert;
@@ -62,6 +64,8 @@ pub mod variant_type;
 pub mod variant_value;
 #[cfg(target_arch = "wasm32")]
 pub mod variant_exports;
+#[cfg(target_arch = "wasm32")]
+pub mod collection_exports;
 
 #[cfg(target_arch = "wasm32")]
 pub mod number_exports;

@@ -48,6 +48,10 @@ pub enum Type<'a> {
     Enum(Vec<&'a [u8]>),
     Array(usize, Box<Type<'a>>),
     Cluster(Vec<(&'a [u8], Type<'a>)>),
+    /// A set of elements of one type (DT-179).
+    Set(Box<Type<'a>>),
+    /// A map: the type of its keys and that of its values.
+    Map(Box<Type<'a>>, Box<Type<'a>>),
     /// A refnum, a resource name: what the diagram calls it, and how it is laid out.
     Other(&'a [u8], Box<Type<'a>>),
 }
@@ -122,6 +126,8 @@ fn read<'a>(reader: &mut Reader<'a>) -> Option<Type<'a>> {
             Type::Array(dimensions, Box::new(read(reader)?))
         }
         0x22 => Type::Cluster(many(reader, |from| Some((from.text()?, read(from)?)))?),
+        0x23 => Type::Set(Box::new(read(reader)?)),
+        0x24 => Type::Map(Box::new(read(reader)?), Box::new(read(reader)?)),
         0x2f => {
             let name = reader.text()?;
             Type::Other(name, Box::new(read(reader)?))
@@ -165,6 +171,15 @@ pub fn push_type(of: &Type, into: &mut Vec<u8>) {
                 push_text(name, into);
                 push_type(field, into);
             }
+        }
+        Type::Set(element) => {
+            into.push(0x23);
+            push_type(element, into);
+        }
+        Type::Map(key, value) => {
+            into.push(0x24);
+            push_type(key, into);
+            push_type(value, into);
         }
         Type::Other(name, layout) => {
             into.push(0x2f);

@@ -4,8 +4,26 @@
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
-use crate::attribute_tree::Attributes;
 use crate::counted::Counted;
+use crate::ordered_tree::{Entry, Tree};
+
+/// One attribute of a variant.
+pub struct Attribute {
+    pub name: Box<[u8]>,
+    pub value: Variant,
+}
+
+/// The attributes of a variant, in the order of their names.
+pub type Attributes = Tree<Attribute>;
+
+impl Entry for Attribute {
+    fn name(&self) -> &[u8] {
+        &self.name
+    }
+    fn into_inner_tree(self) -> Option<Attributes> {
+        self.value.into_last_attributes()
+    }
+}
 
 /// A type and data as short as these together lie in the variant itself; longer, in a block of their own that is shared, so
 /// that an attribute put on a large array does not copy it.
@@ -100,13 +118,13 @@ impl Variant {
     }
 
     pub fn attribute(&self, name: &[u8]) -> Option<&Variant> {
-        self.attributes()?.get(name)
+        self.attributes()?.get(name).map(|attribute| &attribute.value)
     }
 
     /// Gives the attribute `name` the variant `value`; whether it replaced one.
     pub fn set_attribute(&mut self, name: &[u8], value: Variant) -> bool {
         let body = self.body.get_or_insert_with(|| Counted::new(Body { data: Data::new(&[], &[]), attributes: Attributes::default() }));
-        body.to_change().attributes.set(name, value)
+        body.to_change().attributes.put(Attribute { name: name.into(), value })
     }
 
     /// Takes the attribute `name` away; whether there was one.

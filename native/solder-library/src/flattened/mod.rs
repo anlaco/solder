@@ -45,6 +45,7 @@ pub fn holds_nan(of: &Type, value: &mut Reader, lay: Lay) -> bool {
             (0..count).any(|_| holds_nan(element, value, Lay::Packed))
         }
         Type::Cluster(fields) => fields.iter().any(|(_, field)| holds_nan(field, value, Lay::Wide)),
+        Type::Set(_) | Type::Map(..) => crate::value_order::take_value(of, value, lay).is_none(),
         Type::Other(_, layout) => holds_nan(layout, value, lay),
     }
 }

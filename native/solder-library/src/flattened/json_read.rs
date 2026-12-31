@@ -61,7 +61,9 @@ fn skip(of: &Type, value: &mut Reader, lay: Lay) {
     match of {
         Type::Number(_) | Type::Enum(_) => drop(read_number(number_of(of), value, lay)),
         Type::Boolean => drop(boolean(value, lay)),
-        Type::Text | Type::Path | Type::Variant => drop(value.text()),
+        Type::Text | Type::Path => drop(value.text()),
+        // The compiler lets none of these in (DT-179 §8).
+        Type::Variant | Type::Set(_) | Type::Map(..) => drop(value.text()),
         Type::Array(dimensions, element) => {
             let count: usize = sizes(*dimensions, value).iter().product();
             (0..count).for_each(|_| skip(element, value, Lay::Packed));

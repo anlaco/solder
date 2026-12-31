@@ -155,6 +155,7 @@ When the developer says "keep going":
 *2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends.*
 *The same day, the second: the build specifications of somebody else's project, and OVIs on a network share. And signed updates, `capabilities` and Electron's fuses (DT-167 to DT-169). Next: Notifier, Occurrences, Semaphore and Rendezvous (§3b).*
 *2026-12-30: One and Two Button Dialog are done (DT-176). Next: phase 2's item 2, Map and Set, and what is left of Variant.*
+*2026-12-31: the tree of Map and Set is in the runtime library (DT-179); no node uses it yet. Next: its compiler part.*
 
 *2026-12-27: notifiers and occurrences are computed in the core (DT-170, stages 1 and 2). Next: stage 3, their palettes, icons and refnums on the panel, which begins with a capture of LabVIEW (§3b).*
 
@@ -426,6 +427,8 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
      **Semaphores and rendezvous wait** (the developer, 2026-12-27): what is native in LabVIEW goes first, and the OVIs of `ovi.lib` begin when the native functions are done. The same holds for what the next items
      have of VIs of `vi.lib`. **Next: item 2, its native functions.**
   2. Map and Set, and what is left of Variant (Data Type Parsing).
+     *2026-12-31: nothing native is left of Variant: Data Type Parsing's 23 are VIs of `vi.lib` and wait. Map and Set measured, [DT-179](05-decisions.md#dt-179) decided, and their tree, order and flat form built in the runtime library.
+     **Next: the types in the model and the nodes in the compiler, then the editor** (DT-179, "What is left").*
   3. The user dialogs: One, Two and Three Button Dialog, Prompt User for Input, Display Message to User.
      *The native ones, One and Two Button Dialog, done on 2026-12-30 ([DT-176](05-decisions.md#dt-176)), ahead of item 2 because the developer asked for them. Three Button Dialog (a VI of `vi.lib`, measured the same day) and the two
      Express VIs (not measured) wait, as the semaphores do.*

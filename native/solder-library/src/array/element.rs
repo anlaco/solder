@@ -4,9 +4,10 @@
 use alloc::vec::Vec;
 use core::cmp::Ordering;
 
+use crate::collection_exports::{collection_clear, collection_copy, collection_order};
 use crate::memory::{array_elements, block_bytes, new_array, write_block};
 use crate::variant_exports::{variant_clear, variant_copy, variant_equal};
-use crate::variant_type::{Number, Type};
+use crate::variant_type::{parse, push_type, Number, Type};
 
 const CELL_BYTES: usize = 4;
 const CLUSTER_ALIGNMENT: usize = 8;
@@ -22,6 +23,8 @@ enum Form {
     /// The cell of a string or a path.
     Text,
     Variant,
+    /// The bytes of its type, which its order is told by.
+    Collection(Vec<u8>),
     Array { dimensions: usize, element: alloc::boxed::Box<Element> },
     Cluster(Vec<Field>),
 }
@@ -51,6 +54,11 @@ impl Element {
             Type::Boolean => Self { form: Form::Boolean, bytes: if wide { 4 } else { 1 } },
             Type::Text | Type::Path => cell(Form::Text),
             Type::Variant => cell(Form::Variant),
+            Type::Set(_) | Type::Map(..) => {
+                let mut type_bytes = Vec::new();
+                push_type(of, &mut type_bytes);
+                cell(Form::Collection(type_bytes))
+            }
             Type::Array(dimensions, element) => cell(Form::Array { dimensions: *dimensions, element: alloc::boxed::Box::new(Self::of(element)) }),
             Type::Cluster(fields) => Self::cluster(fields.iter().map(|(_, field)| field)),
             Type::Other(_, layout) => Self::laid_out(layout, wide),
@@ -107,6 +115,7 @@ impl Element {
         match &self.form {
             Form::Text => unsafe { write_block(to as u32, block_bytes(from as u32)) },
             Form::Variant => variant_copy(from as u32, to as u32),
+            Form::Collection(_) => collection_copy(from as u32, to as u32),
             Form::Array { dimensions, element } => unsafe {
                 let (source, sizes) = array_elements(from as u32, *dimensions);
                 let target = new_array(to as u32, &sizes, element.bytes as u32, element.by_reference());
@@ -138,6 +147,7 @@ impl Element {
         match &self.form {
             Form::Text => unsafe { write_block(at as u32, &[]) },
             Form::Variant => variant_clear(at as u32),
+            Form::Collection(_) => collection_clear(at as u32),
             Form::Array { dimensions, element } => {
                 unsafe { new_array(at as u32, &alloc::vec![0; *dimensions], element.bytes as u32, element.by_reference()) };
             }
@@ -217,6 +227,7 @@ impl Element {
                 Form::Boolean => Some((*(one as *const u8)).cmp(&*(other as *const u8))),
                 Form::Text => Some(block_bytes(one as u32).cmp(block_bytes(other as u32))),
                 Form::Variant => (variant_equal(one as u32, other as u32) != 0).then_some(Ordering::Equal),
+                Form::Collection(type_bytes) => parse(type_bytes).map(|of| collection_order(one as u32, other as u32, &of)),
                 Form::Array { dimensions, element } => Self::compare_arrays(*dimensions, element, one, other, |first, second| element.compare(first, second)),
                 Form::Cluster(fields) => first_difference(fields.iter().map(|field| field.element.compare(one + field.offset, other + field.offset))),
             }

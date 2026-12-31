@@ -15,7 +15,7 @@ pub fn write(of: &Type, value: &mut Reader, lay: Lay, extensions: bool, into: &m
     match of {
         Type::Number(_) | Type::Enum(_) => write_number(number(number_of(of), value, lay), extensions, into)?,
         Type::Boolean => into.extend_from_slice(if boolean(value, lay) { b"true" } else { b"false" }),
-        Type::Text | Type::Path | Type::Variant => write_text(text(value), into),
+        Type::Text | Type::Path | Type::Variant | Type::Set(_) | Type::Map(..) => write_text(text(value), into),
         Type::Array(dimensions, element) => {
             let sizes = sizes(*dimensions, value);
             write_rows(&sizes, element, value, extensions, into)?;

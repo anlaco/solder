@@ -74,8 +74,8 @@ pub fn flatten(of: &Type, value: &mut Reader, lay: Lay, order: Order, with_size:
         }
         Type::Cluster(fields) => fields.iter().for_each(|(_, field)| flatten(field, value, Lay::Wide, order, true, into)),
         Type::Other(_, layout) => flatten(layout, value, lay, order, true, into),
-        // The compiler does not let one in.
-        Type::Variant => {}
+        // The compiler lets none of these in (DT-179 §8).
+        Type::Variant | Type::Set(_) | Type::Map(..) => {}
     }
 }
 
@@ -156,7 +156,7 @@ fn unflatten_whole(of: &Type, data: &mut Reader, lay: Lay, order: Order, with_si
         Type::Array(dimensions, element) => unflatten_array(*dimensions, element, data, order, with_size, into)?,
         Type::Other(_, layout) => unflatten_whole(layout, data, lay, order, true, into)?,
         Type::Cluster(_) => unflatten(of, data, lay, order, true, into)?,
-        Type::Variant => {}
+        Type::Variant | Type::Set(_) | Type::Map(..) => {}
     }
     Ok(())
 }
@@ -166,7 +166,7 @@ fn least_bytes(of: &Type) -> usize {
     match of {
         Type::Number(_) | Type::Enum(_) => number_of(of).packed_bytes(),
         Type::Boolean => 1,
-        Type::Text | Type::Variant => 4,
+        Type::Text | Type::Variant | Type::Set(_) | Type::Map(..) => 4,
         Type::Path => 12,
         Type::Array(dimensions, _) => 4 * dimensions,
         Type::Cluster(fields) => fields.iter().map(|(_, field)| least_bytes(field)).sum(),

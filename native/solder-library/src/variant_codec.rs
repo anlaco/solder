@@ -4,9 +4,9 @@
 
 use alloc::vec::Vec;
 
-use crate::attribute_tree::{Attributes, Slot, Walk};
+use crate::ordered_tree::{Slot, Walk};
 use crate::variant_type::{push_count, push_text, Reader};
-use crate::variant_value::Variant;
+use crate::variant_value::{Attribute, Attributes, Variant};
 
 /// The most bytes a variant is written as. One whose attributes share a value again and again is small in memory and has no
 /// end as bytes; no block of the Run's memory is larger than this either.
@@ -31,7 +31,7 @@ fn push_head(variant: &Variant, into: &mut Vec<u8>) {
 
 /// A variant half written: its attributes still to write, and where its length goes.
 struct Writing<'a> {
-    rest: Option<Walk<'a>>,
+    rest: Option<Walk<'a, Attribute>>,
     length_at: usize,
 }
 
@@ -68,7 +68,7 @@ struct Reading<'a> {
     data: &'a [u8],
     count: usize,
     rest: Reader<'a>,
-    slots: Vec<Slot>,
+    slots: Vec<Slot<Attribute>>,
 }
 
 impl<'a> Reading<'a> {
@@ -83,7 +83,7 @@ impl<'a> Reading<'a> {
     /// The next attribute, begun; `None` for a name that is empty, repeated or out of order, or bytes cut short.
     fn next_attribute(&mut self) -> Option<Self> {
         let (name, block) = (self.rest.text()?, self.rest.text()?);
-        let is_in_order = self.slots.last().map_or(!name.is_empty(), |last| *last.attribute.name < *name);
+        let is_in_order = self.slots.last().map_or(!name.is_empty(), |last| *last.entry.name < *name);
         if is_in_order { Reading::begin(name, block) } else { None }
     }
 }
@@ -104,7 +104,7 @@ pub fn read(block: &[u8]) -> Option<Variant> {
         }
         let variant = Variant::with_attributes(done.type_bytes, done.data, Attributes::of_ordered(done.slots));
         match open.last_mut() {
-            Some(holder) => holder.slots.push(Slot::of(done.name, variant)),
+            Some(holder) => holder.slots.push(Slot::of(Attribute { name: done.name.into(), value: variant })),
             None => return Some(variant),
         }
     }

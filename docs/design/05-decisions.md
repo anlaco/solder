@@ -86,6 +86,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [154](#dt-154) | The rest of the Array palette, over elements of any type: the runtime library copies and compares them by the bytes of their type | Built 2026-12-25 |
 | [177](#dt-177) | The copyright holder is Angel Laforga Olabarria (ANLACO); CLA v1.1: additional licences only, the AGPL for ever, reversion to the authors | Accepted · legal review pending |
 | [178](#dt-178) | The `.ovi` format is an open standard (CC-BY-4.0 text, Apache-2.0 schema); trademarks, REUSE and a licence audit in CI | Accepted · legal review pending |
+| [179](#dt-179) | Map and Set: a counted tree shared as the variant's attributes are, whose keys are placed by bytes that order as LabVIEW does | Accepted · its tree built in the runtime library 2026-12-31; the compiler and the editor not |
 
 ## The 34 Red decisions
 
@@ -9156,7 +9157,7 @@ In ms, one thread, on a copy of Solder's heap with atomic counts, V8:
 1. **Before anything else, what the bench could not say:** the prototype in shared memory with several threads that make, branch and drop variants at once, on V8
    and on wasmtime. *Stops if* two threads working on variants of their own take longer than one doing the work of both: the heap's single lock would
    have to change first, in a decision of its own. ***Done on 2026-12-23, and it stopped: see "Step 1" below.***
-2. The tree and its counts in the runtime library, with the common examination as tests. ***Done on 2026-12-24:** `attribute_tree.rs`, `variant_value.rs`,
+2. The tree and its counts in the runtime library, with the common examination as tests. ***Done on 2026-12-24:** `attribute_tree.rs` (`ordered_tree.rs` since DT-179), `variant_value.rs`,
    `variant_codec.rs`, `counted.rs` and `core/compiler/counts.ts`.*
 3. Ownership in the compiler (4 and 5), with **a count of the bodies alive** read by the tests: random diagrams with variants
    (`random-diagrams.mjs`) must end with as many as their cells hold.
@@ -10307,3 +10308,72 @@ is recorded in `REUSE.toml`, and the dependencies' licences are checked in CI.**
    (`deny.toml`: permissive licences, the weak copyleft MPL-2.0 and LGPL, and GPL-3.0 and AGPL-3.0, which the AGPL
    accepts), `license-checker --production --onlyAllow` over npm, and `reuse lint`. A dependency that fails is listed in
    the pull request and not changed.
+
+## DT-179
+
+**A map and a set are one reference to a tree that is never changed while anybody else can see it, the same tree as a variant's attributes. Each key is kept with bytes that place it, written so that comparing
+them one by one gives LabVIEW's order: the tree never knows what its keys are.**
+
+- **Status:** Accepted on 2026-12-31 by the main session, to which the developer left the decisions of phase 2 that day; to be gone over with them at its end. **Built that day: the tree, the order and the flat form, in the runtime
+  library. Not begun: the type in the model, the nodes in the compiler, the editor** ("What is left"). Extends [DT-147](#dt-147); applies [DT-120](#dt-120), [DT-121](#dt-121) and [DT-170](#dt-170) §6. Measured first
+  (labview-captures/reports/2026-12-31-collections.md, LabVIEW for Linux).
+
+### What was measured
+
+1. **Any type is a key**: numbers, enums, strings, paths, time stamps, arrays, clusters, variants, refnums, sets and maps.
+2. **The order**: numbers by value, -0 the same as 0 and NaN the same as NaN, after +Inf; strings by their bytes; arrays and clusters element by element, and one that is the start of another before it; a 2D array as a list of rows; variants
+   by the code of their type and then by their value.
+3. **A key that is there stays as it was**, a -0 is not made a 0. A value equal to the one there changes nothing and value unchanged? is TRUE. Build Map with a key twice keeps the first key and the last value.
+4. **What is not there** gives the default of the type (Remove From Map, the maximum and minimum of an empty one, Look In Map without its default wired).
+5. **Every input is required** but Look In Map's default value. They take the type of the map (2.6 is 3 in one of I32); Build Map and Build Set take the widest of theirs.
+6. **A For Loop indexes a map or a set by itself**: a set's elements, or a cluster of key and value, in order, and it gives N.
+7. **Two sets or maps are compared whole** and give one Boolean, as lists of what they hold.
+8. **Variant To Data** gives one back only as the same type; any other is error 91.
+
+### Decision
+
+1. **Two types**, `{ "set": T }` and `{ "map": { "key": K, "value": V } }`, and in memory one cell with the address of a counted tree, 0 for an empty one: what copies, frees and passes values between threads treats it as a variant.
+2. **One tree** (`ordered_tree.rs`), taken out of the variant's attributes with no change in what it does. A wire that branches counts one more, and a change copies the nodes from the root to one leaf.
+3. **The bytes that place a key** (`value_order.rs`) are made once, when it goes in or is looked for. Beside them the key keeps its flat form, since they do not say everything (-0). A string's are its own bytes and are not kept twice.
+4. **A value is kept flat**, except a variant or another collection, which is shared: a map of maps is not written whole at each change. One inside a cluster or an array is bytes there.
+5. **Outside the module it is bytes**: how many, then each key and value in order. Reading refuses keys out of order or repeated.
+6. **What is native in LabVIEW is native here**: Build, Insert, Remove, Look In Map, Element of Set?, the maximum and minimum, the two constants, Collection Size and Empty Collection?. Convert Map To Array, In Place Map Access, Registration Map and
+   the operations between sets are of `vi.lib`: they wait, as OVIs of `ovi.lib` ([DT-170](#dt-170) §6).
+7. **Two collections of other types do not go together**: the wire is broken, for Equal? as measured. LabVIEW takes an I32 map and then a DBL one in Select and breaks them the other way round, which is not copied.
+8. **Flatten To String, JSON and XML take none** until the node's part is built: the binary form is measured, the other two are not.
+
+### Contrasted with
+
+- **A comparison for each type of key**, written by the compiler or read from the type at every step of a search: no bytes to keep, but every search walks the type some twenty times, and the library cannot call into the diagram's code.
+- **The value laid out in the module's memory**, not flat: a large array would not be copied when it is read. Rejected for the reason of [DT-147](#dt-147): everything that frees a tree would have to know every type.
+- **A hash table**: LabVIEW's are in order, and a wire that branches would copy it whole.
+- **A sorted array shared by count**: inserting is quadratic (DT-147 measured it).
+
+### What it costs
+
+- A number is kept twice, flat and as the bytes that place it.
+- **It may be slower than LabVIEW.** 100 000 I32 keys at random: LabVIEW takes 1.6 µs to insert each and 0.25 to look for it; the tree alone, compiled for this computer and not for WebAssembly, 4.0 and 0.4, each insert with the old map still kept, as a
+  shift register keeps it. **Target: within twice LabVIEW's**, on wasmtime. The way there is known: that the compiler tells which use of a wire is the last, so that nothing is copied (DT-147 §9), or smaller nodes. To be measured with the nodes built.
+
+### What is left
+
+| Piece | State |
+|---|---|
+| The types in the model, the file's schema and its next version; coercion and broken wires | not begun |
+| The nodes, the constants and the indexing tunnel; copies, tunnels, registers, subOVIs, locals, queues, the panel's bytes; Equal? and the others | not begun. The library has `collection_copy`; the functions of the nodes come with them |
+| Random diagrams with maps against an evaluator, and the blocks in use after each Run (`heap-census.mjs`) | not begun |
+| The editor: palettes, icons, wires, constants, the controls Map and Set | not begun. Sizes and terminals are measured; icons, wires, menus and the panel are not |
+
+### Verification
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| A map is what a plain ordered map says after any changes, its copies too, and nothing is left over | `collection_tests.rs`: 72 000 random operations | In use since 2026-12-31 |
+| The order is LabVIEW's for each type measured | `value_order_tests.rs` (planted: a NaN with no place of its own, a zero inside a string not escaped; each fails) | In use since 2026-12-31 |
+| A key that is there stays and an equal value changes nothing | `collection_tests.rs` (planted: the new key replaces the old; it fails) | In use since 2026-12-31 |
+| Bytes cut short, repeated or out of order are not a collection | both files (planted: the order not looked at; it fails) | In use since 2026-12-31 |
+| A variant's attributes do the same on the shared tree | `variant_value_tests.rs` and `variant_codec_tests.rs`, unchanged | In use since 2026-12-31 |
+| A set or a map as an array's element is copied, cleared and compared (`array/element.rs`) | — | **Unverified** until the compiler makes one |
+| The order of refnums, enums inside variants, SGL, paths and clusters inside variants | — | **Unverified** in LabVIEW: by the codes of its types |
+
+**Found on the way, not fixed:** Sort 1D Array and the like compare a 2D array inside a cluster by its elements in a row and not by rows (`compare_arrays`), which is not how a set orders them; what LabVIEW does there is not measured.

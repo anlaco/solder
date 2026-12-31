@@ -5,7 +5,9 @@
 
 use alloc::vec::Vec;
 
+use crate::value_order::take_value;
 use crate::variant_codec;
+use crate::variant_equal::is_type_equal;
 use crate::variant_type::{parse, push_count, push_text, Number, Reader, Type};
 use crate::variant_value::Variant;
 
@@ -126,6 +128,11 @@ fn convert(from: &Type, value: &mut Reader, to: &Type, lay: Lay, new_lay: Lay, i
             push_count(fields.len(), into);
             fields.iter().try_for_each(|(_, field)| convert(field, value, new_element, Lay::Wide, Lay::Packed, into))
         }
+        // Only into the same type (measured, 2026-12-31-collections.md): I32 keys do not become DBL ones.
+        (Type::Set(_) | Type::Map(..), Type::Set(_) | Type::Map(..)) if is_type_equal(from, to) => {
+            into.extend_from_slice(some(take_value(from, value, Lay::Wide))?);
+            Ok(())
+        }
         (Type::Other(name, layout), Type::Other(new_name, _)) if name == new_name => copy(layout, value, lay, into),
         _ => Err(Mismatch),
     }
@@ -167,7 +174,7 @@ pub fn push_default(wanted: &Type, lay: Lay, into: &mut Vec<u8>) {
     match wanted {
         Type::Number(_) | Type::Enum(_) => write_number(Value::Integer(0), number_of(wanted), lay, into),
         Type::Boolean => into.resize(into.len() + boolean_bytes(lay), 0),
-        Type::Text | Type::Path | Type::Variant => push_count(0, into),
+        Type::Text | Type::Path | Type::Variant | Type::Set(_) | Type::Map(..) => push_count(0, into),
         Type::Array(dimensions, _) => (0..*dimensions).for_each(|_| push_count(0, into)),
         Type::Cluster(fields) => fields.iter().for_each(|(_, field)| push_default(field, Lay::Wide, into)),
         Type::Other(_, layout) => push_default(layout, lay, into),
