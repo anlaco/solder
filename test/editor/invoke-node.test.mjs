@@ -96,14 +96,14 @@ test("Select Method ▸ lists the methods, ticks the current one and greys those
   assert.ok(marks.has(`${MENU}.select-method.run-ovi`) && !marks.has(`${MENU}.select-method.abort-ovi`));
   assert.ok(ED.marcados(menuOn(withMethod(SET), invokeOf(d).id), CTX).has(`${MENU}.select-method.control-value`));
   const picked = [...variants.submenus].filter(([id]) => id.includes("select-method")).flatMap(([, rows]) => rows).filter(({ id }) => !variants.redirigidos.has(id) && !variants.submenus.has(id));
-  assert.deepEqual(picked.map(({ etiqueta }) => etiqueta).sort(), ["Get", "Reinitialize All To Default", "Run OVI", "Set"]);
-  const hole = variants.redirigidos.get(`${MENU}.select-method.abort-ovi`);
+  assert.deepEqual(picked.map(({ etiqueta }) => etiqueta).sort(), ["Abort OVI", "Get", "Reinitialize All To Default", "Run OVI", "Set"]);
+  const hole = variants.redirigidos.get(`${MENU}.select-method.clear-history`);
   assert.match(whyNot(hole), /not done yet/);
-  assert.equal(ED.orden(open, `${MENU}.select-method.abort-ovi`, CTX).g, open.g);
+  assert.equal(ED.orden(open, `${MENU}.select-method.clear-history`, CTX).g, open.g);
 });
 
 test("the sizes and the rows are LabVIEW's", () => {
-  const heights = { "run-ovi": 67, [SET]: 67, "control-value.get": 51, "default-values.reinitialize-all-to-default": 35 };
+  const heights = { "run-ovi": 67, "abort-ovi": 35, [SET]: 67, "control-value.get": 51, "default-values.reinitialize-all-to-default": 35 };
   for (const [method, height] of Object.entries(heights)) assert.equal(boxOf(withMethod(method))[1], height, method);
   assert.equal(boxOf(fromPalette())[1], 35);
   assert.equal(boxOf(linked())[1], 26);

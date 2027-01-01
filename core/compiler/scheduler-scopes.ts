@@ -40,7 +40,7 @@ interface ScopeTools extends SchedulerTools {
 }
 
 /** The functions of this file, in the order they go in the module. */
-export const scopeFunctions = (tools: ScopeTools): RuntimeFunction[] => [...listFunctions(tools), ...claimFunctions(tools), abortScope(tools), ...heldFunctions(tools)];
+export const scopeFunctions = (tools: ScopeTools): RuntimeFunction[] => [...listFunctions(tools), leaveLine(tools), claimListed(tools), lookAtScope(tools), abortScope(tools), ...heldFunctions(tools)];
 
 /** `scope_of(record of a clump)`, and the list of a scope's parked clumps. */
 function listFunctions({ fn, call }: ScopeTools): RuntimeFunction[] {
@@ -73,48 +73,52 @@ function listFunctions({ fn, call }: ScopeTools): RuntimeFunction[] {
   ];
 }
 
-/** How Abort wins a parked clump from whoever else could wake it, and the second look of who parks it. */
-function claimFunctions({ fn, call, currentThread }: ScopeTools): RuntimeFunction[] {
+/** `leave_line(clump, its record)` → whether it was in the line of the subOVI it waits for, which it leaves. */
+const leaveLine = ({ fn, call }: ScopeTools): RuntimeFunction =>
+  fn("leave_line", ["i32", "i32"], ["i32"], ["i32", "i32", "i32"], [
+    k(header("subOVILockLock")), call("lock"),
+    get(1), ins("i32.load", CLUMP.lock), call("lock_record"), set(2),
+    k(NONE), set(4), get(2), ins("i32.load", LOCK.head), set(3),
+    ins("block"), ins("loop"),
+    ...ifThen([get(3), k(NONE), ins("i32.eq")], [k(header("subOVILockLock")), call("unlock"), k(0), ins("return")]),
+    get(3), get(0), ins("i32.eq"), ins("br_if", 1),
+    get(3), set(4), get(3), call("clump_record"), ins("i32.load", CLUMP.nextWaiter), set(3), ins("br", 0),
+    ins("end"), ins("end"),
+    ...ifThen([get(4), k(NONE), ins("i32.eq")], [get(2), get(1), ins("i32.load", CLUMP.nextWaiter), ins("i32.store", LOCK.head)], [get(4), call("clump_record"), get(1), ins("i32.load", CLUMP.nextWaiter), ins("i32.store", CLUMP.nextWaiter)]),
+    ...ifThen([get(2), ins("i32.load", LOCK.tail), get(0), ins("i32.eq")], [get(2), get(4), ins("i32.store", LOCK.tail)]),
+    k(header("subOVILockLock")), call("unlock"), k(1),
+  ]);
+
+/** `claim_listed(clump, its record)`, under its scope's lock: wakes it to be ended, if nobody else is waking it. */
+function claimListed({ fn, call, currentThread }: ScopeTools): RuntimeFunction {
   const wake = (clump: Instruction[]) => [...currentThread, ...clump, k(WOKEN_TO_END), call("make_ready")];
   const isListedFor = (kind: number) => [get(1), ins("i32.load", CLUMP.listedFor), k(kind), ins("i32.eq")];
-  return [
-    // leave_line(clump, its record) → whether it was in the line of the subOVI it waits for, which it leaves.
-    fn("leave_line", ["i32", "i32"], ["i32"], ["i32", "i32", "i32"], [
-      k(header("subOVILockLock")), call("lock"),
-      get(1), ins("i32.load", CLUMP.lock), call("lock_record"), set(2),
-      k(NONE), set(4), get(2), ins("i32.load", LOCK.head), set(3),
-      ins("block"), ins("loop"),
-      ...ifThen([get(3), k(NONE), ins("i32.eq")], [k(header("subOVILockLock")), call("unlock"), k(0), ins("return")]),
-      get(3), get(0), ins("i32.eq"), ins("br_if", 1),
-      get(3), set(4), get(3), call("clump_record"), ins("i32.load", CLUMP.nextWaiter), set(3), ins("br", 0),
-      ins("end"), ins("end"),
-      ...ifThen([get(4), k(NONE), ins("i32.eq")], [get(2), get(1), ins("i32.load", CLUMP.nextWaiter), ins("i32.store", LOCK.head)], [get(4), call("clump_record"), get(1), ins("i32.load", CLUMP.nextWaiter), ins("i32.store", CLUMP.nextWaiter)]),
-      ...ifThen([get(2), ins("i32.load", LOCK.tail), get(0), ins("i32.eq")], [get(2), get(4), ins("i32.store", LOCK.tail)]),
-      k(header("subOVILockLock")), call("unlock"), k(1),
+  return fn("claim_listed", ["i32", "i32"], [], ["i32"], [
+    ...ifThen(isListedFor(PARK_KIND.timer), [
+      k(header("timerLock")), call("lock"), get(0), call("timer_remove"), set(2), k(header("timerLock")), call("unlock"),
+      ...ifThen([get(2)], wake([get(0)])), ins("return"),
     ]),
-    // claim_listed(clump, its record), under its scope's lock: wakes it to be ended, if nobody else is waking it.
-    fn("claim_listed", ["i32", "i32"], [], ["i32"], [
-      ...ifThen(isListedFor(PARK_KIND.timer), [
-        k(header("timerLock")), call("lock"), get(0), call("timer_remove"), set(2), k(header("timerLock")), call("unlock"),
-        ...ifThen([get(2)], wake([get(0)])), ins("return"),
-      ]),
-      ...ifThen(isListedFor(PARK_KIND.queue), [
-        get(1), ins("i32.atomic.load", CLUMP.ticket), tee(2), ins("if"), ...ifThen([get(0), get(2), call("claim_wait")], wake([get(0)])), ins("end"), ins("return"),
-      ]),
-      ...ifThen(isListedFor(PARK_KIND.lock), [...ifThen([get(0), get(1), call("leave_line")], wake([get(0)])), ins("return")]),
-      // It waits for its subplan, which ends by itself when it is of this scope, and by being aborted when it is a scope of its own.
-      ...ifThen([get(1), ins("i32.load", CLUMP.scopeBegun), tee(2)], [get(2), call("abort_scope")]),
+    ...ifThen(isListedFor(PARK_KIND.queue), [
+      get(1), ins("i32.atomic.load", CLUMP.ticket), tee(2), ins("if"), ...ifThen([get(0), get(2), call("claim_wait")], wake([get(0)])), ins("end"), ins("return"),
     ]),
-    // look_at_scope(clump, scope): who parked the clump looks again whether its scope is aborted. The clump may be running again by now, so it is looked for in the list of `scope`, where it is only while it is parked.
-    fn("look_at_scope", ["i32", "i32"], [], ["i32"], [
-      ...ifThen([get(1), ins("i32.eqz")], [ins("return")]),
-      ...ifThen([get(1), ins("i32.atomic.load", SCOPE.aborted), ins("i32.eqz")], [ins("return")]),
-      get(1), call("lock"),
-      ...ifThen([get(0), call("clump_record"), tee(2), ins("i32.load", CLUMP.listedIn), get(1), ins("i32.eq")], [get(0), get(2), call("claim_listed")]),
-      get(1), call("unlock"),
-    ]),
-  ];
+    ...ifThen(isListedFor(PARK_KIND.lock), [...ifThen([get(0), get(1), call("leave_line")], wake([get(0)])), ins("return")]),
+    // It waits for its subplan, which ends by itself when it is of this scope, and by being aborted when it is a scope of its own.
+    ...ifThen([get(1), ins("i32.load", CLUMP.scopeBegun), tee(2)], [get(2), call("abort_scope")]),
+  ]);
 }
+
+/**
+ * `look_at_scope(clump, scope)`: who parked the clump looks again whether its scope is aborted. The clump may be running again by now, so it is
+ * looked for in the list of `scope`, where it is only while it is parked.
+ */
+const lookAtScope = ({ fn, call }: ScopeTools): RuntimeFunction =>
+  fn("look_at_scope", ["i32", "i32"], [], ["i32"], [
+    ...ifThen([get(1), ins("i32.eqz")], [ins("return")]),
+    ...ifThen([get(1), ins("i32.atomic.load", SCOPE.aborted), ins("i32.eqz")], [ins("return")]),
+    get(1), call("lock"),
+    ...ifThen([get(0), call("clump_record"), tee(2), ins("i32.load", CLUMP.listedIn), get(1), ins("i32.eq")], [get(0), get(2), call("claim_listed")]),
+    get(1), call("unlock"),
+  ]);
 
 /**
  * `abort_scope(scope)`: every clump of it ends at its next step, and those that are parked are woken to end. Whoever stops it counts meanwhile as one that

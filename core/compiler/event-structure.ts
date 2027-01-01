@@ -5,6 +5,8 @@
 // The wait is a queue's (queue-waits.ts): the runtime library (native/solder-library/src/event_run.rs) gives the next
 // event at once or registers the clump, which parks, and the event or its timeout wakes it once.
 
+import { holding } from "./held-resources.ts";
+import { HELD_KIND } from "./scheduler-scopes.ts";
 import { DISCARD_ITEM, EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, PANEL_CLOSE_QUESTION, TIMEOUT_EVENT, VALUE_CHANGE_EVENT, dataRowPort, eventFrames, eventNamed, eventScope, eventSourceNode, eventTypeNumber, eventValuesDiffer, handledEvents, isFilterEvent, locksPanel, shownItems } from "../model/event-structure.ts";
 import { OPERATOR_EVENT, operatorFieldType } from "../model/operator-events.ts";
 import { panelObjectType } from "../model/graph.ts";
@@ -178,6 +180,8 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
     readInputTunnels(members, k);
     const record = recordOf(sid);
     k.cuerpo.push(...ovi.frameHook(sid, "start"), ...waitForEvent(record, timeoutOf(members, k), listeningOf(sid, k), k.locales.push("i32") - 1));
+    const heldEvent = holding({ bufer: module.bufer, stopsRuns: module.references.stoppable !== null }, HELD_KIND.event, [[ins("i32.const", record)]]);
+    k.cuerpo.push(...heldEvent.taken);
     const outputs = outputTunnels(members, k);
     const chosen = k.locales.push("i32") - 1;
     k.cuerpo.push(ins("i32.const", record), ins("i32.load", EVENT_RECORD.case), ins("local.set", chosen));
@@ -187,7 +191,7 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
       for (const { id, tunnel, value } of outputs) if (llegaA.has(`${id}.x-${index}`)) k.cuerpo.push(...tunnel.entrada(index), ins("local.set", value));
       k.cuerpo.push(ins("end"));
     });
-    k.cuerpo.push(ins("i32.const", record), callRuntimeLibrary("event_end"), ...ovi.frameHook(sid, "end"));
+    k.cuerpo.push(...heldEvent.letGo, ins("i32.const", record), callRuntimeLibrary("event_end"), ...ovi.frameHook(sid, "end"));
     for (const { id, tunnel, value } of outputs) {
       ovi.dejar(k, id, "y", value, wasmTypeOf(tunnel.tOut(0)));
       k.cuerpo.push(...ovi.borderHook(id, "y", value, k));

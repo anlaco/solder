@@ -9,6 +9,19 @@ use crate::variant_type::parse;
 
 const INVOKE: &[u8] = b"Invoke Node";
 const RUN: &[u8] = b"Run OVI";
+const ABORT: &[u8] = b"Abort OVI";
+/// What who waited for a run that was stopped is told (measured).
+const STOPPED: i32 = 1039;
+
+#[link(wasm_import_module = "env")]
+unsafe extern "C" {
+    fn abort_scope(scope: u32);
+    fn begin_wait(timeout: i32) -> u32;
+    fn current_clump() -> u32;
+    fn claim_wait(clump: u32, ticket: u32) -> i32;
+    fn wake_wait(clump: u32, how: i32);
+    fn request_abort();
+}
 /// The methods that reach a panel, by the operation of their request (core/compiler/panel-values.ts OPERATION).
 const METHODS: [&[u8]; 3] = [b"Default Values:Reinitialize All To Default", b"Control Value:Set", b"Control Value:Get"];
 const SET: u32 = 1;
@@ -156,6 +169,102 @@ pub extern "C" fn invoke_run_ended(reference: &mut Reference) {
             opened.into_iter().for_each(Opened::close);
         }
     });
+}
+
+/// A clump that stopped a run and waits until it has ended, as it waits for a queue (core/compiler/queue-waits.ts).
+pub(super) struct Stopper {
+    clump: u32,
+    ticket: u32,
+}
+
+const NO_TIMEOUT: i32 = -1;
+/// QUEUE_WAKE.delivered of core/compiler/queue-waits.ts.
+const DELIVERED: i32 = 1;
+
+impl Stopper {
+    /// The calling clump, which then parks on `park_queue`.
+    fn calling() -> Self {
+        unsafe { Self { clump: current_clump(), ticket: begin_wait(NO_TIMEOUT) } }
+    }
+}
+
+impl Reference {
+    /// What it ran has ended, and everything it had is free: who stopped it goes on.
+    pub(super) fn tell_stoppers(&mut self) {
+        for Stopper { clump, ticket } in core::mem::take(&mut self.stoppers) {
+            unsafe {
+                // One that has been stopped meanwhile waits no more.
+                if claim_wait(clump, ticket) != 0 {
+                    wake_wait(clump, DELIVERED);
+                }
+            }
+        }
+    }
+}
+
+/// What `reference` runs is the scope `scope` from now on, or has ended, with 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn invoke_run_in_scope(reference: &mut Reference, scope: u32) {
+    with_tables(|_tables| reference.scope = scope);
+}
+
+/// The reference that runs the OVI that `wanted` finds, if there is one.
+fn running_where(table: &Table, opened: &mut OpenedReferences, wanted: impl Fn(&Reference) -> bool) -> Option<*mut Reference> {
+    let statics = (0..table.static_count as usize).map(|index| unsafe { table.statics.add(index) }).filter(|reference| unsafe { (**reference).generation } == run_generation());
+    let opened = opened.0.objects_mut().map(|opened| opened.0);
+    statics.chain(opened).find(|reference| unsafe { (**reference).scope != 0 && wanted(&**reference) })
+}
+
+/// Abort OVI: stops what Run OVI runs of the OVI `refnum` names, or the whole program when that is the one that runs; 1 when it did. One that is idle, or that
+/// is only called by another, is error 1000 (measured). The caller then parks on `park_queue` until the run has ended, since in LabVIEW it is idle when Abort
+/// comes back (measured); one that is part of what it stopped ends there.
+#[unsafe(no_mangle)]
+pub extern "C" fn invoke_abort(table: &Table, refnum: u32, incoming: u32, outgoing: u32, chain_index: i32) -> u32 {
+    Errors { incoming, outgoing, chain_index }.around(INVOKE, || {
+        with_tables(|tables| {
+            let found = match table.static_of(refnum) {
+                Some(reference) => Some(&*reference),
+                None if refnum == THIS_OVI => None,
+                None => Some(unsafe { &*tables.ovis.0.object(refnum).map_err(|_| Failure::of(codes::INVALID_REFNUM))?.0 }),
+            };
+            if found.map_or(chain_index as u32 == TOP_LEVEL_CHAIN_INDEX, |reference| reference.target().is_running()) {
+                unsafe { request_abort() };
+                let _never_told = Stopper::calling();
+                return Ok(1);
+            }
+            let running = match found {
+                // The run that this OVI is: by its place in the chain of calls.
+                None => running_where(table, &mut tables.ovis, |running| running.clone + running.target().chain_entry == chain_index as u32),
+                Some(named) => {
+                    let (its_reference, its_target) = (named as *const Reference, named.target);
+                    let is_reentrant = named.target().clone_class != 0;
+                    running_where(table, &mut tables.ovis, move |running| core::ptr::eq(running, its_reference) || !is_reentrant && running.target == its_target)
+                }
+            };
+            // Under the tables' lock, so that the run does not end and another begin with its record meanwhile.
+            let running = unsafe { &mut *running.ok_or_else(|| failure_of(ABORT, codes::RUNNING, b""))? };
+            running.stoppers.push(Stopper::calling());
+            unsafe { abort_scope(running.scope) };
+            Ok(1)
+        })
+    })
+}
+
+/// Who waited for a run that Abort OVI stopped is told.
+#[unsafe(no_mangle)]
+pub extern "C" fn invoke_was_stopped(outgoing: u32, chain_index: i32) {
+    unsafe {
+        let source = [source_of(INVOKE, None, chain_index), b"\n<APPEND>\nOVI was aborted".to_vec()].concat();
+        write(outgoing, true, STOPPED, &source);
+    }
+}
+
+/// A clump that was making a call by `reference` has been stopped (scheduler-scopes.ts): the call ends, and the run if it was one.
+#[unsafe(no_mangle)]
+pub extern "C" fn ovi_reference_aborted(reference: *mut Reference, kind: u32, clone: u32) {
+    unsafe { (*reference).scope = 0 };
+    invoke_run_ended(unsafe { &mut *reference });
+    super::ovi_reference_end(reference, kind, clone, 0);
 }
 
 /// The error in passes out of a method that cannot fail; whether it runs, with no error in.

@@ -360,6 +360,11 @@ A `subvi` node calls another OVI; its ports are the connector of that OVI (spec/
 > - Unregister For Events loses what was waiting; a second time it is error 1, and on Not A Refnum 1055. Flush Event Queue on a registration that is not there is 1055, and asked for a structure's events outside of a case, 1088.
 > - With an error in, Create, Generate and Register do nothing; Destroy, Unregister and Flush act and pass it on.
 
+> **Rule 19i — Abort OVI** (DT-189, `test/core/abort-ovi.test.mjs`).
+> It stops what Run OVI runs, by any reference to it, with all it calls and what it runs and waits for; or the program, when that is what the reference names. The rest goes on. The run has ended when the node gives its outputs, its indicators keep what they had, and it can be run again.
+> - Who waited in Run OVI has error 1039. An OVI that is idle, or only called by another, is error 1000. With an error in, nothing is stopped.
+> - A clump of the run goes no further than the step it is in; a node that waits is not let end, but for one that waits for something outside (a dialog, a file, an instrument).
+
 ## 6. Observable behavior in the edge cases
 
 This section exists because **the golden corpus compares displayed values**, and

@@ -359,8 +359,7 @@ function emitVersion(version: Version, parts: FunctionParts, context: RewriteCon
     open("if");
     out.push(ins("i32.const", NOT_PARKED), ins("local.set", resumeAt));
     if (answersThroughResumeValue) {
-      out.push(ins("i32.const", 0), ins("global.set", rewindingGlobal));
-      if (answer !== null) out.push(ins("global.get", resumeValueGlobal), ins("local.set", answer));
+      out.push(ins("i32.const", 0), ins("global.set", rewindingGlobal), ...(answer === null ? [] : [ins("global.get", resumeValueGlobal), ins("local.set", answer)]));
     } else {
       // The callee rewinds itself; it takes no arguments (a subOVI's inputs are in its slots).
       if (args.length) throw new Error("Stackless: a function that parks is called with arguments.");

@@ -29,6 +29,11 @@ export interface OviReferences {
   /** Some Invoke Node reaches the controls and indicators of an OVI by name (DT-184): known once compiled, and then it is compiled again with them kept. */
   invokes: boolean;
   reachesPanels: boolean;
+  /** Some Invoke Node stops a run (DT-189): known once compiled, and then it is compiled again with `stoppable`, the OVIs that can be run, by key; null in a program that stops none. */
+  stops: boolean;
+  stoppable: ReadonlySet<string> | null;
+  /** The OVIs that a reference names, by key, once they are compiled. */
+  named: Set<string>;
   /** The OVI of each Static OVI Reference, in the order of their refnums. */
   statics: LoadedOvi[];
   /** Where a clone of the OVI that makes each kind of asynchronous call takes what it is given, by that OVI's key (asynchronous-calls.ts). */
@@ -43,7 +48,7 @@ export interface AsynchronousCallPlaces {
 
 /** The library's Table, Target and Reference (ovi_references.rs), by word. */
 const TABLE_WORDS = 5;
-const REFERENCE_WORDS = 14;
+const REFERENCE_WORDS = 18;
 /** A target's words: the first seven and the last six are the library's, the rest the calling node's (nodes/ovi-references.ts). */
 export const TARGET = {
   signature: 0, cloneClass: 4, lock: 8, chainEntry: 12, name: 16, path: 20, sharesClones: 24,
@@ -64,8 +69,11 @@ const STATIC_NUMBER_SHIFT = 16;
 /** The place of the top-level OVI in the call chain: it is running as long as the program is. */
 const TOP_LEVEL_CHAIN_INDEX = 0;
 
+/** What the nodes of the program ask of how every OVI is compiled, known when all have been seen. */
+export type ReferenceNeeds = Pick<OviReferences, "reachesPanels" | "stoppable">;
+
 /** Those of a new module; its table is reserved once it has its data space. */
-export const newOviReferences = (reachesPanels: boolean): OviReferences => ({ invokes: false, reachesPanels, table: 0, known: new Map(), opens: false, statics: [], asynchronousCalls: new Map() });
+export const newOviReferences = ({ reachesPanels, stoppable }: ReferenceNeeds): OviReferences => ({ invokes: false, reachesPanels, stops: false, stoppable, named: new Set(), table: 0, known: new Map(), opens: false, statics: [], asynchronousCalls: new Map() });
 export const OVI_TABLE_BYTES = TABLE_WORDS * WORD_BYTES;
 
 /** The refnum of one more Static OVI Reference, to `ovi`: its number over the bits that the refnums of those opened use for their slot. */
@@ -93,6 +101,7 @@ function compileTargets(module: ModuleState, compileCallee: CompileCallee): Comp
     if (instance && "errores" in instance) return instance;
     compiled.set(ovi.key ?? "", { ovi, instance });
   }
+  references.named = new Set(compiled.keys());
   return [...compiled.values()];
 }
 

@@ -15,7 +15,7 @@ const FILE_LIMIT = 400;
 const FUNCTION_LIMIT = 30;
 
 /** Files over the limit, with their lines when last measured. node-table.ts is a table, but its inline emitters are code. */
-const LONG_FILES = { "node-table.ts": 541, "pool-scheduler.ts": 483, "stackless.ts": 463 };
+const LONG_FILES = { "node-table.ts": 541, "pool-scheduler.ts": 463, "stackless.ts": 463 };
 
 /** Functions over the limit, by `file::name`, with their lines when last measured. */
 const LONG_FUNCTIONS = {

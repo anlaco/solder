@@ -128,7 +128,7 @@ const FAULTS = {
   },
   "a clump that is stopped and keeps its subOVI": {
     ends: ["done"],
-    program: { threads: 1, locks: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }, { does: [["enter", 0], ["leave", 0]] }], [{ does: [["enter", 0], ["hold", 0], ["yield"], ["letGo", 0], ["leave", 0]] }]], coordinator: [["stop", 1]] },
+    program: { threads: 1, locks: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }, { does: [["yield"], ["yield"], ["enter", 0], ["leave", 0]] }], [{ does: [["enter", 0], ["hold", 0], ["yield"], ["letGo", 0], ["leave", 0]] }]], coordinator: [["stop", 1]] },
     mutate: faultIn("end_aborted", (body) => { const at = body.findLastIndex(callOf("leave_subvi")); return [...body.slice(0, at), ins("drop"), ...body.slice(at + 1)]; }),
   },
   "a thread that reads the epoch after looking for work": {

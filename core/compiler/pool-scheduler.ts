@@ -36,6 +36,7 @@ import { dequeFunctions, slot, slotsOf } from "./scheduler-deques.ts";
 import { cloneFunctions } from "./clone-functions.ts";
 import { groupEndFunctions, groupFunctions } from "./scheduler-groups.ts";
 import { NO_SCOPE, SCOPE, scopeFunctions } from "./scheduler-scopes.ts";
+import { subOVITurnFunctions } from "./subovi-turns.ts";
 import { CLUMP, DEQUE, DEQUE_BYTES, GROUP, LOCK, PARK_KIND, PARK_KIND_SHIFT, PHASE_MASK, RUN_STATUS, STATE, TAKES_BETWEEN_LOOKS, TIMER, TIMER_BYTES, TIMER_HEAP_HEADER_BYTES } from "./scheduler-layout.ts";
 import type { HeaderField } from "./scheduler-layout.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
@@ -82,6 +83,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     ...groupEndFunctions({ fn, call }, currentThread),
     ...cloneFunctions({ fn, call }),
     ...scopeFunctions({ fn, call, currentClump, currentThread }),
+    ...subOVITurnFunctions({ fn, call, currentClump, currentThread, park: () => park(PARK_KIND.lock) }),
     ...dequeFunctions({ fn, call }),
 
     // notify_work(all): there is something new to do; wakes one sleeping thread, or all of them.
@@ -327,27 +329,6 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       get(0), call("group_record"), tee(2), ...currentClump, ins("i32.store", GROUP.parent), get(2), get(1), ins("i32.store", GROUP.scope),
       ...currentThread, get(0), call("group_start"),
     ]),
-    // enter_subvi(lock) → 0 once the calling clump holds the subOVI instance of that lock.
-    fn("enter_subvi", ["i32"], ["i32"], ["i32"], [
-      k(header("subOVILockLock")), call("lock"),
-      get(0), call("lock_record"), set(1),
-      ...ifThen([get(1), ins("i32.load", LOCK.held), ins("i32.eqz")], [get(1), k(1), ins("i32.store", LOCK.held), k(header("subOVILockLock")), call("unlock"), k(0), ins("return")]),
-      k(header("subOVILockLock")), call("unlock"),
-      ...recordOf(currentClump), get(0), ins("i32.store", CLUMP.lock),
-      ...park(PARK_KIND.lock),
-    ]),
-    // leave_subvi(lock): the subOVI goes to the oldest call waiting for it, or is free.
-    fn("leave_subvi", ["i32"], [], ["i32", "i32"], [
-      k(header("subOVILockLock")), call("lock"),
-      get(0), call("lock_record"), set(1),
-      ...ifThen([get(1), ins("i32.load", LOCK.head), tee(2), k(NONE), ins("i32.ne")], [
-        get(1), get(2), call("clump_record"), ins("i32.load", CLUMP.nextWaiter), ins("i32.store", LOCK.head),
-        k(header("subOVILockLock")), call("unlock"),
-        ...currentThread, get(2), k(0), call("make_ready"), ins("return"),
-      ]),
-      get(1), k(0), ins("i32.store", LOCK.held),
-      k(header("subOVILockLock")), call("unlock"),
-    ]),
     // park_external() → the calling clump, parked until JavaScript answers with wake_external.
     fn("park_external", [], ["i32"], [], [...raiseParking(PARK_KIND.external), ...currentClump]),
     // wake_external(thread, clump, value): the answer from outside, pushed onto `thread`'s deque.
@@ -373,25 +354,6 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
       // The last, since with it the Run may end.
       ...ifThen([get(2), k(PARK_KIND.join), ins("i32.eq"), get(2), k(PARK_KIND.lock), ins("i32.eq"), ins("i32.or")], [call("cannot_go_on")]),
     ]),
-    // wait_for_subvi(thread, clump, its record) → 1 when the parked clump is behind the others that wait for the subOVI; 0 when it need not wait.
-    fn("wait_for_subvi", ["i32", "i32", "i32"], ["i32"], ["i32"], [
-      k(header("subOVILockLock")), call("lock"),
-      get(2), ins("i32.load", CLUMP.lock), call("lock_record"), set(3),
-      // The subOVI may have been left after the clump found it held; the clump has not given its place up, so it only goes on.
-      ...ifThen([get(3), ins("i32.load", LOCK.held), ins("i32.eqz")], [
-        get(3), k(1), ins("i32.store", LOCK.held),
-        k(header("subOVILockLock")), call("unlock"),
-        get(2), k(0), ins("i32.store", CLUMP.wakeValue),
-        get(2), k(STATE.ready | (PARK_KIND.lock << PARK_KIND_SHIFT)), ins("i32.atomic.store", CLUMP.state), get(0), get(1), call("push"), k(0), ins("return"),
-      ]),
-      get(2), k(NONE), ins("i32.store", CLUMP.nextWaiter),
-      ...ifThen([get(3), ins("i32.load", LOCK.head), k(NONE), ins("i32.eq")],
-        [get(3), get(1), ins("i32.store", LOCK.head)],
-        [get(3), ins("i32.load", LOCK.tail), call("clump_record"), get(1), ins("i32.store", CLUMP.nextWaiter)]),
-      get(3), get(1), ins("i32.store", LOCK.tail),
-      k(header("subOVILockLock")), call("unlock"), k(1),
-    ]),
-
     // run_one(thread, clump): resumes or starts the clump and puts it where it goes next.
     fn("run_one", ["i32", "i32"], [], ["i32", "i32", "f64", "i32"], [
       ...seeGrownMemory, get(1), ins("global.set", globals.currentClump),

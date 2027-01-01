@@ -33,8 +33,8 @@ function runWorker(source, workerData) {
 }
 
 // The globals of each thread: whether its clump is parking, the answer it resumes with, the clump and
-// thread it runs, and its table of free blocks.
-const PER_THREAD_GLOBALS = ["i32", "i32", "i32", "i32", "i32", "i32"];
+// thread it runs, its table of free blocks, where the data of its clone begin, and whether its clump goes back to where it parked.
+const PER_THREAD_GLOBALS = ["i32", "i32", "i32", "i32", "i32", "i32", "i32"];
 
 /** One count wired to two parallel For Loops that wait 1 ms each turn: the count crosses into both loops' clumps. */
 function sharedCountTwoLoops(count) {

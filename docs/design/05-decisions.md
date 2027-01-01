@@ -10779,11 +10779,7 @@ model does in one step; the 61, which no small program reaches; memory weaker th
 
 - **In the editor**: Name Format ▸, Visible Items ▸ Label, Browse... and Find ▸, greyed as the Property Node's; Disconnect From Control, which needs a method by a control reference; the methods of the application, not measured; clicking the method's row to
   choose it, which was not looked at in LabVIEW.
-- **Abort OVI**, and with it what LabVIEW stops when a reference is closed: here a run without Auto Dispose Ref goes on to its end if its reference is closed, and stops with the program; a call to collect, the same ([DT-182](#dt-182)). It has not been
-  written because it changes the scheduler's protocol, and that wants the search of [DT-183](#dt-183), which does not cover clones taken nor detached groups yet. **How it would go**: what is measured makes it smaller, since only a group started on its own
-  can be aborted, never a call in the middle of a chain. (a) Each group knows the detached one it hangs from, taken from the clump that starts it. (b) Abort marks that one, and wakes its parked clumps, each through the exchange that its own wait has: the
-  ticket of a queue, the timers' heap, the lock's queue of waiters; an answer from outside is let come. (c) A clump of a marked group is not resumed: it ends, and so do its dependents, up to the detached group. (d) What a clump would have given back on its way
-  (locks, clones, the calls inside a reference) is in a list of the detached group, which its end walks. First the search has to run a detached group and a clone.
+- **Abort OVI** is built since 2027-01-02 ([DT-189](#dt-189)). What LabVIEW stops when a reference is closed is not: here a run without Auto Dispose Ref goes on to its end if its reference is closed, and stops with the program; a call to collect, the same ([DT-182](#dt-182)).
 - **The panel of the OVI that runs**: Set, Get, Reinitialize All and Run by a reference to it are error 1000, which says to use a Local Variable or a Property Node. LabVIEW reaches it. An unwired reference, which in LabVIEW is the VI itself, breaks the OVI here.
 - **Reinitialize To Default** works linked to its control, not by a control reference, nor on a chart. On a latch Boolean it is not measured.
 - **Graphs and charts**, and any other type with no flat form, are not found by name.
@@ -11006,3 +11002,55 @@ to the page: every function that measures, moves or selects on the panel would h
 - **The properties of its own class are greyed**, Pages among them, whose references are of a class (Page) that Solder does not have: a program cannot hide or disable a page yet. Value, Visible, Disabled, Position and the rest of every control work.
 - **The arrows on a tab with the key focus** do not change the page.
 - Not measured: the Replace submenu, the terminal's submenus, the Silver, System and Classic looks.
+
+## DT-189
+
+**Abort OVI stops one run and leaves the rest of the program going. A run is a scope: its clumps are ended between two of their steps, from inside out, and each gives back what it had. What was parked is won from whoever else could wake it, so nobody
+is woken twice nor left asleep.**
+
+- **Status:** Accepted on 2027-01-02 by the main session, to which the developer left the decisions of phase 2; to be gone over with them at its end. It closes plan §3b's phase 2, item 4, and what [DT-184](#dt-184) left of it.
+- **Measured** in LabVIEW 2026 Q3 for Linux that night (`labview-captures/reports/2027-01-02-abort-vi.md`; `2026-12-31-invoke-node.md` for the errors).
+
+### What LabVIEW does
+
+1. Abort VI stops a VI that Run VI runs, or the program itself. One that is idle or only called by another is error 1000. With an error in it does not act.
+2. **It is idle when the method comes back**, whatever it was waiting for: a time of 5 s, a queue, a notifier. Its indicators keep what they had, and the same reference runs it again from its beginning.
+3. Who waited for it in Run VI has error 1039. What it runs itself and waits for stops with it; what it runs without waiting goes on, if another reference has it.
+4. A subVI it was in is idle at once, and another caller begins it from its start.
+5. A VI that stops itself goes no further than the method.
+6. A dialog it was showing stays on the screen, with nobody behind it. The queues it obtained are destroyed, as at the end of any VI.
+
+### Decision
+
+1. **A scope for each run of Run OVI** (`scheduler-scopes.ts`): a record at the place of the program that makes the run, and each group of clumps says which scope it is part of, taken from the clump that starts it. Who made the run is outside of it, and goes on by its usual way.
+2. **A clump is stopped only before one of its steps**: `run_one` looks at the scope and ends the clump instead of calling it. Its dependents are ended the same way, then its group, and the clump that waited for that group, up to the run.
+3. **A parked clump is in the list of its scope**, from before it parks until it runs again. Abort wins it by what it waits for (its timer out of the heap, its ticket, its place in the line of a subOVI), and who parks it looks again when all is in its place. Nobody else's clump
+   can be taken for it.
+4. **What a clump has is in a list of its own** (`held-resources.ts`): turns at subOVIs, clones, calls by reference, the event of a case. It is said only in a program that has the method; any other is compiled as before.
+5. **A function goes back to where it parked only when its clump does** (`rewinding`, `stackless.ts`). Before, it was the frame that said so, and the frame of a clump that is ended for good would have made the next call begin in the middle.
+6. **The method waits until the run has ended**, on a ticket as a queue's, since in LabVIEW it is idle by then. If it is part of what it stops, it ends there.
+7. **What the one stopped runs and waits for stops with it** (point 3 above): its scope is stopped too.
+8. An OVI that a reference names is always a group of its own in such a program, never a part of its caller's clump.
+
+**Alternatives.** An error that goes through the diagram, as an exception: the nodes would have to know of it, and what waits would still have to be woken. A flag that each loop looks at: nothing that is parked would hear it. The process of the run apart from the program's, as the
+abort of last resort: it could not share its references, queues nor panel.
+
+**How to undo it:** revert its commits; an OVI with the method would be broken. Point 5 stands by itself.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| Every order of the threads: a clump is ended once, none is left asleep, and its subOVI is free | `test/core/scheduler-model.test.mjs`, the programs "stopped", and four faults put back that the search finds | In use since 2027-01-02 |
+| Points 1 to 5 of what LabVIEW does, and runs stopped at any moment 120 times, on one thread and on a pool | `test/core/abort-ovi.test.mjs` | In use since 2027-01-02 |
+| Without the list of point 4 or the change of point 5 the tests fail | Tried by hand that night | Seen |
+| Speed of what never stops anything: an element from one loop to another, 2.0 µs before and 2.1 after, V8, one thread | A script, twice each | Measured |
+
+The search found one fault while this was written: with everybody else waiting for a subOVI, the clump that Abort had just won was not counted yet, and the Run was taken for stuck. Who stops a run now counts as one that can go on.
+
+### What is left
+
+- **A dialog, a file or an instrument the run waits for**: its answer is let come, so Abort waits for it. LabVIEW comes back at once and leaves the dialog there.
+- **The queues, notifiers and user events the run obtained** stay until the program ends; LabVIEW destroys them with their owner, stopped or not. It is not Abort's: Solder has no owner for them yet.
+- **A call to collect whose reference is closed** still goes on to its end ([DT-182](#dt-182)); the scope is ready for it.
+- **Unverified:** the method on a pool while another thread closes the same reference.
