@@ -84,7 +84,7 @@
 - [x] Stacked Sequence, with sequence locals
 - [x] Expression Node
 - [x] Formula Node
-- [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, Panel Close?, the panel's lock and the limit of instances; not yet the other events, dynamic registration nor user events
+- [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, Panel Close?, the panel's lock and the limit of instances; not yet the other events. Dynamic registration and user events are in the core (DT-185, 2027-01-01), not in the editor
 - [ ] Timed Loop and Timed Sequence
 - [x] Diagram Disable and Conditional Disable
 - [ ] In Place Element Structure

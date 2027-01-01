@@ -352,6 +352,14 @@ A `subvi` node calls another OVI; its ports are the connector of that OVI (spec/
 > or an indicator by its label (error 1) and convert the value as Variant To Data (error 91). With Auto Dispose Ref the reference is closed when the run ends. An error in does nothing and passes.
 > A Tree's methods (DT-187, `test/core/tree-control.test.mjs`) act on the Tree the node is linked to or on the one of its reference; one that fails changes nothing and gives nothing. A parameter with nothing wired is 0, FALSE or nothing.
 
+> **Rule 19h — User events and registrations** (DT-185, `test/core/dynamic-events.test.mjs`).
+> Register For Events gives a registration, which keeps every event of its sources from then on, also while no structure waits. An Event Structure with a registration wired takes the oldest of its own events and the registration's,
+> and before them those of high priority. An event that no case handles is lost and does not touch the timeout. Each event of one registration goes to one structure, the one that has waited longest.
+> Registered again, a source that stays keeps what it had brought, one that changes loses it, and a row with nothing wired is as it was. Nothing of a Run reaches the next.
+> - Generate User Event on an event that does not exist is error 1, and with nobody registered is none. Destroy is never an error, and what was already sent arrives.
+> - Unregister For Events loses what was waiting; a second time it is error 1, and on Not A Refnum 1055. Flush Event Queue on a registration that is not there is 1055, and asked for a structure's events outside of a case, 1088.
+> - With an error in, Create, Generate and Register do nothing; Destroy, Unregister and Flush act and pass it on.
+
 ## 6. Observable behavior in the edge cases
 
 This section exists because **the golden corpus compares displayed values**, and

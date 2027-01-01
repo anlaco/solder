@@ -91,6 +91,8 @@ export interface NodeEmission {
   /** The code that gives a panel object its default again (DT-184). */
   reinitialize(link: string, node: NodeEmission): Instruction[];
   registerControlReference(linkName: string | null | undefined): number;
+  /** The record of the Event Structure the node is in a case of; 0 outside of any (DT-185). */
+  eventStructureAround(): number;
   /** The references to OVIs of the module (DT-181): where their table is, a refnum for this node's static one, and that this node opens others. */
   oviReferences: {
     table: number; staticRefnum(ovi: LoadedOvi): number; opensOthers(): void;
@@ -204,8 +206,6 @@ export interface ModuleState {
   staticBuffer: Reserve;
   /** Where the host writes 1 while debugging (DT-047). */
   debugFlag: number;
-  /** How many Event Structures the module has so far; each is known by its number (DT-146). */
-  eventStructureCount: number;
   /** The cells OldVal and NewVal are made in, once a control raises events. */
   eventCells: EventCells | null;
   /** The events of the mouse and the keyboard some structure handles, in the order of the inbox. */

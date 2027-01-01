@@ -11,8 +11,10 @@ import { panelObjectType } from "../model/graph.ts";
 import { esCluster, inMemory } from "../model/types.ts";
 import { variantTypeBytes } from "../model/variant-type.ts";
 import { constantOf } from "./constants.ts";
-import { EVENT_RECORD, EVENT_RECORD_BYTES, NO_CASE, handlerTableBytes, handlerTableData } from "./event-layout.ts";
-import { unflattenFrom } from "./flat-values.ts";
+import { EVENT_REGISTRATION_TERMINAL, REGISTRATION_PORT, dataElementOf, dynamicSource, isUserEventRefnum, registeredSource, sourcesOf, USER_EVENT_REFNUM_ITEM } from "../model/dynamic-events.ts";
+import { registrationTerminalOf } from "../model/graph.ts";
+import { EVENT_RECORD, EVENT_RECORD_BYTES, NOT_REGISTERED_FOR, NO_CASE, dynamicCaseTableBytes, handlerTableBytes, handlerTableData } from "./event-layout.ts";
+import { isFlattenable, unflattenFrom } from "./flat-values.ts";
 import { ins, opcode } from "./instructions.ts";
 import { i32 } from "./linear-memory.ts";
 import { isByReference } from "./memory-ops.ts";
@@ -32,6 +34,8 @@ export interface EventStructures {
   /** Writes who handles each event, before any node is emitted. */
   prepareEvents(): void;
   emitEventStructure(structure: NodeId, k: FunctionBody): void;
+  /** The record of the Event Structure that `node` is in a case of, at any depth; 0 outside of any. */
+  eventStructureAround(node: NodeId): number;
   /** The table of who handles Value Change of a panel object, and the module's cells for it; null when nobody does. */
   valueChangeOf(object: NodeId): { handlers: number; cells: EventCells } | null;
 }
@@ -48,7 +52,8 @@ interface EventOrigin {
 
 export function createEventStructures(ovi: OviCompilation): EventStructures {
   const { g, module, nodeOf, llegaA, valor, ids, cat, asSubOVI, datosFijos } = ovi;
-  const structureNumbers = new Map<NodeId, number>();
+  /** The record of each structure, which is also what the runtime library knows it by. */
+  const records = new Map<NodeId, number>();
   /** The table of who handles the Value Change of each panel object. */
   const valueChanges = new Map<NodeId, number>();
 
@@ -56,13 +61,29 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
   const dataNodeOf = (structure: NodeId, frame: number, tipo = EVENT_DATA_NODE): DiagramNode | undefined => g.nodos.find((node) => node.tipo === tipo && node.dentro === structure && node.marco === frame);
 
   /** Whether the case of `dataNode` handles controls of different types: OldVal and NewVal are then variants. */
-  const valuesDiffer = (dataNode: DiagramNode): boolean => eventValuesDiffer(g, dataNode, (object) => panelObjectType(cat, object));
+  const valuesDiffer = (dataNode: DiagramNode): boolean => eventValuesDiffer(g, dataNode, (object) => panelObjectType(cat, object), registeredSources(dataNode.dentro));
+
+  /** The sources of the registration wired to `structure`. */
+  const registeredSources = (structure: NodeId | undefined) => sourcesOf(ovi.logicalTypes.entradas.get(`${registrationTerminalOf(g, structure)?.id}.${REGISTRATION_PORT}`));
 
   function prepareEvents(): void {
     const structures = g.nodos.filter((node) => node.tipo === EVENT_STRUCTURE);
-    for (const structure of structures) structureNumbers.set(structure.id, module.eventStructureCount++);
-    // A subOVI's panel has no viewer that operates it, and its Value (Signaling) is not built: only its timeouts come.
+    for (const structure of structures) records.set(structure.id, newRecord(structure.id));
+    // A subOVI's panel has no viewer that operates it, and its Value (Signaling) is not built: only its timeouts and what it is registered for come.
     if (asSubOVI) return;
+    const origins = handlersByOrigin(structures);
+    if (origins.size) module.eventCells ??= { old: module.bufer(4, 4), new: module.bufer(4, 4), none: module.bufer(4, 4) };
+    // Every table has its place before a control is registered, since what registers it may ask for it.
+    const placed = [...origins.values()].map(({ origin, pending }) => ({ origin, pending, address: module.bufer(handlerTableBytes(pending.length), 4) }));
+    for (const { origin, address } of placed) if (origin.event === VALUE_CHANGE_EVENT) valueChanges.set(origin.object!.id, address);
+    for (const { origin, address, pending } of placed) writeHandlers(origin, address, pending);
+    // While an event locks the panel the window waits too, and closes after it: a question that nobody handles (measured).
+    const question = { event: PANEL_CLOSE_QUESTION, object: undefined, scope: "this-ovi" as const };
+    if (module.eventsLockPanel && !module.operatorEvents.some(({ event }) => event === PANEL_CLOSE_QUESTION)) writeHandlers(question, module.bufer(handlerTableBytes(0), 4), []);
+  }
+
+  /** What raises the events of this OVI, and the cases of `structures` that handle each. */
+  function handlersByOrigin(structures: DiagramNode[]): Map<string, { origin: EventOrigin; pending: PendingHandler[] }> {
     const origins = new Map<string, { origin: EventOrigin; pending: PendingHandler[] }>();
     for (const structure of structures) {
       eventFrames(structure).forEach((frame, index) => {
@@ -74,24 +95,35 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
           if (!origin) continue;
           const key = JSON.stringify([origin.event, origin.object?.id ?? origin.scope]);
           const { pending } = origins.get(key) ?? origins.set(key, { origin, pending: [] }).get(key)!;
-          pending.push({ structure: numberOf(structure.id), case: index, locks: locksPanel(event), limit: event.limit ?? 0, asksReference, givesVariants });
+          pending.push({ structure: recordOf(structure.id), case: index, locks: locksPanel(event), limit: event.limit ?? 0, asksReference, givesVariants });
         }
       });
     }
-    if (origins.size) module.eventCells ??= { old: module.bufer(4, 4), new: module.bufer(4, 4), none: module.bufer(4, 4) };
-    // Every table has its place before a control is registered, since what registers it may ask for it.
-    const placed = [...origins.values()].map(({ origin, pending }) => ({ origin, pending, address: module.bufer(handlerTableBytes(pending.length), 4) }));
-    for (const { origin, address } of placed) if (origin.event === VALUE_CHANGE_EVENT) valueChanges.set(origin.object!.id, address);
-    for (const { origin, address, pending } of placed) writeHandlers(origin, address, pending);
-    // While an event locks the panel the window waits too, and closes after it: a question that nobody handles (measured).
-    const question = { event: PANEL_CLOSE_QUESTION, object: undefined, scope: "this-ovi" as const };
-    if (module.eventsLockPanel && !module.operatorEvents.some(({ event }) => event === PANEL_CLOSE_QUESTION)) writeHandlers(question, module.bufer(handlerTableBytes(0), 4), []);
+    for (const object of referencedObjects()) {
+      const key = JSON.stringify([VALUE_CHANGE_EVENT, object.id]);
+      if (!origins.has(key)) origins.set(key, { origin: { event: VALUE_CHANGE_EVENT, object, scope: "control" }, pending: [] });
+    }
+    return origins;
+  }
+
+  /**
+   * The panel objects that some reference names: any OVI of the program may register for their changes while it runs (DT-185), so
+   * they raise their event even when no structure handles it here.
+   */
+  function referencedObjects(): DiagramNode[] {
+    const links = new Set(g.nodos.filter((node) => node.tipo === "control-reference").map((node) => node.config?.link));
+    return g.nodos.filter((node) => node.name !== undefined && links.has(node.name) && canBeRegisteredFor(node));
+  }
+
+  function canBeRegisteredFor(object: DiagramNode): boolean {
+    const target = object.name === undefined ? null : ovi.panelValueTarget(object.name);
+    return target !== null && isFlattenable(target.type);
   }
 
   /** What raises `event`; undefined for a Timeout, which nobody raises, and for a control that is gone. */
   function originOf(event: HandledEvent): EventOrigin | undefined {
     const scope = eventScope(event.source);
-    if (scope === "none" || scope === "application") return undefined;
+    if (scope === "none" || scope === "application" || scope === "dynamic") return undefined;
     const object = scope === "control" ? eventSourceNode(g, event) : undefined;
     return scope === "control" && !object ? undefined : { event: event.event, object, scope };
   }
@@ -105,8 +137,16 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
     const reference = object && pending.some((handler) => handler.asksReference) ? ovi.registerControlReference(object.name) : 0;
     const type = object && panelObjectType(cat, object);
     const valueType = type && pending.some((handler) => handler.givesVariants) ? ovi.cadena(variantTypeBytes(type, labelTextOf(object))) : 0;
-    datosFijos.push(handlerTableData(address, pending.map(({ asksReference: _, givesVariants, ...handler }) => ({ ...handler, reference, valueType: givesVariants ? valueType : 0 }))));
+    datosFijos.push(handlerTableData(address, pending.map(({ asksReference: _, givesVariants, ...handler }) => ({ ...handler, reference, valueType: givesVariants ? valueType : 0 })), object && event === VALUE_CHANGE_EVENT ? raisedBy(object, reference) : NOT_REGISTERED_FOR));
     if (locks) module.eventsLockPanel = true;
+  }
+
+  /** What lets a program register for the changes of `object`, which it can only by a reference to it. */
+  function raisedBy(object: DiagramNode, reference: number) {
+    const isReferenced = reference !== 0 || referencedObjects().includes(object);
+    if (!isReferenced || !canBeRegisteredFor(object)) return NOT_REGISTERED_FOR;
+    const type = panelObjectType(cat, object)!;
+    return { object: ovi.linkPanelObject(object.name, { readsValue: true, writesValue: true }), valueType: ovi.cadena(variantTypeBytes(type, labelTextOf(object))) };
   }
 
   /** A panel object whose Value Change is handled is listed for the host as any on the diagram. */
@@ -116,10 +156,16 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
     else ovi.registerIndicator(object.id, inMemory(logicalType), logicalType);
   }
 
-  function numberOf(structure: NodeId): number {
-    const number = structureNumbers.get(structure);
-    if (number === undefined) throw new Error(`The Event Structure ${structure} has no number.`);
-    return number;
+  function recordOf(structure: NodeId): number {
+    const record = records.get(structure);
+    if (record === undefined) throw new Error(`The Event Structure ${structure} has no record.`);
+    return record;
+  }
+
+  function eventStructureAround(node: NodeId): number {
+    const around = ovi.porId.get(nodeOf(node).dentro!);
+    if (!around) return 0;
+    return around.tipo === EVENT_STRUCTURE ? recordOf(around.id) : eventStructureAround(around.id);
   }
 
   function valueChangeOf(object: NodeId): { handlers: number; cells: EventCells } | null {
@@ -130,8 +176,8 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
   function emitEventStructure(sid: NodeId, k: FunctionBody): void {
     const members = ids.filter((id) => nodeOf(id).dentro === sid);
     readInputTunnels(members, k);
-    const record = newRecord(sid);
-    k.cuerpo.push(...ovi.frameHook(sid, "start"), ...waitForEvent(sid, record, timeoutOf(members, k), k.locales.push("i32") - 1));
+    const record = recordOf(sid);
+    k.cuerpo.push(...ovi.frameHook(sid, "start"), ...waitForEvent(record, timeoutOf(members, k), listeningOf(sid, k), k.locales.push("i32") - 1));
     const outputs = outputTunnels(members, k);
     const chosen = k.locales.push("i32") - 1;
     k.cuerpo.push(ins("i32.const", record), ins("i32.load", EVENT_RECORD.case), ins("local.set", chosen));
@@ -141,7 +187,7 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
       for (const { id, tunnel, value } of outputs) if (llegaA.has(`${id}.x-${index}`)) k.cuerpo.push(...tunnel.entrada(index), ins("local.set", value));
       k.cuerpo.push(ins("end"));
     });
-    k.cuerpo.push(ins("i32.const", numberOf(sid)), callRuntimeLibrary("event_end"), ...ovi.frameHook(sid, "end"));
+    k.cuerpo.push(ins("i32.const", record), callRuntimeLibrary("event_end"), ...ovi.frameHook(sid, "end"));
     for (const { id, tunnel, value } of outputs) {
       ovi.dejar(k, id, "y", value, wasmTypeOf(tunnel.tOut(0)));
       k.cuerpo.push(...ovi.borderHook(id, "y", value, k));
@@ -182,10 +228,24 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
     return terminal === undefined ? [ins("i32.const", -1)] : ovi.contexto(terminal, k).entrada(0);
   }
 
+  /** The registration the structure listens to, 0 for none, and the table of the cases it has for its events. */
+  function listeningOf(sid: NodeId, k: FunctionBody): Instruction[] {
+    const terminal = registrationTerminalOf(g, sid);
+    if (!terminal) return [ins("i32.const", 0), ins("i32.const", 0)];
+    const cases = eventFrames(nodeOf(sid)).flatMap((frame, index) => handledEvents(frame).flatMap((event) => {
+      const source = dynamicSource(event.source);
+      return source === undefined ? [] : [{ source, kind: eventTypeNumber(eventNamed(event.event)!), case: index }];
+    }));
+    const bytes = dynamicCaseTableBytes(cases);
+    const table = module.staticBuffer(bytes.length, 4);
+    datosFijos.push({ desde: table, bytes });
+    return [...ovi.contexto(terminal.id, k).entrada(0), ins("i32.const", table)];
+  }
+
   /** The structure's next event into its record, the clump parked until there is one or its time runs out. */
-  function waitForEvent(sid: NodeId, record: number, timeout: Instruction[], how: number): Instruction[] {
+  function waitForEvent(record: number, timeout: Instruction[], listening: Instruction[], how: number): Instruction[] {
     return [
-      ins("i32.const", record), ins("i32.const", numberOf(sid)), ...timeout, callScheduler("reloj"), callRuntimeLibrary("event_begin"),
+      ins("i32.const", record), ...timeout, callScheduler("reloj"), ...listening, callRuntimeLibrary("event_begin"),
       // A park point takes its own statement, nothing under it on the stack (stackless.ts).
       ins("if"), callScheduler("park_queue"), ins("local.set", how),
       ins("i32.const", record), ins("local.get", how), callScheduler("reloj"), callRuntimeLibrary("event_step"), ins("end"),
@@ -205,7 +265,7 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
   function emitFilterNode(node: DiagramNode, sid: NodeId, k: FunctionBody): void {
     const context = ovi.contexto(node.id, k);
     shownItems(node).forEach((item, row) => {
-      if (item === DISCARD_ITEM) k.cuerpo.push(ins("i32.const", numberOf(sid)), ...context.entrada(row), callRuntimeLibrary("event_discard"));
+      if (item === DISCARD_ITEM) k.cuerpo.push(ins("i32.const", recordOf(sid)), ...context.entrada(row), callRuntimeLibrary("event_discard"));
     });
   }
 
@@ -218,18 +278,36 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
     // The fields of a mouse's or a key's event are read together, once.
     const fields = rows.some(({ item }) => operatorFieldType(item)) ? module.bufer(clusterLayout(OPERATOR_EVENT).tam, 8) : null;
     if (fields !== null) k.cuerpo.push(...unflattenFrom(OPERATOR_EVENT, record + EVENT_RECORD.new, fields, temporal), ins("drop"));
+    const userData = rows.some(({ item }) => dataElementOf(item) !== undefined) ? readUserData(node, record, k) : null;
     const givesVariants = valuesDiffer(node);
     for (const { item, row } of rows) {
       const type = context.tOut(row);
       const value = temporal(valueTypeOf(type));
-      k.cuerpo.push(...(fields !== null && operatorFieldType(item) ? readField(item, fields) : readItem(item, type, { record, givesVariants }, temporal)), ins("local.set", value));
+      const element = dataElementOf(item);
+      k.cuerpo.push(...(element !== undefined && userData !== null ? readField(element, userData, userDataType(node)) : fields !== null && operatorFieldType(item) ? readField(item, fields, OPERATOR_EVENT) : readItem(item, type, { record, givesVariants }, temporal)), ins("local.set", value));
       ovi.dejar(k, node.id, dataRowPort(row), value, wasmTypeOf(type));
     }
   }
 
-  /** A field of the event at `fields`: a scalar's value, or the address of a cluster. */
-  function readField(item: string, fields: number): Instruction[] {
-    const field = clusterLayout(OPERATOR_EVENT).campos.find(({ nombre }) => nombre === item)!;
+  /** What the user events of the case of `node` carry, in memory: its rows are offered only when all carry the same (userEventItems). */
+  function userDataType(node: DiagramNode): DataType | undefined {
+    const [first] = handledEvents(eventFrames(nodeOf(node.dentro!))[node.marco!]);
+    const refnum = first && registeredSource(first, registeredSources(node.dentro))?.type;
+    return isUserEventRefnum(refnum) ? inMemory(refnum.of) : undefined;
+  }
+
+  /** The data of a user event that are a cluster, read whole and once into a place of their own, which it gives; null for any other, which its row reads. */
+  function readUserData(node: DiagramNode, record: number, k: FunctionBody): number | null {
+    const type = userDataType(node);
+    if (!esCluster(type)) return null;
+    const place = module.bufer(clusterLayout(type).tam, 8);
+    k.cuerpo.push(...unflattenFrom(type, record + EVENT_RECORD.new, place, (wasmType: ValueType) => k.locales.push(wasmType) - 1), ins("drop"));
+    return place;
+  }
+
+  /** The field `item` of the cluster of type `type` at `fields`: a scalar's value, or the address of what is kept by reference. */
+  function readField(item: string, fields: number, type: DataType | undefined): Instruction[] {
+    const field = clusterLayout(type).campos.find(({ nombre }) => nombre === item)!;
     if (isByReference(field.tipo)) return [ins("i32.const", fields + field.off)];
     return [ins("i32.const", fields), ins(opcode(`${valueTypeOf(field.tipo)}.load`), field.off)];
   }
@@ -246,8 +324,8 @@ export function createEventStructures(ovi: OviCompilation): EventStructures {
     return unflattenFrom(type, record + cell, place, temporal);
   }
 
-  return { prepareEvents, emitEventStructure, valueChangeOf };
+  return { prepareEvents, emitEventStructure, eventStructureAround, valueChangeOf };
 }
 
 /** The word of the record each of these rows gives. */
-const WORD_OF_ITEM: Readonly<Record<string, number>> = Object.freeze({ Source: EVENT_RECORD.source, Type: EVENT_RECORD.kind, Time: EVENT_RECORD.time, CtlRef: EVENT_RECORD.reference });
+const WORD_OF_ITEM: Readonly<Record<string, number>> = Object.freeze({ Source: EVENT_RECORD.source, Type: EVENT_RECORD.kind, Time: EVENT_RECORD.time, CtlRef: EVENT_RECORD.reference, [USER_EVENT_REFNUM_ITEM]: EVENT_RECORD.reference });

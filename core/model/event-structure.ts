@@ -6,11 +6,12 @@
 // by its node name, as a Local Variable links its object, or the OVI, a pane or the application. Its event data node is
 // a node of the frame whose `config.items` are the rows it shows.
 
+import { USER_EVENT, USER_EVENT_REFNUM_ITEM, USER_EVENT_TYPE_NUMBER, dataElementOf, dynamicSource, itemLabel, registeredSource, userEventItems, valueTypeOfSource } from "./dynamic-events.ts";
 import { MODS, modsType, operatorFieldType } from "./operator-events.ts";
 import { VARIANT, esEnum, strictRefnum } from "./types.ts";
-import type { PortWithoutDirection } from "./catalog-shapes.ts";
+import type { PortType, PortWithoutDirection } from "./catalog-shapes.ts";
 import type { DiagramNode, EventSource, Frame, Graph, HandledEvent, NodeId } from "./graph-shapes.ts";
-import type { DataType } from "./types.ts";
+import type { DataType, RefnumType, RegisteredSource } from "./types.ts";
 
 export const EVENT_STRUCTURE = "event-structure";
 export const EVENT_TIMEOUT_TERMINAL = "event-timeout";
@@ -34,7 +35,7 @@ export const EVENT_TYPE_ITEMS: readonly string[] = Object.freeze([
 ]);
 
 /** Where an event may come from. */
-export type EventScope = "none" | "control" | "this-ovi" | "pane" | "application";
+export type EventScope = "none" | "control" | "this-ovi" | "pane" | "application" | "dynamic";
 
 /** An event Solder handles: its name in the file, LabVIEW's words for it, where it comes from and what it carries. */
 export interface EventDefinition {
@@ -69,7 +70,7 @@ const operatorEvent = (name: string, label: string, scopes: readonly EventScope[
 
 export const EVENTS: readonly EventDefinition[] = Object.freeze([
   { name: TIMEOUT_EVENT, label: "Timeout", scopes: ["none"], items: [] },
-  { name: VALUE_CHANGE_EVENT, label: "Value Change", scopes: ["control"], items: ["CtlRef", "OldVal", "NewVal"] },
+  { name: VALUE_CHANGE_EVENT, label: "Value Change", scopes: ["control", "dynamic"], items: ["CtlRef", "OldVal", "NewVal"] },
   operatorEvent("mouse-down", "Mouse Down", ON_CONTROLS_AND_PANE, CLICK_ITEMS, MODS.click),
   operatorEvent("mouse-up", "Mouse Up", ON_CONTROLS_AND_PANE, CLICK_ITEMS, MODS.click),
   operatorEvent("mouse-move", "Mouse Move", ON_CONTROLS_AND_PANE, ["CtlRef", "Coords"]),
@@ -80,6 +81,7 @@ export const EVENTS: readonly EventDefinition[] = Object.freeze([
   operatorEvent("key-repeat", "Key Repeat", ON_CONTROLS_AND_OVI, KEY_ITEMS, MODS.key),
   operatorEvent("key-up", "Key Up", ON_CONTROLS_AND_OVI, ["CtlRef", "ScanCode", "Mods", "PlatMods"], MODS.key),
   { name: PANEL_CLOSE_QUESTION, label: "Panel Close?", scopes: ["this-ovi"], items: [], filterItems: [DISCARD_ITEM] },
+  { name: USER_EVENT, label: "User Event", scopes: ["dynamic"], items: [] },
 ]);
 
 const EVENTS_BY_NAME = new Map(EVENTS.map((event) => [event.name, event]));
@@ -93,7 +95,7 @@ export const isFilterEvent = (event: EventDefinition | undefined): boolean => ev
 export const locksPanel = (event: HandledEvent): boolean => !!event.lock || isFilterEvent(eventNamed(event.event));
 
 /** The number an event's Type carries. */
-export const eventTypeNumber = (event: EventDefinition): number => EVENT_TYPE_ITEMS.indexOf(event.label);
+export const eventTypeNumber = (event: EventDefinition): number => (event.name === USER_EVENT ? USER_EVENT_TYPE_NUMBER : EVENT_TYPE_ITEMS.indexOf(event.label));
 
 /** The events a frame handles. */
 export const handledEvents = (frame: Frame | undefined): HandledEvent[] => frame?.eventos ?? [];
@@ -107,7 +109,8 @@ export const eventControl = (event: HandledEvent): string | null => (typeof even
 /** Where an event comes from. */
 export function eventScope(source: EventSource | undefined): EventScope {
   if (source === undefined) return "none";
-  return typeof source === "string" ? "control" : source.scope;
+  if (typeof source === "string") return "control";
+  return "scope" in source ? source.scope : "dynamic";
 }
 
 /** The ids of the controls whose changes lock the panel until their case ends. */
@@ -159,16 +162,22 @@ export function withoutEventsOf(g: Graph, gone: ReadonlySet<string>): Graph {
 /**
  * The name of each case of `structure`, as its selector and the Edit Events dialog say it (measured): the controls of one
  * event in quotes and after them the event, `"a", "b": Value Change`; several events apart by a semicolon, those of the OVI
- * itself, which name no source, first: `Key Down;  "Pane": Mouse Down`; empty with none.
+ * itself, which name no source, first: `Key Down;  "Pane": Mouse Down`; empty with none. One of the registration wired, whose
+ * sources are `sources`, is named in angle brackets: `<myData>: User Event` (measured, DT-185).
  */
-export function caseNames(g: Graph, frames: Frame[]): string[] {
+export function caseNames(g: Graph, frames: Frame[], sources: readonly RegisteredSource[] = []): string[] {
+  const sourceName = (event: HandledEvent): string => {
+    const place = dynamicSource(event.source);
+    if (place !== undefined) return `<${sources[place]?.name ?? `#${place + 1}`}>`;
+    return `"${eventScope(event.source) === "pane" ? "Pane" : eventSourceNode(g, event)?.label?.text ?? eventControl(event)}"`;
+  };
   return frames.map((frame) => {
     const groups: { label: string; sources: string[] }[] = [];
     const events = handledEvents(frame);
-    const namesSource = (event: HandledEvent) => ["control", "pane"].includes(eventScope(event.source));
+    const namesSource = (event: HandledEvent) => ["control", "pane", "dynamic"].includes(eventScope(event.source));
     for (const event of [...events.filter((event) => !namesSource(event)), ...events.filter(namesSource)]) {
       const label = eventNamed(event.event)?.label ?? event.event;
-      const source = namesSource(event) ? [`"${eventScope(event.source) === "pane" ? "Pane" : eventSourceNode(g, event)?.label?.text ?? eventControl(event)}"`] : [];
+      const source = namesSource(event) ? [sourceName(event)] : [];
       const last = groups.at(-1);
       if (last?.label === label && source.length) last.sources.push(...source);
       else groups.push({ label, sources: source });
@@ -185,18 +194,26 @@ export function frameOfDataNode(g: Graph, node: DiagramNode): Frame | undefined 
 
 /**
  * The rows the event data node of `frame` can show: the ones every event it handles carries (measured: a Value Change
- * and a Mouse Down in one case leave Source, Type, Time and CtlRef). A frame with no event has the common three.
+ * and a Mouse Down in one case leave Source, Type, Time and CtlRef). A frame with no event has the common three. `sources` are
+ * those of the registration wired to its structure, whose user events say what they carry.
  */
-export function offeredItems(frame: Frame | undefined): string[] {
+export function offeredItems(frame: Frame | undefined, sources: readonly RegisteredSource[] = []): string[] {
   const definitions = handledEvents(frame).map(({ event }) => eventNamed(event));
   const [first, ...rest] = definitions;
   if (!first || rest.some((definition) => !definition)) return [...COMMON_ITEMS];
   const areAlike = (item: string): boolean => {
     if (item === "Mods") return rest.every((definition) => definition!.mods === first.mods);
     // The pane and the OVI have no refnum yet: LabVIEW's PaneRef and VIRef.
-    return item !== "CtlRef" || handledEvents(frame).every((event) => eventScope(event.source) === "control");
+    return item !== "CtlRef" || handledEvents(frame).every((event) => ["control", "dynamic"].includes(eventScope(event.source)));
   };
-  return [...COMMON_ITEMS, ...first.items.filter((item) => rest.every((definition) => definition!.items.includes(item)) && areAlike(item))];
+  const panelItems = first.items.filter((item) => rest.every((definition) => definition!.items.includes(item)) && areAlike(item));
+  return [...COMMON_ITEMS, ...panelItems, ...userEventItems(registeredSourcesOf(frame, sources)).keys()];
+}
+
+/** The sources of the registration that `frame` handles; none when one of its events is of the panel or its source is gone. */
+function registeredSourcesOf(frame: Frame | undefined, sources: readonly RegisteredSource[]): RegisteredSource[] {
+  const registered = handledEvents(frame).map((event) => registeredSource(event, sources));
+  return registered.includes(undefined) ? [] : (registered as RegisteredSource[]);
 }
 
 /** The rows an event data node or an event filter node shows: the ones of its configuration. */
@@ -215,16 +232,33 @@ const TYPE_OF_ITEM: Readonly<Record<string, DataType>> = Object.freeze({ Source:
 /** The port of a row, by its place: two rows may show the same item. */
 export const dataRowPort = (row: number): string => `row-${row}`;
 
-/** The outputs of an event data node, one a row. `V` is the value of the control its events come from (eventValueType). */
-export const eventDataPorts = (node: DiagramNode): PortWithoutDirection[] =>
-  shownItems(node).map((item, row) => ({ name: dataRowPort(row), label: item, type: VALUE_ITEMS.has(item) ? { var: "V" } : item === "CtlRef" ? { var: "R" } : item === "Mods" ? { var: "M" } : TYPE_OF_ITEM[item] ?? operatorFieldType(item) ?? { var: "V" } }));
+/** The type of a row of an event data node. `V` is the value of the control its events come from (eventValueType); what a user event carries has a variable called as its row. */
+function dataItemType(item: string): PortType {
+  if (item === USER_EVENT_REFNUM_ITEM || dataElementOf(item) !== undefined) return { var: item };
+  if (item === "Type") return { var: item, defecto: TYPE_OF_ITEM[item] };
+  if (item === "CtlRef") return { var: "R" };
+  if (item === "Mods") return { var: "M" };
+  return TYPE_OF_ITEM[item] ?? operatorFieldType(item) ?? { var: "V" };
+}
+
+/** The outputs of an event data node, one a row. */
+export const eventDataPorts = (node: DiagramNode): PortWithoutDirection[] => shownItems(node).map((item, row) => ({ name: dataRowPort(row), label: itemLabel(item), type: dataItemType(item) }));
+
+/** What the rows of the event data node `node` that only a user event has are of: its refnum, its data, and Type, a plain number with 1000 in it (measured). */
+export function userEventVariables(g: Graph, node: DiagramNode, sources: readonly RegisteredSource[]): Record<string, DataType> {
+  const frame = frameOfDataNode(g, node);
+  const hasUserEvent = handledEvents(frame).some(({ event }) => event === USER_EVENT);
+  return { ...(hasUserEvent && { Type: "u32" }), ...Object.fromEntries(userEventItems(registeredSourcesOf(frame, sources))) };
+}
 
 /** The inputs of an event filter node, one a row; one left unwired does not discard the event (measured). */
 export const eventFilterPorts = (node: DiagramNode): PortWithoutDirection[] => shownItems(node).map((item, row) => ({ name: dataRowPort(row), label: item, type: "boolean", default: 0 }));
 
 /** The types of the controls whose events the frame of `node` handles; undefined for one that is gone. */
-function eventSourceTypes(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined): (DataType | undefined)[] {
+function eventSourceTypes(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined, sources: readonly RegisteredSource[]): (DataType | undefined)[] {
   return handledEvents(frameOfDataNode(g, node)).map((event) => {
+    const registered = registeredSource(event, sources);
+    if (registered) return valueTypeOfSource(registered);
     const source = eventSourceNode(g, event);
     return source && typeOf(source);
   });
@@ -232,16 +266,19 @@ function eventSourceTypes(g: Graph, node: DiagramNode, typeOf: (panelObject: Dia
 
 /**
  * Whether the controls of the frame of `node` hold different types, in whatever: a DBL and an I32, two enums with other items. OldVal
- * and NewVal are then variants, each event's with the type and the label of its own control (measured, DT-147).
+ * and NewVal are then variants, each event's with the type and the label of its own control (measured, DT-147). So they are with a
+ * control registered by a reference that does not say its type (measured, DT-185).
  */
-export function eventValuesDiffer(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined): boolean {
-  const types = eventSourceTypes(g, node, typeOf);
+export function eventValuesDiffer(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined, sources: readonly RegisteredSource[] = []): boolean {
+  const types = eventSourceTypes(g, node, typeOf, sources);
+  const isUntyped = (event: HandledEvent) => (registeredSource(event, sources)?.type as RefnumType | undefined)?.of === undefined;
+  if (handledEvents(frameOfDataNode(g, node)).some((event) => dynamicSource(event.source) !== undefined && isUntyped(event))) return true;
   return !types.includes(undefined) && types.some((type) => !sameType(type, types[0]));
 }
 
 /** The one type OldVal and NewVal have in the frame of `node`: its controls', when all hold the same, or a variant; undefined when one is gone. */
-export function eventValueType(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined): DataType | undefined {
-  const [first, ...rest] = eventSourceTypes(g, node, typeOf);
+export function eventValueType(g: Graph, node: DiagramNode, typeOf: (panelObject: DiagramNode) => DataType | undefined, sources: readonly RegisteredSource[] = []): DataType | undefined {
+  const [first, ...rest] = eventSourceTypes(g, node, typeOf, sources);
   if (first === undefined || rest.includes(undefined)) return undefined;
   return rest.every((type) => sameType(type, first)) ? first : VARIANT;
 }
@@ -256,8 +293,10 @@ export function eventModsType(g: Graph, node: DiagramNode): DataType | undefined
  * The refnum CtlRef gives in the frame of `node`: of its controls' class, when they are all of one, and strict when their values
  * have one type, `valueType`; undefined otherwise (LabVIEW's refnum of a class they share is not built).
  */
-export function eventReferenceType(g: Graph, node: DiagramNode, valueType: DataType | undefined, classOf: (blockType: string) => string | undefined): DataType | undefined {
+export function eventReferenceType(g: Graph, node: DiagramNode, valueType: DataType | undefined, classOf: (blockType: string) => string | undefined, sources: readonly RegisteredSource[] = []): DataType | undefined {
   const classes = new Set(handledEvents(frameOfDataNode(g, node)).map((event) => {
+    const registered = registeredSource(event, sources);
+    if (registered) return (registered.type as RefnumType).refnum;
     const source = eventSourceNode(g, event);
     return source && classOf(source.tipo);
   }));

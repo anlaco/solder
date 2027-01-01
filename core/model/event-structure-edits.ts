@@ -4,6 +4,7 @@
 
 import { EVENT_DATA_NODE, EVENT_FILTER_NODE, dataRowPort, eventFrames, offeredFilterItems, offeredItems, shownItems } from "./event-structure.ts";
 import { aflojarCablesHuerfanos, borrar, cambiarNodo, crearNodo, fijarConfig, fijarMarcos } from "./graph.ts";
+import { EVENT_REGISTRATION_TERMINAL } from "./dynamic-events.ts";
 import type { Catalog } from "./catalog-shapes.ts";
 import type { DiagramNode, Frame, Graph, HandledEvent, NodeId, WireEnd } from "./graph-shapes.ts";
 
@@ -47,6 +48,14 @@ export function withDataNode(g: Graph, cat: Catalog, structure: NodeId, frame: n
   const created = crearNodo(g, cat, EVENT_DATA_NODE, x + DATA_NODE_OFFSET.x, y + DATA_NODE_OFFSET.y);
   const items = offeredItems((config?.marcos as Frame[] | undefined)?.[frame]);
   return cambiarNodo(created.g, created.id, (node) => ({ ...node, dentro: structure, marco: frame, config: { ...node.config, items } }));
+}
+
+/** Show Dynamic Event Terminals: the structure with the terminal of a registration refnum, if it had none (DT-185). */
+export function withRegistrationTerminal(g: Graph, cat: Catalog, structure: NodeId): Graph {
+  if (g.nodos.some((node) => node.tipo === EVENT_REGISTRATION_TERMINAL && node.dentro === structure)) return g;
+  const { x = 0, y = 0, tam } = nodeOf(g, structure);
+  const created = crearNodo(g, cat, EVENT_REGISTRATION_TERMINAL, x, y + (tam?.alto ?? 0) / 2);
+  return cambiarNodo(created.g, created.id, (node) => ({ ...node, dentro: structure }));
 }
 
 /** Visible Items ▸ Event Data Node for This Case: shown, or taken away with its wires (that LabVIEW drops them is unverified). */

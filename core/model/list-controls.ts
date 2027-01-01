@@ -25,6 +25,7 @@ const CLASS_OF_BLOCK: Readonly<Record<string, ListClass>> = Object.freeze({
   "tree-indicator": "TreeControl",
 });
 
+export const LIST_CLASSES: readonly ListClass[] = Object.values(CLASS_OF_BLOCK);
 /** The class of the block `blockType`, or undefined when it is none of the lists. */
 export const listClassOf = (blockType: string | undefined): ListClass | undefined => (blockType !== undefined && Object.hasOwn(CLASS_OF_BLOCK, blockType) ? CLASS_OF_BLOCK[blockType] : undefined);
 

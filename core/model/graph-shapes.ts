@@ -114,7 +114,12 @@ export interface SymbolCondition {
 }
 
 /** Where an event comes from: a control by its node name, or what is not a control. */
-export type EventSource = string | { scope: "this-ovi" | "pane" | "application" };
+export type EventSource = string | { scope: "this-ovi" | "pane" | "application" } | DynamicEventSource;
+
+/** A source of the registration wired to the structure (DT-185), by its place in it, counted from 0. */
+export interface DynamicEventSource {
+  dynamic: number;
+}
 
 /**
  * An event a case of an Event Structure handles (DT-146), as the file writes it: its name, its source (none for Timeout),

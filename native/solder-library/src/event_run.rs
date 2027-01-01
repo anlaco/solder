@@ -4,7 +4,8 @@
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
-use crate::event_table::{EventData, EventTable, EventWaiter, EventWaits, Handler, QueuedEvent};
+use crate::event_registrations::EventObject;
+use crate::event_table::{DynamicCase, EventData, EventTable, EventWaiter, EventWaits, Handler, Listening, QueuedEvent};
 use crate::memory::{block_bytes, write_block};
 
 #[link(wasm_import_module = "env")]
@@ -48,7 +49,14 @@ mod record {
     pub const VALUE_TYPE: u32 = 32;
 }
 
-/// A row of the table of handlers: `EVENT_HANDLER` of core/compiler/event-layout.ts. The table's first word is its count.
+/// A table of handlers: `EVENT_HANDLERS` of core/compiler/event-layout.ts. Its head says how many rows it has, the state of the
+/// control whose Value Change a program may register for (0 for none), and the cell of the bytes of its value's type.
+#[repr(C)]
+struct HandlersHead {
+    count: u32,
+    object: u32,
+    value_type: u32,
+}
 const HANDLER_WORDS: usize = 6;
 
 fn word(address: u32) -> u32 {
@@ -58,10 +66,23 @@ fn set_word(address: u32, value: u32) {
     unsafe { *(address as usize as *mut u32) = value }
 }
 
-/// The handlers of the table at `address`.
-fn handlers(address: u32) -> impl Iterator<Item = Handler> {
-    let rows = unsafe { core::slice::from_raw_parts((address as usize + 4) as *const u32, word(address) as usize * HANDLER_WORDS) };
+fn head(table: u32) -> &'static HandlersHead {
+    unsafe { &*(table as usize as *const HandlersHead) }
+}
+
+/// The handlers of the table at `table`.
+fn handlers(table: u32) -> impl Iterator<Item = Handler> {
+    let first = table as usize + size_of::<HandlersHead>();
+    let rows = unsafe { core::slice::from_raw_parts(first as *const u32, head(table).count as usize * HANDLER_WORDS) };
     rows.chunks_exact(HANDLER_WORDS).map(|row| Handler { structure: row[0], case: row[1], locks: row[2] != 0, limit: row[3], reference: row[4], value_type: row[5] })
+}
+
+/// The cases of the table at `table`, its count first: `DYNAMIC_CASES` of core/compiler/event-layout.ts; none for 0.
+fn dynamic_cases(table: u32) -> &'static [DynamicCase] {
+    if table == 0 {
+        return &[];
+    }
+    unsafe { core::slice::from_raw_parts((table as usize + size_of::<u32>()) as *const DynamicCase, word(table) as usize) }
 }
 
 /// The events of one Run: the memory is kept from one Run to the next, and with it the last one's, let go here, since
@@ -77,10 +98,8 @@ fn with_events<T>(operation: impl FnOnce(&mut EventTable) -> T) -> T {
     let generation = word(RUN_GENERATION as u32);
     let current = unsafe { *held };
     if current.is_null() || unsafe { (*current).generation } != generation {
-        if !current.is_null() {
-            drop(unsafe { Box::from_raw(current) });
-        }
-        unsafe { *held = Box::into_raw(Box::new(EventsOfRun { generation, table: EventTable::default() })) };
+        let table = if current.is_null() { EventTable::default() } else { unsafe { Box::from_raw(current) }.table.of_next_run() };
+        unsafe { *held = Box::into_raw(Box::new(EventsOfRun { generation, table })) };
     }
     let events = unsafe { &mut **held };
     let result = operation(&mut events.table);
@@ -96,7 +115,8 @@ pub fn with_events_locked<T>(operation: impl FnOnce() -> T) -> T {
     result
 }
 
-fn locked<T>(operation: impl FnOnce(&mut EventTable) -> T) -> T {
+/// Runs `operation` on the Run's events, under their lock.
+pub fn locked<T>(operation: impl FnOnce(&mut EventTable) -> T) -> T {
     with_events_locked(|| with_events(operation))
 }
 
@@ -116,7 +136,8 @@ fn put_timeout(at: u32, now: u32) {
     }
 }
 
-struct ModuleWaits;
+/// The scheduler's functions in the module.
+pub struct ModuleWaits;
 
 impl EventWaits for ModuleWaits {
     fn claim(&mut self, waiter: EventWaiter) -> bool {
@@ -132,15 +153,22 @@ impl EventWaits for ModuleWaits {
 /// OldVal's and NewVal's flat bytes. The caller holds the events' lock, in which it changed the value (DT-146 §2).
 #[unsafe(no_mangle)]
 pub extern "C" fn event_raise(table: u32, kind: u32, time: u32, old: u32, new: u32) {
-    let data = unsafe { EventData { kind, source: LABVIEW_UI, time, old: block_bytes(old).to_vec(), new: block_bytes(new).to_vec(), filter: false } };
-    with_events(|events| events.raise(handlers(table), &data, &mut ModuleWaits));
+    let data = unsafe { EventData { kind, source: LABVIEW_UI, time, old: block_bytes(old).to_vec(), new: block_bytes(new).to_vec(), value_type: head(table).value_type, filter: false } };
+    let object = head(table).object;
+    with_events(|events| {
+        events.raise(handlers(table), &data, &mut ModuleWaits);
+        // After the structures' own (measured). Only a control's Value Change says whose it is.
+        if object != 0 {
+            events.raise_dynamic(EventObject::ValueChange(object), &data, false, &mut ModuleWaits);
+        }
+    });
 }
 
 /// The operator asks to close the window, an event of number `kind` at `time` that the handlers of the table at `table`
 /// may discard, one after another (DT-146). The answer is in the word of the panel's lock.
 #[unsafe(no_mangle)]
 pub extern "C" fn event_ask(table: u32, kind: u32, time: u32) {
-    let data = EventData { kind, source: LABVIEW_UI, time, old: Vec::new(), new: Vec::new(), filter: true };
+    let data = EventData { kind, source: LABVIEW_UI, time, old: Vec::new(), new: Vec::new(), value_type: 0, filter: true };
     locked(|events| events.ask(handlers(table), data, &mut ModuleWaits));
 }
 
@@ -150,12 +178,14 @@ pub extern "C" fn event_discard(structure: u32, discards: i32) {
     locked(|events| events.discard(structure, discards != 0));
 }
 
-/// The Event Structure `structure` waits for its next event, for `timeout` milliseconds (less than 0, for ever): DONE with
+/// The Event Structure whose record is at `at` waits for its next event, its own or one of the registration wired to it, 0 for none,
+/// that one of `cases` handles, for `timeout` milliseconds (less than 0, for ever): DONE with
 /// the event in the record at `at`, or WAITS, and its clump then parks on `park_queue`.
 #[unsafe(no_mangle)]
-pub extern "C" fn event_begin(at: u32, structure: u32, timeout: i32, now: u32) -> i32 {
+pub extern "C" fn event_begin(at: u32, timeout: i32, now: u32, registration: u32, cases: u32) -> i32 {
+    let listening = Listening { registration, cases: dynamic_cases(cases) };
     locked(|events| {
-        if let Some(event) = events.take(structure) {
+        if let Some(event) = events.take(at, listening) {
             put_event(at, &event);
             return DONE;
         }
@@ -164,7 +194,7 @@ pub extern "C" fn event_begin(at: u32, structure: u32, timeout: i32, now: u32) -
             return DONE;
         }
         let ticket = unsafe { begin_wait(timeout.max(NO_TIMEOUT)) };
-        events.wait(structure, EventWaiter { clump: unsafe { current_clump() }, ticket, record: at });
+        events.wait(at, EventWaiter { clump: unsafe { current_clump() }, ticket, record: at }, listening);
         WAITS
     })
 }

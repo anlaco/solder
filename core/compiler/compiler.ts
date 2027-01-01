@@ -173,7 +173,7 @@ function newModule(topLevel: Graph, reachesPanels: boolean): ModuleState {
     // where each call to it writes the chain index of its caller; the top-level OVI has no cell.
     callChain: [],
     firstCallFlags: [], // the words that say whether a node was called in this Run (Feedback Nodes, DT-109; Is Value Changed), cleared every Run
-    eventStructureCount: 0, eventCells: null, eventsLockPanel: false, operatorEvents: [], // DT-146
+    eventCells: null, eventsLockPanel: false, operatorEvents: [], // DT-146
     clones: [], clone: null, cloneNames: new Map(), globalItems: [], // DT-180; DT-116: each item of a global the module uses, with the cell where the runtime writes its slot
   };
   const staticBuffer = dataSpaceReserver(state);

@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { withRegisterElements } from "../core/model/shift-register.ts";
 import * as Gr from "../core/model/graph.ts";
+import { withRegistrationTerminal } from "../core/model/event-structure-edits.ts";
 import { cargarCatalogo as cargarCatalogo_ } from "../core/model/graph.ts";
 import { cargarInventario } from "../editor/src/common/labview-inventory.mjs";
 
@@ -61,6 +62,15 @@ export function buildOVI(cat, steps) {
       vi.g = r.g;
       vi.id[name] = r.id;
       for (const n of vi.g.nodos.filter((k) => k.dentro === r.id)) vi.id[`${name}:${{ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "N", "case-selector": "sel", "event-timeout": "timeout" }[n.tipo]}`] = n.id;
+    },
+    /** Shows the dynamic event terminal of the Event Structure `structure` (DT-185), named "structure:registration". */
+    registration(structure) {
+      vi.g = withRegistrationTerminal(vi.g, cat, vi.id[structure]);
+      vi.id[`${structure}:registration`] = Gr.registrationTerminalOf(vi.g, vi.id[structure]).id;
+    },
+    /** The text of the label of the node `name`, which its value carries along its wire. */
+    label(name, text) {
+      vi.g = { ...vi.g, nodos: vi.g.nodos.map((node) => (node.id === vi.id[name] ? { ...node, label: { text } } : node)) };
     },
     /** Adds the conditional terminal of the For Loop `loop` (DT-118), named "loop:stop" as a While Loop's. */
     conditional(loop) {

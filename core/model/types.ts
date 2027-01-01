@@ -78,6 +78,24 @@ export interface RefnumType {
   of?: DataType;
   /** A strict OVI reference's (DT-181): the connector of the OVIs it can name. */
   connector?: ConnectorOfType;
+  /** A user event's (DT-185): the label of its data, which names the event and is no part of whether two are of one type. */
+  name?: string;
+  /** An event registration's (DT-185): what it was registered for, in the order of Register For Events. */
+  sources?: RegisteredSource[];
+}
+
+/** A source of an event registration (DT-185): one thing wired to Register For Events, or an element of the cluster wired there. */
+export interface RegisteredSource {
+  /** The row of Register For Events it came by. */
+  row: number;
+  /** The event it gives, by its name in Solder. */
+  event: string;
+  /** What a case of it is called. */
+  name: string;
+  /** The refnum of the user event or of the control. */
+  type: DataType;
+  /** An array of them, all of which one case handles. */
+  several?: true;
 }
 
 /** The connector a strict OVI reference carries: its pattern and what is on each of its terminals. */
@@ -183,6 +201,9 @@ export const notifierRefnum = (notificationType: DataType): RefnumType => strict
 /** An occurrence's refnum (DT-170), which carries no data. */
 export const OCCURRENCE_CLASS = "Occurrence";
 const SYNCHRONIZATION_CLASSES = new Set([QUEUE_CLASS, NOTIFIER_CLASS, OCCURRENCE_CLASS]);
+/** The refnums of user events and of what is registered for (DT-185). */
+export const USER_EVENT_CLASS = "User Event";
+export const REGISTRATION_CLASS = "Event Registration";
 /** A refnum of what the clumps of a Run wait on: a queue, a notifier or an occurrence. */
 export const isSynchronizationRefnum = (t: unknown): t is RefnumType => esRefnum(t) && SYNCHRONIZATION_CLASSES.has(t.refnum);
 export const isNotifierRefnum = (t: unknown): t is RefnumType => esRefnum(t) && t.refnum === NOTIFIER_CLASS;
@@ -298,8 +319,14 @@ export function iguales(a: DataType | undefined, b: DataType | undefined): boole
   if (isMap(a) && isMap(b)) return iguales(a.map.key, b.map.key) && iguales(a.map.value, b.map.value);
   // Two strict refnums are one type when their class and their data type are (measured: a DBL numeric's refnum wired
   // to an I32's breaks, "Class conflict", reports/2026-11-03-control-reference-subvi.md Q3).
-  if (esRefnum(a) && esRefnum(b)) return a.refnum === b.refnum && (a.of === undefined) === (b.of === undefined) && (a.of === undefined || iguales(a.of, b.of)) && sameConnector(a.connector, b.connector);
+  if (esRefnum(a) && esRefnum(b)) return a.refnum === b.refnum && (a.of === undefined) === (b.of === undefined) && (a.of === undefined || iguales(a.of, b.of)) && sameConnector(a.connector, b.connector) && sameSources(a.sources, b.sources);
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Whether two registrations are of one type: their sources', one by one (measured: another label is accepted, another data type breaks). */
+function sameSources(one: RegisteredSource[] | undefined, other: RegisteredSource[] | undefined): boolean {
+  if (!one || !other) return one === other;
+  return one.length === other.length && one.every((source, index) => source.row === other[index].row && source.event === other[index].event && iguales(source.type, other[index].type));
 }
 
 /** Whether two strict OVI references name OVIs of one connector: the pattern, and the direction, place and type of each terminal; never their labels. */
@@ -315,6 +342,8 @@ export function withoutElementNames(type: DataType): DataType {
   if (esCluster(type)) return { cluster: type.cluster.map((field) => ({ name: "", type: withoutElementNames(field.type) })) };
   if (isSet(type)) return { set: withoutElementNames(type.set) };
   if (esRefnum(type) && type.connector) return { ...type, connector: { ...type.connector, terminals: type.connector.terminals.map(({ dir, cell, type: carried }) => ({ name: "", label: "", dir, cell, type: withoutElementNames(carried) })) } };
+  if (esRefnum(type) && type.sources) return { ...type, sources: type.sources.map((source) => ({ ...source, name: "", type: withoutElementNames(source.type) })) };
+  if (esRefnum(type) && type.refnum === USER_EVENT_CLASS && type.of !== undefined) return { refnum: type.refnum, of: withoutElementNames(type.of) };
   if (isMap(type)) return { map: { key: withoutElementNames(type.map.key), value: withoutElementNames(type.map.value) } };
   return type;
 }
@@ -359,6 +388,8 @@ export function nombre(t: DataType | undefined): string {
   // As the queue's, and an occurrence's in small letters (measured, reports/2026-12-27-synchronization-look.md §6).
   if (isNotifierRefnum(t)) return "Notifier Refnum";
   if (esRefnum(t) && t.refnum === OCCURRENCE_CLASS) return "occurrence";
+  if (esRefnum(t) && t.refnum === USER_EVENT_CLASS) return "User Event Refnum";
+  if (esRefnum(t) && t.refnum === REGISTRATION_CLASS) return "Event Registration Refnum";
   // As LabVIEW's Context Help names its wire (measured, DT-181).
   if (esRefnum(t) && t.connector) return "Strictly typed OVI Reference";
   if (esRefnum(t)) return oviServerTypeName(t.refnum) ?? `${t.refnum} refnum`;

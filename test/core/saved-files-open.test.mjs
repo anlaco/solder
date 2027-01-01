@@ -71,7 +71,7 @@ test("a case whose selector is still empty is saved and opened, and the OVI does
 const PARTS = new Set([
   "context-region",
   "loop-iteration", "loop-condition", "loop-count", "tunnel-in", "tunnel-out", "shift-register-left", "shift-register-right",
-  "feedback-store", "event-timeout", "event-data-node", "event-filter-node", "case-selector", "case-tunnel-out",
+  "feedback-store", "event-timeout", "event-registration", "event-data-node", "event-filter-node", "case-selector", "case-tunnel-out",
 ]);
 
 const placedAlone = (block) => (CAT.bloque(block).estructura ? crearEstructura(nuevo(), CAT, block, 100, 100, 200, 100) : withNode(nuevo(), block));

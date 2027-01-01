@@ -88,6 +88,7 @@ the whole history of the project, with no need to say which stage it belongs to.
 | [178](#dt-178) | The `.ovi` format is an open standard (CC-BY-4.0 text, Apache-2.0 schema); trademarks, REUSE and a licence audit in CI | Accepted · legal review pending |
 | [179](#dt-179) | Map and Set: a counted tree shared as the variant's attributes are, whose keys are placed by bytes that order as LabVIEW does | Accepted · its tree built in the runtime library 2026-12-31; the compiler and the editor not |
 | [180](#dt-180) | Shared clones and recursion: what an OVI compiles names places of a clone, each call takes a clone of a pool, and the scheduler makes clumps while the Run goes on | Accepted · built in the core 2026-12-31; not debugged inside |
+| [185](#dt-185) | User events and dynamic registration: a registration is a queue of its own, merged by order with the structure's, and its refnum's type says what it was registered for | Accepted · built in the core, not in the editor |
 
 ## The 34 Red decisions
 
@@ -10790,6 +10791,64 @@ model does in one step; the 61, which no small program reaches; memory weaker th
   place of each row, that only the window knows.
 - **Different**: each reference to a reentrant OVI has its own values, also without option 8, where LabVIEW's share them ([DT-181](#dt-181), point 2 is of calls). A Set does not say that the value changed to anybody who looks at that panel.
 - Not measured: Run by a strict reference, or while a Call By Reference is inside (here it waits its turn).
+
+## DT-185
+
+**A registration for events is a queue of its own, and a structure takes the oldest event of two queues: its own and that of the registration wired to it. The registration's refnum says in its type what it was registered for, so a case is known
+from the wire alone.**
+
+- **Status:** Accepted on 2027-01-01 by the main session, to which the developer left the decisions of phase 2; to be gone over with them at its end. **Built that day in the core. The editor's part (palette, icons, the dialog's dynamic events, the
+  terminals' look) is not.** It is plan §3b's phase 2, item 5: stage B of the Event Structure, over [DT-146](#dt-146), which left its place ready.
+- **Measured** in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2027-01-01-dynamic-events.md`).
+
+### What LabVIEW does
+
+1. **A user event is named by the label of its data**, which may not be missing. Its data node gives Source 25, Type 1000, the user event's refnum and the data: whole, or a row for each element of a cluster.
+2. **Each registration gets every event** from when it is made, before its structure is reached too. High priority goes before all that waits; the rest, in the order it came, mixed with the panel's events.
+3. **Registering again with the refnum wired** changes source by source: the same one keeps what it had brought, another discards it, and a row with nothing wired stays as it was.
+4. **An event that no case handles is lost**, and the timeout goes on. What was sent before a Destroy arrives; what a registration had when it was unregistered does not.
+5. **A control by its reference** gives its Value Change after the structure's own event of the same change.
+6. **With an error in**, Create, Generate and Register do nothing; Destroy, Unregister and Flush act.
+7. **Flush Event Queue** keeps the newest N of what it is asked for, across events, and takes the structure's own too inside a case. Asked for them outside of any, it is error 1088.
+8. **One refnum wired to two structures has no fixed result**: some events go to one, some to the other, some to both, and it changes from run to run.
+
+### Decision
+
+1. **A registration is a queue in the Run's events**, under the lock of the rest (`event_registrations.rs`). For each user event and control there is the list of the registrations that listen to it, so who raises an event looks at no other.
+2. **Every event of a Run has a number in the order it happened.** A structure compares the first of its queue with the first of its registration's and takes the lower; high priority has a queue apart, which goes first.
+3. **A structure waits on both with one ticket** ([DT-130](#dt-130)'s). It leaves with the registration the table of its cases, so an event with no case is thrown away without waking it, and its time goes on.
+4. **An event of a registration goes to one structure only: the one that has waited longest** (point 8 above; CLAUDE.md's rule 2, where LabVIEW's result is senseless). Each once, none lost and none twice. For two structures to have all of them, two
+   registrations, which do (point 2 above).
+5. **The refnum's type carries its sources** (`sources` of a `refnum` type): the row, the event, the name and the type of each. It goes through tunnels, loops and subOVIs as any type. A case says `{ "dynamic": n }`, its place among them. Two
+   are of one type when their sources are, whatever their labels (measured).
+6. **A structure is known by the address of its record**, and no longer by a number of the module: in an OVI with clones ([DT-180](#dt-180)) each has its own, and two calls of it do not mix their events.
+7. **A control that some reference names raises its Value Change always**, whether or not a structure of its OVI handles it: who registers may be in an OVI that is only known by its reference. It is the lock of the events for each change, and nothing else.
+8. **The structure's terminal exists only when it is shown** (`"dynamic-events": true` in the file, version 24), wired as `structure.registration`.
+9. **A question to the program is not flushed** (Panel Close?): the window that asked would wait for ever. Not measured.
+
+**Alternatives.** One queue for each structure, where registrations put their events: what comes before a structure is reached would have nowhere to wait, and registering would have to know who listens. Registrations as rows of the compiler's table that
+change while running (what DT-146 foresaw): the same, and one registration for two structures would be two things. The cases by the name of the event: two sources may be called alike. A queue of LabVIEW's own ([DT-130](#dt-130)) inside each registration:
+the merge by order with the panel's events needs both under one lock.
+
+**How to undo it:** revert its commit; an OVI with these nodes would no longer open. Point 6 stands by itself.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| Order, priority, registering again, flush, unhandled events, one registration for two structures, a timeout that is met | `event_registrations_tests.rs`, apart from the scheduler | In use since 2027-01-01 |
+| The same through the compiler, the errors, the rows of the data node, controls by reference, arrays and clusters of sources | `test/core/dynamic-events.test.mjs`, on one thread and on a pool | In use since 2027-01-01 |
+| Calls of one OVI at the same time keep their events apart | the same file, with shared and preallocated clones | In use since 2027-01-01 |
+| No event lost nor twice between threads | the same file, two producers on a pool | In use since 2027-01-01 |
+
+### What is left
+
+- **The editor**, whole: palette Events, icons, terminals, Edit Events' dynamic events, names of cases, Context Help, Create ▸ on the refnums. LabVIEW's look and menus are to be measured first.
+- **The right dynamic terminal**: it gives the left one's refnum, which a wire beside the structure does too, since registering again gives the same refnum.
+- **Of a control's reference, only Value Change**; the mouse and the keyboard of a control, and the events of an OVI's reference, break the OVI or are not offered.
+- **The panel's lock and the limit of instances do nothing in a dynamic event**: whether LabVIEW has them there is not measured.
+- **Speed**, on wasmtime: about 2 µs to send an event and handle it in the same loop, 0.4 on V8. When the structure waits already and another thread wakes it, about 70 µs (13 on V8), as a Dequeue that waits (67): it is the scheduler's wake, not the events'. LabVIEW's is not measured.
+- **Unverified:** several user events in one case (the rows they share); Flush by the reference of a control, which is not accepted; whether Flush takes Panel Close?; a cluster of registrations wired to one structure, which is not accepted.
 
 ## DT-186
 

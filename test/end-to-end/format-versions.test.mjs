@@ -149,10 +149,10 @@ test("an .ovi of version 19 opens as version 20 with nothing else changed", () =
 });
 
 // DT-159: version 21 has the Error Ring; no file before it has one.
-test("an .ovi of version 20 opens as version 23 with nothing else changed", () => {
-  assert.equal(VERSION, 23);
+test("an .ovi of version 20 opens as version 24 with nothing else changed", () => {
+  assert.equal(VERSION, 24);
   const version20 = { solder: 20, "block-diagram": { nodes: [{ name: "add_1", type: "add" }] } };
-  assert.deepEqual(migrar(version20), { ...version20, solder: 23 });
+  assert.deepEqual(migrar(version20), { ...version20, solder: 24 });
 });
 
 test("a .sdp of version 1 and a .sdproj of versions 1 and 2 open unchanged and are saved in the current one; a newer one is refused", async () => {

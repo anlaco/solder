@@ -34,6 +34,7 @@ import { joinNumbers, logicalShift, mantissaAndExponent, rotate, rotateWithCarry
 import { NOT_A_REFNUM } from "../model/control-values.ts";
 import { EMPTY_PATH, NOT_A_PATH, PATH_KIND, encodePath } from "../model/paths.ts";
 import { ERROR, FILE_REFNUM, PATH, VISA_RESOURCE_LAYOUT, dimensionsOf, esArray, esCluster, esRefnum, limites } from "../model/types.ts";
+import { DYNAMIC_EVENT_EMITTERS } from "./nodes/dynamic-events.ts";
 import { NOTIFIER_EMITTERS } from "./nodes/notifiers.ts";
 import { invokeNode } from "./nodes/invoke-node.ts";
 import { ASYNCHRONOUS_CALL_EMITTERS } from "./nodes/asynchronous-calls.ts";
@@ -176,6 +177,7 @@ export const NODE_EMITTERS: Record<string, NodeEmitter> = {
   ...FLATTEN_EMITTERS,
   ...QUEUE_EMITTERS,
   ...NOTIFIER_EMITTERS,
+  ...DYNAMIC_EVENT_EMITTERS,
   ...OVI_REFERENCE_EMITTERS,
   ...ASYNCHRONOUS_CALL_EMITTERS,
   ...OCCURRENCE_EMITTERS,

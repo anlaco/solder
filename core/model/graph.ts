@@ -30,7 +30,9 @@ import { SHIFT_REGISTER_LEFT, SHIFT_REGISTER_RIGHT, initialPort, leftRegisterPor
 import { bundlePorts, rowsClusterType, unbundlePorts } from "./cluster-node-ports.ts";
 import { connectorPattern, connectorTerminals } from "./connector.ts";
 import { LINKED_CONTROL_TYPE, PROPERTY_NODE, classOfPanelBlock, isImplicit, loadProperties } from "./property-node.ts";
-import { EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, eventDataPorts, eventFilterPorts, eventModsType, eventReferenceType, eventStructureProblems, eventValueType, eventValuesDiffer, withoutEventsOf } from "./event-structure.ts";
+import { dynamicEventProblems } from "./dynamic-event-problems.ts";
+import { EVENT_REGISTRATION_TERMINAL, REGISTER_FOR_EVENTS, REGISTRATION_PORT, isSourcePort, isUserEventRefnum, registerTypes, sourcesOf } from "./dynamic-events.ts";
+import { EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, EVENT_TYPE_ITEMS, userEventVariables, eventDataPorts, eventFilterPorts, eventModsType, eventReferenceType, eventStructureProblems, eventValueType, eventValuesDiffer, withoutEventsOf } from "./event-structure.ts";
 import { LOCAL_VARIABLE, linkedObject, localVariablePorts } from "./local-variable.ts";
 import { GLOBAL_VARIABLE, globalVariablePorts, itemObject } from "./global-variable.ts";
 import { callLibraryPorts } from "./call-library.ts";
@@ -43,11 +45,11 @@ import { DIFFERENT_TYPES_MESSAGE, automaticChoice, isAutomatic, isLoadedOvi, noI
 
 /** The type of every frame's side of a Case output tunnel and of its outside: one type for all, of any class. */
 const CASE_TUNNEL_TYPE: Readonly<ScalarPattern> = Object.freeze({ escalar: "C", anyType: true });
-import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esError, esNumerico, graphAccepts, carriesUndefinedArray, iguales, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isNotifierRefnum, isQueueRefnum, notifierRefnum, queueRefnum, isCollection, isMap, isSet, itemOfCollection } from "./types.ts";
+import { DBL, ERROR, FILE_REFNUM, NUMERICOS, PATH, TIME_STAMP, VARIANT, arrayOf, comun, convertirValor, conversion, dimensionsOf, esArray, esCluster, esEnum, esEntero, esError, esNumerico, graphAccepts, carriesUndefinedArray, iguales, isUndefinedArray, nombre, representacion, esRefnum, strictRefnum, withoutOneDimension, isNotifierRefnum, isQueueRefnum, notifierRefnum, queueRefnum, isCollection, isMap, isSet, itemOfCollection, USER_EVENT_CLASS } from "./types.ts";
 import type { ArrayPattern, Block, Catalog, CatalogData, DoublePattern, FoundOvi, HalfPattern, LoadedOvi, LoadedPolymorphic, NumPattern, Port, PortDeclaration, PortType, Ports, ResolvedTypes, ResolvedWire, ScalarPattern, TypeVariables, VariablePattern } from "./catalog-shapes.ts";
 import type { BorderSide, ClusterElement, ConnectedWire, Created, DiagramNode, Direction, Frame, FrameRange, FrameValue, Graph, LooseEnd, NodeConfig, NodeId, Point, Terminal, TerminalEnd, Value, Wire, WireEnd, WireId } from "./graph-shapes.ts";
 import type { ConditionalSymbols } from "./conditional-symbols.ts";
-import type { ClusterType, DataType, ElementType, EnumType, NumericType } from "./types.ts";
+import type { ClusterType, DataType, ElementType, EnumType, NumericType, RefnumType, RegisteredSource } from "./types.ts";
 import type { ConnectorTerminal } from "./connector.ts";
 import type { PropertiesData } from "./property-node.ts";
 
@@ -1046,7 +1048,7 @@ function ajustarIndices(g: Graph, cat: Catalog, destino: TerminalEnd): Graph {
  * `orden`, each cycle before what it feeds.
  */
 export function orden(g: Graph): { orden: NodeId[]; ciclo: NodeId[] } {
-  const edges = g.cables.filter(conectado).map((c) => ({ de: c.de.nodo, a: c.a.nodo }));
+  const edges = [...g.cables.filter(conectado).map((c) => ({ de: c.de.nodo, a: c.a.nodo })), ...registrationsBeforeTheirEvents(g)];
   const waitsFor = new Map(g.nodos.map((n) => [n.id, 0]));
   const feeds = new Map(g.nodos.map((n): [NodeId, NodeId[]] => [n.id, []]));
   for (const { de, a } of edges) {
@@ -1066,6 +1068,15 @@ export function orden(g: Graph): { orden: NodeId[]; ciclo: NodeId[] } {
   const heldEdges = edges.filter(({ de, a }) => heldBack.has(de) && heldBack.has(a));
   const inCycle = new Set(edgesInCycles(heldEdges).flatMap(({ de, a }) => [de, a]));
   return { orden: [...ordered, ...stronglyConnectedComponents([...heldBack], heldEdges).reverse().flat()], ciclo: [...heldBack].filter((id) => inCycle.has(id)) };
+}
+
+/** The terminal of a registration refnum that the structure `id` has, if any (DT-185). */
+export const registrationTerminalOf = (g: Graph, id: NodeId | undefined): DiagramNode | undefined => (id === undefined ? undefined : g.nodos.find((node) => node.tipo === EVENT_REGISTRATION_TERMINAL && node.dentro === id));
+
+/** An event data node gives what the registration wired to its structure says, with no wire between the two: it comes after that terminal. */
+function registrationsBeforeTheirEvents(g: Graph): { de: NodeId; a: NodeId }[] {
+  const terminals = g.nodos.filter((node) => node.tipo === EVENT_REGISTRATION_TERMINAL);
+  return terminals.flatMap((terminal) => g.nodos.filter((node) => node.tipo === EVENT_DATA_NODE && node.dentro === terminal.dentro).map((node) => ({ de: terminal.id, a: node.id })));
 }
 
 /** The inputs of a node; a Disable structure's output tunnel has the active frame's first, since it is the one that gives the tunnel its type. */
@@ -1161,6 +1172,10 @@ function sustituir(t: PortType | undefined, vars: TypeVariables): DataType | und
     if ("queueOf" in t) return vars[t.queueOf] === undefined ? undefined : queueRefnum(vars[t.queueOf]!);
     // A notifier's, of its notification's (DT-170).
     if ("notifierOf" in t) return vars[t.notifierOf] === undefined ? undefined : notifierRefnum(vars[t.notifierOf]!);
+    if ("userEventOf" in t) return vars[t.userEventOf] === undefined ? undefined : strictRefnum(USER_EVENT_CLASS, vars[t.userEventOf]);
+    if ("refnumOfClass" in t) return vars[t.refnumOfClass];
+    if ("dataOf" in t) return (vars[t.dataOf] as RefnumType | undefined)?.of;
+    if ("eventChoice" in t) return vars[t.eventChoice] ?? { enum: [...EVENT_TYPE_ITEMS] };
     if ("clusterOf" in t) return vars[t.clusterOf];
     // An unwired Bundle's output: the cluster of its rows' types (DT-098).
     if ("rowsCluster" in t) return rowsClusterType(t.rowsCluster, vars);
@@ -1420,6 +1435,10 @@ function ligar(declarado: PortType | undefined, llega: DataType | undefined, var
     if (isQueueRefnum(llega) && vars[declarado.queueOf] === undefined) vars[declarado.queueOf] = llega.of;
   } else if ("notifierOf" in declarado) {
     if (isNotifierRefnum(llega) && vars[declarado.notifierOf] === undefined) vars[declarado.notifierOf] = llega.of;
+  } else if ("refnumOfClass" in declarado) {
+    if (esRefnum(llega) && llega.refnum === declarado.class) vars[declarado.refnumOfClass] ??= llega;
+  } else if ("eventChoice" in declarado) {
+    if (isUserEventRefnum(llega)) vars[declarado.eventChoice] ??= llega;
   } else if ("clusterOf" in declarado) {
     if (esCluster(llega) && vars[declarado.clusterOf] === undefined) vars[declarado.clusterOf] = llega;
   } else if ("array" in declarado && esArray(llega)) {
@@ -1466,10 +1485,10 @@ export function localVariableType(g: Graph, cat: Catalog, node: DiagramNode): Da
  * The type a node linked to a panel object carries: a local's object, a global's item, a Property Node's control or,
  * with a reference wired, the data type `dataTypeOfReference(node)` gives.
  */
-function linkedType(g: Graph, cat: Catalog, node: DiagramNode, dataTypeOfReference: (node: DiagramNode) => DataType | undefined): DataType | undefined {
+function linkedType(g: Graph, cat: Catalog, node: DiagramNode, dataTypeOfReference: (node: DiagramNode) => DataType | undefined, sources: readonly RegisteredSource[]): DataType | undefined {
   if (node.tipo === LOCAL_VARIABLE) return localVariableType(g, cat, node);
   if (node.tipo === GLOBAL_VARIABLE) return globalVariableType(cat, node);
-  if (node.tipo === EVENT_DATA_NODE) return eventValueType(g, node, (panelObject) => panelObjectType(cat, panelObject));
+  if (node.tipo === EVENT_DATA_NODE) return eventValueType(g, node, (panelObject) => panelObjectType(cat, panelObject), sources);
   return linkedControlType(g, cat, node) ?? dataTypeOfReference(node);
 }
 
@@ -1632,12 +1651,23 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
       for (const p of [...outs, ...ins]) if ((p.type as Partial<VariablePattern> | undefined)?.var) vars[(p.type as VariablePattern).var] = tipoConfig;
     }
     // A Property Node linked to a control: its Value rows carry the control's type (DT-072).
-    if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = linkedType(g, cat, n, referencedDataType);
-    if (n.tipo === EVENT_DATA_NODE) Object.assign(vars, { R: eventReferenceType(g, n, eventValuesDiffer(g, n, (panelObject) => panelObjectType(cat, panelObject)) ? undefined : vars[LINKED_CONTROL_TYPE], classOfPanelBlock), M: eventModsType(g, n) });
+    // What the structure of an event data node is registered for (DT-185): its terminal is resolved before it (see `orden`).
+    const registered = n.tipo === EVENT_DATA_NODE ? sourcesOf(entradas.get(`${registrationTerminalOf(g, n.dentro)?.id}.${REGISTRATION_PORT}`)) : [];
+    if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = linkedType(g, cat, n, referencedDataType, registered);
+    if (n.tipo === EVENT_DATA_NODE) Object.assign(vars, { R: eventReferenceType(g, n, eventValuesDiffer(g, n, (panelObject) => panelObjectType(cat, panelObject), registered) ? undefined : vars[LINKED_CONTROL_TYPE], classOfPanelBlock, registered), M: eventModsType(g, n), ...userEventVariables(g, n, registered) });
     const arriving = (p: Port): DataType | undefined => {
       const c = llegaA.get(`${n.id}.${p.name}`);
       return c && !cycleWires.has(c.id) ? salidas.get(`${c.de.nodo}.${c.de.puerto}`) : undefined;
     };
+    if (n.tipo === REGISTER_FOR_EVENTS) {
+      const rows = ins.filter(({ name }) => isSourcePort(name));
+      const given = registerTypes(n, rows.map(arriving), rows.map(({ name }) => names.into(n, name)), arriving(ins[0]));
+      for (const port of ins) entradas.set(`${n.id}.${port.name}`, port.type as DataType);
+      entradas.set(`${n.id}.${REGISTRATION_PORT}`, given.registration);
+      rows.forEach(({ name }, row) => entradas.set(`${n.id}.${name}`, given.rows[row]));
+      outs.forEach(({ name, type }, place) => salidas.set(`${n.id}.${name}`, place === 0 ? given.registration : (type as DataType)));
+      return;
+    }
     // An indexed tunnel takes a map or a set in order, as an array (measured, DT-179).
     const collection = n.tipo === "tunnel-in" && n.config?.indexado ? arriving(ins[0]) : undefined;
     if (isCollection(collection)) {
@@ -1801,7 +1831,7 @@ export function ejecutable(diagram: Graph, cat: Catalog, resolved: ResolvedTypes
   const { g, resolved: resueltos } = activeDiagram(diagram, cat, resolved);
   if ([...resueltos.cables.values()].some((c) => c.roto)) return false;
   if (undefinedArrayNodes(g).length || nodesWithUndefinedInput(g, resueltos).size) return false;
-  if (eventStructureProblems(g).length || partlyInitializedRegisters(g).length || caseStructureProblems(g, resueltos).length || g.nodos.some(isUnlinkedReference) || invokeNodeProblems(g).length) return false;
+  if (eventStructureProblems(g).length || partlyInitializedRegisters(g).length || caseStructureProblems(g, resueltos).length || dynamicEventProblems(g, resueltos).length || g.nodos.some(isUnlinkedReference) || invokeNodeProblems(g).length) return false;
   if (g.nodos.some((node) => isFormulaNode(node) && formulaFault(node, resueltos))) return false;
   const llegan = wiredTerminals(g);
   return g.nodos.every((n) => cat.bloque(n.tipo).panel || cat.puertos(n).in.every((p) => !requerido(g, n, p) || llegan.has(`${n.id}.${p.name}`)));
@@ -1851,6 +1881,8 @@ export function requerido(g: Graph, n: DiagramNode, p: Port): boolean {
   const company = p["required-with"];
   if (company !== undefined) return g.cables.some((wire) => wire.a.nodo === n.id && wire.a.puerto === company);
   if (p.default !== undefined || p.optional) return false;
+  // With a registration wired, a row with nothing keeps the source it had (measured, DT-185).
+  if (n.tipo === REGISTER_FOR_EVENTS && isSourcePort(p.name)) return !g.cables.some((wire) => wire.a.nodo === n.id && wire.a.puerto === REGISTRATION_PORT);
   if (n.tipo === "loop-count") return !g.nodos.some((k) => k.dentro === n.dentro && k.tipo === "tunnel-in" && k.config?.indexado);
   return true;
 }

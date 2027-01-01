@@ -220,7 +220,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
       renewedWith(module, () => [ins("i32.const", flag), ins("i32.const", 0), ins("i32.store")]);
       return flag;
     };
-    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, groupReference: (plan) => groupReference(module, plan), firstCallFlag, linkPanelObject, panelValue, registerControlReference, reinitialize: ovi.reinitialize, oviReferences: { ...oviReferences, asynchronousCall: () => asynchronousCallOf(n.id) } };
+    return { nodo: n, cat, tIn, tOut, logicalTIn, logicalTOut, entrada, cableada, labelOf, temporal: nuevoLocal, celda: nuevaCelda, cadena, bufer, clusterConstante, arrayConstante, chainIndex, groupReference: (plan) => groupReference(module, plan), firstCallFlag, linkPanelObject, panelValue, registerControlReference, eventStructureAround: () => ovi.eventStructureAround(n.id), reinitialize: ovi.reinitialize, oviReferences: { ...oviReferences, asynchronousCall: () => asynchronousCallOf(n.id) } };
   }
 
   /** The emitter of node `n`: its own part's for a subOVI call, a Feedback Node, a variable or a subOVI's control; else the table's. */

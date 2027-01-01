@@ -18,6 +18,8 @@
 // `bucle.condition` and `bucle.N` for the loop's terminals.
 
 import { CONDITION_PORT, isConditionalTunnel } from "./loop-tunnels.ts";
+import { EVENT_REGISTRATION_TERMINAL, REGISTRATION_PORT } from "./dynamic-events.ts";
+import { withRegistrationTerminal } from "./event-structure-edits.ts";
 import { EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, handledEvents } from "./event-structure.ts";
 import { ambitoDe, crearEstructura, crearNodo, esSuelto, hasExclusiveFrames, marcoDe, nuevo, setConditionalTerminal } from "./graph.ts";
 import { CONDITIONAL_DISABLE, DIAGRAM_DISABLE } from "./disable-structure.ts";
@@ -95,6 +97,7 @@ interface FileStructure {
   name: string;
   kind: string;
   conditional?: boolean;
+  "dynamic-events"?: boolean;
   "condition-mode"?: string;
   "case-insensitive"?: boolean;
   tunnels?: FileTunnel[];
@@ -207,7 +210,7 @@ export interface OviFile {
 const freeLabelToFile = (n: DiagramNode, place: { x?: number; y?: number }, inside?: string, frame?: number, region?: string): FileObject => limpio({ x: place.x, y: place.y, text: n.label?.text ?? "", inside, frame, width: n.tam?.ancho, height: n.tam?.alto, region });
 const freeLabelSize = (label: FileFreeLabel): Size | undefined => (label.width === undefined ? undefined : (limpio({ ancho: label.width, alto: label.height }) as unknown as Size));
 
-export const VERSION = 23;
+export const VERSION = 24;
 
 /** Solder's own numbering of 4-2-2-4's cells in version 1: 0–3 the left column down, 4–7 the middle, 8–11 the right column down. */
 const VERSION_1_PATTERN = "4-2-2-4";
@@ -354,6 +357,9 @@ const withNestedRegionsVersion = (vi: OviFile): OviFile => ({ ...nestRegions(vi)
 /** Version 22 → 23 (DT-179): the types of a map and of a set, with their functions, constants and controls, are new: a version 22 file has none. */
 const withCollectionsVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 23 });
 
+/** Version 23 → 24 (DT-185): user events, registrations and the cases that handle them are new: a version 23 file has none. */
+const withDynamicEventsVersion = (vi: OviFile): OviFile => ({ ...vi, solder: 24 });
+
 /** The key in `layout.wires` of the wire that enters an output tunnel from one of the frames of a Case. */
 const wireKeyOfFrame = (tunnel: string, frame: number): string => `${tunnel}@${frame}`;
 
@@ -368,7 +374,7 @@ const elementSuffix = (element: number): string => (element === 0 ? "" : `.${ele
  * function that turns a file of the version before into one of the new version, so every file a released Solder
  * saved still opens. `MIGRATIONS[n - 1]` migrates version n to n + 1.
  */
-export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion, withEventStructuresVersion, withBendsByFrame, withFormulaNodesVersion, withArrayPaletteVersion, withStringPaletteVersion, withTimeStampsVersion, withErrorRingVersion, withNestedRegionsVersion, withCollectionsVersion];
+export const MIGRATIONS: ((vi: OviFile) => OviFile)[] = [connectorWithLabVIEWIndices, withWindowsVersion, withFreeLabelsVersion, withRingPairsVersion, withUserClustersVersion, withTypeDefinitionsVersion, withCommentsVersion, withAutoUpdateVersion, withControlObjectsVersion, withDisplayStylesVersion, withGlobalsVersion, withConditionalForLoopsVersion, withContextRegionsVersion, withEventStructuresVersion, withBendsByFrame, withFormulaNodesVersion, withArrayPaletteVersion, withStringPaletteVersion, withTimeStampsVersion, withErrorRingVersion, withNestedRegionsVersion, withCollectionsVersion, withDynamicEventsVersion];
 
 /** A file of an older version brought up to `version`, one migration after another. */
 export function migrar(vi: OviFile, migrations = MIGRATIONS, version = VERSION): OviFile {
@@ -467,7 +473,7 @@ function limpio(o: FileObject): FileObject {
 }
 
 /** The names of a structure's own terminals, by their block, as the file refers to them: `structure.selector`. */
-const TERMINAL_MEMBERS: Record<string, string> = { "loop-iteration": "i", "loop-condition": "condition", "loop-count": "N", "case-selector": "selector", [EVENT_TIMEOUT_TERMINAL]: "timeout" };
+const TERMINAL_MEMBERS: Record<string, string> = { "loop-iteration": "i", "loop-condition": "condition", "loop-count": "N", "case-selector": "selector", [EVENT_TIMEOUT_TERMINAL]: "timeout", [EVENT_REGISTRATION_TERMINAL]: REGISTRATION_PORT };
 
 /** An event of a case in the file (DT-146): what is not set is left out. */
 const eventToFile = ({ event, source, lock, limit }: HandledEvent): FileObject => limpio({ source, event, lock: lock || undefined, limit });
@@ -498,7 +504,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
   const panel: FileObject[] = [];
   const diagram: Record<string, FileObject> = {};
   const placPanel: Record<string, FileObject> = {};
-  const BORDE = new Set(["tunnel-in", "tunnel-out", "case-tunnel-out", "shift-register-left", "shift-register-right", "loop-iteration", "loop-condition", "loop-count", "case-selector", EVENT_TIMEOUT_TERMINAL]);
+  const BORDE = new Set(["tunnel-in", "tunnel-out", "case-tunnel-out", "shift-register-left", "shift-register-right", "loop-iteration", "loop-condition", "loop-count", "case-selector", EVENT_TIMEOUT_TERMINAL, EVENT_REGISTRATION_TERMINAL]);
   // Un ámbito por estructura (por marco, en un Case) y otro para el diagrama del OVI (clave "").
   const ambitos = new Map<string, FileScope>([["", { nodes: [], wires: [], structures: [] }]]);
   const ambito = (id: NodeId | undefined, marco?: number): FileScope => {
@@ -542,6 +548,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
           name: n.name,
           kind: n.tipo,
           conditional: conditional || undefined,
+          "dynamic-events": hijos.some((k) => k.tipo === EVENT_REGISTRATION_TERMINAL) || undefined,
           "condition-mode": modo && modo !== "stop-if-true" ? modo : undefined,
           "case-insensitive": (caso && n.config?.caseInsensitive) || undefined,
           tunnels: tunnels.length ? tunnels : undefined,
@@ -626,7 +633,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
     for (const n of a.nodes ?? []) poner(n.name);
     for (const e of a.structures ?? []) {
       poner(e.name);
-      for (const t of ["N", "i", "condition", "selector"]) poner(`${e.name}.${t}`);
+      for (const t of ["N", "i", "condition", "selector", REGISTRATION_PORT]) poner(`${e.name}.${t}`);
       for (const t of e.tunnels ?? []) poner(t.name);
       for (const r of e["shift-registers"] ?? []) {
         poner(r.name);
@@ -790,6 +797,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
       g = r.g;
       cambiar(r.id, (n) => limpio({ ...n, name: e.name, dentro, marco, label: d.label ? { text: d.label.text } : undefined, etiqueta: d["label-offset"] }) as unknown as DiagramNode);
       if (e.conditional && e.kind === "for-loop") g = setConditionalTerminal(g, cat, r.id, true);
+      if (e["dynamic-events"] && e.kind === EVENT_STRUCTURE) g = withRegistrationTerminal(g, cat, r.id);
       const caso = isExclusiveKind(e.kind);
       const conMarcos = caso || e.kind === "flat-sequence" || e.kind === "stacked-sequence";
       if (conMarcos) {
@@ -870,7 +878,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
       if (typeof m === "object") return dir === "in" ? { nodo: m.izq, puerto: initialPort(elementNamed(ref, m, third)) } : { nodo: m.der, puerto: "result" };
       if (third !== undefined) return conditionEnd(ref, m);
       const n = porId.get(m)!;
-      const p = ({ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "count", "case-selector": "selector", [EVENT_TIMEOUT_TERMINAL]: "timeout" } as Record<string, string>)[n.tipo];
+      const p = ({ "loop-iteration": "i", "loop-condition": "stop", "loop-count": "count", "case-selector": "selector", [EVENT_TIMEOUT_TERMINAL]: "timeout", [EVENT_REGISTRATION_TERMINAL]: REGISTRATION_PORT } as Record<string, string>)[n.tipo];
       if (p) return { nodo: m, puerto: p };
       // La entrada de un túnel de salida de Case es la del marco de donde viene el cable.
       if (n.tipo === "case-tunnel-out" && dir === "in") return { nodo: m, puerto: `x-${marco ?? 0}` };

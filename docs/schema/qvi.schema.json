@@ -13,7 +13,7 @@
       "description": "Versión del formato. Un lector DEBE rechazar una versión mayor que la que conoce.",
       "type": "integer",
       "minimum": 1,
-      "maximum": 23
+      "maximum": 24
     },
 
     "kind": {
@@ -385,7 +385,24 @@
       "type": "object",
       "required": ["refnum"],
       "additionalProperties": false,
-      "properties": { "comment": { "$ref": "#/$defs/comment" }, "refnum": { "type": "string" }, "of": { "$ref": "#/$defs/dataType" }, "connector": { "$ref": "#/$defs/connectorOfType" } }
+      "properties": { "comment": { "$ref": "#/$defs/comment" }, "refnum": { "type": "string" }, "of": { "$ref": "#/$defs/dataType" }, "connector": { "$ref": "#/$defs/connectorOfType" },
+        "name": { "description": "A user event's (DT-185): the label of its data.", "type": "string" },
+        "sources": { "description": "An event registration's (DT-185): what it was registered for.", "type": "array", "items": { "$ref": "#/$defs/registeredSource" } } }
+    },
+
+    "registeredSource": {
+      "description": "A source of an event registration refnum (DT-185): the row of Register For Events it came by, its event, what a case of it is called and its refnum; `several` for an array of them.",
+      "type": "object",
+      "required": ["row", "event", "name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "comment": { "$ref": "#/$defs/comment" },
+        "row": { "type": "integer", "minimum": 0 },
+        "event": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\??$" },
+        "name": { "type": "string" },
+        "type": { "$ref": "#/$defs/dataType" },
+        "several": { "type": "boolean", "const": true }
+      }
     },
 
     "connectorOfType": {
@@ -1015,7 +1032,8 @@
         "source": {
           "oneOf": [
             { "$ref": "#/$defs/name" },
-            { "type": "object", "required": ["scope"], "additionalProperties": false, "properties": { "scope": { "enum": ["this-ovi", "pane", "application"] } } }
+            { "type": "object", "required": ["scope"], "additionalProperties": false, "properties": { "scope": { "enum": ["this-ovi", "pane", "application"] } } },
+            { "description": "A source of the registration wired to the structure, by its place in it (DT-185).", "type": "object", "required": ["dynamic"], "additionalProperties": false, "properties": { "dynamic": { "type": "integer", "minimum": 0 } } }
           ]
         },
         "lock": { "type": "boolean", "const": true },
@@ -1032,6 +1050,7 @@
         "name": { "$ref": "#/$defs/name" },
         "kind": { "type": "string", "enum": ["while-loop", "for-loop", "case-structure", "event-structure", "flat-sequence", "stacked-sequence", "diagram-disable-structure", "conditional-disable-structure"] },
 
+        "dynamic-events": { "description": "event-structure: it has the terminal of a registration refnum, wired as `structure.registration` (DT-185, version 24).", "type": "boolean", "const": true },
         "conditional": {
           "description": "for-loop: it has a conditional terminal, wired as `structure.condition`, which stops it before N (DT-118, version 13). Left out when it has none.",
           "type": "boolean",

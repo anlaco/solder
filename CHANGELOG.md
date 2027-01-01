@@ -10,6 +10,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 ## Unreleased
 
 - **Fixed: a subOVI just placed on a diagram did not follow its OVI.** Controls, indicators and terminals given to the subOVI afterwards did not reach its node until the caller was closed and opened again. They appear at once now.
+- **User events and dynamic registration, in the core** (DT-185): Create, Generate and Destroy User Event, Register and Unregister For Events and Flush Event Queue run, and an Event Structure handles what it is registered for. They are not in the palettes yet.
+- The `.ovi` and `.octl` go to version 24: older files open as they were, and an older Solder does not open one saved by this version.
 
 ## 0.27.0-beta — 2026-12-31
 

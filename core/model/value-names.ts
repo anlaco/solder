@@ -6,6 +6,7 @@
 // tunnels and Select, and loses it in any other function.
 
 import { rowOfPort } from "./cluster-node-ports.ts";
+import { CREATE_USER_EVENT, isUserEventRefnum } from "./dynamic-events.ts";
 import { linkedObject } from "./local-variable.ts";
 import { valuePort, initialPort } from "./shift-register.ts";
 import { esArray, esCluster } from "./types.ts";
@@ -110,7 +111,7 @@ export class ValueNames {
 
   /** Whether what leaves `node` takes its elements' names here, and not with its type. */
   renames(node: DiagramNode): boolean {
-    return (node.tipo === "bundle" && !node.config?.type) || MERGING_BLOCKS.has(node.tipo);
+    return (node.tipo === "bundle" && !node.config?.type) || node.tipo === CREATE_USER_EVENT || MERGING_BLOCKS.has(node.tipo);
   }
 
   /** `type`, which leaves `node`, with the names LabVIEW gives its elements, for a node of `renames`: a Bundle's own with nothing on top, and those merged where clusters meet. */
@@ -119,6 +120,8 @@ export class ValueNames {
       const inputs = this.sources.catalog.puertos(node).in.filter((port) => rowOfPort(port.name) >= 0);
       return { cluster: type.cluster.map((field, row) => ({ ...field, name: this.into(node, inputs[row].name) })) };
     }
+    // A user event is called as its data (measured, DT-185).
+    if (isUserEventRefnum(type) && node.tipo === CREATE_USER_EVENT) return { ...type, name: this.into(node, "user-event-datatype") };
     if (type === undefined || !esCluster(innermost(type))) return type;
     return withMergedNames(type, mergedInputs(this.sources.catalog.puertos(node).in).map((port) => this.typeInto(node, port.name)));
   }

@@ -122,6 +122,23 @@ export interface QueueOfPattern {
 export interface NotifierOfPattern {
   notifierOf: string;
 }
+/** The refnum of a user event whose data its variable holds (DT-185); its name comes with the wire's (value-names.ts). */
+export interface UserEventOfPattern {
+  userEventOf: string;
+}
+/** A refnum of class `class`, whole as it is wired, with what it carries (DT-185). */
+export interface RefnumOfClassPattern {
+  refnumOfClass: string;
+  class: string;
+}
+/** The data type that the refnum in this variable carries (DT-185). */
+export interface DataOfPattern {
+  dataOf: string;
+}
+/** What Flush Event Queue flushes: a user event's refnum, or a type of event by its name, which it is with nothing wired (DT-185). */
+export interface EventChoicePattern {
+  eventChoice: string;
+}
 /** A cluster, as it is wired. */
 export interface ClusterOfPattern {
   clusterOf: string;
@@ -216,6 +233,10 @@ export type TypePattern =
   | VariablePattern
   | QueueOfPattern
   | NotifierOfPattern
+  | UserEventOfPattern
+  | RefnumOfClassPattern
+  | DataOfPattern
+  | EventChoicePattern
   | ClusterOfPattern
   | RowsClusterPattern
   | FieldOfPattern

@@ -6,11 +6,11 @@
 // Measured: labview-captures/reports/2026-10-30-panel-property-node.md and 2026-10-26-visa-property-node.md.
 // A pure module, shared by the editor, the compiler and the tests.
 
-import { listClassOf } from "./list-controls.ts";
-import { VISA_RESOURCE } from "./types.ts";
+import { LIST_CLASSES, listClassOf } from "./list-controls.ts";
+import { VISA_RESOURCE, esRefnum } from "./types.ts";
 import type { DirectedPorts, PortType, PortWithoutDirection } from "./catalog-shapes.ts";
 import type { DiagramNode } from "./graph-shapes.ts";
-import type { DataType } from "./types.ts";
+import type { DataType, RefnumType } from "./types.ts";
 
 export const PROPERTY_NODE = "property-node";
 
@@ -85,6 +85,12 @@ const CLASS_OF_PANEL_BLOCK: Readonly<Record<string, string>> = Object.freeze({
 
 /** The class of the implicit Property Node made from a panel block, or undefined if it cannot have one yet. */
 export const classOfPanelBlock = (blockType: string): string | undefined => CLASS_OF_PANEL_BLOCK[blockType] ?? listClassOf(blockType);
+
+/** The class above every control's, whose references do not say the type of what they name. */
+const ANY_CONTROL_CLASS = "Control";
+const PANEL_CLASSES = new Set([ANY_CONTROL_CLASS, ...Object.values(CLASS_OF_PANEL_BLOCK), ...LIST_CLASSES]);
+/** Whether a type is a reference to an object of the panel. */
+export const isControlReference = (type: unknown): type is RefnumType => esRefnum(type) && PANEL_CLASSES.has(type.refnum);
 
 /** Whether the node is an implicit Property Node: linked to a control, with no reference terminals. */
 export const isImplicit = (node: DiagramNode): boolean => node.tipo === PROPERTY_NODE && typeof node.config?.link === "string";

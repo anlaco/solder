@@ -7,6 +7,7 @@ import { PARTLY_INITIALIZED_REASON, partlyInitializedRegisters } from "../model/
 import { caseStructureProblems } from "../model/case-structure-problems.ts";
 import { disableStructureProblems, isDisableStructure } from "../model/disable-structure.ts";
 import { formulaFault, formulaHasLoops, isFormulaNode } from "../model/formula/formula-node.ts";
+import { dynamicEventProblems } from "../model/dynamic-event-problems.ts";
 import { EVENT_STRUCTURE, eventStructureProblems } from "../model/event-structure.ts";
 import { activeDiagram, ejecutable, nodesWithUndefinedInput, orden, requerido, tipos, undefinedArrayNodes } from "../model/graph.ts";
 import { ERROR_HANDLERS, LARGOS } from "./node-kinds.ts";
@@ -130,7 +131,7 @@ export function compileOVI(withDecorations: Graph, cat: Catalog, module: ModuleS
   const resueltos = laidOutInMemory(logicalTypes);
   const variableErrors = [...disableStructureErrors(withDecorations), ...localVariableErrors(g, cat, (module.cloneNames.get(chainIndex) ?? module.callChain[chainIndex]?.name) ?? undefined), ...globalVariableErrors(g, cat), ...eventStructureErrors(g)];
   if (variableErrors.length) return { errores: variableErrors };
-  if (!ejecutable(g, cat, resueltos)) return { errores: whyNotRunnable(g, cat, resueltos) };
+  if (!ejecutable(g, cat, logicalTypes)) return { errores: whyNotRunnable(g, cat, logicalTypes) };
   const callees = compileCallees(g, cat, module, instanceKey);
   if ("errores" in callees) return callees;
   const { calls, asynchronousCalls } = callees;
@@ -317,7 +318,7 @@ function whyNotRunnable(g: Graph, cat: Catalog, resueltos: ResolvedTypes): Compi
       if (requerido(g, n, p) && !llegan.has(`${n.id}.${p.name}`)) errores.push({ nodo: n.id, motivo: borderTerminalProblem(g, n, p) ?? `"${n.label?.text ?? n.name}" is missing a wire on its input "${p.label ?? p.name}".` });
     }
   }
-  errores.push(...caseStructureProblems(g, resueltos).map(({ node, text }) => ({ nodo: node, motivo: text })));
+  for (const { node, text } of [...caseStructureProblems(g, resueltos), ...dynamicEventProblems(g, resueltos)]) errores.push({ nodo: node, motivo: text });
   errores.push(...formulaFaults(g, resueltos));
   errores.push(...g.nodos.filter(isUnlinkedReference).map((node) => ({ nodo: node.id, motivo: UNLINKED_REFERENCE_REASON })));
   errores.push(...invokeNodeProblems(g).map(({ node, text }) => ({ nodo: node, motivo: text })));
