@@ -53,7 +53,7 @@ const GROWING = {
   // A row of Build Map is a key and its value (labview-captures/reports/2026-12-31-collections.md).
   "build-map": { over: 1, row: 2 * ROW_HEIGHT, columns: (count) => ({ in: column(HALF, ...Array(2 * count).fill(ROW_HEIGHT)), out: whole() }) },
   "build-set": { over: 1, columns: (count) => ({ in: column(HALF, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
-  "register-for-events": { over: REGISTER_NODE.sourceTop + 1, row: REGISTER_NODE.sourceRow, width: REGISTER_NODE.width, places: registerPlaces },
+  "register-for-events": { over: REGISTER_NODE.sourceTop + 1, row: REGISTER_NODE.sourceRow, width: REGISTER_NODE.width, places: registerPlaces, hasHeader: true },
   "match-regular-expression": { over: STRING_NODES["match-regular-expression"].size[1] },
 };
 /** The terminal of a submatch: its left side and its width; the first is under error out. */
@@ -112,14 +112,13 @@ const PRESSED_HEIGHT = 8;
 /** What a terminal over or under a low node leaves of its height, to grab it by. */
 const FREE_HEIGHT = 3;
 
-/** The part of a terminal that starts a wire: the one next to the edge its wire ends at. */
-function pressZone([x, y, width, height], side, box) {
+/** The part of a terminal that starts a wire: the one next to the edge its wire ends at, or all of a row of a node that is moved by its header. */
+function pressZone([x, y, width, height], side, box, isWholeRow) {
   if (side) {
     const alto = Math.min(PRESSED_HEIGHT, (box.alto - FREE_HEIGHT) / 2);
     return { x: box.x + x, y: side === "top" ? box.y : box.y + box.alto - alto, ancho: width, alto };
   }
-  // A row that is a terminal from side to side is one wherever it is pressed: Register For Events is moved by its header.
-  const ancho = width === box.ancho ? width : Math.min(width, box.ancho * PRESSED_WIDTH);
+  const ancho = isWholeRow ? width : Math.min(width, box.ancho * PRESSED_WIDTH);
   return { x: x === 0 ? box.x : box.x + box.ancho - ancho, y: box.y + y, ancho, alto: height };
 }
 
@@ -132,7 +131,7 @@ export function measuredTerminals(node, box, cat) {
       const { name, label } = ports[dir][index];
       const [x, y, ancho, alto] = zone;
       const { side, ...end } = wireEnd(dir, zone, box, nodeWidth);
-      const pressed = pressZone(zone, side, box);
+      const pressed = pressZone(zone, side, box, !!GROWING[node.tipo]?.hasHeader && ancho === box.ancho);
       return { puerto: name, etiqueta: label, dir, ...(side ? { lado: side } : {}), x: box.x + end.x, y: box.y + end.y, zona: pressed, zonas: [pressed], centro: { x: box.x + x + ancho / 2, y: box.y + y + alto / 2 } };
     }),
   );
