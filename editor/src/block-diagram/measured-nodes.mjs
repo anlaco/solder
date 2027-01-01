@@ -118,7 +118,8 @@ function pressZone([x, y, width, height], side, box) {
     const alto = Math.min(PRESSED_HEIGHT, (box.alto - FREE_HEIGHT) / 2);
     return { x: box.x + x, y: side === "top" ? box.y : box.y + box.alto - alto, ancho: width, alto };
   }
-  const ancho = Math.min(width, box.ancho * PRESSED_WIDTH);
+  // A row that is a terminal from side to side is one wherever it is pressed: Register For Events is moved by its header.
+  const ancho = width === box.ancho ? width : Math.min(width, box.ancho * PRESSED_WIDTH);
   return { x: x === 0 ? box.x : box.x + box.ancho - ancho, y: box.y + y, ancho, alto: height };
 }
 

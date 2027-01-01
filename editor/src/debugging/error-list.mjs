@@ -97,7 +97,7 @@ function localVariableRows(graph, catalog, oviName) {
 const eventStructureRows = (graph) => eventStructureProblems(graph).map(({ node, text }, index) => ({ id: `event.${index}.${node}`, text, details: EVENT_STRUCTURE_DETAILS, target: { node } }));
 /** The rows of what user events and registrations break (DT-185). */
 const dynamicEventRows = (graph, resolved) => dynamicEventProblems(graph, resolved).map(({ node, text }, index) => ({ id: `dynamic-event.${index}.${node}`, text, details: DYNAMIC_EVENT_DETAILS, target: { node } }));
-const DYNAMIC_EVENT_DETAILS = "A user event is called as the label of its data, and a case handles it by its place in the registration wired to the structure. Give the data a label, or open Edit Events Handled by This Case and choose the event again under Dynamic.";
+const DYNAMIC_EVENT_DETAILS = "A user event is called as the label of its data, and a case handles it by its place in the registration wired to the structure. Give the data a label (a control has one; a constant's cannot be shown yet), or open Edit Events Handled by This Case and choose the event again under Dynamic.";
 /** The rows of the Cases whose frames do not answer for their selector's values. */
 const caseStructureRows = (graph, resolved) => caseStructureProblems(graph, resolved).map(({ node, text }, index) => ({ id: `case.${index}.${node}`, text, details: CASE_STRUCTURE_DETAILS, target: { node } }));
 const CASE_STRUCTURE_DETAILS = "Each value of the selector goes to one case: every case has a value of the selector's type that no other has, or is the Default, which takes the values left. Double-click the selector label to edit the values of the case shown, or right-click the border to make it the Default.";
