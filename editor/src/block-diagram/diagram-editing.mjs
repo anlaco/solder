@@ -77,6 +77,7 @@ import * as CallLibraryDialog from "./call-library-dialog.mjs";
 import * as FB from "./feedback-node-geometry.mjs";
 import * as EV from "./event-structure-view.mjs";
 import * as EVM from "./event-structure-menus.mjs";
+import { REGISTER_FOR_EVENTS, isSourcePort } from "../../../core/model/dynamic-events.ts";
 import * as RegisterMenus from "./register-for-events-menus.ts";
 import { withDataNode, withRowCount } from "../../../core/model/event-structure-edits.ts";
 import * as LV from "./local-variable-geometry.mjs";
@@ -180,13 +181,14 @@ export const wireAtTerminal = (g, nodo, puerto, dir) => g.cables.find((c) => (di
 /**
  * The wire whose menu a right-click opens, given what is under the mouse (`hovered`, as the window's hit test reports it): a stretch
  * or a loose end of the wire itself, or a terminal that has a wire. A border node's terminal never answers with the wire's, and nor
- * does a Local Variable's: its one terminal is its whole box, so the wire's menu would hide the node's own (DT-111 §7, tried in the editor).
+ * does a Local Variable's: its one terminal is its whole box, so the wire's menu would hide the node's own (DT-111 §7, tried in the editor);
+ * nor a row of Register For Events, which has its own with a wire too (measured, reports/2027-01-01-dynamic-events-dialog.md Q5).
  */
 export function wireForMenu(g, hovered) {
   if (hovered?.tipo === "tramo" || hovered?.tipo === "suelto") return g.cables.find((wire) => wire.id === hovered.cable);
   if (hovered?.tipo !== "terminal") return undefined;
   const node = g.nodos.find((candidate) => candidate.id === hovered.nodo);
-  if (!node || esBorde(node) || LV.isLocalVariable(node) || GV.isGlobalVariable(node)) return undefined;
+  if (!node || esBorde(node) || LV.isLocalVariable(node) || GV.isGlobalVariable(node) || (node.tipo === REGISTER_FOR_EVENTS && isSourcePort(hovered.puerto))) return undefined;
   return wireAtTerminal(g, hovered.nodo, hovered.puerto, hovered.dir);
 }
 

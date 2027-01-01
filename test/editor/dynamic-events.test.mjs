@@ -296,3 +296,10 @@ test("Register For Events grows by its two edges, and its wires stay on their ro
   assert.deepEqual(above.cables.filter((wire) => wire.a.nodo === register).map((wire) => wire.a.puerto), ["event-source-1", "event-source-2"]);
   assert.equal(nodeOf(MN.stretchedNode(diagram.g, CAT, register, "abajo", 16)).config.inputs, 3);
 });
+
+test("a right-click on a wired row opens the row's menu, and on the refnum's terminal the wire's", () => {
+  const { diagram, register } = registered();
+  const over = (puerto, dir) => ED.wireForMenu(diagram.g, { tipo: "terminal", nodo: register, puerto, dir });
+  assert.equal(over("event-source-0", "in"), undefined);
+  assert.equal(over("registration-out", "out")?.de.nodo, register);
+});
