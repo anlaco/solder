@@ -23,6 +23,8 @@ const EVERY_ACCESS = {
   "an event while the last thread falls asleep": { threads: 1, queues: 1, groups: [[{ does: [["get", 0]] }]], coordinator: [["put", 0]], ends: ["done"] },
   "an event against the time of its wait": { threads: 1, queues: 1, groups: [[{ does: [["get", 0, 5]] }]], coordinator: [["put", 0]], ends: ["done"] },
   "a group of its own that the Run waits for": { threads: 2, detached: [1], groups: [[{ does: [["start", 1]] }], [{ does: [] }]], ends: ["done"] },
+  "a run stopped while it waits for a time": { threads: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["wait", 5]] }]], coordinator: [["stop", 1]], ends: ["done"] },
+  "a run stopped while it waits for an element": { threads: 1, queues: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["get", 0]] }]], coordinator: [["stop", 1]], ends: ["done"] },
   "an abort": { threads: 2, groups: [[{ does: [["yield"]] }]], coordinator: [["abort"]], ends: ["aborted", "done"] },
 };
 
@@ -33,6 +35,13 @@ const ATOMICS_ONLY = {
   "a subOVI that calls itself is stuck": { threads: 2, locks: 1, groups: [[{ does: [["enter", 0], ["enter", 0]] }, { does: [["yield"]] }]], ends: ["deadlock"] },
   "two subOVIs taken in opposite orders": { threads: 2, locks: 2, groups: [[{ does: [["enter", 0], ["enter", 1], ["leave", 1], ["leave", 0]] }, { does: [["enter", 1], ["enter", 0], ["leave", 0], ["leave", 1]] }]], ends: ["deadlock", "done"] },
   "an element from one clump to another": { threads: 2, queues: 1, groups: [[{ does: [["get", 0]] }, { does: [["put", 0]] }]], ends: ["done"] },
+  "a run of two clumps stopped": { threads: 1, queues: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["get", 0]] }, { deps: [0], does: [["yield"]] }]], coordinator: [["stop", 1]], ends: ["done"] },
+  "a run stopped in its subplan": { threads: 1, queues: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["join", 2]] }], [{ does: [["get", 0]] }]], coordinator: [["stop", 1]], ends: ["done"] },
+  "a run stopped with another inside": { threads: 1, queues: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["run", 2], ["endRun", 2]] }], [{ does: [["get", 0]] }]], coordinator: [["stop", 1]], ends: ["done"] },
+  "a run stopped while its element comes": { threads: 1, queues: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["get", 0]] }]], coordinator: [["put", 0], ["stop", 1]], ends: ["done"] },
+  "a run stopped in the line of a subOVI, or inside it": {
+    threads: 1, locks: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }, { does: [["enter", 0], ["yield"], ["leave", 0]] }], [{ does: [["enter", 0], ["hold", 0], ["yield"], ["letGo", 0], ["leave", 0]] }]], coordinator: [["stop", 1]], ends: ["done"],
+  },
   "an answer from outside, then a stuck Run": { threads: 2, locks: 1, groups: [[{ does: [["ask"], ["enter", 0], ["enter", 0]] }]], coordinator: [["answer", 0]], ends: ["deadlock"] },
 };
 
@@ -46,6 +55,8 @@ const LONG = {
   "a wait and a clump that ends": { threads: 2, groups: [[{ does: [["wait", 5]] }, { does: [] }]], ends: ["done"] },
   "a subplan called twice": { threads: 2, groups: [[{ does: [["join", 1], ["join", 1]] }], [{ does: [] }]], ends: ["done"] },
   "three threads and a subOVI": { threads: 3, locks: 1, groups: [[{ does: [["enter", 0], ["leave", 0]] }, { does: [["enter", 0], ["leave", 0]] }]], ends: ["done"] },
+  "a run stopped while it gives up its turn": { threads: 2, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["yield"]] }]], coordinator: [["stop", 1]], ends: ["done"] },
+  "two threads and a run of two clumps stopped": { partly: true, threads: 2, queues: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["get", 0]] }, { deps: [0], does: [["yield"]] }]], coordinator: [["stop", 1]], ends: ["done"] },
   "three threads and a wait": { partly: true, threads: 3, groups: [[{ does: [["wait", 5]] }, { does: [] }]], ends: ["done"] },
 };
 
@@ -102,6 +113,24 @@ const FAULTS = {
     program: { threads: 2, groups: [[{ does: [["join", 1]] }], [{ does: [] }]] },
     mutate: faultIn("after_park", (body) => { const at = body.findIndex(({ op }) => op === "i32.atomic.rmw.cmpxchg"); const push = body.findIndex((instruction, index) => index > at && callOf("push")(instruction)); return [...body.slice(0, push), ins("drop"), ins("drop"), ...body.slice(push + 1)]; }),
   },
+  "a clump parked for an element, and nobody looks again whether it was stopped": {
+    ends: ["done"],
+    program: { threads: 1, queues: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["get", 0]] }]], coordinator: [["stop", 1]] },
+    mutate: faultIn("after_park", (body) => { const at = body.findIndex(callOf("look_at_scope")); return [...body.slice(0, at), ins("drop"), ins("drop"), ...body.slice(at + 1)]; }),
+  },
+  "a clump woken to end whose timer somebody else had taken": {
+    program: { threads: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }], [{ does: [["wait", 5]] }]], coordinator: [["stop", 1]] },
+    mutate: faultIn("claim_listed", (body) => { const at = body.findIndex(callOf("timer_remove")); return [...body.slice(0, at + 1), ins("drop"), k(1), ...body.slice(at + 1)]; }),
+  },
+  "a run stopped by who does not count as one that can go on": {
+    program: { threads: 1, locks: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }, { does: [["enter", 0], ["yield"], ["leave", 0]] }], [{ does: [["enter", 0], ["hold", 0], ["yield"], ["letGo", 0], ["leave", 0]] }]], coordinator: [["stop", 1]] },
+    mutate: faultIn("abort_scope", (body) => body.slice(body.findIndex(({ op }) => op === "drop") + 1, -1)),
+  },
+  "a clump that is stopped and keeps its subOVI": {
+    ends: ["done"],
+    program: { threads: 1, locks: 1, groups: [[{ does: [["run", 1], ["endRun", 1]] }, { does: [["enter", 0], ["leave", 0]] }], [{ does: [["enter", 0], ["hold", 0], ["yield"], ["letGo", 0], ["leave", 0]] }]], coordinator: [["stop", 1]] },
+    mutate: faultIn("end_aborted", (body) => { const at = body.findLastIndex(callOf("leave_subvi")); return [...body.slice(0, at), ins("drop"), ...body.slice(at + 1)]; }),
+  },
   "a thread that reads the epoch after looking for work": {
     program: { threads: 1, groups: [[{ does: [["ask"]] }]], coordinator: [["answer", 0]] },
     mutate: faultIn("run_thread", (body) => { const at = body.findIndex(({ op }) => op === "memory.atomic.wait32"); return [...body.slice(0, at - 2), k(0), ins("i32.atomic.load", header("workEpoch")), ...body.slice(at - 1)]; }),
@@ -115,9 +144,11 @@ const FAULTS = {
     mutate: faultIn("claim_wait", (body) => { const at = body.findIndex(({ op }) => op === "i32.eq"); return [...body.slice(0, at), ins("drop"), ins("drop"), k(1), ...body.slice(at + 1)]; }),
   },
 };
-for (const [name, { program, mutate }] of Object.entries(FAULTS)) {
+for (const [name, { program, mutate, ends }] of Object.entries(FAULTS)) {
   test(`the search finds ${name}`, { skip }, () => {
-    const { violation } = explore(program, { mutate });
-    assert.ok(violation, "it found nothing");
+    const { violation, endings } = explore(program, { mutate });
+    // A clump that nobody wakes is no violation by itself: the Run then ends as it should not.
+    const otherEnding = ends && Object.keys(endings).some((ending) => !ends.includes(ending));
+    assert.ok(violation || otherEnding, "it found nothing");
   });
 }

@@ -55,6 +55,7 @@ function transform(functions, options = {}) {
     },
     parkingGlobal: 0,
     resumeValueGlobal: 1,
+    rewindingGlobal: 2,
     ...options,
   });
 }
@@ -65,8 +66,8 @@ async function instantiate(f, { parks }) {
     tipos: [PARK_TYPE, { params: [], results: [] }],
     importaciones: [{ modulo: "m", nombre: "park", tipo: 0 }],
     funciones: [{ tipo: 1, locales: f.locales, cuerpo: f.cuerpo }],
-    globales: ["i32", "i32"],
-    globalesExportadas: [{ nombre: "parking", global: 0 }, { nombre: "resumeValue", global: 1 }],
+    globales: ["i32", "i32", "i32"],
+    globalesExportadas: [{ nombre: "parking", global: 0 }, { nombre: "resumeValue", global: 1 }, { nombre: "rewinding", global: 2 }],
     memoria: { paginas: 1 },
     exportaciones: [{ nombre: "run", funcion: 1 }],
   };
@@ -84,6 +85,7 @@ async function instantiate(f, { parks }) {
     let calls = 0;
     do {
       exports.parking.value = 0;
+      exports.rewinding.value = calls ? 1 : 0;
       exports.run();
       calls++;
       exports.resumeValue.value = 10 * asked.at(-1);

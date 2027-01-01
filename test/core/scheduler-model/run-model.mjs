@@ -8,6 +8,7 @@ import { ins } from "../../../core/compiler/instructions.ts";
 import { CLUMP_TYPE, SCHEDULER, THREAD_GLOBALS, runtimeFunctionIndex } from "../../../core/compiler/runtime-functions.ts";
 import { CLONE_CLASS } from "../../../core/compiler/clone-functions.ts";
 import { CLUMP, CLUMP_BYTES, DEQUE, DEQUE_BYTES, GROUP, GROUP_BYTES, HEADER, HEADER_BYTES, LOCK, LOCK_BYTES, RUN_STATUS, STATE, TIMER, TIMER_BYTES, schedulerData } from "../../../core/compiler/scheduler-layout.ts";
+import { HELD, HELD_BYTES, HELD_KIND, SCOPE, SCOPE_BYTES } from "../../../core/compiler/scheduler-scopes.ts";
 import { QUEUE_WAKE } from "../../../core/compiler/queue-waits.ts";
 import { ENDED, GUARDED, STEP_TAKEN, Violation, WORD, createMachine, flatten } from "./machine.mjs";
 
@@ -28,7 +29,8 @@ const PHASE = 0xff;
 /**
  * Makes the machine of `program`: `{ threads, groups: [[{ deps, does }]], locks, queues, coordinator }`. Group 0 is the top-level OVI; `does` is
  * what each clump does, `["yield"]`, `["wait", ms]`, `["enter", lock]`, `["leave", lock]`, `["join", group]`, `["ask"]`, `["get", queue, timeout]`,
- * `["put", queue]`, `["start", group, holdsTheRun]`; `coordinator` the same for the thread outside the pool: `["answer", clump]`, `["put", queue]`, `["abort"]`.
+ * `["put", queue]`, `["start", group, holdsTheRun]`, `["hold", lock]` and `["letGo", lock]` round what it does with a subOVI in a run that can be stopped,
+ * `["run", group]` and then `["endRun", group]`, which make such a run (DT-189); `coordinator` the same for the thread outside the pool: `["answer", clump]`, `["put", queue]`, `["abort"]`, `["stop", group]`.
  * `mutate(name, body)` gives another body to a function of the scheduler, to see a fault found.
  */
 export function modelOf(program, { mutate = (_name, body) => body, plainSteps = true } = {}) {
@@ -46,13 +48,16 @@ export function modelOf(program, { mutate = (_name, body) => body, plainSteps = 
   const classRecord = reserve(48); // the class of the clones that groups on their own give back
   const cloneData = reserve(32) + 16;
 
+  const scopes = groups.map(() => reserve(SCOPE_BYTES));
+  const heldRecords = clumps.map(() => Array.from({ length: locks }, () => reserve(HELD_BYTES)));
+
   // The model's own words.
   const modelStart = at;
   const own = (count) => reserve(count * 4);
   const words = {
     now: reserve(8), position: own(clumps.length), running: own(clumps.length), queued: own(clumps.length), finished: own(clumps.length),
     asked: own(clumps.length), answered: own(clumps.length), waitsUntil: reserve(clumps.length * 8), given: own(clumps.length), owner: own(Math.max(locks, 1)),
-    elements: own(Math.max(queues, 1)), waiters: own(Math.max(queues, 1) * (1 + 2 * clumps.length * 2)), heapAt: own(1), outside: own(1),
+    elements: own(Math.max(queues, 1)), waiters: own(Math.max(queues, 1) * (1 + 2 * clumps.length * 2)), heapAt: own(1), outside: own(1), runs: own(groups.length), runsNow: own(groups.length),
   };
   const queueLock = own(1);
   const heapStart = at;
@@ -62,7 +67,7 @@ export function modelOf(program, { mutate = (_name, body) => body, plainSteps = 
   const kinds = new Uint8Array(MEMORY_BYTES / 4);
   const mark = (address, kind) => (kinds[address >> 2] = kind);
   for (let address = modelStart; address < heapStart; address += 4) mark(address, WORD.model);
-  const mutexes = [headerAt("timerLock"), headerAt("subOVILockLock"), queueLock, classRecord + CLONE_CLASS.lock];
+  const mutexes = [headerAt("timerLock"), headerAt("subOVILockLock"), queueLock, classRecord + CLONE_CLASS.lock, ...scopes.map((scope) => scope + SCOPE.lock)];
   mark(HEAP_END, WORD.fixed);
   for (const field of ["clumps", "clumpCount", "groups", "groupCount", "dependents", "threads", "deques", "dequeMask", "dynamicGroups", "dequesAllocated", "subOVILocks", "lockCount", "virtualNow", "oneClumpAtATime", "runGeneration"]) mark(headerAt(field), WORD.fixed);
   mark(headerAt("virtualNow") + 4, WORD.fixed);
@@ -187,6 +192,17 @@ export function modelOf(program, { mutate = (_name, body) => body, plainSteps = 
       };
     },
     put: (_clump, queue) => ({ begin: [...putInQueue(queue), k(0)] }),
+    hold: (clump, lock) => {
+      const held = heldRecords[clump][lock];
+      return { begin: [k(held), k(HELD_KIND.lock), ins("i32.store", HELD.kind), k(held), k(lock), ins("i32.store", HELD.first), k(held), call("hold"), k(0)] };
+    },
+    letGo: (clump, lock) => ({ begin: [k(heldRecords[clump][lock]), call("let_go"), k(0)] }),
+    // The run is known to others between two steps under the library's lock (ovi_references.rs), as `stop` looks for it.
+    run: (clump, group) => ({
+      begin: [k(scopes[group]), call("begin_scope"), ...callQueue([model((machine) => { put(machine, "runs", group, 1); put(machine, "runsNow", group, 1); })]), k(group), k(scopes[group]), call("run_in_scope")],
+      after: (machine) => demand(membersOf(group).every((member) => read(machine, "finished", member)), () => `clump ${clump} goes on before what it runs has ended`),
+    }),
+    endRun: (_clump, group) => ({ begin: [...callQueue([model((machine) => put(machine, "runsNow", group, 0))]), k(0)] }),
     start: (_clump, group, holdsRun = 1) => ({ begin: [k(group), k(classRecord), k(holdsRun), call("start_detached"), k(0)] }),
   };
   const membersOf = (group) => groups[group].map((_clump, index) => firsts[group] + index);
@@ -228,6 +244,11 @@ export function modelOf(program, { mutate = (_name, body) => body, plainSteps = 
     ],
     put: (queue) => putInQueue(queue),
     abort: () => [call("request_abort")],
+    /** Abort OVI from outside, once the run has begun: it stops it if it has not ended. */
+    stop: (group) => [
+      model((machine, _thread, _stack, mayStep) => (mayStep ? STEP_TAKEN : { before: { enabled: () => read(machine, "runs", group) === 1 } })),
+      ...callQueue([model((machine, _thread, stack) => void stack.push(read(machine, "runsNow", group))), ins("if"), k(scopes[group]), call("abort_scope"), ins("end")]),
+    ],
   };
   const coordinatorBody = coordinator.flatMap(([action, ...given], index) => [...coordinatorActions[action](...given), model((machine) => put(machine, "outside", 0, index + 1))]);
 
@@ -259,6 +280,14 @@ export function modelOf(program, { mutate = (_name, body) => body, plainSteps = 
         const clump = stack.at(-1);
         demand(read(inMachine, "queued", clump), () => `clump ${clump} is taken twice`);
         put(inMachine, "queued", clump, 0);
+      },
+      // A clump that is stopped has ended, and nobody is in the subOVIs it was in.
+      end_aborted: (inMachine, stack) => {
+        const clump = (stack.at(-2) - tables.clumps) / CLUMP_BYTES;
+        demand(!read(inMachine, "running", clump), () => `clump ${clump} is ended while it runs`);
+        demand(!read(inMachine, "finished", clump), () => `clump ${clump} is ended twice`);
+        put(inMachine, "finished", clump, 1);
+        for (let lock = 0; lock < locks; lock++) if (read(inMachine, "owner", lock) === clump + 1) put(inMachine, "owner", lock, 0);
       },
       group_start: (inMachine, stack) => {
         for (const clump of membersOf(stack.at(-1))) for (const table of ["position", "finished"]) put(inMachine, table, clump, 0);
@@ -313,7 +342,7 @@ export function modelOf(program, { mutate = (_name, body) => body, plainSteps = 
         const [kind, about] = action;
         if (["yield", "wait", "ask", "get"].includes(kind)) return `clump ${clump} waits to ${kind}`;
         if (kind === "enter" && !read(machine, "owner", about)) return `clump ${clump} waits for a subOVI nobody is in`;
-        if (kind === "join" && membersOf(about).every((member) => read(machine, "finished", member))) return `clump ${clump} waits for a subplan that has ended`;
+        if (["join", "run"].includes(kind) && membersOf(about).every((member) => read(machine, "finished", member))) return `clump ${clump} waits for a subplan that has ended`;
       }
       return null;
     },

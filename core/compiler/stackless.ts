@@ -7,11 +7,13 @@
 //   at once (it does not park) or asks to park: it sets the global `parking` to 1 and returns. The function then stores the locals it still needs
 //   (those read after that point before being written again) and the number of the point where it
 //   parked into its frame in the data space, and returns.
-// - To resume, the host sets `resumeValue` to what the import finally answers, clears `parking` and
+// - To resume, the host sets `resumeValue` to what the import finally answers, clears `parking`, sets `rewinding` and
 //   calls the function again. Its prologue sees a point number in the frame, restores the locals and
 //   rewinds: every statement before that point is skipped, every branch on the way is taken as when
 //   it parked (the locals that decided it are the same), and at the point the answer is taken from
 //   `resumeValue` instead of calling the import.
+//   `rewinding` is cleared there, and only then: a function called with it clear starts, whatever its frame has, which may be
+//   what a clump that was stopped for good left there (DT-189).
 // - A call to another function that may park (a synchronous subOVI, which parks only for the
 //   debugger) is a park point too: when the callee returns parked, the caller parks as well, and on
 //   resume it calls the callee again, which rewinds itself.
@@ -64,6 +66,7 @@ export interface StacklessContext {
   allocateFrame(bytes: number, clone?: CloneData | null): number;
   dataBaseGlobal?: number; // the base of the running clone's data, where the frame of a clone's function is (DT-180)
   parkingGlobal: number;
+  rewindingGlobal: number;
   resumeValueGlobal: number;
   debugFlagAddress?: number | null;
 }
@@ -85,7 +88,7 @@ const NO_VALUES: FunctionType = { params: [], results: [] };
  * the data space; `parkingGlobal` and `resumeValueGlobal` are the indices of the two globals.
  * Returns the rewritten functions and the frame address of each rewritten one.
  */
-export function makeStackless<F extends StacklessFunction>(functions: F[], { importCount, parkPrimitives, typeOfCall, allocateFrame, dataBaseGlobal, parkingGlobal, resumeValueGlobal, debugFlagAddress = null }: StacklessContext): { functions: F[]; frames: number[] } {
+export function makeStackless<F extends StacklessFunction>(functions: F[], { importCount, parkPrimitives, typeOfCall, allocateFrame, dataBaseGlobal, parkingGlobal, rewindingGlobal, resumeValueGlobal, debugFlagAddress = null }: StacklessContext): { functions: F[]; frames: number[] } {
   const trees = functions.map((f) => parse(f.cuerpo));
   // A function parks if it calls an import that parks or a function that parks: to a fixed point.
   const parks = new Set<number>();
@@ -106,7 +109,7 @@ export function makeStackless<F extends StacklessFunction>(functions: F[], { imp
   const rewritten = functions.map((f, index) => {
     if (!parks.has(index)) return f;
     if (f.neverParks) throw new Error("Stackless: a function that may park is called where that is not looked at.");
-    const result = rewriteFunction(f, trees[index], { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, resumeValueGlobal, allocateFrame, debugFlagAddress, dataBaseGlobal });
+    const result = rewriteFunction(f, trees[index], { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, rewindingGlobal, resumeValueGlobal, allocateFrame, debugFlagAddress, dataBaseGlobal });
     frames.push(result.frame);
     return result.f;
   });
@@ -151,7 +154,7 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
   };
   const inRegisters = (body: Root, nesting: number) => [...restoreLocals(parts), ...emitVersion({ tree: body, localsInFrame: false, home: (instruction) => [instruction], nesting }, parts, context)];
   const home = homingInFrame(f.locales, frame, onePerType(newLocal));
-  const readPoint = [frameBase, ins("i32.load", frame), ins("local.set", resumeAt)];
+  const readPoint = [ins("global.get", context.rewindingGlobal), ins("if"), frameBase, ins("i32.load", frame), ins("local.set", resumeAt), ins("end")];
   if (flag === null) return { f: { ...f, locales, cuerpo: [...readPoint, ...inRegisters(tree, 0)] }, frame: place };
   const cuerpo = [
     ...readPoint,
@@ -169,7 +172,7 @@ function rewriteFunction<F extends StacklessFunction>(f: F, tree: Root, context:
 
 /** The rewinding and the running copy of `version`, and the exit of the running one; the function returns in all of them. */
 function emitVersion(version: Version, parts: FunctionParts, context: RewriteContext): Instruction[] {
-  const { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, resumeValueGlobal } = context;
+  const { isParkCall, parkPrimitives, typeOfCall, parkingGlobal, rewindingGlobal, resumeValueGlobal } = context;
   const { tree, localsInFrame, home } = version;
   const { ownLocals, newLocal, frame, frameBase, resumeAt, pointOf, liveAfter, atHook } = parts;
   // The running copy leaves through one exit outside every loop, where the locals of the point it
@@ -354,8 +357,9 @@ function emitVersion(version: Version, parts: FunctionParts, context: RewriteCon
     out.push(ins("else"));
     out.push(ins("local.get", resumeAt), ins("i32.const", pointOf.get(call)), ins("i32.eq"));
     open("if");
-    out.push(ins("i32.const", NOT_PARKED), ins("local.set", resumeAt), ...setPoint(NOT_PARKED));
+    out.push(ins("i32.const", NOT_PARKED), ins("local.set", resumeAt));
     if (answersThroughResumeValue) {
+      out.push(ins("i32.const", 0), ins("global.set", rewindingGlobal));
       if (answer !== null) out.push(ins("global.get", resumeValueGlobal), ins("local.set", answer));
     } else {
       // The callee rewinds itself; it takes no arguments (a subOVI's inputs are in its slots).

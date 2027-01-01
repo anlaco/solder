@@ -97,7 +97,7 @@ const claimWait = ({ fn, call, clump, record, timersLocked }: QueueWaitContext):
   fn("claim_wait", ["i32", "i32"], ["i32"], ["i32"], [
     ...timersLocked([
       ...record([localGet(0)]), localGet(1), k(NO_TICKET), ins("i32.atomic.rmw.cmpxchg", clump.ticket), localGet(1), ins("i32.eq"), tee(2),
-      ins("if"), localGet(0), call("timer_remove"), ins("end"),
+      ins("if"), localGet(0), call("timer_remove"), ins("drop"), ins("end"),
     ]),
     localGet(2),
   ]);
@@ -121,9 +121,9 @@ const claimTimedOut = ({ fn, clump, record }: QueueWaitContext): RuntimeFunction
     ins("end"),
   ]);
 
-/** timer_remove(clump), under the timers' lock: takes the clump's timer out of the heap, if it has one. */
+/** timer_remove(clump) → whether it had a timer in the heap, which is taken out. Under the timers' lock. */
 const timerRemove = ({ fn, call, header, timerBytes, timerCount, timerClump }: QueueWaitContext): RuntimeFunction =>
-  fn("timer_remove", ["i32"], [], ["i32", "i32"], [
+  fn("timer_remove", ["i32"], ["i32"], ["i32", "i32"], [
     k(0), set(1),
     ins("block"), ins("loop"),
     localGet(1), ...timerCount, ins("i32.ge_s"), ins("br_if", 1),
@@ -134,10 +134,11 @@ const timerRemove = ({ fn, call, header, timerBytes, timerCount, timerClump }: Q
     localGet(1), call("timer_entry"), localGet(2), call("timer_entry"), k(timerBytes), ins("memory.copy"),
     localGet(1), call("timer_sift_up"), call("timer_sift_down"),
     ins("end"),
-    ins("return"),
+    k(1), ins("return"),
     ins("end"),
     localGet(1), k(1), ins("i32.add"), set(1), ins("br", 0),
     ins("end"), ins("end"),
+    k(0),
   ]);
 
 /** timer_sift_up(index) → where the entry moved up to, as a binary heap restores its order. */

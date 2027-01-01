@@ -258,7 +258,7 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
     typeOfCall: (index) => (index < HOST_IMPORTS.length ? HOST_IMPORTS[index] : (allFunctions[index - HOST_IMPORTS.length] ?? library.typeAt(index))),
     allocateFrame: (bytes, clone) => (clone ? reserveInClone(clone, bytes, 8) : module.staticBuffer(bytes, 8)),
     dataBaseGlobal: THREAD_GLOBALS.dataBase,
-    parkingGlobal: THREAD_GLOBALS.parking, resumeValueGlobal: THREAD_GLOBALS.resumeValue,
+    parkingGlobal: THREAD_GLOBALS.parking, rewindingGlobal: THREAD_GLOBALS.rewinding, resumeValueGlobal: THREAD_GLOBALS.resumeValue,
     debugFlagAddress: module.debugFlag,
   });
   // The scheduler's tables (DT-063 §9): every clump by id —the top-level OVI's, then each plan's— with
