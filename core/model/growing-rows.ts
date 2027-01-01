@@ -19,6 +19,8 @@ export interface GrowingRows {
   default?: number;
   /** Whether a label says its row, as "dimension size 1". */
   numbered?: boolean;
+  /** The number of the first row in its label, 0 if it does not say. */
+  first?: number;
   /** A second terminal of each row, under the first: the value of Build Map's key. */
   partner?: { prefix: string; label: string; type: PortType };
 }
@@ -34,9 +36,9 @@ export const rowCount = (cat: Catalog, node: DiagramNode): number => countIn(cat
 
 /** The rows as ports. */
 export function growingPorts(block: Block, node: DiagramNode): Port[] {
-  const { dir, prefix, label, type, numbered, partner } = rowsOf(block)!;
+  const { dir, prefix, label, type, numbered, first = 0, partner } = rowsOf(block)!;
   return Array.from({ length: countIn(block, node) }, (_, row): Port[] => [
-    { name: `${prefix}${row}`, label: numbered ? `${label} ${row}` : label, type, dir },
+    { name: `${prefix}${row}`, label: numbered ? `${label} ${row + first}` : label, type, dir },
     ...(partner ? [{ name: `${partner.prefix}${row}`, label: partner.label, type: partner.type, dir }] : []),
   ]).flat();
 }

@@ -381,16 +381,16 @@ test("la carpeta dialog and user interface abre su subpaleta", () => {
     ["General Error Handler.vi", "Clear Errors.vi", "Error Ring", "Merge Errors"],
     ["Error Cluster From Error Code.vi", "Find First Error.vi", "Error Cluster Constant", "Multiple Errors"],
     ["Prompt User for Input", "Display Message to User", "Write to System Log.vi", "Wait For Front Panel Activity"],
-    ["Generate Front Panel Activity", "Color Box Constant", "Listbox Symbol Ring Constant", "Events"],
-    ["Menu", "Cursor", "Help"],
+    ["Generate Front Panel Activity", "Color Box Constant", "Listbox Symbol Ring Constant"],
+    ["Events", "Menu", "Cursor", "Help"],
   ];
   assert.deepEqual(sitios.map((s) => [s.fila, s.columna, s.e.etiqueta]), nombres.flatMap((fila, f) => fila.map((n, c) => [f, c, n])));
   const hechos = INV.hijos(id).filter((e) => !esHueco(e)).map((e) => ultimo(e.id));
-  assert.deepEqual(hechos, ["one-button-dialog", "two-button-dialog", "simple-error-handler", "general-error-handler", "clear-errors", "error-ring", "merge-errors", "error-cluster-from-error-code", "find-first-error", "error-cluster-constant"]);
+  assert.deepEqual(hechos, ["one-button-dialog", "two-button-dialog", "simple-error-handler", "general-error-handler", "clear-errors", "error-ring", "merge-errors", "error-cluster-from-error-code", "find-first-error", "error-cluster-constant", "events"]);
   const html = subpaletas(INV, abierta.paleta);
   assert.match(html, new RegExp(`class="icono-funcion" data-id="${id}\\.clear-errors"`));
   assert.match(html, new RegExp(`class="icono-funcion hueco" data-id="${id}\\.write-to-system-log"`));
-  assert.match(html, new RegExp(`class="carpeta hueco" data-id="${id}\\.events"`), "las carpetas sin abrir, en gris");
+  assert.match(html, new RegExp(`class="carpeta hueco" data-id="${id}\\.menu"`), "las carpetas sin abrir, en gris");
   assert.equal(clic(abierta, INV, `${id}.clear-errors`, AQUI, 1).abierta, null, "una función hecha no se explica: se coge");
   assert.ok(clic(abierta, INV, `${id}.write-to-system-log`, AQUI, 1).abierta, "un hueco se explica");
 });

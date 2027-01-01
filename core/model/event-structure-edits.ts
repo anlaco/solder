@@ -3,10 +3,11 @@
 // (labview-captures/reports/2026-12-22-event-structure-look-dialog.md) unless it says "unverified".
 
 import { EVENT_DATA_NODE, EVENT_FILTER_NODE, dataRowPort, eventFrames, offeredFilterItems, offeredItems, shownItems } from "./event-structure.ts";
-import { aflojarCablesHuerfanos, borrar, cambiarNodo, crearNodo, fijarConfig, fijarMarcos } from "./graph.ts";
+import { aflojarCablesHuerfanos, borrar, cambiarNodo, crearNodo, fijarConfig, fijarMarcos, registeredSourcesIn, registrationTerminalOf, tipos } from "./graph.ts";
 import { EVENT_REGISTRATION_TERMINAL } from "./dynamic-events.ts";
 import type { Catalog } from "./catalog-shapes.ts";
 import type { DiagramNode, Frame, Graph, HandledEvent, NodeId, WireEnd } from "./graph-shapes.ts";
+import type { RegisteredSource } from "./types.ts";
 
 /** Where an event data node is born, from its structure's corner: on the frame's inner line, under the selector. */
 export const DATA_NODE_OFFSET = Object.freeze({ x: 8, y: 60 });
@@ -22,6 +23,9 @@ const nodeOf = (g: Graph, id: NodeId): DiagramNode => {
   if (!node) throw new Error(`The diagram has no node ${id}.`);
   return node;
 };
+
+/** What the registration wired to the Event Structure `structure` is registered for: what its dynamic events carry (DT-185). */
+const sourcesAt = (g: Graph, cat: Catalog, structure: NodeId | undefined): RegisteredSource[] => registeredSourcesIn(g, structure, tipos(g, cat).entradas);
 
 /** The event data node of case `frame` of `structure`, or undefined while it is hidden. */
 export const dataNodeOf = (g: Graph, structure: NodeId, frame: number): DiagramNode | undefined => g.nodos.find((node) => node.tipo === EVENT_DATA_NODE && node.dentro === structure && node.marco === frame);
@@ -46,16 +50,22 @@ export function withDataNode(g: Graph, cat: Catalog, structure: NodeId, frame: n
   if (dataNodeOf(g, structure, frame)) return g;
   const { x = 0, y = 0, config } = nodeOf(g, structure);
   const created = crearNodo(g, cat, EVENT_DATA_NODE, x + DATA_NODE_OFFSET.x, y + DATA_NODE_OFFSET.y);
-  const items = offeredItems((config?.marcos as Frame[] | undefined)?.[frame]);
+  const items = offeredItems((config?.marcos as Frame[] | undefined)?.[frame], sourcesAt(g, cat, structure));
   return cambiarNodo(created.g, created.id, (node) => ({ ...node, dentro: structure, marco: frame, config: { ...node.config, items } }));
 }
 
 /** Show Dynamic Event Terminals: the structure with the terminal of a registration refnum, if it had none (DT-185). */
 export function withRegistrationTerminal(g: Graph, cat: Catalog, structure: NodeId): Graph {
-  if (g.nodos.some((node) => node.tipo === EVENT_REGISTRATION_TERMINAL && node.dentro === structure)) return g;
+  if (registrationTerminalOf(g, structure)) return g;
   const { x = 0, y = 0, tam } = nodeOf(g, structure);
   const created = crearNodo(g, cat, EVENT_REGISTRATION_TERMINAL, x, y + (tam?.alto ?? 0) / 2);
   return cambiarNodo(created.g, created.id, (node) => ({ ...node, dentro: structure }));
+}
+
+/** Visible Items ▸ Dynamic Event Terminals: shown, or taken away. With a wire on it the row is greyed (measured). */
+export function toggleRegistrationTerminal(g: Graph, cat: Catalog, structure: NodeId): Graph {
+  const shown = registrationTerminalOf(g, structure);
+  return shown ? borrar(g, [shown.id]) : withRegistrationTerminal(g, cat, structure);
 }
 
 /** Visible Items ▸ Event Data Node for This Case: shown, or taken away with its wires (that LabVIEW drops them is unverified). */
@@ -95,7 +105,7 @@ export function withRowItem(g: Graph, id: NodeId, row: number, item: string): Gr
 /** Add Element: a row above `row`, with the first item no row shows, or the row's own (which item LabVIEW takes is unverified). */
 export function withRowAdded(g: Graph, cat: Catalog, id: NodeId, row: number): Graph {
   const items = shownItems(nodeOf(g, id));
-  return withDataItems(g, cat, id, [...items.slice(0, row), unshownItem(g, id, items) ?? items[row], ...items.slice(row)]);
+  return withDataItems(g, cat, id, [...items.slice(0, row), unshownItem(g, cat, id, items) ?? items[row], ...items.slice(row)]);
 }
 
 /** Remove Element: the node keeps one row at least. */
@@ -107,13 +117,13 @@ export function withRowRemoved(g: Graph, cat: Catalog, id: NodeId, row: number):
 /** The node stretched by its bottom edge to `count` rows: the new ones take the items not shown yet, then Source. */
 export function withRowCount(g: Graph, cat: Catalog, id: NodeId, count: number): Graph {
   const items = shownItems(nodeOf(g, id)).slice(0, Math.max(1, count));
-  while (items.length < count) items.push(unshownItem(g, id, items) ?? "Source");
+  while (items.length < count) items.push(unshownItem(g, cat, id, items) ?? "Source");
   return withDataItems(g, cat, id, items);
 }
 
-function unshownItem(g: Graph, id: NodeId, shown: string[]): string | undefined {
+function unshownItem(g: Graph, cat: Catalog, id: NodeId, shown: string[]): string | undefined {
   const { dentro, marco = 0 } = nodeOf(g, id);
-  return offeredItems(dentro === undefined ? undefined : eventFrames(nodeOf(g, dentro))[marco]).find((item) => !shown.includes(item));
+  return offeredItems(dentro === undefined ? undefined : eventFrames(nodeOf(g, dentro))[marco], sourcesAt(g, cat, dentro)).find((item) => !shown.includes(item));
 }
 
 /**
@@ -123,13 +133,14 @@ function unshownItem(g: Graph, id: NodeId, shown: string[]): string | undefined 
  */
 export function withCases(g: Graph, cat: Catalog, structure: NodeId, cases: EditedCase[], active: number): Graph {
   const before = eventFrames(nodeOf(g, structure));
+  const sources = sourcesAt(g, cat, structure);
   let edited = fijarConfig(fijarMarcos(g, cat, structure, cases as Frame[]), structure, { activo: active });
   cases.forEach(({ de, eventos }, frame) => {
     edited = withFilterNodeInPlace(edited, cat, structure, frame, eventos);
     if (de === undefined) edited = withDataNode(edited, cat, structure, frame);
     const node = dataNodeOf(edited, structure, frame);
     if (de === undefined || !node) return;
-    const [was, is] = [offeredItems(before[de]), offeredItems({ eventos })];
+    const [was, is] = [offeredItems(before[de], sources), offeredItems({ eventos }, sources)];
     if (sameItems(was, is)) return;
     const shown = shownItems(node);
     const kept = shown.filter((item) => is.includes(item));

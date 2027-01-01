@@ -1,12 +1,14 @@
 // Edit Events, the dialog that says which events each case of an Event Structure handles (DT-146). Its lists, their order,
 // what is greyed and ticked and what each part does were measured in LabVIEW 2026 Q3 for Linux
-// (labview-captures/reports/2026-12-22-event-structure-look-dialog.md); its texts are our own where LabVIEW explains.
+// (labview-captures/reports/2026-12-22-event-structure-look-dialog.md; those of a registration, 2027-01-01-dynamic-events-dialog.md); its texts are our own where LabVIEW explains.
 //
 // Pure, like edit-items-dialog.mjs: `open` builds it from the structure, `key` and `click` turn what the user does into an
 // intent, `apply` writes the cases into the OVI and `view` draws it. Nothing reaches the diagram before OK, so Cancel
 // also takes back the case that Add Event Case... began.
 
 import { EVENTS, EVENT_DATA_NODE, EVENT_FILTER_NODE, TIMEOUT_EVENT, caseNames, eventFrames, eventKey, eventNamed, eventScope, handledEvents, isFilterEvent } from "../../../core/model/event-structure.ts";
+import { USER_EVENT, dynamicSource } from "../../../core/model/dynamic-events.ts";
+import { registeredSourcesIn, tipos } from "../../../core/model/graph.ts";
 import { withCases } from "../../../core/model/event-structure-edits.ts";
 import { copyFragment, pasteFragment } from "../../../core/model/clipboard.ts";
 import { EVENT_TREES, slugOf } from "./event-trees.mjs";
@@ -28,6 +30,8 @@ export const LAYOUT = {
   ok: { x: 523, y: 533, w: 71, h: 23 }, cancel: { x: 604, y: 533, w: 71, h: 23 }, help: { x: 685, y: 533, w: 71, h: 23 },
 };
 
+/** The group of the events the registration wired to the structure brings; it is open from the start (measured). */
+const DYNAMIC_GROUP = "dynamic";
 const APPLICATION = { scope: "application" };
 const isTimeout = (row) => row.event === TIMEOUT_EVENT;
 const isFilter = (row) => isFilterEvent(eventNamed(row.event ?? ""));
@@ -48,7 +52,7 @@ export function open(graph, cat, structure, on = "this") {
   const cases = frames.map(caseOf);
   if (on !== "this") cases.push({ de: undefined, rows: [emptyRow()], ...(on === "copy" && { copyOf: inView }) });
   const controls = graph.nodos.filter((node) => node.panel && cat.bloque(node.tipo).panel && node.inside === undefined).map((node) => ({ name: node.name, label: node.label?.text ?? node.name }));
-  return { nodo: structure.id, graph, cat, cases, current: on === "this" ? inView : cases.length - 1, row: 0, controls, opened: [], sourceFilter: "", eventFilter: "", focus: null, listOpen: false };
+  return { nodo: structure.id, graph, cat, cases, current: on === "this" ? inView : cases.length - 1, row: 0, controls, sources: registeredSourcesIn(graph, structure.id, tipos(graph, cat).entradas), opened: [DYNAMIC_GROUP], sourceFilter: "", eventFilter: "", focus: null, listOpen: false };
 }
 
 // ——— What the dialog says ———
@@ -60,14 +64,19 @@ const eventsOf = ({ rows }) => rows.filter((row) => row.event !== null).map((row
   ...(isTimeout(row) ? {} : { source: row.source }), event: row.event,
   ...(row.lock && !isTimeout(row) && !isFilter(row) && { lock: true }), ...(row.limit !== null && { limit: row.limit }),
 }));
-const caseTitles = (dialog) => caseNames(dialog.graph, dialog.cases.map((item) => ({ eventos: eventsOf(item) }))).map((name, index) => `[${index}] ${name}`);
+const caseTitles = (dialog) => caseNames(dialog.graph, dialog.cases.map((item) => ({ eventos: eventsOf(item) })), dialog.sources).map((name, index) => `[${index}] ${name}`);
 
 const sourceText = (dialog, source) => {
   if (source === null || source === undefined) return "-";
   if (typeof source === "string") return dialog.controls.find(({ name }) => name === source)?.label ?? source;
-  return SCOPE_TEXTS[source.scope];
+  const place = dynamicSource(source);
+  return place === undefined ? SCOPE_TEXTS[source.scope] : `Dynamic: ${dynamicName(dialog, place)}`;
 };
 const SCOPE_TEXTS = { application: "<Application>", "this-ovi": "<This OVI>", pane: "Pane" };
+
+/** A source of the registration, as its case names it; by its place while nothing is wired. */
+const dynamicName = (dialog, place) => `<${dialog.sources[place]?.name ?? `#${place + 1}`}>`;
+const isDynamic = (row) => dynamicSource(row.source ?? undefined) !== undefined;
 
 /** The case, other than the one in view, that already handles the event of the selected specifier; -1 when none does. */
 function otherCaseOf(dialog) {
@@ -87,7 +96,7 @@ export function description(dialog) {
 /** Which parts answer: a specifier with no event has nothing to lock, to limit or to add after (measured). */
 export function enabled(dialog, part) {
   const row = currentRow(dialog);
-  const plain = row.event !== null && !isTimeout(row) && !isFilter(row);
+  const plain = row.event !== null && !isTimeout(row) && !isFilter(row) && !isDynamic(row);
   if (part === "lock" || part === "limit") return plain;
   if (part === "limit-number") return plain && row.limit !== null;
   if (part === "add") return row.event !== null;
@@ -106,7 +115,8 @@ export function sourceRows(dialog) {
   const leaves = [
     { id: "source-application", text: SCOPE_TEXTS.application, source: APPLICATION, depth: 0 },
     { id: "source-this-ovi", text: SCOPE_TEXTS["this-ovi"], source: { scope: "this-ovi" }, depth: 0 },
-    { id: "source-dynamic", text: "Dynamic", hole: true, depth: 0 },
+    dialog.sources.length ? { id: "group-dynamic", text: "Dynamic", group: DYNAMIC_GROUP, depth: 0 } : { id: "source-dynamic", text: "Dynamic", unavailable: true, depth: 0 },
+    ...dialog.sources.map(({ event }, place) => ({ id: `dynamic-${place}`, text: `${dynamicName(dialog, place)}: ${eventNamed(event).label}`, source: { dynamic: place }, event, depth: 1, in: DYNAMIC_GROUP })),
     { id: "group-panes", text: "Panes", group: "panes", depth: 0 },
     { id: "source-pane", text: "Pane", source: { scope: "pane" }, depth: 1, in: "panes" },
     { id: "source-splitters", text: "Splitters", hole: true, depth: 0 },
@@ -120,7 +130,10 @@ export function sourceRows(dialog) {
 export function eventRows(dialog) {
   const { source } = currentRow(dialog);
   if (source === null) return [];
-  const scope = eventScope(source);
+  const place = dynamicSource(source);
+  const registered = dialog.sources[place]?.event;
+  const tree = registered === USER_EVENT ? [eventNamed(USER_EVENT).label] : EVENT_TREES[place === undefined ? eventScope(source) : "control"] ?? [];
+  const offered = place === undefined ? EVENT_NAMES(eventScope(source)) : [registered].filter(Boolean);
   const filtering = dialog.eventFilter.trim() !== "";
   const rowsOf = (items, depth) => items.flatMap((item) => {
     if (typeof item !== "string") {
@@ -130,10 +143,10 @@ export function eventRows(dialog) {
       return filtering && !inside.length ? [] : [{ id: `group-${group}`, text: item.group, group, open: isOpen, depth }, ...inside];
     }
     if (filtering && !matches(item, dialog.eventFilter)) return [];
-    const event = EVENT_NAMES(scope).find((name) => eventNamed(name).label === item);
+    const event = offered.find((name) => eventNamed(name).label === item);
     return [{ id: `event.${slugOf(item)}`, text: item, event, hole: event === undefined, depth, filter: FILTER_EVENTS.has(item) }];
   });
-  return rowsOf(EVENT_TREES[scope] ?? [], 0);
+  return registered === undefined && place !== undefined ? [] : rowsOf(tree, 0);
 }
 
 /** The events of Solder that a source of `scope` gives; Timeout is the application's in the dialog. */
@@ -151,10 +164,13 @@ const toggled = (list, item) => (list.includes(item) ? list.filter((other) => ot
 function chosen(dialog, part) {
   const source = sourceRows(dialog).find((row) => row.id === part);
   if (source?.group) return { ...dialog, opened: toggled(dialog.opened, source.group) };
+  // One of a registration comes with its event, and has no lock nor limit of its own (measured).
+  if (source?.event !== undefined) return withRow(dialog, { source: source.source, event: source.event, lock: false, limit: null });
   if (source?.source !== undefined) return withRow(dialog, { source: source.source, event: null, lock: true, limit: null });
   const event = eventRows(dialog).find((row) => row.id === part);
   if (event?.group) return { ...dialog, opened: toggled(dialog.opened, event.group) };
   // Lock panel is ticked for a new event; a Timeout has nobody to lock out (measured).
+  if (event?.event && isDynamic(currentRow(dialog))) return dialog;
   if (event?.event) return withRow(dialog, { event: event.event, lock: event.event !== TIMEOUT_EVENT, limit: null });
   return null;
 }
@@ -244,8 +260,8 @@ const ARROW = (filter) => `<svg class="edit-events-arrow" width="12" height="10"
 function tree(rows, at, isSelected) {
   const L = LAYOUT;
   const drawn = rows.map((row, index) => {
-    const mark = row.group ? `<span class="edit-events-group">${row.open ? "−" : "+"}</span>` : row.event !== undefined || row.filter !== undefined ? ARROW(row.filter) : "";
-    return `<div class="edit-events-row${isSelected(row) ? " elegida" : ""}${row.hole ? " hueco" : ""}" ${dataId(row.id)} style="top:${index * L.treeRow}px;height:${L.treeRow}px;padding-left:${4 + row.depth * L.treeIndent}px">${mark}<span>${esc(row.text)}</span></div>`;
+    const mark = row.group ? `<span class="edit-events-group">${row.open ? "−" : "+"}</span>` : row.filter !== undefined ? ARROW(row.filter) : "";
+    return `<div class="edit-events-row${isSelected(row) ? " elegida" : ""}${row.hole || row.unavailable ? " hueco" : ""}" ${dataId(row.id)} style="top:${index * L.treeRow}px;height:${L.treeRow}px;padding-left:${4 + row.depth * L.treeIndent}px">${mark}<span>${esc(row.text)}</span></div>`;
   }).join("");
   return `<div class="edit-events-list" style="${place(at)}">${drawn}</div>`;
 }
@@ -266,6 +282,13 @@ function caseList(dialog) {
   return `<div class="edit-events-popup" style="${place({ x, y: y + h, w })}">${rows}</div>`;
 }
 
+/** What only an event of the panel has; the place is empty for one of a registration (measured). */
+const lockAndLimit = (dialog, row) => [
+  tick(dialog, "lock", "Lock panel (defer processing of user actions) until the event case completes", LAYOUT.lock, row.lock && !isTimeout(row)),
+  tick(dialog, "limit", "Limit maximum instances of this event in event queue", LAYOUT.limit, row.limit !== null),
+  field(dialog, "limit-number", String(row.limit ?? 1), LAYOUT.limitNumber), text(LAYOUT.limitLabel, "Instances"),
+];
+
 /** The dialog, modal over the window like the others. */
 export function view(_inv, dialog) {
   const L = LAYOUT;
@@ -281,9 +304,7 @@ export function view(_inv, dialog) {
     text(L.events.label, "Events"), field(dialog, "event-filter", dialog.eventFilter, L.events.filter, "Filter"),
     tree(eventRows(dialog), L.events.list, (item) => item.event !== undefined && item.event === row.event),
     button(dialog, "add", "+ Add Event", L.add), button(dialog, "remove", "✕ Remove", L.remove),
-    tick(dialog, "lock", "Lock panel (defer processing of user actions) until the event case completes", L.lock, row.lock && !isTimeout(row)),
-    tick(dialog, "limit", "Limit maximum instances of this event in event queue", L.limit, row.limit !== null),
-    field(dialog, "limit-number", String(row.limit ?? 1), L.limitNumber), text(L.limitLabel, "Instances"),
+    ...(isDynamic(row) ? [] : lockAndLimit(dialog, row)),
     `<div class="edit-events-description${warning ? " aviso" : ""}" style="${place(L.description)}">${esc(words)}</div>`,
     button(dialog, "ok", "OK", L.ok, " defecto"), button(dialog, "cancel", "Cancel", L.cancel), button(dialog, "help", "Help", L.help, " hueco"),
     caseList(dialog),

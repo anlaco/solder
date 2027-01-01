@@ -264,8 +264,8 @@ const pathTextWidth = (M = MEDIDAS_PATH_PANEL) => M.ancho - 2 * M.bisel - M.celd
  */
 export const estiloDe = (tipo, config) => (CONTROLES[tipo]?.booleano ? BOOLEANOS[config?.style] ?? BOOLEANOS["push-button"] : null);
 
-/** The labels LabVIEW gives the refnums of synchronization (measured, reports/2026-12-27-synchronization-look.md §7) and of OVIs (reports/2026-12-31-ovi-references.md). */
-const REFNUM_LABELS = { Queue: "Queue", Notifier: "Notifier", Occurrence: "Occurrence Refnum", OVI: "OVI Refnum" };
+/** The labels LabVIEW gives the refnums of synchronization (measured, reports/2026-12-27-synchronization-look.md §7) of OVIs (reports/2026-12-31-ovi-references.md) and of events (reports/2027-01-01-dynamic-events-look.md §5). */
+const REFNUM_LABELS = { Queue: "Queue", Notifier: "Notifier", Occurrence: "Occurrence Refnum", OVI: "OVI Refnum", "User Event": "user event", "Event Registration": "Event Registration Refnum" };
 
 /** La etiqueta con que nace un control: la de su clase si es booleano o un enum, o la del bloque. */
 const etiquetaNueva = (tipo, config) => claseError(tipo, config)?.etiqueta ?? (CONTROLES[tipo]?.tab ? CONTROLES[tipo].etiqueta : undefined) ?? ringLabel(tipo, config) ?? estiloDe(tipo, config)?.etiqueta ?? (isDaqName(config?.type) ? daqNameText(config.type) : hasPageOfItsOwn(config?.type) ? REFNUM_LABELS[config.type.refnum] : esEnum(config?.type) ? "Enum" : CONTROLES[tipo]?.etiqueta) ?? "";

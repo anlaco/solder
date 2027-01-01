@@ -7,6 +7,7 @@
 import * as CV from "./control-values.ts";
 import { RING_STYLES, ringItems } from "./ring.ts";
 import { conectar, crearEnPanel, crearNodo, fijarConfig } from "./graph.ts";
+import { isRegistrationRefnum, isUserEventRefnum } from "./dynamic-events.ts";
 import { isDaqName } from "./daq-name.ts";
 import { isOviReference } from "./ovi-references.ts";
 import { isMap, isSet, PATH, TIME_STAMP, VARIANT, VISA_RESOURCE, esArray, esCluster, esEnum, esError, esNumerico, esRefnum, isSynchronizationRefnum } from "./types.ts";
@@ -70,7 +71,7 @@ function constantBlock(type: DataType | undefined): CreatedBlock | null {
   if (type === VARIANT) return { tipo: "variant-constant" };
   if (isMap(type) || isSet(type)) return { tipo: isMap(type) ? "map-constant" : "set-constant", config: { type } };
   if (type === TIME_STAMP) return { tipo: "time-stamp-constant" };
-  if (isSynchronizationRefnum(type) || isOviReference(type)) return { tipo: "refnum-constant", config: { type } };
+  if (isSynchronizationRefnum(type) || isOviReference(type) || isUserEventRefnum(type) || isRegistrationRefnum(type)) return { tipo: "refnum-constant", config: { type } };
   if (esArray(type)) return { tipo: "arr-const", config: { type, value: [] } };
   return null;
 }

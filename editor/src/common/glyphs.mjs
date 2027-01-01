@@ -11,6 +11,8 @@ import { COLLECTION_NODES } from "../block-diagram/collection-node-places.ts";
 import { collectionGlyphs } from "./collection-glyphs.ts";
 import { REFERENCE_FUNCTION_NODES } from "../block-diagram/ovi-reference-nodes.ts";
 import { oviReferenceGlyphs } from "./ovi-reference-glyphs.ts";
+import { EVENT_NODES } from "../block-diagram/event-node-places.ts";
+import { eventGlyphs } from "./event-glyphs.ts";
 import { notifierGlyphs } from "./notifier-glyphs.ts";
 import { TO_VARIANT_SIZE, VARIANT_NODE_SIZE } from "../block-diagram/variant-nodes.mjs";
 import { SPECIAL_BLOCKS, specialFunctionGlyphs } from "./special-function-glyphs.mjs";
@@ -2943,6 +2945,16 @@ for (const [block, icon] of Object.entries({ ...QUEUE_GLYPHS.functions, ...NOTIF
   TAMANOS[block] = [ancho, alto];
 }
 
+// The functions of Events (DT-185), drawn in event-glyphs.ts; Register For Events has in the palette the row it is placed with.
+const EVENT_GLYPHS = eventGlyphs(SYNCHRONIZATION_DRAWING);
+/** The rows of a Register For Events: the words of each, and whether it is wired. */
+export const registerForEventsGlyph = EVENT_GLYPHS.register;
+Object.assign(FUNCIONES, EVENT_GLYPHS.functions, { "register-for-events": EVENT_GLYPHS.register([{ text: "Event", wired: false }]) });
+for (const [block, { size: [ancho, alto] }] of Object.entries(EVENT_NODES)) {
+  CAJAS[block] = [0, 0, ancho * 1.5, alto * 1.5];
+  TAMANOS[block] = [ancho, alto];
+}
+
 // The functions of Collection (DT-179), the constants and the folders, drawn in collection-glyphs.ts.
 const COLLECTION_GLYPHS = collectionGlyphs(SYNCHRONIZATION_DRAWING);
 const COLLECTION_BLOCKS_THAT_GROW = ["build-map", "build-set"];
@@ -2993,7 +3005,7 @@ Object.assign(SUBPALETAS, {
   "tdms-advanced-synchronous-i-o": fileFolder("SYNC"), "tdms-advanced-asynchronous-i-o": fileFolder("ASYNC"), "storage-dataplugin": fileFolder("DATA"),
   "advanced-storage": fileFolder("DATA+"), zip: fileFolder("ZIP"), xml: fileFolder("XML"), "labview-schema": fileFolder("SCHEMA"), "waveform-file-i-o": fileFolder("WFM"),
   "advanced-file-functions": fileFolder("ADV"), datalog: fileFolder("LOG"), "packed-library": fileFolder("PKG"),
-  "queue-operations": QUEUE_GLYPHS.folder, ...NOTIFIER_GLYPHS.folders, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder, ...ELEMENTARY_GLYPHS.folders, ...COLLECTION_GLYPHS.folders,
+  "queue-operations": QUEUE_GLYPHS.folder, ...NOTIFIER_GLYPHS.folders, variant: VARIANT_GLYPHS.folder, "data-type-parsing": VARIANT_GLYPHS.typeFolder, ...ELEMENTARY_GLYPHS.folders, ...COLLECTION_GLYPHS.folders, ...EVENT_GLYPHS.folders,
 });
 
 // ——— The control refnum (DT-072 §2), drawn anew after reports/2026-11-03-control-references.md Q2 ———

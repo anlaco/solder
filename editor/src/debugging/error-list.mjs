@@ -13,6 +13,7 @@ import { formulaFault, isFormulaNode } from "../../../core/model/formula/formula
 import { caseStructureProblems } from "../../../core/model/case-structure-problems.ts";
 import { disableStructureProblems } from "../../../core/model/disable-structure.ts";
 import { PARTLY_INITIALIZED_REASON, partlyInitializedRegisters } from "../../../core/model/shift-register-elements.ts";
+import { dynamicEventProblems } from "../../../core/model/dynamic-event-problems.ts";
 import { eventStructureProblems } from "../../../core/model/event-structure.ts";
 import { localVariableProblems } from "../../../core/model/local-variable.ts";
 import { globalVariableProblems } from "../../../core/model/global-variable.ts";
@@ -94,6 +95,9 @@ function localVariableRows(graph, catalog, oviName) {
 
 /** The rows of what an OVI's Event Structures break (DT-146), in our own words: LabVIEW lists an empty case as three errors. */
 const eventStructureRows = (graph) => eventStructureProblems(graph).map(({ node, text }, index) => ({ id: `event.${index}.${node}`, text, details: EVENT_STRUCTURE_DETAILS, target: { node } }));
+/** The rows of what user events and registrations break (DT-185). */
+const dynamicEventRows = (graph, resolved) => dynamicEventProblems(graph, resolved).map(({ node, text }, index) => ({ id: `dynamic-event.${index}.${node}`, text, details: DYNAMIC_EVENT_DETAILS, target: { node } }));
+const DYNAMIC_EVENT_DETAILS = "A user event is called as the label of its data, and a case handles it by its place in the registration wired to the structure. Give the data a label, or open Edit Events Handled by This Case and choose the event again under Dynamic.";
 /** The rows of the Cases whose frames do not answer for their selector's values. */
 const caseStructureRows = (graph, resolved) => caseStructureProblems(graph, resolved).map(({ node, text }, index) => ({ id: `case.${index}.${node}`, text, details: CASE_STRUCTURE_DETAILS, target: { node } }));
 const CASE_STRUCTURE_DETAILS = "Each value of the selector goes to one case: every case has a value of the selector's type that no other has, or is the Default, which takes the values left. Double-click the selector label to edit the values of the case shown, or right-click the border to make it the Default.";
@@ -136,7 +140,7 @@ export function collect({ graph: diagram, catalog, resolved: resolvedDiagram, hi
   const listedNodes = new Set();
 
   for (const problem of hierarchyErrors) rows.push(hierarchyRow(problem, rows.length));
-  for (const row of [...disableStructureRows(diagram), ...eventStructureRows(graph), ...caseStructureRows(graph, resolved), ...formulaRows(graph, resolved), ...localVariableRows(graph, catalog, oviName), ...globalVariableRows(graph, catalog, untitledGlobalName)]) {
+  for (const row of [...disableStructureRows(diagram), ...eventStructureRows(graph), ...dynamicEventRows(graph, resolved), ...caseStructureRows(graph, resolved), ...formulaRows(graph, resolved), ...localVariableRows(graph, catalog, oviName), ...globalVariableRows(graph, catalog, untitledGlobalName)]) {
     listedNodes.add(row.target.node);
     rows.push(row);
   }

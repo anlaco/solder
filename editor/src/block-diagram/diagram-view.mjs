@@ -42,6 +42,8 @@ import { tabTerminalDrawing } from "../common/tab-glyphs.ts";
 import { isTab } from "../../../core/model/tab-control.ts";
 import { listTerminalDrawing } from "../common/list-glyphs.ts";
 import * as CarriedWire from "./carried-wire.ts";
+import { REGISTER_FOR_EVENTS } from "../../../core/model/dynamic-events.ts";
+import * as RegisterRows from "./register-for-events-rows.ts";
 import * as RefnumGlyphs from "../common/refnum-glyphs.ts";
 import * as SynchronizationNodes from "./synchronization-nodes.ts";
 import * as Invoke from "./invoke-node-view.ts";
@@ -408,7 +410,7 @@ export const TAM_BORDE = {
   "tunnel-in": [9, 9], "tunnel-out": [9, 9],
   "shift-register-left": [16, 12], "shift-register-right": [16, 12],
   "case-selector": [8, 12], "case-tunnel-out": [9, 9],
-  "event-timeout": EV.TIMEOUT_TERMINAL_SIZE,
+  "event-timeout": EV.TIMEOUT_TERMINAL_SIZE, "event-registration": EV.DYNAMIC_TERMINAL_SIZE,
 };
 /** How thick the border of a structure is, but for the sequences'. */
 export const grosorBorde = (structure) => (EV.isEventStructure(structure) ? EV.FRAME_WIDTH : MEDIDAS_ESTRUCTURA.borde);
@@ -459,7 +461,7 @@ function errorFrameInView(caseNode, d, resolved) {
  */
 export function selectorKind(graph, caseNode, resolved) {
   // An Event Structure has no selector: its cases are named by their events (DT-146).
-  if (EV.isEventStructure(caseNode)) return { caseTexts: EV.caseTexts(graph, caseNode) };
+  if (EV.isEventStructure(caseNode)) return { caseTexts: EV.caseTexts(graph, caseNode, resolved) };
   if (isDisableStructure(caseNode)) return { caseTexts: DV.frameTexts(caseNode) };
   const selector = graph.nodos.find((n) => n.dentro === caseNode.id && n.tipo === "case-selector");
   const wire = selector && graph.cables.find((c) => c.a.nodo === selector.id);
@@ -1058,12 +1060,12 @@ const checkeredArrayRows = (points, color) =>
  */
 export function wireWidth(type) {
   if (isUndefinedArray(type)) return 2;
-  const { dimension, error, squiggle, dashed, cluster, checkered, speckled, collection, carried } = aspecto(type);
+  const { dimension, error, squiggle, dashed, cluster, checkered, speckled, collection, carried, striped } = aspecto(type);
   if (carried !== undefined) return CarriedWire.width(carried);
   if (checkered || speckled || collection) return dimension === 0 ? 3 : 4;
   if (squiggle) return 2;
   if (dashed) return PATH_WIRE_ROWS[dimension] ? dimension + 2 : 3;
-  if (cluster || error) return 3;
+  if (cluster || error || striped) return 3;
   return Math.min(dimension + 1, 3);
 }
 
@@ -1078,15 +1080,15 @@ function trazo(route, tipo) {
   // An array with no element yet: 2 px like any 1D wire, each pixel row dashed 2 on and 2 off in black, the second
   // row one pixel ahead of the first (measured at 1:1 on labview-captures/array-typing/const-wire.png).
   if (isUndefinedArray(tipo)) return UNDEFINED_ARRAY_ROWS.map(([shift, dashOffset]) => `<polyline points="${points}" transform="translate(${shift} ${shift})" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="${dashOffset}" ${crisp}/>`).join("");
-  const { color, dimension, error, squiggle, dashed, cluster, checkered, speckled, collection, carried } = aspecto(tipo);
+  const { color, dimension, error, squiggle, dashed, cluster, checkered, speckled, collection, carried, striped } = aspecto(tipo);
   if (carried !== undefined) return CarriedWire.strokes(r, puntos(r), carried, squiggleRows);
   if (collection) return CollectionView.wireStrokes(points, color, dimension > 0);
   if (squiggle) return squiggleRows(r, color);
   if (dashed && PATH_WIRE_ROWS[dimension]) return dashedRows(r, color, PATH_WIRE_ROWS[dimension]);
   // How an array of time stamps is drawn is not measured: as one of variants.
   if ((checkered || speckled) && dimension > 0) return checkeredArrayRows(r, color);
-  // A user's cluster and a variant: 3 px, the outer rows in its colour and the middle row alternating colour and white every pixel (measured, DT-095, DT-147); a time stamp's is white with one pixel of its colour every four (measured, DT-158).
-  if (cluster || checkered || speckled) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" stroke-dasharray="${speckled ? "3 1" : "1 1"}" ${crisp}/>`;
+  // A user's cluster and a variant: 3 px, the outer rows in its colour and the middle row alternating colour and white every pixel (measured, DT-095, DT-147); a time stamp's is white with one pixel of its colour every four (measured, DT-158) and a registration's alternates every two (measured, DT-185).
+  if (cluster || checkered || speckled || striped) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#fff" stroke-width="1" stroke-dasharray="${speckled ? "3 1" : striped ? "2 2" : "1 1"}" ${crisp}/>`;
   // Un cable de error mide 3 px: borde oliva y, en el centro, trazos de 2 px amarillos y negros (YYKK).
   if (error) return `<polyline points="${points}" stroke="${color}" stroke-width="3" ${crisp}/><polyline points="${points}" stroke="#ffff00" stroke-width="1" stroke-dasharray="2 2" ${crisp}/><polyline points="${points}" stroke="#000" stroke-width="1" stroke-dasharray="2 2" stroke-dashoffset="-2" ${crisp}/>`;
   // A scalar: exactly 1 px, and a 1D array 2 px solid in the type's colour (measured at 1:1, reports/2026-12-10-wire-look.md;
@@ -1669,6 +1671,8 @@ function nodo(n, d, ctx, resueltos, elegido) {
     cuerpo = `<div class="glifo-formato">${VSR.body(n, k)}</div>${VSR.label(n)}`;
   } else if (esExpresion(n)) {
     cuerpo = expresion(n, k, ctx, resueltos, d.edicion);
+  } else if (n.tipo === REGISTER_FOR_EVENTS) {
+    cuerpo = `<div class="glifo-nodo" style="left:0;top:0;width:${px(k.ancho)};height:${px(k.alto)}">${G.registerForEventsGlyph(RegisterRows.rowsOf(n, ctx.cat, resueltos))}</div>`;
   } else if (MN.isGrowing(n)) {
     cuerpo = `<div class="glifo-nodo" style="left:0;top:0;width:${px(k.ancho)};height:${px(k.alto)}">${G.growingNodeGlyph(n.tipo, k.alto, MN.rowsOf(n, ctx.cat))}</div>`;
   } else if (esCompuesto(n, ctx)) {
@@ -1798,7 +1802,7 @@ function estructura(n, ctx, elegido, d, resueltos) {
     return `<div class="${handleClass}" data-nodo="${esc(n.id)}" data-asa="${l}" style="left:${px(a.x)};top:${px(a.y)}"></div>`;
   }).join("");
   const clase = `${caso ? "estructura-case" : esFlat(n) ? "estructura-flat" : esApilada(n) ? "estructura-stacked" : esFor ? "estructura-for" : "estructura-while"}${elegido ? " seleccionado" : ""}${litByDebugger(d, n.id)}`;
-  return `<div class="nodo estructura ${clase}" data-nodo="${esc(n.id)}" style="left:${px(k.x)};top:${px(k.y)};width:${px(k.ancho)};height:${px(k.alto)}">${tinte}${marco}${bandas}${conSelector(n) ? selectorDeMarcos(n, ctx, d, resueltos) : ""}${caso && n.config?.caseInsensitive ? marcaCaseInsensitive() : ""}${asas}</div>`;
+  return `<div class="nodo estructura ${clase}" data-nodo="${esc(n.id)}" style="left:${px(k.x)};top:${px(k.y)};width:${px(k.ancho)};height:${px(k.alto)}">${tinte}${marco}${bandas}${evento ? EV.rightDynamicTerminal(d.g, n) : ""}${conSelector(n) ? selectorDeMarcos(n, ctx, d, resueltos) : ""}${caso && n.config?.caseInsensitive ? marcaCaseInsensitive() : ""}${asas}</div>`;
 }
 
 /**
@@ -1969,6 +1973,7 @@ function glifoBorde(n, resueltos, g) {
       return G.terminalSelector(color(t === undefined ? "boolean" : esNumerico(t) ? "i32" : t));
     }
     case "event-timeout": return EV.timeoutTerminal();
+    case "event-registration": return EV.dynamicTerminal();
     case "case-tunnel-out": {
       // Hueco si algún marco no lo cablea; con Use Default If Unwired, relleno y con un punto.
       const cableados = new Set(g?.cables.filter((k) => k.a.nodo === n.id).map((k) => k.a.puerto));
@@ -2200,6 +2205,7 @@ const MENU_ESTRUCTURA = {
   "case-selector": "context.case-selector",
   "event-structure": "context.event-structure",
   "event-timeout": "context.event-timeout",
+  "event-registration": "context.dynamic-event-terminal",
   "event-data-node": "context.event-data-node",
   "case-tunnel-out": "context.case-tunnel-output",
   ...DM.MENU_ROOTS,

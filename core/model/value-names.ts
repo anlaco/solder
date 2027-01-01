@@ -78,7 +78,8 @@ export class ValueNames {
     const { graph, catalog } = this.sources;
     if (catalog.bloque(node.tipo).panel || isConstant(node)) return node.label?.text ?? NO_NAME;
     switch (node.tipo) {
-      case "local-variable": return linkedObject(graph, node)?.label?.text ?? NO_NAME;
+      // A control reference is called as its control (measured, reports/2027-01-01-dynamic-events-dialog.md Q1).
+      case "control-reference": case "local-variable": return linkedObject(graph, node)?.label?.text ?? NO_NAME;
       // Unverified: only a local was measured.
       case "global-variable": return (node.config?.item as string | null | undefined) ?? NO_NAME;
       case "subvi": return catalog.puertos(node).out.find((output) => output.name === port)?.label ?? NO_NAME;

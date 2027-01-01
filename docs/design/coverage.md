@@ -32,10 +32,10 @@
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
 | Instruments and communication | 21 / 38 (55 %) | `██████░░░░` |
-| Functions palette | 428 / 733 (58 %) | `██████░░░░` |
+| Functions palette | 435 / 739 (59 %) | `██████░░░░` |
 | Controls palette | 46 / 117 (39 %) | `████░░░░░░` |
-| Windows and dialogs | 287 / 816 (35 %) | `████░░░░░░` |
-| Right-click menus | 1175 / 3725 (32 %) | `███░░░░░░░` |
+| Windows and dialogs | 288 / 816 (35 %) | `████░░░░░░` |
+| Right-click menus | 1189 / 3754 (32 %) | `███░░░░░░░` |
 <!-- /coverage:summary -->
 
 ## Features
@@ -84,7 +84,7 @@
 - [x] Stacked Sequence, with sequence locals
 - [x] Expression Node
 - [x] Formula Node
-- [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, Panel Close?, the panel's lock and the limit of instances; not yet the other events. Dynamic registration and user events are in the core (DT-185, 2027-01-01), not in the editor
+- [x] Event Structure: Timeout, Value Change, the mouse and the keyboard, Panel Close?, the panel's lock and the limit of instances; not yet the other events. Dynamic registration and user events are done (DT-185, 2027-01-02), of a control by its reference only Value Change
 - [ ] Timed Loop and Timed Sequence
 - [x] Diagram Disable and Conditional Disable
 - [ ] In Place Element Structure
@@ -294,7 +294,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Programming ▸ Collection | 16 / 25 (64 %) | `██████░░░░` |
 | Programming ▸ File I/O | 19 / 135 (14 %) | `█░░░░░░░░░` |
 | Programming ▸ Timing | 14 / 15 (93 %) | `█████████░` |
-| Programming ▸ Dialog & User Interface | 10 / 23 (43 %) | `████░░░░░░` |
+| Programming ▸ Dialog & User Interface | 17 / 29 (59 %) | `██████░░░░` |
 | Programming ▸ Synchronization | 21 / 25 (84 %) | `████████░░` |
 | Programming ▸ Graphics & Sound | not captured yet | |
 | Programming ▸ Application Control | 8 / 25 (32 %) | `███░░░░░░░` |
@@ -359,7 +359,7 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 | Select Error | 7 / 8 (88 %) | `█████████░` |
 | Explain Error | 4 / 5 (80 %) | `████████░░` |
 | Enum Constant Properties | 10 / 15 (67 %) | `███████░░░` |
-| Edit Events | 14 / 42 (33 %) | `███░░░░░░░` |
+| Edit Events | 15 / 42 (36 %) | `████░░░░░░` |
 | Getting Started | 9 / 51 (18 %) | `██░░░░░░░░` |
 | Polymorphic OVI | 22 / 42 (52 %) | `█████░░░░░` |
 | Edit Instance Name | 2 / 3 (67 %) | `███████░░░` |
@@ -374,5 +374,5 @@ Counted from the inventory by `node scripts/coverage.mjs`; do not edit these tab
 
 | Menus | Covered | |
 |-------|---------|---|
-| Every right-click menu captured | 1175 / 3725 (32 %) | `███░░░░░░░` |
+| Every right-click menu captured | 1189 / 3754 (32 %) | `███░░░░░░░` |
 <!-- /coverage:inventory -->

@@ -2,6 +2,7 @@
 
 import { NUMERICOS, PATH, TIME_STAMP, VARIANT, VISA_RESOURCE, aspecto, dimensionsOf, esArray, esCluster, esEnum, esNumerico, esRefnum, isNotifierRefnum, isQueueRefnum, limites, nombre } from "../../../core/model/types.ts";
 import { cellCount } from "../../../core/model/connector.ts";
+import { isUserEventRefnum } from "../../../core/model/dynamic-events.ts";
 import { isOviReference, isStrictOviReference } from "../../../core/model/ovi-references.ts";
 import type { ConnectorOfType, DataType } from "../../../core/model/types.ts";
 import type { TypeLine } from "./help-content.ts";
@@ -54,7 +55,7 @@ export function typeLines(type: DataType, name = genericName(type), depth = 0): 
   const line = { depth, name, type: `(${typeText(type)})`, color: aspecto(type).color };
   if (esArray(type)) return [line, ...typeLines(type.array, undefined, depth + 1)];
   if (esCluster(type)) return [line, ...type.cluster.flatMap((field) => typeLines(field.type, field.name, depth + 1))];
-  if ((isQueueRefnum(type) || isNotifierRefnum(type)) && type.of !== undefined) return [line, ...typeLines(type.of, "", depth + 1)];
+  if ((isQueueRefnum(type) || isNotifierRefnum(type) || isUserEventRefnum(type)) && type.of !== undefined) return [line, ...typeLines(type.of, "", depth + 1)];
   if (isStrictOviReference(type)) return [line, ...connectorLines(type.connector, depth + 1)];
   return [line];
 }

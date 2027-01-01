@@ -1,10 +1,12 @@
-// The look of the refnums of queues, notifiers and occurrences (DT-170) and of OVIs (DT-181): the page that is their control, indicator and constant, and
+// The look of the refnums of queues, notifiers and occurrences (DT-170), of OVIs (DT-181) and of user events and registrations (DT-185): the page that is their control, indicator and constant, and
 // the mark their terminals carry. Sizes, places and colours measured in LabVIEW 2026 Q3 (labview-captures/reports/2026-12-27-synchronization-look.md
-// §3, §4; 2026-12-31-ovi-references.md, part 1); the drawings are ours.
+// §3, §4; 2026-12-31-ovi-references.md, part 1; 2027-01-01-dynamic-events-look.md §5); the drawings are ours.
 
-import { COLORES, NOTIFIER_CLASS, OCCURRENCE_CLASS, QUEUE_CLASS, aspecto, isSynchronizationRefnum, nombre } from "../../../core/model/types.ts";
+import { COLORES, NOTIFIER_CLASS, OCCURRENCE_CLASS, QUEUE_CLASS, REGISTRATION_CLASS, USER_EVENT_CLASS, aspecto, isSynchronizationRefnum, nombre } from "../../../core/model/types.ts";
 import { isOviReference, isStrictOviReference } from "../../../core/model/ovi-references.ts";
 import type { DataType, RefnumType } from "../../../core/model/types.ts";
+import { isRegistrationRefnum, isUserEventRefnum } from "../../../core/model/dynamic-events.ts";
+import { bolt } from "./event-glyphs.ts";
 import { escapeHtml } from "./escape-html.ts";
 import { iconoOVI, strictReferencePane } from "./glyphs.mjs";
 
@@ -18,6 +20,8 @@ const CONSTANT_PAGE = { face: WHITE, light: COLORES.path, dark: COLORES.path };
 /** The cells of a queue and the disc of a notifier. */
 const QUEUE_CELL = "#ff33ff";
 const NOTIFIER_DISC = "#ffcc00";
+const USER_EVENT_DISC = { fill: "#00ccff", edge: "#006699" };
+const EVENT_INK = "#000066";
 
 /** The page of a refnum with a type for its data, and of an occurrence's, which carries none. */
 const PAGE_WITH_DATA = { width: 76, height: 48 };
@@ -32,13 +36,13 @@ const TYPE_WORDS: Readonly<Record<string, string>> = { string: "abc", boolean: "
 const typeWord = (type: DataType): string => (typeof type === "string" ? TYPE_WORDS[type] : undefined) ?? nombre(type);
 
 /** The refnums whose page is drawn here; a control reference's is another (glyphs.mjs). */
-export const hasPageOfItsOwn = (type: unknown): type is RefnumType => isSynchronizationRefnum(type as DataType) || isOviReference(type);
+export const hasPageOfItsOwn = (type: unknown): type is RefnumType => isMarkedRefnum(type) || isOviReference(type);
 
 const isOviRefnum = (type: RefnumType): boolean => isOviReference(type);
 
 export function refnumPageSize(type: RefnumType) {
   if (isOviRefnum(type)) return OVI_PAGE;
-  return type.refnum === OCCURRENCE_CLASS ? PAGE_WITHOUT_DATA : PAGE_WITH_DATA;
+  return type.of === undefined ? PAGE_WITHOUT_DATA : PAGE_WITH_DATA;
 }
 
 const line = (points: string, color: string, width = 1, fill = "none") => `<path d="${points}" fill="${fill}" stroke="${color}" stroke-width="${width}"/>`;
@@ -55,11 +59,21 @@ const notifierMark = (x: number, y: number) =>
 /** A ring, 7 x 7 from (x, y). */
 const occurrenceMark = (x: number, y: number) => `<circle cx="${x + 3.5}" cy="${y + 3.5}" r="2.75" fill="none" stroke="${BLACK}" stroke-width="1.5"/>`;
 
-const MARKS: Readonly<Record<string, { draw(x: number, y: number): string; page: [number, number]; terminal: [number, number] }>> = {
+/** A disc with an event in it, 15 x 15 from (x, y), in the colours measured. */
+const userEventMark = (x: number, y: number) => `<circle cx="${x + 7}" cy="${y + 7}" r="6.5" fill="${USER_EVENT_DISC.fill}" stroke="${USER_EVENT_DISC.edge}"/>` + bolt(x + 4.3, y + 2.5, 9, EVENT_INK);
+
+/** An event and the word under it, on the narrow page of a registration. */
+const registrationMark = (x: number, y: number) => bolt(x, y, 8, BLACK) + `<text x="${x + 4}" y="${y + 12.5}" text-anchor="middle" dominant-baseline="central" font-size="7" fill="${BLACK}">Event</text>`;
+
+const MARKS: Readonly<Record<string, { draw(x: number, y: number): string; drawOnTerminal?(x: number, y: number): string; page: [number, number]; terminal: [number, number] }>> = {
   [QUEUE_CLASS]: { draw: queueMark, page: [8, 14], terminal: [10, 15] },
   [NOTIFIER_CLASS]: { draw: notifierMark, page: [10, 12], terminal: [13, 13] },
   [OCCURRENCE_CLASS]: { draw: occurrenceMark, page: [7, 15], terminal: [15, 16] },
+  [USER_EVENT_CLASS]: { draw: userEventMark, page: [8, 11], terminal: [12, 14] },
+  [REGISTRATION_CLASS]: { draw: registrationMark, drawOnTerminal: (x, y) => bolt(x, y, 12, EVENT_INK), page: [6, 10], terminal: [15, 13] },
 };
+/** The refnums with a mark of their own on the page. */
+const isMarkedRefnum = (type: unknown): type is RefnumType => isSynchronizationRefnum(type as DataType) || isUserEventRefnum(type) || isRegistrationRefnum(type);
 
 /** What an OVI's refnum shows at (x, y), `side` px wide: the connector pane of a strict one, an OVI's icon when it is not. */
 const oviMark = (type: RefnumType, x: number, y: number, side: number): string =>
@@ -97,7 +111,7 @@ export const refnumConstantPage = (type: RefnumType): string => page(type, CONST
 /** What the page of the 38 x 38 terminal of `type` holds, or undefined for a control reference, whose terminal has a drawing of its own. */
 export function refnumTerminalMark(type: DataType | undefined): string | undefined {
   if (isOviReference(type)) return oviMark(type, ...(isStrictOviReference(type) ? PANE_ON_TERMINAL : ICON_ON_TERMINAL));
-  if (!isSynchronizationRefnum(type)) return undefined;
+  if (!isMarkedRefnum(type)) return undefined;
   const mark = MARKS[type.refnum]!;
-  return mark.draw(...mark.terminal);
+  return (mark.drawOnTerminal ?? mark.draw)(...mark.terminal);
 }

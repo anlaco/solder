@@ -5,11 +5,16 @@
 // Not measured, and decided here: the colours of the rows' texts, which are their types' (seen by eye), and how the
 // width of a row's text becomes whole pixels.
 
-import { EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, caseNames, eventFrames, dataRowPort, offeredFilterItems, offeredItems, frameOfDataNode, shownItems } from "../../../core/model/event-structure.ts";
-import { aspecto } from "../../../core/model/types.ts";
+import { EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERMINAL, caseNames, eventFrames, dataRowPort, offeredFilterItems, offeredItems, frameOfDataNode, shownItems } from "../../../core/model/event-structure.ts";
+import { EVENT_REGISTRATION_TERMINAL, itemLabel } from "../../../core/model/dynamic-events.ts";
+import { registeredSourcesIn, registrationTerminalOf } from "../../../core/model/graph.ts";
+import { COLORES, aspecto } from "../../../core/model/types.ts";
+import { bolt } from "../common/event-glyphs.ts";
 import { escapeText } from "./control-references.mjs";
 
 export const isEventStructure = (node) => node?.tipo === EVENT_STRUCTURE;
+/** The terminals on its border, which stay where they are: Event Timeout and the dynamic one. */
+export const isEventTerminal = (node) => [EVENT_TIMEOUT_TERMINAL, EVENT_REGISTRATION_TERMINAL].includes(node?.tipo);
 export const isEventDataNode = (node) => node?.tipo === EVENT_DATA_NODE;
 export const isEventFilterNode = (node) => node?.tipo === EVENT_FILTER_NODE;
 /** The two nodes that hang from a case's inner line: what its events carry, and what it answers. */
@@ -18,6 +23,9 @@ export const isEventNode = (node) => isEventDataNode(node) || isEventFilterNode(
 /** The frame: 1 px black, 7 of diagonal stripes and 1 black. */
 export const FRAME_WIDTH = 9;
 export const TIMEOUT_TERMINAL_SIZE = [14, 15];
+/** A dynamic event terminal: one on each side, this far from the structure's top. */
+export const DYNAMIC_TERMINAL_SIZE = [14, 12];
+export const DYNAMIC_TERMINAL_TOP = 20;
 /** The event data node hangs from the frame's inner black line. */
 export const DATA_NODE_INSET = 8;
 
@@ -49,6 +57,7 @@ export function eventFrame(width, height) {
   return svg(width, height, `<defs>${tile}</defs><path d="${band}" fill="url(#event-structure-stripes)" fill-rule="evenodd"/>${ring(0)}${ring(inner)}`, "marco-bucle");
 }
 
+const REGISTRATION_COLOR = COLORES.path;
 const TIMEOUT_COLOR = aspecto("i32").color;
 const TERMINAL_FILL = "var(--structure-terminal-fill)";
 /** An hourglass of our own in the 10 x 11 px inside the terminal: the width of each of its rows. */
@@ -61,8 +70,25 @@ export function timeoutTerminal() {
   return svg(width, height, `<rect width="${width}" height="${height}" fill="${TIMEOUT_COLOR}"/><rect x="2" y="2" width="${width - 4}" height="${height - 4}" fill="${TERMINAL_FILL}"/><path d="${glass}" fill="${TIMEOUT_COLOR}"/>`, "terminal-selector");
 }
 
+/** The dynamic event terminal, of a registration's teal: an event and a plus, the same wired or not and on both sides (measured). */
+export function dynamicTerminal() {
+  const [width, height] = DYNAMIC_TERMINAL_SIZE;
+  const plus = `<path d="M7.5,5.5h4M9.5,3.5v4" stroke="${REGISTRATION_COLOR}" fill="none"/>`;
+  return svg(width, height, `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="${TERMINAL_FILL}" stroke="${REGISTRATION_COLOR}"/>${bolt(2, 2, 8, REGISTRATION_COLOR)}${plus}`, "terminal-selector");
+}
+
+/** The dynamic terminal of the right side, drawn with its structure while the left one is shown: it takes no wire yet (DT-185). */
+export function rightDynamicTerminal(graph, structure) {
+  if (!registrationTerminalOf(graph, structure.id)) return "";
+  const [width] = DYNAMIC_TERMINAL_SIZE;
+  return `<div class="right-dynamic-terminal" style="position:absolute;left:${structure.tam.ancho - width}px;top:${DYNAMIC_TERMINAL_TOP}px">${dynamicTerminal()}</div>`;
+}
+
+/** What the registration wired to the Event Structure `id` is registered for, by the diagram's resolved types; none while they are not known. */
+export const sourcesIn = (graph, id, types) => (types ? registeredSourcesIn(graph, id, types.entradas) : []);
+
 /** The text of each case in the selector and its list: `[1] "a": Value Change`. */
-export const caseTexts = (graph, structure) => caseNames(graph, eventFrames(structure)).map((name, index) => `[${index}] ${name}`);
+export const caseTexts = (graph, structure, types) => caseNames(graph, eventFrames(structure), sourcesIn(graph, structure.id, types)).map((name, index) => `[${index}] ${name}`);
 
 // ——— The event data node ———
 
@@ -83,7 +109,7 @@ export const rowOfPort = (port) => (/^row-\d+$/.test(port ?? "") ? Number(port.s
 /** As wide as its longest item, a row of 16 px each and the line that closes the last one. */
 export function dataNodeSize(node, measure) {
   const items = shownItems(node);
-  return { ancho: Math.ceil(Math.max(...items.map(measure))) + TEXT_LEFT + TEXT_RIGHT, alto: items.length * ROW_HEIGHT + 1 };
+  return { ancho: Math.ceil(Math.max(...items.map((item) => measure(itemLabel(item))))) + TEXT_LEFT + TEXT_RIGHT, alto: items.length * ROW_HEIGHT + 1 };
 }
 
 /** One output a row, on the right edge: the row starts a wire, and the grip at its left moves the node. */
@@ -91,7 +117,7 @@ export function dataNodeTerminals(node, box) {
   return shownItems(node).map((item, row) => {
     const top = box.y + row * ROW_HEIGHT;
     const wire = { x: box.x + box.ancho, y: top + ROW_HEIGHT / 2 };
-    return { puerto: dataRowPort(row), etiqueta: item, dir: "out", ...wire, zona: { x: box.x + GRIP_WIDTH, y: top, ancho: box.ancho - GRIP_WIDTH, alto: ROW_HEIGHT }, centro: wire };
+    return { puerto: dataRowPort(row), etiqueta: itemLabel(item), dir: "out", ...wire, zona: { x: box.x + GRIP_WIDTH, y: top, ancho: box.ancho - GRIP_WIDTH, alto: ROW_HEIGHT }, centro: wire };
   });
 }
 
@@ -121,7 +147,7 @@ export const dataNodeHandle = (box) => ({ x: box.ancho / 2 - HANDLE_SIZE / 2, y:
 
 /** The picture of the node: `types` are the resolved types of the diagram, which colour each row. */
 export function dataNodeBody(node, box, types, graph) {
-  const offered = offeredItems(frameOfDataNode(graph, node));
+  const offered = offeredItems(frameOfDataNode(graph, node), sourcesIn(graph, node.dentro, types));
   return eventNodeBody(shownItems(node).map((item, row) => ({ item, type: offered.includes(item) ? types?.salidas.get(`${node.id}.${dataRowPort(row)}`) : undefined })), box, { gripAtRight: false });
 }
 
@@ -130,7 +156,7 @@ function eventNodeBody(shown, { ancho: width, alto: height }, { gripAtRight }) {
   const [gripLeft, rowLeft] = gripAtRight ? [width - GRIP_WIDTH, 0] : [0, GRIP_WIDTH];
   const rows = shown.map(({ item, type }, row) => {
     const top = row * ROW_HEIGHT;
-    return `<path d="${pixels(rowLeft, top, width - GRIP_WIDTH)}" fill="${NODE_LINE}"/><text class="local-variable-text" x="${rowLeft + TEXT_LEFT - GRIP_WIDTH}" y="${top + TEXT_BASELINE}" fill="${type === undefined ? NO_TYPE_COLOR : aspecto(type).color}">${escapeText(item)}</text>`;
+    return `<path d="${pixels(rowLeft, top, width - GRIP_WIDTH)}" fill="${NODE_LINE}"/><text class="local-variable-text" x="${rowLeft + TEXT_LEFT - GRIP_WIDTH}" y="${top + TEXT_BASELINE}" fill="${type === undefined ? NO_TYPE_COLOR : aspecto(type).color}">${escapeText(itemLabel(item))}</text>`;
   }).join("");
   // The grip: black at both sides and a darker bar in the middle, 2 px short of its ends (measured).
   const bar = (x, y, wide, tall, fill) => `<rect x="${x}" y="${y}" width="${wide}" height="${tall}" fill="${fill}"/>`;

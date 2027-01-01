@@ -331,6 +331,14 @@ export const FUNCTION_TEXTS: Readonly<Record<string, string>> = Object.freeze({
   "set-occurrence": "Sets an occurrence: every node that waits on it goes on.",
   "wait-on-occurrence": "Waits until an occurrence is set, as long as ms timeout says; −1 is for ever. With ignore previous, a set from before does not count.",
 
+  // ——— Events ———
+  "create-user-event": "Gives an event of the program's own, which carries data of the type wired. The label of the data is the event's name in the Event Structure.",
+  "generate-user-event": "Sends a user event with its data to every registration that listens to it. With high priority it goes before all that waits there.",
+  "destroy-user-event": "Gives up a user event: nothing more can be sent by it. What was already sent still arrives.",
+  "register-for-events": "Asks for the events of what is wired to its rows, user events or references to controls, from now on. Wire its refnum to the dynamic event terminal of an Event Structure. With a registration wired at its left, changes what that one listens to. Drag its lower edge for more rows.",
+  "unregister-for-events": "Ends a registration, and what it had not delivered yet is lost.",
+  "flush-event-queue": "Throws away events that wait in a registration: all of them, those of one type, or those older than a time. Keep most recent leaves the newest ones.",
+
   // ——— Application Control, Instrument I/O and libraries ———
   "static-ovi-reference": "A reference to an OVI chosen while the diagram is drawn, which is loaded with this one. Browse for Path... in its menu chooses it. Strictly typed, it carries the OVI's connector, and Call By Reference can call it.",
   "open-ovi-reference": "Gives a reference to the OVI of a path. To call it with Call By Reference, wire to the type specifier a strict reference with the same connector.\nThe OVI has to be part of the program: called by it, named by a Static OVI Reference or by a path constant wired here.",

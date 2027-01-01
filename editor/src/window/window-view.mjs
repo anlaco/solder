@@ -145,7 +145,9 @@ const REJILLAS = {
   "palette.functions.programming.array.sorted-array": { columnas: 2, celdas: {} },
   "palette.functions.programming.array.matrix": { columnas: 5, celdas: {} },
   // Dialog & User Interface, de labview-captures/errores/59-paleta-dialog-ui.png: 4 columnas y 23 elementos.
-  "palette.functions.programming.dialog-and-user-interface": { columnas: 4, celdas: {} },
+  "palette.functions.programming.dialog-and-user-interface": { columnas: 4, celdas: { events: [5, 0] } },
+  // Its folders begin a row, and Events has two (reports/2027-01-01-dynamic-events-look.md §1).
+  "palette.functions.programming.dialog-and-user-interface.events": { columnas: 4, celdas: {} },
   // Cluster, Class, & Variant, from labview-captures/cluster/pal_s.png: 5 columns; rows 1 and 3 end with a free cell,
   // and the last row holds only the Variant folder, in its fifth column.
   "palette.functions.programming.cluster-class-and-variant": { columnas: 5, celdas: { "cluster-constant": [1, 0], "lv-object-constant": [3, 0], variant: [4, 4] } },

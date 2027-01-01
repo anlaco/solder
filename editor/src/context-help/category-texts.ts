@@ -25,6 +25,7 @@ export const CATEGORY_TEXTS: Readonly<Record<string, string>> = Object.freeze({
   "palette.functions.programming.file-io.advanced-file-functions": "What is done to a file besides reading and writing it.",
   "palette.functions.programming.timing": "Waits, measures time, and works with dates.",
   "palette.functions.programming.dialog-and-user-interface": "Handles errors and speaks to whoever uses the program.",
+  "palette.functions.programming.dialog-and-user-interface.events": "Events of the program's own, and events that are asked for while it runs, for an Event Structure to handle.",
   "palette.functions.programming.synchronization": "Passes data between parts of a diagram that run at the same time.",
   "palette.functions.programming.synchronization.queue-operations": "Queues: what one loop puts in, another takes out, in order.",
   "palette.functions.programming.collection": "Maps and sets: values kept in order, each once, and found fast however many there are.",

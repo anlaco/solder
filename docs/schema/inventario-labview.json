@@ -11073,10 +11073,73 @@
     {
       "id": "palette.functions.programming.dialog-and-user-interface.events",
       "etiqueta": "Events",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::Events has LabVIEW's cells",
+      "captura": "dynamic-events/look/palette-popup-events.png"
+    },
+    {
+      "id": "palette.functions.programming.dialog-and-user-interface.events.thumbtack",
+      "etiqueta": "Thumbtack",
       "estado": "todo",
-      "labview": "A folder with the user event functions. Not opened: its contents were not captured.",
-      "necesita": "estructura-de-eventos",
-      "captura": "errores/59-paleta-dialog-ui.png"
+      "labview": "Pins the subpalette: it stops being temporary and becomes a window that remembers its position and size.",
+      "necesita": "paletas-fijas",
+      "captura": "dynamic-events/look/palette-popup-events.png"
+    },
+    {
+      "id": "palette.functions.programming.dialog-and-user-interface.events.register-for-events",
+      "etiqueta": "Register For Events",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the functions of Events are placed from their palette",
+      "bloque": "register-for-events",
+      "captura": "dynamic-events/look/palette-popup-events.png"
+    },
+    {
+      "id": "palette.functions.programming.dialog-and-user-interface.events.event-structure",
+      "etiqueta": "Event Structure",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the functions of Events are placed from their palette",
+      "bloque": "event-structure",
+      "captura": "dynamic-events/look/palette-popup-events.png"
+    },
+    {
+      "id": "palette.functions.programming.dialog-and-user-interface.events.unregister-for-events",
+      "etiqueta": "Unregister For Events",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the functions of Events are placed from their palette",
+      "bloque": "unregister-for-events",
+      "captura": "dynamic-events/look/palette-popup-events.png"
+    },
+    {
+      "id": "palette.functions.programming.dialog-and-user-interface.events.flush-event-queue",
+      "etiqueta": "Flush Event Queue",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the functions of Events are placed from their palette",
+      "bloque": "flush-event-queue",
+      "captura": "dynamic-events/look/palette-popup-events.png"
+    },
+    {
+      "id": "palette.functions.programming.dialog-and-user-interface.events.create-user-event",
+      "etiqueta": "Create User Event",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the functions of Events are placed from their palette",
+      "bloque": "create-user-event",
+      "captura": "dynamic-events/look/palette-popup-events.png"
+    },
+    {
+      "id": "palette.functions.programming.dialog-and-user-interface.events.generate-user-event",
+      "etiqueta": "Generate User Event",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the functions of Events are placed from their palette",
+      "bloque": "generate-user-event",
+      "captura": "dynamic-events/look/palette-popup-events.png"
+    },
+    {
+      "id": "palette.functions.programming.dialog-and-user-interface.events.destroy-user-event",
+      "etiqueta": "Destroy User Event",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the functions of Events are placed from their palette",
+      "bloque": "destroy-user-event",
+      "captura": "dynamic-events/look/palette-popup-events.png"
     },
     {
       "id": "palette.functions.programming.dialog-and-user-interface.menu",
@@ -28249,9 +28312,8 @@
     {
       "id": "context.event-structure.visible-items.dynamic-event-terminals",
       "etiqueta": "Dynamic Event Terminals",
-      "estado": "todo",
-      "labview": "Shows the terminals an event registration refnum is wired to.",
-      "necesita": "eventos-dinamicos",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::Visible Items ▸ Dynamic Event Terminals shows one on each side, 14 x 12 and 20 px from the top, and hides them",
       "captura": "event-structure/look/a4-visible-items.png"
     },
     {
@@ -28445,6 +28507,262 @@
       "necesita": "propiedades",
       "captura": "event-structure/look/a4-menu-timeout.png",
       "separado": true
+    },
+    {
+      "id": "context.dynamic-event-terminal",
+      "etiqueta": "Dynamic Event Terminal",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the menus of the dynamic terminal and of a row of Register For Events have LabVIEW's rows in their order",
+      "captura": "dynamic-events/dialog/17-menu-left-terminal.png"
+    },
+    {
+      "id": "context.dynamic-event-terminal.create-constant",
+      "etiqueta": "Create Constant",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the menus of the dynamic terminal and of a row of Register For Events have LabVIEW's rows in their order",
+      "captura": "dynamic-events/dialog/17-menu-left-terminal.png"
+    },
+    {
+      "id": "context.dynamic-event-terminal.create-control",
+      "etiqueta": "Create Control",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the menus of the dynamic terminal and of a row of Register For Events have LabVIEW's rows in their order",
+      "captura": "dynamic-events/dialog/17-menu-left-terminal.png"
+    },
+    {
+      "id": "context.dynamic-event-terminal.create-indicator",
+      "etiqueta": "Create Indicator",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the menus of the dynamic terminal and of a row of Register For Events have LabVIEW's rows in their order",
+      "captura": "dynamic-events/dialog/17-menu-left-terminal.png"
+    },
+    {
+      "id": "context.dynamic-event-terminal.events-palette",
+      "etiqueta": "Events Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the Events palette.",
+      "necesita": "menus-contextuales",
+      "captura": "dynamic-events/dialog/17-menu-left-terminal.png"
+    },
+    {
+      "id": "context.dynamic-event-terminal.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the object and joins the wires that came in and went out.",
+      "necesita": "menus-contextuales",
+      "captura": "dynamic-events/dialog/17-menu-left-terminal.png",
+      "separado": true
+    },
+    {
+      "id": "context.dynamic-event-terminal.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "dynamic-events/dialog/17-menu-left-terminal.png",
+      "separado": true
+    },
+    {
+      "id": "context.register-for-events-source",
+      "etiqueta": "Register For Events event source",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the menus of the dynamic terminal and of a row of Register For Events have LabVIEW's rows in their order",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the menus of the dynamic terminal and of a row of Register For Events have LabVIEW's rows in their order",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "todo",
+      "labview": "Shows or hides the node's label.",
+      "necesita": "etiquetas",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.help",
+      "etiqueta": "Help For Register For Events",
+      "estado": "todo",
+      "labview": "Opens the function's help.",
+      "necesita": "ayuda-contextual",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.examples",
+      "etiqueta": "Examples",
+      "estado": "todo",
+      "labview": "Looks for examples that use the function.",
+      "necesita": "ejemplos",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.add-breakpoint",
+      "etiqueta": "Add Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png",
+      "separado": true
+    },
+    {
+      "id": "context.register-for-events-source.disable-breakpoint",
+      "etiqueta": "Disable Breakpoint",
+      "estado": "built",
+      "prueba": "test/editor/debugging.test.mjs::a_breakpoint_is_added_to_a_node_or_a_wire_and_its_menu_offers_Remove_and_Disable",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.events",
+      "etiqueta": "Events",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::the menus of the dynamic terminal and of a row of Register For Events have LabVIEW's rows in their order",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png",
+      "separado": true
+    },
+    {
+      "id": "context.register-for-events-source.add-element",
+      "etiqueta": "Add Element",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::rows of Register For Events are added and removed from their menu",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.remove-element",
+      "etiqueta": "Remove Element",
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::rows of Register For Events are added and removed from their menu",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.lock-panel-until-handler-completes",
+      "etiqueta": "Lock Panel Until Handler Completes",
+      "estado": "todo",
+      "labview": "Whoever uses the panel waits, from the event until the case that handles it ends. It is on at first.",
+      "necesita": "eventos-dinamicos",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.events-palette",
+      "etiqueta": "Events Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette the function comes from.",
+      "necesita": "menus-contextuales",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png",
+      "separado": true
+    },
+    {
+      "id": "context.register-for-events-source.application-control-palette",
+      "etiqueta": "Application Control Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette of the references.",
+      "necesita": "menus-contextuales",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.create",
+      "etiqueta": "Create",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::the_Create_submenu_of_the_nodes_has_LabVIEW's_rows_in_its_order",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.create.constant",
+      "etiqueta": "Constant",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Constant_from_the_node_menu_wires_a_constant_and_leaves_its_value_typed_in",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.create.control",
+      "etiqueta": "Control",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.create.indicator",
+      "etiqueta": "Indicator",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::Create_Control_and_Indicator_from_the_node_menu_make_the_panel_objects_and_leave_the_label_typed_in",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.create.channel-writer",
+      "etiqueta": "Channel Writer...",
+      "estado": "todo",
+      "labview": "Makes a Channel Writer wired to the terminal under the cursor.",
+      "necesita": "canales",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.create.all-controls-and-indicators",
+      "etiqueta": "All Controls and Indicators",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png",
+      "separado": true
+    },
+    {
+      "id": "context.register-for-events-source.create.all-constants",
+      "etiqueta": "All Constants",
+      "estado": "built",
+      "prueba": "test/editor/create-and-paste.test.mjs::All_Controls_and_Indicators_and_All_Constants_act_on_the_terminals_that_have_no_wire",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the function with another, keeping the wires that fit.",
+      "necesita": "menus-contextuales",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png",
+      "separado": true
+    },
+    {
+      "id": "context.register-for-events-source.name-format",
+      "etiqueta": "Name Format",
+      "estado": "todo",
+      "labview": "How the events of the rows are named: not at all, short or long.",
+      "necesita": "menus-contextuales",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png"
+    },
+    {
+      "id": "context.register-for-events-source.remove-and-rewire",
+      "etiqueta": "Remove and Rewire",
+      "estado": "todo",
+      "labview": "Removes the node and joins the wire that went in to the one that came out.",
+      "necesita": "menus-contextuales",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png",
+      "separado": true
+    },
+    {
+      "id": "context.register-for-events-source.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the node's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "dynamic-events/dialog/23-menu-ctlref-row.png",
+      "separado": true
+    },
+    {
+      "id": "context.event-by-reference-not-done",
+      "etiqueta": "Event",
+      "estado": "todo",
+      "labview": "An event of the control a reference names, which the registration asks for. Only Value Change is done by reference.",
+      "necesita": "eventos-dinamicos",
+      "captura": "dynamic-events/dialog/25-ctlref-events-full.png"
     },
     {
       "id": "context.event-data-node",
@@ -34295,11 +34613,11 @@
     {
       "id": "dialog.edit-events.source-dynamic",
       "etiqueta": "Dynamic",
-      "estado": "todo",
-      "labview": "Events registered while the VI runs, through a refnum wired to the structure.",
-      "necesita": "eventos-dinamicos",
-      "captura": "event-structure/look/b1-existing.png"
+      "estado": "built",
+      "prueba": "test/editor/dynamic-events.test.mjs::Edit Events lists what the registration brings, each with its event",
+      "captura": "dynamic-events/dialog/02-dialog-open.png"
     },
+
     {
       "id": "dialog.edit-events.source-splitters",
       "etiqueta": "Splitters",

@@ -416,7 +416,9 @@ export interface WireLook {
   speckled?: boolean;
   /** Its rows are a pattern of 8 px in its colour (a map's or a set's, measured in reports/2026-12-31-collections-look.md §3). */
   collection?: boolean;
-  /** What a queue or a notifier carries: its wire goes inside the refnum's (measured, reports/2026-12-27-synchronization-look.md §5). */
+  /** Its inner row alternates two pixels of its colour and two white (an event registration's, measured in reports/2027-01-01-dynamic-events-look.md §3). */
+  striped?: boolean;
+  /** What a queue, a notifier or a user event carries: its wire goes inside the refnum's (measured, reports/2026-12-27-synchronization-look.md §5, 2027-01-01-dynamic-events-look.md §3). */
   carried?: DataType;
 }
 
@@ -434,7 +436,8 @@ export function aspecto(t: DataType): WireLook {
   if (esError(t)) return { color: COLORES.error, dimension: 0, error: true };
   // A user's cluster: 3 px, brown when it holds only numbers (or nothing) and magenta when mixed (measured, DT-095).
   if (esCluster(t)) return { color: clusterColor(t), dimension: 0, cluster: true };
-  if ((isQueueRefnum(t) || isNotifierRefnum(t)) && t.of !== undefined) return { color: COLORES.path, dimension: 0, carried: t.of };
+  if ((isQueueRefnum(t) || isNotifierRefnum(t) || (esRefnum(t) && t.refnum === USER_EVENT_CLASS)) && t.of !== undefined) return { color: COLORES.path, dimension: 0, carried: t.of };
+  if (esRefnum(t) && t.refnum === REGISTRATION_CLASS) return { color: COLORES.path, dimension: 0, striped: true };
   const dimension = dimensionsOf(t);
   const base = esArray(t) ? aspecto(t.array).color : colorEscalar(t);
   // A path, alone or in an array, is dashed three on and one off in its colour (measured, reports/2026-10-26-path-type.md §2).

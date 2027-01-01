@@ -1,7 +1,8 @@
-// The wire of a queue or a notifier (DT-170): the wire of what it carries between two lines of the refnum's. Measured in LabVIEW 2026 Q3
-// on a DBL and a string (labview-captures/reports/2026-12-27-synchronization-look.md §5); any other type is drawn as a DBL's, in its colour.
+// The wire of a queue or a notifier (DT-170) and of a user event (DT-185): the wire of what it carries between two lines of the refnum's.
+// Measured in LabVIEW 2026 Q3 on a DBL and a string (labview-captures/reports/2026-12-27-synchronization-look.md §5), and on an I32 and a
+// cluster (2027-01-01-dynamic-events-look.md §3); any other type is drawn as a DBL's, in its colour.
 
-import { aspecto } from "../../../core/model/types.ts";
+import { aspecto, esCluster } from "../../../core/model/types.ts";
 import type { DataType } from "../../../core/model/types.ts";
 
 const EDGE_COLOR = "#00a0a0";
@@ -18,6 +19,7 @@ export function strokes(route: [number, number][], points: string, carried: Data
   const { color } = aspecto(carried);
   const edges = line(EDGE_COLOR, width(carried));
   if (carried === "string") return edges + line("#ffffff", WIDTH_WITH_STRING - 2) + dashedRows(route, color);
+  if (esCluster(carried)) return edges + line(color, WIDTH_WITH_OTHERS - 2) + `<polyline points="${points}" stroke="#ffffff" stroke-width="1" stroke-dasharray="2 2" shape-rendering="crispEdges"/>`;
   return edges + line(INSIDE_COLOR, WIDTH_WITH_OTHERS - 2) + line(color, 1);
 }
 

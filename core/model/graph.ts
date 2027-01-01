@@ -1073,6 +1073,9 @@ export function orden(g: Graph): { orden: NodeId[]; ciclo: NodeId[] } {
 /** The terminal of a registration refnum that the structure `id` has, if any (DT-185). */
 export const registrationTerminalOf = (g: Graph, id: NodeId | undefined): DiagramNode | undefined => (id === undefined ? undefined : g.nodos.find((node) => node.tipo === EVENT_REGISTRATION_TERMINAL && node.dentro === id));
 
+/** What the registration wired to the Event Structure `id` is registered for, by the inputs' types already resolved; none with nothing wired. */
+export const registeredSourcesIn = (g: Graph, id: NodeId | undefined, inputTypes: ReadonlyMap<string, DataType | undefined>): RegisteredSource[] => sourcesOf(inputTypes.get(`${registrationTerminalOf(g, id)?.id}.${REGISTRATION_PORT}`));
+
 /** An event data node gives what the registration wired to its structure says, with no wire between the two: it comes after that terminal. */
 function registrationsBeforeTheirEvents(g: Graph): { de: NodeId; a: NodeId }[] {
   const terminals = g.nodos.filter((node) => node.tipo === EVENT_REGISTRATION_TERMINAL);
@@ -1652,7 +1655,7 @@ function resolverTipos(g: Graph, cat: Catalog, pistas: Map<NodeId, DataType>): R
     }
     // A Property Node linked to a control: its Value rows carry the control's type (DT-072).
     // What the structure of an event data node is registered for (DT-185): its terminal is resolved before it (see `orden`).
-    const registered = n.tipo === EVENT_DATA_NODE ? sourcesOf(entradas.get(`${registrationTerminalOf(g, n.dentro)?.id}.${REGISTRATION_PORT}`)) : [];
+    const registered = n.tipo === EVENT_DATA_NODE ? registeredSourcesIn(g, n.dentro, entradas) : [];
     if (b["type-from"] === "link") vars[LINKED_CONTROL_TYPE] = linkedType(g, cat, n, referencedDataType, registered);
     if (n.tipo === EVENT_DATA_NODE) Object.assign(vars, { R: eventReferenceType(g, n, eventValuesDiffer(g, n, (panelObject) => panelObjectType(cat, panelObject), registered) ? undefined : vars[LINKED_CONTROL_TYPE], classOfPanelBlock, registered), M: eventModsType(g, n), ...userEventVariables(g, n, registered) });
     const arriving = (p: Port): DataType | undefined => {

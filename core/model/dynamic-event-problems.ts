@@ -1,9 +1,9 @@
 // What breaks an OVI because of its user events and registrations (DT-185), in Solder's words. Measured in LabVIEW 2026 Q3
 // (labview-captures/reports/2027-01-01-dynamic-events.md §2) unless it says "unverified".
 
-import { CREATE_USER_EVENT, REGISTRATION_PORT, dynamicSource, isUserEventRefnum, registeredSource, sourcesOf } from "./dynamic-events.ts";
+import { CREATE_USER_EVENT, dynamicSource, isUserEventRefnum, registeredSource } from "./dynamic-events.ts";
 import { EVENT_STRUCTURE, eventFrames, handledEvents } from "./event-structure.ts";
-import { registrationTerminalOf } from "./graph.ts";
+import { registeredSourcesIn } from "./graph.ts";
 import { esCluster } from "./types.ts";
 import type { EventProblem } from "./event-structure.ts";
 import type { ResolvedTypes } from "./catalog-shapes.ts";
@@ -19,8 +19,7 @@ function unnamedEventProblem(node: DiagramNode, resolved: ResolvedTypes): string
 }
 
 function registrationProblems(g: Graph, structure: DiagramNode, resolved: ResolvedTypes): string[] {
-  const terminal = registrationTerminalOf(g, structure.id);
-  const sources = terminal ? sourcesOf(resolved.entradas.get(`${terminal.id}.${REGISTRATION_PORT}`)) : [];
+  const sources = registeredSourcesIn(g, structure.id, resolved.entradas);
   return eventFrames(structure).flatMap((frame, index) => handledEvents(frame)
     .filter((event) => dynamicSource(event.source) !== undefined && !registeredSource(event, sources))
     .map(() => `Event Structure: case [${index}] handles an event that the registration wired to it does not have.`));

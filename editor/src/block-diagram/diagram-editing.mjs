@@ -77,6 +77,7 @@ import * as CallLibraryDialog from "./call-library-dialog.mjs";
 import * as FB from "./feedback-node-geometry.mjs";
 import * as EV from "./event-structure-view.mjs";
 import * as EVM from "./event-structure-menus.mjs";
+import * as RegisterMenus from "./register-for-events-menus.ts";
 import { withDataNode, withRowCount } from "../../../core/model/event-structure-edits.ts";
 import * as LV from "./local-variable-geometry.mjs";
 import { isDisableStructure } from "../../../core/model/disable-structure.ts";
@@ -385,6 +386,7 @@ export function fijarBordes(g, cat) {
       // El terminal selector: su base, en la mitad del lado izquierdo (structures/case-1.png).
       "case-selector": [s.x, s.y + Math.floor(alto / 2) - h],
       "event-timeout": [s.x, s.y],
+      "event-registration": [s.x, s.y + EV.DYNAMIC_TERMINAL_TOP],
     }[n.tipo];
     if (x1 === n.x && y1 === n.y) return n;
     cambia = true;
@@ -653,7 +655,7 @@ function desplazar(g, ctx, ids, dx, dy) {
   const slid = new Set();
   for (const id of ids) {
     const n = nodos(id);
-    if (!esBorde(n) || llevados.has(id) || slid.has(id) || n.tipo.startsWith("loop-") || n.tipo === "case-selector" || n.tipo === "event-timeout") continue;
+    if (!esBorde(n) || llevados.has(id) || slid.has(id) || n.tipo.startsWith("loop-") || n.tipo === "case-selector" || EV.isEventTerminal(n)) continue;
     // Both terminals of a shift register are selected together: each pair slides once, not once per terminal.
     const par = n.config?.par;
     slid.add(id).add(par);
@@ -1793,7 +1795,7 @@ export function orden(d, id, ctx, inv) {
   if (formulaResult) return formulaResult;
   const disableResult = DM.menuCommand(d, id, ctx, (g) => reparar(g, ctx));
   if (disableResult) return disableResult;
-  const eventResult = EVM.menuCommand(d, id, ctx);
+  const eventResult = EVM.menuCommand(d, id, ctx) ?? RegisterMenus.menuCommand(d, id);
   if (eventResult) return eventResult;
   // The Local Variable's own rows (local-variable-menus.mjs) and Create ▸ Local Variable on a control's terminal.
   const localVariableResult = LVM.menuCommand(d, id, ctx) ?? LVM.createLocalCommand(d, id, coger);
@@ -2136,7 +2138,7 @@ function nodeVariants(d, ctx) {
   if (n && ["arr-const", "arr-control", "arr-indicator"].includes(n.tipo)) return arrayVariants(n, r);
   // Remove Parameter on the only row of Scan From String does nothing: there is always one.
   if (n?.tipo === "scan-from-string" && (n.config?.inputs ?? 1) <= 1) return { desactivados: new Set([`${r}.remove-parameter`]) };
-  if (EV.isEventStructure(n) || EV.isEventDataNode(n)) return EVM.menuVariants(d);
+  if (EV.isEventStructure(n) || EV.isEventDataNode(n)) return EVM.menuVariants(d, ctx);
   if (isDisableStructure(n)) return DM.menuVariants(d);
   if (UN.isByName(n)) return unbundleVariants(d, ctx, n);
   if (n && BN.isBundleNode(n) && ctx) return BM.menuVariants(d, ctx, n);
@@ -2291,7 +2293,7 @@ const mergeVariants = (a, b) => ({
  * What changes in the rows of the open menu: the node's own variants, those of Create ▸ and those of a type definition
  * (DT-104). `ctx` is needed for the terminal's type, `inv` for the submenu of Replace ▸.
  */
-export const variantes = (d, ctx, inv) => [severalWiresVariants(d), typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d, inv), ctx ? MN.menuVariants(d, ctx.cat) : {}].reduce(mergeVariants, ownVariants(d, ctx, inv));
+export const variantes = (d, ctx, inv) => [severalWiresVariants(d), typeDefinitionVariants(d), elementMenuVariants(d), applicationInstanceVariants(d), CRE.menuVariants(d, inv), ctx ? MN.menuVariants(d, ctx.cat) : {}, ctx ? RegisterMenus.menuVariants(d, ctx) : {}].reduce(mergeVariants, ownVariants(d, ctx, inv));
 
 const ownVariants = (d, ctx, inv) =>
   isGraphMenu(d)
@@ -2359,7 +2361,8 @@ function ownMarks(d, ctx) {
   if (VSR.isOviServerReference(n)) for (const mark of VSR.menuMarks(n)) m.add(mark);
   for (const mark of OviReferenceMenus.menuMarks(d)) m.add(mark);
   if (FB.isFeedbackNode(n)) for (const mark of FM.menuMarks(n)) m.add(mark);
-  for (const mark of EVM.menuMarks(d)) m.add(mark);
+  for (const mark of EVM.menuMarks(d, ctx)) m.add(mark);
+  for (const mark of ctx ? RegisterMenus.menuMarks(d, ctx) : []) m.add(mark);
   if (LV.isLocalVariable(n)) for (const mark of LVM.menuMarks(d)) m.add(mark);
   if (GV.isGlobalVariable(n)) for (const mark of GVM.menuMarks(d)) m.add(mark);
   for (const mark of SM.menuMarks(r, n)) m.add(mark);
@@ -2497,7 +2500,7 @@ export function escape(d) {
 function selectionToDelete(d) {
   const nodo = (id) => d.g.nodos.find((n) => n.id === id);
   // Los terminales «i», condición y cuenta no se borran, ni el nodo con que un caso responde a su evento; un shift register se va con su pareja.
-  const ids = d.seleccion.filter((id) => !esEtiqueta(id)).map(cableDe).filter((id) => !nodo(id)?.tipo.startsWith("loop-") && nodo(id)?.tipo !== "case-selector" && nodo(id)?.tipo !== "event-timeout" && !EV.isEventFilterNode(nodo(id)));
+  const ids = d.seleccion.filter((id) => !esEtiqueta(id)).map(cableDe).filter((id) => !nodo(id)?.tipo.startsWith("loop-") && nodo(id)?.tipo !== "case-selector" && !EV.isEventTerminal(nodo(id)) && !EV.isEventFilterNode(nodo(id)));
   const pares = ids.map((id) => nodo(id)?.config?.par).filter(Boolean);
   const todos = [...new Set([...ids, ...pares])];
   return { wires: todos.filter((id) => d.g.cables.some((wire) => wire.id === id)), nodes: todos.filter((id) => nodo(id)) };

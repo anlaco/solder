@@ -10797,8 +10797,7 @@ model does in one step; the 61, which no small program reaches; memory weaker th
 **A registration for events is a queue of its own, and a structure takes the oldest event of two queues: its own and that of the registration wired to it. The registration's refnum says in its type what it was registered for, so a case is known
 from the wire alone.**
 
-- **Status:** Accepted on 2027-01-01 by the main session, to which the developer left the decisions of phase 2; to be gone over with them at its end. **Built that day in the core. The editor's part (palette, icons, the dialog's dynamic events, the
-  terminals' look) is not.** It is plan §3b's phase 2, item 5: stage B of the Event Structure, over [DT-146](#dt-146), which left its place ready.
+- **Status:** Accepted on 2027-01-01 by the main session, to which the developer left the decisions of phase 2; to be gone over with them at its end. **Built in the core that day, and in the editor on 2027-01-02.** It is plan §3b's phase 2, item 5: stage B of the Event Structure, over [DT-146](#dt-146), which left its place ready.
 - **Measured** in LabVIEW 2026 Q3 for Linux the same day (`labview-captures/reports/2027-01-01-dynamic-events.md`).
 
 ### What LabVIEW does
@@ -10839,14 +10838,16 @@ the merge by order with the panel's events needs both under one lock.
 | Order, priority, registering again, flush, unhandled events, one registration for two structures, a timeout that is met | `event_registrations_tests.rs`, apart from the scheduler | In use since 2027-01-01 |
 | The same through the compiler, the errors, the rows of the data node, controls by reference, arrays and clusters of sources | `test/core/dynamic-events.test.mjs`, on one thread and on a pool | In use since 2027-01-01 |
 | Calls of one OVI at the same time keep their events apart | the same file, with shared and preallocated clones | In use since 2027-01-01 |
+| The palette, the nodes, their rows, the refnums, the wires, Edit Events and the menus | `test/editor/dynamic-events.test.mjs`, from `reports/2027-01-01-dynamic-events-look.md` and `-dialog.md` | In use since 2027-01-02 |
 | No event lost nor twice between threads | the same file, two producers on a pool | In use since 2027-01-01 |
 
 ### What is left
 
-- **The editor**, whole: palette Events, icons, terminals, Edit Events' dynamic events, names of cases, Context Help, Create ▸ on the refnums. LabVIEW's look and menus are to be measured first.
-- **The right dynamic terminal**: it gives the left one's refnum, which a wire beside the structure does too, since registering again gives the same refnum.
+- **In the editor**, which is done, different from LabVIEW: a case whose registration is no longer wired is named by its place (`<#1>`), where LabVIEW keeps the event's name; a row that is added says "Event", where LabVIEW copies its neighbour's; Create Indicator on the
+  dynamic terminal makes one with no wire, since the terminal gives nothing inside yet. Greyed: a control's other events, Name Format and Lock Panel Until Handler Completes.
+- **The right dynamic terminal** is drawn and takes no wire: it gives the left one's refnum, which a wire beside the structure does too, since registering again gives the same refnum.
 - **Of a control's reference, only Value Change**; the mouse and the keyboard of a control, and the events of an OVI's reference, break the OVI or are not offered.
-- **The panel's lock and the limit of instances do nothing in a dynamic event**: whether LabVIEW has them there is not measured.
+- **The panel's lock in a control's event**: LabVIEW's Register For Events has it on each row of a control, on at first; Solder never locks for a dynamic event. The limit of instances does not exist for them (measured).
 - **Speed**, on wasmtime: about 2 µs to send an event and handle it in the same loop, 0.4 on V8. When the structure waits already and another thread wakes it, about 70 µs (13 on V8), as a Dequeue that waits (67): it is the scheduler's wake, not the events'. LabVIEW's is not measured.
 - **Unverified:** several user events in one case (the rows they share); Flush by the reference of a control, which is not accepted; whether Flush takes Panel Close?; a cluster of registrations wired to one structure, which is not accepted.
 

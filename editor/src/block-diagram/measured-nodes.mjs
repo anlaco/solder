@@ -6,6 +6,7 @@ import { COLLECTION_NODES } from "./collection-node-places.ts";
 import * as CS from "./cluster-size-dialog.mjs";
 import { DIALOG_NODES } from "./dialog-node-places.ts";
 import { ERROR_NODES } from "./error-node-places.mjs";
+import { EVENT_NODES, REGISTER_NODE, registerPlaces } from "./event-node-places.ts";
 import { errorRingPlaces, isErrorRing } from "./error-ring-node.mjs";
 import { REFERENCE_FUNCTION_NODES } from "./ovi-reference-nodes.ts";
 import { PRIMITIVE_NODES } from "./primitive-places.ts";
@@ -13,7 +14,7 @@ import { STRING_NODES } from "./string-node-places.mjs";
 import { TIME_NODES } from "./time-node-places.mjs";
 
 /** The nodes whose terminals were measured one by one, each a rectangle. */
-const PLACED_NODES = { ...PRIMITIVE_NODES, ...STRING_NODES, ...TIME_NODES, ...ERROR_NODES, ...DIALOG_NODES, ...COLLECTION_NODES, ...REFERENCE_FUNCTION_NODES };
+const PLACED_NODES = { ...PRIMITIVE_NODES, ...STRING_NODES, ...TIME_NODES, ...ERROR_NODES, ...DIALOG_NODES, ...EVENT_NODES, ...COLLECTION_NODES, ...REFERENCE_FUNCTION_NODES };
 
 const WIDTH = 32;
 const HALF = WIDTH / 2;
@@ -44,7 +45,7 @@ const FIXED = {
   "insert-into-sorted-array": { size: [32, 32], in: cells(0, 1), out: cells(0) },
 };
 
-/** The nodes that grow: the height over the rows, that of a row where it is not one terminal, and which side has them; the first row of Reshape Array is under its array. */
+/** The nodes that grow: the height over the rows, that of a row where it is not one terminal, the width where it is not 32, and which side has them, or the `places` of its terminals; the first row of Reshape Array is under its array. */
 const GROWING = {
   "reshape-array": { over: 19, columns: (count) => ({ in: column(HALF, 18, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
   "interleave-1d-arrays": { over: 1, columns: (count) => ({ in: column(HALF, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
@@ -52,6 +53,7 @@ const GROWING = {
   // A row of Build Map is a key and its value (labview-captures/reports/2026-12-31-collections.md).
   "build-map": { over: 1, row: 2 * ROW_HEIGHT, columns: (count) => ({ in: column(HALF, ...Array(2 * count).fill(ROW_HEIGHT)), out: whole() }) },
   "build-set": { over: 1, columns: (count) => ({ in: column(HALF, ...Array(count).fill(ROW_HEIGHT)), out: whole() }) },
+  "register-for-events": { over: REGISTER_NODE.sourceTop + 1, row: REGISTER_NODE.sourceRow, width: REGISTER_NODE.width, places: registerPlaces },
   "match-regular-expression": { over: STRING_NODES["match-regular-expression"].size[1] },
 };
 /** The terminal of a submatch: its left side and its width; the first is under error out. */
@@ -66,7 +68,7 @@ const rowHeight = (node) => GROWING[node.tipo].row ?? ROW_HEIGHT;
 
 export function growingNodeSize(node, cat) {
   if (!isGrowing(node)) return { ancho: FIXED[node.tipo].size[0], alto: FIXED[node.tipo].size[1] };
-  return { ancho: WIDTH, alto: GROWING[node.tipo].over + rowHeight(node) * rowCount(cat, node) };
+  return { ancho: GROWING[node.tipo].width ?? WIDTH, alto: GROWING[node.tipo].over + rowHeight(node) * rowCount(cat, node) };
 }
 
 /** The top and the height of each terminal of a column, in a node `height` high. */
@@ -88,6 +90,7 @@ export function terminalPlaces(node, dir, box, cat) {
     const isSubmatches = dir === "out" && isGrowing(node);
     return isSubmatches ? [...fixed, ...Array.from({ length: rowCount(cat, node) }, (_, row) => [SUBMATCH.x, SUBMATCH.top + row * ROW_HEIGHT, SUBMATCH.width, ROW_HEIGHT])] : fixed;
   }
+  if (GROWING[node.tipo]?.places) return GROWING[node.tipo].places(rowCount(cat, node))[dir];
   const columns = isGrowing(node) ? GROWING[node.tipo].columns(rowCount(cat, node)) : FIXED[node.tipo];
   const { width } = columns[dir];
   return spans(columns[dir], box.alto).map(([top, height]) => [dir === "in" ? 0 : box.ancho - width, top, width, height]);
@@ -156,9 +159,9 @@ export function stretchedNode(g, cat, id, side, dy) {
 
 // ——— Menus ———
 
-export const ROWS_MENU = { "reshape-array": "context.reshape-array-size", "interleave-1d-arrays": "context.interleave-1d-arrays-input", "decimate-1d-array": "context.decimate-1d-array-output" };
+export const ROWS_MENU = { "reshape-array": "context.reshape-array-size", "interleave-1d-arrays": "context.interleave-1d-arrays-input", "decimate-1d-array": "context.decimate-1d-array-output", "register-for-events": "context.register-for-events-source" };
 export const ARRAY_TO_CLUSTER_MENU = "context.array-to-cluster";
-const [ADD_ROWS, REMOVE_ROWS] = [["add-dimension", "add-input", "add-output"], ["remove-dimension", "remove-input", "remove-output"]];
+const [ADD_ROWS, REMOVE_ROWS] = [["add-dimension", "add-input", "add-output", "add-element"], ["remove-dimension", "remove-input", "remove-output", "remove-element"]];
 const CLUSTER_SIZE_ROW = `${ARRAY_TO_CLUSTER_MENU}.cluster-size`;
 
 /** The menu of the node right-clicked on `port`, or none when it is that of any function. */
