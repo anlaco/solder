@@ -17,7 +17,7 @@ export const UNSET_CLASS = APPLICATION_CLASS;
 export const CONTROL_CLASS = "Control";
 
 export const METHOD = {
-  run: "Run OVI", setValue: "Control Value:Set", getValue: "Control Value:Get", reinitializeAll: "Default Values:Reinitialize All To Default", reinitialize: "Reinitialize To Default",
+  run: "Run OVI", abort: "Abort OVI", setValue: "Control Value:Set", getValue: "Control Value:Get", reinitializeAll: "Default Values:Reinitialize All To Default", reinitialize: "Reinitialize To Default",
 } as const;
 
 export interface MethodParameter {
@@ -45,6 +45,7 @@ const REINITIALIZE: Method = { name: METHOD.reinitialize, label: "Reinit To Defa
 export const METHODS: Readonly<Record<string, readonly Method[]>> = {
   [OVI_CLASS]: [
     { name: METHOD.run, label: "Run OVI", parameters: [{ name: "wait-until-done", label: "Wait Until Done", type: "boolean", default: 1 }, { name: "auto-dispose-ref", label: "Auto Dispose Ref", type: "boolean", default: 0 }] },
+    { name: METHOD.abort, label: "Abort OVI", parameters: [] },
     { name: METHOD.setValue, label: "Ctrl Val.Set", parameters: [CONTROL_NAME, { name: "value", label: "Value", type: VARIANT }] },
     { name: METHOD.getValue, label: "Ctrl Val.Get", parameters: [CONTROL_NAME], gives: VARIANT },
     { name: METHOD.reinitializeAll, label: "Default Vals.Reinit All", parameters: [] },

@@ -31,7 +31,7 @@
 | SubOVIs, libraries and projects | 9 / 23 (39 %) | `████░░░░░░` |
 | Debugging | 9 / 16 (56 %) | `██████░░░░` |
 | Files | 5 / 15 (33 %) | `███░░░░░░░` |
-| Instruments and communication | 21 / 38 (55 %) | `██████░░░░` |
+| Instruments and communication | 22 / 39 (56 %) | `██████░░░░` |
 | Functions palette | 435 / 739 (59 %) | `██████░░░░` |
 | Controls palette | 46 / 117 (39 %) | `████░░░░░░` |
 | Windows and dialogs | 288 / 816 (35 %) | `████░░░░░░` |
@@ -266,7 +266,8 @@
 - [x] Start and Wait On Asynchronous Call, with the Timeout... dialog (DT-182, 2026-12-31)
 - [x] Invoke Node: Run OVI, Control Value:Set and Get and the two Reinitialize, in the core and in the editor (DT-184, 2026-12-31)
 - [x] Invoke Node: a Tree's methods, to fill it and go through it (DT-187, 2026-12-31)
-- [ ] Invoke Node: Abort OVI and the other methods, greyed in its menu (DT-184)
+- [x] Invoke Node: Abort OVI (DT-189)
+- [ ] Invoke Node: the other methods, greyed in its menu (DT-184)
 - [ ] OVI Server (Open OVI Reference, the OVI and Application classes)
 - [x] OVI Server Reference constant (This OVI, This Application) and the Application Control palette's layout, DT-090 (2026-11-14)
 - [x] One and Two Button Dialog (DT-176, 2026-12-30)

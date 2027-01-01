@@ -349,7 +349,7 @@ export const FUNCTION_TEXTS: Readonly<Record<string, string>> = Object.freeze({
   "vi-server-reference": "A reference to this OVI or to this application, for a Property Node.",
   "control-reference": "A reference to a control or an indicator of this front panel, for a Property Node or a subOVI.",
   "property-node": "Reads or writes properties of what it is linked to, from top to bottom. Click a row to choose the property.",
-  "invoke-node": "Calls a method of what its reference names, or of the control it is linked to. Wire a reference and choose with Select Method in its menu. Run OVI runs an OVI with what its controls hold; Control Value:Set and Get write and read one of them by its label; the Reinitialize methods put the defaults back.",
+  "invoke-node": "Calls a method of what its reference names, or of the control it is linked to. Wire a reference and choose with Select Method in its menu. Run OVI runs an OVI with what its controls hold, and Abort OVI stops what it runs; Control Value:Set and Get write and read one of them by its label; the Reinitialize methods put the defaults back.",
   subvi: "An OVI called as a function. Double-click it to open it.",
   "call-library": "Calls a function of a shared library (.dll or .so). A wrong prototype can corrupt memory: check it against the library's header.",
   "visa-write": "Writes a string to an instrument.",

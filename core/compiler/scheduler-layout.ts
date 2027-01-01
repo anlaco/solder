@@ -49,7 +49,7 @@ export const HEADER_BYTES = 176;
 
 
 // ——— A clump's record ———
-export const CLUMP_BYTES = 80;
+export const CLUMP_BYTES = 104;
 export const CLUMP = {
   waitingFor: 0, // the wires it still waits for
   state: 4, // its phase (STATE) and, over it, why it parked (PARK_KIND): one word, so that nobody sees one without the other (DT-183)
@@ -68,9 +68,13 @@ export const CLUMP = {
   ticket: 68, // the ticket of the wait on a queue, a notifier, an occurrence or an event it is parked in, 0 when none (queue-waits.ts)
   code: 72, // its function's place in the module's table
   dataBase: 76, // where its clone's data begins (DT-180), 0 for a clump of the module's own data space
+  // While it is parked in a run that Abort OVI can stop (DT-189, scheduler-scopes.ts): the scope whose list it is in, 0 for none, why it is parked and who is beside it there.
+  listedIn: 80, listedFor: 84, listedNext: 88, listedBefore: 92,
+  scopeBegun: 96, // the scope whose group it waits for, 0 when that is a subplan of its own scope
+  held: 100, // what it would have to give back if it were stopped now, 0 for nothing
 };
 
-export const GROUP_BYTES = 32;
+export const GROUP_BYTES = 40;
 export const GROUP = {
   remaining: 0, parent: 4, first: 8, count: 12,
   templateFirst: 16, // the first clump of the plan a clone's group was made from: its dependents are told as that plan's
@@ -78,6 +82,7 @@ export const GROUP = {
   // Of one that runs on its own (DT-182): the class of the clone it runs on, which it gives back when it ends (0 for a group that a clump waits for),
   // and whether the Run waits for it. In group 0, which is the Run's, how many groups the Run waits for, itself included.
   detachedClass: 24, runHolds: 28,
+  scope: 32, // the run it is part of, which Abort OVI can stop (DT-189); 0 for the program's own
 };
 
 /**

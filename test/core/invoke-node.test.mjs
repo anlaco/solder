@@ -257,7 +257,7 @@ test("Reinitialize To Default gives a control and an indicator of the diagram th
 });
 
 test("an Invoke Node with no method, with one that is not built or linked to nothing breaks the OVI", () => {
-  for (const [config, words] of [[{ class: "OVI", method: null }, /no method is selected/], [{ class: "OVI", method: "Abort OVI" }, /cannot run yet/], [{ class: "Control", method: "Reinitialize To Default", link: "gone" }, /linked to no control/]]) {
+  for (const [config, words] of [[{ class: "OVI", method: null }, /no method is selected/], [{ class: "OVI", method: "Clear History" }, /cannot run yet/], [{ class: "Control", method: "Reinitialize To Default", link: "gone" }, /linked to no control/]]) {
     const { g } = buildOVI(CAT, (b) => {
       b.node("invoke", "invoke-node", config);
     });

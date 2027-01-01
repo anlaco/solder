@@ -8,6 +8,8 @@ import { PREALLOCATED, SHARED_CLONE, isRecursive } from "../model/recursion.ts";
 import { VARIANT, esArray, esCluster, inMemory, isCollection } from "../model/types.ts";
 import { constantOf } from "./constants.ts";
 import { flatDefault, isKeptFlat } from "./held-default.ts";
+import { holding } from "./held-resources.ts";
+import { HELD_KIND } from "./scheduler-scopes.ts";
 import { ins, opcode } from "./instructions.ts";
 import { bloqueCadena } from "./linear-memory.ts";
 import { NULL_HANDLE, copyValueTo, isByReference, isHandle } from "./memory-ops.ts";
@@ -119,7 +121,9 @@ export function instanceOf(callee: LoadedOvi, callSite: string | null, module: M
     const compiled = compileCallee(callee.g, callee.cat, module, instance.slots, key, instance.chainIndex);
     if (compiled.errores) return { errores: compiled.errores.map((error) => ({ ...error, vi: calleeKey })) };
     instance.mayPark = compiled.calls.some(callMayPark);
-    placeFunctions(instance, compiled.clumps, module, { serializes: reentrancy !== PREALLOCATED && !ownClone });
+    // What Abort OVI can stop is a group of its own, never a part of the clump that runs it (DT-189).
+    const isStoppable = module.references.stoppable?.has(calleeKey) ?? false;
+    placeFunctions(instance, compiled.clumps, module, { serializes: reentrancy !== PREALLOCATED && !ownClone, isStoppable });
     claimFunctions(module, module.clone, compiledBefore);
     Object.assign(instance, functionsForReferences(callee, instance, compiled, module));
     return instance;
@@ -204,8 +208,8 @@ function chainEntry(name: string, module: ModuleState): { chainIndex: number; ca
  * How the instance is run, once its clumps are known: called directly, or by the scheduler when it waits. Inside a clone
  * nobody else is, so nothing there has a lock.
  */
-function placeFunctions(instance: SubOVIInstance, clumps: Clump[], module: ModuleState, { serializes }: { serializes: boolean }): void {
-  const waits = instance.plan !== null || clumps.length > 1 || clumps.some((clump) => clump.largo);
+function placeFunctions(instance: SubOVIInstance, clumps: Clump[], module: ModuleState, { serializes, isStoppable }: { serializes: boolean; isStoppable: boolean }): void {
+  const waits = isStoppable || instance.plan !== null || clumps.length > 1 || clumps.some((clump) => clump.largo);
   if (!module.clone && (waits || serializes)) instance.lock = module.lockCount++;
   if (instance.plan !== null) module.planes[instance.plan].push(...clumps);
   else if (waits) instance.plan = module.planes.push(clumps) - 1;
@@ -301,8 +305,10 @@ export function callSubOVI(node: NodeEmission, instance: SubOVIInstance): Instru
   // inputs before waiting let a second call overwrite the first one's (bug #30); so did calling a subOVI
   // that never waits with no lock at all, from two threads of the pool. A shared-clone one gives each call a clone.
   const code: Instruction[] = [];
-  if (instance.lock !== null) code.push(ins("i32.const", instance.lock), callScheduler("enter_subvi"), ins("drop"));
-  if (taken) code.push(ins("i32.const", taken.data.classAddress), callScheduler("acquire_clone"), ins("local.set", taken.base));
+  const heldLock = holding(node, HELD_KIND.lock, [[ins("i32.const", instance.lock ?? 0)]]);
+  const heldClone = holding(node, HELD_KIND.clone, taken ? [[ins("i32.const", taken.data.classAddress)], [ins("local.get", taken.base)]] : []);
+  if (instance.lock !== null) code.push(ins("i32.const", instance.lock), callScheduler("enter_subvi"), ins("drop"), ...heldLock.taken);
+  if (taken) code.push(ins("i32.const", taken.data.classAddress), callScheduler("acquire_clone"), ins("local.set", taken.base), ...heldClone.taken);
   code.push(...addressOf(instance.callerCell, taken), ins("i32.const", node.chainIndex), ins("i32.store"));
   const held = (name: string): Instruction[] => (instance.values === null ? [] : [...addressOf(instance.values, taken), callMemory(name)]);
   code.push(...held("lock"));
@@ -311,13 +317,11 @@ export function callSubOVI(node: NodeEmission, instance: SubOVIInstance): Instru
     code.push(...storeInSlot(port.type, slotOf(instance, port), value, node.temporal, taken));
   });
   if (instance.values !== null) code.push(...addressOf(instance.values + VALUES.areThere, taken), ins("i32.const", 1), ins("i32.store"));
-  code.push(...held("unlock"));
-  code.push(...runInstance(node, instance, taken));
-  code.push(...held("lock"));
+  code.push(...held("unlock"), ...runInstance(node, instance, taken), ...held("lock"));
   for (const port of outputs) code.push(...readOutput(node, port.type, slotOf(instance, port), taken));
   code.push(...held("unlock"));
-  if (taken) code.push(ins("i32.const", taken.data.classAddress), ins("local.get", taken.base), callScheduler("release_clone"));
-  if (instance.lock !== null) code.push(ins("i32.const", instance.lock), callScheduler("leave_subvi"));
+  if (taken) code.push(...heldClone.letGo, ins("i32.const", taken.data.classAddress), ins("local.get", taken.base), callScheduler("release_clone"));
+  if (instance.lock !== null) code.push(...heldLock.letGo, ins("i32.const", instance.lock), callScheduler("leave_subvi"));
   return code;
 }
 

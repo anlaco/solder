@@ -10,6 +10,8 @@ import { i32Const, ins, opcode } from "../instructions.ts";
 import { copyValueTo, isByReference } from "../memory-ops.ts";
 import { NO_FUNCTION, NO_LOCK, REFERENCE, TARGET, connectorSignature } from "../ovi-targets.ts";
 import { OPERATION, REQUEST, VALUES } from "../panel-values.ts";
+import { holding } from "../held-resources.ts";
+import { HELD, HELD_KIND, NO_SCOPE, SCOPE_BYTES } from "../scheduler-scopes.ts";
 import { CLUMP_TYPE, THREAD_GLOBALS, callMemory, callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
 import { onDataAt } from "../subovi-calls.ts";
 import { clusterLayout, valueTypeOf } from "../wasm-types.ts";
@@ -88,6 +90,25 @@ function runTarget(node: NodeEmission, { target, base }: CallInProgress): Instru
   return whenTargetHas(target, TARGET.direct, [call], [...field(target, TARGET.group), get(base), ins("i32.add"), ins("i32.load"), callScheduler("run_group"), ins("drop")]);
 }
 
+/** Runs the OVI as what Abort OVI can stop: its group of clumps in a scope of its own (scheduler-scopes.ts), which the reference knows while it runs. */
+function runStoppable(node: NodeEmission, { reference, target, base }: CallInProgress): Instruction[] {
+  const scope = scopeOfRun(node);
+  const knownAs = (known: number) => [get(reference), i32Const(known), callRuntimeLibrary("invoke_run_in_scope")];
+  return [
+    i32Const(scope), callScheduler("begin_scope"), ...knownAs(scope),
+    ...field(target, TARGET.group), get(base), ins("i32.add"), ins("i32.load"), i32Const(scope), callScheduler("run_in_scope"), ins("drop"),
+    ...knownAs(NO_SCOPE),
+  ];
+}
+
+/** The scope of what the node runs: one, since a node runs one thing at a time. */
+const scopes = new WeakMap<NodeEmission, number>();
+export function scopeOfRun(node: NodeEmission): number {
+  const scope = scopes.get(node) ?? node.bufer(SCOPE_BYTES);
+  scopes.set(node, scope);
+  return scope;
+}
+
 export function writeInput(node: NodeEmission, call: CallInProgress, terminal: MovedTerminal, value: Instruction[]): Instruction[] {
   if (isByReference(terminal.type)) return copyValueTo(terminal.type, value, slotAddress(call, terminal), node.temporal);
   return [...slotAddress(call, terminal), ...value, ins(opcode(`${valueTypeOf(terminal.type)}.store`))];
@@ -115,25 +136,30 @@ interface CallContents {
   wired: Instruction[];
   takesDefaults: boolean;
   outputs: Instruction[];
+  /** What it runs can be stopped (DT-189): a run by Run OVI, whether it is waited for or not. */
+  isRun?: boolean;
   /** The cell where `outputs` leaves their flat bytes, of a call that was started; 0 for one that is waited for. */
   delivered: number;
 }
 
 /** Makes the call that `call.reference` lets: waits for its turn, takes a clone, writes the inputs, runs the OVI and takes the outputs. */
-export function makeCall(node: NodeEmission, call: CallInProgress, kind: CallKind, { before = [], wired, takesDefaults, outputs, after = [], delivered }: CallContents): Instruction[] {
+export function makeCall(node: NodeEmission, call: CallInProgress, kind: CallKind, { before = [], wired, takesDefaults, outputs, after = [], isRun = false, delivered }: CallContents): Instruction[] {
   const [lock, isNew] = [node.temporal("i32"), node.bufer(WORD_BYTES, WORD_BYTES)];
   const whenLocked = (body: Instruction[]) => [get(lock), i32Const(NO_LOCK), ins("i32.ne"), ins("if"), ...body, ins("end")];
+  const heldCall = holding(node, HELD_KIND.call, [[get(call.reference)], [i32Const(kind)], [i32Const(NO_CALL)]]);
+  const heldLock = holding(node, HELD_KIND.lock, [[get(lock)]]);
   return [
-    ...field(call.reference, kind === CALL_KIND.started ? REFERENCE.startedLock : REFERENCE.lock), ins("local.set", lock), ...whenLocked([get(lock), callScheduler("enter_subvi"), ins("drop")]),
+    ...heldCall.taken,
+    ...field(call.reference, kind === CALL_KIND.started ? REFERENCE.startedLock : REFERENCE.lock), ins("local.set", lock), ...whenLocked([get(lock), callScheduler("enter_subvi"), ins("drop"), ...heldLock.taken]),
     ...field(call.reference, REFERENCE.target), ins("local.set", call.target),
-    get(call.reference), i32Const(kind), i32Const(isNew), callRuntimeLibrary("ovi_reference_enter"), ins("local.set", call.base),
+    get(call.reference), i32Const(kind), i32Const(isNew), callRuntimeLibrary("ovi_reference_enter"), ins("local.set", call.base), ...heldCall.changed(HELD.third, [get(call.base)]),
     get(call.base), i32Const(NO_CALL), ins("i32.ne"), ins("if"),
     i32Const(isNew), ins("i32.load"), ins("if"), ...prepareTarget(node, call, TARGET.freshClone), ins("end"),
     ...field(call.target, TARGET.callerCell), get(call.base), ins("i32.add"), i32Const(kind === CALL_KIND.started ? NO_CALLER : node.chainIndex), ins("i32.store"),
     ...before, ...withPanelHeld(call, [...(takesDefaults ? prepareTarget(node, call, TARGET.inputDefaults) : []), ...wired, ...valuesAreThere(call)]),
-    ...runTarget(node, call),
+    ...(isRun && node.stopsRuns ? runStoppable(node, call) : runTarget(node, call)),
     ...withPanelHeld(call, outputs), ...after, ins("end"),
-    ...whenLocked([get(lock), callScheduler("leave_subvi")]), get(call.reference), i32Const(kind), get(call.base), i32Const(delivered), callRuntimeLibrary("ovi_reference_end"),
+    ...whenLocked([...heldLock.letGo, get(lock), callScheduler("leave_subvi")]), ...heldCall.letGo, get(call.reference), i32Const(kind), get(call.base), i32Const(delivered), callRuntimeLibrary("ovi_reference_end"),
   ];
 }
 

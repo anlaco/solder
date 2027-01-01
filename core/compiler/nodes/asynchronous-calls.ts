@@ -81,7 +81,7 @@ function makeAsynchronousCall(node: NodeEmission): Instruction[] {
   });
   return [
     i32Const(places.reference), ins("i32.load"), ins("local.set", call.reference),
-    ...makeCall(node, call, CALL_KIND.started, { before: connectorInputs.length === 0 ? withItsValues(node, call, node.bufer(REQUEST.bytes)) : [], wired: inputs, takesDefaults: wired.length < connectorInputs.length, outputs: flattened, after: [get(call.reference), callRuntimeLibrary("invoke_run_ended")], delivered: outputs }),
+    ...makeCall(node, call, CALL_KIND.started, { before: connectorInputs.length === 0 ? withItsValues(node, call, node.bufer(REQUEST.bytes)) : [], wired: inputs, takesDefaults: wired.length < connectorInputs.length, outputs: flattened, after: [get(call.reference), callRuntimeLibrary("invoke_run_ended")], isRun: true, delivered: outputs }),
   ];
 }
 

@@ -35,6 +35,8 @@ import { NONE, addHeader, endRun, forEach, get, header, ifThen, k, loadHeader, o
 import { dequeFunctions, slot, slotsOf } from "./scheduler-deques.ts";
 import { cloneFunctions } from "./clone-functions.ts";
 import { groupEndFunctions, groupFunctions } from "./scheduler-groups.ts";
+import { NO_SCOPE, SCOPE, scopeFunctions } from "./scheduler-scopes.ts";
+import { subOVITurnFunctions } from "./subovi-turns.ts";
 import { CLUMP, DEQUE, DEQUE_BYTES, GROUP, LOCK, PARK_KIND, PARK_KIND_SHIFT, PHASE_MASK, RUN_STATUS, STATE, TAKES_BETWEEN_LOOKS, TIMER, TIMER_BYTES, TIMER_HEAP_HEADER_BYTES } from "./scheduler-layout.ts";
 import type { HeaderField } from "./scheduler-layout.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
@@ -53,7 +55,7 @@ const needsAnother = (state: number): Instruction[] => [
 /** What the scheduler's functions need of the module: function indices by name, the per-thread globals, a clump's type. */
 export interface SchedulerContext {
   functionIndex(name: string): number;
-  globals: { currentClump: number; currentThread: number; parking: number; dataBase: number } & Record<string, number>;
+  globals: { currentClump: number; currentThread: number; parking: number; rewinding: number; dataBase: number } & Record<string, number>;
   clumpType: number;
 }
 
@@ -80,6 +82,8 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     ...groupFunctions({ fn, call }),
     ...groupEndFunctions({ fn, call }, currentThread),
     ...cloneFunctions({ fn, call }),
+    ...scopeFunctions({ fn, call, currentClump, currentThread }),
+    ...subOVITurnFunctions({ fn, call, currentClump, currentThread, park: () => park(PARK_KIND.lock) }),
     ...dequeFunctions({ fn, call }),
 
     // notify_work(all): there is something new to do; wakes one sleeping thread, or all of them.
@@ -189,6 +193,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
         get(6), k(STATE.idle), ins("i32.atomic.store", CLUMP.state),
         get(6), k(0), ins("i32.store", CLUMP.started),
         get(6), k(0), ins("i32.atomic.store", CLUMP.ticket), // of a wait the last Run was aborted in
+        ...([CLUMP.listedIn, CLUMP.scopeBegun, CLUMP.held].flatMap((field) => [get(6), k(0), ins("i32.store", field)])), // and what it was in and had
       ]),
       ...ifThen([get(4), ins("i32.eqz")], [get(0), get(1), call("group_ended"), ins("return")]),
       ...forEach(5, [k(0)], [get(4)], [
@@ -311,30 +316,18 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     ]),
     // run_group(group) → 0 when every clump of the group has ended: a subplan, or a subOVI that waits.
     fn("run_group", ["i32"], ["i32"], [], [
-      get(0), call("group_record"), ...currentClump, ins("i32.store", GROUP.parent),
-      ...currentThread, get(0), call("group_start"),
+      get(0), ...recordOf(currentClump), call("scope_of"), ...recordOf(currentClump), k(NO_SCOPE), ins("i32.store", CLUMP.scopeBegun), call("start_subplan"),
       ...park(PARK_KIND.join),
     ]),
-    // enter_subvi(lock) → 0 once the calling clump holds the subOVI instance of that lock.
-    fn("enter_subvi", ["i32"], ["i32"], ["i32"], [
-      k(header("subOVILockLock")), call("lock"),
-      get(0), call("lock_record"), set(1),
-      ...ifThen([get(1), ins("i32.load", LOCK.held), ins("i32.eqz")], [get(1), k(1), ins("i32.store", LOCK.held), k(header("subOVILockLock")), call("unlock"), k(0), ins("return")]),
-      k(header("subOVILockLock")), call("unlock"),
-      ...recordOf(currentClump), get(0), ins("i32.store", CLUMP.lock),
-      ...park(PARK_KIND.lock),
+    // run_in_scope(group, scope) → 0 when every clump of the group has ended: a run that Abort OVI can stop (DT-189), which `begin_scope` began.
+    fn("run_in_scope", ["i32", "i32"], ["i32"], [], [
+      get(0), get(1), ...recordOf(currentClump), get(1), ins("i32.store", CLUMP.scopeBegun), call("start_subplan"),
+      ...park(PARK_KIND.join),
     ]),
-    // leave_subvi(lock): the subOVI goes to the oldest call waiting for it, or is free.
-    fn("leave_subvi", ["i32"], [], ["i32", "i32"], [
-      k(header("subOVILockLock")), call("lock"),
-      get(0), call("lock_record"), set(1),
-      ...ifThen([get(1), ins("i32.load", LOCK.head), tee(2), k(NONE), ins("i32.ne")], [
-        get(1), get(2), call("clump_record"), ins("i32.load", CLUMP.nextWaiter), ins("i32.store", LOCK.head),
-        k(header("subOVILockLock")), call("unlock"),
-        ...currentThread, get(2), k(0), call("make_ready"), ins("return"),
-      ]),
-      get(1), k(0), ins("i32.store", LOCK.held),
-      k(header("subOVILockLock")), call("unlock"),
+    // start_subplan(group, scope): the calling clump will wait for it.
+    fn("start_subplan", ["i32", "i32"], [], ["i32"], [
+      get(0), call("group_record"), tee(2), ...currentClump, ins("i32.store", GROUP.parent), get(2), get(1), ins("i32.store", GROUP.scope),
+      ...currentThread, get(0), call("group_start"),
     ]),
     // park_external() → the calling clump, parked until JavaScript answers with wake_external.
     fn("park_external", [], ["i32"], [], [...raiseParking(PARK_KIND.external), ...currentClump]),
@@ -350,40 +343,27 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
         get(3), k(STATE.ready | (PARK_KIND.yield << PARK_KIND_SHIFT)), ins("i32.atomic.store", CLUMP.state),
         get(0), get(1), call("push"), get(0), call("look_next"), ins("return"),
       ]),
+      get(3), call("scope_of"), tee(4), ins("if"), get(1), get(2), call("list_in_scope"), ins("end"),
       ...ifThen([get(3), k(STATE.running), get(2), k(PARK_KIND_SHIFT), ins("i32.shl"), k(STATE.parked), ins("i32.or"), ins("i32.atomic.rmw.cmpxchg", CLUMP.state), k(STATE.running), ins("i32.ne")], [
         // Woken while it was returning.
         get(3), get(2), k(PARK_KIND_SHIFT), ins("i32.shl"), k(STATE.ready), ins("i32.or"), ins("i32.atomic.store", CLUMP.state), get(0), get(1), call("push"), ins("return"),
       ]),
-      ...ifThen([get(2), k(PARK_KIND.timer), ins("i32.eq")], [get(1), call("timer_insert"), ins("return")]),
-      ...ifThen([get(2), k(PARK_KIND.join), ins("i32.eq")], [call("cannot_go_on"), ins("return")]),
-      ...ifThen([get(2), k(PARK_KIND.lock), ins("i32.eq")], [get(0), get(1), get(3), call("wait_for_subvi")]),
+      ...ifThen([get(2), k(PARK_KIND.timer), ins("i32.eq")], [get(1), call("timer_insert")]),
+      ...ifThen([get(2), k(PARK_KIND.lock), ins("i32.eq")], [get(0), get(1), get(3), call("wait_for_subvi"), ins("i32.eqz"), ins("if"), ins("return"), ins("end")]),
+      get(1), get(4), call("look_at_scope"),
+      // The last, since with it the Run may end.
+      ...ifThen([get(2), k(PARK_KIND.join), ins("i32.eq"), get(2), k(PARK_KIND.lock), ins("i32.eq"), ins("i32.or")], [call("cannot_go_on")]),
     ]),
-    // wait_for_subvi(thread, clump, its record): the parked clump goes behind the others that wait for the subOVI.
-    fn("wait_for_subvi", ["i32", "i32", "i32"], [], ["i32"], [
-      k(header("subOVILockLock")), call("lock"),
-      get(2), ins("i32.load", CLUMP.lock), call("lock_record"), set(3),
-      // The subOVI may have been left after the clump found it held; the clump has not given its place up, so it only goes on.
-      ...ifThen([get(3), ins("i32.load", LOCK.held), ins("i32.eqz")], [
-        get(3), k(1), ins("i32.store", LOCK.held),
-        k(header("subOVILockLock")), call("unlock"),
-        get(2), k(0), ins("i32.store", CLUMP.wakeValue),
-        get(2), k(STATE.ready), ins("i32.atomic.store", CLUMP.state), get(0), get(1), call("push"), ins("return"),
-      ]),
-      get(2), k(NONE), ins("i32.store", CLUMP.nextWaiter),
-      ...ifThen([get(3), ins("i32.load", LOCK.head), k(NONE), ins("i32.eq")],
-        [get(3), get(1), ins("i32.store", LOCK.head)],
-        [get(3), ins("i32.load", LOCK.tail), call("clump_record"), get(1), ins("i32.store", CLUMP.nextWaiter)]),
-      get(3), get(1), ins("i32.store", LOCK.tail),
-      k(header("subOVILockLock")), call("unlock"),
-      call("cannot_go_on"),
-    ]),
-
     // run_one(thread, clump): resumes or starts the clump and puts it where it goes next.
-    fn("run_one", ["i32", "i32"], [], ["i32", "i32", "f64"], [
+    fn("run_one", ["i32", "i32"], [], ["i32", "i32", "f64", "i32"], [
       ...seeGrownMemory, get(1), ins("global.set", globals.currentClump),
       get(1), call("clump_record"), set(2),
       get(2), k(STATE.running), ins("i32.atomic.rmw.xchg", CLUMP.state), ...parkKind, set(3),
       get(2), k(1), ins("i32.store", CLUMP.started),
+      get(2), call("leave_scope_list"),
+      ...ifThen([get(2), call("scope_of"), tee(5)], ifThen([get(5), ins("i32.atomic.load", SCOPE.aborted)], [get(2), get(3), call("end_aborted"), get(0), get(1), call("clump_ended"), ins("return")])),
+      // A clump that resumes goes back to where it parked; one that starts does not look at what another left in its frame (stackless.ts).
+      get(3), k(PARK_KIND.none), ins("i32.ne"), ins("global.set", globals.rewinding),
       // What it resumes with: after a timer, the millisecond timer now; after a yield, the next budget.
       get(3), k(PARK_KIND.timer), ins("i32.eq"),
       ins("if"), call("reloj"), ins("global.set", globals.resumeValue),
@@ -476,8 +456,8 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
 }
 
 /** The names of the scheduler's functions, in module order. */
-export const SCHEDULER_FUNCTION_NAMES = schedulerFunctions({ functionIndex: () => 0, globals: { parking: 0, dataBase: 0, resumeValue: 0, currentClump: 0, currentThread: 0 }, clumpType: 0 }).map((f) => f.nombre);
+export const SCHEDULER_FUNCTION_NAMES = schedulerFunctions({ functionIndex: () => 0, globals: { parking: 0, rewinding: 0, dataBase: 0, resumeValue: 0, currentClump: 0, currentThread: 0 }, clumpType: 0 }).map((f) => f.nombre);
 /** The functions JavaScript calls. */
 export const SCHEDULER_EXPORTS = ["prepare_run", "run_thread", "next_deadline", "park_external", "wake_external", "request_abort", "set_one_at_a_time"];
 /** What a clump calls to park; each answers through `resumeValue` (stackless.ts). */
-export const SCHEDULER_PARK_PRIMITIVES = ["yield_point", "wait", "wait_multiple", "run_group", "enter_subvi", "park_queue"];
+export const SCHEDULER_PARK_PRIMITIVES = ["yield_point", "wait", "wait_multiple", "run_group", "run_in_scope", "enter_subvi", "park_queue"];

@@ -6,9 +6,10 @@ import { METHOD, isTreeMethod, methodOf } from "../../model/invoke-node.ts";
 import { i32Const, ins } from "../instructions.ts";
 import { REFERENCE, TARGET } from "../ovi-targets.ts";
 import { OPERATION, REQUEST } from "../panel-values.ts";
-import { callRuntimeLibrary } from "../runtime-functions.ts";
+import { callRuntimeLibrary, callScheduler } from "../runtime-functions.ts";
+import { SCOPE } from "../scheduler-scopes.ts";
 import { startCall } from "./asynchronous-calls.ts";
-import { CALL_KIND, askPanel, field, makeCall, newCall, prepareTarget, withItsValues } from "./ovi-references.ts";
+import { CALL_KIND, askPanel, field, makeCall, newCall, prepareTarget, scopeOfRun, withItsValues } from "./ovi-references.ts";
 import { errorPlace } from "./synchronization-emission.ts";
 import { treeMethod } from "./tree-methods.ts";
 import type { NodeEmission } from "../compiler-shapes.ts";
@@ -22,6 +23,7 @@ export function invokeNode(node: NodeEmission): Instruction[] {
   const method = methodOf(node.nodo)?.name;
   if (method === METHOD.reinitialize) return reinitializeControl(node);
   if (method === METHOD.run) return runOvi(node);
+  if (method === METHOD.abort) return abortOvi(node);
   if (isTreeMethod(method)) return treeMethod(node);
   return throughThePanel(node, OPERATIONS[method ?? ""]);
 }
@@ -48,10 +50,28 @@ function runOvi(node: NodeEmission): Instruction[] {
     i32Const(node.oviReferences.table), get(refnum), ...node.entrada(INPUTS.second), ...errorsOf(node, errorOut), callRuntimeLibrary("invoke_run_begin"), ins("local.tee", call.reference),
     ins("if"),
     ...node.entrada(INPUTS.first), ins("if"),
-    ...makeCall(node, call, CALL_KIND.byReference, { before: withItsValues(node, call, request), wired: [], takesDefaults: false, outputs: [], after: [get(call.reference), callRuntimeLibrary("invoke_run_ended")], delivered: 0 }),
+    ...makeCall(node, call, CALL_KIND.byReference, { before: withItsValues(node, call, request), wired: [], takesDefaults: false, outputs: [], after: [get(call.reference), callRuntimeLibrary("invoke_run_ended")], isRun: true, delivered: 0 }), ...saysStopped(node, errorOut),
     ins("else"), ...startCall(node.oviReferences.asynchronousCall(), call.reference, base, []), ins("end"),
     ins("end"),
     get(refnum), i32Const(errorOut),
+  ];
+}
+
+/** Who waited for a run that Abort OVI stopped is told. */
+function saysStopped(node: NodeEmission, errorOut: number): Instruction[] {
+  if (!node.stopsRuns) return [];
+  return [i32Const(scopeOfRun(node)), ins("i32.atomic.load", SCOPE.aborted), ins("if"), i32Const(errorOut), i32Const(node.chainIndex), callRuntimeLibrary("invoke_was_stopped"), ins("end")];
+}
+
+/** Abort OVI: the clump waits until what it stopped has ended, and goes no further if it is part of it. */
+function abortOvi(node: NodeEmission): Instruction[] {
+  node.oviReferences.stopsRuns();
+  const [refnum, errorOut] = [node.temporal("i32"), errorPlace(node)];
+  return [
+    ...node.entrada(INPUTS.reference), ins("local.set", refnum),
+    i32Const(node.oviReferences.table), ins("local.get", refnum), ...errorsOf(node, errorOut), callRuntimeLibrary("invoke_abort"),
+    ins("if"), callScheduler("park_queue"), ins("drop"), ins("end"),
+    ins("local.get", refnum), i32Const(errorOut),
   ];
 }
 

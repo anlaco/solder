@@ -135,13 +135,17 @@ pub struct Reference {
     /// Whether Run OVI has it going, and what then becomes of the reference; and its refnum (invoke_node.rs).
     run: u32,
     run_refnum: u32,
+    /// The scheduler's scope of what it runs (core/compiler/scheduler-scopes.ts), 0 when it runs nothing that can be stopped.
+    scope: u32,
+    /// Who stopped it and waits until it has ended (invoke_node.rs).
+    stoppers: Vec<invoke_node::Stopper>,
 }
 
 const _: () = assert!(core::mem::offset_of!(Reference, held) as u32 % DYNAMIC_ID_BYTES == 0);
 
 impl Reference {
     fn new(target: *const Target, generation: u32) -> Self {
-        Self { target, lock: 0, started_lock: 0, clone: 0, holds_run: 0, held: 0, first_waiter: NO_WAITER, last_waiter: NO_WAITER, generation, calls: 0, closed: 0, prepared: None, run: 0, run_refnum: 0 }
+        Self { target, lock: 0, started_lock: 0, clone: 0, holds_run: 0, held: 0, first_waiter: NO_WAITER, last_waiter: NO_WAITER, generation, calls: 0, closed: 0, prepared: None, run: 0, run_refnum: 0, scope: 0, stoppers: Vec::new() }
     }
 
     fn target(&self) -> &Target {
@@ -464,6 +468,7 @@ pub extern "C" fn ovi_reference_end(reference: *mut Reference, kind: u32, clone:
         let ended = unsafe { &mut *reference };
         ended.leave_clone(kind, clone);
         ended.calls -= 1;
+        ended.tell_stoppers();
         if ended.closed != 0 {
             Opened(reference).close();
         } else if kind == STARTED && let Some(prepared) = &mut ended.prepared {

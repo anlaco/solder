@@ -48,6 +48,8 @@ import type { InboxEvents, PanelInbox } from "./panel-inbox.ts";
 import type { PanelOutbox } from "./panel-outbox.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
 import type { OperatedSlot, PanelObjectState } from "./panel-state.ts";
+import type { ReferenceNeeds } from "./ovi-targets.ts";
+import { giveBackBody } from "./held-resources.ts";
 import { bringOpened } from "./subovi-calls.ts";
 import type { CompiledOVI } from "./subovi-calls.ts";
 import type { DataSegment, FunctionType, ModuleTree, ValueType } from "./wasm-encoder.ts";
@@ -107,15 +109,17 @@ const TOP_LEVEL_CHAIN_INDEX = 0;
  */
 export function compilar(g: Graph, cat: Catalog, names: { name?: string; key?: string } = {}): Compilation {
   // Whether every panel object has to be kept is known when all the diagrams have been seen, and it changes what they compile to.
-  const once = compiledWith(g, cat, names, false);
-  return once.reachesPanels ? compiledWith(g, cat, names, true).compilation : once.compilation;
+  const once = compiledWith(g, cat, names, { reachesPanels: false, stoppable: null });
+  const { reachesPanels, stoppable } = once.needs;
+  return reachesPanels || stoppable ? compiledWith(g, cat, names, once.needs).compilation : once.compilation;
 }
 
-/** `compilar`, keeping or not the panels of the subOVIs where an Invoke Node reaches them (DT-184); and whether one does. */
-function compiledWith(g: Graph, cat: Catalog, names: { name?: string; key?: string }, reachesPanels: boolean): { compilation: Compilation; reachesPanels: boolean } {
-  const module = newModule(g, reachesPanels);
+/** `compilar`, with what the Invoke Nodes need of the other OVIs: their panels kept (DT-184), and runs that can be stopped (DT-189); and what they do need. */
+function compiledWith(g: Graph, cat: Catalog, names: { name?: string; key?: string }, needs: ReferenceNeeds): { compilation: Compilation; needs: ReferenceNeeds } {
+  const module = newModule(g, needs);
   const compilation = compiledInto(module, g, cat, names);
-  return { compilation, reachesPanels: module.references.invokes };
+  const { invokes, stops, named } = module.references;
+  return { compilation, needs: { reachesPanels: invokes, stoppable: stops ? named : null } };
 }
 
 function compiledInto(module: ModuleState, g: Graph, cat: Catalog, { name, key }: { name?: string; key?: string }): Compilation {
@@ -154,9 +158,9 @@ function dataSpaceReserver(module: Pick<ModuleState, "space">): Reserve {
  * globals, the subplans run by the host, the nodes that may raise the automatic
  * error dialog and the functions of synchronous subOVIs, called directly.
  */
-function newModule(topLevel: Graph, reachesPanels: boolean): ModuleState {
+function newModule(topLevel: Graph, needs: ReferenceNeeds): ModuleState {
   const state: Omit<ModuleState, "bufer" | "staticBuffer" | "debugFlag"> = {
-    topLevel, references: newOviReferences(reachesPanels), space: 0, // DT-181; bytes of the data space already reserved
+    topLevel, references: newOviReferences(needs), space: 0, // DT-181; bytes of the data space already reserved
     globales: [],
     constantes: [], // { celda, bytes }
     datosFijos: [], // { desde, bytes }: escalares de las constantes de cluster
@@ -237,6 +241,16 @@ function placeConstants(constants: ModuleState["constantes"], start: number): { 
   return { data, end: free };
 }
 
+/** Whether a function is the module's own, whose calls to the library are still to be resolved. */
+const isOwn = (f: WasmFunction): boolean => !(RUNTIME_FUNCTIONS as WasmFunction[]).includes(f);
+
+/** The functions every module has, with the one that gives back what a clump held when the program can stop a run (DT-189). */
+function runtimeFunctionsOf({ references, eventCells }: ModuleState): WasmFunction[] {
+  if (!references.stoppable) return RUNTIME_FUNCTIONS;
+  const cuerpo = giveBackBody({ hasEvents: eventCells !== null });
+  return RUNTIME_FUNCTIONS.map((f) => (f.nombre === "give_back_held" ? { ...f, cuerpo } : f));
+}
+
 function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
   const { clumps, controles, indicadores } = vi;
   const { globales, constantes, datosFijos, planes, automaticos, directFunctions } = module;
@@ -248,17 +262,17 @@ function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {
   // Every clump that may park saves its state and returns instead (DT-063 §8): its frame is in the
   // data space, so it is reserved before the static zone is placed behind it.
   const bodies: WasmFunction[] = [...directFunctions, ...clumps, ...planes.flat()].map((k) => ({ params: [], results: [], locales: k.locales, cuerpo: relocated(k, THREAD_GLOBALS.dataBase), clone: k.clone, neverParks: k.neverParks }));
-  const allFunctions: WasmFunction[] = [...RUNTIME_FUNCTIONS, ...bodies];
+  const allFunctions: WasmFunction[] = [...runtimeFunctionsOf(module), ...bodies];
   const panelBoxes = panelInOutboxes(indicadores, controles, { state: module.panelState, objects: module.panelObjects }, { cells: module.eventCells, lockPanel: module.eventsLockPanel, operatorEvents: module.operatorEvents }, module.bufer);
   // The runtime library's functions the OVI calls go after its own (DT-121); the panel's inbox raises events through it.
-  const library = joinLibraryCalls([...bodies, ...panelBoxes.functions], { firstIndex: HOST_IMPORTS.length + allFunctions.length, globals: globales, typeIndex: tipo });
+  const library = joinLibraryCalls([...allFunctions.filter(isOwn), ...panelBoxes.functions], { firstIndex: HOST_IMPORTS.length + allFunctions.length, globals: globales, typeIndex: tipo });
   const { functions: stackless, frames } = makeStackless(allFunctions, {
     importCount: HOST_IMPORTS.length,
     parkPrimitives: PARK_PRIMITIVES,
     typeOfCall: (index) => (index < HOST_IMPORTS.length ? HOST_IMPORTS[index] : (allFunctions[index - HOST_IMPORTS.length] ?? library.typeAt(index))),
     allocateFrame: (bytes, clone) => (clone ? reserveInClone(clone, bytes, 8) : module.staticBuffer(bytes, 8)),
     dataBaseGlobal: THREAD_GLOBALS.dataBase,
-    parkingGlobal: THREAD_GLOBALS.parking, resumeValueGlobal: THREAD_GLOBALS.resumeValue,
+    parkingGlobal: THREAD_GLOBALS.parking, rewindingGlobal: THREAD_GLOBALS.rewinding, resumeValueGlobal: THREAD_GLOBALS.resumeValue,
     debugFlagAddress: module.debugFlag,
   });
   // The scheduler's tables (DT-063 §9): every clump by id —the top-level OVI's, then each plan's— with

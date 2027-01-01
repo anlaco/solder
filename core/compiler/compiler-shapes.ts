@@ -93,11 +93,15 @@ export interface NodeEmission {
   registerControlReference(linkName: string | null | undefined): number;
   /** The record of the Event Structure the node is in a case of; 0 outside of any (DT-185). */
   eventStructureAround(): number;
+  /** Whether some node of the program stops what Run OVI runs (held-resources.ts). */
+  stopsRuns: boolean;
   /** The references to OVIs of the module (DT-181): where their table is, a refnum for this node's static one, and that this node opens others. */
   oviReferences: {
     table: number; staticRefnum(ovi: LoadedOvi): number; opensOthers(): void;
     /** That this node reaches the panel of an OVI by the names of its objects (DT-184). */
     reachesPanels(): void;
+    /** That this node stops what Run OVI runs (DT-189). */
+    stopsRuns(): void;
     /** Of the OVI that makes an asynchronous call: the places where it takes what it is given (DT-182). */
     takesCallAt(places: AsynchronousCallPlaces): void;
     /** Of a Start Asynchronous Call: the OVI that will make its call. */
