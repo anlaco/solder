@@ -317,9 +317,7 @@ export function callSubOVI(node: NodeEmission, instance: SubOVIInstance): Instru
     code.push(...storeInSlot(port.type, slotOf(instance, port), value, node.temporal, taken));
   });
   if (instance.values !== null) code.push(...addressOf(instance.values + VALUES.areThere, taken), ins("i32.const", 1), ins("i32.store"));
-  code.push(...held("unlock"));
-  code.push(...runInstance(node, instance, taken));
-  code.push(...held("lock"));
+  code.push(...held("unlock"), ...runInstance(node, instance, taken), ...held("lock"));
   for (const port of outputs) code.push(...readOutput(node, port.type, slotOf(instance, port), taken));
   code.push(...held("unlock"));
   if (taken) code.push(...heldClone.letGo, ins("i32.const", taken.data.classAddress), ins("local.get", taken.base), callScheduler("release_clone"));
