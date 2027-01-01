@@ -9,6 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+- **Fixed: a subOVI just placed on a diagram did not follow its OVI.** Controls, indicators and terminals given to the subOVI afterwards did not reach its node until the caller was closed and opened again. They appear at once now.
+
 ## 0.27.0-beta — 2026-12-31
 
 - **Tree** (DT-187): Controls ▸ Modern ▸ List, Table & Tree has it. Its items, some inside others, are typed on the panel; the menu puts them in, takes them away, moves them in and out, disables them, and opens and closes them. Its value is the tag of the item

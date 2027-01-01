@@ -11,6 +11,16 @@ export const isSubOVI = (node) => node?.tipo === "subvi";
 /** The nodes that name an OVI's file (`config.vi`), which is read with the OVI they are in: a call, and a linked static reference (DT-181). */
 export const namesOVI = (node) => isSubOVI(node) || isLinkedStaticReference(node);
 
+/**
+ * The keys of the OVIs that nodes of `g` name, whose texts are held (`texts`, by key), and that are not among `knownKeys`: a node placed since the
+ * hierarchy was last built. Until it is built again, this OVI does not know that it calls them, nor follows their changes.
+ */
+export function unlistedCalleeKeys(g, { knownKeys, texts, oviKey, oviLibRoot }) {
+  const known = new Set([...knownKeys, oviKey]);
+  const keys = g.nodos.filter((node) => namesOVI(node) && node.config?.vi).map((node) => resolveRelative(oviKey, node.config.vi, oviLibRoot));
+  return [...new Set(keys.filter((key) => !known.has(key) && key in texts))];
+}
+
 /** The node as it is placed from Select an OVI...: `storedPath` is what the caller stores (see common/ovi-paths.mjs). */
 export const subOVIConfig = (storedPath) => ({ vi: storedPath });
 

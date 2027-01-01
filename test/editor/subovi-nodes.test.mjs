@@ -4,6 +4,7 @@
 // (labview-captures/subvi/).
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
@@ -159,4 +160,26 @@ test("Create on a subOVI node makes the object of the terminal's type, labelled 
   const all = ED.orden(menu(state, null), "context.subvi.create.all-controls-and-indicators", ctx);
   assert.equal(all.g.cables.length, 3);
   assert.deepEqual(all.g.nodos.filter((n) => n.panel).map((n) => n.label.text).sort(), ["sum", "x", "y"]);
+});
+
+test("a subOVI placed since the hierarchy was built is unlisted until it is built again with its node", () => {
+  const oviKey = "untitled:2";
+  const empty = { solder: 23, "front-panel": [], "block-diagram": { nodes: [] }, layout: {} };
+  const texts = { "/work/sub.ovi": JSON.stringify(empty) };
+  const keysOver = (rootGraph) => buildHierarchy({ rootKey: oviKey, rootGraph, texts, baseCatalog: CAT, readOVI: Q.leer }).keys;
+  const unlisted = (g, knownKeys) => SN.unlistedCalleeKeys(g, { knownKeys, texts, oviKey, oviLibRoot: "" });
+
+  const keysWhileCarried = keysOver(Gr.nuevo());
+  const placed = Gr.crearNodo(Gr.nuevo(), CAT, "subvi", 0, 0);
+  const g = Gr.fijarConfig(placed.g, placed.id, SN.subOVIConfig("/work/sub.ovi"));
+  assert.deepEqual(unlisted(g, keysWhileCarried), ["/work/sub.ovi"]);
+  assert.deepEqual(unlisted(g, keysOver(g)), [], "built with the node, it is listed");
+  assert.deepEqual(unlisted(Gr.fijarConfig(g, placed.id, SN.subOVIConfig("/work/lost.ovi")), []), [], "a file that was not read is missing, not unlisted");
+  assert.deepEqual(unlisted(Gr.fijarConfig(g, placed.id, SN.subOVIConfig(oviKey)), []), [], "an OVI is never its own callee here");
+});
+
+test("the page lists a placed subOVI when the diagram comes to rest, and when the other window placed it", () => {
+  const page = readFileSync(new URL("../../editor/src/window/editor-window.mjs", import.meta.url), "utf8");
+  assert.match(page, /quieto\(dia\.g, name, move\);\s+listPlacedSubOVIs\(\);/);
+  assert.match(page, /faltaSubOVI\(g\) \|\| callsUnlistedOVI\(g\)/);
 });

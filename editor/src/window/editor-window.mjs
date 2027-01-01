@@ -358,6 +358,17 @@ async function withHierarchyTextsOf(g) {
 /** Does this graph have a subOVI node whose callee this window does not know yet? */
 const faltaSubOVI = (g) => g.nodos.some((n) => SN.namesOVI(n) && !cat.findSubOVI?.(n.config?.vi));
 
+/** Does this graph call an OVI whose text is held but that the hierarchy, built before its node was there, does not list? */
+const callsUnlistedOVI = (g) => SN.unlistedCalleeKeys(g, { knownKeys: hierarchyKeys, texts: subOVITexts, oviKey, oviLibRoot }).length > 0;
+
+/**
+ * The hierarchy is built again once a placed subOVI is in the diagram: its text was learned while it still hung from the
+ * cursor, and a caller that does not list it ignores that it was edited or saved (alGuardarOtroOVI, onOVIEdited).
+ */
+function listPlacedSubOVIs() {
+  if (callsUnlistedOVI(grafo())) ponerGrafo(rebuildHierarchy(grafo()), { share: true });
+}
+
 /** The name this OVI goes by now, in error sources, the toolbar and the debugging windows: it changes when the OVI is saved. */
 const currentOVIName = () => Paths.oviDisplayName(oviKey, oviInfo.name);
 
@@ -2110,7 +2121,7 @@ canal.onmessage = ({ data }) => {
   }
   let g = data.g;
   // The other window may have placed a subOVI this one has not read yet: its view of the hierarchy comes first.
-  if (data.subOVITexts && (JSON.stringify(data.subOVITexts) !== JSON.stringify(subOVITexts) || faltaSubOVI(g))) {
+  if (data.subOVITexts && (JSON.stringify(data.subOVITexts) !== JSON.stringify(subOVITexts) || faltaSubOVI(g) || callsUnlistedOVI(g))) {
     subOVITexts = data.subOVITexts;
     g = rebuildHierarchy(g);
   }
@@ -2302,6 +2313,7 @@ function cambiarDiagrama(nuevo, stepName, { byArrow = false } = {}) {
     const name = grown === dia ? stepName : stepName ?? nameOfStep(historial.base, dia.g);
     dia = grown;
     quieto(dia.g, name, move);
+    listPlacedSubOVIs();
     learnPlacedDefinitions();
   }
   pintar();
