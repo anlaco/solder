@@ -2,6 +2,7 @@
 //! (labview-captures/reports/2027-01-01-dynamic-events.md), apart from the scheduler, which `Recorder` stands for.
 
 use super::*;
+use crate::refnum_table::PROGRAM;
 use crate::event_registrations::{Registered, SourceChange};
 use alloc::vec;
 
@@ -49,10 +50,10 @@ impl Bench {
         Self { table: EventTable::default(), waits: Recorder::default() }
     }
     fn event(&mut self) -> u32 {
-        self.table.registrations.create_user_event()
+        self.table.registrations.create_user_event(PROGRAM)
     }
     fn register(&mut self, sources: Vec<SourceChange>) -> u32 {
-        self.table.registrations.register(0, sources)
+        self.table.registrations.register(0, sources, PROGRAM)
     }
     fn generate_at(&mut self, time: u32, event: u32, value: u8, high_priority: bool) {
         self.table.raise_dynamic(EventObject::UserEvent(event), &data(USER_EVENT, time, value), high_priority, &mut self.waits);
@@ -118,11 +119,11 @@ fn registering_again_changes_source_by_source_and_keeps_what_still_listens() {
     let registration = bench.register(vec![source(&[one]), source(&[two])]);
     bench.generate(one, 1);
     bench.generate(two, 2);
-    assert_eq!(bench.table.registrations.register(registration, vec![source(&[three]), SourceChange::Keep]), registration);
+    assert_eq!(bench.table.registrations.register(registration, vec![source(&[three]), SourceChange::Keep], PROGRAM), registration);
     [(one, 3), (two, 4), (three, 5)].into_iter().for_each(|(event, value)| bench.generate(event, value));
     assert_eq!(bench.taken(registration), [(2, 2), (2, 4), (1, 5)]);
     bench.generate(three, 6);
-    bench.table.registrations.register(registration, vec![source(&[three]), source(&[])]);
+    bench.table.registrations.register(registration, vec![source(&[three]), source(&[])], PROGRAM);
     bench.generate(two, 7);
     assert_eq!(bench.taken(registration), [(1, 6)]);
 }
@@ -137,12 +138,12 @@ fn what_was_sent_before_a_destroy_arrives_and_before_an_unregister_does_not() {
     assert!(!bench.table.registrations.is_user_event(event));
     assert_eq!(bench.taken(registration), [(1, 1)]);
     let event = bench.event();
-    bench.table.registrations.register(registration, vec![source(&[event])]);
+    bench.table.registrations.register(registration, vec![source(&[event])], PROGRAM);
     bench.generate(event, 2);
     assert_eq!(bench.table.registrations.unregister(registration), Ok(()));
     assert_eq!(bench.table.registrations.unregister(registration), Err(InvalidRefnum));
     assert_eq!(bench.taken(registration), []);
-    assert_ne!(bench.table.registrations.register(registration, vec![source(&[event])]), registration, "one that is gone makes another");
+    assert_ne!(bench.table.registrations.register(registration, vec![source(&[event])], PROGRAM), registration, "one that is gone makes another");
 }
 
 #[test]
@@ -240,4 +241,18 @@ fn a_refnum_of_one_run_names_nothing_in_the_next() {
     assert_ne!(new, event);
     assert!(!bench.table.registrations.is_user_event(event));
     assert_eq!(bench.taken(registration), []);
+}
+
+#[test]
+fn the_end_of_a_run_takes_its_user_events_and_its_registrations() {
+    const RUN: u32 = 1;
+    let mut registrations = Registrations::default();
+    let (ours, its) = (registrations.create_user_event(PROGRAM), registrations.create_user_event(RUN));
+    let listens = |event| vec![SourceChange::Listen(vec![Registered { object: EventObject::UserEvent(event), refnum: event }])];
+    let kept = registrations.register(0, listens(ours), PROGRAM);
+    let gone = registrations.register(0, listens(ours), RUN);
+    registrations.release_owned(RUN);
+    assert!(registrations.is_user_event(ours) && !registrations.is_user_event(its));
+    assert!(registrations.registration(kept).is_ok() && registrations.registration(gone).is_err());
+    assert_eq!(registrations.listening_to(EventObject::UserEvent(ours)).len(), 1);
 }

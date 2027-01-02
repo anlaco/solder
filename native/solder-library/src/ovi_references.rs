@@ -14,7 +14,7 @@ use crate::error_out::{has_error, is_called_from, pass_on, pass_warning, source_
 use crate::file_common::rules;
 use crate::memory::block_bytes;
 use crate::paths;
-use crate::refnum_table::{InvalidRefnum, RefnumTable};
+use crate::refnum_table::{InvalidRefnum, RefnumTable, PROGRAM};
 use crate::synchronization_run::{run_generation, with_tables};
 
 #[link(wasm_import_module = "env")]
@@ -25,6 +25,8 @@ unsafe extern "C" {
 
 #[path = "invoke_node.rs"]
 mod invoke_node;
+#[path = "run_owners.rs"]
+mod run_owners;
 
 /// LabVIEW's codes (measured, but for those said).
 mod codes {
@@ -210,9 +212,12 @@ impl Reference {
 pub struct Opened(*mut Reference);
 
 impl Opened {
-    fn close(self) {
+    /// Gives the runs of its calls to collect, whose refnums go with it: they are released once the tables are free.
+    #[must_use]
+    fn close(self) -> Vec<u32> {
         let reference = unsafe { &mut *self.0 };
         reference.closed = 1;
+        let owners = reference.prepared.as_mut().map(|prepared| core::mem::take(&mut prepared.owners)).unwrap_or_default();
         if let Some(prepared) = &mut reference.prepared {
             prepared.let_go_of_waits();
         }
@@ -220,6 +225,7 @@ impl Opened {
             reference.give_clones_back();
             drop(unsafe { Box::from_raw(self.0) });
         }
+        owners
     }
 }
 
@@ -386,7 +392,7 @@ pub extern "C" fn ovi_reference_open(table: &Table, asked: u32, is_path: i32, si
         opened.holds_run = u32::from(options & options::CALL_AND_FORGET != 0);
         let reference = Box::into_raw(Box::new(opened));
         unsafe { (*reference).with_lock() };
-        let obtained = with_tables(|tables| tables.ovis.0.obtain(b"", 0, true, || Opened(reference)));
+        let obtained = with_tables(|tables| tables.ovis.0.obtain(b"", 0, true, PROGRAM, || Opened(reference)));
         let Ok((refnum, _)) = obtained else { unreachable!("an object without a name is always created") };
         Ok(refnum)
     })
@@ -397,15 +403,16 @@ pub extern "C" fn ovi_reference_open(table: &Table, asked: u32, is_path: i32, si
 pub extern "C" fn ovi_reference_close(table: &Table, refnum: u32, is_ovi: i32, incoming: u32, outgoing: u32, chain_index: i32) {
     // An error that comes in does not keep the reference open. Unverified: LabVIEW's own Close functions do so.
     let closed = if is_ovi == 0 {
-        if refnum == NOT_A_REFNUM { Err(InvalidRefnum) } else { Ok(()) }
+        if refnum == NOT_A_REFNUM { Err(InvalidRefnum) } else { Ok(Vec::new()) }
     } else {
         with_tables(|tables| {
             if refnum == THIS_OVI || table.static_of(refnum).is_some() {
-                return Ok(());
+                return Ok(Vec::new());
             }
-            tables.ovis.0.release(refnum, false).map(|opened| opened.into_iter().for_each(Opened::close))
+            tables.ovis.0.release(refnum, false).map(|opened| opened.map(Opened::close).unwrap_or_default())
         })
-    };
+    }
+    .map(|owners| owners.into_iter().for_each(|owner| run_owners::run_owner_released(owner)));
     Errors { incoming, outgoing, chain_index }.around(CLOSE, || closed.map(|()| 0).map_err(|_| Failure::of(codes::INVALID_REFNUM)));
 }
 
@@ -464,15 +471,18 @@ pub extern "C" fn ovi_reference_enter(reference: &mut Reference, kind: u32, is_n
 /// `outputs`, for a Wait On Asynchronous Call that waits or for the next one: in the same step, so that whoever has them finds the clone and the reference free.
 #[unsafe(no_mangle)]
 pub extern "C" fn ovi_reference_end(reference: *mut Reference, kind: u32, clone: u32, outputs: u32) {
-    with_tables(|_tables| {
+    let owners = with_tables(|_tables| {
         let ended = unsafe { &mut *reference };
         ended.leave_clone(kind, clone);
         ended.calls -= 1;
         ended.tell_stoppers();
         if ended.closed != 0 {
-            Opened(reference).close();
-        } else if kind == STARTED && let Some(prepared) = &mut ended.prepared {
+            return Opened(reference).close();
+        }
+        if kind == STARTED && let Some(prepared) = &mut ended.prepared {
             prepared.deliver(unsafe { block_bytes(outputs) });
         }
+        Vec::new()
     });
+    owners.into_iter().for_each(|owner| run_owners::run_owner_released(owner));
 }

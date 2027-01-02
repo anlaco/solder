@@ -8,6 +8,7 @@ use alloc::vec::Vec;
 use crate::error_out::{has_error, pass_on, pass_warning};
 use crate::event_registrations::{EventObject, Registered, SourceChange};
 use crate::event_run::{locked, ModuleWaits};
+use crate::synchronization_run::current_owner;
 use crate::event_table::{EventData, Flush};
 use crate::memory::{block_bytes, write_block};
 use crate::panel_state::PanelObject;
@@ -49,7 +50,7 @@ pub extern "C" fn user_event_create(error_in: u32, refnum_place: u32, error_out:
     if passed_error(error_in, error_out) {
         return;
     }
-    store_word(refnum_place, locked(|events| events.registrations.create_user_event()));
+    store_word(refnum_place, locked(|events| events.registrations.create_user_event(current_owner())));
     unsafe { pass_warning(error_out, error_in) };
 }
 
@@ -144,7 +145,7 @@ pub extern "C" fn event_register(refnum: u32, list_cell: u32, error_in: u32, ref
         return;
     }
     let changes = source_changes(unsafe { block_bytes(list_cell) });
-    store_word(refnum_place, locked(|events| events.registrations.register(refnum, changes)));
+    store_word(refnum_place, locked(|events| events.registrations.register(refnum, changes, current_owner())));
     unsafe { pass_warning(error_out, error_in) };
 }
 

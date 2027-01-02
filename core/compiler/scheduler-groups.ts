@@ -85,7 +85,7 @@ export function groupEndFunctions({ fn, call }: SchedulerTools, currentThread: I
     // start_detached(group, class, holds the Run): the group of a clone of that class goes on by itself (DT-182), and nobody waits for it.
     fn("start_detached", ["i32", "i32", "i32"], [], ["i32"], [
       get(0), call("group_record"), tee(3), get(1), ins("i32.store", GROUP.detachedClass),
-      get(3), get(2), ins("i32.store", GROUP.runHolds),
+      get(3), get(2), ins("i32.store", GROUP.runHolds), get(3), k(0), ins("i32.store", GROUP.owner),
       ...ifThen([get(2)], [k(0), call("group_record"), k(1), ins("i32.atomic.rmw.add", GROUP.runHolds), ins("drop")]),
       ...currentThread, get(0), call("group_start"),
     ]),

@@ -31,11 +31,21 @@ const SLOT_MASK: u32 = (1 << SLOT_BITS) - 1;
 /// The slots a table has at most: one fewer than the index bits name, since a refnum is never 0 (LabVIEW's Not A Refnum).
 const MOST_SLOTS: usize = SLOT_MASK as usize;
 
+/// The owner that is no run of an OVI but the program, with which everything ends.
+pub const PROGRAM: u32 = 0;
+
+/// What a refnum's slot holds: the refnum, the index of its object and the run that obtained it (DT-190), whose end releases it.
+#[derive(Clone, Copy)]
+struct Named {
+    refnum: u32,
+    object: usize,
+    owner: u32,
+}
+
 /// The objects of one kind and the refnums that name them.
 pub struct RefnumTable<Object> {
     objects: Vec<Option<Obtained<Object>>>,
-    /// For each refnum slot: its refnum and the index of its object.
-    refnums: Vec<Option<(u32, usize)>>,
+    refnums: Vec<Option<Named>>,
     uses: u32,
 }
 
@@ -52,8 +62,8 @@ impl<Object> RefnumTable<Object> {
         Self { uses: self.uses, ..Self::default() }
     }
 
-    /// A new refnum of the named object, or of the one `new` makes (always for an empty name); and whether it is new.
-    pub fn obtain(&mut self, name: &[u8], data_type: u32, create: bool, new: impl FnOnce() -> Object) -> Result<(u32, bool), ObtainError> {
+    /// A new refnum of the named object, or of the one `new` makes (always for an empty name), obtained by the run `owner`; and whether it is new.
+    pub fn obtain(&mut self, name: &[u8], data_type: u32, create: bool, owner: u32, new: impl FnOnce() -> Object) -> Result<(u32, bool), ObtainError> {
         let existing = if name.is_empty() { None } else { self.named(name) };
         let (index, created) = match existing {
             Some(index) if self.obtained(index).data_type != data_type => return Err(ObtainError::OtherType),
@@ -63,7 +73,7 @@ impl<Object> RefnumTable<Object> {
             None => (place_in_free_slot(&mut self.objects, Obtained { name: name.to_vec(), data_type, refnums: 0, object: new() }), true),
         };
         self.obtained_mut(index).refnums += 1;
-        Ok((self.new_refnum(index), created))
+        Ok((self.new_refnum(index, owner), created))
     }
 
     pub fn object(&self, refnum: u32) -> Result<&Object, InvalidRefnum> {
@@ -93,30 +103,35 @@ impl<Object> RefnumTable<Object> {
             return Ok(None);
         }
         for slot in self.refnums.iter_mut() {
-            if matches!(slot, Some((_, named)) if *named == index) {
+            if matches!(slot, Some(named) if named.object == index) {
                 *slot = None;
             }
         }
         Ok(self.objects[index].take().map(|obtained| obtained.object))
     }
 
+    /// The refnums that the run `owner` obtained and nobody has released.
+    pub fn owned_by(&self, owner: u32) -> Vec<u32> {
+        self.refnums.iter().flatten().filter(|named| named.owner == owner).map(|named| named.refnum).collect()
+    }
+
     fn named(&self, name: &[u8]) -> Option<usize> {
         self.objects.iter().position(|obtained| matches!(obtained, Some(obtained) if obtained.name == name))
     }
 
-    fn new_refnum(&mut self, object: usize) -> u32 {
+    fn new_refnum(&mut self, object: usize, owner: u32) -> u32 {
         self.uses = self.uses.wrapping_add(1);
-        let slot = place_in_free_slot(&mut self.refnums, (0, object));
+        let slot = place_in_free_slot(&mut self.refnums, Named { refnum: 0, object, owner });
         assert!(slot < MOST_SLOTS, "a Run holds at most {MOST_SLOTS} refnums of a kind at once");
         let refnum = (self.uses << SLOT_BITS) | (slot as u32 + 1);
-        self.refnums[slot] = Some((refnum, object));
+        self.refnums[slot] = Some(Named { refnum, object, owner });
         refnum
     }
 
     fn index_of(&self, refnum: u32) -> Result<usize, InvalidRefnum> {
         let slot = (refnum & SLOT_MASK) as usize;
         match self.refnums.get(slot.wrapping_sub(1)) {
-            Some(Some((held, object))) if *held == refnum => Ok(*object),
+            Some(Some(named)) if named.refnum == refnum => Ok(named.object),
             _ => Err(InvalidRefnum),
         }
     }

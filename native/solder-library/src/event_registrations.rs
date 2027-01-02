@@ -116,8 +116,8 @@ impl Registrations {
         Self { user_events: self.user_events.of_next_run(), registrations: self.registrations.of_next_run(), ..Self::default() }
     }
 
-    pub fn create_user_event(&mut self) -> u32 {
-        new_refnum(&mut self.user_events)
+    pub fn create_user_event(&mut self, owner: u32) -> u32 {
+        new_refnum(&mut self.user_events, owner)
     }
 
     pub fn is_user_event(&self, refnum: u32) -> bool {
@@ -132,13 +132,13 @@ impl Registrations {
     }
 
     /// Changes what `refnum` listens to, or makes a registration when it names none (measured); gives its refnum.
-    pub fn register(&mut self, refnum: u32, mut changes: Vec<SourceChange>) -> u32 {
+    pub fn register(&mut self, refnum: u32, mut changes: Vec<SourceChange>, owner: u32) -> u32 {
         for change in &mut changes {
             if let SourceChange::Listen(registered) = change {
                 registered.retain(|one| !matches!(one.object, EventObject::UserEvent(event) if !self.is_user_event(event)));
             }
         }
-        let refnum = if self.registrations.object(refnum).is_ok() { refnum } else { new_refnum(&mut self.registrations) };
+        let refnum = if self.registrations.object(refnum).is_ok() { refnum } else { new_refnum(&mut self.registrations, owner) };
         let Ok(registration) = self.registrations.object_mut(refnum) else { return refnum };
         let before = registration.objects();
         registration.change(changes);
@@ -158,6 +158,14 @@ impl Registrations {
         let Some(registration) = self.registrations.release(refnum, true)? else { return Ok(()) };
         self.unsubscribe(refnum, registration.objects().into_iter());
         Ok(())
+    }
+
+    /// The run `owner` has ended: its user events and its registrations go (DT-190).
+    pub fn release_owned(&mut self, owner: u32) {
+        self.user_events.owned_by(owner).into_iter().for_each(|refnum| self.destroy_user_event(refnum));
+        for refnum in self.registrations.owned_by(owner) {
+            let _ = self.unregister(refnum);
+        }
     }
 
     fn unsubscribe(&mut self, refnum: u32, objects: impl Iterator<Item = EventObject>) {
@@ -181,8 +189,8 @@ impl Registrations {
     }
 }
 
-fn new_refnum<Object: Default>(table: &mut RefnumTable<Object>) -> u32 {
-    match table.obtain(UNNAMED, ANY_TYPE, true, Object::default) {
+fn new_refnum<Object: Default>(table: &mut RefnumTable<Object>, owner: u32) -> u32 {
+    match table.obtain(UNNAMED, ANY_TYPE, true, owner, Object::default) {
         Ok((refnum, _)) => refnum,
         // An object with no name is always made.
         Err(_) => 0,

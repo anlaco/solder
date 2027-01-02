@@ -73,6 +73,7 @@ export const CLUMP = {
   scopeBegun: 96, // the scope whose group it waits for, 0 when that is a subplan of its own scope
   held: 100, // what it would have to give back if it were stopped now, 0 for nothing
   asking: 104, // the record of the question to the user it waits an answer to, 0 when it waits for anything else from outside
+  ownerBegun: 108, // the run it makes now, which owns what is obtained in it (DT-190); 0 for none of its own
 };
 
 export const GROUP_BYTES = 40;
@@ -84,6 +85,7 @@ export const GROUP = {
   // and whether the Run waits for it. In group 0, which is the Run's, how many groups the Run waits for, itself included.
   detachedClass: 24, runHolds: 28,
   scope: 32, // the run it is part of, which Abort OVI can stop (DT-189); 0 for the program's own
+  owner: 36, // the run whose end releases what its clumps obtain (DT-190), 0 for the program's own
 };
 
 /**

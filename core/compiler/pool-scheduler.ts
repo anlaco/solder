@@ -193,7 +193,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
         get(6), k(STATE.idle), ins("i32.atomic.store", CLUMP.state),
         get(6), k(0), ins("i32.store", CLUMP.started),
         get(6), k(0), ins("i32.atomic.store", CLUMP.ticket), // of a wait the last Run was aborted in
-        ...([CLUMP.listedIn, CLUMP.scopeBegun, CLUMP.held].flatMap((field) => [get(6), k(0), ins("i32.store", field)])), // and what it was in and had
+        ...([CLUMP.listedIn, CLUMP.scopeBegun, CLUMP.held, CLUMP.asking, CLUMP.ownerBegun].flatMap((field) => [get(6), k(0), ins("i32.store", field)])), // and what it was in and had
       ]),
       ...ifThen([get(4), ins("i32.eqz")], [get(0), get(1), call("group_ended"), ins("return")]),
       ...forEach(5, [k(0)], [get(4)], [
@@ -326,7 +326,7 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
     ]),
     // start_subplan(group, scope): the calling clump will wait for it.
     fn("start_subplan", ["i32", "i32"], [], ["i32"], [
-      get(0), call("group_record"), tee(2), ...currentClump, ins("i32.store", GROUP.parent), get(2), get(1), ins("i32.store", GROUP.scope),
+      get(0), call("group_record"), tee(2), ...currentClump, ins("i32.store", GROUP.parent), get(2), get(1), ins("i32.store", GROUP.scope), get(2), call("current_owner"), ins("i32.store", GROUP.owner),
       ...currentThread, get(0), call("group_start"),
     ]),
     // park_external() → the calling clump, parked until JavaScript answers with wake_external.

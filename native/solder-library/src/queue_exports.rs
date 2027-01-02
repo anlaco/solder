@@ -10,7 +10,7 @@ use crate::error_out::{has_error, pass_on, pass_warning};
 use crate::memory::{block_bytes, write_block};
 use crate::queue_table::Removal;
 use crate::refnum_table::{InvalidRefnum, ObtainError};
-use crate::synchronization_run::{begin_waiting, with_tables, ModuleWaits};
+use crate::synchronization_run::{begin_waiting, current_owner, with_tables, ModuleWaits};
 use crate::wait_record::{codes, flat_list, passed_error, raise, store_word, Kept, WaitRecord, DELIVERED, DONE, TIMED_OUT, WAITS};
 
 /// Obtain Queue with max queue size 0 (a negative size is no limit, and is reported as given).
@@ -39,7 +39,7 @@ pub extern "C" fn queue_obtain(name_cell: u32, element_type: u32, create: i32, e
         return raise(error_out, OBTAIN, ZERO_SIZE, chain);
     }
     let name = unsafe { block_bytes(name_cell) };
-    match with_tables(|tables| tables.queues.obtain(name, element_type, max_size, create != 0)) {
+    match with_tables(|tables| tables.queues.obtain(name, element_type, max_size, create != 0, current_owner())) {
         Ok((refnum, created)) => {
             store_word(refnum_place, refnum);
             store_word(created_place, created as u32);

@@ -41,6 +41,7 @@ export function giveBackBody({ hasEvents }: { hasEvents: boolean }): Instruction
   const whenKind = (kind: number, body: Instruction[]) => [KIND, i32Const(kind), ins("i32.eq"), ins("if"), ...body, ins("end")];
   return [
     ...whenKind(HELD_KIND.call, [FIRST, SECOND, THIRD, callRuntimeLibrary("ovi_reference_aborted")]),
+    ...whenKind(HELD_KIND.owner, [FIRST, callRuntimeLibrary("run_owner_released")]),
     ...(hasEvents ? whenKind(HELD_KIND.event, [FIRST, callRuntimeLibrary("event_end")]) : []),
   ];
 }

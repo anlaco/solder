@@ -120,6 +120,13 @@ pub fn locked<T>(operation: impl FnOnce(&mut EventTable) -> T) -> T {
     with_events_locked(|| with_events(operation))
 }
 
+/// The run `owner` has ended: the user events and the registrations it obtained go (DT-190). Nothing is made for a program with no events.
+pub fn release_owned(owner: u32) {
+    if word(EVENT_TABLE as u32) != 0 {
+        locked(|events| events.registrations.release_owned(owner));
+    }
+}
+
 fn put_event(at: u32, event: &QueuedEvent) {
     for (field, value) in [(record::CASE, event.handler.case), (record::KIND, event.data.kind), (record::SOURCE, event.data.source), (record::TIME, event.data.time), (record::REFERENCE, event.handler.reference), (record::VALUE_TYPE, event.handler.value_type)] {
         set_word(at + field, value);

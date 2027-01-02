@@ -77,8 +77,8 @@ impl NotifierTable {
     }
 
     /// Obtain Notifier: a new refnum of the named notifier, or of a new one; and whether the notifier is new.
-    pub fn obtain(&mut self, name: &[u8], data_type: u32, create: bool) -> Result<(u32, bool), ObtainError> {
-        self.notifiers.obtain(name, data_type, create, Notifier::default)
+    pub fn obtain(&mut self, name: &[u8], data_type: u32, create: bool, owner: u32) -> Result<(u32, bool), ObtainError> {
+        self.notifiers.obtain(name, data_type, create, owner, Notifier::default)
     }
 
     /// Send Notification: it takes the place of the one before, and every clump that waits gets it.
@@ -171,6 +171,13 @@ impl NotifierTable {
             }
         }
         Ok((name, notification))
+    }
+
+    /// The run `owner` has ended: every refnum it obtained is released (DT-190).
+    pub fn release_owned(&mut self, owner: u32, waits: &mut impl Waits) {
+        for refnum in self.notifiers.owned_by(owner) {
+            let _ = self.release(refnum, false, waits);
+        }
     }
 
     /// The node of a wait on several, now claimed, waits no more on the others.

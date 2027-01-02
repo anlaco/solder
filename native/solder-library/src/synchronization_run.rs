@@ -20,6 +20,8 @@ unsafe extern "C" {
     fn claim_wait(clump: u32, ticket: u32) -> i32;
     fn wake_wait(clump: u32, how: i32);
     fn current_clump() -> u32;
+    #[link_name = "current_owner"]
+    fn owner_of_the_clump() -> u32;
 }
 
 /// `SCHEDULER + HEADER.synchronizationLock`, `.synchronizationTables` and `.runGeneration` (core/compiler/scheduler-layout.ts).
@@ -40,11 +42,13 @@ pub struct TablesOfRun {
     pub notifiers: NotifierTable,
     pub occurrences: OccurrenceTable,
     pub ovis: OpenedReferences,
+    /// How many runs of the program have been owners of what they obtain (run_owners.rs).
+    pub owners: u32,
 }
 
 impl TablesOfRun {
     fn of_next_run(self, generation: u32) -> Self {
-        Self { generation, queues: self.queues.of_next_run(), notifiers: self.notifiers.of_next_run(), occurrences: self.occurrences.of_next_run(), ovis: self.ovis.of_next_run() }
+        Self { generation, queues: self.queues.of_next_run(), notifiers: self.notifiers.of_next_run(), occurrences: self.occurrences.of_next_run(), ovis: self.ovis.of_next_run(), owners: 0 }
     }
 }
 
@@ -54,6 +58,11 @@ pub fn with_tables<T>(operation: impl FnOnce(&mut TablesOfRun) -> T) -> T {
     let result = operation(unsafe { tables_of_this_run() });
     unsafe { unlock(LOCK as u32) };
     result
+}
+
+/// The run that owns what the calling clump obtains (core/compiler/pool-scheduler.ts, DT-190).
+pub fn current_owner() -> u32 {
+    unsafe { owner_of_the_clump() }
 }
 
 /// The number of the Run (scheduler-layout.ts).

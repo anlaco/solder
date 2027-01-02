@@ -11054,7 +11054,7 @@ The search found one fault while this was written: with everybody else waiting f
 ### What is left
 
 - **A file or an instrument the run waits for**: its answer is let come, so Abort waits for it. A dialog is taken back (amendment of 2027-01-02).
-- **The queues, notifiers and user events the run obtained** stay until the program ends; LabVIEW destroys them with their owner, stopped or not. It is not Abort's: Solder has no owner for them yet.
+- *Done on 2027-01-02 ([DT-190](#dt-190)):* the queues, notifiers and user events the run obtained go with it.
 - **A call to collect whose reference is closed** still goes on to its end ([DT-182](#dt-182)); the scope is ready for it.
 - **Unverified:** the method on a pool while another thread closes the same reference.
 
@@ -11075,3 +11075,41 @@ at once.
 | A dialog of buttons and an error's with Stop are taken back, twice in a Run, and the program goes on | `test/core/abort-ovi.test.mjs`, on V8, wasmtime and the Rust host, one thread and a pool | In use since 2027-01-02 |
 | The editor's window and the application's page close | `test/editor/run-error-dialogs.test.mjs`, `test/application/application-panel.test.mjs`; by hand, **unverified** | In use since 2027-01-02 |
 | The size of a clump's record is the same on both sides | `test/core/open-questions.test.mjs` | In use since 2027-01-02 |
+
+## DT-190
+
+**A queue, a notifier, a user event and a registration belong to the run in which they were obtained: the program's, or that of an OVI that Run OVI or an asynchronous call runs. They are released when that run ends. A subOVI owns nothing.**
+
+- **Status:** Accepted on 2027-01-02 by the developer, who chose to follow LabVIEW; until then they lasted until the program ended.
+- **Measured** in LabVIEW 2026 Q3 for Linux that day (`labview-captures/reports/2027-01-02-queue-owners.md`).
+
+### What LabVIEW does
+
+1. What a subVI obtains, called directly (reentrant or not) or by Call By Reference, stays after it returns, and goes when the VI at the top of that run ends.
+2. A VI run by Run VI, or started to be forgotten (0x80), is the top of a run of its own: what is obtained in it goes when it ends, though who ran it goes on.
+3. What a call to collect (0x100) obtains is there after it ends and after Wait On Asynchronous Call, and goes when its reference is closed.
+4. Each Obtain of a named queue gives a refnum with an owner of its own; the queue lives while one is left.
+
+### Decision
+
+1. **A run has a number as an owner** (`run_owners.rs`), 0 for the program. The node that makes the run gives it to the scheduler (`own_from_now`), which each group of clumps takes from the clump that starts it, as it takes its scope (DT-189): so whatever the run calls, at any depth and on any thread, knows it.
+2. **Each refnum keeps the owner that obtained it** (`refnum_table.rs`), and the end of a run releases those of its number as Release does, without force: who waits by one goes on with error 1122.
+3. A run that Abort OVI stops ends the same way: who made it is outside of its scope. When who made it is stopped too, it is one of the things it held (`held-resources.ts`).
+4. The owner of a call to collect is kept by its reference and released when it is closed.
+
+**Alternatives.** The OVI as the owner, as a garbage collector's scope would be: it is not what LabVIEW does, and a subOVI that obtains a queue for its caller, which every program has, would not work. The address of the node that makes the run as the number: a call to collect outlives the
+next one made by the same node.
+
+**How to undo it:** revert its commit.
+
+### How it is verified
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| Points 1 to 4 of what LabVIEW does, and a run that Abort stops | `test/core/run-owners.test.mjs`, queues and notifiers, one thread and a pool, on V8 and the Rust host; with the release taken out 9 of its 11 tests fail | In use since 2027-01-02 |
+| User events and registrations | `event_registrations_tests.rs` | In use since 2027-01-02 |
+
+### What is left
+
+- **Unverified in LabVIEW:** asynchronous calls and Call By Reference with notifiers and user events (queues only were measured); a call to collect whose reference is never closed, which here keeps what it obtained until the program ends; the references to OVIs that a run opened, which here last until the program ends.
+- A call to forget (0x80) whose caller also holds a strict static reference to the same VI kept its queue some seconds more in LabVIEW. The cause is not known, and Solder does not do it.

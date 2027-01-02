@@ -140,8 +140,8 @@ impl QueueTable {
 
     /// Obtain Queue: a new refnum of the named queue, or of a new queue (always for an empty name); and whether the
     /// queue is new.
-    pub fn obtain(&mut self, name: &[u8], element_type: u32, max_size: i32, create: bool) -> Result<(u32, bool), ObtainError> {
-        self.queues.obtain(name, element_type, create, || Queue::new(max_size))
+    pub fn obtain(&mut self, name: &[u8], element_type: u32, max_size: i32, create: bool, owner: u32) -> Result<(u32, bool), ObtainError> {
+        self.queues.obtain(name, element_type, create, owner, || Queue::new(max_size))
     }
 
     /// Enqueue Element (or At Opposite End): the element goes in, or the queue is full and nothing changed.
@@ -227,6 +227,13 @@ impl QueueTable {
         let Some(mut queue) = self.queues.release(refnum, force)? else { return Ok((name, Vec::new())) };
         queue.end_waits(waits, |_| true);
         Ok((name, queue.elements.into_iter().collect()))
+    }
+
+    /// The run `owner` has ended: every refnum it obtained is released (DT-190).
+    pub fn release_owned(&mut self, owner: u32, waits: &mut impl Waits) {
+        for refnum in self.queues.owned_by(owner) {
+            let _ = self.release(refnum, false, waits);
+        }
     }
 }
 

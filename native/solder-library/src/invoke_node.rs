@@ -164,11 +164,11 @@ impl Reference {
 /// The OVI that `reference` ran, if it ran one, has ended; the reference still has the call inside, so it only goes with it.
 #[unsafe(no_mangle)]
 pub extern "C" fn invoke_run_ended(reference: &mut Reference) {
-    with_tables(|tables| {
-        if reference.run_ended() && let Ok(opened) = tables.ovis.0.release(reference.run_refnum, false) {
-            opened.into_iter().for_each(Opened::close);
-        }
+    let owners = with_tables(|tables| match reference.run_ended() {
+        true => tables.ovis.0.release(reference.run_refnum, false).ok().flatten().map(Opened::close).unwrap_or_default(),
+        false => Vec::new(),
     });
+    owners.into_iter().for_each(|owner| run_owners::run_owner_released(owner));
 }
 
 /// A clump that stopped a run and waits until it has ended, as it waits for a queue (core/compiler/queue-waits.ts).

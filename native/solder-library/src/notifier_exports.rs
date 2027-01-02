@@ -9,7 +9,7 @@ use crate::error_out::{has_error, pass_on, pass_warning};
 use crate::memory::{block_bytes, write_block};
 use crate::notifier_table::{News, WaitKind};
 use crate::refnum_table::{InvalidRefnum, ObtainError};
-use crate::synchronization_run::{begin_waiting, with_tables, ModuleWaits};
+use crate::synchronization_run::{begin_waiting, current_owner, with_tables, ModuleWaits};
 use crate::wait_record::{codes, passed_error, put_news, raise, store_word, Kept, WaitRecord, DELIVERED, DONE, SEVERAL, TIMED_OUT, WAITS, WITH_HISTORY};
 
 const OBTAIN: &[u8] = b"Obtain Notifier";
@@ -36,7 +36,7 @@ pub extern "C" fn notifier_obtain(name_cell: u32, data_type: u32, create: i32, e
         return;
     }
     let name = unsafe { block_bytes(name_cell) };
-    match with_tables(|tables| tables.notifiers.obtain(name, data_type, create != 0)) {
+    match with_tables(|tables| tables.notifiers.obtain(name, data_type, create != 0, current_owner())) {
         Ok((refnum, created)) => {
             store_word(refnum_place, refnum);
             store_word(created_place, created as u32);

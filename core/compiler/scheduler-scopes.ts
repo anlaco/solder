@@ -13,6 +13,7 @@
 import { ins } from "./instructions.ts";
 import { CLUMP, GROUP, LOCK, PARK_KIND } from "./scheduler-layout.ts";
 import { NONE, addHeader, get, header, ifThen, k, set, tee } from "./scheduler-code.ts";
+import { ownerFunctions } from "./scheduler-owners.ts";
 import type { RuntimeFunction } from "./compiler-shapes.ts";
 import type { SchedulerTools } from "./scheduler-code.ts";
 import type { Instruction } from "./wasm-encoder.ts";
@@ -31,16 +32,16 @@ export const WOKEN_TO_END = -1;
  */
 export const HELD = { next: 0, kind: 4, first: 8, second: 12, third: 16 };
 export const HELD_BYTES = 24;
-/** A subOVI's turn (its lock); a clone (its class, its data); and, for `give_back_held`, a call by reference (the reference, its kind, the clone) and the event of a case (its structure). */
-export const HELD_KIND = { lock: 1, clone: 2, call: 3, event: 4 };
+/** A subOVI's turn (its lock); a clone (its class, its data); and, for `give_back_held`, a call by reference (the reference, its kind, the clone) the event of a case (its structure) and what a run owns (its owner, DT-190). */
+export const HELD_KIND = { lock: 1, clone: 2, call: 3, event: 4, owner: 5 };
 
-interface ScopeTools extends SchedulerTools {
+export interface ScopeTools extends SchedulerTools {
   currentClump: Instruction[];
   currentThread: Instruction[];
 }
 
-/** The functions of this file, in the order they go in the module. */
-export const scopeFunctions = (tools: ScopeTools): RuntimeFunction[] => [...listFunctions(tools), leaveLine(tools), claimListed(tools), lookAtScope(tools), abortScope(tools), ...questionFunctions(tools), ...heldFunctions(tools)];
+/** The functions of a run, of this file and of scheduler-owners.ts, in the order they go in the module. */
+export const scopeFunctions = (tools: ScopeTools): RuntimeFunction[] => [...listFunctions(tools), leaveLine(tools), claimListed(tools), lookAtScope(tools), abortScope(tools), ...questionFunctions(tools), ...heldFunctions(tools), ...ownerFunctions(tools)];
 
 /** `scope_of(record of a clump)`, and the list of a scope's parked clumps. */
 function listFunctions({ fn, call }: ScopeTools): RuntimeFunction[] {

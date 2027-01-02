@@ -42,11 +42,13 @@ pub struct Prepared {
     /// The flat bytes of the outputs of each call that ended and nobody has collected.
     ended: VecDeque<Vec<u8>>,
     waiting: VecDeque<Waiter>,
+    /// The runs of its calls to collect that ended, whose obtained refnums go with the reference (run_owners.rs).
+    pub owners: Vec<u32>,
 }
 
 impl Prepared {
     pub fn new(many_at_once: bool, started: Started) -> Self {
-        Self { many_at_once, started, free_clones: Vec::new(), ended: VecDeque::new(), waiting: VecDeque::new() }
+        Self { many_at_once, started, free_clones: Vec::new(), ended: VecDeque::new(), waiting: VecDeque::new(), owners: Vec::new() }
     }
 
     pub fn deliver(&mut self, outputs: &[u8]) {

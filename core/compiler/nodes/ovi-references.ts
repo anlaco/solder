@@ -101,6 +101,20 @@ function runStoppable(node: NodeEmission, { reference, target, base }: CallInPro
   ];
 }
 
+/**
+ * `run`, which runs the OVI as a program of its own: what is obtained in it, by it or by what it calls, is released when it ends, as LabVIEW does with
+ * the top level of each run (DT-190). A Call By Reference is none: what it obtains is its caller's.
+ */
+function runAsOwner(node: NodeEmission, { reference }: CallInProgress, run: Instruction[]): Instruction[] {
+  const [owner, before] = [node.temporal("i32"), node.temporal("i32")];
+  const held = holding(node, HELD_KIND.owner, [[get(owner)]]);
+  return [
+    callRuntimeLibrary("run_owner_begun"), ins("local.tee", owner), callScheduler("own_from_now"), ins("local.set", before), ...held.taken,
+    ...run,
+    ...held.letGo, get(before), callScheduler("own_from_now"), ins("drop"), get(reference), get(owner), callRuntimeLibrary("run_owner_ended"),
+  ];
+}
+
 /** The scope of what the node runs: one, since a node runs one thing at a time. */
 const scopes = new WeakMap<NodeEmission, number>();
 export function scopeOfRun(node: NodeEmission): number {
@@ -157,7 +171,7 @@ export function makeCall(node: NodeEmission, call: CallInProgress, kind: CallKin
     i32Const(isNew), ins("i32.load"), ins("if"), ...prepareTarget(node, call, TARGET.freshClone), ins("end"),
     ...field(call.target, TARGET.callerCell), get(call.base), ins("i32.add"), i32Const(kind === CALL_KIND.started ? NO_CALLER : node.chainIndex), ins("i32.store"),
     ...before, ...withPanelHeld(call, [...(takesDefaults ? prepareTarget(node, call, TARGET.inputDefaults) : []), ...wired, ...valuesAreThere(call)]),
-    ...(isRun && node.stopsRuns ? runStoppable(node, call) : runTarget(node, call)),
+    ...(isRun ? runAsOwner(node, call, node.stopsRuns ? runStoppable(node, call) : runTarget(node, call)) : runTarget(node, call)),
     ...withPanelHeld(call, outputs), ...after, ins("end"),
     ...whenLocked([...heldLock.letGo, get(lock), callScheduler("leave_subvi")]), ...heldCall.letGo, get(call.reference), i32Const(kind), get(call.base), i32Const(delivered), callRuntimeLibrary("ovi_reference_end"),
   ];

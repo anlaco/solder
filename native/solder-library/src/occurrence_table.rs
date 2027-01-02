@@ -5,7 +5,7 @@
 
 use alloc::vec::Vec;
 
-use crate::refnum_table::{InvalidRefnum, RefnumTable};
+use crate::refnum_table::{PROGRAM, InvalidRefnum, RefnumTable};
 use crate::remembered::{Remembered, SendNumber};
 use crate::waits::{Waiter, Waits, Wake};
 
@@ -53,7 +53,7 @@ impl OccurrenceTable {
         if let Some((_, refnum)) = self.generated.iter().find(|(node, _)| *node == record) {
             return *refnum;
         }
-        let Ok((refnum, _)) = self.occurrences.obtain(NO_NAME, NO_DATA_TYPE, true, Occurrence::default) else {
+        let Ok((refnum, _)) = self.occurrences.obtain(NO_NAME, NO_DATA_TYPE, true, PROGRAM, Occurrence::default) else {
             unreachable!("an object without a name is always created");
         };
         self.generated.push((record, refnum));

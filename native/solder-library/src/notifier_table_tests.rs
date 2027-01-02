@@ -2,6 +2,7 @@
 //! (labview-captures/reports/2026-12-26-synchronization.md). `Recorder` stands for the scheduler.
 
 use super::*;
+use crate::refnum_table::PROGRAM;
 use alloc::vec;
 
 #[derive(Default)]
@@ -41,7 +42,7 @@ fn waiter(clump: u32) -> Waiter {
 }
 
 fn unnamed(table: &mut NotifierTable) -> u32 {
-    table.obtain(b"", DBL, true).unwrap().0
+    table.obtain(b"", DBL, true, PROGRAM).unwrap().0
 }
 
 /// Notifiers a, b and c, each sent its number in that order.
@@ -143,7 +144,7 @@ fn a_send_takes_the_place_of_the_one_before_and_a_cancel_leaves_nothing() {
 #[test]
 fn releasing_a_refnum_ends_the_waits_by_it_and_force_every_wait() {
     let (mut table, mut waits) = (NotifierTable::new(), Recorder::default());
-    let [first, second, third] = [0; 3].map(|_| table.obtain(b"N", DBL, true).unwrap().0);
+    let [first, second, third] = [0; 3].map(|_| table.obtain(b"N", DBL, true, PROGRAM).unwrap().0);
     let other = unnamed(&mut table);
     table.send(first, vec![7], &mut waits).unwrap();
     table.wait(&[first], waiter(1), PLAIN).unwrap();
