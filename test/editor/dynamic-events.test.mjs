@@ -12,6 +12,7 @@ import { shownItems } from "../../core/model/event-structure.ts";
 import * as D from "../../editor/src/block-diagram/diagram-view.mjs";
 import * as ED from "../../editor/src/block-diagram/diagram-editing.mjs";
 import { EVENT_NODES } from "../../editor/src/block-diagram/event-node-places.ts";
+import * as MN from "../../editor/src/block-diagram/measured-nodes.mjs";
 import * as EE from "../../editor/src/block-diagram/edit-events-dialog.mjs";
 import { ultimo } from "../../editor/src/common/labview-inventory.mjs";
 import { collect } from "../../editor/src/debugging/error-list.mjs";
@@ -140,7 +141,7 @@ test("Visible Items ▸ Dynamic Event Terminals shows one on each side, 14 x 12 
     return ED.orden(ED.abrirMenu(d, menu, id, 5, 5, null), DYNAMIC_TERMINALS, CTX, INV).g;
   };
   const shown = toggled(g);
-  assert.deepEqual(D.caja(nodeIn(ED.fijarBordes(shown, CAT), "event-registration"), CTX), { x: 300, y: 120, ancho: 14, alto: 12 });
+  assert.deepEqual(D.caja(nodeIn(shown, "event-registration"), CTX), { x: 300, y: 120, ancho: 14, alto: 12 });
   assert.match(drawn(shown), /class="right-dynamic-terminal" style="position:absolute;left:286px;top:20px"/);
   assert.equal(nodeIn(toggled(shown), "event-registration"), undefined);
 });
@@ -274,4 +275,31 @@ test("Create Constant on a wired dynamic terminal makes a registration of its ty
   const d = ED.orden(menuOn(diagram.g, nodeIn(diagram.g, "event-registration").id, "registration"), "context.dynamic-event-terminal.create-constant", CTX, INV);
   assert.equal(nodeIn(d.g, "refnum-constant").config.type.sources.length, 2);
   assert.equal(d.g.cables.length, diagram.g.cables.length);
+});
+
+test("a row of Register For Events is its terminal from side to side, and its header moves the node", () => {
+  const { diagram, register } = registered();
+  const node = diagram.g.nodos.find((candidate) => candidate.id === register);
+  const row = D.terminales(node, CTX, diagram.g).find(({ puerto }) => puerto === "event-source-0");
+  assert.deepEqual([row.zona.ancho, row.zona.alto], [94, 16]);
+  const header = D.terminales(node, CTX, diagram.g).filter(({ puerto }) => !puerto.startsWith("event-source"));
+  assert.ok(header.every(({ zona }) => zona.ancho < 20));
+});
+
+test("Register For Events grows by its two edges, and its wires stay on their rows", () => {
+  const { diagram, register } = registered();
+  const nodeOf = (g) => g.nodos.find((candidate) => candidate.id === register);
+  const node = nodeOf(diagram.g);
+  assert.deepEqual(MN.growthHandles(node, D.caja(node, CTX)).map(({ side }) => side), ["arriba", "abajo"]);
+  const above = MN.stretchedNode(diagram.g, CAT, register, "arriba", -16);
+  assert.deepEqual([nodeOf(above).config.inputs, nodeOf(above).y], [3, node.y - 16]);
+  assert.deepEqual(above.cables.filter((wire) => wire.a.nodo === register).map((wire) => wire.a.puerto), ["event-source-1", "event-source-2"]);
+  assert.equal(nodeOf(MN.stretchedNode(diagram.g, CAT, register, "abajo", 16)).config.inputs, 3);
+});
+
+test("a right-click on a wired row opens the row's menu, and on the refnum's terminal the wire's", () => {
+  const { diagram, register } = registered();
+  const over = (puerto, dir) => ED.wireForMenu(diagram.g, { tipo: "terminal", nodo: register, puerto, dir });
+  assert.equal(over("event-source-0", "in"), undefined);
+  assert.equal(over("registration-out", "out")?.de.nodo, register);
 });

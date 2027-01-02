@@ -54,11 +54,14 @@ export function withDataNode(g: Graph, cat: Catalog, structure: NodeId, frame: n
   return cambiarNodo(created.g, created.id, (node) => ({ ...node, dentro: structure, marco: frame, config: { ...node.config, items } }));
 }
 
+/** How far under the structure's top its dynamic event terminals are (measured). */
+export const DYNAMIC_TERMINAL_TOP = 20;
+
 /** Show Dynamic Event Terminals: the structure with the terminal of a registration refnum, if it had none (DT-185). */
 export function withRegistrationTerminal(g: Graph, cat: Catalog, structure: NodeId): Graph {
   if (registrationTerminalOf(g, structure)) return g;
-  const { x = 0, y = 0, tam } = nodeOf(g, structure);
-  const created = crearNodo(g, cat, EVENT_REGISTRATION_TERMINAL, x, y + (tam?.alto ?? 0) / 2);
+  const { x = 0, y = 0 } = nodeOf(g, structure);
+  const created = crearNodo(g, cat, EVENT_REGISTRATION_TERMINAL, x, y + DYNAMIC_TERMINAL_TOP);
   return cambiarNodo(created.g, created.id, (node) => ({ ...node, dentro: structure }));
 }
 

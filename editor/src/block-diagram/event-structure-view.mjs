@@ -9,6 +9,7 @@ import { EVENT_DATA_NODE, EVENT_FILTER_NODE, EVENT_STRUCTURE, EVENT_TIMEOUT_TERM
 import { EVENT_REGISTRATION_TERMINAL, itemLabel } from "../../../core/model/dynamic-events.ts";
 import { registeredSourcesIn, registrationTerminalOf } from "../../../core/model/graph.ts";
 import { COLORES, aspecto } from "../../../core/model/types.ts";
+import { DYNAMIC_TERMINAL_TOP } from "../../../core/model/event-structure-edits.ts";
 import { bolt } from "../common/event-glyphs.ts";
 import { escapeText } from "./control-references.mjs";
 
@@ -23,9 +24,9 @@ export const isEventNode = (node) => isEventDataNode(node) || isEventFilterNode(
 /** The frame: 1 px black, 7 of diagonal stripes and 1 black. */
 export const FRAME_WIDTH = 9;
 export const TIMEOUT_TERMINAL_SIZE = [14, 15];
-/** A dynamic event terminal: one on each side, this far from the structure's top. */
+/** A dynamic event terminal: one on each side. */
 export const DYNAMIC_TERMINAL_SIZE = [14, 12];
-export const DYNAMIC_TERMINAL_TOP = 20;
+export { DYNAMIC_TERMINAL_TOP };
 /** The event data node hangs from the frame's inner black line. */
 export const DATA_NODE_INSET = 8;
 
