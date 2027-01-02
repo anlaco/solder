@@ -391,7 +391,7 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
   **Found on the way and not fixed (2026-12-25):**
   - A cluster wired to one whose numbers have another representation (`{DBL}` into `{I32}`, measured) is converted by LabVIEW, with a coercion dot; Solder breaks the wire.
   - An `.ovi` written by hand with an object as the default value of a user's cluster closes its windows in the editor with no message, though `solder check` takes it (`value.toExponential is not a function`, then "Object has been
-    destroyed" in `page-window.mjs`). An invalid `.ovi` also leaves only Getting Started, with nothing said (`showBehind`, from `main.mjs`).
+    destroyed" in `page-window.mjs`). The same with an error cluster that lacks its `style` (found on 2027-01-02): the panel draws it as a number, and the first value it gets leaves the window in Run mode for ever, Abort included. An invalid `.ovi` also leaves only Getting Started, with nothing said (`showBehind`, from `main.mjs`).
   - The menu of the palette's error clusters has only Explain Error done; the rest is greyed.
   - The label of the element inside an array is not kept, so Index Array and an indexing tunnel give a Bundle no name.
   - Explain Error's codes have no spin arrows, and its Error Cluster box is 12 px taller than LabVIEW's.
