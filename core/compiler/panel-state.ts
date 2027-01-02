@@ -9,7 +9,7 @@
 // Value and Disabled are in the object's record (panel-memory.ts): the diagram and the inbox read them there.
 
 import { ins } from "./instructions.ts";
-import { appendFlatInto } from "./flat-values.ts";
+import { appendFlatInto, isFlattenable } from "./flat-values.ts";
 import { LIST_SLOT, LIST_SLOT_BYTES, PANEL_OBJECT, PANEL_PROPERTIES, PANEL_STATE, REPORTED_PROPERTIES } from "./panel-layout.ts";
 import { listOperationKey } from "../model/list-controls.ts";
 import { PANEL_RECORD } from "./panel-memory.ts";
@@ -40,6 +40,8 @@ export interface PanelObjectState {
   record: number;
   label: string;
   position: { Left: number; Top: number };
+  /** The type of a Value that only the module can move, as flat bytes (flat-panel-values.ts): an array's or a cluster's. */
+  flatType?: DataType;
   /** A list or a table: its class, for whoever reads its properties, and where each one is. */
   listClass?: ListClass;
   slots?: ListSlot[];
@@ -66,7 +68,10 @@ export interface OperatedSlot {
   cell: number;
 }
 
-/** How a record holds a Value of `type`: a cluster's or an array's is not reached by a Property Node yet. */
+/** Whether a Property Node moves a Value of `type` as flat bytes: what goes by address but a string, which the library reaches itself. */
+export const isMovedFlat = (type: DataType | undefined): type is DataType => type !== undefined && type !== "string" && isByReference(type) && isFlattenable(type);
+
+/** How a record holds a Value of `type`. */
 function valueStorageOf(type: DataType | undefined): number {
   if (type === "string") return VALUE_STORAGE.string;
   if (type === undefined || isByReference(type)) return VALUE_STORAGE.other;

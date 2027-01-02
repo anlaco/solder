@@ -10,7 +10,7 @@ import { PATH, esCluster, inMemory } from "../model/types.ts";
 import { clusterLayout } from "./wasm-types.ts";
 import { recordBytes, slotBytes } from "./panel-memory.ts";
 import { LIST_SLOT_BYTES } from "./panel-layout.ts";
-import { PANEL_OBJECT_BYTES, PANEL_STATE_BYTES, listSlotData, panelObjectData } from "./panel-state.ts";
+import { PANEL_OBJECT_BYTES, PANEL_STATE_BYTES, isMovedFlat, listSlotData, panelObjectData } from "./panel-state.ts";
 import { isTab, pagesOf } from "../model/tab-control.ts";
 import { listClassOf, listProperties, listPropertyValue } from "../model/list-controls.ts";
 import type { DiagramNode, NodeId } from "../model/graph-shapes.ts";
@@ -151,7 +151,7 @@ export function createPanelRegistry(ovi: OviCompilation): PanelRegistry {
     const address = module.bufer(PANEL_OBJECT_BYTES, 4);
     module.datosFijos.push(...panelObjectData(address, { record, latch: !!mechanicalAction(cat, node)?.startsWith("latch"), type, pages: isTab(node) ? pagesOf(node).length : 0, valueChange: ovi.valueChangeOf(node.id) }));
     const listClass = listClassOf(node.tipo);
-    module.panelObjects.push({ nodo: node.id, address, record, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 }, ...(listClass && { listClass, slots: listSlots(node, address, listClass) }) });
+    module.panelObjects.push({ nodo: node.id, address, record, label: node.label?.text ?? "", position: { Left: node.panel?.x ?? 0, Top: node.panel?.y ?? 0 }, ...(isMovedFlat(type) && { flatType: type }), ...(listClass && { listClass, slots: listSlots(node, address, listClass) }) });
     return address;
   }
   /** The places of the properties of the list `node` (DT-186), whose block is at `object`. */

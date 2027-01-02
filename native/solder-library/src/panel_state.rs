@@ -16,6 +16,8 @@ unsafe extern "C" {
     fn load_panel_scalar(record: u32, is_64: u32) -> i64;
     fn store_panel_scalar(record: u32, bits: i64, is_64: u32);
     fn count_panel_write(record: u32);
+    /// The Value of an array or a cluster, between its record and the flat bytes of `cell` (core/compiler/flat-panel-values.ts).
+    fn move_flat_panel_value(object: u32, cell: u32, writes: u32);
     /// The millisecond timer.
     fn reloj() -> i32;
 }
@@ -75,8 +77,8 @@ pub enum ValueStorage {
     I32,
     I64,
     String,
-    /// A cluster's or an array's, which the compiler refuses in a Value row.
-    Other,
+    /// A cluster's or an array's, whose type only the module knows: it goes as flat bytes.
+    Flat,
 }
 
 /// A linked control or indicator, by the address of its block.
@@ -110,7 +112,7 @@ impl PanelObject {
             2 => ValueStorage::I32,
             3 => ValueStorage::I64,
             4 => ValueStorage::String,
-            _ => ValueStorage::Other,
+            _ => ValueStorage::Flat,
         }
     }
     /// Who handles the object's Value Change and the cells its values are made in; none when nobody does.
@@ -129,8 +131,12 @@ impl PanelObject {
                 flat.extend_from_slice(text);
                 unsafe { write_block(cell, &flat) };
             }),
-            ValueStorage::Other => {}
+            ValueStorage::Flat => unsafe { move_flat_panel_value(self.0, cell, 0) },
         }
+    }
+    /// Writes a Value that goes as flat bytes from those of `cell`, and counts the write for the viewers.
+    pub fn write_flat(self, cell: u32) {
+        unsafe { move_flat_panel_value(self.0, cell, 1) }
     }
     fn record(self) -> u32 {
         word(self.0 + RECORD)

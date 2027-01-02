@@ -49,6 +49,7 @@ import type { PanelOutbox } from "./panel-outbox.ts";
 import type { PanelObjectEntry } from "./panel-registry.ts";
 import type { OperatedSlot, PanelObjectState } from "./panel-state.ts";
 import type { ReferenceNeeds } from "./ovi-targets.ts";
+import { flatPanelValuesBody } from "./flat-panel-values.ts";
 import { giveBackBody } from "./held-resources.ts";
 import { bringOpened } from "./subovi-calls.ts";
 import type { CompiledOVI } from "./subovi-calls.ts";
@@ -244,11 +245,13 @@ function placeConstants(constants: ModuleState["constantes"], start: number): { 
 /** Whether a function is the module's own, whose calls to the library are still to be resolved. */
 const isOwn = (f: WasmFunction): boolean => !(RUNTIME_FUNCTIONS as WasmFunction[]).includes(f);
 
-/** The functions every module has, with the one that gives back what a clump held when the program can stop a run (DT-189). */
-function runtimeFunctionsOf({ references, eventCells }: ModuleState): WasmFunction[] {
-  if (!references.stoppable) return RUNTIME_FUNCTIONS;
-  const cuerpo = giveBackBody({ hasEvents: eventCells !== null });
-  return RUNTIME_FUNCTIONS.map((f) => (f.nombre === "give_back_held" ? { ...f, cuerpo } : f));
+/** The functions every module has, with the bodies that are the module's own: what gives back what a clump held, when the program can stop a run (DT-189), and what moves the Values of arrays and clusters. */
+function runtimeFunctionsOf({ references, eventCells, panelObjects }: ModuleState): WasmFunction[] {
+  const own = new Map<string, Partial<WasmFunction> | null>([
+    ["give_back_held", references.stoppable ? { cuerpo: giveBackBody({ hasEvents: eventCells !== null }) } : null],
+    ["move_flat_panel_value", flatPanelValuesBody(panelObjects)],
+  ]);
+  return RUNTIME_FUNCTIONS.map((f) => { const body = own.get(f.nombre); return body ? { ...f, ...body } : f; });
 }
 
 function assemble(module: ModuleState, vi: CompiledTopLevel): CompiledModule {

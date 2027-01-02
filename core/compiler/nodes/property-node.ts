@@ -12,7 +12,7 @@ import { isListPropertyNumber, listProperty } from "../../model/list-controls.ts
 import { isByReference } from "../value-layout.ts";
 import { i32Const, ins, opcode } from "../instructions.ts";
 import { defaultFlatBytes, flattenInto, unflattenAt } from "../flat-values.ts";
-import { PANEL_PROPERTIES } from "../panel-state.ts";
+import { PANEL_PROPERTIES, isMovedFlat } from "../panel-state.ts";
 import { callMemory, callRuntimeLibrary } from "../runtime-functions.ts";
 import { clusterLayout, valueTypeOf } from "../wasm-types.ts";
 import { FORMAT_ROW_BYTES, ROW_BITS_OFFSET, ROW_KIND, ROW_VALUE_OFFSET, readRow, rowKind, writeRow } from "./host-rows.ts";
@@ -47,7 +47,7 @@ interface EmittedRows {
   table: number;
   records: number;
   types: DataType[];
-  /** The rows of a list's properties, which the library moves as flat bytes in a string (DT-186). */
+  /** The rows that the library moves as flat bytes in a string: a list's properties (DT-186), and Value of an array or a cluster. */
   asBytes: boolean[];
   code: Instruction[];
 }
@@ -81,7 +81,7 @@ function emitRows(node: NodeEmission, { class: className, rows = [] }: PropertyN
     const port = (row.write ? inputs : outputs).findIndex(({ name }) => name === `row-${index}`);
     const type = row.write ? node.tIn(port) : node.tOut(port);
     const number = propertyNumber(node, className, row.property, type);
-    const isFlat = className !== VISA_CLASS && isListPropertyNumber(number);
+    const isFlat = className !== VISA_CLASS && (isListPropertyNumber(number) || (isValueProperty(number) && isMovedFlat(type)));
     table.push(node.cadena(row.property), number, row.write ? 1 : 0, isFlat ? ROW_KIND.string : esCluster(type) ? CLUSTER_KIND : rowKind(type));
     types.push(type);
     asBytes.push(isFlat);
@@ -96,7 +96,7 @@ function propertyNumber(node: NodeEmission, className: string | undefined, prope
   const built = className !== undefined && node.cat.properties?.find(className, property)?.done;
   const numbers = className === VISA_CLASS ? INSTR_PROPERTIES : PANEL_PROPERTIES;
   const number = Object.hasOwn(numbers, property) ? numbers[property] : className === VISA_CLASS ? undefined : listProperty(className, property)?.number;
-  const unreachableValue = className !== VISA_CLASS && isValueProperty(number) && isByReference(type) && type !== "string";
+  const unreachableValue = className !== VISA_CLASS && isValueProperty(number) && isByReference(type) && type !== "string" && !isMovedFlat(type);
   if (!built || number === undefined || unreachableValue) throw new Error(`The property "${property}" of the Property Node cannot run yet.`);
   return number;
 }
@@ -104,7 +104,7 @@ function propertyNumber(node: NodeEmission, className: string | undefined, prope
 const writeRowInput = (type: DataType, record: number, value: Instruction[]): Instruction[] =>
   esCluster(type) ? [i32Const(record), ...value, ins("i32.store", ROW_VALUE_OFFSET)] : writeRow(type, record, value);
 
-/** The value wired to a row of a list's property, flat in a cell of the node's, which the library copies. */
+/** The value wired to a row that goes as flat bytes, flat in a cell of the node's, which the library copies. */
 function writeFlatRow(node: NodeEmission, type: DataType, record: number, value: Instruction[]): Instruction[] {
   const cell = node.celda();
   return [...flattenInto(type, value, cell, node.temporal), ...writeRow("string", record, [i32Const(cell)])];

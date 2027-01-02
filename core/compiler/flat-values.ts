@@ -21,8 +21,8 @@ import type { Instruction, ValueType } from "./wasm-encoder.ts";
 /** Writes into a string block (see flatWriter). */
 interface FlatWriter {
   at: number;
-  /** The cell of the block and the local with how many bytes it has, for what the runtime library appends. */
-  cell: number;
+  /** What leaves the cell of the block, and the local with how many bytes it has, for what the runtime library appends. */
+  cellAt: Instruction;
   written: number;
   reserve(bytes: Instruction[]): Instruction[];
   advance(bytes: Instruction[]): Instruction[];
@@ -46,15 +46,18 @@ export const isFlattenable = (type: DataType | undefined): boolean =>
  * array's cell or of a cluster) into the string block of the cell at `cell`, which grows as it is written.
  */
 export function flattenInto(type: DataType, value: Instruction[], cell: number, temporal: Temporal): Instruction[] {
-  return flattenWith(flatWriter(cell, temporal), type, value, temporal);
+  return flattenIntoCellAt(type, value, ins("i32.const", cell), temporal);
 }
+
+/** `flattenInto`, into the cell whose address `cellAt` leaves. */
+export const flattenIntoCellAt = (type: DataType, value: Instruction[], cellAt: Instruction, temporal: Temporal): Instruction[] => flattenWith(flatWriter(cellAt, temporal), type, value, temporal);
 
 /**
  * Appends the flat form of the value of type `type` that `value` leaves on the stack to what the string block of the
  * cell at `cell` already holds: how the panel's outbox gathers several values in one block (panel-outbox.ts).
  */
 export function appendFlatInto(type: DataType, value: Instruction[], cell: number, temporal: Temporal): Instruction[] {
-  return flattenWith(flatWriter(cell, temporal, { append: true }), type, value, temporal);
+  return flattenWith(flatWriter(ins("i32.const", cell), temporal, { append: true }), type, value, temporal);
 }
 
 function flattenWith(writer: FlatWriter, type: DataType, value: Instruction[], temporal: Temporal): Instruction[] {
@@ -66,20 +69,20 @@ function flattenWith(writer: FlatWriter, type: DataType, value: Instruction[], t
 }
 
 /**
- * Writes into the block of `cell`: `start` empties it, or with `append` goes to its end, `reserve(bytes)` makes room for
+ * Writes into the block of the cell at `cellAt`: `start` empties it, or with `append` goes to its end, `reserve(bytes)` makes room for
  * `bytes` more and leaves where they go in the local `at`, `advance(bytes)` moves past them, `finish` writes the byte
  * count.
  */
-function flatWriter(cell: number, temporal: Temporal, { append = false } = {}): FlatWriter {
+function flatWriter(cellAt: Instruction, temporal: Temporal, { append = false } = {}): FlatWriter {
   const [written, block, at] = [temporal("i32"), temporal("i32"), temporal("i32")];
   const reserve = (bytes: Instruction[]) => [
-    ins("i32.const", cell), get(written), ...bytes, ins("i32.add"), ins("i32.const", BLOCK_HEADER_BYTES), ins("i32.add"), callMemory("redimensionar"), set(block),
+    cellAt, get(written), ...bytes, ins("i32.add"), ins("i32.const", BLOCK_HEADER_BYTES), ins("i32.add"), callMemory("redimensionar"), set(block),
     get(block), ins("i32.const", BLOCK_HEADER_BYTES), ins("i32.add"), get(written), ins("i32.add"), set(at),
   ];
   const advance = (bytes: Instruction[]) => [get(written), ...bytes, ins("i32.add"), set(written)];
   return {
-    at, cell, written, reserve, advance,
-    start: append ? [ins("i32.const", cell), callMemory("longitud"), set(written)] : [ins("i32.const", 0), set(written)],
+    at, cellAt, written, reserve, advance,
+    start: append ? [cellAt, callMemory("longitud"), set(written)] : [ins("i32.const", 0), set(written)],
     finish: [...reserve([ins("i32.const", 0)]), get(block), get(written), ins("i32.store")],
   };
 }
@@ -87,8 +90,8 @@ function flatWriter(cell: number, temporal: Temporal, { append = false } = {}): 
 /** Flattens the string, variant, array or cluster at the address in the local `place`. */
 function flattenAt(type: DataType, place: number, writer: FlatWriter, temporal: Temporal): Instruction[] {
   if (type === "string") return flattenString(place, writer, temporal);
-  if (type === VARIANT) return [get(place), ins("i32.const", writer.cell), get(writer.written), callRuntimeLibrary("variant_flatten"), set(writer.written)];
-  if (isCollection(type)) return [get(place), ins("i32.const", writer.cell), get(writer.written), callRuntimeLibrary("collection_flatten"), set(writer.written)];
+  if (type === VARIANT) return [get(place), writer.cellAt, get(writer.written), callRuntimeLibrary("variant_flatten"), set(writer.written)];
+  if (isCollection(type)) return [get(place), writer.cellAt, get(writer.written), callRuntimeLibrary("collection_flatten"), set(writer.written)];
   if (esArray(type)) return flattenArray(type, place, writer, temporal);
   return clusterLayout(type).campos.flatMap((field) => flattenField(field, place, writer, temporal));
 }

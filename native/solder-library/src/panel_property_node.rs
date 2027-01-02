@@ -103,7 +103,7 @@ fn read_value(row: Row, object: PanelObject) {
         ValueStorage::I32 if row.is_boolean() => row.set_boolean(object.scalar(false) as u32 != 0),
         ValueStorage::I32 => row.set_bits(object.scalar(false)),
         ValueStorage::String => object.read_string(|cell| row.set_string(unsafe { block_bytes(cell) })),
-        ValueStorage::Other => row.give_default(),
+        ValueStorage::Flat => object.flatten_into(row.read_cell()),
     }
 }
 
@@ -114,7 +114,7 @@ fn write_value(row: Row, object: PanelObject) {
         ValueStorage::I32 if row.is_boolean() => object.set_scalar(i64::from(row.boolean()), false),
         ValueStorage::I32 => object.set_scalar(object.kept(row.bits()), false),
         ValueStorage::String => object.write_string(|cell| unsafe { write_block(cell, row.string()) }),
-        ValueStorage::Other => {}
+        ValueStorage::Flat => object.write_flat(row.written_cell()),
     }
 }
 

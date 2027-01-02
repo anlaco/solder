@@ -29,7 +29,7 @@ pub fn write_list_property(row: Row, object: PanelObject) -> Result<(), i32> {
             DISABLED_ITEMS => return Ok(panel.write_slot(object, slot, &disabled_of(row.string(), items)?)),
             _ => {}
         }
-        match allowed(row.property(), number_of(row.string()), object.value_storage() != ValueStorage::Other)? {
+        match allowed(row.property(), number_of(row.string()), object.value_storage() != ValueStorage::Flat)? {
             Some(number) => panel.write_slot(object, slot, &number.to_le_bytes()),
             None => panel.write_slot(object, slot, row.string()),
         }

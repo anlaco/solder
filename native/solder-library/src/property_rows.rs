@@ -101,10 +101,18 @@ impl Row {
     }
     /// The bytes of the string a write row carries.
     pub fn string<'a>(self) -> &'a [u8] {
-        unsafe { block_bytes(word(self.record + RECORD_VALUE)) }
+        unsafe { block_bytes(self.written_cell()) }
     }
     pub fn set_string(self, bytes: &[u8]) {
-        unsafe { write_block(word(self.record + RECORD_BITS), bytes) };
+        unsafe { write_block(self.read_cell(), bytes) };
+    }
+    /// The cell of the string, or of the flat bytes, that a write row carries.
+    pub fn written_cell(self) -> u32 {
+        word(self.record + RECORD_VALUE)
+    }
+    /// The cell where a read row's string, or its flat bytes, go.
+    pub fn read_cell(self) -> u32 {
+        word(self.record + RECORD_BITS)
     }
     /// The two words of a cluster (Position: Left, Top; Bounds: Width, Height), which goes by address.
     pub fn pair(self) -> (u32, u32) {

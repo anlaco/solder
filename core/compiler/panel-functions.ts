@@ -47,5 +47,8 @@ const countPanelWrite: RuntimeFunction = {
   cuerpo: [get(0), ins("i32.const", 1), ins("i32.atomic.rmw.add", PANEL_RECORD.version), ins("drop")],
 };
 
-export const PANEL_FUNCTIONS: RuntimeFunction[] = [loadPanelScalar, storePanelScalar, countPanelWrite];
+/** move_flat_panel_value(object, cell, writes): each module has a body of its own for it (flat-panel-values.ts). */
+const moveFlatPanelValue: RuntimeFunction = { nombre: "move_flat_panel_value", params: ["i32", "i32", "i32"], results: [], locales: [], cuerpo: [] };
+
+export const PANEL_FUNCTIONS: RuntimeFunction[] = [loadPanelScalar, storePanelScalar, countPanelWrite, moveFlatPanelValue];
 export const PANEL_FUNCTION_NAMES = PANEL_FUNCTIONS.map((panelFunction) => panelFunction.nombre);
