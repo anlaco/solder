@@ -20,7 +20,8 @@ import { runOnRustHost } from "./rust-host.ts";
 import { engineNamed } from "./engines.mjs";
 import { memoryAccess, memorySnapshot } from "./memory-access.mjs";
 import { fromWasm as deWasm, toWasm as aWasm } from "./wasm-values.mjs";
-import { DIALOG_FUNCTION_NAMES, createDialogRequests } from "./dialog-requests.mjs";
+import { DIALOG_FUNCTION_NAMES, TAKE_BACK_FUNCTION, createDialogRequests } from "./dialog-requests.mjs";
+import { createOpenQuestions } from "./open-questions.ts";
 import { abortedError, createRealHost, outOfMemoryError } from "./scheduler.mjs";
 import { CLUMP, CLUMP_BYTES, HEADER, PARK_KIND, PARK_KIND_SHIFT, PHASE_MASK, RUN_STATUS, STATE } from "../compiler/scheduler-layout.ts";
 import { elementValueIn } from "../model/cluster-values.ts";
@@ -319,9 +320,10 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   // The error dialogs (DT-141): the module decides the error and its message; the host only shows the dialog. They
   // answer at once or with a promise; on one thread the clump parks on it (`parkOn`), on a pool the coordinator wakes
   // the clump that a thread parked (pool-coordinator.ts).
-  const dialogFunctions = createDialogRequests({ compilado, memory, options: opciones, showPanel: () => walkPanel(), aborted: abortado });
+  const questions = createOpenQuestions();
+  const dialogFunctions = createDialogRequests({ compilado, memory, options: opciones, showPanel: () => walkPanel(), aborted: abortado, questions });
   const visaFunctions = createVisaFunctions({ io: opciones.io, host: hostFunctions, memory, compilado });
-  const fileFunctions = createFileRequests({ io: opciones.io, dialogs: opciones.dialogs, host: hostFunctions, memory });
+  const fileFunctions = createFileRequests({ io: opciones.io, dialogs: opciones.dialogs, host: hostFunctions, memory, questions });
   const libraryFunctions = createLibraryRequests({ io: opciones.io, host: hostFunctions });
   const globalStore = compilado.globalItems?.length ? await globalStoreFor(opciones) : null;
   const globalFunctions = globalStore ? createGlobalFunctions({ store: globalStore, host: hostFunctions }) : {};
@@ -350,6 +352,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
     ...wallClock(memoryAccess(memory)),
   };
   const io = Object.fromEntries([...DIALOG_FUNCTION_NAMES, ...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...LIBRARY_FUNCTION_NAMES].map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
+  io[TAKE_BACK_FUNCTION] = dialogFunctions[TAKE_BACK_FUNCTION];
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, (...args) => parkOn(externalWaits[name](...args))]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };
   checkModuleContract(bytes);
@@ -411,7 +414,7 @@ export async function ejecutar(compilado, valores = {}, opciones = {}) {
   try {
     if (onPool) {
       const threadStart = { compilado: { disposicionError: compilado.disposicionError, disposicionVisa: compilado.disposicionVisa, callChain: compilado.callChain, debugNodes: compilado.debugNodes }, pathRules };
-      pool = await createPoolCoordinator({ exports: ex, engine, memory, bytes, threadStart, ports: opciones.poolPorts, externalWaits, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, applyInbox: () => betweenRounds || applyInbox(), inbox, signal: senal, setDrainFinished: (drain) => (drainFinished = drain) });
+      pool = await createPoolCoordinator({ exports: ex, engine, memory, bytes, threadStart, ports: opciones.poolPorts, externalWaits, takeBack: questions.takeBack, onDebugValue: (nodo, salida, value) => depurador?.alValor(nodo, salida, value), passOverPanel, applyInbox: () => betweenRounds || applyInbox(), inbox, signal: senal, setDrainFinished: (drain) => (drainFinished = drain) });
       // What the operator did before the Run begins waits for it, so that it is an event too (DT-146).
       walkPanel();
     }

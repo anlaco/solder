@@ -458,6 +458,6 @@ export function schedulerFunctions({ functionIndex, globals, clumpType }: Schedu
 /** The names of the scheduler's functions, in module order. */
 export const SCHEDULER_FUNCTION_NAMES = schedulerFunctions({ functionIndex: () => 0, globals: { parking: 0, rewinding: 0, dataBase: 0, resumeValue: 0, currentClump: 0, currentThread: 0 }, clumpType: 0 }).map((f) => f.nombre);
 /** The functions JavaScript calls. */
-export const SCHEDULER_EXPORTS = ["prepare_run", "run_thread", "next_deadline", "park_external", "wake_external", "request_abort", "set_one_at_a_time"];
+export const SCHEDULER_EXPORTS = ["prepare_run", "run_thread", "next_deadline", "park_external", "wake_external", "is_stopped", "request_abort", "set_one_at_a_time"];
 /** What a clump calls to park; each answers through `resumeValue` (stackless.ts). */
 export const SCHEDULER_PARK_PRIMITIVES = ["yield_point", "wait", "wait_multiple", "run_group", "run_in_scope", "enter_subvi", "park_queue"];

@@ -10102,10 +10102,13 @@ What is checked: that the section is written back, and an unknown one refused (`
    executable, and `file://` has no privileges. They are set when packing; Electron in the repository, which the tests run as Node, keeps them open.
 2. **No page is granted a permission** (`page-permissions.ts`): camera, microphone, location, notifications, devices. Solder uses none; Electron grants what no handler refuses.
 3. **The tools that build have no known fault** (`npm audit`: 0): four `overrides` raise only the versions that had one, and are taken out when electron-builder brings its own.
+4. **It opens no DevTools port** (`debugging-port.ts`, 2027-01-02): Chromium's `--remote-debugging-port` and its kin, which no fuse closes, are taken out of the command line before Chromium reads them. In the repository they stay: the trials by hand
+   drive the editor through them. A package's code is tried so with the repository's Electron on its `app.asar`.
 
 | Statement | Mechanism | Status |
 |---|---|---|
 | The permissions are refused, before the first session | `test/editor/page-permissions.test.mjs` | Verified |
+| The packed Solder opens no DevTools port | `test/editor/debugging-port.test.mjs`; that taking the switch out closes the port, by hand on Electron 45.8.3 (with it, `/json/version` answers 200; without it, nothing) | In use since 2027-01-02 |
 | The fuses are set in the package, and it starts | `electron-fuses read` on a Linux package, which opened an OVI (by hand); the settings, by the same test | Verified (2026-12-26); a Run in it, **unverified** |
 | The same in Windows | the installer of 0.27.0-beta, by hand: it starts, runs an OVI and builds an application | Verified (2026-12-31); that a changed archive is refused, **unverified** |
 
@@ -10891,8 +10894,8 @@ The items as part of the value: LabVIEW's wire carries the row, not the text.
 
 ### What is left
 
-- **A Property Node with a row of Value of an array** (a listbox of several rows, a Table) and a row of another property, or fed by a reference, does not compile: Value of an array works alone, on a node linked to its control. From before
-  ([DT-143](#dt-143)), and for every array; with these controls it is asked for more often.
+- *Done on 2027-01-02:* a row of Value of an array (a listbox of several rows, a Table) beside another property, or through a reference. The runtime library runs those rows and does not know the type, so the module moves the value between its record and
+  flat bytes (`flat-panel-values.ts`), one way for a linked node, a reference and Value (Signaling); `test/core/property-node-flat-value.test.mjs`. Arrays and clusters of their own have no Property Node yet: their classes are not in the catalog.
 - **The colors, the fonts, the symbols, the size of the cells, Editable Cells, Moveable Column Separators, dragging items, Highlight Entire Row by property and the edit position** are greyed in the menus and in the catalog. So are Get
   Double-Clicked Row and Point To Row Column, methods of the Invoke Node, and the Double Click event.
 - **A range of cells selected in a Table** by dragging is not drawn: Selection Start and Selection Size keep what a program writes, and nothing shows it.
@@ -11050,7 +11053,25 @@ The search found one fault while this was written: with everybody else waiting f
 
 ### What is left
 
-- **A dialog, a file or an instrument the run waits for**: its answer is let come, so Abort waits for it. LabVIEW comes back at once and leaves the dialog there.
+- **A file or an instrument the run waits for**: its answer is let come, so Abort waits for it. A dialog is taken back (amendment of 2027-01-02).
 - **The queues, notifiers and user events the run obtained** stay until the program ends; LabVIEW destroys them with their owner, stopped or not. It is not Abort's: Solder has no owner for them yet.
 - **A call to collect whose reference is closed** still goes on to its end ([DT-182](#dt-182)); the scope is ready for it.
 - **Unverified:** the method on a pool while another thread closes the same reference.
+
+### Amendment of 2027-01-02: the dialog of who is stopped closes
+
+Decided by the developer that day. LabVIEW comes back at once and leaves the dialog on the screen with nobody behind it; Solder waited for somebody to answer it. Now Abort OVI **takes the question back**: its dialog closes, and the method comes back
+at once.
+
+1. The clump that asks says which record it asks with (`ask_user`), and Abort, which finds it in the list of its scope, calls the host's `io.dialog_cancel(record)`, a new import of the host contract (11). The host closes the dialog and answers as if it had been
+   closed; that answer wakes the clump, as any other, and it ends before its next step. So nothing else of the scheduler changes, and no answer can come for a clump that did not ask.
+2. A question taken back stops nothing but who asked it, also one with a Stop button.
+3. On the JavaScript pool each thread has a port of its own and there is no order between them, so the host may hear that a question is taken back before it hears the question: it looks at `is_stopped(clump)` once it has asked.
+4. **The system's file dialogs stay on the screen**, as LabVIEW's do, since Electron gives no way to close one; the OVI does not wait for them, and what is chosen there is for nobody.
+5. Found on the way: the Rust host still took a clump's record for 80 bytes long, and it was 104 since this decision, so the message of a Run that can no longer go on named the wrong clumps there.
+
+| Statement | Mechanism | Status |
+|---|---|---|
+| A dialog of buttons and an error's with Stop are taken back, twice in a Run, and the program goes on | `test/core/abort-ovi.test.mjs`, on V8, wasmtime and the Rust host, one thread and a pool | In use since 2027-01-02 |
+| The editor's window and the application's page close | `test/editor/run-error-dialogs.test.mjs`, `test/application/application-panel.test.mjs`; by hand, **unverified** | In use since 2027-01-02 |
+| The size of a clump's record is the same on both sides | `test/core/open-questions.test.mjs` | In use since 2027-01-02 |

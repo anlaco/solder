@@ -10,7 +10,7 @@
 
 import { memoryAccess } from "./memory-access.mjs";
 import { CANCELLING_DIALOGS } from "./file-dialogs.mjs";
-import { askAboutFile, packLines } from "./user-questions.ts";
+import { FILE_QUESTION_CLOSED, askAboutFile, packLines } from "./user-questions.ts";
 import { textToBytes } from "../model/string-bytes.ts";
 
 /** What the import answers its clump with: the answer is in the record. */
@@ -49,9 +49,9 @@ const CELL_BYTES = 4;
  * The file requests of a Run over `memory`: `file_request(record)` → a promise of ANSWERED, and `closeFilesLeftOpen()`,
  * which closes the files the Run opened and has not closed (LabVIEW closes them when the VI finishes, measured,
  * labview-captures/reports/2026-10-28-file-io-gaps.md Q6). `host` is the Run's createHostFunctions.
- * @param {{ io?: any, dialogs?: Dialogs, host: any, memory: any }} options
+ * @param {{ io?: any, dialogs?: Dialogs, host: any, memory: any, questions?: any }} options
  */
-export function createFileRequests({ io, dialogs = CANCELLING_DIALOGS, host, memory }) {
+export function createFileRequests({ io, dialogs = CANCELLING_DIALOGS, host, memory, questions }) {
   const view = () => memoryAccess(memory).view();
   const openedHere = new Set();
   const cells = arrayCells(view, host);
@@ -63,7 +63,7 @@ export function createFileRequests({ io, dialogs = CANCELLING_DIALOGS, host, mem
   };
   return {
     file_request: answering(diskHandlers({ io, host, cells, openedHere })),
-    file_dialog_request: answering(dialogHandlers({ dialogs, host, view })),
+    file_dialog_request: answering(dialogHandlers({ dialogs, host, view, questions })),
     /** Closes what the Run left open, once it has finished; an I/O that is gone has nothing left to close. */
     closeFilesLeftOpen: async () => {
       const refnums = [...openedHere];
@@ -159,12 +159,14 @@ function diskHandlers({ io, host, cells, openedHere }) {
 }
 
 /** Each request that asks the user, through the host's `dialogs` (user-questions.ts). */
-function dialogHandlers({ dialogs, host, view }) {
+function dialogHandlers({ dialogs, host, view, questions }) {
   const ask = async ({ record, request, number, secondNumber, refnum, textIn, prompt }, answer) => {
     // File Dialog's `text in` is the address of its four texts' cells.
     const cells = request === REQUEST.FILE_DIALOG ? FILE_DIALOG_TEXTS.map((_, index) => view().getUint32(textIn + CELL_BYTES * index, true)) : [textIn];
     const texts = textIn ? cells.map((cell) => host.textOf(cell)) : [];
-    const reply = await askAboutFile({ request, number, secondNumber, multiple: refnum !== 0, texts, prompt: prompt ? host.textOf(prompt) : null, start: host.textOf(record + RECORD.name) }, dialogs);
+    const question = { request, number, secondNumber, multiple: refnum !== 0, texts, prompt: prompt ? host.textOf(prompt) : null, start: host.textOf(record + RECORD.name) };
+    // The system's dialog of a question taken back stays on the screen, as LabVIEW's does: its answer is for nobody.
+    const reply = await questions.ask(record, () => askAboutFile(question, dialogs), FILE_QUESTION_CLOSED);
     answer.error(reply.error);
     answer.boolean(reply.yes);
     if (reply.text) answer.text(reply.text);

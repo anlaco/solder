@@ -48,7 +48,7 @@ pub struct EngineGlobalItem {
 #[napi(object)]
 #[derive(Default)]
 pub struct EngineRunEvent {
-    /// "panel", "applied" (a block written; how many entries were refused, in `numbers`), "error-question", "file-question", or how it ended: "done", "aborted", "deadlock", "failed".
+    /// "panel", "applied" (a block written; how many entries were refused, in `numbers`), "error-question", "button-question", "file-question", "question-closed" (taken back: its dialog closes), or how it ended: "done", "aborted", "deadlock", "failed".
     pub kind: String,
     /// The outbox's block, or the memory the Run left when it was asked for.
     pub bytes: Option<Buffer>,
@@ -133,6 +133,14 @@ impl Viewer for JsViewer {
                 },
             },
         );
+    }
+
+    fn take_back(&mut self, record: u32) -> Option<Answerer> {
+        let mut questions = locked(&QUESTIONS);
+        let number = questions.iter().find(|(_, (run, answerer))| *run == self.run && answerer.record() == record).map(|(number, _)| *number)?;
+        let (_, answerer) = questions.remove(&number)?;
+        tell(&self.on_event, EngineRunEvent { kind: "question-closed".into(), question: Some(number), ..Default::default() });
+        Some(answerer)
     }
 }
 

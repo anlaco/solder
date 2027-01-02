@@ -834,6 +834,7 @@ function runStarted(continuous) {
 function askedByRun(data) {
   if (data.dialogo) answerErrorDialog(data.dialogo);
   if (data.archivo) answerFileDialog(data.archivo);
+  if (data.questionClosed !== undefined) window.solder.closeErrorDialogRun(data.questionClosed);
 }
 
 /** Every message of the Run, as the run service sends it to each viewer (run-viewer.mjs). */

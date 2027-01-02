@@ -28,6 +28,10 @@ impl PoolHost {
 
 impl Host for PoolHost {
     fn call_bridge(caller: &mut Caller<'_, Self>, index: usize, args: &[Val], results: &mut [Val]) -> Result<(), Error> {
+        if caller.data().names[index] == "dialog_cancel" {
+            let _ = caller.data().commands.send(Command::TakeBack { record: args[0].unwrap_i32() as u32 });
+            return Ok(());
+        }
         let about_a_file = match caller.data().names[index].as_str() {
             "dialog_request" => Some(false),
             "file_dialog_request" => Some(true),

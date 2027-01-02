@@ -142,14 +142,15 @@ const closeQuestion = createCloseQuestion({
 const dialogs = createDialogStack();
 
 /** Shows an error dialog and gives the button pressed; closing it is Stop where there is one, and else Continue (DT-137 §4, DT-159). */
-async function showErrorDialog(question: Omit<ErrorQuestion, "id">): Promise<string> {
+async function showErrorDialog(question: Omit<ErrorQuestion, "id">, takenBack: AbortSignal): Promise<string> {
   const asked = { id: 0, ...question };
-  return (await dialogs.show(errorDialogHtml(asked))) ?? (question.pregunta === AUTOMATIC_ERROR || question.conStop ? STOP : defaultAnswer(asked));
+  return (await dialogs.show(errorDialogHtml(asked), undefined, takenBack)) ?? (question.pregunta === AUTOMATIC_ERROR || question.conStop ? STOP : defaultAnswer(asked));
 }
 
 /** Shows a message with buttons (DT-176) and tells the Run the place of the one pressed. */
-async function answerButtons(question: number, asked: ButtonQuestion): Promise<void> {
-  const pressed = await dialogs.show(buttonDialogHtml(asked), (dialog) => fitMessage(dialog, asked));
+async function answerButtons(question: number, asked: ButtonQuestion, takenBack: AbortSignal): Promise<void> {
+  const pressed = await dialogs.show(buttonDialogHtml(asked), (dialog) => fitMessage(dialog, asked), takenBack);
+  if (takenBack.aborted) return;
   say([messageBytes(TO_RUN.ANSWER, { question, button: buttonAnswer(pressed) })]);
 }
 
@@ -162,16 +163,19 @@ const FILE_DIALOGS: FileDialogs = {
 };
 const hexadecimal = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-async function answer(asked: Exclude<RunQuestion, { buttons: ButtonQuestion }>): Promise<void> {
+async function answer(asked: Exclude<RunQuestion, { buttons: ButtonQuestion }>, takenBack: AbortSignal): Promise<void> {
+  // Taken back while it waited for the one before it to close.
+  if (takenBack.aborted) return;
   if ("error" in asked) {
     let isStopped = false;
     // The words and the buttons are those the editor's dialogs have, which the same function decides.
     const asking = (pregunta: string) => async (error: object) => {
-      const button = await showErrorDialog({ pregunta, ...error } as Omit<ErrorQuestion, "id">);
+      const button = await showErrorDialog({ pregunta, ...error } as Omit<ErrorQuestion, "id">, takenBack);
       isStopped = button === STOP;
       return button;
     };
     await askAboutError({ ...asked.error, nodo: undefined }, { alErrorAutomatico: asking(AUTOMATIC_ERROR), alDialogoError: asking(ERROR_HANDLER) });
+    if (takenBack.aborted) return;
     return say([messageBytes(TO_RUN.ANSWER, { question: asked.question, stop: isStopped })]);
   }
   const { error, yes, text } = await askAboutFile(asked.file, FILE_DIALOGS);
@@ -196,6 +200,8 @@ function ended({ how, message }: RunEnd): void {
 
 /** One question at a time, as a modal dialog; but those with buttons, which are open at once (DT-176). */
 let lastAsked: Promise<unknown> = Promise.resolve();
+/** What closes the dialog of each question the Run has asked, when it takes it back (DT-189). */
+const asked = new Map<number, AbortController>();
 
 say(panel.greeting({ protocol: PROTOCOL_VERSION, decimalSeparator: separator }));
 paint();
@@ -210,9 +216,12 @@ for (;;) {
   }
   if (reaction && "question" in reaction) {
     const { question } = reaction;
-    if ("buttons" in question) answerButtons(question.question, question.buttons);
-    else lastAsked = lastAsked.then(() => answer(question));
+    const controller = new AbortController();
+    asked.set(question.question, controller);
+    const answered = "buttons" in question ? answerButtons(question.question, question.buttons, controller.signal) : (lastAsked = lastAsked.then(() => answer(question, controller.signal)));
+    answered.finally(() => asked.delete(question.question));
   }
+  if (reaction && "questionClosed" in reaction) asked.get(reaction.questionClosed)?.abort();
   if (reaction && "ended" in reaction) ended(reaction.ended);
   if (!reaction || !("paint" in reaction)) continue;
   await nextFrame();

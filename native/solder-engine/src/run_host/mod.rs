@@ -81,6 +81,8 @@ pub trait Viewer: Send + 'static {
     fn applied(&mut self, _refused_entries: u32) {}
     /// A question to the user, answered from any thread, now or later.
     fn ask(&mut self, question: Question, answerer: Answerer);
+    /// The question of the record `record` is taken back (DT-189): its dialog closes. Gives what answers it, if the user has not.
+    fn take_back(&mut self, record: u32) -> Option<Answerer>;
 }
 
 /// How a Run ended.
@@ -110,6 +112,8 @@ enum Command {
     Abort,
     /// A clump of the pool asked the user something, and is parked.
     Ask { clump: i32, record: u32, about_a_file: bool },
+    /// Who asked the question of this record was stopped (DT-189).
+    TakeBack { record: u32 },
     /// A thread of the pool ended.
     ThreadEnded(Result<(), String>),
 }

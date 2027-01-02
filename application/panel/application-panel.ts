@@ -34,7 +34,7 @@ export interface RunEnd {
 }
 
 /** What a message from the Run asks the page to do. */
-export type Reaction = { paint: "whole" | "changed" } | { question: RunQuestion } | { ended: RunEnd } | "close-asked" | null;
+export type Reaction = { paint: "whole" | "changed" } | { question: RunQuestion } | { questionClosed: number } | { ended: RunEnd } | "close-asked" | null;
 
 /** A key as the panel reads it. */
 export type PressedKey = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey"> & Partial<Pick<KeyboardEvent, "code" | "timeStamp">>;
@@ -144,6 +144,7 @@ export function createApplicationPanel(document: PanelDocument, ctx: object, { o
         return { paint: paintWhole ? "whole" : "changed" };
       }
       if (kind === TO_SCREEN.QUESTION) return { question: readQuestion(jsonBody(body)) };
+      if (kind === TO_SCREEN.QUESTION_CLOSED) return { questionClosed: jsonBody(body).question };
       if (kind === TO_SCREEN.ENDED) return { ended: jsonBody(body) };
       if (kind === TO_SCREEN.CLOSE_ASKED) return "close-asked";
       // Something a newer Run says, or its greeting.

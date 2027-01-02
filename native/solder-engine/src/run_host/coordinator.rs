@@ -35,7 +35,7 @@ const OUT_OF_MEMORY: &str = "The OVI ran out of memory.";
 const STATUS_ABORTED: i32 = 2;
 const STATUS_DEADLOCK: i32 = 3;
 /// `CLUMP_BYTES`, `CLUMP.state`, and what that word holds: `STATE.parked` in its low byte, and over it the `PARK_KIND`.
-const CLUMP_BYTES: usize = 80;
+const CLUMP_BYTES: usize = 112;
 const CLUMP_STATE: usize = 4;
 const PHASE_MASK: i32 = 0xff;
 const PARK_KIND_SHIFT: u32 = 8;
@@ -174,6 +174,12 @@ impl<V: Viewer> Coordination<'_, V> {
                 self.module.pass_over_panel(self.start, self.viewer, &mut self.written)?;
                 let (question, answerer) = questions::read(self.control, &self.module.memory, self.module.run, clump, record, about_a_file)?;
                 self.viewer.ask(question, answerer);
+            }
+            Command::TakeBack { record } => {
+                // One the user has answered meanwhile is no longer there.
+                if let Some(answerer) = self.viewer.take_back(record) {
+                    answerer.answer_as_closed();
+                }
             }
             Command::ThreadEnded(_) => {}
         }

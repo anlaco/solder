@@ -29,6 +29,7 @@
 //   { soltar: nodo }                       a Latch that was read, back to FALSE
 //   { dialogo: { id, pregunta, status, code, source } }   an error dialog waiting for an answer (DT-043):
 //                                          "error-automatico" (Continue or Stop) or "dialogo-error" (OK)
+//   { questionClosed: id }   that question is taken back (DT-189): its dialog closes, unanswered
 //   { dialogo: { id, pregunta: "button-dialog", message, buttons } }   a message with buttons (DT-176), answered with the
 //                                          place of the one pressed
 //   { debug: { ran: nodo, pace, values: [{ node, port, value, at }] } }   a node ran: the values of its outputs and,
@@ -93,20 +94,22 @@ const respuestas = new Map();
 let siguiente = 0;
 
 /** Shows a dialog in the page and waits for its answer; what was written so far goes first, for the panel to show it. */
-function askInDialog(question) {
+function askInDialog(question, takenBack) {
   vaciar();
   return new Promise((answer) => {
     const id = ++siguiente;
     respuestas.set(id, answer);
+    // Abort OVI stopped who asks (DT-189): nobody waits for the answer, and the dialog goes.
+    takenBack?.addEventListener("abort", () => respuestas.delete(id) && postMessage({ questionClosed: id }), { once: true });
     postMessage({ dialogo: { id, ...question } });
   });
 }
 
-const preguntar = (pregunta, { status, code, source, mensaje, conStop, conEnlace }) => askInDialog({ pregunta, status, code, source, mensaje, conStop, conEnlace });
+const preguntar = (pregunta, { status, code, source, mensaje, conStop, conEnlace }, takenBack) => askInDialog({ pregunta, status, code, source, mensaje, conStop, conEnlace }, takenBack);
 
 /** The place of the button pressed; an Abort closes the dialog. */
-async function askForButton({ message, buttons }) {
-  const answer = await askInDialog({ pregunta: BUTTON_DIALOG, message, buttons });
+async function askForButton({ message, buttons }, takenBack) {
+  const answer = await askInDialog({ pregunta: BUTTON_DIALOG, message, buttons }, takenBack);
   return typeof answer === "number" ? answer : DIALOG_CLOSED;
 }
 
@@ -218,8 +221,8 @@ onmessage = async ({ data }) => {
     inbox: controlInbox,
     senal: parar.signal,
     separador: data.separador,
-    alErrorAutomatico: (e) => preguntar("error-automatico", e),
-    alDialogoError: (e) => preguntar("dialogo-error", e),
+    alErrorAutomatico: (e, takenBack) => preguntar("error-automatico", e, takenBack),
+    alDialogoError: (e, takenBack) => preguntar("dialogo-error", e, takenBack),
     onButtonDialog: askForButton,
     alEscribir: (nodo, v) => {
       if (chartNodeIds.has(nodo)) noteChartWrite(nodo, v);

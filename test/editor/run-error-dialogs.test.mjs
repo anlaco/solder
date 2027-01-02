@@ -180,3 +180,20 @@ test("the next dialog of an OVI opens only once the previous window has closed, 
   assert.equal(screen.created.length, 2);
   assert.deepEqual(screen.log.slice(-2), ["show diagram", "focus diagram"], "the Block Diagram raised after the panel got its focus back");
 });
+
+test("a question the Run takes back closes its dialog with no answer, and another's stays (DT-189)", async () => {
+  const screen = fakeScreen();
+  const windows = twoWindows(screen.log);
+  const dialogs = createRunErrorDialogs(screen.host);
+  const buttons = (id) => dialogs.ask("ovi-1", { id, pregunta: "button-dialog", message: "Go on?", buttons: ["OK"] }, windows);
+  const [first, second] = [buttons(7), buttons(8)];
+  await settle();
+  dialogs.takeBack("ovi-2", 7);
+  assert.deepEqual(screen.created.map(({ closed }) => closed), [false, false], "another OVI's question of the same number");
+  dialogs.takeBack("ovi-1", 7);
+  assert.equal(await first, null);
+  assert.deepEqual(screen.created.map(({ closed }) => closed), [true, false]);
+  dialogs.takeBack("ovi-1", 7);
+  dialogs.answer(screen.created[1].webContents.id, 0);
+  assert.equal(await second, 0);
+});

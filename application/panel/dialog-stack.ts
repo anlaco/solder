@@ -82,8 +82,8 @@ export function createDialogStack() {
   }, { capture: true });
 
   return {
-    /** Shows the dialog `html` in front, prepared by `prepare` once it is on the page; the button pressed, or null when it is closed with Esc. */
-    show(html: string, prepare: (element: HTMLElement) => void = () => {}): Promise<string | null> {
+    /** Shows the dialog `html` in front, prepared by `prepare` once it is on the page; the button pressed, or null when it is closed with Esc or taken back. */
+    show(html: string, prepare: (element: HTMLElement) => void = () => {}, takenBack?: AbortSignal): Promise<string | null> {
       const element = document.createElement("div");
       element.className = "application-dialog";
       morphInnerHtml(element, html);
@@ -91,7 +91,9 @@ export function createDialogStack() {
       if (!cover.isConnected) document.body.append(cover);
       prepare(element);
       return new Promise((answer) => {
-        open.push({ element, focused: element.querySelector<HTMLButtonElement>("[autofocus]"), answer });
+        const dialog = { element, focused: element.querySelector<HTMLButtonElement>("[autofocus]"), answer };
+        open.push(dialog);
+        takenBack?.addEventListener("abort", () => close(dialog, null), { once: true });
         showFront();
       });
     },

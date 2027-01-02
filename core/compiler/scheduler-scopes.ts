@@ -7,7 +7,7 @@
 //
 // A parked clump has to be woken for that. It is in the list of its scope from before it is parked until it runs again, so Abort finds it, and nobody
 // else's clump: the list and `aborted` are the scope's lock's. To wake it, Abort has to win what it waits for from whoever else could wake it: its timer,
-// its ticket, its place in the line of a subOVI. What it waits for may not be there yet when Abort looks, so whoever parks a clump looks at `aborted`
+// its ticket, its place in the line of a subOVI; or has the host take back the question it asked the user. What it waits for may not be there yet when Abort looks, so whoever parks a clump looks at `aborted`
 // once more when everything is in its place: one of the two sees the other (Dekker), and only one can win.
 
 import { ins } from "./instructions.ts";
@@ -40,7 +40,7 @@ interface ScopeTools extends SchedulerTools {
 }
 
 /** The functions of this file, in the order they go in the module. */
-export const scopeFunctions = (tools: ScopeTools): RuntimeFunction[] => [...listFunctions(tools), leaveLine(tools), claimListed(tools), lookAtScope(tools), abortScope(tools), ...heldFunctions(tools)];
+export const scopeFunctions = (tools: ScopeTools): RuntimeFunction[] => [...listFunctions(tools), leaveLine(tools), claimListed(tools), lookAtScope(tools), abortScope(tools), ...questionFunctions(tools), ...heldFunctions(tools)];
 
 /** `scope_of(record of a clump)`, and the list of a scope's parked clumps. */
 function listFunctions({ fn, call }: ScopeTools): RuntimeFunction[] {
@@ -102,6 +102,8 @@ function claimListed({ fn, call, currentThread }: ScopeTools): RuntimeFunction {
       get(1), ins("i32.atomic.load", CLUMP.ticket), tee(2), ins("if"), ...ifThen([get(0), get(2), call("claim_wait")], wake([get(0)])), ins("end"), ins("return"),
     ]),
     ...ifThen(isListedFor(PARK_KIND.lock), [...ifThen([get(0), get(1), call("leave_line")], wake([get(0)])), ins("return")]),
+    // A question to the user is taken back, and its answer wakes the clump as any other would. What else comes from outside, a file's or an instrument's, is let come.
+    ...ifThen(isListedFor(PARK_KIND.external), [...ifThen([get(1), ins("i32.load", CLUMP.asking), tee(2)], [get(2), call("dialog_cancel")]), ins("return")]),
     // It waits for its subplan, which ends by itself when it is of this scope, and by being aborted when it is a scope of its own.
     ...ifThen([get(1), ins("i32.load", CLUMP.scopeBegun), tee(2)], [get(2), call("abort_scope")]),
   ]);
@@ -137,6 +139,14 @@ function abortScope({ fn, call }: ScopeTools): RuntimeFunction {
     get(0), call("unlock"), call("cannot_go_on"),
   ]);
 }
+
+/** The questions to the user that the clumps of a run wait for. */
+const questionFunctions = ({ fn, call, currentClump }: ScopeTools): RuntimeFunction[] => [
+  // is_stopped(clump): whether its run is being stopped, for a host that hears of a question and of its taking back by two ways, in any order.
+  fn("is_stopped", ["i32"], ["i32"], ["i32"], [get(0), call("clump_record"), call("scope_of"), set(1), ...ifThen([get(1), ins("i32.eqz")], [k(0), ins("return")]), get(1), ins("i32.atomic.load", SCOPE.aborted)]),
+  // ask_user(record): the calling clump is about to ask the question of `record`, or 0 once it is answered.
+  fn("ask_user", ["i32"], [], [], [...currentClump, call("clump_record"), get(0), ins("i32.store", CLUMP.asking)]),
+];
 
 /** What the calling clump takes and gives back, and all that a clump that is ended had. */
 function heldFunctions({ fn, call, currentClump }: ScopeTools): RuntimeFunction[] {

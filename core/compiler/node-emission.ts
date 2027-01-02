@@ -301,7 +301,7 @@ export function createNodeEmission(ovi: OviCompilation): NodeEmissionPart {
     k.cuerpo.push(...debugHook(id, salidas.map((p, j) => ({ port: p.name, type: tOut(j), local: locs[j] }))));
     const oe = salidas.findIndex((p) => p.name === "error-out");
     if (oe >= 0 && autoErrores && !ERROR_HANDLERS.has(n.tipo) && !g.cables.some((c) => c.de.nodo === id && c.de.puerto === "error-out")) {
-      k.cuerpo.push(...automaticErrorDialog({ temporal: nuevoLocal, bufer }, locs[oe], automaticos.push(id) - 1));
+      k.cuerpo.push(...automaticErrorDialog({ temporal: nuevoLocal, bufer, stopsRuns: module.references.stoppable !== null }, locs[oe], automaticos.push(id) - 1));
     }
   }
 

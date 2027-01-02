@@ -333,3 +333,50 @@ everywhere("runs stopped at any moment leave nothing taken: the next one always 
     row.shown(`end${index}`);
   });
 }, ({ end0, end1, end2 }) => assert.deepEqual([end0, end1, end2], [NO_ERROR, NO_ERROR, NO_ERROR]));
+
+/** A dialog nobody answers: what was asked, and how many of those questions were taken back. */
+function unanswered() {
+  const seen = { asked: 0, takenBack: 0 };
+  const ask = (_question, takenBack) => {
+    seen.asked++;
+    takenBack.addEventListener("abort", () => seen.takenBack++);
+    return new Promise(() => {});
+  };
+  return { seen, ask };
+}
+
+const showsDialog = ovi((b) => {
+  b.node("message", "str-const", { value: "Go on?" });
+  b.node("dialog", "two-button-dialog");
+  b.wire("message.result", "dialog.message");
+});
+/** Simple Error Handler's with a Stop button, which ends the whole Run when it is pressed. */
+const showsError = ovi((b) => {
+  b.node("error", "error-cluster-constant", { value: { status: true, code: 7, source: "x" } });
+  b.node("type", "const", { value: 2, type: "i32" });
+  b.node("handler", "simple-error-handler");
+  b.wire("error.result", "handler.error-in");
+  b.wire("type.result", "handler.dialog-type");
+});
+
+for (const [what, asking, option] of [["a dialog of buttons", showsDialog, "onButtonDialog"], ["an error's dialog with a Stop button", showsError, "alDialogoError"]]) {
+  for (const [place, options] of [["on one thread", {}], ["on a pool", { pool }]]) {
+    // Better than LabVIEW, whose dialog stays on the screen with nobody behind it (measured, decided on 2027-01-02).
+    test(`${what} of the OVI that is stopped is taken back, and the program goes on without an answer, ${place}`, async () => {
+      const run = program({ "asks.ovi": asking }, (b) => {
+        const row = rowOf(b, "a");
+        const asks = row.open("asks.ovi");
+        for (const turn of [1, 2]) {
+          row.run(asks, false, `started${turn}`);
+          row.pause(100);
+          row.abort(asks, `stopped${turn}`);
+        }
+        row.abort(asks, "idle");
+      });
+      const { seen, ask } = unanswered();
+      const shown = await run({ ...options, [option]: ask, senal: AbortSignal.timeout(RUN_LIMIT_MS) });
+      assert.deepEqual([shown.started1, shown.stopped1, shown.started2, shown.stopped2, shown.idle], [NO_ERROR, NO_ERROR, NO_ERROR, NO_ERROR, IDLE]);
+      assert.deepEqual(seen, { asked: 2, takenBack: 2 });
+    });
+  }
+}

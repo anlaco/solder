@@ -16,7 +16,7 @@ import { wallClock } from "./wall-clock.mjs";
 import { answerContract } from "./host-contract.mjs";
 import { VISA_FUNCTION_NAMES } from "./instrument-io.mjs";
 import { FILE_FUNCTION_NAMES } from "./file-requests.mjs";
-import { DIALOG_FUNCTION_NAMES } from "./dialog-requests.mjs";
+import { DIALOG_FUNCTION_NAMES, TAKE_BACK_FUNCTION } from "./dialog-requests.mjs";
 import { LIBRARY_FUNCTION_NAMES } from "./library-requests.mjs";
 
 const BLOCKING = 1;
@@ -25,7 +25,7 @@ const BLOCKING = 1;
  * Serves the Runs whose ports arrive through `onPort(listener)`. A port gets first
  * `{ start: { engine, forThreads, thread, compilado, pathRules } }` (`forThreads`: what the
  * engine hands a thread to instantiate the module over the Run's memory, engines.mjs), and answers
- * `{ externalWait: { name, clump, args } }` for each external wait of a clump on this thread, then
+ * `{ externalWait: { name, clump, args } }` for each external wait of a clump on this thread and `{ takenBack: record }` for a question to take back, then
  * `{ status }` when the diagram is over for this thread, or `{ error }` if a clump failed here. Each `{ round: true }` after that runs it
  * again on the same instance (Run Continuously, DT-160). The Run is over when its port closes, and `onDone` is called.
  */
@@ -68,6 +68,7 @@ function createThreadRun(engine, { forThreads, thread, compilado, pathRules }, p
   };
   const dep = { valor_i32: sendDebugValue, valor_i64: sendDebugValue, valor_f32: sendDebugValue, valor_f64: sendDebugValue, nodo: askCoordinator("debugger_node") };
   const io = Object.fromEntries([...DIALOG_FUNCTION_NAMES, ...VISA_FUNCTION_NAMES, ...FILE_FUNCTION_NAMES, ...LIBRARY_FUNCTION_NAMES].map((name) => [name, askCoordinator(name)]));
+  io[TAKE_BACK_FUNCTION] = (record) => port.postMessage({ takenBack: record });
   // The store of globals (DT-116 §4): the coordinator reaches it on V8; on wasmtime the engine answers in Rust first.
   const glb = Object.fromEntries(GLOBAL_FUNCTION_NAMES.map((name) => [name, askCoordinator(name)]));
   const sharedMemory = { [SHARED_MEMORY_IMPORT.modulo]: { [SHARED_MEMORY_IMPORT.nombre]: memory } };

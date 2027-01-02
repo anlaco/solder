@@ -19,7 +19,7 @@ export const DIALOG_RECORD_BYTES = 28;
  * Automatic error handling (DT-043): when the error out in `errorOut` (a local holding the cluster's address) carries
  * an error, the node `nodeIndex` of `automaticos` shows its dialog, and Stop ends the Run.
  */
-export function automaticErrorDialog(node: Pick<NodeEmission, "temporal" | "bufer">, errorOut: number, nodeIndex: number): Instruction[] {
+export function automaticErrorDialog(node: Pick<NodeEmission, "temporal" | "bufer" | "stopsRuns">, errorOut: number, nodeIndex: number): Instruction[] {
   return [
     ins("local.get", errorOut), ins("i32.load", ERROR_FIELDS.status), ins("if"),
     ...runRequestSteps(node, {

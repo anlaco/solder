@@ -40,11 +40,11 @@ pub use native_imports::NATIVE_IMPORTS;
 /// The version of the host contract this engine answers (DT-126 §4): the same number as `HOST_CONTRACT_VERSION` in
 /// `core/compiler/host-imports.ts`, which every compiled module carries; the JavaScript side refuses to use an engine
 /// whose number differs.
-pub const HOST_CONTRACT_VERSION: u32 = 10;
+pub const HOST_CONTRACT_VERSION: u32 = 11;
 
 /// The oldest contract whose modules this engine still runs, for the applications already delivered (DT-145, "`solder build`"):
 /// what 8 adds, a module of 7 never needs, since it always empties its inbox (DT-146 §6), it does not import what 9 does, the date (DT-158),
-/// and never asks for the dialogs with buttons of 10 (DT-176).
+/// never asks for the dialogs with buttons of 10 (DT-176), and never takes a question back, as 11 does (DT-189).
 pub const OLDEST_HOST_CONTRACT: u32 = 7;
 
 static ENGINE: LazyLock<Engine> = LazyLock::new(|| {

@@ -14,6 +14,7 @@ interface SchedulerExports {
   prepare_run(threads: number, now: number): void;
   request_abort(): void;
   drain_finished(thread: number): number;
+  is_stopped(clump: number): number;
   wake_external(thread: number, clump: number, answer: number): void;
 }
 
@@ -21,6 +22,8 @@ interface SchedulerExports {
 interface ThreadMessage {
   externalWait?: { name: string; clump: number; args: unknown[] };
   debugValue?: [node: number, output: number, value: unknown];
+  /** The record of a question to the user that is taken back (DT-189). */
+  takenBack?: number;
   error?: { message: string; abortado: boolean };
 }
 
@@ -40,6 +43,7 @@ export interface PoolOptions {
   threadStart: object;
   ports: ThreadPort[];
   externalWaits: Record<string, (...args: any[]) => unknown>;
+  takeBack(record: number): void;
   onDebugValue: (node: number, output: number, value: unknown) => void;
   passOverPanel: () => void;
   applyInbox: () => void;
@@ -53,7 +57,7 @@ export interface PoolOptions {
  * failed; `close()` lets the threads go. The coordinator answers the external waits the threads ask for (a dialog, the debugger, an
  * instrument), passes over the panel at the display's pace, and turns Abort and failures into the memory's abort flag.
  */
-export async function createPoolCoordinator({ exports, engine, memory, bytes, threadStart, ports, externalWaits, onDebugValue, passOverPanel, applyInbox, inbox, signal, setDrainFinished }: PoolOptions) {
+export async function createPoolCoordinator({ exports, engine, memory, bytes, threadStart, ports, externalWaits, takeBack, onDebugValue, passOverPanel, applyInbox, inbox, signal, setDrainFinished }: PoolOptions) {
   const forThreads = await engine.forThreads(bytes, memory);
   // The threads grow the memory while the coordinator reads it (the panel, the answers to their waits).
   engine.shareWithThreads(memory);
@@ -78,7 +82,12 @@ export async function createPoolCoordinator({ exports, engine, memory, bytes, th
   };
   const answerExternalWait = ({ name, clump, args }: NonNullable<ThreadMessage["externalWait"]>): void => {
     Promise.resolve()
-      .then(() => externalWaits[name]!(...args))
+      .then(() => {
+        const answer = externalWaits[name]!(...args);
+        // The threads' ports have no order between them: that the question is taken back may have been heard before it was asked.
+        if (exports.is_stopped(clump)) takeBack(args[0] as number);
+        return answer;
+      })
       .then((answer) => exports.wake_external(coordinatorThread, clump, Number(answer) | 0))
       .catch(fail);
   };
@@ -86,9 +95,10 @@ export async function createPoolCoordinator({ exports, engine, memory, bytes, th
   /** The end of each thread's part in the round in progress. */
   let threadsRunning = 0;
   let roundEnded = (): void => {};
-  const hear = ({ externalWait, debugValue, error }: ThreadMessage): void => {
+  const hear = ({ externalWait, debugValue, takenBack, error }: ThreadMessage): void => {
     if (externalWait) return answerExternalWait(externalWait);
     if (debugValue) return onDebugValue(...debugValue);
+    if (takenBack !== undefined) return takeBack(takenBack);
     if (error) fail(Object.assign(new Error(error.message), { abortado: error.abortado }));
     if (--threadsRunning === 0) roundEnded();
   };

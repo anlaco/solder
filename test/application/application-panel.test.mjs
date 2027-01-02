@@ -172,6 +172,7 @@ test("the Run's questions and its end are read, and a message it does not know i
   assert.deepEqual(panel.receive(messageBytes(TO_SCREEN.QUESTION, { question: 1, error })).question.error, { ...error, source: "Open\xe9", message: "m" });
   const buttons = { message: hex("Go on?"), buttons: [hex("S\xed"), hex("No")] };
   assert.deepEqual(panel.receive(messageBytes(TO_SCREEN.QUESTION, { question: 2, buttons })), { question: { question: 2, buttons: { message: "Go on?", buttons: ["S\xed", "No"] } } });
+  assert.deepEqual(panel.receive(messageBytes(TO_SCREEN.QUESTION_CLOSED, { question: 2 })), { questionClosed: 2 }, "taken back (DT-189)");
   assert.deepEqual(panel.receive(messageBytes(TO_SCREEN.ENDED, { how: "done" })), { ended: { how: "done" } });
   assert.equal(panel.receive(messageBytes(200, new Uint8Array(9))), null);
   assert.deepEqual(panel.greeting({ protocol: 1 }).map((message) => readMessage(message).kind), [TO_RUN.HELLO, TO_RUN.WANT]);

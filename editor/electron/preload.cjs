@@ -48,6 +48,8 @@ contextBridge.exposeInMainWorld("solder", {
   confirmRun: (question) => ipcRenderer.invoke("run:confirm", question),
   /** A Run's error dialog `{ id, pregunta, status, code, source }` (DT-137): the button pressed, or nothing if it went unanswered. */
   errorDialogRun: (question) => ipcRenderer.invoke("run:error-dialog", question),
+  /** The Run takes back the question `id`, one of those (DT-189): its dialog goes, unanswered. */
+  closeErrorDialogRun: (id) => ipcRenderer.send("run:close-error-dialog", id),
   /** The text of every OVI reached from this one, by absolute path: `{ texts, missing }`. */
   textosDeSubOVIs: (texto) => ipcRenderer.invoke("ovi:subovi-texts", texto),
   /** The same for the OVI at an absolute path, which is included. */

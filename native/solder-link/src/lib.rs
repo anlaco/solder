@@ -25,6 +25,8 @@ pub mod to_screen {
     /// The user asked the window to close, which the window's own process tells its page: the Run never says it. The page
     /// asks the Run with a [`super::to_run::WRITE`].
     pub const CLOSE_ASKED: u8 = 5;
+    /// JSON: `{ "question": n }`, one the Run takes back (DT-189): its dialog closes and nobody waits for its answer.
+    pub const QUESTION_CLOSED: u8 = 6;
 }
 
 /// What the screen says to the Run.

@@ -247,6 +247,11 @@ export function createRunErrorDialogs(host: DialogHost) {
       const entry = byContents(contentsId);
       if (entry) finish(entry, answer ?? closingAnswer(entry.question));
     },
+    /** The Run of OVI `ovi` takes back its question `id` (DT-189): its dialog goes, unanswered; nothing if it is closed already. */
+    takeBack(ovi: string, id: number) {
+      const entry = asked.get(keyOf(ovi, id));
+      if (entry) finish(entry, null);
+    },
     /** The Run of OVI `ovi` ended (or the OVI left memory): its dialogs go, unanswered. */
     closeFor(ovi: string) {
       for (const entry of [...asked.values()]) if (entry.ovi === ovi) finish(entry, null);

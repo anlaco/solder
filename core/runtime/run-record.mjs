@@ -82,6 +82,8 @@ export function createRunRecord() {
       if (message.debug) noteDebug(message.debug);
       const question = questionIn(message);
       if (question) pending.set(question.id, question.message);
+      // Abort OVI took it back (DT-189).
+      if (message.questionClosed !== undefined) pending.delete(message.questionClosed);
       if (message.fin) {
         // An ended Run waits for nothing: the run worker answers every question of an aborted Run itself.
         running = false;

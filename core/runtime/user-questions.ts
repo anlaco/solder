@@ -29,12 +29,12 @@ export interface ButtonQuestion {
 /** What a dialog of buttons answers when it is closed with none pressed; the module says what it means (dialog_record.rs). */
 export const DIALOG_CLOSED = -1;
 
-/** What the Run's caller offers to show them; without it, an automatic error ends the Run, the handler does not wait and a dialog of buttons is closed. */
+/** What the Run's caller offers to show them, each with the signal that the question was taken back (open-questions.ts), which closes its dialog; without it, an automatic error ends the Run, the handler does not wait and a dialog of buttons is closed. */
 export interface UserDialogs {
   /** Gives the place of the button pressed, or DIALOG_CLOSED. */
-  onButtonDialog?: (question: ButtonQuestion) => number | Promise<number>;
-  alErrorAutomatico?: (error: { status: boolean; code: number; source: string; mensaje: string; nodo: NodeId | undefined }) => unknown;
-  alDialogoError?: (error: { status: boolean; code: number; source: string; mensaje: string; conStop: boolean; conEnlace: boolean }) => unknown;
+  onButtonDialog?: (question: ButtonQuestion, takenBack?: AbortSignal) => number | Promise<number>;
+  alErrorAutomatico?: (error: { status: boolean; code: number; source: string; mensaje: string; nodo: NodeId | undefined }, takenBack?: AbortSignal) => unknown;
+  alDialogoError?: (error: { status: boolean; code: number; source: string; mensaje: string; conStop: boolean; conEnlace: boolean }, takenBack?: AbortSignal) => unknown;
 }
 
 /** The types of dialog with a Stop button: continue or stop, and the same with warnings. */
@@ -47,17 +47,17 @@ const isPromise = (value: unknown): value is Promise<unknown> => typeof (value a
  * Asks `dialogs` the error question; `true` when the Run goes on and `false` for Stop, at once or as a promise. Throws
  * the error that ends the Run when nobody can be asked about an automatic one (the command line).
  */
-export function askAboutError({ automatic, dialogType, status, code, source, message, nodo }: ErrorQuestion, dialogs: UserDialogs): boolean | Promise<boolean> {
+export function askAboutError({ automatic, dialogType, status, code, source, message, nodo }: ErrorQuestion, dialogs: UserDialogs, takenBack?: AbortSignal): boolean | Promise<boolean> {
   const error = { status, code, source };
   const conStop = DIALOG_TYPES_WITH_STOP.includes(dialogType & ~WITHOUT_SEARCH_LINK);
   if (automatic && !dialogs.alErrorAutomatico) throw Object.assign(new Error(`Error ${code} occurred at ${source}`), { error, nodo });
-  const answer = automatic ? dialogs.alErrorAutomatico?.({ ...error, mensaje: message, nodo }) : dialogs.alDialogoError?.({ ...error, mensaje: message, conStop, conEnlace: !(dialogType & WITHOUT_SEARCH_LINK) });
+  const answer = automatic ? dialogs.alErrorAutomatico?.({ ...error, mensaje: message, nodo }, takenBack) : dialogs.alDialogoError?.({ ...error, mensaje: message, conStop, conEnlace: !(dialogType & WITHOUT_SEARCH_LINK) }, takenBack);
   const goesOn = (button: unknown) => !(automatic || conStop) || button !== "parar";
   return isPromise(answer) ? answer.then(goesOn) : goesOn(answer);
 }
 
 /** Asks `dialogs` to show a message with buttons; the place of the one pressed, at once or as a promise. */
-export const askWithButtons = (question: ButtonQuestion, dialogs: UserDialogs): number | Promise<number> => dialogs.onButtonDialog?.(question) ?? DIALOG_CLOSED;
+export const askWithButtons = (question: ButtonQuestion, dialogs: UserDialogs, takenBack?: AbortSignal): number | Promise<number> => dialogs.onButtonDialog?.(question, takenBack) ?? DIALOG_CLOSED;
 
 /** The host's dialogs about files (file-dialogs.mjs): each answers at once or with a promise. */
 export interface FileDialogs {
@@ -92,6 +92,8 @@ export interface FileAnswer {
 
 const NO_ERROR_CODE = 0;
 const CANCELLED = 43;
+/** The answer of a file question that was taken back: a Cancel. */
+export const FILE_QUESTION_CLOSED: FileAnswer = { error: CANCELLED, yes: false, text: null };
 
 /** The functions whose dialog a Choose request asks with, numbered as file_common.rs `Dialog`. */
 const DIALOG_FUNCTIONS = ["Open/Create/Replace File", "Write to Text File", "Read from Text File", "Delete", "Write Delimited Spreadsheet", "Read Delimited Spreadsheet"];

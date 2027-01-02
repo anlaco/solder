@@ -12,9 +12,9 @@ import type { ValueType } from "./wasm-encoder.ts";
  * host before it runs one (DT-126 §4). It is raised whenever an import is added, removed, renamed or changes its
  * signature or meaning, or a host has to do something it did not: 8, hand the panel's inbox no block while the module
  * keeps one (DT-146 §1); 9, the date and the time (DT-158); 10, dialogs
- * with a message and buttons (DT-176); the Rust host keeps the same number (`native/solder-engine`, `HOST_CONTRACT_VERSION`).
+ * with a message and buttons (DT-176); 11, a question taken back (DT-189); the Rust host keeps the same number (`native/solder-engine`, `HOST_CONTRACT_VERSION`).
  */
-export const HOST_CONTRACT_VERSION = 10;
+export const HOST_CONTRACT_VERSION = 11;
 
 /** The name of the custom section that carries the contract's version in a module. */
 export const HOST_CONTRACT_SECTION = "solder.host_contract";
@@ -86,6 +86,9 @@ export const HOST_IMPORTS: HostImport[] = [
   // A file function's question to the user (DT-142): Choose, the confirmations of Replace and Delete, File Dialog, on
   // the same record; a host with no dialogs answers Cancel.
   { modulo: "io", nombre: "file_dialog_request", params: ["i32"], results: ["i32"], capability: "dialogs" },
+  // The question of the record, of either of the two imports above, is taken back (DT-189): Abort OVI stopped who asked it. The
+  // host closes its dialog and answers at once as if closed; one already answered, or never asked, is none to close.
+  { modulo: "io", nombre: "dialog_cancel", params: ["i32"], results: [], capability: "dialogs" },
   // One call of a Call Library Function Node computed inside the module (DT-080, DT-144): the node's request record, with
   // the cell of the call's message and the one its answer goes to (native/solder-library/src/library_call.rs,
   // core/runtime/library-requests.mjs, and on wasmtime native/solder-engine/src/native_library.rs).

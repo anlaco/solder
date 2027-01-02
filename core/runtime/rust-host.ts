@@ -7,16 +7,17 @@ import { MAXIMUM_PAGES } from "../compiler/memory-map.ts";
 import { createPanelReports } from "./panel-reports.ts";
 import { createRoundStart, createRunStart } from "./run-start.ts";
 import { abortedError } from "./scheduler.mjs";
-import { askAboutError, askAboutFile, askWithButtons } from "./user-questions.ts";
+import { DIALOG_CLOSED, askAboutError, askAboutFile, askWithButtons } from "./user-questions.ts";
 import type { CompiledModule } from "../compiler/compiler.ts";
 import type { NodeId } from "../model/graph-shapes.ts";
 import type { PanelListeners } from "./panel-reports.ts";
 import type { PanelStart, StartWord } from "./run-start.ts";
+import { createOpenQuestions } from "./open-questions.ts";
 import type { UserDialogs, FileDialogs } from "./user-questions.ts";
 
 /** An event of the addon (native/solder-io-node/src/engine_run.rs `EngineRunEvent`). */
 interface RunEvent {
-  kind: "panel" | "applied" | "error-question" | "button-question" | "file-question" | "done" | "aborted" | "deadlock" | "failed";
+  kind: "panel" | "applied" | "error-question" | "button-question" | "file-question" | "question-closed" | "done" | "aborted" | "deadlock" | "failed";
   bytes?: Uint8Array;
   message?: string;
   clumps?: string[];
@@ -102,6 +103,7 @@ export function runOnRustHost(addon: RunAddon, compiled: CompiledModule, values:
     };
     const answer = (question: number, reply: { goesOn: boolean; error?: number; yes?: boolean; text?: Uint8Array | null; button?: number; aboutAFile: boolean }) =>
       addon.engineRunAnswer(question, { stop: !reply.goesOn, aboutAFile: reply.aboutAFile, error: reply.error ?? 0, yes: reply.yes ?? false, text: reply.text ?? undefined, button: reply.button });
+    const questions = createOpenQuestions();
     const finish = (event: RunEvent) => {
       clearInterval(writes);
       options.inbox.onWrite = null;
@@ -117,9 +119,11 @@ export function runOnRustHost(addon: RunAddon, compiled: CompiledModule, values:
         readPanel(event.bytes!);
         options.alAcabarTurno?.();
       } else if (event.kind === "applied") options.inbox.noteRefused(event.numbers![0]);
-      else if (event.kind === "error-question") Promise.resolve(askAboutError(errorQuestion(event, compiled), options)).then((goesOn) => answer(event.question!, { goesOn, aboutAFile: false })).catch(fail);
-      else if (event.kind === "button-question") Promise.resolve(askWithButtons(buttonQuestion(event), options)).then((button) => answer(event.question!, { goesOn: true, aboutAFile: false, button })).catch(fail);
+      else if (event.kind === "error-question") Promise.resolve(questions.ask(event.question!, (takenBack) => askAboutError(errorQuestion(event, compiled), options, takenBack), true)).then((goesOn) => answer(event.question!, { goesOn, aboutAFile: false })).catch(fail);
+      else if (event.kind === "button-question") Promise.resolve(questions.ask(event.question!, (takenBack) => askWithButtons(buttonQuestion(event), options, takenBack), DIALOG_CLOSED)).then((button) => answer(event.question!, { goesOn: true, aboutAFile: false, button })).catch(fail);
       else if (event.kind === "file-question") askAboutFile(fileQuestion(event), options.dialogs).then((reply) => answer(event.question!, { goesOn: true, aboutAFile: true, ...reply })).catch(fail);
+      // The host has answered it already, and drops what is answered here.
+      else if (event.kind === "question-closed") questions.takeBack(event.question!);
       else finish(event);
     };
     const run = addon.engineRunStart(compiled.bytes, addonStart(compiled, values, options), (event) => {

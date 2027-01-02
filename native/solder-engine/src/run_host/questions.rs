@@ -85,10 +85,31 @@ pub struct Answerer {
     control: RunControl,
     run: u32,
     clump: i32,
+    record: u32,
     place: Place,
 }
 
+/// LabVIEW's code for a file dialog that was cancelled.
+const CANCELLED: i32 = 43;
+/// No button: the dialog was closed.
+const NO_BUTTON: i32 = -1;
+
 impl Answerer {
+    /// The node's record, which names its question while it is asked.
+    pub fn record(&self) -> u32 {
+        self.record
+    }
+
+    /// The answer of a question taken back: nothing was pressed nor chosen, and the Run goes on.
+    pub fn answer_as_closed(self) {
+        let reply = match self.place {
+            Place::Nowhere => Reply::GoOn,
+            Place::Button { .. } => Reply::Button(NO_BUTTON),
+            Place::File { .. } => Reply::File { error: CANCELLED, yes: false, text: None },
+        };
+        self.answer(reply);
+    }
+
     /// Gives the Run the user's answer. One that comes after the Run ended is dropped.
     pub fn answer(self, reply: Reply) {
         let word = |address: u32, value: i32| Output::Bytes { address, bytes: value.to_le_bytes().to_vec() };
@@ -112,7 +133,7 @@ impl Answerer {
 pub(super) fn read(control: &RunControl, memory: &SharedMemory, run: u32, clump: i32, record: u32, about_a_file: bool) -> Result<(Question, Answerer), Error> {
     let word = |field: u32| -> Result<i32, Error> { Ok(i32::from_le_bytes(memory_cells::read(memory, (record + field) as usize)?)) };
     let text = |cell: u32| memory_cells::block_bytes(memory, cell as i32);
-    let answerer = |place| Answerer { control: control.clone(), run, clump, place };
+    let answerer = |place| Answerer { control: control.clone(), run, clump, record, place };
     if !about_a_file {
         let kind = word(dialog_record::KIND)?;
         let message = text(record + dialog_record::MESSAGE_CELL)?;

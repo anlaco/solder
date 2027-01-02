@@ -1454,6 +1454,10 @@ function handleRequests() {
     const windows = { panel: open.windows["front-panel"], diagram: open.windows["block-diagram"] };
     return runErrorDialogs.ask(open.entry.id, question, windows);
   });
+  ipcMain.on("run:close-error-dialog", (event, id) => {
+    const open = openOf(event);
+    if (open) runErrorDialogs.takeBack(open.entry.id, id);
+  });
   ipcMain.handle("error-dialog:question", (event) => runErrorDialogs.questionOf(event.sender.id));
   ipcMain.on("error-dialog:shown", (event, size) => runErrorDialogs.shown(event.sender.id, size));
   ipcMain.on("error-dialog:answer", (event, value) => runErrorDialogs.answer(event.sender.id, value));

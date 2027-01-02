@@ -149,6 +149,14 @@ impl Viewer for Screen {
         shared.send(message.clone());
         shared.questions.insert(number, (message, answerer));
     }
+
+    fn take_back(&mut self, record: u32) -> Option<Answerer> {
+        let mut shared = self.shared();
+        let number = shared.questions.iter().find(|(_, (_, answerer))| answerer.record() == record).map(|(number, _)| *number)?;
+        let (_, answerer) = shared.questions.remove(&number)?;
+        shared.send(json_message(to_screen::QUESTION_CLOSED, &json!({ "question": number })));
+        Some(answerer)
+    }
 }
 
 /// A question as the page reads it: numbers and yes or no as they are, texts in hexadecimal.
