@@ -160,6 +160,10 @@ impl Registrations {
         Ok(())
     }
 
+    pub fn is_owner(&self, owner: u32) -> bool {
+        self.user_events.is_owner(owner) || self.registrations.is_owner(owner)
+    }
+
     /// The run `owner` has ended: its user events and its registrations go (DT-190).
     pub fn release_owned(&mut self, owner: u32) {
         self.user_events.owned_by(owner).into_iter().for_each(|refnum| self.destroy_user_event(refnum));

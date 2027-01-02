@@ -18,9 +18,13 @@ pub extern "C" fn run_owner_begun() -> u32 {
 /// The run `owner`, made by `reference`, has ended. What a call to collect obtained lasts until its reference is closed (measured).
 #[unsafe(no_mangle)]
 pub extern "C" fn run_owner_ended(reference: &mut Reference, owner: u32) {
-    let is_kept = with_tables(|_tables| match &mut reference.prepared {
+    // Asked first: the events' lock is never taken under the tables'. A run that owns nothing is not remembered, or a reference called for days would grow for ever.
+    let has_events = event_run::is_owner(owner);
+    let is_kept = with_tables(|tables| match &mut reference.prepared {
         Some(prepared) if prepared.started == Started::Collected && reference.closed == 0 => {
-            prepared.owners.push(owner);
+            if has_events || tables.queues.is_owner(owner) || tables.notifiers.is_owner(owner) {
+                prepared.owners.push(owner);
+            }
             true
         }
         _ => false,
@@ -37,6 +41,6 @@ pub extern "C" fn run_owner_released(owner: u32) {
         tables.queues.release_owned(owner, &mut ModuleWaits);
         tables.notifiers.release_owned(owner, &mut ModuleWaits);
     });
-    // The events have a lock of their own, which is never taken under the tables'.
+    // Under the events' own lock, after the tables'.
     event_run::release_owned(owner);
 }

@@ -147,6 +147,33 @@ owned("what a call to collect obtains lasts until its reference is closed", { "m
   row.look("closed");
 }, { collected: THERE, closed: NOT_FOUND });
 
+/** The end of the heap after `calls` calls to collect, one after another, of an OVI that obtains nothing. */
+async function heapEndAfter(calls) {
+  const nothing = callee([], [], () => {});
+  const type = connectorOf(nothing);
+  const run = program({ "nothing.ovi": nothing }, (b) => {
+    const row = rowOf(b);
+    const reference = open(row, b, "nothing.ovi", { options: COLLECT, type });
+    b.node("calls", "const", { value: calls, ...I32 });
+    b.loop("each", "for-loop");
+    b.wire("calls.result", "each:N.count");
+    b.node("start", "start-asynchronous-call", { type }, "each");
+    b.node("wait", "wait-on-asynchronous-call", { type }, "each");
+    b.wire(reference, "start.reference");
+    b.wire("start.reference-out", "wait.reference");
+    b.wire("start.error-out", "wait.error-in");
+  });
+  const state = {};
+  await run({ estado: state });
+  const HEAP_END = 4; // the address of the heap's end, as heap.test.mjs reads it
+  return new DataView(Uint8Array.from(state.memory instanceof Uint8Array ? state.memory : new Uint8Array(state.memory.buffer ?? state.memory)).buffer).getUint32(HEAP_END, true);
+}
+
+test("a reference called to collect again and again does not remember the runs that obtained nothing", async () => {
+  const [FEW, MANY] = [1000, 60_000];
+  assert.equal(await heapEndAfter(MANY), await heapEndAfter(FEW));
+});
+
 owned("what Abort OVI stops leaves nothing that it obtained", { "makes.ovi": makes(true) }, (b) => {
   const row = rowOf(b);
   const reference = open(row, b, "makes.ovi", { type: LOOSE });

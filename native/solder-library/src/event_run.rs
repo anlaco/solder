@@ -120,6 +120,11 @@ pub fn locked<T>(operation: impl FnOnce(&mut EventTable) -> T) -> T {
     with_events_locked(|| with_events(operation))
 }
 
+/// Whether the run `owner` has a user event or a registration.
+pub fn is_owner(owner: u32) -> bool {
+    word(EVENT_TABLE as u32) != 0 && locked(|events| events.registrations.is_owner(owner))
+}
+
 /// The run `owner` has ended: the user events and the registrations it obtained go (DT-190). Nothing is made for a program with no events.
 pub fn release_owned(owner: u32) {
     if word(EVENT_TABLE as u32) != 0 {

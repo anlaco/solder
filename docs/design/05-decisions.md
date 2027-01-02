@@ -11095,7 +11095,7 @@ at once.
 1. **A run has a number as an owner** (`run_owners.rs`), 0 for the program. The node that makes the run gives it to the scheduler (`own_from_now`), which each group of clumps takes from the clump that starts it, as it takes its scope (DT-189): so whatever the run calls, at any depth and on any thread, knows it.
 2. **Each refnum keeps the owner that obtained it** (`refnum_table.rs`), and the end of a run releases those of its number as Release does, without force: who waits by one goes on with error 1122.
 3. A run that Abort OVI stops ends the same way: who made it is outside of its scope. When who made it is stopped too, it is one of the things it held (`held-resources.ts`).
-4. The owner of a call to collect is kept by its reference and released when it is closed.
+4. The owner of a call to collect is kept by its reference and released when it is closed. Only if it owns something: a reference called for days would grow for ever with the numbers of runs that obtained nothing.
 
 **Alternatives.** The OVI as the owner, as a garbage collector's scope would be: it is not what LabVIEW does, and a subOVI that obtains a queue for its caller, which every program has, would not work. The address of the node that makes the run as the number: a call to collect outlives the
 next one made by the same node.
@@ -11108,6 +11108,7 @@ next one made by the same node.
 |---|---|---|
 | Points 1 to 4 of what LabVIEW does, and a run that Abort stops | `test/core/run-owners.test.mjs`, queues and notifiers, one thread and a pool, on V8 and the Rust host; with the release taken out 9 of its 11 tests fail | In use since 2027-01-02 |
 | User events and registrations | `event_registrations_tests.rs` | In use since 2027-01-02 |
+| A reference called to collect 60,000 times takes no more memory than one called 1,000 | `test/core/run-owners.test.mjs`; it took 524 kB more before | In use since 2027-01-02 |
 
 ### What is left
 

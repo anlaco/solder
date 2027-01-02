@@ -115,6 +115,11 @@ impl<Object> RefnumTable<Object> {
         self.refnums.iter().flatten().filter(|named| named.owner == owner).map(|named| named.refnum).collect()
     }
 
+    /// Whether the run `owner` has obtained a refnum that nobody has released.
+    pub fn is_owner(&self, owner: u32) -> bool {
+        self.refnums.iter().flatten().any(|named| named.owner == owner)
+    }
+
     fn named(&self, name: &[u8]) -> Option<usize> {
         self.objects.iter().position(|obtained| matches!(obtained, Some(obtained) if obtained.name == name))
     }

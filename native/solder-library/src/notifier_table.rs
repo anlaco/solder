@@ -173,6 +173,10 @@ impl NotifierTable {
         Ok((name, notification))
     }
 
+    pub fn is_owner(&self, owner: u32) -> bool {
+        self.notifiers.is_owner(owner)
+    }
+
     /// The run `owner` has ended: every refnum it obtained is released (DT-190).
     pub fn release_owned(&mut self, owner: u32, waits: &mut impl Waits) {
         for refnum in self.notifiers.owned_by(owner) {
