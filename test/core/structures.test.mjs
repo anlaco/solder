@@ -151,12 +151,13 @@ test("un while con stop: el indicador de dentro va en vivo, el stop se lee cada 
   const valores = { [v.id.stop]: false };
   const llegadas = [];
   // Stop is pressed once the panel has shown four turns, not at a time of the wall clock: however long the engine
-  // takes to start under load, the loop has gone round by then (rule 6).
+  // takes to start under load, the loop has gone round by then (rule 6). Nor at one turn in particular: the panel shows the newest
+  // value at each of its passes (DT-127 §2), and a late pass misses some.
   const TURNS_BEFORE_STOP = 4;
   let stopPressedAt = Infinity;
   const alEscribir = (n, x) => {
     llegadas.push({ n, x, t: performance.now() });
-    if (n === v.id.cuenta && x === TURNS_BEFORE_STOP - 1 && stopPressedAt === Infinity) {
+    if (n === v.id.cuenta && x >= TURNS_BEFORE_STOP - 1 && stopPressedAt === Infinity) {
       stopPressedAt = performance.now();
       inbox.write(v.id.stop, true);
     }
@@ -165,8 +166,8 @@ test("un while con stop: el indicador de dentro va en vivo, el stop se lee cada 
   await ejecutar(c, valores, { alEscribir, inbox });
   const cuentas = llegadas.filter((l) => l.n === v.id.cuenta);
   const final = llegadas.filter((l) => l.n === v.id.final);
-  assert.ok(cuentas.length >= TURNS_BEFORE_STOP, `el indicador de dentro se escribe en cada vuelta (${cuentas.length})`);
-  assert.deepEqual(cuentas.map((l) => l.x), cuentas.map((_, k) => k), "0, 1, 2…");
+  assert.ok(cuentas.length >= 2, `the indicator inside is shown while the loop runs (${cuentas.length})`);
+  assert.ok(cuentas.every(({ x }, k) => k === 0 || x > cuentas[k - 1].x), `each later than the one before: ${cuentas.map(({ x }) => x)}`);
   assert.equal(final.length, 1, "el túnel sale una vez");
   assert.ok(final[0].t >= stopPressedAt, "y cuando el bucle acaba, después del Stop");
   assert.equal(final[0].x, cuentas.at(-1).x, "con el valor de la última vuelta");

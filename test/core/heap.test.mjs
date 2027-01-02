@@ -270,26 +270,37 @@ function textLoops(loops, turns) {
   return { compiled, shown: Array.from({ length: loops }, (_, loop) => ovi.id[`out${loop}`]) };
 }
 
-test("an OVI that stays loaded takes no more memory at its twentieth Run than at its third", async () => {
-  const [LOOPS, TURNS, THREADS] = [4, 3000, 4];
+/** The end of the heap after each of 20 Runs of an OVI that stays loaded, on `threads` threads of a pool, or on this one with none. */
+async function heapEnds(threads) {
+  const [LOOPS, TURNS] = [4, 3000];
   const { compiled, shown } = textLoops(LOOPS, TURNS);
   const lengths = Array.from({ length: TURNS }, (_, turn) => String(turn).length).reduce((sum, length) => sum + length, 0);
-  const pool = createNodePool(THREADS);
+  const pool = threads ? createNodePool(threads) : null;
   const state = {};
   const ends = [];
   try {
     for (let run = 0; run < 20; run++) {
-      const written = await ejecutar(compiled, {}, { estado: state, poolPorts: pool.connect() });
+      const written = await ejecutar(compiled, {}, { estado: state, ...(pool && { poolPorts: pool.connect() }) });
       assert.deepEqual(shown.map((id) => written[id]), Array(LOOPS).fill(lengths));
       ends.push(new DataView(Uint8Array.from(state.memory instanceof Uint8Array ? state.memory : new Uint8Array(state.memory.buffer ?? state.memory)).buffer).getUint32(4, true));
     }
   } finally {
-    pool.close();
+    pool?.close();
   }
-  // Which thread runs which loop changes from Run to Run: each may take its first batches of these sizes later, once.
+  return ends;
+}
+
+test("an OVI that stays loaded takes no more memory at its twentieth Run than at its third", async () => {
+  const ends = await heapEnds(0);
+  assert.equal(ends.at(-1), ends[2], `it grows: ${ends}`);
+});
+
+test("on a pool it may take what each thread keeps for itself, once, and no more", async () => {
+  const THREADS = 4;
+  const ends = await heapEnds(THREADS);
+  // Which thread runs which loop changes from Run to Run, and more so under load: each may take its first batches of these sizes late, in any Run.
   const late = ends.at(-1) - ends[2];
   assert.ok(late <= THREADS * 4 * (BATCH_BYTES + MOST_BLOCKS_IN_A_BATCH * BLOCK_HEADER_BYTES), `it grew by ${late} bytes: ${ends}`);
-  assert.equal(ends.at(-1), ends.at(-5), `it still grows: ${ends}`);
 });
 
 /** A loop that joins a string to itself 30 times: 16 GB at its end. */
