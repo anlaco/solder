@@ -59,6 +59,7 @@ import { checkUpdateSignature } from "./update-signature.ts";
 import { runEngineAskedFor } from "./run-engine.mjs";
 import { guardEveryPage } from "./navigation-guard.mjs";
 import { refuseEveryPermission } from "./page-permissions.ts";
+import { closeDebuggingPort } from "./debugging-port.ts";
 import { isTypeScript, javascriptOfTypeScriptFile } from "./typescript-source.mjs";
 import { findForeignFormats, goesOnToSaveAs, isForeignFile, readForeignText, saveForeignQuestion } from "./foreign-documents.ts";
 import { NEW_FILES_BUTTONS, createSaveGuard, createTextWaiters, saveUntitledDefinitionsFirst, untitledDefinitionsOf } from "./unsaved-files.mjs";
@@ -1611,6 +1612,7 @@ const runHolds = createRunHolds({
 const oviFileInArguments = (argv) => argv.slice(1).find((argument) => (isOVIFile(argument) || isForeignFile(argument) || isPolymorphicPath(argument) || isProjectPath(argument)) && !argument.startsWith("-"));
 
 // Every window stays on Solder's own pages (DT-133 §4); set before the first window is created.
+closeDebuggingPort(app);
 guardEveryPage(app);
 refuseEveryPermission(app);
 
