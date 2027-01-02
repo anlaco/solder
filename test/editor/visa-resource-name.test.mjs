@@ -254,8 +254,8 @@ test("the VISA resource name constant has its own menu, measured", () => {
   assert.deepEqual(labels(`${root}.advanced`), ["Customize..."]);
   assert.deepEqual(INV.hijos(root).filter((e) => e.separado).map((e) => e.etiqueta), ["Make Type Def.", "Description and Tip...", "VISA Palette", "Select VISA Class", "Size To Text", "Select Item...", "Properties"]);
   assert.equal(D.menuDe(constantToRead().g.nodos[0], null, constantToRead().g), root);
-  // Only Create ▸ Property for Instr Class is done (property-nodes.test.mjs); the rest says why it is not.
-  assert.ok(INV.hijos(root).every((e) => esHueco(e) || ultimo(e.id) === "create"), "nothing else of it is done yet, and each row says why");
+  // Only its label (constant-labels.test.mjs) and Create ▸ Property for Instr Class (property-nodes.test.mjs) are done; the rest says why it is not.
+  assert.ok(INV.hijos(root).every((e) => esHueco(e) || ["create", "visible-items"].includes(ultimo(e.id))), "nothing else of it is done yet, and each row says why");
   const menu = ED.abrirMenu({ ...ED.inicial(), g: constantToRead().g }, root, constantToRead().constant, 0, 0);
   const marks = ED.marcados(menu, CTX);
   for (const mark of ["visible-items.menu-button", "size-to-text", "select-visa-class.i-o-session", "select-visa-class.i-o-session.instr"]) assert.ok(marks.has(`${root}.${mark}`), mark);

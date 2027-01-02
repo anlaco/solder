@@ -9,6 +9,7 @@
 import * as Gr from "../../../core/model/graph.ts";
 import { DBL, NUMERICOS, POR_ABREVIATURA } from "../../../core/model/types.ts";
 import * as Et from "../common/labels.mjs";
+import * as ConstantLabels from "./constant-labels.ts";
 import { startReorder } from "../front-panel/cluster-reorder.mjs";
 import { elementNodeAt, withElementChanged } from "./cluster-constant.mjs";
 import { changeToPanelCluster, createConstantCopy, createControl, createIndicator } from "./cluster-constant-panel.mjs";
@@ -38,7 +39,7 @@ export function menuMarks(d) {
   if (!isClusterConstantMenu(d)) return marks;
   if (!isElementMenu(d)) {
     marks.add(`${FRAME_MENU}.autosizing.none`);
-    if (clusterOfMenu(d)?.label) marks.add(`${FRAME_MENU}.visible-items.label`);
+    for (const mark of ConstantLabels.menuMarks(d)) marks.add(mark);
     return marks;
   }
   const element = elementOfMenu(d);
@@ -62,18 +63,6 @@ export function menuVariants(d) {
 }
 
 // ——— What the rows do ———
-
-const withoutLabel = ({ label: _label, ...node }) => node;
-
-/**
- * Visible Items ▸ Label: shows the label, empty and in text edit as a new one, or hides it. A constant has none until
- * it is shown (the label's text "Cluster" is unverified; the report did not show it).
- */
-function toggleLabel(d, cluster) {
-  if (cluster.label) return { ...d, g: { ...d.g, nodos: d.g.nodos.map((node) => (node.id === cluster.id ? withoutLabel(node) : node)) }, menu: null };
-  const g = Gr.fijarEtiqueta(d.g, cluster.id, "");
-  return { ...d, g, menu: null, seleccion: [], edicion: { ...Et.editar(g.nodos.find((node) => node.id === cluster.id)), nuevo: true } };
-}
 
 /** The state after a command made panel cluster `made.id`: its label, "Cluster", is in text edit (report Q6, Q7). */
 function typingLabelOfNew(d, made) {
@@ -108,7 +97,7 @@ const SHARED_COMMANDS = {
 
 /** The rows of the frame's menu alone (an element's Visible Items and Create were not read). */
 const FRAME_COMMANDS = {
-  "visible-items.label": (d, ctx, cluster) => toggleLabel(d, cluster),
+  "visible-items.label": (d) => ConstantLabels.menuCommand(d, `${FRAME_MENU}.visible-items.label`),
   "create.constant": (d, ctx, cluster) => copied(d, createConstantCopy(d.g, ctx, cluster.id)),
   "create.control": (d, ctx, cluster) => typingLabelOfNew(d, createControl(d.g, ctx, cluster.id)),
   "create.indicator": (d, ctx, cluster) => typingLabelOfNew(d, createIndicator(d.g, ctx, cluster.id)),

@@ -94,6 +94,7 @@ import * as LVM from "./local-variable-menus.mjs";
 import * as GV from "./global-variable-geometry.mjs";
 import * as GVM from "./global-variable-menus.mjs";
 import * as SM from "./string-menus.mjs";
+import * as ConstantLabels from "./constant-labels.ts";
 import * as VM from "../front-panel/variant-menus.mjs";
 import * as COM from "../front-panel/collection-menus.ts";
 import * as LM from "../front-panel/list-menus.ts";
@@ -1675,7 +1676,7 @@ function commitTyping(d, ctx) {
   if (e.region) return CRE.commitRegionLabel(d, e);
   if (e.formulaText || e.formulaTerminal) return FE.commit(d, e);
   if (e.libre) return commitFreeLabel(d, e);
-  if (e.etiqueta) return { ...d, g: LV.withLabelText(d.g, e.nodo, e.texto), edicion: null };
+  if (e.etiqueta) return { ...d, g: ConstantLabels.withoutEmptyLabel(LV.withLabelText(d.g, e.nodo, e.texto), e.nodo), edicion: null };
   if (e.marco) return { ...d, g: escribirMarco(d.g, ctx, e.nodo, e.texto), edicion: null };
   // The name of an item of an enum constant, written where the constant is (DT-049): a
   // rename, which reaches the frames of the Cases the enum feeds.
@@ -1806,6 +1807,8 @@ export function orden(d, id, ctx, inv) {
   const globalVariableResult = GVM.menuCommand(d, id, ctx);
   if (globalVariableResult) return globalVariableResult;
   // Normal Display and '\' Codes Display of a string object (string-menus.mjs, DT-110).
+  const labelResult = ConstantLabels.menuCommand(d, id);
+  if (labelResult) return labelResult;
   const stringResult = SM.menuCommand(d, id);
   if (stringResult) return stringResult;
   // Show Type and Show Data of a variant (variant-menus.mjs, DT-147).
@@ -2368,6 +2371,7 @@ function ownMarks(d, ctx) {
   if (LV.isLocalVariable(n)) for (const mark of LVM.menuMarks(d)) m.add(mark);
   if (GV.isGlobalVariable(n)) for (const mark of GVM.menuMarks(d)) m.add(mark);
   for (const mark of SM.menuMarks(r, n)) m.add(mark);
+  for (const mark of ConstantLabels.menuMarks(d)) m.add(mark);
   for (const mark of VM.menuMarks(r, n)) m.add(mark);
   for (const mark of COM.menuMarks(d.menu, n)) m.add(mark);
   for (const mark of LM.menuMarks(d.menu, n)) m.add(mark);

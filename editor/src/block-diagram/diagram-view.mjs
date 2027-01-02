@@ -81,6 +81,7 @@ import { shownText } from "../../../core/model/backslash-codes.ts";
 import { COLORES, CONSTANT_DIGITS, PATH, VARIANT, VISA_RESOURCE, aspecto, isCollection, isUndefinedArray, esArray, esCluster, esEntero, esEnum, esError, esNumerico, formatear, nombre } from "../../../core/model/types.ts";
 import { clippedTo } from "./auto-grow.mjs";
 import { shadowsOn } from "./shadows-view.mjs";
+import * as ConstantLabels from "./constant-labels.ts";
 import { GRAPH_KINDS, labelShown } from "../front-panel/graph-state.mjs";
 import { elementMenuRoot } from "../common/array-typing.mjs";
 import { MAX_EDITOR_DIMENSIONS, cellAddress, dimensionsOfNode, firstShown, isDefined, readCell, visibleGrid } from "../common/array-grid.mjs";
@@ -659,6 +660,7 @@ function etiquetaPorDefecto(n, ctx) {
   if (LV.isLocalVariable(n)) return () => [LV.LABEL_OFFSET.x, LV.LABEL_OFFSET.y];
   // A Global Variable's sits above its left edge (measured: ink from x + 1 to the node's top − 3, reports/2026-11-30-global-variable-look.md Q6).
   if (GV.isGlobalVariable(n)) return () => [GV.LABEL_OFFSET.x, GV.LABEL_OFFSET.y];
+  if (ConstantLabels.isConstant(n)) return ConstantLabels.labelPlace;
   const salida = ctx.cat.puertos(n).out.length > 0;
   return (k, tam) => [salida ? -(tam.ancho + HUECO_ETIQUETA) : k.ancho + HUECO_ETIQUETA, (k.alto - tam.alto) / 2];
 }
@@ -666,7 +668,7 @@ function etiquetaPorDefecto(n, ctx) {
 /** La caja de la etiqueta de un nodo en el diagrama, o nada si no tiene. `g` es el diagrama del nodo (el de un Local Variable cuelga de su objeto). */
 export function cajaEtiqueta(n, ctx, edicion, g) {
   // A free label is its own text: it has no label apart from it (DT-085).
-  if (!n.label || isFreeLabel(n) || RV.isContextRegion(n)) return null;
+  if (!n.label || ConstantLabels.isLabelHidden(n) || isFreeLabel(n) || RV.isContextRegion(n)) return null;
   return Et.caja(n, "diagrama", caja(n, ctx, edicion, g), etiquetaPorDefecto(n, ctx), ctx.medir, edicion);
 }
 
@@ -2135,8 +2137,7 @@ export function menuDe(n, puerto, g, onElement = false, cat = undefined) {
   if (isTab(n)) return TAB_TERMINAL_MENU;
   if (n.tipo === "control") return "context.numeric-control";
   if (n.tipo === "bool-control") return "context.boolean-control-terminal";
-  // El menú de la constante booleana no está capturado.
-  if (n.tipo === "bool-const") return null;
+  if (n.tipo === "bool-const") return "context.boolean-constant";
   // The String Constant and the terminals of a string control and indicator (reports/2026-11-27-string-menus.md); the
   // fixed string constants' menus were not captured.
   if (SM.diagramMenuRoot(n)) return SM.diagramMenuRoot(n);

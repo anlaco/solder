@@ -14,6 +14,7 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 - **Abort OVI** (DT-189): a method of the Invoke Node that stops what Run OVI runs, and leaves the rest of the program going. Who waited for it has error 1039. A dialog it was showing closes.
 - **Property Node: Value of a Table, or of a listbox of several rows, beside another property or through a reference.** It gave "cannot run yet".
 - **A queue, a notifier or a user event goes when the run that obtained it ends** (DT-190), as in LabVIEW: an OVI that Run OVI or an asynchronous call runs no longer leaves them behind until the program ends.
+- **Visible Items ▸ Label of a constant**: it gives its name to a user event and to a Bundle's element, shown or hidden. A Boolean Constant has its right-click menu.
 - The packed Solder no longer opens Chromium's debugging port (`--remote-debugging-port`).
 - The `.ovi` and `.octl` go to version 24: older files open as they were, and an older Solder does not open one saved by this version.
 

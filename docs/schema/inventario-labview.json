@@ -20481,10 +20481,40 @@
     {
       "id": "context.numeric-constant.visible-items",
       "etiqueta": "Visible Items",
+      "estado": "built",
+      "captura": "block-diagram/numeric-menu-constante.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
+    },
+    {
+      "id": "context.numeric-constant.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes",
+      "captura": "constant-labels/3-numeric-menu-after-empty.png"
+    },
+    {
+      "id": "context.numeric-constant.visible-items.unit-label",
+      "etiqueta": "Unit Label",
       "estado": "todo",
-      "labview": "Which parts of the constant are shown.",
+      "labview": "Shows the unit of the number (greyed in LabVIEW without one).",
       "necesita": "etiquetas",
-      "captura": "block-diagram/numeric-menu-constante.png"
+      "captura": "constant-labels/3-numeric-menu-after-empty.png"
+    },
+    {
+      "id": "context.numeric-constant.visible-items.radix",
+      "etiqueta": "Radix",
+      "estado": "todo",
+      "labview": "Shows the letter of the number's base.",
+      "necesita": "etiquetas",
+      "captura": "constant-labels/3-numeric-menu-after-empty.png"
+    },
+    {
+      "id": "context.numeric-constant.visible-items.text-overflow",
+      "etiqueta": "Text Overflow",
+      "estado": "todo",
+      "labview": "Marks a text that does not fit.",
+      "necesita": "etiquetas",
+      "captura": "constant-labels/3-numeric-menu-after-empty.png"
     },
     {
       "id": "context.numeric-constant.change-to-control",
@@ -20782,10 +20812,40 @@
     {
       "id": "context.enum-constant.visible-items",
       "etiqueta": "Visible Items",
+      "estado": "built",
+      "captura": "enum-edit/34-const-menu.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
+    },
+    {
+      "id": "context.enum-constant.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes",
+      "captura": "constant-labels/4-enum-menu.png"
+    },
+    {
+      "id": "context.enum-constant.visible-items.unit-label",
+      "etiqueta": "Unit Label",
       "estado": "todo",
-      "labview": "Which parts of the constant are shown.",
+      "labview": "Greyed in LabVIEW.",
       "necesita": "etiquetas",
-      "captura": "enum-edit/34-const-menu.png"
+      "captura": "constant-labels/4-enum-menu.png"
+    },
+    {
+      "id": "context.enum-constant.visible-items.text-overflow",
+      "etiqueta": "Text Overflow",
+      "estado": "todo",
+      "labview": "Marks a text that does not fit.",
+      "necesita": "etiquetas",
+      "captura": "constant-labels/4-enum-menu.png"
+    },
+    {
+      "id": "context.enum-constant.visible-items.digital-display",
+      "etiqueta": "Digital Display",
+      "estado": "todo",
+      "labview": "Shows the number of the item beside it.",
+      "necesita": "etiquetas",
+      "captura": "constant-labels/4-enum-menu.png"
     },
     {
       "id": "context.enum-constant.change-to-control",
@@ -22111,10 +22171,40 @@
     {
       "id": "context.ring-constant.visible-items",
       "etiqueta": "Visible Items",
+      "estado": "built",
+      "captura": "rings/27-crop.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
+    },
+    {
+      "id": "context.ring-constant.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes",
+      "captura": "constant-labels/4-ring-menu.png"
+    },
+    {
+      "id": "context.ring-constant.visible-items.unit-label",
+      "etiqueta": "Unit Label",
       "estado": "todo",
-      "labview": "Which parts of the constant are shown.",
+      "labview": "Greyed in LabVIEW.",
       "necesita": "etiquetas",
-      "captura": "rings/27-crop.png"
+      "captura": "constant-labels/4-ring-menu.png"
+    },
+    {
+      "id": "context.ring-constant.visible-items.text-overflow",
+      "etiqueta": "Text Overflow",
+      "estado": "todo",
+      "labview": "Marks a text that does not fit.",
+      "necesita": "etiquetas",
+      "captura": "constant-labels/4-ring-menu.png"
+    },
+    {
+      "id": "context.ring-constant.visible-items.digital-display",
+      "etiqueta": "Digital Display",
+      "estado": "todo",
+      "labview": "Shows the number of the item beside it.",
+      "necesita": "etiquetas",
+      "captura": "constant-labels/4-ring-menu.png"
     },
     {
       "id": "context.ring-constant.change-to-control",
@@ -24099,6 +24189,119 @@
       "estado": "todo",
       "labview": "Opens the object's properties dialog.",
       "necesita": "propiedades",
+      "separado": true
+    },
+    {
+      "id": "context.boolean-constant",
+      "etiqueta": "Boolean Constant",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::a Boolean Constant has its measured menu, with the rows that are not built greyed",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.visible-items",
+      "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.change-to-control",
+      "etiqueta": "Change to Control",
+      "estado": "todo",
+      "labview": "Turns the constant into a control on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.change-to-indicator",
+      "etiqueta": "Change to Indicator",
+      "estado": "todo",
+      "labview": "Turns the constant into an indicator on the panel.",
+      "necesita": "panel-frontal",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.change-to-array",
+      "etiqueta": "Change to Array",
+      "estado": "todo",
+      "labview": "Turns the constant into an array constant of its type.",
+      "necesita": "menus-contextuales",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.make-type-def",
+      "etiqueta": "Make Type Def.",
+      "estado": "todo",
+      "labview": "Turns the constant into a type definition saved separately.",
+      "necesita": "definiciones-de-tipo",
+      "captura": "constant-labels/4-boolean-menu-crop.png",
+      "separado": true
+    },
+    {
+      "id": "context.boolean-constant.description-and-tip",
+      "etiqueta": "Description and Tip...",
+      "estado": "todo",
+      "labview": "Edits the object's description and tip strip.",
+      "necesita": "descripciones",
+      "captura": "constant-labels/4-boolean-menu-crop.png",
+      "separado": true
+    },
+    {
+      "id": "context.boolean-constant.boolean-palette",
+      "etiqueta": "Boolean Palette",
+      "estado": "todo",
+      "labview": "Opens, as a submenu, the palette the object comes from.",
+      "necesita": "menus-contextuales",
+      "captura": "constant-labels/4-boolean-menu-crop.png",
+      "separado": true
+    },
+    {
+      "id": "context.boolean-constant.create",
+      "etiqueta": "Create",
+      "estado": "todo",
+      "labview": "Makes something wired to the constant.",
+      "necesita": "menus-contextuales",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.replace",
+      "etiqueta": "Replace",
+      "estado": "todo",
+      "labview": "Replaces the constant with another function of the Functions palette.",
+      "necesita": "menus-contextuales",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.data-operations",
+      "etiqueta": "Data Operations",
+      "estado": "todo",
+      "labview": "Operations on the constant's data.",
+      "necesita": "menus-contextuales",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.advanced",
+      "etiqueta": "Advanced",
+      "estado": "todo",
+      "labview": "Advanced settings of the constant.",
+      "necesita": "menus-contextuales",
+      "captura": "constant-labels/4-boolean-menu-crop.png"
+    },
+    {
+      "id": "context.boolean-constant.properties",
+      "etiqueta": "Properties",
+      "estado": "todo",
+      "labview": "Opens the object's properties dialog.",
+      "necesita": "propiedades",
+      "captura": "constant-labels/4-boolean-menu-crop.png",
       "separado": true
     },
     {
@@ -28903,10 +29106,40 @@
     {
       "id": "context.array-constant.visible-items",
       "etiqueta": "Visible Items",
+      "estado": "built",
+      "captura": "array-2d/constant-2d-menu-index.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
+    },
+    {
+      "id": "context.array-constant.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes",
+      "captura": "constant-labels/4-array-menu.png"
+    },
+    {
+      "id": "context.array-constant.visible-items.index-display",
+      "etiqueta": "Index Display",
       "estado": "todo",
-      "labview": "Which parts of the constant are shown: its label, the index and the scroll bar.",
+      "labview": "Shows or hides the index.",
       "necesita": "etiquetas",
-      "captura": "array-2d/constant-2d-menu-index.png"
+      "captura": "constant-labels/4-array-menu.png"
+    },
+    {
+      "id": "context.array-constant.visible-items.vertical-scrollbar",
+      "etiqueta": "Vertical Scrollbar",
+      "estado": "todo",
+      "labview": "Greyed in LabVIEW for an array of one dimension.",
+      "necesita": "etiquetas",
+      "captura": "constant-labels/4-array-menu.png"
+    },
+    {
+      "id": "context.array-constant.visible-items.horizontal-scrollbar",
+      "etiqueta": "Horizontal Scrollbar",
+      "estado": "todo",
+      "labview": "Shows the scroll bar.",
+      "necesita": "etiquetas",
+      "captura": "constant-labels/4-array-menu.png"
     },
     {
       "id": "context.array-constant.change-to-control",
@@ -34617,7 +34850,6 @@
       "prueba": "test/editor/dynamic-events.test.mjs::Edit Events lists what the registration brings, each with its event",
       "captura": "dynamic-events/dialog/02-dialog-open.png"
     },
-
     {
       "id": "dialog.edit-events.source-splitters",
       "etiqueta": "Splitters",
@@ -35391,18 +35623,16 @@
     {
       "id": "context.visa-constant.visible-items",
       "etiqueta": "Visible Items",
-      "estado": "todo",
-      "labview": "Which parts of the object are shown.",
-      "necesita": "etiquetas",
-      "captura": "visa/resource-name-cm0z.png"
+      "estado": "built",
+      "captura": "visa/resource-name-cm0z.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
     },
     {
       "id": "context.visa-constant.visible-items.label",
       "etiqueta": "Label",
-      "estado": "todo",
-      "labview": "Shows or hides the label.",
-      "necesita": "etiquetas",
-      "captura": "visa/resource-name-cm0z.png"
+      "estado": "built",
+      "captura": "visa/resource-name-cm0z.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
     },
     {
       "id": "context.visa-constant.visible-items.menu-button",
@@ -44636,10 +44866,24 @@
     {
       "id": "context.path-constant.visible-items",
       "etiqueta": "Visible Items",
+      "estado": "built",
+      "captura": "file-io/path/menu-const-path-x2.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
+    },
+    {
+      "id": "context.path-constant.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes",
+      "captura": "constant-labels/4-path-menu.png"
+    },
+    {
+      "id": "context.path-constant.visible-items.scrollbar",
+      "etiqueta": "Scrollbar",
       "estado": "todo",
-      "labview": "Which parts of the object are shown.",
+      "labview": "Shows the scroll bar.",
       "necesita": "etiquetas",
-      "captura": "file-io/path/menu-const-path-x2.png"
+      "captura": "constant-labels/4-path-menu.png"
     },
     {
       "id": "context.path-constant.change-to-control",
@@ -44777,10 +45021,24 @@
     {
       "id": "context.empty-path-constant.visible-items",
       "etiqueta": "Visible Items",
+      "estado": "built",
+      "captura": "file-io/path/menu-const-empty-x2.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
+    },
+    {
+      "id": "context.empty-path-constant.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes",
+      "captura": "constant-labels/4-path-menu.png"
+    },
+    {
+      "id": "context.empty-path-constant.visible-items.scrollbar",
+      "etiqueta": "Scrollbar",
       "estado": "todo",
-      "labview": "Which parts of the object are shown.",
+      "labview": "Shows the scroll bar.",
       "necesita": "etiquetas",
-      "captura": "file-io/path/menu-const-empty-x2.png"
+      "captura": "constant-labels/4-path-menu.png"
     },
     {
       "id": "context.empty-path-constant.change-to-control",
@@ -44874,9 +45132,23 @@
     {
       "id": "context.not-a-path-constant.visible-items",
       "etiqueta": "Visible Items",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
+    },
+    {
+      "id": "context.not-a-path-constant.visible-items.label",
+      "etiqueta": "Label",
+      "estado": "built",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes",
+      "captura": "constant-labels/4-path-menu.png"
+    },
+    {
+      "id": "context.not-a-path-constant.visible-items.scrollbar",
+      "etiqueta": "Scrollbar",
       "estado": "todo",
-      "labview": "Which parts of the object are shown.",
-      "necesita": "etiquetas"
+      "labview": "Shows the scroll bar.",
+      "necesita": "etiquetas",
+      "captura": "constant-labels/4-path-menu.png"
     },
     {
       "id": "context.not-a-path-constant.change-to-control",
@@ -47933,18 +48205,16 @@
     {
       "id": "context.string-constant.visible-items",
       "etiqueta": "Visible Items",
-      "estado": "todo",
-      "labview": "Which parts of the object are shown.",
-      "necesita": "etiquetas",
-      "captura": "string-menus/const-normal.png"
+      "estado": "built",
+      "captura": "string-menus/const-normal.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
     },
     {
       "id": "context.string-constant.visible-items.label",
       "etiqueta": "Label",
-      "estado": "todo",
-      "labview": "Label, in Visible Items.",
-      "necesita": "etiquetas",
-      "captura": "string-menus/const-normal.png"
+      "estado": "built",
+      "captura": "string-menus/const-normal.png",
+      "prueba": "test/editor/constant-labels.test.mjs::Visible Items Label shows a label with the caret in it, and one left empty goes"
     },
     {
       "id": "context.string-constant.visible-items.display-style",

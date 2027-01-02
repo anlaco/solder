@@ -125,7 +125,7 @@ interface FilePlace {
   y?: number;
   w?: number;
   h?: number;
-  label?: { text: string };
+  label?: { text: string; visible?: boolean };
   "label-offset"?: Point;
   "show-terminals"?: boolean;
   "view-as-icon"?: boolean;
@@ -523,7 +523,7 @@ export function escribir(g: Graph, cat: Catalog): FileObject {
     }
     if (isContextRegion(n)) continue;
     const b = cat.bloque(n.tipo);
-    const etiqueta = n.label ? { text: n.label.text } : undefined;
+    const etiqueta = n.label ? limpio({ text: n.label.text, visible: n.label.hidden ? false : undefined }) : undefined;
     if (BORDE.has(n.tipo)) {
       // A border node is always on a structure; a right shift register always has its left half.
       const s = porId.get(n.dentro!)!;
@@ -779,7 +779,7 @@ export function leer(datos: string | OviFile, cat: Catalog): Graph {
         if (d.w && d.h && (nodo.type === "cluster-constant" || isFormulaNode(n))) n.tam = { ancho: d.w, alto: d.h };
         const p = lay.panel?.[nodo.name];
         const texto = d.label?.text ?? p?.label?.text;
-        if (texto !== undefined) n.label = { text: texto };
+        if (texto !== undefined) n.label = { text: texto, ...(d.label?.visible === false && { hidden: true }) };
         if (d["label-offset"]) n.etiqueta = d["label-offset"];
         if (d["show-terminals"] || d["view-as-icon"] !== undefined || d.rows || d.widens) {
           n.vista = limpio({ terminales: d["show-terminals"] || undefined, compacto: d["view-as-icon"] === Boolean(cat.bloque(nodo.type).express) || undefined, rows: d.rows || undefined, widensLeft: d.widens === "left" || undefined });

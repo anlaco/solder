@@ -156,7 +156,7 @@ test("the Path Constant has its measured menu", () => {
   assert.equal(D.menuDe(g.nodos.find((n) => n.id === id), null, g), root);
   const marks = ED.marcados(diagramMenu("path-constant", root).menu, CTX);
   assert.ok(marks.has(`${root}.size-to-text`) && marks.has(`${root}.left-justify-text`) && !marks.has(`${root}.right-justify-text`), "Size To Text and Left Justify Text are ticked");
-  assert.ok(INV.hijos(root).every((e) => esHueco(e) || e.id === root), "nothing of it is done yet");
+  assert.ok(INV.hijos(root).every((e) => esHueco(e) || e.id === root || e.id === `${root}.visible-items`), "only its label is done yet");
   assert.equal(INV.entrada("context.path-constant.browse-for-path").necesita, "dialogos-de-archivo");
 });
 

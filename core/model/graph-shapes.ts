@@ -38,6 +38,8 @@ export type Value = number | bigint | string | boolean | null | undefined | Valu
 /** A label: its text, the same on both canvases. */
 export interface Label {
   text: string;
+  /** A constant's, which Visible Items ▸ Label does not show: its text still names the data. */
+  hidden?: boolean;
 }
 
 /** A structure's or a resized object's size on the diagram. */

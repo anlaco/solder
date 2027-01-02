@@ -495,7 +495,7 @@
       "properties": {
         "comment": { "$ref": "#/$defs/comment" },
         "text": { "type": "string" },
-        "visible": { "type": "boolean", "default": true }
+        "visible": { "description": "False for a constant whose Visible Items ▸ Label is unticked: it is not drawn, and its text still names the data (read since version 24).", "type": "boolean", "default": true }
       }
     },
 

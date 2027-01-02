@@ -189,7 +189,7 @@ test("Visible Items Label shows and hides the label of the constant", () => {
   assert.equal(clusterOf(d).label, undefined, "hidden by default");
   const shownLabel = run(hover(frameMenu(d), `${FRAME_MENU}.visible-items`), "visible-items.label");
   assert.equal(shownLabel.menu, null);
-  assert.deepEqual(clusterOf(shownLabel).label, { text: "" }, "an empty label, in text edit as a new one (its text is unverified)");
+  assert.deepEqual(clusterOf(shownLabel).label, { text: "" }, "an empty label, in text edit as a new one (measured, reports/2027-01-02-constant-labels.md)");
   assert.equal(shownLabel.edicion.etiqueta, true);
   const typed = type(shownLabel, "Point");
   assert.equal(clusterOf(typed).label.text, "Point");
@@ -197,7 +197,7 @@ test("Visible Items Label shows and hides the label of the constant", () => {
   assert.ok(ED.marcados(frameMenu(typed), CTX).has(`${FRAME_MENU}.visible-items.label`), "ticked while shown");
   assert.equal(leer(aTexto(typed.g, CAT), CAT).nodos.find((node) => node.tipo === "cluster-constant").label.text, "Point", "it survives the file");
   const hidden = run(frameMenu(typed), "visible-items.label");
-  assert.equal(clusterOf(hidden).label, undefined);
+  assert.deepEqual(clusterOf(hidden).label, { text: "Point", hidden: true }, "it keeps its text");
   assert.ok(!html(hidden).includes("Point"));
 });
 

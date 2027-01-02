@@ -41,7 +41,7 @@ export const isShown = (node, item) => !graphSettings(node).hidden.has(item);
  * Whether an object's own label is drawn. Visible Items ▸ Label of a graph or of a user's cluster (DT-095) hides it, on
  * both canvases; every other object always shows it. A free label is its own text and has no label apart from it (DT-085).
  */
-export const labelShown = (node) => !isFreeLabel(node) && (!(isGraph(node) || hasElements(node)) || isShown(node, "label"));
+export const labelShown = (node) => !node.label?.hidden && !isFreeLabel(node) && (!(isGraph(node) || hasElements(node)) || isShown(node, "label"));
 
 /** The patch for `fijarConfig` that shows or hides `item`. */
 export function toggledItem(node, item) {
