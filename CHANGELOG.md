@@ -9,6 +9,8 @@ release is tagged on `main` (DT-062); 0.4.1 to 0.4.3 came from `release/0.4`.
 
 ## Unreleased
 
+## 0.27.1-beta — 2027-01-02
+
 - **Fixed: a subOVI just placed on a diagram did not follow its OVI.** Controls, indicators and terminals given to the subOVI afterwards did not reach its node until the caller was closed and opened again. They appear at once now.
 - **User events and dynamic registration, in the core** (DT-185): Create, Generate and Destroy User Event, Register and Unregister For Events and Flush Event Queue run, and an Event Structure handles what it is registered for. They are in Dialog & User Interface ▸ Events, their refnums go on the panel, and Edit Events lists under Dynamic what is registered for.
 - **Abort OVI** (DT-189): a method of the Invoke Node that stops what Run OVI runs, and leaves the rest of the program going. Who waited for it has error 1039. A dialog it was showing closes.

@@ -152,6 +152,7 @@ When the developer says "keep going":
 
 ## 2. Where we are (2026-10-17, 0.4.0-beta)
 
+*2027-01-02: phase 2 is closed but for the lessons of Core 1 and 2, put off: user events and dynamic registration (DT-185), Abort OVI (DT-189) and who owns a queue (DT-190). Next: libraries and classes (§3b).*
 *2026-12-26: the first fault of the security audit fixed (§3b): the VISA client no longer believes what a LAN instrument sends.*
 *The same day, the second: the build specifications of somebody else's project, and OVIs on a network share. And signed updates, `capabilities` and Electron's fuses (DT-167 to DT-169). Next: Notifier, Occurrences, Semaphore and Rendezvous (§3b).*
 *2026-12-30: One and Two Button Dialog are done (DT-176). Next: phase 2's item 2, Map and Set, and what is left of Variant.*
@@ -443,7 +444,9 @@ goes before the next step here (#17 and #18 fixed on 2026-12-24, with 0.20.0). N
      *2027-01-01: measured at run time and built in the core ([DT-185](05-decisions.md#dt-185)): the six functions, and the Event Structure's registration terminal. Its editor, measured and built on 2027-01-02. **Next: the developer goes over phase 2's decisions; only the lessons of Core 1 and 2 are left of it, put off by them.**
   6. The panel controls: Listbox, Multicolumn Listbox, Table, Tree, Tab Control. *Done on 2026-12-31 (DT-186 to DT-188).*
   7. Core 2's lessons 1 to 3 tried in Solder. *Put off by the developer on 2026-12-31, with Core 1's.*
-  *What is left of phase 2 (item 5, and Abort OVI of item 4) goes out in the MINOR releases after 0.27.0, one for each (the developer, 2026-12-31): 0.27.0 does not wait for it.*
+  *What was left of phase 2 (item 5, and Abort OVI of item 4) goes out together in 0.27.1-beta (the developer, 2027-01-02), with what the developer decided on going over the phase: the owner of a queue, a notifier
+  and a user event ([DT-190](05-decisions.md#dt-190)), the label of a constant, the dialog of an aborted OVI, and Value of a Table in a Property Node with more rows. Abort OVI and the label were tried by hand in the editor that day.*
+  **Next: libraries and classes (2b).**
 
   The primitives of other phases (files, TCP and UDP, the Waveform and Complex types) stay in theirs: classes need none of them. A real test bench as a milestone was proposed and put off: none is available before February 2027.
 - **Alongside, since it runs by itself:** the 72 hours of DT-145's step 10. *The run of 0.18.0 ended on 2026-12-25 whole: 202,699 heartbeats, no process gone, memory with swap level or lower in all five (page 192 → 188 MB), closed in

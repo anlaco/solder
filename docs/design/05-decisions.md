@@ -11073,7 +11073,7 @@ at once.
 | Statement | Mechanism | Status |
 |---|---|---|
 | A dialog of buttons and an error's with Stop are taken back, twice in a Run, and the program goes on | `test/core/abort-ovi.test.mjs`, on V8, wasmtime and the Rust host, one thread and a pool | In use since 2027-01-02 |
-| The editor's window and the application's page close | `test/editor/run-error-dialogs.test.mjs`, `test/application/application-panel.test.mjs`; by hand, **unverified** | In use since 2027-01-02 |
+| The editor's window and the application's page close | `test/editor/run-error-dialogs.test.mjs`, `test/application/application-panel.test.mjs`; the editor's, by hand (reports/2027-01-02-abort-ovi-editor.md); the application's by hand, **unverified** | In use since 2027-01-02 |
 | The size of a clump's record is the same on both sides | `test/core/open-questions.test.mjs` | In use since 2027-01-02 |
 
 ## DT-190
