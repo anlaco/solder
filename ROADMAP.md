@@ -13,7 +13,7 @@ first: what every program needs, then what fewer users touch.
 
 ## Where it is today
 
-Version **0.27.0-beta**. The editor, the types and structures of the core of the language, subOVIs, references and
+Version **0.27.1-beta**. The editor, the types and structures of the core of the language, subOVIs, references and
 asynchronous calls, queues, notifiers, events, graphs, lists, tables, trees and tabs, debugging, projects, VISA, a DAQ
 add-on and the first Application Builder work. What is built function by function is in [`docs/design/coverage.md`](docs/design/coverage.md).
 

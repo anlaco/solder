@@ -15,7 +15,7 @@ program that talks to the instruments, **Anvil** sequences and tests it, and
 > **Beta.** Solder does not do all of LabVIEW yet, but what it does is meant to
 > be reliable, and the files it saves keep opening in later versions: the `.ovi`
 > format may still change before 1.0, and every change comes with an automatic
-> migration. Version **0.27.0-beta** — see [`CHANGELOG.md`](CHANGELOG.md).
+> migration. Version **0.27.1-beta** — see [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What works today
 
